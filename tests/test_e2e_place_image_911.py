@@ -1,0 +1,115 @@
+"""An MCP crop creates one new editable placement of an existing canvas asset."""
+
+import json
+import re
+from asyncio import sleep
+from pathlib import Path
+from shutil import which
+from urllib.parse import urljoin
+
+import pytest
+
+from conftest import write_settings
+from test_a_class_fullapp_e2e_911 import _bind_open_project
+from test_e2e_comment_edit import SOURCE, app_url, mock_ws, pw  # noqa: F401
+from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
+
+ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.skipif(not (ROOT / "dist/index.html").is_file(), reason="needs built dist/")
+
+
+async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(app_url, mock_ws, ws_forward):
+    write_settings(**{"enable-mcp": True})
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            context = await browser.new_context()
+            await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
+            page = await context.new_page()
+            await page.goto(app_url + "?project=place-image-911&new=1")
+            await page.locator(".ca-composer__mode").wait_for()
+            await page.locator(".lm-loader").wait_for(state="hidden")
+            await page.keyboard.press("Escape")
+            project, _ = await _bind_open_project(page)
+            async def call(name, arguments):
+                reply = await page.request.post(urljoin(page.url, f"/api/comfyart/mcp?project={project}"), data={
+                    "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                    "params": {"name": name, "arguments": arguments},
+                })
+                assert reply.ok
+                return (await reply.json())["result"]
+
+            await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files([
+                {"name": "crop-source.png", "mimeType": "image/png", "buffer": SOURCE},
+            ])
+            await page.wait_for_function("""() => window.__caEditor.getCurrentPageShapes().some(
+              image => image.type === 'image' && window.__caEditor.getAsset(image.props.assetId)?.props.src.includes('/view?'))""")
+            original = await page.evaluate("""() => {
+              const editor = window.__caEditor;
+              const image = editor.getCurrentPageShapes().find(shape => shape.type === 'image');
+              const asset = editor.getAsset(image.props.assetId);
+              return { image, asset };
+            }""")
+            new_frame = await call("create_frame", {"name": "Crop proof", "width": 320, "height": 180})
+            assert not new_frame["isError"]
+            frame_id = json.loads(new_frame["content"][0]["text"])["id"]
+            exact = {
+                "id": original["image"]["id"], "frame": frame_id, "x": 0, "y": 0, "width": 160, "height": 180,
+                "crop": {"left": 0.05, "top": 0, "right": 0.85, "bottom": 0.9},
+            }
+            for bad, error in [
+                ({"crop": {"left": 0, "top": 0, "right": 0, "bottom": 0.9}}, "normalized bounds"),
+                ({"x": 161}, "inside the frame"),
+                ({"width": 200}, "aspect ratio"),
+                ({"id": frame_id}, "source must be an image"),
+                ({"frame": original["image"]["id"]}, "destination must be a frame"),
+            ]:
+                rejected = await call("place_image", {**exact, **bad})
+                assert rejected["isError"] and error in rejected["content"][0]["text"]
+            assert await page.evaluate("(id) => window.__caEditor.getSortedChildIdsForParent(id)", frame_id) == []
+
+            placed = await call("place_image", exact)
+            assert not placed["isError"]
+            new_id = json.loads(placed["content"][0]["text"])["id"]
+            after = await page.evaluate("""([source, clone]) => {
+              const editor = window.__caEditor;
+              const image = editor.getShape(source);
+              return {image, asset: editor.getAsset(image.props.assetId), clone: editor.getShape(clone)};
+            }""", [original["image"]["id"], new_id])
+            assert after["image"] == original["image"] and after["asset"] == original["asset"]
+            clone = after["clone"]
+            assert new_id != original["image"]["id"] and clone["parentId"] == frame_id
+            assert clone["props"]["assetId"] == original["asset"]["id"]
+            assert clone["props"]["crop"] == {"topLeft": {"x": 0.05, "y": 0}, "bottomRight": {"x": 0.85, "y": 0.9}}
+            assert [clone["props"]["w"], clone["props"]["h"]] == [160, 180]
+
+            recrop = await call("place_image", {
+                **exact, "id": new_id, "x": 160,
+                "crop": {"left": 0.2, "top": 0.1, "right": 1, "bottom": 1},
+            })
+            assert not recrop["isError"]
+            recrop_id = json.loads(recrop["content"][0]["text"])["id"]
+            saved = False
+            for _ in range(40):
+                response = await page.request.get(urljoin(page.url, f"/api/comfyart/projects/{project}"))
+                if response.ok and recrop_id in (await response.json())["document"]["store"]:
+                    saved = True
+                    break
+                await sleep(0.1)
+            assert saved
+            await page.goto(app_url + f"?project={project}")
+            await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=recrop_id)
+            final = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))",
+                                        [original["image"]["id"], new_id, recrop_id])
+            assert final[0] == original["image"] and final[1] == clone
+            assert final[2]["parentId"] == frame_id and final[2]["x"] == 160
+            assert final[2]["props"]["assetId"] == original["asset"]["id"]
+            assert final[2]["props"]["crop"] == {"topLeft": {"x": 0.2, "y": 0.1}, "bottomRight": {"x": 1, "y": 1}}
+            source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
+            assert source.ok and await source.body() == SOURCE
+            assert not mock_ws["submits"] and not mock_ws["quotes"]
+        finally:
+            await browser.close()

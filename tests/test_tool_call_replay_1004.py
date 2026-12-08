@@ -322,9 +322,10 @@ class ContinuationRig:
 
 
 def _assert_default_request(body):
-    assert len(CORE_MCP_TOOLS) + 1 == 52
-    assert len(body["tools"]) == 52
-    assert {tool["function"]["name"] for tool in body["tools"]} == set(CORE_MCP_TOOLS) | {local_llm.QUOTE_TOOL}
+    expected_tools = set(CORE_MCP_TOOLS) | {local_llm.QUOTE_TOOL}
+    tool_names = [tool["function"]["name"] for tool in body["tools"]]
+    assert len(tool_names) == len(expected_tools)
+    assert set(tool_names) == expected_tools
     assert body["thinking"] == {"type": "disabled"}
     assert body["max_tokens"] == LLM_CALL_CONFIG["chat_max_tokens"]
     sent_url = body["messages"][1]["content"][1]["image_url"]["url"]

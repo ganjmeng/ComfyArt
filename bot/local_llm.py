@@ -232,6 +232,7 @@ _STEP_LABELS: dict[str, tuple[str, str]] = {
     'add_text': ('添加文字', 'Add text'),
     'add_shape': ('添加形状', 'Add shape'),
     'create_frame': ('创建画板', 'Create artboard'),
+    'place_image': ('添加图片', 'Add image'),
     'update_shapes': ('调整元素', 'Adjust elements'),
     'delete_shapes': ('删除元素', 'Delete elements'),
     'focus': ('定位元素', 'Locate elements'),
@@ -1415,7 +1416,7 @@ _SHAPE_TYPE = {
     "extend_video": "video", "upscale_video": "video", "remove_video_background": "video",
     "generate_music": "audio", "generate_sound_effect": "audio", "text_to_speech": "audio",
     "image_to_3d": "model3d", "add_text": "text", "add_shape": "shape",
-    "create_frame": "frame", "place_html": "html", "create_slides": "slides",
+    "create_frame": "frame", "place_image": "shape", "place_html": "html", "create_slides": "slides",
 }
 
 

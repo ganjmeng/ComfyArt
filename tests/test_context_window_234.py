@@ -129,6 +129,9 @@ def test_each_turn_records_shape_id_and_model():
         {"type": "tool_result", "name": "wait_generation", "status": "success",
          "text": json.dumps({"status": "done", "results": [
              {"id": "job:1", "status": "done", "shapes": ["shape:cat1"]}]})},
+        {"type": "tool_use", "name": "place_image", "input": {"id": "shape:cat1"}},
+        {"type": "tool_result", "name": "place_image", "status": "success",
+         "text": json.dumps({"id": "shape:cat-crop"})},
         {"type": "tool_use", "name": "mcp__comfyart__generate_video", "input": {"prompt": "ocean"}},
         {"type": "tool_result", "name": "generate_video", "status": "error",
          "text": "[tool error] insufficient balance data:image/png;base64,CCCC"},
@@ -137,7 +140,7 @@ def test_each_turn_records_shape_id_and_model():
     assert recorded["shapes"] == [{
         "id": "shape:cat1", "type": "image", "model": "bytedance/seedream",
         "prompt": "a watercolor cat.",
-    }]
+    }, {"id": "shape:cat-crop", "type": "shape", "model": "", "prompt": ""}]
     assert recorded["failures"] == [{"attempt": "generate_video", "reason": "insufficient balance"}]
     assert "data:image" not in json.dumps(recorded)
 
