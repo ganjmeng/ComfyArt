@@ -5398,7 +5398,7 @@
           1800
         ]
       },
-      "observed": "Historical signed ComfyArt scope ends at Stage 1B, ahead of Lovart's selected paid primary visual. The finished product designs are distinct across services. The right product anchor persists across its own four directions. Raw left anchor and a paid right Stage 2 counterpart are unavailable.",
+      "observed": "Historical signed ComfyArt scope ends at Stage 1B, ahead of Lovart's selected paid primary visual. The finished product designs are distinct across services. The right product anchor persists across its own four directions. Raw left anchor and a paid right Stage 2 counterpart are unavailable. Stage-scoped candidate quotes and submits a square product anchor, a 16:9 comparison board, and each of three selected final aspects in a provider-free replay. The historic physical board mismatch and unselected final persist.",
       "acceptance": [
         "Wait for the one independently generated anchor before requesting the single right-side 2×2 board, and bind its existing identity in both the quote and generation.",
         "Check the stage 1 images against their own provider files and keep the product lid, light ring, charging port and wrap visually coherent across the right board.",
@@ -5443,6 +5443,36 @@
               "historical_review.final_gate_exit": 0,
               "scope.new_visual_pass": false,
               "scope.new_spend_usd": 0
+            }
+          },
+          {
+            "path": "../992-meta-phase-61fbbe9e/evidence/receipt.json",
+            "checks": {
+              "candidate.sha": "61fbbe9e43a3153a310073760d61d2ce749c11c8",
+              "candidate.targeted_pass": 802,
+              "baseline_copy_only_test.failed": 3,
+              "requests.mcp_submit_before_confirmation": 0,
+              "requests.real_paid_provider_calls": 0,
+              "dimensions.candidate.anchor": [
+                2048,
+                2048
+              ],
+              "dimensions.candidate.board": [
+                2048,
+                1152
+              ],
+              "dimensions.candidate.placement_square": [
+                2048,
+                2048
+              ],
+              "dimensions.candidate.placement_feed": [
+                1638,
+                2048
+              ],
+              "dimensions.candidate.placement_story": [
+                1152,
+                2048
+              ]
             }
           }
         ],
@@ -5501,6 +5531,14 @@
             "pngPixels": [
               1712,
               2144
+            ]
+          },
+          {
+            "path": "../992-meta-phase-61fbbe9e/visual/same-brief-real-direction-boards.jpg",
+            "sha256": "a0378deb5c715d0e6436315378b14456dbc8530953b064c25318fa09e0df72c5",
+            "jpegPixels": [
+              868,
+              585
             ]
           }
         ]
@@ -13230,7 +13268,7 @@
         "rightSameCaseCanvasReplayIndexed": false,
         "motionControlsSubmitted": false
       },
-      "observed": "Lovart produced the archived static poster and then stopped at unanswered motion controls. ComfyArt's same-brief WaveSpeed still was charged US$0.09 and holds at its physical 1440×2560 size. An exact 1152×2048 native derivative uses a full-frame scaled asset with editable title and date, readable at 390 px, and byte-exact reopen. The motion answers and any video job remain outstanding. An isolated product candidate restoring the explicit template entrance keeps the normal plaza Try in the Composer. The baseline fails the template button on both languages. The candidate plays both pinned actual template clips in Chromium (1112×834 and 720×1280), verifies the differing start-frame field, and does not submit. This is a template accessibility recovery, not delivery of the frozen Pulse 09 motion stage.",
+      "observed": "Lovart produced the archived static poster and then stopped at unanswered motion controls. ComfyArt's same-brief WaveSpeed still was charged US$0.09 and holds at its physical 1440×2560 size. An exact 1152×2048 native derivative uses a full-frame scaled asset with editable title and date, readable at 390 px, and byte-exact reopen. The motion answers and any video job remain outstanding. An isolated product candidate restoring the explicit template entrance keeps the normal plaza Try in the Composer. The baseline fails the template button on both languages. The candidate plays both pinned actual template clips in Chromium (1112×834 and 720×1280), verifies the differing start-frame field, and does not submit. This is a template accessibility recovery, not delivery of the frozen Pulse 09 motion stage. The independent same-dist combination of the secondary motion entry and shared quote/lease/stop passes the verified original hosted Gate. New generated motion is outside this engineering proof.",
       "acceptance": [
         "Validate the exact static file or the same approved brief. Check metallic body legibility, title and date at mobile scale, and exact 9:16.",
         "Confirm one separately approved still and stop on a zero-prefill card covering title overlap, object movement and background effects. Keep video disabled in Stage 1.",
@@ -13409,6 +13447,19 @@
               "mock_supplier_quotes": 0,
               "mock_supplier_submits": 0,
               "external_spend_usd": 0
+            }
+          },
+          {
+            "path": "../911-goal-gates/48009014768-1218-shared-exact.public.json",
+            "checks": {
+              "runtime.source": "68fbf4fc15c542c792656ce93d43257d23decd86",
+              "runtime.tree": "3ccb25cc2804b7fae1085257a50db6a47b1f0c19",
+              "gate_exit": 0,
+              "outcomes.UNIT.passed": 6590,
+              "outcomes.E2E.passed": 215,
+              "node_tests": 462,
+              "baseline.expected": 17,
+              "baseline.new": []
             }
           }
         ],

@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "issues": [
+    992,
+    1056,
+    911
+  ],
+  "historical_design_prs": [
+    1001,
+    1053,
+    1058,
+    1069,
+    1067,
+    1079,
+    1074
+  ],
+  "existing_draft": {
+    "pr": 1088,
+    "head": "8ab6b8555aeb5bcb6940827cb836f90b2f6b20b2",
+    "scope": "prompt-only candidate; restricts board to placement aspect; no official gate"
+  },
+  "baseline": "9db927553255a86a232e4efd698da977db7cac9e",
+  "candidate": {
+    "sha": "61fbbe9e43a3153a310073760d61d2ce749c11c8",
+    "targeted_exit": 0,
+    "targeted_pass": 802,
+    "build_exit": 0,
+    "remote_updates": 0
+  },
+  "tree": "2e93592cb5c262cbcb5a54e2f16629695a81c266",
+  "dist_tree": "483dcd9ed6f4a5b1c152cbdd7715d680ae926f9c",
+  "input_literal": "4:5 · Feed",
+  "test": "tests/test_meta_ads_creative_director_911.py::test_meta_placement_label_keeps_quote_and_submit_ratios_scoped",
+  "baseline_copy_only_test": {
+    "exit": 1,
+    "failed": 3,
+    "passed": 5,
+    "failed_ids": [
+      "anchor",
+      "direction-board",
+      "board-reuses-placement"
+    ]
+  },
+  "requests": {
+    "mcp_submit_before_confirmation": 0,
+    "mcp_submits_per_case_after_confirmation": 1,
+    "real_paid_provider_calls": 0,
+    "new_usd": 0
+  },
+  "dimensions": {
+    "baseline": {
+      "anchor": [
+        1638,
+        2048
+      ],
+      "board": [
+        1638,
+        2048
+      ]
+    },
+    "candidate": {
+      "anchor": [
+        2048,
+        2048
+      ],
+      "board": [
+        2048,
+        1152
+      ],
+      "placement_square": [
+        2048,
+        2048
+      ],
+      "placement_feed": [
+        1638,
+        2048
+      ],
+      "placement_story": [
+        1152,
+        2048
+      ],
+      "explicit_all_images_story": {
+        "anchor": [
+          1152,
+          2048
+        ],
+        "board": [
+          1152,
+          2048
+        ]
+      }
+    }
+  },
+  "historical_real": {
+    "archive": "https://github.com/ganjmeng/ComfyArt/blob/a7bda2ebc4c91539fac2528a74285f44e2f46496/qa/1058-meta-ads-originals/README.md",
+    "lovart_board": [
+      2048,
+      1152
+    ],
+    "comfyart_board": [
+      1712,
+      2144
+    ],
+    "lovart_feed_master": [
+      1440,
+      1800
+    ],
+    "comfyart_feed_master": null,
+    "lovart_standalone_anchor": null,
+    "comfyart_anchor": [
+      1831,
+      2289
+    ]
+  },
+  "local_protocol_scope": "Production quote, dispatch, relay and client-command arguments with fixture pricing, catalog, user decision and browser bridge. No browser, real output or formal acceptance of the candidate."
+}
