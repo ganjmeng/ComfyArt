@@ -1,0 +1,123 @@
+{
+  "method": "Manual silhouette landmarks at a common preview width. Descriptive, not an identity score.",
+  "new_supplier_calls": 0,
+  "new_supplier_cost_usd": 0,
+  "panels": [
+    {
+      "service": "Lovart",
+      "stage": "Product anchor",
+      "file": "911/product-website/lovart/originals/turn2-01.png",
+      "sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+      "knob": [
+        260,
+        379,
+        110
+      ],
+      "body": [
+        182,
+        458,
+        235
+      ],
+      "source_dimensions": [
+        2048,
+        1536
+      ],
+      "preview_dimensions": [
+        640,
+        480
+      ],
+      "knob_width_px": 119,
+      "body_width_px": 276,
+      "knob_to_body_pct": 43.1,
+      "body_to_frame_pct": 43.1,
+      "body_center_x_pct": 50.0
+    },
+    {
+      "service": "ComfyArt",
+      "stage": "Product anchor",
+      "file": "qa/1109-sona-native-b53bd57/paid/supplier-anchor.png",
+      "sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "knob": [
+        282,
+        356,
+        123
+      ],
+      "body": [
+        201,
+        436,
+        235
+      ],
+      "source_dimensions": [
+        2224,
+        1664
+      ],
+      "preview_dimensions": [
+        640,
+        479
+      ],
+      "knob_width_px": 74,
+      "body_width_px": 235,
+      "knob_to_body_pct": 31.5,
+      "body_to_frame_pct": 36.7,
+      "body_center_x_pct": 49.8
+    },
+    {
+      "service": "Lovart",
+      "stage": "Hero",
+      "file": "911/product-website/lovart/originals/turn2-02.png",
+      "sha256": "63e2e299432b9d299f192470df04f86674babc3465ea7482d6dc4e70ac3e257e",
+      "knob": [
+        398,
+        481,
+        98
+      ],
+      "body": [
+        344,
+        537,
+        185
+      ],
+      "source_dimensions": [
+        2048,
+        1152
+      ],
+      "preview_dimensions": [
+        640,
+        360
+      ],
+      "knob_width_px": 83,
+      "body_width_px": 193,
+      "knob_to_body_pct": 43.0,
+      "body_to_frame_pct": 30.2,
+      "body_center_x_pct": 68.8
+    },
+    {
+      "service": "ComfyArt",
+      "stage": "Hero",
+      "file": "qa/1109-sona-native-b53bd57/paid/supplier-hero.png",
+      "sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+      "knob": [
+        439,
+        498,
+        99
+      ],
+      "body": [
+        375,
+        561,
+        187
+      ],
+      "source_dimensions": [
+        2560,
+        1440
+      ],
+      "preview_dimensions": [
+        640,
+        360
+      ],
+      "knob_width_px": 59,
+      "body_width_px": 186,
+      "knob_to_body_pct": 31.7,
+      "body_to_frame_pct": 29.1,
+      "body_center_x_pct": 73.1
+    }
+  ]
+}

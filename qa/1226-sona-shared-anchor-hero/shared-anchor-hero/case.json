@@ -1,0 +1,24 @@
+{
+  "id": "sona-shared-anchor-hero",
+  "reference": {
+    "role": "content",
+    "filename": "supplier-anchor.png",
+    "sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+    "dimensions": [2224, 1664]
+  },
+  "prompt": "使用选中的真实产品图作为唯一产品参考，为声屿 SONA Mini 2 桌面蓝牙音箱设计一张 16:9 官网首屏，调性冷静克制、偏工业设计极简。保留参考图里的银灰圆柱、旋钮轮廓、环绕穿孔网罩和底圈 SONA 标识。用中英混排呈现产品名、铝镁合金声学腔体、360° 全向声场及 24 小时续航。给出可辨的导航「概览 Overview / 声学 Acoustics / 规格 Specs」，主行动「立即购买 Buy」和次行动「查看规格 View specs」。首屏只交付一张。若画布支持编辑文字，请将标题、卖点及行动分别保留为可编辑层。",
+  "scope": {
+    "artboards": 1,
+    "aspect_ratio": "16:9",
+    "comparison_preview_width_px": 640,
+    "resolution_recorded_from_each_actual_export": true
+  },
+  "checks": [
+    "Both services receive independently verified copies of the same original PNG as content reference.",
+    "Inspect the final complete hero separately from the archive, thumbnails and any underlying source.",
+    "Check product landmarks and brand mark against the same source, preserving traits rather than visually matching the earlier independent anchors.",
+    "Check three explicit claims, primary and secondary action visibility, and hierarchy at the same display width.",
+    "Record editable layers, downloaded dimensions, raw result SHA and spend separately for each service."
+  ],
+  "status": "awaiting_two_new_runs"
+}

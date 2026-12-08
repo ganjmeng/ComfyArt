@@ -1,0 +1,14 @@
+{
+  "skill_id": "shared-anchor-hero",
+  "zip_sha256": "d79f3a7abef6df04138d7364b0f45311c89b0b7631ee056ac687420aee28f53f",
+  "stored_case_sha256": "371616cf9eedfabed5fd0fe7b4a1d5c1dbfe8953fc95778344cf888d3c3d4065",
+  "reference_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "reference_dimensions": [
+    2224,
+    1664
+  ],
+  "composer_reference_chip_verified": true,
+  "composer_prepared": true,
+  "provider_calls": 0,
+  "new_supplier_cost_usd": 0
+}
