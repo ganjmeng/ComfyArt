@@ -141,6 +141,47 @@ async function main() {
   })
   // m7 target: the pure hint text, no store involved.
   out.hint = await safe(() => S.skillEditToolHint({ id: 'poster-2', name: 'Poster' }))
+  const builtinId = 'banner-design-director'
+  const external = { [`${builtinId}/SKILL.md`]: '---\nname: Portable Typography\n---\nExternal workflow',
+    [`${builtinId}/references/type.md`]: 'Keep one type family.' }
+  const asFolder = (entries: Record<string, string>) => Object.entries(entries).map(([path, text]) =>
+    Object.assign(new File([text], path.split('/').pop()!), { webkitRelativePath: path }) as File)
+  out.builtinImports = await safe(async () => {
+    reset()
+    const original = await S.skillTool({ action: 'read', id: builtinId })
+    const first = await S.importZip(zipFile(external))
+    const second = await S.importZip(zipFile(external))
+    const folder = await S.importFolder(asFolder(external))
+    const ids = [first, second, folder].map(({ skill }) => skill.id)
+    const builtIn = await S.skillTool({ action: 'read', id: builtinId })
+    const imported = await S.skillTool({ action: 'read', id: ids[0] }) as { instructions: string; output?: unknown }
+    const guide = await S.skillTool({ action: 'read', id: ids[0], path: 'references/type.md' }) as { content: string }
+    return { ids, builtinUnchanged: JSON.stringify(original) === JSON.stringify(builtIn),
+      builtInEntries: (await S.loadSkills()).filter((s) => s.id === builtinId).map((s) => !s.custom),
+      importedInstructions: imported.instructions, externalHasOutputLock: !!imported.output,
+      guide: guide.content, files: Object.keys(files) }
+  })
+  out.builtinLegacyFolder = await safe(async () => {
+    reset()
+    const legacyPath = `comfyart/skills/${builtinId}/SKILL.md`
+    files[legacyPath] = '---\nname: Legacy Personal Workflow\n---\nOriginal saved content'
+    const before = sha(`comfyart/skills/${builtinId}/`)
+    const { skill } = await S.importFolder(asFolder(external))
+    return { id: skill.id, legacyUnchanged: JSON.stringify(before) === JSON.stringify(sha(`comfyart/skills/${builtinId}/`)) }
+  })
+  out.builtinAgentCreation = await safe(async () => {
+    reset()
+    const agent = await S.skillTool({ action: 'save', name: builtinId, instructions: 'Agent created' }) as { id: string }
+    return { id: agent.id, builtinFileExists: `comfyart/skills/${builtinId}/SKILL.md` in files }
+  })
+  out.builtinFormCreation = await safe(async () => {
+    reset()
+    const draft = { id: builtinId, name: 'Manual form', instructions: 'Created manually', custom: true }
+    const form = typeof S.createSkill === 'function' ? await S.createSkill(draft) : (await S.saveSkill(draft), draft)
+    const read = await S.skillTool({ action: 'read', id: form.id }) as { instructions: string }
+    return { id: form.id, instructions: read.instructions,
+      builtinFileExists: `comfyart/skills/${builtinId}/SKILL.md` in files }
+  })
   out.maxBytes = S.SKILL_IMPORT_MAX_BYTES
   console.log(JSON.stringify(out))
 }
