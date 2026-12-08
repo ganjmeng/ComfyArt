@@ -1,0 +1,223 @@
+{
+  "brief": "帮我做一套直播间大促装饰素材。店铺 Loomi 服饰，主推这款宝蓝T恤，双11大促。",
+  "frozen_answers": [
+    {
+      "choices": [
+        "A",
+        "A",
+        "A"
+      ],
+      "meaning": [
+        "整套直播间视觉",
+        "抖音",
+        "无尺寸文件，按通用尺寸"
+      ]
+    },
+    {
+      "choices": [
+        "A",
+        "A",
+        "A"
+      ],
+      "meaning": [
+        "无人纯产品陈列",
+        "到手价机制，数字待填",
+        "Loomi 英文字标"
+      ]
+    },
+    {
+      "choices": [
+        "A",
+        "A",
+        "A"
+      ],
+      "meaning": [
+        "不提供价格数字",
+        "侧贴到手价标签",
+        "底贴只写七天无理由退换"
+      ]
+    },
+    {
+      "choices": [
+        "A"
+      ],
+      "meaning": [
+        "确认无金额文案"
+      ]
+    },
+    {
+      "choices": [
+        "A"
+      ],
+      "meaning": [
+        "红调爆点展台"
+      ]
+    },
+    {
+      "choices": [
+        "A"
+      ],
+      "meaning": [
+        "确认整版母版"
+      ]
+    },
+    {
+      "choices": [
+        "A"
+      ],
+      "meaning": [
+        "顶贴槽位太宽，改按 3:1 制作"
+      ]
+    }
+  ],
+  "verified_originals": [
+    {
+      "path": "911/lovart-ai/live-promo-decor/product-input.png",
+      "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+      "git_blob": "19853d37290da7e842a4b022cdc411b6a1c14f0a",
+      "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+      "pngPixels": [
+        960,
+        970
+      ],
+      "image_mode": "RGB"
+    },
+    {
+      "path": "911/lovart-ai/live-promo-decor/result-01.png",
+      "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+      "git_blob": "dc298965ddc71ea3195161359383439ea3d3d16e",
+      "sha256": "643d2fac00918188a68f8a764fcf776167231d5f3c5e1dbca8611ae05d1fd090",
+      "pngPixels": [
+        2048,
+        1152
+      ],
+      "image_mode": "RGB"
+    },
+    {
+      "path": "911/lovart-ai/live-promo-decor/result-02.png",
+      "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+      "git_blob": "59f077f716447ba10afad0798594f3c190f20a2d",
+      "sha256": "1a6e6ecab7ee07d53c3e9cf668d0f9c0d9e45546c9b06e63e64ac4dc82241c15",
+      "pngPixels": [
+        1080,
+        1920
+      ],
+      "image_mode": "RGB"
+    },
+    {
+      "path": "911/lovart-ai/live-promo-decor/result-03.png",
+      "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+      "git_blob": "50446fc4685f670cc74c7c20d98cfda35917a712",
+      "sha256": "28bab383ce7bd3a1d60824585fba1680c46c71f13c851439cd31a861f9dd3edb",
+      "pngPixels": [
+        1080,
+        1920
+      ],
+      "image_mode": "RGB"
+    },
+    {
+      "path": "911/lovart-ai/live-promo-decor/result-04.png",
+      "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+      "git_blob": "f5d65d00e026d081113cb7608480348b9c0153e1",
+      "sha256": "c270f3241f69347f6bc9e875f7d4e6993111ac15850e724c3ed64a7d4dff25df",
+      "pngPixels": [
+        2048,
+        688
+      ],
+      "image_mode": "RGBA",
+      "alpha": {
+        "zero": 645212,
+        "partial": 763812,
+        "opaque": 0,
+        "min": 0,
+        "max": 254
+      }
+    },
+    {
+      "path": "911/lovart-ai/live-promo-decor/result-05.png",
+      "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+      "git_blob": "46916edf9da54bc2f4c5f26e4f385e913440e313",
+      "sha256": "43d5c096491d2638b904e05de4dabafdbea2d779fa68a542be7bca6f5f09431f",
+      "pngPixels": [
+        2048,
+        688
+      ],
+      "image_mode": "RGBA",
+      "alpha": {
+        "zero": 749302,
+        "partial": 659722,
+        "opaque": 0,
+        "min": 0,
+        "max": 254
+      }
+    },
+    {
+      "path": "911/lovart-ai/live-promo-decor/result-06.png",
+      "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+      "git_blob": "9c6005a0f4148a4475bfaa746aaade9ca7e1b6e0",
+      "sha256": "69fe37487934fb7e29b372b8187d2d430e2f2be5fa36645e6206749b1aac8207",
+      "pngPixels": [
+        1024,
+        2048
+      ],
+      "image_mode": "RGBA",
+      "alpha": {
+        "zero": 1154204,
+        "partial": 942948,
+        "opaque": 0,
+        "min": 0,
+        "max": 254
+      }
+    }
+  ],
+  "billing": {
+    "scope": "shared Lovart account with another concurrent consumer",
+    "before": 1741,
+    "after": 1655,
+    "balance_checkpoints": [
+      1741,
+      1724,
+      1707,
+      1688,
+      1688,
+      1655
+    ],
+    "observed_step_drops": [
+      17,
+      17,
+      19,
+      0,
+      33
+    ],
+    "observed_balance_drop_credits": 86,
+    "exact_attributable_cost_credits": null,
+    "historical_stop_limit_credits": 80,
+    "no_further_actions_after_detected_overage": true
+  },
+  "layout_slots_master_xywh": {
+    "top": [
+      229,
+      292,
+      622,
+      183
+    ],
+    "bottom": [
+      95,
+      1614,
+      890,
+      305
+    ],
+    "side": [
+      794,
+      506,
+      180,
+      407
+    ]
+  },
+  "failed_top_sticker_attempt": {
+    "requested_slot_ratio_approx": 3.4,
+    "generation_max_ratio": 3,
+    "observed_balance_drop": 0
+  },
+  "new_provider_spend_usd": "0"
+}

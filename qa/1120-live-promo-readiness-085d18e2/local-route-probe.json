@@ -1,0 +1,363 @@
+{
+  "offline_catalog": true,
+  "provider_requests": 0,
+  "rows": [
+    {
+      "role": "direction-board",
+      "ratio": "16:9",
+      "ratio_explicit_in_user_text": false,
+      "normalized": {
+        "ratio": "16:9",
+        "width": 2048,
+        "height": 1152,
+        "size_lock": true
+      },
+      "snapshot_quote_route": [
+        "openai/gpt-image-2.6-flare/edit",
+        {
+          "skill": "live-promo-decor",
+          "prompt": "无未确认数字，直播装饰",
+          "ratio": "16:9",
+          "count": 1,
+          "width": 2048,
+          "height": 1152,
+          "size_lock": true,
+          "resolution": "2k",
+          "images": [
+            "ref-1"
+          ],
+          "_model_choice": {
+            "model": "openai/gpt-image-2.6-flare/edit",
+            "auto": true,
+            "category": "references",
+            "reason": {
+              "zh": "只有 1 张参考图（或底图），用图片编辑的默认模型就够了",
+              "en": "there is one reference (or base) image, which the image-edit default model handles"
+            },
+            "edit_model": "openai/gpt-image-2.6-flare/edit"
+          }
+        }
+      ]
+    },
+    {
+      "role": "direction-board",
+      "ratio": "16:9",
+      "ratio_explicit_in_user_text": true,
+      "normalized": {
+        "ratio": "16:9",
+        "width": 2048,
+        "height": 1152,
+        "size_lock": true
+      },
+      "snapshot_quote_route": [
+        "openai/gpt-image-2.6-flare/edit",
+        {
+          "skill": "live-promo-decor",
+          "prompt": "无未确认数字，直播装饰",
+          "ratio": "16:9",
+          "count": 1,
+          "width": 2048,
+          "height": 1152,
+          "_user_ratio": "16:9",
+          "size_lock": true,
+          "resolution": "2k",
+          "images": [
+            "ref-1"
+          ],
+          "_model_choice": {
+            "model": "openai/gpt-image-2.6-flare/edit",
+            "auto": true,
+            "category": "references",
+            "reason": {
+              "zh": "只有 1 张参考图（或底图），用图片编辑的默认模型就够了",
+              "en": "there is one reference (or base) image, which the image-edit default model handles"
+            },
+            "edit_model": "openai/gpt-image-2.6-flare/edit"
+          }
+        }
+      ]
+    },
+    {
+      "role": "master",
+      "ratio": "9:16",
+      "ratio_explicit_in_user_text": false,
+      "normalized": {
+        "ratio": "9:16",
+        "width": 1152,
+        "height": 2048,
+        "size_lock": true
+      },
+      "snapshot_quote_route": [
+        "openai/gpt-image-2.6-flare/edit",
+        {
+          "skill": "live-promo-decor",
+          "prompt": "无未确认数字，直播装饰",
+          "ratio": "9:16",
+          "count": 1,
+          "width": 1152,
+          "height": 2048,
+          "size_lock": true,
+          "resolution": "2k",
+          "images": [
+            "ref-1"
+          ],
+          "_model_choice": {
+            "model": "openai/gpt-image-2.6-flare/edit",
+            "auto": true,
+            "category": "references",
+            "reason": {
+              "zh": "只有 1 张参考图（或底图），用图片编辑的默认模型就够了",
+              "en": "there is one reference (or base) image, which the image-edit default model handles"
+            },
+            "edit_model": "openai/gpt-image-2.6-flare/edit"
+          }
+        }
+      ]
+    },
+    {
+      "role": "master",
+      "ratio": "9:16",
+      "ratio_explicit_in_user_text": true,
+      "normalized": {
+        "ratio": "9:16",
+        "width": 1152,
+        "height": 2048,
+        "size_lock": true
+      },
+      "snapshot_quote_route": [
+        "openai/gpt-image-2.6-flare/edit",
+        {
+          "skill": "live-promo-decor",
+          "prompt": "无未确认数字，直播装饰",
+          "ratio": "9:16",
+          "count": 1,
+          "width": 1152,
+          "height": 2048,
+          "_user_ratio": "9:16",
+          "size_lock": true,
+          "resolution": "2k",
+          "images": [
+            "ref-1"
+          ],
+          "_model_choice": {
+            "model": "openai/gpt-image-2.6-flare/edit",
+            "auto": true,
+            "category": "references",
+            "reason": {
+              "zh": "只有 1 张参考图（或底图），用图片编辑的默认模型就够了",
+              "en": "there is one reference (or base) image, which the image-edit default model handles"
+            },
+            "edit_model": "openai/gpt-image-2.6-flare/edit"
+          }
+        }
+      ]
+    },
+    {
+      "role": "top",
+      "ratio": "3:1",
+      "ratio_explicit_in_user_text": false,
+      "normalized": {
+        "ratio": "3:1"
+      },
+      "snapshot_quote_route": [
+        "google/nano-banana-2.1/edit",
+        {
+          "skill": "live-promo-decor",
+          "prompt": "无未确认数字，直播装饰",
+          "ratio": "3:1",
+          "count": 1,
+          "images": [
+            "ref-1",
+            "ref-2"
+          ],
+          "_model_choice": {
+            "model": "google/nano-banana-2.1/edit",
+            "auto": true,
+            "category": "multi_reference",
+            "edit_model": "google/nano-banana-2.1/edit",
+            "reason": {
+              "zh": "给了 2 张参考图，需要多图参考和角色或产品一致",
+              "en": "2 reference images were given, which needs multi-reference and character or product consistency"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "top",
+      "ratio": "3:1",
+      "ratio_explicit_in_user_text": true,
+      "normalized": {
+        "ratio": "3:1",
+        "width": 2048,
+        "height": 682,
+        "size_lock": true
+      },
+      "snapshot_quote_route": [
+        "google/nano-banana-2.1/edit",
+        {
+          "skill": "live-promo-decor",
+          "prompt": "无未确认数字，直播装饰",
+          "ratio": "3:1",
+          "count": 1,
+          "width": 2048,
+          "height": 682,
+          "_user_ratio": "3:1",
+          "size_lock": true,
+          "images": [
+            "ref-1",
+            "ref-2"
+          ],
+          "_model_choice": {
+            "model": "google/nano-banana-2.1/edit",
+            "auto": true,
+            "category": "multi_reference",
+            "edit_model": "google/nano-banana-2.1/edit",
+            "reason": {
+              "zh": "给了 2 张参考图，需要多图参考和角色或产品一致",
+              "en": "2 reference images were given, which needs multi-reference and character or product consistency"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "side",
+      "ratio": "1:2",
+      "ratio_explicit_in_user_text": false,
+      "normalized": {
+        "ratio": "1:2"
+      },
+      "snapshot_quote_route": [
+        "google/nano-banana-2.1/edit",
+        {
+          "skill": "live-promo-decor",
+          "prompt": "无未确认数字，直播装饰",
+          "ratio": "1:2",
+          "count": 1,
+          "images": [
+            "ref-1",
+            "ref-2"
+          ],
+          "_model_choice": {
+            "model": "google/nano-banana-2.1/edit",
+            "auto": true,
+            "category": "multi_reference",
+            "edit_model": "google/nano-banana-2.1/edit",
+            "reason": {
+              "zh": "给了 2 张参考图，需要多图参考和角色或产品一致",
+              "en": "2 reference images were given, which needs multi-reference and character or product consistency"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "side",
+      "ratio": "1:2",
+      "ratio_explicit_in_user_text": true,
+      "normalized": {
+        "ratio": "1:2",
+        "width": 1024,
+        "height": 2048,
+        "size_lock": true
+      },
+      "snapshot_quote_route": [
+        "google/nano-banana-2.1/edit",
+        {
+          "skill": "live-promo-decor",
+          "prompt": "无未确认数字，直播装饰",
+          "ratio": "1:2",
+          "count": 1,
+          "width": 1024,
+          "height": 2048,
+          "_user_ratio": "1:2",
+          "size_lock": true,
+          "images": [
+            "ref-1",
+            "ref-2"
+          ],
+          "_model_choice": {
+            "model": "google/nano-banana-2.1/edit",
+            "auto": true,
+            "category": "multi_reference",
+            "edit_model": "google/nano-banana-2.1/edit",
+            "reason": {
+              "zh": "给了 2 张参考图，需要多图参考和角色或产品一致",
+              "en": "2 reference images were given, which needs multi-reference and character or product consistency"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "bottom",
+      "ratio": "3:1",
+      "ratio_explicit_in_user_text": false,
+      "normalized": {
+        "ratio": "3:1"
+      },
+      "snapshot_quote_route": [
+        "google/nano-banana-2.1/edit",
+        {
+          "skill": "live-promo-decor",
+          "prompt": "无未确认数字，直播装饰",
+          "ratio": "3:1",
+          "count": 1,
+          "images": [
+            "ref-1",
+            "ref-2"
+          ],
+          "_model_choice": {
+            "model": "google/nano-banana-2.1/edit",
+            "auto": true,
+            "category": "multi_reference",
+            "edit_model": "google/nano-banana-2.1/edit",
+            "reason": {
+              "zh": "给了 2 张参考图，需要多图参考和角色或产品一致",
+              "en": "2 reference images were given, which needs multi-reference and character or product consistency"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "bottom",
+      "ratio": "3:1",
+      "ratio_explicit_in_user_text": true,
+      "normalized": {
+        "ratio": "3:1",
+        "width": 2048,
+        "height": 682,
+        "size_lock": true
+      },
+      "snapshot_quote_route": [
+        "google/nano-banana-2.1/edit",
+        {
+          "skill": "live-promo-decor",
+          "prompt": "无未确认数字，直播装饰",
+          "ratio": "3:1",
+          "count": 1,
+          "width": 2048,
+          "height": 682,
+          "_user_ratio": "3:1",
+          "size_lock": true,
+          "images": [
+            "ref-1",
+            "ref-2"
+          ],
+          "_model_choice": {
+            "model": "google/nano-banana-2.1/edit",
+            "auto": true,
+            "category": "multi_reference",
+            "edit_model": "google/nano-banana-2.1/edit",
+            "reason": {
+              "zh": "给了 2 张参考图，需要多图参考和角色或产品一致",
+              "en": "2 reference images were given, which needs multi-reference and character or product consistency"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

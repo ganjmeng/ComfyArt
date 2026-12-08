@@ -1,0 +1,14 @@
+{
+  "verified": true,
+  "skill": "live-promo-decor",
+  "scope": "native direct composer and exact product attachment",
+  "product_sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+  "canvas_sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+  "pixels": [
+    960,
+    970
+  ],
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "external_cost_usd": "0"
+}
