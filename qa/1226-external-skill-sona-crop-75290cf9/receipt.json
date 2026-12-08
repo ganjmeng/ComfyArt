@@ -1,0 +1,44 @@
+{
+  "pins": {
+    "head": "75290cf91c774c30003120ae8296b9182e546852",
+    "tree": "bc511986807f898393b9fdeaf660e129a1d3c397",
+    "dist": "90d85406dd329726d9ed3519d2f8d1363efd7c93"
+  },
+  "selected_skill_id": "sona-crop-recipe-qa-2",
+  "browser_skill_id": "sona-crop-recipe-qa-2",
+  "actual_recipe": {
+    "name": "SONA 铝镁合金 · 可编辑裁片",
+    "crop": [
+      96,
+      400,
+      800,
+      1056
+    ],
+    "frame": [
+      220,
+      205
+    ],
+    "source": [
+      2560,
+      1440
+    ]
+  },
+  "native_crop_size": [
+    220,
+    205
+  ],
+  "native_crop_sha256_before_and_after": "39d024c1a7458b5dcfe0674dc0bd0e402d73dcfefbdca6787ea1ab7de3f08877",
+  "original_sha256_before_and_after": "fe91c4b178b5fa6b65c9255c31f88a395794338819a0ec4fff5d751e5007c58f",
+  "saved_and_reopened_exact_shape_records": true,
+  "tool_sequence": [
+    "skill",
+    "skill",
+    "get_canvas",
+    "create_frame",
+    "place_image",
+    "focus"
+  ],
+  "provider_quotes": 0,
+  "provider_uploads": 0,
+  "provider_submits": 0
+}
