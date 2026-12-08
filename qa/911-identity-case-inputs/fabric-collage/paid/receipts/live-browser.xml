@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="81.873" timestamp="2026-12-08T03:12:11.970243+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_marketplace_fabric_one_native_result" time="81.194" /></testsuite></testsuites>

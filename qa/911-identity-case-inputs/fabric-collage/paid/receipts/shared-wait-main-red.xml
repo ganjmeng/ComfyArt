@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="113.108" timestamp="2026-12-08T03:03:47.385762+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_marketplace_fabric_one_native_result" time="112.411"><failure message="AssertionError: assert (1 &gt;= 2)&#10; +  where 1 = len([{'event': 'lease_renewal', 'held': True, 'ttl_seconds': 60, 'waited_seconds': 0.014}])">../one-shot/test_fabric_once.py:253: in test_marketplace_fabric_one_native_result
+    assert len(renewals)&gt;=2 and all(row["held"] for row in renewals)
+E   AssertionError: assert (1 &gt;= 2)
+E    +  where 1 = len([{'event': 'lease_renewal', 'held': True, 'ttl_seconds': 60, 'waited_seconds': 0.014}])</failure></testcase></testsuite></testsuites>

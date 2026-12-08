@@ -12,7 +12,7 @@
 
 
 
-本轮新增审阅 YouTube 首段方向板、M21 动画和 LinkedIn 首段方向板。星穹剑姬开屏返工与 Loomi 无字背景补入已有技能。目前至少 **47/49** 项已审阅真实 ComfyArt 输出。历史限定范围的付费效果签收至少 25 项，签收并合入至少 22 项。
+本轮新增审阅 YouTube 首段方向板、M21 动画和 LinkedIn 首段方向板。星穹剑姬开屏返工与 Loomi 无字背景补入已有技能。目前至少 **48/49** 项已审阅真实 ComfyArt 输出。历史限定范围的付费效果签收至少 25 项，签收并合入至少 22 项。
 
 ## 真实效果通过的条件
 
@@ -82,4 +82,4 @@
 | 46 | `photo-split-poster` [#1192](https://github.com/ganjmeng/ComfyArt/issues/1192) · [#1193](https://github.com/ganjmeng/ComfyArt/pull/1193) | Lovart 9:16 江岸源照与 3:4 拼贴海报，15+17 积分。[原件](../../911/lovart-ai/photo-split-poster) | `9cf4b30f` 通过原生完成、取消、刷新恢复、独立比例四项回放。官方 DeepSeek 首卡从 5 题收紧到 3 题，均零预选可编辑。[真实首卡](../photo-split-poster-c7c115b3-planner/REPORT.md) 两个 Start 分别单次 POST。源图同 SHA 引为唯一参考，成品 PNG 保留内容凭证和 1200×1600 实测尺寸。 [复跑](../1192-photo-split-native-9cf4b30f/README.md) | 画布示图来自 Lovart 原件作为固定响应。旧版刷新后画布已恢复，原聊天仍为 1/2。#1194 集成复跑追加一次恢复回执，历史两图与计划 2/2，重复并发保存仍只一份。 [恢复红绿截图与复跑](../1194-recovered-history-fa84b472/REPORT.md) 第二标签页保持在同一历史界面，实时收到同一回执并更新到 2/2。 [双标签页原生复跑](../1194-realtime-history-cc4c874c/REPORT.md) 当前 ComfyArt 实付成片、版式审图与正式发布待验。 精确门禁 17 项与主干相同，同产物集成门禁退出 0。 [最终门禁与可核对回执](../1193-hosted-gates/README.md) 另在 9cf4b30f 实付生成两张 ComfyArt PNG，US$0.1935。两原件同 SHA 落板，海报仅上传已落板的源图，双审通过静态审图。原回执预期张数错误为 1，实际落板 2。正式签收待验。 [实付双侧真图与回执](../1193-photo-split-paid-9cf4b30f/REPORT.md) 整合门禁 E2E 215/215，1 个退款夹具单测失败。修正后的原版门禁退出 0，单测 6,522 通过、26 跳过，串行补项 44，E2E 215/215，Node 462。 [回放及门禁](../1193-photo-split-paid-9cf4b30f/REPORT.md) |
 | 待核 | `naive-illustration` | 此次未核到准确 Lovart 实产对照 | #994 比例替身截图、#733 路由修复。 | 完整默认左右效果验收此次未核到。 [证据](https://github.com/ganjmeng/ComfyArt/issues/994) · [补充](https://github.com/ganjmeng/ComfyArt/issues/733) [官方入口与历史素材复核](../unranked-skill-identity-88237e6b/README.md) |
 | 待核 | `yingzao` [#1214](https://github.com/ganjmeng/ComfyArt/issues/1214) | Lovart 同范围技能身份和同案真图待验。已固定双方同一 CC0 迪化街实拍。 | 一次真实编辑 US$0.1035，独立源照片与实付海报在原生画布。实际 1664×2224 原件与画布同 SHA。 | 四层繁体文案及手机阅读性通过；部分招牌重绘，实际像素对请求 1536×2048 严格 HOLD。 [实付证据](../911-identity-case-inputs/yingzao/paid/README.md) |
-| 待核 | `fabric-collage` | Lovart 无稳匹配，项目留有自造金标 | #812 四槽金标与上架范围签收。 | 完整默认左右效果验收此次未核到。 [证据](https://github.com/ganjmeng/ComfyArt/issues/812#issuecomment-6706453157) [官方入口与历史素材复核](../unranked-skill-identity-88237e6b/README.md) |
+| 待核 | `fabric-collage` [#1215](https://github.com/ganjmeng/ComfyArt/issues/1215) | Lovart 同范围技能身份和同案真图待验。新用例冻结为零参考手工桌面。 | 一次实付 US$0.045，1024×1024、零上传，原件与原生画布同 SHA。 | 五材质、针脚、刺绣字样通过，书封覆盖约 44%、剪刀尖出画。双侧对比待验。 [实付证据](../911-identity-case-inputs/fabric-collage/paid/README.md) |

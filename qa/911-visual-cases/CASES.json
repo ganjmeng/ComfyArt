@@ -13141,6 +13141,76 @@
       },
       "currentHead": "9db927553255a86a232e4efd698da977db7cac9e",
       "latestVisualComparison": "../911-identity-case-inputs/yingzao/paid/yingzao-source-vs-paid-right.jpg"
+    },
+    {
+      "skill": "fabric-collage",
+      "issue": 1215,
+      "pr": null,
+      "head": "e436dda8bceb736966d9cf3cea8ae04767146789",
+      "draft": false,
+      "brief": "做一张 1024×1024 的方形布艺拼贴照片，采用手工桌面风格。俯拍一本居中的手缝布艺样本书，书封占画面约六成，四周留出木桌空间，只保留一小卷线和一把裁缝剪作配角。把靛蓝斜纹丹宁、焦糖灯芯绒、米白粗针织、橄榄色粗织麻布、酒红格纹棉分别缝进同一个封面，五块材料都应有够大的可见面积，靠组织、厚度和纹理辨认。书脊可见不完全等距的手缝针脚，拼缝有穿过织物的线、轻微毛边和真实叠层阴影。在中央小块麻布标签上用深蓝线绣出唯一文案「THREAD & WOOL」；允许折成两行，保留原字母与 &，其余区域保持无字。左上柔和窗光、温和暖棕木纹与克制的复古配色。只交一张完整作品。",
+      "left": null,
+      "leftScope": "Same-scope Lovart skill identity and paid original are still missing. Historic images shown in evidence are ComfyArt exhibition assets.",
+      "frozenAnswers": [],
+      "countAsVisualPass": false,
+      "expected": {
+        "requestedPixels": [
+          1024,
+          1024
+        ]
+      },
+      "observed": "One 1024×1024 paid ComfyArt original. Five material textures, needlework, visible fray, and THREAD & WOOL pass right-side review. Book rectangle area is about 44% vs the requested about 60%; scissors tips run off the frame. Lovart output needed for parity.",
+      "acceptance": [
+        "Use same zero-reference handmade desktop swatch-book brief and one physical 1024×1024 original.",
+        "Verify denim twill, corduroy, knit loops, coarse olive weave, plaid cotton, visible stitches, and exact THREAD & WOOL text.",
+        "Check quiet centered book and props, record footprint and clipping. Keep same-scope Lovart entry and original independent."
+      ],
+      "proof": "../911-identity-case-inputs/fabric-collage/README.md",
+      "evidence": {
+        "files": [
+          {
+            "path": "../911-identity-case-inputs/fabric-collage/paid/raw/supplier-original.png",
+            "sha256": "a4451877cd88dfa9bef0930cc455d08d42ff8d32bab6af59e8e57118c0dc3085",
+            "pngPixels": [
+              1024,
+              1024
+            ]
+          }
+        ],
+        "receipts": [
+          {
+            "path": "../911-identity-case-inputs/fabric-collage/paid/receipts/live-net.json",
+            "checks": {
+              "verified": true,
+              "providerUploads": 0,
+              "start.http": 202,
+              "laterSubmits": 0,
+              "exactPhysicalSize": true,
+              "targetPixels": [
+                1024,
+                1024
+              ],
+              "synthetic": false,
+              "ledgerStatus": "completed",
+              "task": "5d03e67a05e649f19e6b0443d6a67870",
+              "pins.0": "e436dda8bceb736966d9cf3cea8ae04767146789",
+              "transport.3.amount_usd": "0.045",
+              "observedWalletDeltaUsd": "0.045",
+              "spendUsd": "0.045",
+              "supplierOriginal.sha256": "a4451877cd88dfa9bef0930cc455d08d42ff8d32bab6af59e8e57118c0dc3085",
+              "canvasSha256": "a4451877cd88dfa9bef0930cc455d08d42ff8d32bab6af59e8e57118c0dc3085",
+              "references": 0,
+              "actualPixels": [
+                1024,
+                1024
+              ],
+              "providerSubmits": 1
+            }
+          }
+        ]
+      },
+      "currentHead": "e436dda8bceb736966d9cf3cea8ae04767146789",
+      "latestVisualComparison": "../911-identity-case-inputs/fabric-collage/paid/screens/real-and-historical.jpg"
     }
   ]
 }

@@ -10,10 +10,10 @@
     "skills": 49,
     "verified_scoped_visual_pass_and_merge_minimum": 22,
     "verified_scoped_paid_visual_pass_minimum": 25,
-    "frozen_evidence_cases": 47,
-    "frozen_cases": 47,
+    "frozen_evidence_cases": 48,
+    "frozen_cases": 48,
     "archive_identity_review_cases": 3,
-    "verified_real_output_review_minimum": 47
+    "verified_real_output_review_minimum": 48
   },
   "rows": [
     {
@@ -1281,7 +1281,21 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "identityEvidenceReceipt": "qa/unranked-skill-identity-88237e6b/receipt.json",
-      "sameScopeInput": "qa/911-identity-case-inputs/fabric-collage/README.md"
+      "sameScopeInput": "qa/911-identity-case-inputs/fabric-collage/README.md",
+      "exactHead": "e436dda8bceb736966d9cf3cea8ae04767146789",
+      "lovartComparison": "One 1024×1024 paid ComfyArt original. Five material textures, needlework, visible fray, and THREAD & WOOL pass right-side review. Book rectangle area is about 44% vs the requested about 60%; scissors tips run off the frame. Lovart output needed for parity.",
+      "currentRealOutput": {
+        "receipt": "911-identity-case-inputs/fabric-collage/paid/receipts/live-net.json",
+        "task": "5d03e67a05e649f19e6b0443d6a67870",
+        "confirmed_usd": "0.045",
+        "supplier_pixels": [
+          1024,
+          1024
+        ],
+        "supplier_and_native_sha256": "a4451877cd88dfa9bef0930cc455d08d42ff8d32bab6af59e8e57118c0dc3085",
+        "visual_scope": "Right only. Exact dimensions, materials, and copy verified. Composition deviation retained.",
+        "formal_signoff": false
+      }
     }
   ],
   "visualAcceptance": {
