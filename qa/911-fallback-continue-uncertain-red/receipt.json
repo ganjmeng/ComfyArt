@@ -1,0 +1,376 @@
+{
+  "pins": [
+    "25c23987d68ad05931db4abc69839de7faf452e0",
+    "d027cd4cd5600db9660d12a72270e5af93f0b574",
+    "59c838c41caff245fa4fcaefdf75d43fe53c0c92"
+  ],
+  "decision": "missing-task-id",
+  "source_fixture_sha256": "1b9cbd37cc516f894e45ce85d966880bd84a7ab3ccd635b03bab9d6429fcb3fe",
+  "source_pixels": [
+    768,
+    544
+  ],
+  "expected_crop_sha256": "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6",
+  "expected_crop_box_xyxy": [
+    160,
+    58,
+    544,
+    442
+  ],
+  "rectangle": {
+    "x": 280,
+    "y": 190,
+    "w": 144,
+    "h": 120
+  },
+  "prices": [
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "price": 0.09,
+      "input": {
+        "resolution": "1k",
+        "aspect_ratio": "5:4"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-sunburst/edit",
+      "price": 0.09,
+      "input": {
+        "resolution": "1k",
+        "aspect_ratio": "1:1",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "price": 0.17,
+      "input": {
+        "resolution": "1k",
+        "aspect_ratio": "1:1",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "price": 0.17,
+      "input": {
+        "images": [
+          "http://127.0.0.1:<fixture-port>/cdn/regional-input-2.png"
+        ],
+        "aspect_ratio": "1:1",
+        "resolution": "1k",
+        "prompt": "Paint the instructed rectangle bright green. Keep everything else in the image unchanged."
+      }
+    }
+  ],
+  "uploads": [
+    {
+      "name": "legacy-crop-fixture.png",
+      "sha256": "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6",
+      "url": "http://127.0.0.1:<fixture-port>/cdn/regional-input-1.png",
+      "derived_crop_matches": true,
+      "pixels": [
+        384,
+        384
+      ],
+      "mode": "RGB"
+    },
+    {
+      "name": "crop.png",
+      "sha256": "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6",
+      "url": "http://127.0.0.1:<fixture-port>/cdn/regional-input-2.png",
+      "derived_crop_matches": true,
+      "pixels": [
+        384,
+        384
+      ],
+      "mode": "RGB"
+    },
+    {
+      "name": "legacy-crop-fixture.png",
+      "sha256": "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6",
+      "url": "http://127.0.0.1:<fixture-port>/cdn/regional-input-3.png",
+      "derived_crop_matches": true,
+      "pixels": [
+        384,
+        384
+      ],
+      "mode": "RGB"
+    }
+  ],
+  "events": [
+    [
+      "quote",
+      "openai/gpt-image-2.6-sunburst/edit",
+      0.09
+    ],
+    [
+      "answer",
+      [
+        "start"
+      ]
+    ],
+    [
+      "upload",
+      "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6"
+    ],
+    [
+      "submit",
+      "openai/gpt-image-2.6-sunburst/edit"
+    ],
+    [
+      "quote",
+      "openai/gpt-image-2.6-sunburst/edit",
+      0.09
+    ],
+    [
+      "poll",
+      "task1"
+    ],
+    [
+      "result",
+      "primary-model-offline"
+    ],
+    [
+      "answer",
+      [
+        "yes"
+      ]
+    ],
+    [
+      "quote",
+      "openai/gpt-image-2.6-flare/edit",
+      0.17
+    ],
+    [
+      "answer",
+      [
+        "start"
+      ]
+    ],
+    [
+      "upload",
+      "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6"
+    ],
+    [
+      "quote",
+      "openai/gpt-image-2.6-flare/edit",
+      0.17
+    ],
+    [
+      "submit",
+      "openai/gpt-image-2.6-flare/edit"
+    ],
+    [
+      "receipt_lost",
+      "missing-task-id"
+    ],
+    [
+      "answer",
+      [
+        "start"
+      ]
+    ],
+    [
+      "upload",
+      "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6"
+    ],
+    [
+      "continue_submit",
+      "openai/gpt-image-2.6-sunburst/edit"
+    ]
+  ],
+  "supplier_posts": [
+    [
+      "openai/gpt-image-2.6-sunburst/edit",
+      {
+        "images": [
+          "http://127.0.0.1:<fixture-port>/cdn/regional-input-1.png"
+        ],
+        "aspect_ratio": "1:1",
+        "resolution": "1k",
+        "prompt": "Paint the instructed rectangle bright green. Keep everything else in the image unchanged."
+      }
+    ]
+  ],
+  "backup_posts": [
+    {
+      "images": [
+        "http://127.0.0.1:<fixture-port>/cdn/regional-input-2.png"
+      ],
+      "aspect_ratio": "1:1",
+      "resolution": "1k",
+      "prompt": "Paint the instructed rectangle bright green. Keep everything else in the image unchanged."
+    }
+  ],
+  "terminal": "error",
+  "browser_run_requests": [
+    {
+      "inputs": {
+        "feature": "image_edit",
+        "image": "comfyart/region-transport-source.png [input]",
+        "mask": "comfyart/legacy-mask-fixture.png [input]",
+        "paste": {
+          "x": 160,
+          "y": 58,
+          "w": 384,
+          "h": 384
+        },
+        "prompt": "Paint the instructed rectangle bright green. Keep everything else in the image unchanged.",
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "confirmed": true
+      },
+      "protected_ticket_present": false
+    },
+    {
+      "inputs": {
+        "feature": "image_edit",
+        "model": "openai/gpt-image-2.6-flare/edit",
+        "image": "comfyart/region-transport-source.png [input]",
+        "region": {
+          "x": 280,
+          "y": 190,
+          "w": 144,
+          "h": 120
+        },
+        "prompt": "Paint the instructed rectangle bright green",
+        "confirmed": true
+      },
+      "protected_ticket_present": true
+    },
+    {
+      "inputs": {
+        "feature": "image_edit",
+        "image": "comfyart/region-transport-source.png [input]",
+        "mask": "comfyart/legacy-mask-fixture.png [input]",
+        "paste": {
+          "x": 160,
+          "y": 58,
+          "w": 384,
+          "h": 384
+        },
+        "prompt": "Paint the instructed rectangle bright green. Keep everything else in the image unchanged.",
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "confirmed": true
+      },
+      "protected_ticket_present": false
+    }
+  ],
+  "browser_image_uploads": 3,
+  "chat_shape_refs": [
+    {
+      "kind": "canvas-image",
+      "name": "region-transport-source.png"
+    }
+  ],
+  "handoff_checks": [
+    {
+      "step": "take",
+      "ok": true,
+      "rect": [
+        280,
+        190,
+        144,
+        120
+      ],
+      "approved_model": "openai/gpt-image-2.6-flare/edit",
+      "sealed_source_sha256": [
+        "1b9cbd37cc516f894e45ce85d966880bd84a7ab3ccd635b03bab9d6429fcb3fe"
+      ]
+    },
+    {
+      "step": "approved_paste",
+      "ok": true,
+      "source_sha256": "1b9cbd37cc516f894e45ce85d966880bd84a7ab3ccd635b03bab9d6429fcb3fe",
+      "box": {
+        "x": 160,
+        "y": 58,
+        "w": 384,
+        "h": 384
+      },
+      "mask_sha256": "0e9b79c10275421decab5990955e7c414bc7eda4993f7a6a2d5c2796360e59d4",
+      "crop_sha256": "0024d7bbf0644fa1313679977c71723ac58b3bff94b8cad835a784fb60562da6"
+    }
+  ],
+  "pending_holder_verified": true,
+  "fallback_tool_results": [
+    {
+      "status": "unknown",
+      "possibly_billed": true,
+      "fallback_blocked": true,
+      "generation_succeeded": null,
+      "error": "结果待确认\n暂时无法确认处理结果，请勿重复提交",
+      "ids": null
+    }
+  ],
+  "fallback_ledger_rows": [
+    {
+      "provider": "wavespeed",
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "kind": "noTaskId",
+      "task_id": null,
+      "generation_succeeded": false,
+      "possibly_billed": true,
+      "cost_usd": 0.17,
+      "reason": "WaveSpeed did not return a task id"
+    }
+  ],
+  "local_paid_usage_rows": [
+    {
+      "kind": "paid_call",
+      "tool": "edit_region",
+      "status": "done",
+      "amount_usd": 0.0,
+      "reason": "edit_region at step 2"
+    },
+    {
+      "kind": "paid_call",
+      "tool": "edit_region",
+      "status": "unknown",
+      "amount_usd": null,
+      "reason": "edit_region at step 3 (billing unknown)"
+    },
+    {
+      "kind": "paid_call",
+      "tool": "edit_region",
+      "status": "done",
+      "amount_usd": 0.0,
+      "reason": "edit_region at step 6"
+    }
+  ],
+  "continuation": {
+    "planner_operations": [
+      "quote_plan",
+      "edit_region",
+      "end-without-delivery"
+    ],
+    "start_clicked": true,
+    "continue_http": 200,
+    "fresh_quote_visible": true,
+    "provider_posts_before_fresh_start": 0,
+    "terminal_statuses": [
+      "error"
+    ],
+    "provider_quotes_after_continue": [],
+    "outcome": "repeated-post",
+    "observed_provider_posts": [
+      {
+        "model": "openai/gpt-image-2.6-sunburst/edit",
+        "payload": {
+          "images": [
+            "http://127.0.0.1:<fixture-port>/cdn/regional-input-3.png"
+          ],
+          "aspect_ratio": "1:1",
+          "resolution": "1k",
+          "prompt": "Paint the instructed rectangle bright green. Keep everything else in the image unchanged."
+        }
+      }
+    ]
+  },
+  "external_provider_requests": 0,
+  "supplier_cost_usd": "0"
+}
