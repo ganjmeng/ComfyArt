@@ -898,6 +898,7 @@
   "jobs.confirmOk": "Generate",
   "jobs.confirmSegLeft": "About {0} credits ({1} segmentation calls left; finished ones are not charged again). Continue?",
   "jobs.confirmSegMax": "Up to {0} credits (recognition plus up to {1} segmentation calls). Continue?",
+  "jobs.confirmPriceChanged": "The quote has been updated. Review the current cost. Nothing has been submitted.",
   "jobs.confirmTitle": "Confirm cost",
   "jobs.confirmUnpriced": "Couldn't get the exact price; continuing will be charged at the actual rate for {0}. Continue?",
   "jobs.confirmOpen": "This request has no hard price cap. Confirming agrees to the actual usage charge, not a ceiling. Nothing is sent if you decline.",

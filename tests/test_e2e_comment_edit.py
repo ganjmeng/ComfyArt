@@ -345,6 +345,55 @@ async def test_cost_dialog_decline_sends_nothing_accept_submits(page, mock_ws):
     assert _edits(mock_ws)[0]["prompt"].startswith("换成木头材质")
 
 
+@pytest.mark.parametrize("approve_new_price", [False, True])
+async def test_canvas_cost_changes_before_confirmation(page, mock_ws, tmp_path, approve_new_price):
+    model = wavespeed.masked_edit_model()
+    assert model is not None
+    mock_ws["price"][model] = .62
+
+    def edits():
+        return [payload for submitted_model, payload in mock_ws["submits"] if submitted_model == model]
+    panel = await _point_comment(page, mock_ws, "换成金属材质")
+    requests = []
+
+    def observe(response):
+        if response.request.method == "POST" and response.url.split("?", 1)[0].endswith("/wavespeed/run"):
+            request = response.request.post_data_json
+            requests.append([response.status, request.get("confirmed_quote_usd")])
+
+    page.on("response", observe)
+    await panel.get_by_role("button", name=ZH["common.generate"]).click()
+    dialog = page.get_by_test_id("confirm-dialog")
+    await pw.expect(dialog).to_contain_text("62 积分")
+    await page.screenshot(path=str(tmp_path / "old-visible-quote.jpg"), quality=88)
+    for key, (amount, stamp) in wavespeed._quotes.items():
+        wavespeed._quotes[key] = (amount, stamp - wavespeed.QUOTE_TTL - 1)
+    mock_ws["price"][model] = 1.20
+
+    await dialog.get_by_test_id("confirm-ok").click()
+    await pw.expect(dialog).to_contain_text("120 积分")
+    await pw.expect(dialog).to_contain_text(ZH["jobs.confirmPriceChanged"])
+    await page.screenshot(path=str(tmp_path / "new-price-no-submit.jpg"), quality=88)
+    assert requests == [[409, None], [409, .62]]
+    assert not edits()
+    if approve_new_price:
+        await dialog.get_by_test_id("confirm-ok").click()
+        await _until(lambda: _two_images(page), 20)
+        assert requests == [[409, None], [409, .62], [200, 1.2]]
+        assert len(edits()) == 1
+    else:
+        await dialog.get_by_test_id("confirm-cancel").click()
+        await dialog.wait_for(state="hidden")
+        assert requests == [[409, None], [409, .62]]
+        assert not edits()
+    (tmp_path / "requote-receipt.json").write_text(json.dumps({
+        "approved_fresh_price": approve_new_price,
+        "canvas_run_http_and_approved_usd": requests,
+        "loopback_image_edit_submissions": len(edits()),
+        "supplier_requests_outside_loopback": 0,
+    }, indent=2) + "\n")
+
+
 @pytest.mark.parametrize("mode", ["failed", "timeout"])
 async def test_comment_edit_failure_and_timeout_are_reported(page, mock_ws, monkeypatch, mode):
     pg = page
