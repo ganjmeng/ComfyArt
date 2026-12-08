@@ -1,0 +1,425 @@
+{
+  "scope": {
+    "paired_historical_paid": [
+      "master",
+      "text-free background"
+    ],
+    "paired_component_stage": [
+      "top sticker",
+      "side sticker",
+      "bottom sticker"
+    ],
+    "left_component_is_paid_original": true,
+    "right_component_is_native_source_sticker": true,
+    "left_first_direction_board_has_no_same_stage_right_asset_in_paired_receipts": true,
+    "left_post_component_combined_master_found": false,
+    "right_only_later_assembled_native_placement": [
+      884,
+      1248,
+      234,
+      468
+    ],
+    "paid_right_background_exact_size_hold": true,
+    "actual_douyin_player_placement_observed": false
+  },
+  "reference_product": "royal-blue crew-neck T-shirt, rectangular chest print, left-side eye and walking figures",
+  "verified_manual_copy_on_both_independent_sets": {
+    "top": [
+      "Loomi",
+      "双11直播大促",
+      "宝蓝印花T恤·直播专属价"
+    ],
+    "side": [
+      "双11",
+      "到手价",
+      "进直播间看"
+    ],
+    "bottom": [
+      "七天无理由退换"
+    ]
+  },
+  "cta_light_ink_probe": {
+    "notes": "position and measurements describe the standalone alpha assets at equal width",
+    "definition": "RGB channels R >= 226, G >= 178, B >= 90 and alpha >= 180 in fixed transcribed CTA region",
+    "measurements": {
+      "Lovart": {
+        "1024": {
+          "source_manual_roi_xyxy": [
+            195,
+            1180,
+            888,
+            1354
+          ],
+          "preview_canvas_pixels": [
+            1024,
+            2048
+          ],
+          "preview_roi_xyxy": [
+            195,
+            1180,
+            888,
+            1354
+          ],
+          "warm_light_ink_bbox_xyxy": [
+            199,
+            1192,
+            865,
+            1330
+          ],
+          "warm_light_ink_height_px": 138,
+          "warm_light_ink_pixels": 36589
+        },
+        "79": {
+          "source_manual_roi_xyxy": [
+            195,
+            1180,
+            888,
+            1354
+          ],
+          "preview_canvas_pixels": [
+            79,
+            158
+          ],
+          "preview_roi_xyxy": [
+            15,
+            91,
+            69,
+            104
+          ],
+          "warm_light_ink_bbox_xyxy": [
+            16,
+            92,
+            67,
+            99
+          ],
+          "warm_light_ink_height_px": 7,
+          "warm_light_ink_pixels": 162
+        }
+      },
+      "ComfyArt": {
+        "1024": {
+          "source_manual_roi_xyxy": [
+            90,
+            1194,
+            936,
+            1378
+          ],
+          "preview_canvas_pixels": [
+            1024,
+            2048
+          ],
+          "preview_roi_xyxy": [
+            90,
+            1194,
+            936,
+            1378
+          ],
+          "warm_light_ink_bbox_xyxy": [
+            96,
+            1206,
+            923,
+            1365
+          ],
+          "warm_light_ink_height_px": 159,
+          "warm_light_ink_pixels": 67198
+        },
+        "79": {
+          "source_manual_roi_xyxy": [
+            90,
+            1194,
+            936,
+            1378
+          ],
+          "preview_canvas_pixels": [
+            79,
+            158
+          ],
+          "preview_roi_xyxy": [
+            7,
+            92,
+            72,
+            106
+          ],
+          "warm_light_ink_bbox_xyxy": [
+            8,
+            93,
+            71,
+            105
+          ],
+          "warm_light_ink_height_px": 12,
+          "warm_light_ink_pixels": 271
+        }
+      }
+    }
+  },
+  "left": {
+    "product": {
+      "archive_filename": "product-input.png",
+      "sha256": "fc5b929f447fd698f7496913d63a37ce614589888d50186fd3d410bfcc181165",
+      "pixels": [
+        960,
+        970
+      ],
+      "png_mode": "RGB"
+    },
+    "master": {
+      "archive_filename": "result-02.png",
+      "sha256": "1a6e6ecab7ee07d53c3e9cf668d0f9c0d9e45546c9b06e63e64ac4dc82241c15",
+      "pixels": [
+        1080,
+        1920
+      ],
+      "png_mode": "RGB"
+    },
+    "background": {
+      "archive_filename": "result-03.png",
+      "sha256": "28bab383ce7bd3a1d60824585fba1680c46c71f13c851439cd31a861f9dd3edb",
+      "pixels": [
+        1080,
+        1920
+      ],
+      "png_mode": "RGB"
+    },
+    "top": {
+      "archive_filename": "result-04.png",
+      "sha256": "c270f3241f69347f6bc9e875f7d4e6993111ac15850e724c3ed64a7d4dff25df",
+      "pixels": [
+        2048,
+        688
+      ],
+      "png_mode": "RGBA",
+      "alpha": {
+        "zero": 645212,
+        "partial": 763812,
+        "opaque": 0,
+        "extrema": [
+          0,
+          254
+        ],
+        "nonzero_bbox_xyxy": [
+          39,
+          0,
+          1994,
+          688
+        ],
+        "visible_128_plus_bbox_xyxy": [
+          273,
+          43,
+          1738,
+          616
+        ]
+      }
+    },
+    "side": {
+      "archive_filename": "result-06.png",
+      "sha256": "69fe37487934fb7e29b372b8187d2d430e2f2be5fa36645e6206749b1aac8207",
+      "pixels": [
+        1024,
+        2048
+      ],
+      "png_mode": "RGBA",
+      "alpha": {
+        "zero": 1154204,
+        "partial": 942948,
+        "opaque": 0,
+        "extrema": [
+          0,
+          254
+        ],
+        "nonzero_bbox_xyxy": [
+          0,
+          199,
+          1024,
+          2024
+        ],
+        "visible_128_plus_bbox_xyxy": [
+          7,
+          379,
+          1014,
+          1633
+        ]
+      }
+    },
+    "bottom": {
+      "archive_filename": "result-05.png",
+      "sha256": "43d5c096491d2638b904e05de4dabafdbea2d779fa68a542be7bca6f5f09431f",
+      "pixels": [
+        2048,
+        688
+      ],
+      "png_mode": "RGBA",
+      "alpha": {
+        "zero": 749302,
+        "partial": 659722,
+        "opaque": 0,
+        "extrema": [
+          0,
+          254
+        ],
+        "nonzero_bbox_xyxy": [
+          25,
+          11,
+          2016,
+          688
+        ],
+        "visible_128_plus_bbox_xyxy": [
+          108,
+          166,
+          1944,
+          498
+        ]
+      }
+    },
+    "terminal": {
+      "archive_filename": "result-page.png",
+      "sha256": "3a01064dc8d2d9bf67506562b74af98304a75fe6e62c4b75653bb38062dd56f7",
+      "pixels": [
+        1920,
+        1072
+      ],
+      "png_mode": "RGB"
+    }
+  },
+  "right": {
+    "master": {
+      "archive_filename": "paid-master-original.png",
+      "sha256": "5b6fe39a9f317c10fe46a30446397f0583d84569d075fb0074ce7e635664cf64",
+      "pixels": [
+        1440,
+        2560
+      ],
+      "png_mode": "RGB"
+    },
+    "background": {
+      "archive_filename": "supplier-original.png",
+      "sha256": "056c5e2e249019582376a204dd17ab486431a308daf64284417341229c30fbb2",
+      "pixels": [
+        1536,
+        2752
+      ],
+      "png_mode": "RGB"
+    },
+    "top": {
+      "archive_filename": "top-native-sticker.png",
+      "sha256": "7abbd83fa0b428114a6e8d9bd887551bec6240983bbde1dd3f521a4e6eaa5c3d",
+      "pixels": [
+        1920,
+        640
+      ],
+      "png_mode": "RGBA",
+      "alpha": {
+        "zero": 565308,
+        "partial": 1858,
+        "opaque": 661634,
+        "extrema": [
+          0,
+          255
+        ],
+        "nonzero_bbox_xyxy": [
+          111,
+          12,
+          1809,
+          592
+        ],
+        "visible_128_plus_bbox_xyxy": [
+          111,
+          12,
+          1809,
+          592
+        ]
+      }
+    },
+    "side": {
+      "archive_filename": "side-native-sticker.png",
+      "sha256": "4fe4fe746af7746f6f0f996c1056a9ba24b42abee936819048ebb05bf1952017",
+      "pixels": [
+        1024,
+        2048
+      ],
+      "png_mode": "RGBA",
+      "alpha": {
+        "zero": 1482314,
+        "partial": 5260,
+        "opaque": 609578,
+        "extrema": [
+          0,
+          255
+        ],
+        "nonzero_bbox_xyxy": [
+          38,
+          459,
+          986,
+          1588
+        ],
+        "visible_128_plus_bbox_xyxy": [
+          40,
+          461,
+          984,
+          1586
+        ]
+      }
+    },
+    "bottom": {
+      "archive_filename": "bottom-native-sticker.png",
+      "sha256": "ce57b1608c54e6bc8ddbc7be3ea6a1f142ff6b7dd0c29e3f54d267c5a25194a7",
+      "pixels": [
+        1920,
+        640
+      ],
+      "png_mode": "RGBA",
+      "alpha": {
+        "zero": 793248,
+        "partial": 960,
+        "opaque": 434592,
+        "extrema": [
+          0,
+          255
+        ],
+        "nonzero_bbox_xyxy": [
+          117,
+          185,
+          1803,
+          452
+        ],
+        "visible_128_plus_bbox_xyxy": [
+          117,
+          185,
+          1803,
+          452
+        ]
+      }
+    },
+    "native": {
+      "archive_filename": "loomi-mobile-reflow-1x.png",
+      "sha256": "118b05170b904ddcfc72895d3b05892df099b358fde035ff1fd3922d9f9ebfe7",
+      "pixels": [
+        1152,
+        2048
+      ],
+      "png_mode": "RGBA",
+      "alpha": {
+        "zero": 0,
+        "partial": 0,
+        "opaque": 2359296,
+        "extrema": [
+          255,
+          255
+        ],
+        "nonzero_bbox_xyxy": [
+          0,
+          0,
+          1152,
+          2048
+        ],
+        "visible_128_plus_bbox_xyxy": [
+          0,
+          0,
+          1152,
+          2048
+        ]
+      }
+    }
+  },
+  "new_supplier_calls": 0,
+  "new_spend_usd": "0"
+}
