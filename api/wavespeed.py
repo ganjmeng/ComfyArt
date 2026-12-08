@@ -1627,6 +1627,13 @@ async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
     #968: the answer is the usual `(price, source)` pair with `.reason` beside it. `list_price` marks the
     undiscounted published table, which is only an upper bound of the (usually discounted) charge and must not be
     shown as an exact price."""
+    from . import reference_video
+
+    if isinstance(plan := inputs.get(reference_video.CONTRACT), dict):
+        cap = plan.get("price_cap_usd") if plan.get("model") == model else None
+        if type(cap) in (int, float) and math.isfinite(cap) and cap > 0:
+            return _Quoted(cap, "estimate", "list_price")
+        return _Quoted(None, "unpriced")
     priced = await priced_inputs(model, inputs)
     if svg_image.requests_svg(inputs) or str(priced.get("output_format") or "").lower() == "svg":
         # Local still cell + $0.02. Do not call the price API and do not submit.
@@ -2035,6 +2042,20 @@ async def _prepare(session: aiohttp.ClientSession, model: str, inputs: dict) -> 
     return inputs
 
 
+async def _reprice_reference_video(session: aiohttp.ClientSession, model: str, payload: dict) -> float | None:
+    """Quote an approved upload once against the actual final provider payload."""
+    try:
+        async with session.post(f"{_base()}/api/v3/model/price", json={"model_id": model, "input": payload},
+                                timeout=aiohttp.ClientTimeout(total=QUOTE_TIMEOUT_S), allow_redirects=False) as response:
+            quote = await _json(response) if response.status == 200 else None
+            data = quote.get("data") if isinstance(quote, dict) else None
+            if not isinstance(data, dict) or str(data.get("currency") or "USD").upper() != "USD":
+                return None
+            return _official_price_amount(quote)
+    except (aiohttp.ClientError, OSError, ValueError):
+        return None
+
+
 async def submit(inputs: dict) -> str:
     from . import reference_video
 
@@ -2110,11 +2131,18 @@ async def submit(inputs: dict) -> str:
             video_claim = reference_video.claim(inputs[reference_video.CONTRACT], user)
         except reference_video.ReferenceVideoRefused as exc:
             raise WaveSpeedError(str(exc), 400, kind="referenceVideoUnsupported") from exc
+    exact_price = None
     async with aiohttp.ClientSession(headers=_headers()) as session:
         payload = await build_payload(session, _schema(meta), await _prepare(session, model, inputs), model)
         if protected_video:
             try:
                 reference_video.validate_provider_payload(inputs[reference_video.CONTRACT], payload)
+                video_claim.assert_active(user)
+                exact_price = await _reprice_reference_video(session, model, payload)
+                if exact_price is None or exact_price > video_claim.plan["price_cap_usd"]:
+                    video_claim.price_rejected = True
+                    raise WaveSpeedError(reference_video.price_refused()["error"], 400, kind="referenceVideoUnsupported")
+                video_claim.repriced_usd = exact_price
                 video_claim.mark_posting(inputs["_reference_video_holder"])
             except reference_video.ReferenceVideoRefused as exc:
                 raise WaveSpeedError(str(exc), 400, kind="referenceVideoUnsupported") from exc
@@ -2127,13 +2155,14 @@ async def submit(inputs: dict) -> str:
                     raise _status_error(res.status, body)
         except (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, OSError) as e:
             # #712: the request may have reached WaveSpeed (and been charged) but no request id came back
-            raise await _no_task_id(model, feature, inputs, f"submit interrupted ({type(e).__name__})") from e
+            raise await _no_task_id(model, feature, inputs, f"submit interrupted ({type(e).__name__})",
+                                    quoted_usd=exact_price) from e
     task = ((body or {}).get("data") or {}).get("id")
     if not task:
-        raise await _no_task_id(model, feature, inputs, "WaveSpeed did not return a task id")
+        raise await _no_task_id(model, feature, inputs, "WaveSpeed did not return a task id", quoted_usd=exact_price)
     if protected_video:
         video_claim.task = str(task)
-    quoted = await _quoted(model, inputs)
+    quoted = exact_price if protected_video else await _quoted(model, inputs)
     # #712: persist the request id before the first poll, so a lost poll can be retried with the same id
     gen_ledger.record_submit(task, "wavespeed", model, feature, quoted)
     _jobs[task] = {"model": model, "feature": feature, "started": time.time(), "next_poll": time.time() + POLL_MIN,
@@ -2162,7 +2191,10 @@ async def submit(inputs: dict) -> str:
         if inputs.get("size_lock_mode") == RATIO_MODE and (is_sunburst(model) or tier_only):
             _jobs[task]["size_mode"] = RATIO_MODE
     log.info("WaveSpeed task %s submitted (%s)", task, model)
-    await _record_submit_usage(task, model, feature, inputs)  # #498 Usage ledger (submit quote)
+    if protected_video:
+        await _record_submit_usage(task, model, feature, inputs, quoted_usd=exact_price)
+    else:
+        await _record_submit_usage(task, model, feature, inputs)  # #498 Usage ledger (submit quote)
     return task
 
 
@@ -2903,9 +2935,9 @@ async def _quoted(model: str, inputs: dict) -> float | None:
 NO_TASK_ID = "WaveSpeed did not return a request id, so the result cannot be fetched"
 
 
-async def _no_task_id(model: str, feature: str, inputs: dict, reason: str) -> "WaveSpeedError":
+async def _no_task_id(model: str, feature: str, inputs: dict, reason: str, *, quoted_usd: float | None = None) -> "WaveSpeedError":
     """#712: submit sent but no request id: recorded as a failure with the quoted cost, shown to the user."""
-    cost = await _quoted(model, inputs)
+    cost = quoted_usd if quoted_usd is not None else await _quoted(model, inputs)
     gen_ledger.record_failure(None, "wavespeed", model, reason, kind="noTaskId", cost_usd=cost,
                               feature=feature, possibly_billed=True)
     charge = f"may have been charged about (quoted price) ${cost:g}" if cost is not None else "may have been charged"
@@ -3061,7 +3093,7 @@ def _respond_error(e: WaveSpeedError) -> web.Response:
 
 
 
-async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict) -> None:
+async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict, *, quoted_usd: float | None = None) -> None:
     """#498: persist submit-quote USD into agent_usage_events for the Usage modal.
 
     Only records an exact WaveSpeed price quote (source == "quote", amount > 0).
@@ -3069,7 +3101,7 @@ async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict
     Metering must never fail the run itself.
     """
     try:
-        price, source = await quote(model, inputs)
+        price, source = (quoted_usd, "quote") if quoted_usd is not None else await quote(model, inputs)
         if feature == "structure_control" and price is not None:
             extra = await _steps_price(inputs)
             if extra is None:

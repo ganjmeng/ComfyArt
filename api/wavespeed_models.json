@@ -7,6 +7,18 @@
   "batch_max": 50,
   "confirm_usd": 0.5
  },
+ "reference_video_pricing": {
+  "alibaba/wan-3.0/reference-to-video": {
+   "documentation": "https://wavespeed.ai/docs/docs-api/alibaba/wan-3.0/reference-to-video.md#pricing",
+   "generate_audio": false,
+   "reference_formats": [".mp4", ".mov"],
+   "reference_size_maximum_bytes": 100000000,
+   "reference_seconds_minimum": 1,
+   "reference_seconds_maximum": 15,
+   "combined_seconds_maximum": 30,
+   "published_usd_per_second": {"720p": "0.10"}
+  }
+ },
  "features": {
   "text_to_image": {
    "types": [

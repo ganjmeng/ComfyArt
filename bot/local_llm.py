@@ -2858,6 +2858,10 @@ class LocalLlmProvider(AgentProvider):
             native_result = _payload_of(result_text) or {}
             submit_charge = _submit_charge(result_text)
             tool_failed = tool_failed or submit_charge is not None or native_result.get("submitted") is False
+            repriced = native_result.get("provider_quote_usd")
+            cap = args["_reference_video"].get("price_cap_usd")
+            if not tool_failed and cap is not None and type(repriced) in (int, float) and 0 <= repriced <= cap:
+                price = float(repriced)
         # #706: quote-only / model refusal / empty generate_image — say why, do not look like a submit.
         user_notice = ""
         explained = explain_unsubmitted(name, result_text, lang)

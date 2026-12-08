@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal, ROUND_CEILING
+import os
 import secrets
 import time
 
@@ -24,6 +26,8 @@ class RelayClaim:
     posting: bool = False
     holder: str = ""
     task: str = ""
+    repriced_usd: float | None = None
+    price_rejected: bool = False
     cancelled: bool = False
 
     def assert_active(self, user: str | None = None) -> None:
@@ -54,6 +58,12 @@ class ReferenceVideoRefused(ValueError):
     def result(self) -> dict:
         return {"status": "failed", "submitted": False, "generation_succeeded": False,
                 "kind": "referenceVideoUnsupported", "fallback_blocked": True, "error": str(self)}
+
+
+def price_refused() -> dict:
+    return {**ReferenceVideoRefused().result(), "error":
+            "无法在已确认的价格上限内执行视频生成，或供应商未返回价格。未提交、未扣费。"
+            " / The exact video price was unavailable or above the confirmed limit. Nothing was submitted or charged."}
 
 
 def missing_source(args: dict, active_skill: str = "") -> bool:
@@ -180,22 +190,57 @@ def prepare(args: dict, catalog: dict | None = None, chat_id: str = "") -> dict:
                     raise ReferenceVideoRefused()
                 sources[field].append(known["src"])
         plan["sources"] = sources
+    plan["price_cap_usd"] = published_cap(plan)
     prepared = {**args, "model": plan["model"], "ratio": plan["ratio"], "duration": plan["duration"], CONTRACT: plan}
     if plan["resolution"] is not None:
         prepared["resolution"] = plan["resolution"]
     return prepared
 
 
+def published_cap(plan: dict) -> float | None:
+    """Price only a local, measurable source using the provider's published billing units."""
+    profile = wavespeed.load_config().get("reference_video_pricing", {}).get(plan["model"], {})
+    rate = profile.get("published_usd_per_second", {}).get(plan["resolution"])
+    refs = (plan.get("sources") or {}).get("reference_videos") or []
+    if (rate is None or not refs or plan["generate_audio"] is not profile.get("generate_audio")
+            or any(plan["references"].get(role) for role in ("reference_images", "reference_audios"))):
+        return None
+    import av
+    from .bot_media import MEDIA_ERRORS, video_duration
+
+    floor = Decimal(profile["reference_seconds_minimum"])
+    ceiling = Decimal(profile["reference_seconds_maximum"])
+    seconds = Decimal(0)
+    for source in refs:
+        path = wavespeed._local_path(source)
+        if not path or os.path.splitext(path)[1].lower() not in profile["reference_formats"]:
+            return None
+        try:
+            if not os.path.isfile(path) or not 0 < os.path.getsize(path) <= profile["reference_size_maximum_bytes"]:
+                return None
+            with av.open(path, options={"protocol_whitelist": "file"}) as container:
+                if not container.streams.video:
+                    return None
+                duration = max(video_duration(container), (container.duration or 0) / av.time_base)
+        except MEDIA_ERRORS:
+            return None
+        duration = Decimal(str(duration))
+        if not duration.is_finite() or not 0 < duration <= ceiling:
+            return None
+        seconds += max(floor, duration)
+    if seconds > ceiling or seconds + plan["duration"] > profile["combined_seconds_maximum"]:
+        return None
+    billable_seconds = seconds.to_integral_value(rounding=ROUND_CEILING) + plan["duration"]
+    return float(billable_seconds * Decimal(rate))
+
+
 def priced_fields(plan: dict) -> dict:
-    """Use the same selectors at both price reads, without transmitting source assets."""
+    """Keep the plan selectors without transmitting source assets."""
     fields = {"ratio": plan["ratio"], "duration": plan["duration"]}
     if plan["resolution"] is not None:
         fields["resolution"] = plan["resolution"]
     if plan["generate_audio"] is not None:
         fields["generate_audio"] = plan["generate_audio"]
-    for field, source_ids in plan["references"].items():
-        if source_ids:
-            fields[field] = [f"ref-{index}" for index in range(1, len(source_ids) + 1)]
     return fields
 
 
@@ -273,6 +318,7 @@ def validate_provider_inputs(inputs: dict, schema: dict, model: str, user: str |
         raise ReferenceVideoRefused()
     params = {} if audio is None else {"generate_audio": audio}
     if (inputs.get("feature") != FEATURE or model != plan["model"] or inputs.get("model") != model
+            or inputs.get("confirmed") is not True
             or any(inputs.get(field) != plan[field] for field in ("ratio", "duration", "resolution"))
             or type(inputs.get("duration")) is not int or type(plan["duration"]) is not int
             or (audio is not None and type(audio) is not bool)
@@ -282,6 +328,9 @@ def validate_provider_inputs(inputs: dict, schema: dict, model: str, user: str |
                 "custom", "image", "images", "video", "audio", "last_image", "width", "height", "size",
                 "paste", "control", "controls", *INCOMPATIBLE_INPUTS))
             or not _supports(schema.get("properties") or {}, plan)):
+        raise ReferenceVideoRefused()
+    price_cap = plan.get("price_cap_usd")
+    if price_cap is None or price_cap != published_cap(plan):
         raise ReferenceVideoRefused()
 
 

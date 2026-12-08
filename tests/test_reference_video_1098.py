@@ -24,6 +24,7 @@ H3 = "wavespeed-ai/minimax-h3/reference-to-video"
 KLING = "kwaivgi/kling-video-o3-std/reference-to-video"
 CATALOG = json.loads((Path(__file__).parent / "fixtures/wavespeed_catalog_subset.json").read_text())
 MODEL_CATALOG = {name: CATALOG[name] for name in (KLING, H3, WAN)}
+MODEL_CATALOG[WAN]["api_schema"]["api_schemas"][0]["request_schema"]["properties"]["resolution"]["default"] = "720p"
 SHAPE = "shape:source"
 SOURCE = "/api/view?filename=m21.mp4&type=input"
 ARGUMENTS = {
@@ -67,12 +68,35 @@ def test_capability_selects_native_refs_and_optional_audio_controls():
 
 
 @pytest.fixture
-def browser_inputs(video_catalog, fresh_user_dir, monkeypatch):
+def local_billing_video(fresh_user_dir, billing_clip):
     import folder_paths
     source_dir = Path(folder_paths.get_input_directory())
     source_dir.mkdir(parents=True, exist_ok=True)
-    (source_dir / "m21.mp4").write_bytes(b"loopback clip source")
+    (source_dir / "m21.mp4").write_bytes(billing_clip)
     (source_dir / "other.mp4").write_bytes(b"different loopback clip")
+
+
+@pytest.fixture(scope="module")
+def billing_clip(tmp_path_factory):
+    import av
+
+    path = tmp_path_factory.mktemp("referenced-video") / "video.mp4"
+    with av.open(str(path), "w") as container:
+        stream = container.add_stream("mpeg4", rate=24)
+        stream.width = stream.height = 256
+        stream.pix_fmt = "yuv420p"
+        frame = av.VideoFrame(256, 256, "yuv420p")
+        for plane in frame.planes:
+            plane.update(bytes(plane.buffer_size))
+        for index in range(121):
+            frame.pts = index
+            container.mux(stream.encode(frame))
+        container.mux(stream.encode())
+    return path.read_bytes()
+
+
+@pytest.fixture
+def browser_inputs(video_catalog, local_billing_video, monkeypatch):
     chat_id = _chat()
     monkeypatch.setitem(ACTIVE_TURNS, chat_id, _TurnState(TurnHandle(), chat_id, "video-turn"))
     plan = reference_video.prepare(ARGUMENTS, MODEL_CATALOG, chat_id)[reference_video.CONTRACT]
@@ -86,11 +110,11 @@ def browser_inputs(video_catalog, fresh_user_dir, monkeypatch):
 
 
 async def test_approved_native_video_post_and_nonce_are_single_use(ws, browser_inputs):
-    ws["prices"][WAN] = 0.15
+    ws["prices"][WAN] = 0.99
     plan = browser_inputs[reference_video.CONTRACT]
-    priced, source, _ = await wavespeed.quote_detail(WAN, {**reference_video.priced_fields(plan),
-                                                            reference_video.CONTRACT: plan})
-    assert (priced, source) == (0.15, "quote")
+    assert plan["price_cap_usd"] == 1.10
+    assert await wavespeed.quote_detail(WAN, {reference_video.CONTRACT: plan}) == (1.10, "estimate", "list_price")
+    assert ws["quotes"] == [] and ws["uploads"] == 0
     results = await asyncio.gather(wavespeed.submit(browser_inputs), wavespeed.submit(browser_inputs),
                                    return_exceptions=True)
     tasks = [result for result in results if isinstance(result, str)]
@@ -102,13 +126,44 @@ async def test_approved_native_video_post_and_nonce_are_single_use(ws, browser_i
         "aspect_ratio": "1:1", "duration": 5, "resolution": plan["resolution"], "generate_audio": False,
         "reference_videos": ["https://cdn.test/up1.png"], "prompt": ARGUMENTS["prompt"],
     }
-    assert ws["quotes"] == [{
-        "model_id": WAN, "input": {**{k: body[k] for k in ("aspect_ratio", "duration", "resolution", "generate_audio")},
-                                    "reference_videos": ["ref-1"]},
-    }]
+    assert ws["quotes"] == [{"model_id": WAN, "input": body}]
+    claim = reference_video._relay_contracts[plan["seal"]]
+    assert claim.posting and claim.repriced_usd == 0.99 and not claim.price_rejected
+    assert wavespeed._jobs["task1"]["quoted"] == 0.99
 
 
-@pytest.mark.parametrize("case", ["ref", "audio", "model", "tier", "alternate", "forged", "override"])
+@pytest.mark.parametrize("exact_price", [None, "invalid amount", 1.100001])
+async def test_native_reprice_unavailable_or_above_cap_never_sends_a_job(ws, browser_inputs, exact_price):
+    ws["prices"][WAN] = exact_price
+    plan = browser_inputs[reference_video.CONTRACT]
+    claim = reference_video._relay_contracts[plan["seal"]]
+    with pytest.raises(wavespeed.WaveSpeedError) as exc:
+        await wavespeed.submit(browser_inputs)
+    assert "Nothing was submitted or charged" in str(exc.value)
+    assert ws["uploads"] == 1 and ws["submits"] == []
+    assert len(ws["quotes"]) == 1 and ws["quotes"][0]["input"]["reference_videos"] == ["https://cdn.test/up1.png"]
+    assert claim.claimed and claim.price_rejected and not claim.posting and claim.repriced_usd is None
+    with pytest.raises(wavespeed.WaveSpeedError):
+        await wavespeed.submit(browser_inputs)
+    assert len(ws["quotes"]) == 1 and ws["uploads"] == 1 and not ws["submits"]
+
+
+async def test_unmapped_and_unreadable_reference_videos_remain_unpriced(ws, browser_inputs):
+    chat_id = reference_video._relay_contracts[browser_inputs[reference_video.CONTRACT]["seal"]].chat_id
+    scenarios = [({"resolution": "480p"}, "m21.mp4"), ({"reference_videos": ["shape:other"]}, "other.mp4")]
+    for change, filename in scenarios:
+        prepared = reference_video.prepare({**ARGUMENTS, **change}, MODEL_CATALOG, chat_id)
+        plan = prepared[reference_video.CONTRACT]
+        assert plan["price_cap_usd"] is None
+        assert await wavespeed.quote_detail(WAN, {reference_video.CONTRACT: plan}) == (None, "unpriced", "")
+        with pytest.raises(wavespeed.WaveSpeedError):
+            await wavespeed.submit({**browser_inputs, "resolution": plan["resolution"],
+                                    "reference_videos": [f"{filename} [input]"],
+                                    reference_video.CONTRACT: reference_video.sealed(plan, chat_id)})
+    assert ws["quotes"] == [] and ws["uploads"] == 0 and ws["submits"] == []
+
+
+@pytest.mark.parametrize("case", ["ref", "audio", "model", "tier", "alternate", "forged", "override", "cap", "declined"])
 async def test_approved_native_video_mutations_stop_before_upload(ws, browser_inputs, case):
     inputs = copy.deepcopy(browser_inputs)
     if case == "ref":
@@ -126,6 +181,10 @@ async def test_approved_native_video_mutations_stop_before_upload(ws, browser_in
         inputs["params"]["generate_audio"] = True
     elif case == "override":
         inputs["params"]["reference_videos"] = ["other.mp4 [input]"]
+    elif case == "cap":
+        inputs[reference_video.CONTRACT]["price_cap_usd"] = 2.0
+    elif case == "declined":
+        inputs["confirmed"] = False
     with pytest.raises(wavespeed.WaveSpeedError) as exc:
         await wavespeed.submit(inputs)
     assert exc.value.kind == "referenceVideoUnsupported"
@@ -133,7 +192,7 @@ async def test_approved_native_video_mutations_stop_before_upload(ws, browser_in
 
 
 @pytest.mark.parametrize("scenario", ["same", "changed-ref", "changed-audio", "catalog-drift", "implicit"])
-async def test_only_the_canonical_native_video_start_can_dispatch(monkeypatch, fresh_user_dir, scenario):
+async def test_only_the_canonical_native_video_start_can_dispatch(monkeypatch, local_billing_video, scenario):
     chat = _chat()
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
     turn, run = _run(provider, chat, "anim-2d")
@@ -148,7 +207,7 @@ async def test_only_the_canonical_native_video_start_can_dispatch(monkeypatch, f
 
     async def price(model, inputs):
         quoted.append((model, inputs))
-        return 0.15, "quote", ""
+        return await wavespeed.quote_detail(model, inputs)
 
     async def confirm(spec, _turn, _handle, **_kwargs):
         spec["confirmation_id"] = "reference-video-start"
@@ -203,6 +262,8 @@ async def test_only_the_canonical_native_video_start_can_dispatch(monkeypatch, f
         assert sent == []
         assert tool_results[-1] == _PLAN_REFUSE["zh"] or json.loads(tool_results[-1])["submitted"] is False
     assert len(confirmed) == 1
+    assert confirmed[0]["price_state"] == "estimate"
+    assert "110" in confirmed[0]["total"]
     assert quoted and all(model == WAN for model, _ in quoted)
     assert quoted[0][1][reference_video.CONTRACT]["generate_audio"] is False
 
@@ -265,6 +326,22 @@ async def test_stop_or_replacement_after_media_preparation_prevents_post(ws, bro
         await pending
     assert exc.value.kind == "referenceVideoUnsupported"
     assert ws["submits"] == [] and not issued.posting
+
+
+async def test_stop_during_exact_reprice_withholds_the_job(ws, browser_inputs, monkeypatch):
+    issued = reference_video._relay_contracts[browser_inputs[reference_video.CONTRACT]["seal"]]
+    ws["prices"][WAN] = 0.99
+    real_reprice = wavespeed._reprice_reference_video
+
+    async def reprice_and_stop(*args):
+        amount = await real_reprice(*args)
+        issued.turn.handle.stop_requested = True
+        return amount
+
+    monkeypatch.setattr(wavespeed, "_reprice_reference_video", reprice_and_stop)
+    with pytest.raises(wavespeed.WaveSpeedError):
+        await wavespeed.submit(browser_inputs)
+    assert len(ws["quotes"]) == ws["uploads"] == 1 and not ws["submits"] and not issued.posting
 
 
 @pytest.mark.parametrize("external, new_control", [(True, False), (True, True), (False, True)])
