@@ -1,0 +1,53 @@
+{
+  "pins": [
+    "0011b08bb0e8855cb116556832fff884124d45bb",
+    "425d8d723918e01ffddb5525f371c0e48cbd9686",
+    "2596fc79cf66284b568688ebbb6df51a72150cae"
+  ],
+  "scope": "manual canvas generation · no references · fresh quote cache",
+  "scenario": "rise-cancel",
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "seconds_between_75_card_and_first_approval_response": 0.063,
+  "quote_cache_ttl_seconds": 300.0,
+  "manual_cache_manipulation": false,
+  "browser_run_responses": [
+    {
+      "status": 409,
+      "approved_usd": null,
+      "quoted_usd": 0.75,
+      "requested_model": "openai/gpt-image-2.6-flare/text-to-image"
+    },
+    {
+      "status": 200,
+      "approved_usd": 0.75,
+      "quoted_usd": null,
+      "requested_model": "openai/gpt-image-2.6-flare/text-to-image"
+    }
+  ],
+  "provider_prices": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "input": {
+        "quality": "medium",
+        "resolution": "1k",
+        "aspect_ratio": "1:1"
+      },
+      "amount_usd": 0.75
+    }
+  ],
+  "provider_posts": [
+    [
+      "openai/gpt-image-2.6-flare/text-to-image",
+      {
+        "aspect_ratio": "1:1",
+        "resolution": "1k",
+        "quality": "medium",
+        "prompt": "A blue bowl on white paper. Offline manual quote transport fixture."
+      }
+    ]
+  ],
+  "provider_upload_count": 0,
+  "replacement_quote_cancelled": false,
+  "actual_provider_requests": 0,
+  "actual_spend_usd": "0"
+}

@@ -1,0 +1,96 @@
+{
+  "cards": {
+    "2pv4e5kg0fsw": {
+      "issue": 1214,
+      "index": 148,
+      "title": "City Architectural Field Archive",
+      "skill_asset": "2pkwqsi959fk",
+      "version_asset": "2pl0pgc8hs00",
+      "image_required_by_archived_form": true,
+      "highlight_dimensions": [
+        [
+          1086,
+          1448
+        ],
+        [
+          1086,
+          1448
+        ],
+        [
+          1086,
+          1448
+        ],
+        [
+          3547,
+          4730
+        ],
+        [
+          3547,
+          4730
+        ],
+        [
+          3547,
+          4730
+        ],
+        [
+          3547,
+          4730
+        ],
+        [
+          3547,
+          4730
+        ],
+        [
+          3547,
+          4730
+        ],
+        [
+          3547,
+          4730
+        ]
+      ],
+      "matches_shared_brief": false
+    },
+    "2pacb1eevqww": {
+      "issue": 1214,
+      "index": 490,
+      "title": "Photo to RISO Editorial Poster",
+      "skill_asset": "2pabdbq7xzb4",
+      "version_asset": "2pabdbym3p4w",
+      "image_required_by_archived_form": true,
+      "highlight_dimensions": [
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ],
+        [
+          1536,
+          2048
+        ]
+      ],
+      "matches_shared_brief": false
+    }
+  },
+  "card_count": 671,
+  "same_case_originals_recovered": 0
+}

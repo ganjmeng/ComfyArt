@@ -1,0 +1,125 @@
+{
+  "scope": "existing frozen CC0 photograph, paid right original, prior exact native right export, manual local signage audit",
+  "lovart_same_case_original": null,
+  "source_and_outputs": {
+    "reference": {
+      "sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+      "pixels": [
+        2400,
+        1800
+      ]
+    },
+    "paid": {
+      "sha256": "6edf768a9c623cd0a02ab03d8f20430cf2f9142eb86967809e78965c91c92e6d",
+      "pixels": [
+        1664,
+        2224
+      ]
+    },
+    "native": {
+      "sha256": "668b0e898a868f4d0bca09fa84edf0bc62d76e39c6dfd3c48c7c03d88963594c",
+      "pixels": [
+        1536,
+        2048
+      ]
+    }
+  },
+  "native_receipt_sha256": "a5f2060db695ec1ddfcc203f81d53d6e97177209daae070fecb3ecdaedae4c1d",
+  "paid_receipt_sha256": "19f8b7f028a15d6e26413e571811cf67c317c7c7870dc65cb536bc7f236a89b4",
+  "native_full_reference_inset_xyxy": [
+    104,
+    555,
+    1432,
+    1551
+  ],
+  "native_source_box_sampling": "complete source, expected pixels independently bicubic-resampled by Pillow",
+  "native_full_photo_vs_resampled_reference": {
+    "mean_absolute_rgb_code_value_difference": 2.355,
+    "p95_absolute_rgb_code_value_difference": 9,
+    "share_rgb_code_value_difference_at_most_8": 0.94943
+  },
+  "sign_areas": {
+    "awning_blue": {
+      "reference_xyxy": [
+        533,
+        1277,
+        703,
+        1381
+      ],
+      "paid_xyxy": [
+        373,
+        1581,
+        522,
+        1664
+      ],
+      "native_xyxy": [
+        399,
+        1262,
+        493,
+        1319
+      ],
+      "native_vs_resampled_reference": {
+        "mean_absolute_rgb_code_value_difference": 4.108,
+        "p95_absolute_rgb_code_value_difference": 13,
+        "share_rgb_code_value_difference_at_most_8": 0.87029
+      }
+    },
+    "red_storefront": {
+      "reference_xyxy": [
+        535,
+        1550,
+        796,
+        1800
+      ],
+      "paid_xyxy": [
+        410,
+        1755,
+        570,
+        1945
+      ],
+      "native_xyxy": [
+        400,
+        1413,
+        544,
+        1551
+      ],
+      "native_vs_resampled_reference": {
+        "mean_absolute_rgb_code_value_difference": 2.248,
+        "p95_absolute_rgb_code_value_difference": 8,
+        "share_rgb_code_value_difference_at_most_8": 0.95604
+      }
+    },
+    "stone_plaque": {
+      "reference_xyxy": [
+        2010,
+        1282,
+        2395,
+        1448
+      ],
+      "paid_xyxy": [
+        1350,
+        1580,
+        1613,
+        1730
+      ],
+      "native_xyxy": [
+        1216,
+        1264,
+        1429,
+        1356
+      ],
+      "native_vs_resampled_reference": {
+        "mean_absolute_rgb_code_value_difference": 2.197,
+        "p95_absolute_rgb_code_value_difference": 7,
+        "share_rgb_code_value_difference_at_most_8": 0.97649
+      }
+    }
+  },
+  "paid_visual_observation": {
+    "awning_blue": "Two source baselines are visible; paid sign has changed strokes and source numeric row cannot be read.",
+    "red_storefront": "Same location, color and prominent large lettering; small decorative characters differ.",
+    "stone_plaque": "Base, light stone, three character reliefs and adjacent ornament retain layout, with visible contour variation."
+  },
+  "new_provider_calls": 0,
+  "new_spend_usd": "0"
+}

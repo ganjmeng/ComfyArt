@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="3" time="10.807"><testcase classname="" name="test_manual_canvas_requote_with_fresh_cache[rise-cancel-1.2]" time="4.086" /><testcase classname="" name="test_manual_canvas_requote_with_fresh_cache[stable-0.75]" time="3.122" /><testcase classname="" name="test_manual_canvas_requote_with_fresh_cache[lower-0.65]" time="3.099" /></testsuite></testsuites>
