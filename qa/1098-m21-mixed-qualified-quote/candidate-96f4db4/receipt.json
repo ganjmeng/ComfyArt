@@ -1,0 +1,47 @@
+{
+  "head": "96f4db4aaef380229a08b23be729048365fa6491",
+  "parent": "04bfb86f4f0fe1c1bc99165ebdd3dabf50a78043",
+  "tree": "e984ea589dee202d70950858c74ed4c86f2f1009",
+  "dist": "bd7f04ec71091a69c724d06eb642885e5afe6fce",
+  "historical_live_media_scope": {
+    "videos": 1,
+    "images": 0
+  },
+  "candidate_qualified_scope": {
+    "videos": 1,
+    "max_images": 2,
+    "image_format": "PNG",
+    "duration": 5,
+    "ratio": "1:1",
+    "resolution": "720p",
+    "generate_audio": false
+  },
+  "published_cap_usd": "1.10",
+  "verified_exact_provider_estimate_usd": "0.99",
+  "absent_or_changed_reference_after_quote": "rejected",
+  "price_unavailable_or_over_cap": "rejected_before_generation",
+  "before_confirmation_uploads": 0,
+  "provider_networked_generation_tasks": 0,
+  "new_cost_usd": "0",
+  "red": {
+    "tests": 11,
+    "errors": 0,
+    "failures": 6,
+    "skipped": 0,
+    "passed": 5
+  },
+  "focused": {
+    "tests": 131,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "passed": 131
+  },
+  "related": {
+    "tests": 297,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 1,
+    "passed": 296
+  }
+}

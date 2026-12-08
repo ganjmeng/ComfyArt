@@ -1,0 +1,137 @@
+11 tests collected
+FFFFFF.....                                                              [100%]
+=================================== FAILURES ===================================
+__________ test_mixed_reference_price_cap_and_actual_payload[0.99-1] ___________
+
+ws = {'status': 'completed', 'submits': [], 'polls': 0, 'uploads': 0, ...}
+browser_inputs = {'feature': 'reference_to_video', 'model': 'alibaba/wan-3.0/reference-to-video', 'ratio': '1:1', '_reference_video_holder': 'shape:holder', ...}
+mixed_style_inputs = ('55026d4166e2407d8f4a36707ec76e1f', ['shape:primary.png', 'shape:secondary.png'], ['primary.png [input]', 'secondary.png [input]'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f54cab0fec0>
+count = 1, exact_price = 0.99
+
+    @pytest.mark.parametrize("count", [1, 2])
+    @pytest.mark.parametrize("exact_price", [0.99, None, 1.100001])
+    async def test_mixed_reference_price_cap_and_actual_payload(ws, browser_inputs, mixed_style_inputs, monkeypatch, count, exact_price):
+        chat, shapes, paths = mixed_style_inputs
+        raw = {**ARGUMENTS, "reference_images": shapes[:count]}
+        plan = reference_video.prepare(raw, MODEL_CATALOG, chat)[reference_video.CONTRACT]
+>       assert await wavespeed.quote_detail(WAN, {reference_video.CONTRACT: plan}) == (1.10, "estimate", "list_price")
+E       AssertionError: assert (None, 'unpriced', '') == (1.1, 'estima... 'list_price')
+E         
+E         At index 0 diff: None != 1.1
+E         Use -v to get more diff
+
+tests/test_reference_video_1098.py:499: AssertionError
+__________ test_mixed_reference_price_cap_and_actual_payload[0.99-2] ___________
+
+ws = {'status': 'completed', 'submits': [], 'polls': 0, 'uploads': 0, ...}
+browser_inputs = {'feature': 'reference_to_video', 'model': 'alibaba/wan-3.0/reference-to-video', 'ratio': '1:1', '_reference_video_holder': 'shape:holder', ...}
+mixed_style_inputs = ('8a769b826d8e49aaa2983b361e427515', ['shape:primary.png', 'shape:secondary.png'], ['primary.png [input]', 'secondary.png [input]'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f54cab0eff0>
+count = 2, exact_price = 0.99
+
+    @pytest.mark.parametrize("count", [1, 2])
+    @pytest.mark.parametrize("exact_price", [0.99, None, 1.100001])
+    async def test_mixed_reference_price_cap_and_actual_payload(ws, browser_inputs, mixed_style_inputs, monkeypatch, count, exact_price):
+        chat, shapes, paths = mixed_style_inputs
+        raw = {**ARGUMENTS, "reference_images": shapes[:count]}
+        plan = reference_video.prepare(raw, MODEL_CATALOG, chat)[reference_video.CONTRACT]
+>       assert await wavespeed.quote_detail(WAN, {reference_video.CONTRACT: plan}) == (1.10, "estimate", "list_price")
+E       AssertionError: assert (None, 'unpriced', '') == (1.1, 'estima... 'list_price')
+E         
+E         At index 0 diff: None != 1.1
+E         Use -v to get more diff
+
+tests/test_reference_video_1098.py:499: AssertionError
+__________ test_mixed_reference_price_cap_and_actual_payload[None-1] ___________
+
+ws = {'status': 'completed', 'submits': [], 'polls': 0, 'uploads': 0, ...}
+browser_inputs = {'feature': 'reference_to_video', 'model': 'alibaba/wan-3.0/reference-to-video', 'ratio': '1:1', '_reference_video_holder': 'shape:holder', ...}
+mixed_style_inputs = ('002b005d866948cdb4cdad82b8993255', ['shape:primary.png', 'shape:secondary.png'], ['primary.png [input]', 'secondary.png [input]'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f54cab0b5f0>
+count = 1, exact_price = None
+
+    @pytest.mark.parametrize("count", [1, 2])
+    @pytest.mark.parametrize("exact_price", [0.99, None, 1.100001])
+    async def test_mixed_reference_price_cap_and_actual_payload(ws, browser_inputs, mixed_style_inputs, monkeypatch, count, exact_price):
+        chat, shapes, paths = mixed_style_inputs
+        raw = {**ARGUMENTS, "reference_images": shapes[:count]}
+        plan = reference_video.prepare(raw, MODEL_CATALOG, chat)[reference_video.CONTRACT]
+>       assert await wavespeed.quote_detail(WAN, {reference_video.CONTRACT: plan}) == (1.10, "estimate", "list_price")
+E       AssertionError: assert (None, 'unpriced', '') == (1.1, 'estima... 'list_price')
+E         
+E         At index 0 diff: None != 1.1
+E         Use -v to get more diff
+
+tests/test_reference_video_1098.py:499: AssertionError
+__________ test_mixed_reference_price_cap_and_actual_payload[None-2] ___________
+
+ws = {'status': 'completed', 'submits': [], 'polls': 0, 'uploads': 0, ...}
+browser_inputs = {'feature': 'reference_to_video', 'model': 'alibaba/wan-3.0/reference-to-video', 'ratio': '1:1', '_reference_video_holder': 'shape:holder', ...}
+mixed_style_inputs = ('254375b902cf403c97540ebe3010bd44', ['shape:primary.png', 'shape:secondary.png'], ['primary.png [input]', 'secondary.png [input]'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f54cab25a00>
+count = 2, exact_price = None
+
+    @pytest.mark.parametrize("count", [1, 2])
+    @pytest.mark.parametrize("exact_price", [0.99, None, 1.100001])
+    async def test_mixed_reference_price_cap_and_actual_payload(ws, browser_inputs, mixed_style_inputs, monkeypatch, count, exact_price):
+        chat, shapes, paths = mixed_style_inputs
+        raw = {**ARGUMENTS, "reference_images": shapes[:count]}
+        plan = reference_video.prepare(raw, MODEL_CATALOG, chat)[reference_video.CONTRACT]
+>       assert await wavespeed.quote_detail(WAN, {reference_video.CONTRACT: plan}) == (1.10, "estimate", "list_price")
+E       AssertionError: assert (None, 'unpriced', '') == (1.1, 'estima... 'list_price')
+E         
+E         At index 0 diff: None != 1.1
+E         Use -v to get more diff
+
+tests/test_reference_video_1098.py:499: AssertionError
+________ test_mixed_reference_price_cap_and_actual_payload[1.100001-1] _________
+
+ws = {'status': 'completed', 'submits': [], 'polls': 0, 'uploads': 0, ...}
+browser_inputs = {'feature': 'reference_to_video', 'model': 'alibaba/wan-3.0/reference-to-video', 'ratio': '1:1', '_reference_video_holder': 'shape:holder', ...}
+mixed_style_inputs = ('fe872c7ccf8449448bbf33c9b0117741', ['shape:primary.png', 'shape:secondary.png'], ['primary.png [input]', 'secondary.png [input]'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f54cab0a360>
+count = 1, exact_price = 1.100001
+
+    @pytest.mark.parametrize("count", [1, 2])
+    @pytest.mark.parametrize("exact_price", [0.99, None, 1.100001])
+    async def test_mixed_reference_price_cap_and_actual_payload(ws, browser_inputs, mixed_style_inputs, monkeypatch, count, exact_price):
+        chat, shapes, paths = mixed_style_inputs
+        raw = {**ARGUMENTS, "reference_images": shapes[:count]}
+        plan = reference_video.prepare(raw, MODEL_CATALOG, chat)[reference_video.CONTRACT]
+>       assert await wavespeed.quote_detail(WAN, {reference_video.CONTRACT: plan}) == (1.10, "estimate", "list_price")
+E       AssertionError: assert (None, 'unpriced', '') == (1.1, 'estima... 'list_price')
+E         
+E         At index 0 diff: None != 1.1
+E         Use -v to get more diff
+
+tests/test_reference_video_1098.py:499: AssertionError
+________ test_mixed_reference_price_cap_and_actual_payload[1.100001-2] _________
+
+ws = {'status': 'completed', 'submits': [], 'polls': 0, 'uploads': 0, ...}
+browser_inputs = {'feature': 'reference_to_video', 'model': 'alibaba/wan-3.0/reference-to-video', 'ratio': '1:1', '_reference_video_holder': 'shape:holder', ...}
+mixed_style_inputs = ('73491c0495ce41369117807a83bdfbd5', ['shape:primary.png', 'shape:secondary.png'], ['primary.png [input]', 'secondary.png [input]'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f54cab0eb10>
+count = 2, exact_price = 1.100001
+
+    @pytest.mark.parametrize("count", [1, 2])
+    @pytest.mark.parametrize("exact_price", [0.99, None, 1.100001])
+    async def test_mixed_reference_price_cap_and_actual_payload(ws, browser_inputs, mixed_style_inputs, monkeypatch, count, exact_price):
+        chat, shapes, paths = mixed_style_inputs
+        raw = {**ARGUMENTS, "reference_images": shapes[:count]}
+        plan = reference_video.prepare(raw, MODEL_CATALOG, chat)[reference_video.CONTRACT]
+>       assert await wavespeed.quote_detail(WAN, {reference_video.CONTRACT: plan}) == (1.10, "estimate", "list_price")
+E       AssertionError: assert (None, 'unpriced', '') == (1.1, 'estima... 'list_price')
+E         
+E         At index 0 diff: None != 1.1
+E         Use -v to get more diff
+
+tests/test_reference_video_1098.py:499: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_reference_video_1098.py::test_mixed_reference_price_cap_and_actual_payload[0.99-1]
+FAILED tests/test_reference_video_1098.py::test_mixed_reference_price_cap_and_actual_payload[0.99-2]
+FAILED tests/test_reference_video_1098.py::test_mixed_reference_price_cap_and_actual_payload[None-1]
+FAILED tests/test_reference_video_1098.py::test_mixed_reference_price_cap_and_actual_payload[None-2]
+FAILED tests/test_reference_video_1098.py::test_mixed_reference_price_cap_and_actual_payload[1.100001-1]
+FAILED tests/test_reference_video_1098.py::test_mixed_reference_price_cap_and_actual_payload[1.100001-2]
+6 failed, 5 passed, 45 deselected in 1.06s

@@ -1,0 +1,14 @@
+{
+  "run-01": {
+    "initial_export_sha256": "b002e42f30c7279e20577e4260e7e1d9a975fd5e9ea891ecf1c255e9c5fc31c9",
+    "reopened_same_bytes": true,
+    "changed_pixels": 463,
+    "junit": "chromium-01.xml"
+  },
+  "run-02": {
+    "initial_export_sha256": "b002e42f30c7279e20577e4260e7e1d9a975fd5e9ea891ecf1c255e9c5fc31c9",
+    "reopened_same_bytes": true,
+    "changed_pixels": 463,
+    "junit": "chromium-02.xml"
+  }
+}

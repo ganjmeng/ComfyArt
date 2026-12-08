@@ -11339,7 +11339,7 @@
         }
       },
       "leftScope": "One exact M21 input and a stop at the unapproved quote above the historical spending cap; zero historical output.",
-      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input.",
+      "observed": "Lovart's 264-credit quote remains unapproved and shows a source video with primary and corroborating style images. ComfyArt's true M21 single-video result is a 960×960, 5-second silent clip, charged US$0.99 and replayed at the original SHA. A separate offline contract checks ordered style images and records the unverified Wan mixed price. No live mixed submission is recorded. The regular ComfyUI upload entry point keeps different bytes distinct and deduplicates the original content on repeat; the replay uses the actual asset paths. A stale approval is rejected against the replacement path, and the enabled-path price status remains unpriced for the mixed input. Authenticated official reads at one video plus zero, one, or two ordered pricing control PNGs all return US$0.99, with no wallet delta. Native candidate allows the bounded mixed input with final exact repricing and immutable confirmation; genuine mixed output remains unavailable.",
       "expected": {
         "leftPaidOutputs": 0,
         "leftQuoteCreditsPerVideo": 264,
@@ -11495,6 +11495,35 @@
               "records.primary.asset.name": "style.png",
               "records.corroborating.asset.name": "style (1).png",
               "external_requests": 0
+            }
+          },
+          {
+            "path": "../1098-m21-mixed-qualified-quote/official-read.json",
+            "checks": {
+              "balance_difference_usd": "0.00000",
+              "supplier_uploads": 0,
+              "supplier_task_submits": 0,
+              "quotes.0.image_count": 0,
+              "quotes.0.http": 200,
+              "quotes.0.discounted_usd": "0.99",
+              "quotes.1.image_count": 1,
+              "quotes.1.http": 200,
+              "quotes.1.discounted_usd": "0.99",
+              "quotes.2.image_count": 2,
+              "quotes.2.http": 200,
+              "quotes.2.discounted_usd": "0.99"
+            }
+          },
+          {
+            "path": "../1098-m21-mixed-qualified-quote/candidate-96f4db4/receipt.json",
+            "checks": {
+              "head": "96f4db4aaef380229a08b23be729048365fa6491",
+              "red.failures": 6,
+              "related.passed": 296,
+              "before_confirmation_uploads": 0,
+              "provider_networked_generation_tasks": 0,
+              "candidate_qualified_scope.max_images": 2,
+              "candidate_qualified_scope.duration": 5
             }
           }
         ],
@@ -15850,7 +15879,7 @@
           1024
         ]
       },
-      "observed": "Under the unchanged creative text and a separately named Flare model choice, one paid, same-byte square result. Four Chinese characters, worker and cup are clear; cup/worker height 2.0104 vs 3.0 and one hand occluded. Visual HOLD. Earlier failed Midjourney task separate. A native derivative from the same paid bytes reaches 3.21 with exact cup and title pixels and a byte-identical reopen. The one-hand visibility HOLD remains; the Lovart candidate is a style match without a confirmed same-brief output. The frozen 671-card Lovart feed fixes the nearest card identities (2teb665h9szk, 2qapfgd34fsw) and their archived form and specimen sizes. These are neighboring styles without the exact brief and originals.",
+      "observed": "Under the unchanged creative text and a separately named Flare model choice, one paid, same-byte square result. Four Chinese characters, worker and cup are clear; cup/worker height 2.0104 vs 3.0 and one hand occluded. Visual HOLD. Earlier failed Midjourney task separate. A native derivative from the same paid bytes reaches 3.21 with exact cup and title pixels and a byte-identical reopen. The one-hand visibility HOLD remains; the Lovart candidate is a style match without a confirmed same-brief output. The frozen 671-card Lovart feed fixes the nearest card identities (2teb665h9szk, 2qapfgd34fsw) and their archived form and specimen sizes. These are neighboring styles without the exact brief and originals. A reversible native far-hand and sleeve placement uses only 463 changed pixels within a tested mask and retains cup, title and near hand. Reopens and two runs produce the same image; paid provider and Lovart same-brief output remain HOLD.",
       "acceptance": [
         "Use exactly one 1024×1024 monochrome story illustration and no reference media.",
         "Keep the entire coffee cup and office worker visible. The cup is at least three times the person's height, both hands visibly carry a single cube, and the top copy is exactly 今日续命.",
@@ -15873,6 +15902,30 @@
             "pngPixels": [
               1024,
               1024
+            ]
+          },
+          {
+            "path": "../1213-native-two-hand-study/naive-two-hand-before-after.jpg",
+            "sha256": "6bbbb30fd51e2566ac0cf69d9a680642c4efadf7c6ed5700e486a870a5e7ff5e",
+            "jpegPixels": [
+              978,
+              796
+            ]
+          },
+          {
+            "path": "../1213-native-two-hand-study/native-grip-study.png",
+            "sha256": "b002e42f30c7279e20577e4260e7e1d9a975fd5e9ea891ecf1c255e9c5fc31c9",
+            "pngPixels": [
+              1024,
+              1024
+            ]
+          },
+          {
+            "path": "../1213-native-two-hand-study/reopened-native-grip.jpg",
+            "sha256": "e7e6ac3d732ca9d6fc604a435805b6c94f07ea4ffcc975606dc1ed607010c1f0",
+            "jpegPixels": [
+              1560,
+              1080
             ]
           }
         ],
@@ -16006,6 +16059,47 @@
                 ]
               ],
               "related_cards.2qapfgd34fsw.image_required_by_archived_form": true
+            }
+          },
+          {
+            "path": "../1213-native-two-hand-study/receipt.json",
+            "checks": {
+              "export": "b002e42f30c7279e20577e4260e7e1d9a975fd5e9ea891ecf1c255e9c5fc31c9",
+              "pixels": [
+                1024,
+                1024
+              ],
+              "changed_pixels": 463,
+              "changed_bounds_xyxy": [
+                325,
+                706,
+                372,
+                729
+              ],
+              "title_and_cup_pixels_unchanged": true,
+              "near_hand_pixels_unchanged": true,
+              "original_ink_heights_px": [
+                388,
+                193
+              ],
+              "derived_ink_heights_px": [
+                388,
+                121
+              ],
+              "supplier_submits": 0,
+              "supplier_result_hold": true,
+              "matching_lovart_artifact_available": false
+            }
+          },
+          {
+            "path": "../1213-native-two-hand-study/repeat-sha.json",
+            "checks": {
+              "run-01.initial_export_sha256": "b002e42f30c7279e20577e4260e7e1d9a975fd5e9ea891ecf1c255e9c5fc31c9",
+              "run-01.reopened_same_bytes": true,
+              "run-01.changed_pixels": 463,
+              "run-02.initial_export_sha256": "b002e42f30c7279e20577e4260e7e1d9a975fd5e9ea891ecf1c255e9c5fc31c9",
+              "run-02.reopened_same_bytes": true,
+              "run-02.changed_pixels": 463
             }
           }
         ]
