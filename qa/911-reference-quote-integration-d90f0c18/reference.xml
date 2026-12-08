@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="2" time="13.087" timestamp="2026-12-08T05:59:48.283007+00:00"><testcase classname="tests.test_e2e_linked_project_reference_attachment" name="test_project_reference_and_linked_frame_keep_one_copy_of_original" time="5.106" /><testcase classname="tests.test_e2e_project_reference_canvas_1196" name="test_equal_references_can_be_explicitly_placed_and_selected" time="7.481" /></testsuite></testsuites>

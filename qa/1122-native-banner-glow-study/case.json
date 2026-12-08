@@ -1,0 +1,31 @@
+{
+  "scope": "xingqiong_native_banner_reversible_ambient_glow",
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "base_png_sha256": "9b0294f5a15f24cc53d3b3ae3ba9bb9a0a04bb8238daf02956446573751f2b88",
+  "source_files": {
+    "anchor": ["archived-paid-xingqiong-anchor.png", "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066"],
+    "splash": ["archived-paid-xingqiong-splash.png", "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2"]
+  },
+  "output_pixels": [2048, 1152],
+  "lower_left_roi": [175, 780, 860, 1076],
+  "copy_backdrop_roi": [105, 305, 810, 350],
+  "allowed_pixel_changes": [70, 760, 915, 1124],
+  "lower_left_p90_target": [65, 100],
+  "copy_backdrop_p90_max": 70,
+  "layers": [
+    {
+      "box": [76, 765, 817, 352],
+      "fill": "#9767ce",
+      "stops": [[0, "#a882dfbd"], [0.32, "#966bd4a8"], [0.60, "#7950b16e"], [0.83, "#57368c30"], [1, "#36205400"]]
+    },
+    {
+      "box": [192, 930, 644, 158],
+      "fill": "#ae8fc7",
+      "stops": [[0, "#bea7d955"], [0.41, "#9c77cb2e"], [1, "#65458d00"]]
+    }
+  ]
+}

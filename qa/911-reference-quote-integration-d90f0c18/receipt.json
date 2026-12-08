@@ -1,0 +1,117 @@
+{
+  "source": "d90f0c18a08a6420b9e55803b7e687b6de010cdd",
+  "tree": "570c57c8a4ac987e3ea2d2ac6ae23fb9370691db",
+  "dist": "3755252c5df66632de63912d8812934a81371801",
+  "wrapper": "e8510ee5f715f461fe6f76d42d53f389da8be76c",
+  "official_run": 47998493931,
+  "parents": [
+    "3cbb5aa04fff44269012a57b8eacfba4f9f6ad10",
+    "6d5565ef23345760618d65f889c018bc22cfd943"
+  ],
+  "manual_conflict_paths": [
+    "bot/plan_quote.py"
+  ],
+  "unchanged_reference_dist": true,
+  "focused_tests_passed": 147,
+  "native_start_tests_passed": 1,
+  "native_reference_tests_passed": 2,
+  "new_real_supplier_requests": 0,
+  "new_provider_usd": "0",
+  "native_start": {
+    "passed": true,
+    "pins": [
+      "d90f0c18a08a6420b9e55803b7e687b6de010cdd",
+      "570c57c8a4ac987e3ea2d2ac6ae23fb9370691db",
+      "3755252c5df66632de63912d8812934a81371801"
+    ],
+    "threshold_credits": 50,
+    "quote_credits": 10,
+    "quoted_model": "midjourney/text-to-image",
+    "submitted_model": "midjourney/text-to-image",
+    "driver": "scripted planner and loopback-only mock supplier",
+    "card_text": "确认费用\n\n本次费用为 10 积分。确定开始吗？\n\n单张方形稚拙线稿 · Auto · Midjourney（这是动漫 / 插画 / 艺术风格任务）\n10 积分\n总价\n10 积分\n取消\n继续生成",
+    "pre_start_submits": 0,
+    "start_http": 202,
+    "selected": [
+      "start"
+    ],
+    "wire_prompt_sha256": "9eb4a7a319eb9926d12ee47c630ab516175deac64d989b6ca07b2c867557d2a9",
+    "wire_aspect_ratio": "1:1",
+    "timeline": [
+      "native_start_request",
+      "local_provider_submit"
+    ],
+    "loopback_submits": 1,
+    "canvas_images": 1,
+    "mock_provider_price_requests": 1,
+    "synthetic_media": true,
+    "provider_png_sha256": "9e4af5cd55f1e01346762549ea6b659f131551e1aac127159da9dd40e2d683b6",
+    "canvas_asset_png_sha256": "9e4af5cd55f1e01346762549ea6b659f131551e1aac127159da9dd40e2d683b6",
+    "browser_download_png_sha256": "9e4af5cd55f1e01346762549ea6b659f131551e1aac127159da9dd40e2d683b6",
+    "pixels": [
+      1024,
+      1024
+    ],
+    "real_supplier_requests": 0,
+    "external_spend_usd": 0
+  },
+  "linked_frame": {
+    "fixture_original_sha256": [
+      "53f4067ca99dc5d73f6919d6667f5d4616056a0ca60cdb1a93c8ab5ae33d4fe8",
+      "8f69120f00ae9b99f3e712f0cf71956b33813b482b374c1319e48d5b85b80cb4"
+    ],
+    "sent_reference_sha256": [
+      "53f4067ca99dc5d73f6919d6667f5d4616056a0ca60cdb1a93c8ab5ae33d4fe8",
+      "8f69120f00ae9b99f3e712f0cf71956b33813b482b374c1319e48d5b85b80cb4"
+    ],
+    "sent_refs": [
+      {
+        "id": "loose:0",
+        "name": "portrait.png",
+        "notes": "Use the original portrait composition."
+      },
+      {
+        "id": "shape:EbBDPC1dPChjOc9JM8X1a",
+        "name": "palette.png",
+        "notes": null
+      }
+    ],
+    "linked_portrait_shape_sent_again": false,
+    "frame_context": "[Linked reference frame \"References\" (shape:jA2mcZnnZmS0Ud4Ak8mW3): follow it as the reference for this work. Attached item 2 comes from it. Already attached reference items from it: 1. Notes in it: \"Keep the amber accents from the frame.\".]",
+    "browser_upload_posts": 2,
+    "browser_explicit_send_posts": 1,
+    "supplier_quotes": 0,
+    "supplier_jobs": 0
+  },
+  "canvas_placement": {
+    "reference_file_names": [
+      "composition.png",
+      "color.png"
+    ],
+    "reference_content_sha256": [
+      "8c2e05d6154e8e6fc7628e2219f576403d2ee3ee13322fb54064a82f4e5b4c4f",
+      "22dd8ae27c5bbf7922633c92bc4a654914598803cd6279bce37673436a960b41"
+    ],
+    "canvas_bounds": [
+      [
+        281,
+        308.5,
+        473,
+        550.5
+      ],
+      [
+        513,
+        308.5,
+        705,
+        550.5
+      ]
+    ],
+    "horizontal_gap_px": 40,
+    "unique_center_hits": 2,
+    "reopened": true,
+    "canvas_images_after_attach": 0,
+    "local_uploads": 2,
+    "supplier_quotes": 0,
+    "supplier_submits": 0
+  }
+}

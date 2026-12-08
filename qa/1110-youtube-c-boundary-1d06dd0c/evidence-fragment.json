@@ -1,0 +1,49 @@
+{
+  "files": [
+    {
+      "path": "../../911/lovart-ai/youtube-channel-banner/step-1-original.png",
+      "sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+      "pngPixels": [
+        2048,
+        1152
+      ]
+    },
+    {
+      "path": "../../qa/1110-youtube-paid-board-1d06dd0c/supplier-original.png",
+      "sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+      "pngPixels": [
+        2560,
+        1440
+      ]
+    }
+  ],
+  "receipts": [
+    {
+      "path": "../1110-youtube-c-boundary-1d06dd0c/boundary-receipt.json",
+      "checks": {
+        "comfyart_head": "1d06dd0c193e6540c267cb1253e19fcad4cd4305",
+        "frozen_answers": [
+          "A",
+          "A",
+          "A"
+        ],
+        "sources.lovart.sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+        "sources.comfyart.sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+        "results.lovart.exact_16_9": true,
+        "results.comfyart.exact_16_9": true,
+        "results.lovart.rows.0.vivid_pixel_count": 0,
+        "results.comfyart.rows.0.vivid_pixel_count": 1706,
+        "results.lovart.lowest_28_rows_vivid_percent": 0.0,
+        "results.comfyart.lowest_28_rows_vivid_percent": 68.7137,
+        "historical_scope.direction_selected": false,
+        "historical_scope.stage_two_quoted": false,
+        "historical_scope.visual_status": "HOLD",
+        "new_scope.supplier_calls": 0,
+        "new_scope.new_spend_usd": "0",
+        "new_scope.stage_two_replayed": false,
+        "new_scope.asset_modified": false,
+        "new_scope.missing_content_reconstructed": false
+      }
+    }
+  ]
+}

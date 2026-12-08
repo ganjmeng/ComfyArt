@@ -1,0 +1,56 @@
+{
+  "pins": {
+    "head": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "tree": "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "dist": "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  },
+  "scope": "exact portrait sizing from the genuine paid ComfyArt source with no typography or garment edit",
+  "source": {
+    "name": "supplier-original.png",
+    "pixels": [
+      1664,
+      2224
+    ],
+    "sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192"
+  },
+  "references_and_lovart_hashes_verified": true,
+  "physical_source_crop": [
+    0,
+    2.666667,
+    1664,
+    2221.333333
+  ],
+  "removed_source_pixels_each_end": 2.666667,
+  "target_png_pixels": [
+    1536,
+    2048
+  ],
+  "export_sha256": "f68575d42c7e3f0d426b2cf85525145f4381fe5151abda3ae46dd248e56b2231",
+  "edit_layers": {
+    "placed_original": 1,
+    "added_text": 0,
+    "garment_repairs": 0
+  },
+  "original_and_placement_share_asset": true,
+  "original_after_reopen_sha256_same": true,
+  "reopened_native_png_same_bytes": true,
+  "source_crop_sampling_rgb_mean_abs_diff": {
+    "whole": 0.42,
+    "face_and_hair": 0.517,
+    "print": 0.848,
+    "heart_and_chain": 0.678,
+    "floor": 0.491
+  },
+  "provider_quotes": 0,
+  "provider_tasks": 0,
+  "new_provider_cost_usd": "0",
+  "tool_calls": [
+    "create_frame",
+    "place_image",
+    "export_artboard",
+    "export_artboard",
+    "focus"
+  ],
+  "independent_chromium_runs": 2,
+  "same_export_across_independent_runs": true
+}

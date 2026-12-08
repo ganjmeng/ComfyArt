@@ -1,0 +1,87 @@
+{
+  "verified": true,
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "scope": "xingqiong_native_banner_reversible_ambient_glow",
+  "luminance_y_prime_p50_p90": {
+    "lower_left_1x_before_after": [
+      [
+        19.44,
+        28.44
+      ],
+      [
+        47.01,
+        94.01
+      ]
+    ],
+    "copy_backdrop_1x_before_after": [
+      [
+        15.15,
+        18.3
+      ],
+      [
+        15.15,
+        18.3
+      ]
+    ],
+    "lower_left_400px_before_after": [
+      [
+        19.44,
+        28.37
+      ],
+      [
+        46.94,
+        94.01
+      ]
+    ],
+    "copy_backdrop_400px_before_after": [
+      [
+        15.83,
+        18.37
+      ],
+      [
+        15.83,
+        18.37
+      ]
+    ]
+  },
+  "changed_pixel_bounds": [
+    77,
+    766,
+    892,
+    1117
+  ],
+  "changed_pixel_count": 220905,
+  "output_pixels": [
+    2048,
+    1152
+  ],
+  "baseline_sha256": "9b0294f5a15f24cc53d3b3ae3ba9bb9a0a04bb8238daf02956446573751f2b88",
+  "native_sha256": "ced306c4e153832149206d84a97c38581a5570072c67333016c136d16d97e107",
+  "restored_sha256": "9b0294f5a15f24cc53d3b3ae3ba9bb9a0a04bb8238daf02956446573751f2b88",
+  "source_sha256": {
+    "anchor": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+    "splash": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2"
+  },
+  "native_reopened_1x_byte_equal": true,
+  "all_prior_shapes_unchanged": true,
+  "ambient_layers": [
+    "shape:lmx5YrIp-jZTCvgE8jW1C",
+    "shape:h5oVqOmWKzxLgp9iFOeQw"
+  ],
+  "original_sword_crop_preserved": true,
+  "blade_tip_and_sweeping_trajectory_status": "hold",
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "external_provider_requests": 0,
+  "supplier_fees_usd": "0",
+  "tool_calls": {
+    "export_artboard": 3,
+    "add_shape": 2,
+    "delete_shapes": 1
+  },
+  "blocked": []
+}

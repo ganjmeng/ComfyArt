@@ -1,0 +1,213 @@
+{
+  "title": "Visible bright chest-print approximation, not whole print area, shape or sharpness",
+  "rank": 39,
+  "pr": 1119,
+  "comfyart_head": "d3400216ed260967886c07f07c737093297e39a5",
+  "normalized_roi_xyxy": [
+    0.42,
+    0.253,
+    0.603,
+    0.324
+  ],
+  "bright_mask": "R>=t, G>=t+20, B>=t+25, 15 < B-R < 120; 1-99% coordinate spans",
+  "primary_threshold": 100,
+  "blue_shirt_row_y_fraction": 0.29,
+  "comfyart_change_relative_to_lovart_percent": {
+    "width_percent_of_image": -11.0,
+    "height_percent_of_image": -20.19,
+    "width_percent_of_blue_shirt_row": -5.34
+  },
+  "sources": {
+    "lovart": {
+      "source_file": "911/lovart-ai/clothing-swap/result-original.png",
+      "source_sha256": "b94e9565314c2bb84f6ace5bd5782aa0f57550135eed609eba7f870b70d59f88",
+      "pixels": [
+        1536,
+        2048
+      ],
+      "roi_xyxy": [
+        645,
+        518,
+        926,
+        664
+      ],
+      "sensitivity_rows": {
+        "92": {
+          "bright_pixel_count": 12443,
+          "coordinate_percentiles_xyxy_rounded": [
+            670,
+            521,
+            894,
+            656
+          ],
+          "span_width_height_px": [
+            224,
+            135
+          ],
+          "width_percent_of_image": 14.5833,
+          "height_percent_of_image": 6.5918
+        },
+        "100": {
+          "bright_pixel_count": 11857,
+          "coordinate_percentiles_xyxy_rounded": [
+            671,
+            521,
+            894,
+            656
+          ],
+          "span_width_height_px": [
+            223,
+            135
+          ],
+          "width_percent_of_image": 14.5182,
+          "height_percent_of_image": 6.5918
+        },
+        "110": {
+          "bright_pixel_count": 11025,
+          "coordinate_percentiles_xyxy_rounded": [
+            672,
+            521,
+            894,
+            656
+          ],
+          "span_width_height_px": [
+            222,
+            135
+          ],
+          "width_percent_of_image": 14.4531,
+          "height_percent_of_image": 6.5918
+        },
+        "120": {
+          "bright_pixel_count": 10113,
+          "coordinate_percentiles_xyxy_rounded": [
+            673,
+            522,
+            894,
+            656
+          ],
+          "span_width_height_px": [
+            221,
+            134
+          ],
+          "width_percent_of_image": 14.388,
+          "height_percent_of_image": 6.543
+        }
+      },
+      "blue_shirt_row_y": 594,
+      "blue_shirt_span_px": 517.48,
+      "primary": {
+        "bright_pixel_count": 11857,
+        "coordinate_percentiles_xyxy_rounded": [
+          671,
+          521,
+          894,
+          656
+        ],
+        "span_width_height_px": [
+          223,
+          135
+        ],
+        "width_percent_of_image": 14.5182,
+        "height_percent_of_image": 6.5918,
+        "width_percent_of_blue_shirt_row": 43.0935
+      }
+    },
+    "comfyart": {
+      "source_file": "qa/1119-clothing-real-ordered-d3400216/supplier-original.png",
+      "source_sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192",
+      "pixels": [
+        1664,
+        2224
+      ],
+      "roi_xyxy": [
+        699,
+        563,
+        1003,
+        721
+      ],
+      "sensitivity_rows": {
+        "92": {
+          "bright_pixel_count": 14638,
+          "coordinate_percentiles_xyxy_rounded": [
+            749,
+            567,
+            964,
+            684
+          ],
+          "span_width_height_px": [
+            215,
+            117
+          ],
+          "width_percent_of_image": 12.9207,
+          "height_percent_of_image": 5.2608
+        },
+        "100": {
+          "bright_pixel_count": 14032,
+          "coordinate_percentiles_xyxy_rounded": [
+            749,
+            567,
+            964,
+            684
+          ],
+          "span_width_height_px": [
+            215,
+            117
+          ],
+          "width_percent_of_image": 12.9207,
+          "height_percent_of_image": 5.2608
+        },
+        "110": {
+          "bright_pixel_count": 13305,
+          "coordinate_percentiles_xyxy_rounded": [
+            750,
+            567,
+            964,
+            683
+          ],
+          "span_width_height_px": [
+            214,
+            116
+          ],
+          "width_percent_of_image": 12.8606,
+          "height_percent_of_image": 5.2158
+        },
+        "120": {
+          "bright_pixel_count": 12505,
+          "coordinate_percentiles_xyxy_rounded": [
+            752,
+            567,
+            964,
+            683
+          ],
+          "span_width_height_px": [
+            212,
+            116
+          ],
+          "width_percent_of_image": 12.7404,
+          "height_percent_of_image": 5.2158
+        }
+      },
+      "blue_shirt_row_y": 645,
+      "blue_shirt_span_px": 527.04,
+      "primary": {
+        "bright_pixel_count": 14032,
+        "coordinate_percentiles_xyxy_rounded": [
+          749,
+          567,
+          964,
+          684
+        ],
+        "span_width_height_px": [
+          215,
+          117
+        ],
+        "width_percent_of_image": 12.9207,
+        "height_percent_of_image": 5.2608,
+        "width_percent_of_blue_shirt_row": 40.7939
+      }
+    }
+  },
+  "artwork_modified": false,
+  "new_supplier_requests": 0,
+  "new_spend_usd": "0"
+}

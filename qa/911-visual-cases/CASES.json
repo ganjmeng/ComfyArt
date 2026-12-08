@@ -3049,7 +3049,7 @@
           "garment"
         ]
       },
-      "observed": "Lovart spent 19 credits for one 1536×2048 clothing swap. The US$0.117 historical provider PNG was returned at 1664×2224 and rejected by the old exact-pixel app rule. Draft bded93d5 now replays that same PNG onto the canvas with the original two ordered refs and one Start. Fresh generation and release acceptance remain pending.",
+      "observed": "Lovart spent 19 credits for one 1536×2048 clothing swap. The US$0.117 historical provider PNG was returned at 1664×2224 and rejected by the old exact-pixel app rule. Draft bded93d5 now replays that same PNG onto the canvas with the original two ordered refs and one Start. Fresh generation and release acceptance remain pending. A native exact 1536×2048 crop removes only 2.67 source pixels at each vertical end. It restores from the unchanged paid asset and repeats the same export bytes without repainting the garment. The normalized high-brightness print span on the paid original remains about 11% narrower and 20% shorter than the Lovart original. This is a threshold-based span, not a sharpness measure.",
       "acceptance": [
         "The person reference comes first, the replacement garment second, even across separate uploads.",
         "Replace the full upper garment. Preserve the reference person, stance, framing, trousers and accessories, and keep the royal-blue color, cut, printed panel and era-consistent lighting.",
@@ -3130,6 +3130,63 @@
               "offline_current_byte_replay.canvas_sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192",
               "offline_current_byte_replay.media_spend_usd": "0"
             }
+          },
+          {
+            "path": "../1119-native-exact-portrait/portrait-receipt.json",
+            "checks": {
+              "pins.head": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+              "source.pixels": [
+                1664,
+                2224
+              ],
+              "source.sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192",
+              "target_png_pixels": [
+                1536,
+                2048
+              ],
+              "physical_source_crop": [
+                0,
+                2.666667,
+                1664,
+                2221.333333
+              ],
+              "export_sha256": "f68575d42c7e3f0d426b2cf85525145f4381fe5151abda3ae46dd248e56b2231",
+              "edit_layers.added_text": 0,
+              "edit_layers.garment_repairs": 0,
+              "original_and_placement_share_asset": true,
+              "original_after_reopen_sha256_same": true,
+              "reopened_native_png_same_bytes": true,
+              "independent_chromium_runs": 2,
+              "same_export_across_independent_runs": true,
+              "source_crop_sampling_rgb_mean_abs_diff.whole": 0.42,
+              "source_crop_sampling_rgb_mean_abs_diff.print": 0.848,
+              "provider_quotes": 0,
+              "provider_tasks": 0,
+              "new_provider_cost_usd": "0"
+            }
+          },
+          {
+            "path": "../1119-native-exact-portrait/bright-ink-receipt.json",
+            "checks": {
+              "normalized_roi_xyxy": [
+                0.42,
+                0.253,
+                0.603,
+                0.324
+              ],
+              "primary_threshold": 100,
+              "comfyart_change_relative_to_lovart_percent.width_percent_of_image": -11.0,
+              "comfyart_change_relative_to_lovart_percent.height_percent_of_image": -20.19,
+              "comfyart_change_relative_to_lovart_percent.width_percent_of_blue_shirt_row": -5.34,
+              "sources.lovart.primary.span_width_height_px": [
+                223,
+                135
+              ],
+              "sources.comfyart.primary.span_width_height_px": [
+                215,
+                117
+              ]
+            }
           }
         ],
         "files": [
@@ -3176,10 +3233,42 @@
               1664,
               2224
             ]
+          },
+          {
+            "path": "../1119-native-exact-portrait/exact-portrait.png",
+            "sha256": "f68575d42c7e3f0d426b2cf85525145f4381fe5151abda3ae46dd248e56b2231",
+            "pngPixels": [
+              1536,
+              2048
+            ]
+          },
+          {
+            "path": "../1119-native-exact-portrait/lovart-paid-native-portrait.jpg",
+            "sha256": "a3163ca71da6726cfb0c2839717b9fb937cb8159ae5eb17dd08394d659a60678",
+            "jpegPixels": [
+              1194,
+              582
+            ]
+          },
+          {
+            "path": "../1119-native-exact-portrait/print-highlight-comparison.jpg",
+            "sha256": "de362c8acbc2b310b96cec8272b658c9c6d3547c7d88b96953bee2d80f4749de",
+            "jpegPixels": [
+              782,
+              342
+            ]
+          },
+          {
+            "path": "../1119-native-exact-portrait/reopened-portrait.jpg",
+            "sha256": "cafe5ff63bfcf4bc6876393003ce8842d897a03160233ffa1a810274e3ccfc4e",
+            "jpegPixels": [
+              1440,
+              1010
+            ]
           }
         ]
       },
-      "latestVisualComparison": "../1119-clothing-real-ordered-d3400216/paired-comparison.jpg"
+      "latestVisualComparison": "../1119-native-exact-portrait/lovart-paid-native-portrait.jpg"
     },
     {
       "skill": "photo-split-poster",
@@ -7939,7 +8028,7 @@
         ],
         "rightPaidProviderCalls": 0
       },
-      "observed": "Historical Lovart used 45 credits. Loopback Chromium replays reused its two original byte streams, matched the placed-board content reference and produced a byte-identical original 2560×1440 native composition twice with no charge. Exact PR remains Draft. Two native loopback checks use the byte-exact paid right board. The next-stage quote was cancelled before upload. Separate typesetting used the archived Lovart base and reproduced the safe-zone PNG, while actual right direction choice and final delivery remain open.",
+      "observed": "Historical Lovart used 45 credits. Loopback Chromium replays reused its two original byte streams, matched the placed-board content reference and produced a byte-identical original 2560×1440 native composition twice with no charge. Exact PR remains Draft. Two native loopback checks use the byte-exact paid right board. The next-stage quote was cancelled before upload. Separate typesetting used the archived Lovart base and reproduced the safe-zone PNG, while actual right direction choice and final delivery remain open. In the exact original two direction boards, the Lovart final 28 rows have zero high-chroma pixels under a fixed threshold. The paid right original's final row has 1706 of 2560 such pixels and visible shapes meet the cut edge. C remains HOLD and the formal right direction and later hero remain unconfirmed.",
       "acceptance": [
         "Reproduce the frozen skill-plaza Try entry, two unselected A/A/A then A/A rounds and two accepted native Starts.",
         "Verify that selection pauses after the first board and that the second fixture submission references the actual placed board.",
@@ -8212,6 +8301,33 @@
               "real_right_base_submitted": false,
               "external_cost_usd": "0"
             }
+          },
+          {
+            "path": "../1110-youtube-c-boundary-1d06dd0c/boundary-receipt.json",
+            "checks": {
+              "comfyart_head": "1d06dd0c193e6540c267cb1253e19fcad4cd4305",
+              "frozen_answers": [
+                "A",
+                "A",
+                "A"
+              ],
+              "sources.lovart.sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+              "sources.comfyart.sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+              "results.lovart.exact_16_9": true,
+              "results.comfyart.exact_16_9": true,
+              "results.lovart.rows.0.vivid_pixel_count": 0,
+              "results.comfyart.rows.0.vivid_pixel_count": 1706,
+              "results.lovart.lowest_28_rows_vivid_percent": 0.0,
+              "results.comfyart.lowest_28_rows_vivid_percent": 68.7137,
+              "historical_scope.direction_selected": false,
+              "historical_scope.stage_two_quoted": false,
+              "historical_scope.visual_status": "HOLD",
+              "new_scope.supplier_calls": 0,
+              "new_scope.new_spend_usd": "0",
+              "new_scope.stage_two_replayed": false,
+              "new_scope.asset_modified": false,
+              "new_scope.missing_content_reconstructed": false
+            }
           }
         ],
         "files": [
@@ -8286,11 +8402,19 @@
               2560,
               1440
             ]
+          },
+          {
+            "path": "../1110-youtube-c-boundary-1d06dd0c/c-lower-edge-comparison.jpg",
+            "sha256": "952cfbd67f5764f20d93aea7a19cb0a1b8c89dc9dcdb214a081efaa75b3e2f8e",
+            "jpegPixels": [
+              1302,
+              258
+            ]
           }
         ]
       },
       "currentHead": "1d06dd0c193e6540c267cb1253e19fcad4cd4305",
-      "latestVisualComparison": "../1110-youtube-paid-board-1d06dd0c/paired-originals.jpg"
+      "latestVisualComparison": "../1110-youtube-c-boundary-1d06dd0c/c-lower-edge-comparison.jpg"
     },
     {
       "skill": "before-after",
@@ -12952,7 +13076,7 @@
         "workingGameDelivered": false,
         "rightActualTransparentAnchorVerified": true
       },
-      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open. The local main transplant b65e1cdf with the shared quote fix passes three native branches. Unsupported precise Sunburst no longer reaches a paid estimate or any task; Auto Qwen keeps the synthetic exact route. Local candidate only; actual alpha and dual linked deliveries open. Warmed official price USD 0.03, one actual Qwen task and one exact-task deduction. Supplier re-download and zero-fee canvas replay matched SHA. The 1366×2048 RGB source passed scoped source aesthetics; alpha and derivative media are pending. The native paid run reached done; the original wrapper then failed by assuming the unnumbered brief returned a placed self-check key. Independent official cutout Cancel was zero cost. The approved RGB SHA alone reached one paid remover task. Usage, wallet and official deduction each equal USD 0.004. The genuine 1366×2048 RGBA PNG matched canvas byte-for-byte. Scoped dual visual pass on the complete sword, boots and pale hair, with no floor shadow. The Lovart original has more dynamic hair, ribbons and gold ornament.  The HiDream paid opening remains held at its original 1088×1920, with a distinct native exact 1080×1920 composition. The linked 2048×1152 banner official quote was cancelled at US$0.04. The 105-second simulated delivery verifies leases and protocol only. No live right banner is recorded. An editable, byte-stable 2048×1152 banner layout study reuses the paid alpha anchor and the paid splash crop. At 400 px both copy lines are legible, while full sword tip, left diagonal energy and palace depth remain HOLD. The supplier banner stays unsubmitted. Native crop and alpha pixel probing establish a missing blade tip. Manual estimates put the lost shaft-centerline at about 65.64%, the anchor shaft at about 63.13° and the Lovart glow at about 19.94°. The extent of palace depth and the actual supplier banner remain open.",
+      "observed": "Lovart spent 49 credits across a full-body anchor and two linked marketing assets, with a consistent white-gold and violet costume and distinct poses/crops. The checked ComfyArt archive has static and broad gate evidence only. The original exact gate failed two stale assertions; the test-only repair has 46 targeted passes, official exact gate exit 1 with 202/214 E2E, no matching real images or creative sign-off. Four exact 33e470db credential-free native replays retained the historical brief and answers. Sunburst first quote wire asked 1K and exact submission refused 1366×2048 without any browser or supplier generation request. Compatible Auto Qwen used exact 1366×2048 for quote and loopback generation; one transparent RGBA fixture landed. Actual supplier alpha and linked paid assets remain open. The local main transplant b65e1cdf with the shared quote fix passes three native branches. Unsupported precise Sunburst no longer reaches a paid estimate or any task; Auto Qwen keeps the synthetic exact route. Local candidate only; actual alpha and dual linked deliveries open. Warmed official price USD 0.03, one actual Qwen task and one exact-task deduction. Supplier re-download and zero-fee canvas replay matched SHA. The 1366×2048 RGB source passed scoped source aesthetics; alpha and derivative media are pending. The native paid run reached done; the original wrapper then failed by assuming the unnumbered brief returned a placed self-check key. Independent official cutout Cancel was zero cost. The approved RGB SHA alone reached one paid remover task. Usage, wallet and official deduction each equal USD 0.004. The genuine 1366×2048 RGBA PNG matched canvas byte-for-byte. Scoped dual visual pass on the complete sword, boots and pale hair, with no floor shadow. The Lovart original has more dynamic hair, ribbons and gold ornament.  The HiDream paid opening remains held at its original 1088×1920, with a distinct native exact 1080×1920 composition. The linked 2048×1152 banner official quote was cancelled at US$0.04. The 105-second simulated delivery verifies leases and protocol only. No live right banner is recorded. An editable, byte-stable 2048×1152 banner layout study reuses the paid alpha anchor and the paid splash crop. At 400 px both copy lines are legible, while full sword tip, left diagonal energy and palace depth remain HOLD. The supplier banner stays unsubmitted. Native crop and alpha pixel probing establish a missing blade tip. Manual estimates put the lost shaft-centerline at about 65.64%, the anchor shaft at about 63.13° and the Lovart glow at about 19.94°. The extent of palace depth and the actual supplier banner remain open. Two removable ambient layers bring the native lower-left 400 px luma P90 from 28.37 to 94.01 without changing either copy, the portrait layers or the cropped sword. The exact baseline returns when both layers are removed. Supplier banner, full sweeping blade and palace depth remain HOLD.",
       "acceptance": [
         "Use the approved white-gold/violet Star Hall style, transparent full-body anchor, 9:16 splash and 16:9 banner, named copy only.",
         "Track the source anchor identity, distinct quote and actual output bytes for each promotional variant. Verify that the same armor, hairstyle and weapon read across the two crops.",
@@ -13869,6 +13993,53 @@
               "regions.0.measured.comfyart_native_banner.y_prime_srgb_u8_p10_p50_p90_p99.2": 28.4,
               "regions.0.measured.lovart_banner.y_prime_srgb_u8_p10_p50_p90_p99.2": 217.4
             }
+          },
+          {
+            "path": "../1122-native-banner-glow-study/evidence.json",
+            "checks": {
+              "output_pixels": [
+                2048,
+                1152
+              ],
+              "native_sha256": "ced306c4e153832149206d84a97c38581a5570072c67333016c136d16d97e107",
+              "baseline_sha256": "9b0294f5a15f24cc53d3b3ae3ba9bb9a0a04bb8238daf02956446573751f2b88",
+              "restored_sha256": "9b0294f5a15f24cc53d3b3ae3ba9bb9a0a04bb8238daf02956446573751f2b88",
+              "changed_pixel_bounds": [
+                77,
+                766,
+                892,
+                1117
+              ],
+              "changed_pixel_count": 220905,
+              "luminance_y_prime_p50_p90.lower_left_400px_before_after": [
+                [
+                  19.44,
+                  28.37
+                ],
+                [
+                  46.94,
+                  94.01
+                ]
+              ],
+              "luminance_y_prime_p50_p90.copy_backdrop_400px_before_after": [
+                [
+                  15.83,
+                  18.37
+                ],
+                [
+                  15.83,
+                  18.37
+                ]
+              ],
+              "native_reopened_1x_byte_equal": true,
+              "all_prior_shapes_unchanged": true,
+              "original_sword_crop_preserved": true,
+              "blade_tip_and_sweeping_trajectory_status": "hold",
+              "supplier_quotes": 0,
+              "supplier_submits": 0,
+              "external_provider_requests": 0,
+              "supplier_fees_usd": "0"
+            }
           }
         ],
         "files": [
@@ -13978,6 +14149,22 @@
             "jpegPixels": [
               1164,
               391
+            ]
+          },
+          {
+            "path": "../1122-native-banner-glow-study/baseline-vs-glow-400px.jpg",
+            "sha256": "73e2e33f69e76d7286dcabd308d01041122f99dbf7f974084f4742daaa95cfe9",
+            "jpegPixels": [
+              842,
+              300
+            ]
+          },
+          {
+            "path": "../1122-native-banner-glow-study/native-glow-reopened.jpg",
+            "sha256": "cbe7fac3fb5259a49a00d505fd4d01a6f90b961b10e58cfc1d6bcd224f736cc4",
+            "jpegPixels": [
+              1170,
+              743
             ]
           }
         ]
