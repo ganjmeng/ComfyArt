@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="34.740" timestamp="2026-12-08T06:33:51.652847+00:00" hostname="4d55aa9dc3e4"><testcase classname="" name="test_native_sona_cta_to_specifications" time="33.988"><failure message="playwright._impl._errors.TimeoutError: Frame.wait_for_function: Timeout 30000ms exceeded.">../../../comfyart-1109-sona-cta-specs/fixture/test_sona_cta_specs.py:258: in test_native_sona_cta_to_specifications
+    evidence["viewports"][str(width)] = await check_frame(width, height)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../comfyart-1109-sona-cta-specs/fixture/test_sona_cta_specs.py:209: in check_frame
+    await frame.wait_for_function("""() =&gt; location.hash === '#spec-heading' &amp;&amp; scrollY &gt; 0
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/async_api/_generated.py:6194: in wait_for_function
+    await self._impl_obj.wait_for_function(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_frame.py:940: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Frame.wait_for_function: Timeout 30000ms exceeded.</failure></testcase></testsuite></testsuites>

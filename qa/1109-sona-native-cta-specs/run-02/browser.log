@@ -1,0 +1,30 @@
+1 tests collected
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________________ test_native_sona_cta_to_specifications ____________________
+../../../comfyart-1109-sona-cta-specs/fixture/test_sona_cta_specs.py:258: in test_native_sona_cta_to_specifications
+    evidence["viewports"][str(width)] = await check_frame(width, height)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../comfyart-1109-sona-cta-specs/fixture/test_sona_cta_specs.py:209: in check_frame
+    await frame.wait_for_function("""() => location.hash === '#spec-heading' && scrollY > 0
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/async_api/_generated.py:6194: in wait_for_function
+    await self._impl_obj.wait_for_function(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_frame.py:940: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Frame.wait_for_function: Timeout 30000ms exceeded.
+=============================== warnings summary ===============================
+../../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ::test_native_sona_cta_to_specifications - playwright._impl._errors.Ti...
+1 failed, 1 warning in 34.73s

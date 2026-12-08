@@ -1,0 +1,307 @@
+{
+  "build": {
+    "head": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "tree": "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "dist": "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  },
+  "scope": "Native sandboxed HTML Preview prototype. No website deployment or supplier generation.",
+  "hero": {
+    "source_sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+    "original_px": [
+      2560,
+      1440
+    ],
+    "visible_crop_xyxy": [
+      1328,
+      96,
+      2488,
+      1256
+    ]
+  },
+  "paid_specs": {
+    "source_sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5",
+    "original_px": [
+      2560,
+      1440
+    ],
+    "scaled_bilingual_note_ink_px": {
+      "320": 6,
+      "390": 7
+    }
+  },
+  "viewports": {
+    "320": {
+      "scroll_width": 320,
+      "fragment": "#spec-heading",
+      "scroll_y": 646,
+      "heading_top_px": 40.484375,
+      "rows": [
+        [
+          "声学腔体 Enclosure",
+          "—",
+          "铝镁合金 Aluminum-magnesium alloy"
+        ],
+        [
+          "声场 Sound field",
+          "—",
+          "360° 全向 360° omnidirectional"
+        ],
+        [
+          "续航 Battery life",
+          "—",
+          "24 小时 24 hours"
+        ]
+      ],
+      "boundedText": true,
+      "sound_word_line_count": 1,
+      "contrast": 10.47,
+      "note_ink_px_by_line": {
+        "zh-CN": [
+          17,
+          16
+        ],
+        "en": [
+          14,
+          18,
+          14
+        ]
+      },
+      "hero": {
+        "width": 320,
+        "height": 760,
+        "scroll_width": 320,
+        "natural_px": [
+          2560,
+          1440
+        ],
+        "crop_xyxy": [
+          1327.9917174057732,
+          95.98343481154633,
+          2487.996647521384,
+          1255.9883649271576
+        ],
+        "start_scroll_y": 0,
+        "cta": {
+          "x": 16.390625,
+          "y": 265.265625,
+          "width": 163.75,
+          "height": 46,
+          "top": 265.265625,
+          "right": 180.140625,
+          "bottom": 311.265625,
+          "left": 16.390625
+        }
+      },
+      "activation": "pointer_click"
+    },
+    "390": {
+      "scroll_width": 390,
+      "fragment": "#spec-heading",
+      "scroll_y": 717,
+      "heading_top_px": 40.046875,
+      "rows": [
+        [
+          "声学腔体 Enclosure",
+          "—",
+          "铝镁合金 Aluminum-magnesium alloy"
+        ],
+        [
+          "声场 Sound field",
+          "—",
+          "360° 全向 360° omnidirectional"
+        ],
+        [
+          "续航 Battery life",
+          "—",
+          "24 小时 24 hours"
+        ]
+      ],
+      "boundedText": true,
+      "sound_word_line_count": 1,
+      "contrast": 10.47,
+      "note_ink_px_by_line": {
+        "zh-CN": [
+          17
+        ],
+        "en": [
+          14,
+          18
+        ]
+      },
+      "hero": {
+        "width": 390,
+        "height": 844,
+        "scroll_width": 390,
+        "natural_px": [
+          2560,
+          1440
+        ],
+        "crop_xyxy": [
+          1328.0019418261256,
+          95.95210162223391,
+          2488.02297827582,
+          1255.9731380719284
+        ],
+        "start_scroll_y": 0,
+        "cta": {
+          "x": 19.984375,
+          "y": 273.015625,
+          "width": 163.75,
+          "height": 46,
+          "top": 273.015625,
+          "right": 183.734375,
+          "bottom": 319.015625,
+          "left": 19.984375
+        }
+      },
+      "activation": "pointer_click"
+    },
+    "1280": {
+      "scroll_width": 1280,
+      "fragment": "#spec-heading",
+      "scroll_y": 734,
+      "heading_top_px": 80.40625,
+      "rows": [
+        [
+          "声学腔体 Enclosure",
+          "—",
+          "铝镁合金 Aluminum-magnesium alloy"
+        ],
+        [
+          "声场 Sound field",
+          "—",
+          "360° 全向 360° omnidirectional"
+        ],
+        [
+          "续航 Battery life",
+          "—",
+          "24 小时 24 hours"
+        ]
+      ],
+      "boundedText": true,
+      "sound_word_line_count": 1,
+      "contrast": 10.47,
+      "note_ink_px_by_line": {
+        "zh-CN": [
+          17
+        ],
+        "en": [
+          18
+        ]
+      },
+      "hero": {
+        "width": 1280,
+        "height": 800,
+        "scroll_width": 1280,
+        "natural_px": [
+          2560,
+          1440
+        ],
+        "crop_xyxy": [
+          1327.9853804986294,
+          95.97076099725885,
+          2487.988513248923,
+          1255.9738937475524
+        ],
+        "start_scroll_y": 0,
+        "cta": {
+          "x": 65.59375,
+          "y": 510.796875,
+          "width": 163.75,
+          "height": 46,
+          "top": 510.796875,
+          "right": 229.34375,
+          "bottom": 556.796875,
+          "left": 65.59375
+        }
+      },
+      "activation": "pointer_click"
+    },
+    "390_reopened": {
+      "scroll_width": 390,
+      "fragment": "#spec-heading",
+      "scroll_y": 717,
+      "heading_top_px": 40.046875,
+      "rows": [
+        [
+          "声学腔体 Enclosure",
+          "—",
+          "铝镁合金 Aluminum-magnesium alloy"
+        ],
+        [
+          "声场 Sound field",
+          "—",
+          "360° 全向 360° omnidirectional"
+        ],
+        [
+          "续航 Battery life",
+          "—",
+          "24 小时 24 hours"
+        ]
+      ],
+      "boundedText": true,
+      "sound_word_line_count": 1,
+      "contrast": 10.47,
+      "note_ink_px_by_line": {
+        "zh-CN": [
+          17
+        ],
+        "en": [
+          14,
+          18
+        ]
+      },
+      "hero": {
+        "width": 390,
+        "height": 844,
+        "scroll_width": 390,
+        "natural_px": [
+          2560,
+          1440
+        ],
+        "crop_xyxy": [
+          1328.0019418261256,
+          95.95210162223391,
+          2488.02297827582,
+          1255.9731380719284
+        ],
+        "start_scroll_y": 0,
+        "cta": {
+          "x": 19.984375,
+          "y": 273.015625,
+          "width": 163.75,
+          "height": 46,
+          "top": 273.015625,
+          "right": 183.734375,
+          "bottom": 319.015625,
+          "left": 19.984375
+        }
+      },
+      "activation": "keyboard_enter"
+    }
+  },
+  "csp_scope": "app asset origin only",
+  "iframe_sandbox": "allow-scripts",
+  "project_reopened": true,
+  "canvas_hero_sha_after_reopen": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+  "supplier_quotes": 0,
+  "supplier_submits": 0,
+  "external_browser_requests": 0,
+  "new_provider_spend_usd": 0,
+  "tool_calls": [
+    "get_canvas",
+    "place_html",
+    "focus",
+    "focus",
+    "focus",
+    "get_canvas",
+    "focus"
+  ],
+  "images": {
+    "1280-after-native-specs.jpg": "0f1bd8642e4f2bac41839db5d69a0d14d045d9b542632486da98d9816e70ca66",
+    "320-after-native-specs.png": "e0128474e0e0a42cf483d6ba36a976522044c676df8da06743a0a17e4ed4ca3d",
+    "390-after-native-hero.png": "a4a8ebc518732abb25275a615b6bc5d8fe911ce53b7b5fc83d124fd96be4e09e",
+    "390-after-native-specs.png": "bcfc94edde5ae472a6b77540622213399c30af0f4de851deba95194e7fd7e939",
+    "390-before-paid-specs.png": "22df838a5d189903acbfcacec703930d374a00350e450a9033cfdb3e28ac3460"
+  }
+}

@@ -1,0 +1,445 @@
+{
+  "pin": [
+    "b0d10906119358a977a044d1f130b6bfb05d8dcc",
+    "6ed6747749979bc55aad8dd145c932d0a3d63340",
+    "6ff1e99614677786a2638de4f9c19b5ac4ffb541"
+  ],
+  "mobile": {
+    "B-320": {
+      "browser_state": {
+        "viewport": [
+          320,
+          760
+        ],
+        "screen_width": 320,
+        "pixel_ratio": 1,
+        "touch_points": 1,
+        "visibility": "visible"
+      },
+      "layer_tap": {
+        "screen": [
+          96.61250000000001,
+          485.6125,
+          128.6125,
+          517.2125000000001
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:zbr3IwAjtxKCYFr5Ic-7S"
+        ]
+      },
+      "absolute_zoom_50": {
+        "screen": [
+          -473.875,
+          1251.625,
+          -153.875,
+          1567.625
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.5,
+        "selected": [
+          "shape:zbr3IwAjtxKCYFr5Ic-7S"
+        ],
+        "frame_visible": false
+      },
+      "touch_zoom_menu_selection_action_count": 0,
+      "keyboard_shift_digit_2": {
+        "screen": [
+          44.79999999999996,
+          286.74000000000007,
+          275.19999999999993,
+          514.26
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.36,
+        "selected": [
+          "shape:zbr3IwAjtxKCYFr5Ic-7S"
+        ]
+      },
+      "fullscreen": {
+        "asset": [
+          2560,
+          2528
+        ],
+        "box": [
+          0,
+          222,
+          320,
+          316
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "fullscreen": true,
+        "effective_label_css_px": 18.0
+      },
+      "presenter_button_titles": [
+        "上一张",
+        "下一张",
+        "退出"
+      ],
+      "returned_to_same_selection_after_fullscreen": true,
+      "download_control": {
+        "trigger": "导出画板",
+        "title": "导出选项",
+        "scale_label": "倍率",
+        "choices": [
+          "1x",
+          "2x",
+          "3x"
+        ],
+        "selected_label": "1x",
+        "format": "PNG"
+      },
+      "download_sha256": "129a2d73c9e9358089a8ab6eb1985a3c3e3b5b9754f557f8ff5a717bdbfb362a",
+      "native_export_sha256": "3a691786f07fc5ca04970f5b6bea35d27bb1f5b179e061241e0fe635a31b72d5",
+      "download_dimensions": [
+        1280,
+        1264
+      ],
+      "download_selected_scale": 1,
+      "download_raster_ratio": 2,
+      "identical_export_artboard_pixels": true,
+      "unchanged_source_board_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c"
+    },
+    "B-390": {
+      "browser_state": {
+        "viewport": [
+          390,
+          760
+        ],
+        "screen_width": 390,
+        "pixel_ratio": 1,
+        "touch_points": 1,
+        "visibility": "visible"
+      },
+      "layer_tap": {
+        "screen": [
+          131.6125,
+          485.6125,
+          163.6125,
+          517.2125000000001
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:zbr3IwAjtxKCYFr5Ic-7S"
+        ]
+      },
+      "absolute_zoom_50": {
+        "screen": [
+          -438.875,
+          1251.625,
+          -118.875,
+          1567.625
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.5,
+        "selected": [
+          "shape:zbr3IwAjtxKCYFr5Ic-7S"
+        ],
+        "frame_visible": false
+      },
+      "touch_zoom_menu_selection_action_count": 0,
+      "keyboard_shift_digit_2": {
+        "screen": [
+          54.599999999999945,
+          261.85499999999996,
+          335.3999999999999,
+          539.145
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.4387499999999999,
+        "selected": [
+          "shape:zbr3IwAjtxKCYFr5Ic-7S"
+        ]
+      },
+      "fullscreen": {
+        "asset": [
+          2560,
+          2528
+        ],
+        "box": [
+          0,
+          187.4375,
+          390,
+          385.125
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "fullscreen": true,
+        "effective_label_css_px": 21.94
+      },
+      "presenter_button_titles": [
+        "上一张",
+        "下一张",
+        "退出"
+      ],
+      "returned_to_same_selection_after_fullscreen": true,
+      "download_control": {
+        "trigger": "导出画板",
+        "title": "导出选项",
+        "scale_label": "倍率",
+        "choices": [
+          "1x",
+          "2x",
+          "3x"
+        ],
+        "selected_label": "1x",
+        "format": "PNG"
+      },
+      "download_sha256": "129a2d73c9e9358089a8ab6eb1985a3c3e3b5b9754f557f8ff5a717bdbfb362a",
+      "native_export_sha256": "3a691786f07fc5ca04970f5b6bea35d27bb1f5b179e061241e0fe635a31b72d5",
+      "download_dimensions": [
+        1280,
+        1264
+      ],
+      "download_selected_scale": 1,
+      "download_raster_ratio": 2,
+      "identical_export_artboard_pixels": true,
+      "unchanged_source_board_sha256": "87c225cba3673b9d4ca6f26e2697347a3ffac1ee6b0a976eca77a5f6960dee9c"
+    },
+    "C-320": {
+      "browser_state": {
+        "viewport": [
+          320,
+          760
+        ],
+        "screen_width": 320,
+        "pixel_ratio": 1,
+        "touch_points": 1,
+        "visibility": "visible"
+      },
+      "layer_tap": {
+        "screen": [
+          234.1125,
+          485.6125,
+          266.1125,
+          517.2125000000001
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:iq2kcclsZ3kcfm7o-aFdU"
+        ]
+      },
+      "absolute_zoom_50": {
+        "screen": [
+          901.125,
+          1251.625,
+          1221.125,
+          1567.625
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.5,
+        "selected": [
+          "shape:iq2kcclsZ3kcfm7o-aFdU"
+        ],
+        "frame_visible": false
+      },
+      "touch_zoom_menu_selection_action_count": 0,
+      "keyboard_shift_digit_2": {
+        "screen": [
+          44.79999999999996,
+          286.74000000000007,
+          275.19999999999993,
+          514.26
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "zoom": 0.36,
+        "selected": [
+          "shape:iq2kcclsZ3kcfm7o-aFdU"
+        ]
+      },
+      "fullscreen": {
+        "asset": [
+          2560,
+          2528
+        ],
+        "box": [
+          0,
+          222,
+          320,
+          316
+        ],
+        "viewport": [
+          320,
+          760
+        ],
+        "fullscreen": true,
+        "effective_label_css_px": 18.0
+      },
+      "presenter_button_titles": [
+        "上一张",
+        "下一张",
+        "退出"
+      ],
+      "returned_to_same_selection_after_fullscreen": true,
+      "download_control": {
+        "trigger": "导出画板",
+        "title": "导出选项",
+        "scale_label": "倍率",
+        "choices": [
+          "1x",
+          "2x",
+          "3x"
+        ],
+        "selected_label": "1x",
+        "format": "PNG"
+      },
+      "download_sha256": "3b778fb68ebf36c9b540a3044e6fdf079c566c42ac06167b65c407cca73532d9",
+      "native_export_sha256": "830ace55f2a8391fc59b36988624f17302a2ac2d185a0d814e7a807daf347751",
+      "download_dimensions": [
+        1280,
+        1264
+      ],
+      "download_selected_scale": 1,
+      "download_raster_ratio": 2,
+      "identical_export_artboard_pixels": true,
+      "unchanged_source_board_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55"
+    },
+    "C-390": {
+      "browser_state": {
+        "viewport": [
+          390,
+          760
+        ],
+        "screen_width": 390,
+        "pixel_ratio": 1,
+        "touch_points": 1,
+        "visibility": "visible"
+      },
+      "layer_tap": {
+        "screen": [
+          269.1125,
+          485.6125,
+          301.1125,
+          517.2125000000001
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.05,
+        "selected": [
+          "shape:iq2kcclsZ3kcfm7o-aFdU"
+        ]
+      },
+      "absolute_zoom_50": {
+        "screen": [
+          936.125,
+          1251.625,
+          1256.125,
+          1567.625
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.5,
+        "selected": [
+          "shape:iq2kcclsZ3kcfm7o-aFdU"
+        ],
+        "frame_visible": false
+      },
+      "touch_zoom_menu_selection_action_count": 0,
+      "keyboard_shift_digit_2": {
+        "screen": [
+          54.599999999999945,
+          261.85499999999996,
+          335.3999999999999,
+          539.145
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "zoom": 0.4387499999999999,
+        "selected": [
+          "shape:iq2kcclsZ3kcfm7o-aFdU"
+        ]
+      },
+      "fullscreen": {
+        "asset": [
+          2560,
+          2528
+        ],
+        "box": [
+          0,
+          187.4375,
+          390,
+          385.125
+        ],
+        "viewport": [
+          390,
+          760
+        ],
+        "fullscreen": true,
+        "effective_label_css_px": 21.94
+      },
+      "presenter_button_titles": [
+        "上一张",
+        "下一张",
+        "退出"
+      ],
+      "returned_to_same_selection_after_fullscreen": true,
+      "download_control": {
+        "trigger": "导出画板",
+        "title": "导出选项",
+        "scale_label": "倍率",
+        "choices": [
+          "1x",
+          "2x",
+          "3x"
+        ],
+        "selected_label": "1x",
+        "format": "PNG"
+      },
+      "download_sha256": "3b778fb68ebf36c9b540a3044e6fdf079c566c42ac06167b65c407cca73532d9",
+      "native_export_sha256": "830ace55f2a8391fc59b36988624f17302a2ac2d185a0d814e7a807daf347751",
+      "download_dimensions": [
+        1280,
+        1264
+      ],
+      "download_selected_scale": 1,
+      "download_raster_ratio": 2,
+      "identical_export_artboard_pixels": true,
+      "unchanged_source_board_sha256": "02620d2d6729bfb70e0fd691ee73e5d07c012a5694d9cade4fe8f6fad132fa55"
+    }
+  },
+  "prior_direction_selected": [],
+  "new_stage_two_quotes": 0,
+  "external_provider_requests": 0,
+  "new_cost_usd": 0
+}

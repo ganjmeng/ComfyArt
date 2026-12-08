@@ -7354,7 +7354,7 @@
         "currentPaidRealOriginals": 5,
         "currentStaticComparisonImages": 4
       },
-      "observed": "The historical replay retained the Lovart product bytes and sent three neutral local placeholders. The separate b53bd57 paid benchmark generated a new anchor and three real sections. Independent reviewers accepted the anchor, hero and features. Its original specification image omitted the three approved current values, so one separately approved paid repair replaced only that board. All five exact originals replayed locally without supplier spend. The official 1109 Draft and the default planner have separate release evidence. Draft d56d766a reproduces the official gate with no new failures relative to main and 17 inherited ones. A zero-spend native replay restores the same paid anchor, hero, benefits and repaired specifications in four independently movable frames. Dark-mode gray caption plates with eight editable text objects resolve the first-pass readability counterexample; the four embedded paid PNGs are byte-identical after reopen. The text inside the original PNGs stays rasterized and formal release signoff remains open. Two editable static hero layouts reuse a crop of the exact paid product hero with independent navigation, primary CTA and verified specifications. Desktop 1440×840 and mobile 390×836 reopen and repeat at identical PNG hashes. Site interaction and the default agent output remain unverified.",
+      "observed": "The historical replay retained the Lovart product bytes and sent three neutral local placeholders. The separate b53bd57 paid benchmark generated a new anchor and three real sections. Independent reviewers accepted the anchor, hero and features. Its original specification image omitted the three approved current values, so one separately approved paid repair replaced only that board. All five exact originals replayed locally without supplier spend. The official 1109 Draft and the default planner have separate release evidence. Draft d56d766a reproduces the official gate with no new failures relative to main and 17 inherited ones. A zero-spend native replay restores the same paid anchor, hero, benefits and repaired specifications in four independently movable frames. Dark-mode gray caption plates with eight editable text objects resolve the first-pass readability counterexample; the four embedded paid PNGs are byte-identical after reopen. The text inside the original PNGs stays rasterized and formal release signoff remains open. Two editable static hero layouts reuse a crop of the exact paid product hero with independent navigation, primary CTA and verified specifications. Desktop 1440×840 and mobile 390×836 reopen and repeat at identical PNG hashes. Site interaction and the default agent output remain unverified. A shared native sandboxed Preview connects the paid hero to editable HTML specifications. The CTA targets the same heading on 320/390/1280, with keyboard recovery on reopen and 14–18 CSS px ink versus 6–7 in scaled paid artwork. Covers an iframe prototype, not a deployed website or default agent delivery.",
       "acceptance": [
         "Keep the 4:3 product source distinct from three 16:9 final screen concepts. Preserve its cylinder, upper knurled knob, mesh and wordmark across Hero, features and comparison.",
         "Check original-source identity in all three requests and after Continue. Missing source must stop before quote. A product anchor alone must not satisfy a requested final section.",
@@ -7823,6 +7823,78 @@
               "supplier_submits": 0,
               "new_provider_cost_usd": "0"
             }
+          },
+          {
+            "path": "../1109-sona-native-cta-specs/run-05/receipt.json",
+            "checks": {
+              "build.head": "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+              "hero.source_sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+              "hero.visible_crop_xyxy": [
+                1328,
+                96,
+                2488,
+                1256
+              ],
+              "paid_specs.source_sha256": "39285344e90a7dd0880c6e0578d3bac487fe57f66678f9846aaab604603187d5",
+              "paid_specs.scaled_bilingual_note_ink_px": {
+                "320": 6,
+                "390": 7
+              },
+              "project_reopened": true,
+              "supplier_quotes": 0,
+              "supplier_submits": 0,
+              "external_browser_requests": 0,
+              "new_provider_spend_usd": 0,
+              "viewports.320.activation": "pointer_click",
+              "viewports.320.fragment": "#spec-heading",
+              "viewports.320.contrast": 10.47,
+              "viewports.320.boundedText": true,
+              "viewports.320.sound_word_line_count": 1,
+              "viewports.320.note_ink_px_by_line.zh-CN": [
+                17,
+                16
+              ],
+              "viewports.320.note_ink_px_by_line.en": [
+                14,
+                18,
+                14
+              ],
+              "viewports.390.activation": "pointer_click",
+              "viewports.390.fragment": "#spec-heading",
+              "viewports.390.contrast": 10.47,
+              "viewports.390.boundedText": true,
+              "viewports.390.sound_word_line_count": 1,
+              "viewports.390.note_ink_px_by_line.zh-CN": [
+                17
+              ],
+              "viewports.390.note_ink_px_by_line.en": [
+                14,
+                18
+              ],
+              "viewports.1280.activation": "pointer_click",
+              "viewports.1280.fragment": "#spec-heading",
+              "viewports.1280.contrast": 10.47,
+              "viewports.1280.boundedText": true,
+              "viewports.1280.sound_word_line_count": 1,
+              "viewports.1280.note_ink_px_by_line.zh-CN": [
+                17
+              ],
+              "viewports.1280.note_ink_px_by_line.en": [
+                18
+              ],
+              "viewports.390_reopened.activation": "keyboard_enter",
+              "viewports.390_reopened.fragment": "#spec-heading",
+              "viewports.390_reopened.contrast": 10.47,
+              "viewports.390_reopened.boundedText": true,
+              "viewports.390_reopened.sound_word_line_count": 1,
+              "viewports.390_reopened.note_ink_px_by_line.zh-CN": [
+                17
+              ],
+              "viewports.390_reopened.note_ink_px_by_line.en": [
+                14,
+                18
+              ]
+            }
           }
         ],
         "files": [
@@ -7969,10 +8041,50 @@
               1580,
               1020
             ]
+          },
+          {
+            "path": "../1109-sona-native-cta-specs/sona-390-before-after.jpg",
+            "sha256": "ca45496409996316ee31be14d562f206905aabad25c39da8cb67847333c47986",
+            "jpegPixels": [
+              1140,
+              858
+            ]
+          },
+          {
+            "path": "../1109-sona-native-cta-specs/run-05/390-after-native-hero.png",
+            "sha256": "a4a8ebc518732abb25275a615b6bc5d8fe911ce53b7b5fc83d124fd96be4e09e",
+            "pngPixels": [
+              390,
+              844
+            ]
+          },
+          {
+            "path": "../1109-sona-native-cta-specs/run-05/390-after-native-specs.png",
+            "sha256": "bcfc94edde5ae472a6b77540622213399c30af0f4de851deba95194e7fd7e939",
+            "pngPixels": [
+              390,
+              844
+            ]
+          },
+          {
+            "path": "../1109-sona-native-cta-specs/run-05/320-after-native-specs.png",
+            "sha256": "e0128474e0e0a42cf483d6ba36a976522044c676df8da06743a0a17e4ed4ca3d",
+            "pngPixels": [
+              320,
+              760
+            ]
+          },
+          {
+            "path": "../1109-sona-native-cta-specs/run-05/1280-after-native-specs.jpg",
+            "sha256": "0f1bd8642e4f2bac41839db5d69a0d14d045d9b542632486da98d9816e70ca66",
+            "jpegPixels": [
+              1280,
+              800
+            ]
           }
         ]
       },
-      "latestVisualComparison": "../1109-sona-native-hero/lovart-paid-native-hero.jpg"
+      "latestVisualComparison": "../1109-sona-native-cta-specs/sona-390-before-after.jpg"
     },
     {
       "skill": "youtube-channel-banner",
@@ -11220,7 +11332,7 @@
         }
       ],
       "leftScope": "Three actual paid Lovart direction board PNGs with an unanswered chooser. No historical independent final.",
-      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance. The public Agent MCP replay delivers the editable palettes between generation and the original protected unselected direction card; the card remains bound to the verified paid originals. A later native replay preserves the A board with an adjacent editable swatch panel and completes the B/C footers. Three 2560×1440 frames and the A panel reopen with unchanged export bytes. B/C mobile-size labels and picker rehydration remain open; the original direction card stayed unselected and the production planner has no new approval. The blank chat on project reopen is the start page. Selecting the saved conversation restores the identical pending direction card and byte-matching paid A/B/C thumbnails on the exact Draft and paid replay candidate. The card stays unselected and no later stage is authorized. Two companion boards for genuine paid B/C originals improve 320 px palette readability (3.70 to 16.65 equivalent CSS px). Each 640×632 normal export reopens at its original PNG hash with editable text, leaving the old boards and the unanswered direction checkpoint intact.",
+      "observed": "Lovart spent 45 credits and stopped for direction. Exact Draft uses distinct mock boards, then tests a separately approved B cover with zero spend. Exact b0d generated three charged source-free boards with one native Start, stopped at the unselected direction card and replayed the three supplier originals byte-for-byte at zero new spend. Distinct styles and present samples passed, but the approved fixed persona failed visual review. Explicit shared model selection enabled a controlled comparison after Auto routing drift. Three corrected paid boards retain a credible same fictional male persona and required visible copy. Direction B has no discrete swatch strip and C's swatches are sparse. The exact paid outputs replayed at zero spend, with direction selection still pending. An independently reviewed native editor prototype adds five sampled swatches and six editable labels per paid B/C direction, with three reopen checks and zero edits outside the footer. The prototype does not alter the live direction picker or establish formal first-stage acceptance. The public Agent MCP replay delivers the editable palettes between generation and the original protected unselected direction card; the card remains bound to the verified paid originals. A later native replay preserves the A board with an adjacent editable swatch panel and completes the B/C footers. Three 2560×1440 frames and the A panel reopen with unchanged export bytes. B/C mobile-size labels and picker rehydration remain open; the original direction card stayed unselected and the production planner has no new approval. The blank chat on project reopen is the start page. Selecting the saved conversation restores the identical pending direction card and byte-matching paid A/B/C thumbnails on the exact Draft and paid replay candidate. The card stays unselected and no later stage is authorized. Two companion boards for genuine paid B/C originals improve 320 px palette readability (3.70 to 16.65 equivalent CSS px). Each 640×632 normal export reopens at its original PNG hash with editable text, leaving the old boards and the unanswered direction checkpoint intact. Separate B and C native palettes both present five readable swatches in actual 320/390 touch slideshow. Shift+2 focuses selected artboards; the touch Zoom menu lacks a selection focus command. With the Export dialog explicitly showing PNG 1x and browser DPR 1, the downloaded 640×632 artboard is 1280×1264. This reproduces tracked #1201 on the real paid-source palette. Source direction board hashes and choices remain unchanged.",
       "expected": {
         "leftPaidDirectionBoards": 3,
         "leftDirectionBoardPixels": [
@@ -11776,6 +11888,68 @@
               "boards.C.mobile.1.companion_text_css_px": 16.65,
               "boards.C.mobile.1.no_horizontal_overflow": true
             }
+          },
+          {
+            "path": "../1100-yebai-native-mobile-b0d10906/receipt.json",
+            "checks": {
+              "pin.0": "b0d10906119358a977a044d1f130b6bfb05d8dcc",
+              "prior_direction_selected": [],
+              "new_stage_two_quotes": 0,
+              "external_provider_requests": 0,
+              "new_cost_usd": 0,
+              "mobile.B-320.browser_state.pixel_ratio": 1,
+              "mobile.B-320.browser_state.touch_points": 1,
+              "mobile.B-320.fullscreen.fullscreen": true,
+              "mobile.B-320.fullscreen.effective_label_css_px": 18.0,
+              "mobile.B-320.returned_to_same_selection_after_fullscreen": true,
+              "mobile.B-320.keyboard_shift_digit_2.zoom": 0.36,
+              "mobile.B-320.touch_zoom_menu_selection_action_count": 0,
+              "mobile.B-320.download_control.selected_label": "1x",
+              "mobile.B-320.download_dimensions": [
+                1280,
+                1264
+              ],
+              "mobile.B-320.identical_export_artboard_pixels": true,
+              "mobile.B-390.browser_state.pixel_ratio": 1,
+              "mobile.B-390.browser_state.touch_points": 1,
+              "mobile.B-390.fullscreen.fullscreen": true,
+              "mobile.B-390.fullscreen.effective_label_css_px": 21.94,
+              "mobile.B-390.returned_to_same_selection_after_fullscreen": true,
+              "mobile.B-390.keyboard_shift_digit_2.zoom": 0.4387499999999999,
+              "mobile.B-390.touch_zoom_menu_selection_action_count": 0,
+              "mobile.B-390.download_control.selected_label": "1x",
+              "mobile.B-390.download_dimensions": [
+                1280,
+                1264
+              ],
+              "mobile.B-390.identical_export_artboard_pixels": true,
+              "mobile.C-320.browser_state.pixel_ratio": 1,
+              "mobile.C-320.browser_state.touch_points": 1,
+              "mobile.C-320.fullscreen.fullscreen": true,
+              "mobile.C-320.fullscreen.effective_label_css_px": 18.0,
+              "mobile.C-320.returned_to_same_selection_after_fullscreen": true,
+              "mobile.C-320.keyboard_shift_digit_2.zoom": 0.36,
+              "mobile.C-320.touch_zoom_menu_selection_action_count": 0,
+              "mobile.C-320.download_control.selected_label": "1x",
+              "mobile.C-320.download_dimensions": [
+                1280,
+                1264
+              ],
+              "mobile.C-320.identical_export_artboard_pixels": true,
+              "mobile.C-390.browser_state.pixel_ratio": 1,
+              "mobile.C-390.browser_state.touch_points": 1,
+              "mobile.C-390.fullscreen.fullscreen": true,
+              "mobile.C-390.fullscreen.effective_label_css_px": 21.94,
+              "mobile.C-390.returned_to_same_selection_after_fullscreen": true,
+              "mobile.C-390.keyboard_shift_digit_2.zoom": 0.4387499999999999,
+              "mobile.C-390.touch_zoom_menu_selection_action_count": 0,
+              "mobile.C-390.download_control.selected_label": "1x",
+              "mobile.C-390.download_dimensions": [
+                1280,
+                1264
+              ],
+              "mobile.C-390.identical_export_artboard_pixels": true
+            }
           }
         ],
         "files": [
@@ -12009,6 +12183,70 @@
             "pngPixels": [
               640,
               632
+            ]
+          },
+          {
+            "path": "../1100-yebai-native-mobile-b0d10906/b-320-fullscreen.jpg",
+            "sha256": "997bcf442d3f3134844ac9d398ca7aa48025673168919408f81a62ed34a83ddb",
+            "jpegPixels": [
+              320,
+              760
+            ]
+          },
+          {
+            "path": "../1100-yebai-native-mobile-b0d10906/c-320-fullscreen.jpg",
+            "sha256": "12a0997ad96579186113c89e20dddacb48885bf9c3ec0b075f107891953af866",
+            "jpegPixels": [
+              320,
+              760
+            ]
+          },
+          {
+            "path": "../1100-yebai-native-mobile-b0d10906/b-390-fullscreen.jpg",
+            "sha256": "a1001c107f827f03c9debda65f1b47d866eacd1fd82022924d6c505dc0dfa09f",
+            "jpegPixels": [
+              390,
+              760
+            ]
+          },
+          {
+            "path": "../1100-yebai-native-mobile-b0d10906/c-390-fullscreen.jpg",
+            "sha256": "d57c6ffcca5695c143d085f57fe294abf7fe01360885cf8cb23b0012c090136c",
+            "jpegPixels": [
+              390,
+              760
+            ]
+          },
+          {
+            "path": "../1100-yebai-native-mobile-b0d10906/b-320-scale-options.jpg",
+            "sha256": "43f2da0f85360da231f287c7c87dcc984bbb341053c3bf76f043301ba992564d",
+            "jpegPixels": [
+              320,
+              760
+            ]
+          },
+          {
+            "path": "../1100-yebai-native-mobile-b0d10906/b-320-touch-export.png",
+            "sha256": "129a2d73c9e9358089a8ab6eb1985a3c3e3b5b9754f557f8ff5a717bdbfb362a",
+            "pngPixels": [
+              1280,
+              1264
+            ]
+          },
+          {
+            "path": "../1100-yebai-native-mobile-b0d10906/c-320-touch-export.png",
+            "sha256": "3b778fb68ebf36c9b540a3044e6fdf079c566c42ac06167b65c407cca73532d9",
+            "pngPixels": [
+              1280,
+              1264
+            ]
+          },
+          {
+            "path": "../1100-yebai-native-mobile-b0d10906/b-320-keyboard-fit.jpg",
+            "sha256": "a7dc17915c0c9dd9b5df1afc0a6b6eecd2f11d73af9a4e8b87afedc92b821323",
+            "jpegPixels": [
+              320,
+              760
             ]
           }
         ]
