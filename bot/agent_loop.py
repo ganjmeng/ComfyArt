@@ -558,6 +558,38 @@ def _remaining_steps(ctx: RunContext) -> int:
     return int(round(missing * per)) + 1
 
 
+_PAID_UNCONFIRMED_COPY = {
+    "zh": "供应商尚未确认任务结果或扣费。本次运行已暂停，以免重复提交。请先核对画布和供应商用量。",
+    "en": "The provider hasn't confirmed the task result or charge. This run is paused to avoid a duplicate submission. Check the canvas and provider usage.",
+}
+
+
+def paid_unconfirmed_text(lang: str) -> str:
+    return _PAID_UNCONFIRMED_COPY["zh" if lang == "zh" else "en"]
+
+
+def has_unresolved_paid_handoff(paid: object) -> bool:
+    """Protect unresolved handoffs in this run, including checkpoints from before the receipt flag."""
+    if not isinstance(paid, dict):
+        return False
+    for key, receipt in paid.items():
+        if not isinstance(receipt, dict) or receipt.get("status") not in ("pending", "unknown"):
+            continue
+        if receipt.get("protected_handoff") is True:
+            return True
+        if (receipt.get("status") != "unknown" or receipt.get("tool") not in ("edit_region", "generate_image")
+                or not isinstance(key, str) or not re.match(r"^s\d+:fb-", key)):
+            continue
+        try:
+            result = json.loads(receipt.get("result"))
+        except (TypeError, ValueError):
+            continue
+        if (isinstance(result, dict) and result.get("status") == "unknown"
+                and result.get("possibly_billed") is True and result.get("fallback_blocked") is True):
+            return True
+    return False
+
+
 # #391/#383 stop card copy (locked in #391 comment 6440534008). {n} delivered, {m} expected,
 # {x} credits to continue, {step} where it got stuck, {miss} what failed the self-check.
 CARD_COPY = {
@@ -587,6 +619,8 @@ CARD_COPY = {
                                       "en": ("Confirmation not approved", "Needs your OK to start; nothing charged", "Continue", None)},
     "error:network": {"zh": ("网络断开了", "已保留生成的 {n} 张", "重试", None),
                       "en": ("Network disconnected", "Kept the {n} already generated", "Retry", None)},
+    "error:paid_unconfirmed": {"zh": ("结果待确认", paid_unconfirmed_text("zh"), None, None),
+                               "en": ("Result unconfirmed", paid_unconfirmed_text("en"), None, None)},
     "error": {"zh": ("出错了", "{reason}", "重试", None),
               "en": ("Something went wrong", "{reason}", "Retry", None)},
 }
@@ -798,7 +832,7 @@ def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
         "estimate": ctx.budget.projection(remaining) if remaining else {},
         "details": {} if stop.code == "stuck:timeout" else card_details(ctx),
         "self_check": check.to_dict(),
-        "can_continue": stop.reason != StopReason.DONE and stop.code != "stuck:timeout",
+        "can_continue": stop.reason != StopReason.DONE and stop.code not in ("stuck:timeout", "error:paid_unconfirmed"),
         "copy": card_copy(ctx, stop, check, remaining),
     }
 
@@ -806,6 +840,8 @@ def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
 def stop_text(stop: Stop, lang: str, done: list[str], hard_cap: int = 0, check: Optional[sc_mod.SelfCheck] = None) -> str:
     from .local_llm import _with_done
     lk = "zh" if lang == "zh" else "en"
+    if stop.code == "error:paid_unconfirmed":
+        return paid_unconfirmed_text(lang)
     if stop.reason == StopReason.HARD_CAP:
         # Same user copy as budget; the cap number is never shown to users.
         text = _with_done(_STOP_TEXT["hard_cap"][lk], done, lang)
@@ -855,6 +891,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         resumed = store.get_run(turn.resume_run_id, owner_id=turn.owner_id)
         if resumed is None:
             return TurnResult(error="run not found")
+        if has_unresolved_paid_handoff(resumed["state"].get("paid")):
+            return TurnResult(error=paid_unconfirmed_text(lang))
         if not store.acquire_lease(resumed["id"], lease_owner, policy["lease_s"]):
             return TurnResult(error="this run is already being continued")
     k = policy["projection_window"]
@@ -957,8 +995,11 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         return sc_mod.check(ctx.goal, ctx.blocks, await canvas_ids())
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
+        if has_unresolved_paid_handoff(ctx.paid):
+            stop = Stop(StopReason.ERROR, "paid_unconfirmed", step=ctx.budget.used.steps)
+            extra_error = paid_unconfirmed_text(ctx.lang)
         check = await goal_check()
-        # Every stop except done can be continued / retried from its checkpoint.
+        # A paused checkpoint with an unresolved handoff must not be continued.
         status = "done" if stop.reason == StopReason.DONE else "paused"
         detail = stop.sub or stop.reason.value
         card = _summary_card(ctx, stop, remaining, check)
@@ -1298,7 +1339,8 @@ def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
 async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
                     call_id: str = "", *,
                     on_admitted: Callable[[], str | None] | None = None,
-                    should_stop: Callable[[], bool] | None = None) -> tuple[str, Optional[str], float]:
+                    should_stop: Callable[[], bool] | None = None,
+                    protected_handoff: bool = False) -> tuple[str, Optional[str], float]:
     """Decide one paid call. Returns (action, text, price): action 'call' (run it, charge `price`),
     'reuse' (idempotent resume: `text` is the stored result), 'skip' (nothing called, `text` explains)."""
     key = paid_key(ctx, name, args, call_id)
@@ -1349,6 +1391,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         # Confirmed and admitted: raise the ceiling by exactly this quote.
         ctx.budget.limits.credits = round(ctx.budget.used.credits + price, 6)
     ctx.paid[key] = {"status": "pending", "price": price}
+    if protected_handoff:
+        ctx.paid[key]["protected_handoff"] = True
     ctx.paid_sent.add(key)
     # The pending marker AND its pending usage event are durable (one transaction) before the paid
     # call goes out: a crash never re-calls, and money never moves without a metering row.
@@ -1395,7 +1439,8 @@ def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, f
     from .run_budget import artifact_ids, generation_ids
     key = paid_key(ctx, name, args, call_id)
     ids = sorted(artifact_ids(text))
-    eid = (ctx.paid.get(key) or {}).get("event_id")
+    receipt = ctx.paid.get(key) or {}
+    eid = receipt.get("event_id")
     status = "unknown" if billing_unknown else "failed" if failed else "done"
     if status == "failed":
         ctx.paid.pop(key, None)
@@ -1403,6 +1448,9 @@ def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, f
         ctx.paid[key] = {"status": status, "price": price if status == "done" else None,
                          "result": text[:_BLOCK_TEXT_CAP], "artifacts": ids,
                          "tool": name, "ids": generation_ids(text), **({"event_id": eid} if eid is not None else {})}
+        if billing_unknown and receipt.get("protected_handoff") is True:
+            ctx.paid[key]["protected_handoff"] = True
+            ctx.pending_stop = Stop(StopReason.ERROR, "paid_unconfirmed", step=ctx.budget.used.steps)
     if status == "done":
         ctx.budget.charge_credits(price)
     ctx.paid_calls += 1

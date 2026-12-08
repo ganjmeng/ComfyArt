@@ -493,6 +493,7 @@ def request_owner_id(request: web.Request) -> str:
 async def bot_run_continue(request: web.Request) -> web.Response:
     import uuid
 
+    from ..bot.agent_loop import has_unresolved_paid_handoff, paid_unconfirmed_text
     from ..bot.run_budget import resolve_policy
     from .bot_turns import begin_turn
     from .providers import ensure_run_store, user_policy_layer
@@ -508,6 +509,8 @@ async def bot_run_continue(request: web.Request) -> web.Response:
         return error("run not found", 404)
     if run["status"] != "paused":
         return error(f"run is {run['status']}, not paused", 409)
+    if has_unresolved_paid_handoff(run["state"].get("paid")):
+        return web.json_response({"error": paid_unconfirmed_text(lang), "code": "paid_unconfirmed"}, status=409)
     chat = chat_store.get_chat(run["chat_id"])
     if chat is None:
         return error("chat not found", 404)

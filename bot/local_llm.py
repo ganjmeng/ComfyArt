@@ -3832,7 +3832,8 @@ class LocalLlmProvider(AgentProvider):
             async def ask(n, a, p, left):
                 return await self._confirm_over_quote(turn, handle, lang, n, p, left)
             action, _txt, price = await agent_loop.paid_gate(
-                run, tool, quote_args, ask, call_id=cid, should_stop=lambda: handle.stop_requested)
+                run, tool, quote_args, ask, call_id=cid, should_stop=lambda: handle.stop_requested,
+                protected_handoff=approved_amount is not None and bound)
             if action != "call":
                 return  # declined / stopping / pending: the fallback does not run and spends nothing
         handoff = ""
