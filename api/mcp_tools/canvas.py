@@ -1,4 +1,5 @@
 import logging
+from typing import NamedTuple
 
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
@@ -6,7 +7,7 @@ from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, re
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
-from ._context import BOT_CHAT_ID, PROJECT
+from ._context import BOT_CHAT_ID, MCP_EXTERNAL, PROJECT
 from .bot_tools import maybe_ask_run_approval
 
 log = logging.getLogger("comfyart")
@@ -33,11 +34,64 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+class _PlacementSnapshot(NamedTuple):
+    message_id: str
+    ask_id: str
+    ratio: str | None
+    placement_required: bool
+
+
+def _external_placement(args: dict) -> _PlacementSnapshot | None:
+    """Only read ordinary answers owned by the current external MCP request's live turn."""
+    from .. import paid_guard
+    from ..bot_asks import QUESTION_KIND
+    from ..bot_turns import ACTIVE_TURNS
+    from ...bot.skill_output import explicit_placement_ratio, latest_placement_answer, output_of
+
+    skill = str(args.get("skill") or "")
+    row = output_of(skill) or {}
+    stage = (row.get("agent_ratio_stages") or {}).get(str(args.get("stage") or ""))
+    if stage is None or not row.get("placement_card_labels"):
+        return None
+    scope = paid_guard.MCP_TURN.get()
+    chat_id = BOT_CHAT_ID.get()
+    state = ACTIVE_TURNS.get(chat_id)
+    if (not scope or scope[0] != chat_id or not paid_guard.mcp_turn_is_current()
+            or state is None or state.message_id != scope[1].message_id):
+        return None
+    block, ratio = latest_placement_answer(skill, (
+        block for block in reversed(state.blocks)
+        if block.get("type") == "ask" and block.get("kind") == QUESTION_KIND
+    ))
+    placement_required = not (stage.get("fixed_ratio") or stage.get("default_ratio"))
+    if block is None:
+        direct = explicit_placement_ratio(skill, scope[1].goal_text) if placement_required else None
+        return _PlacementSnapshot(state.message_id, "", direct, placement_required)
+    return _PlacementSnapshot(state.message_id, str(block.get("ask_id") or ""),
+                              ratio if block.get("status") == "answered" else None, placement_required)
+
+
+def _placement_refusal(kind: str) -> dict:
+    from ..bot_asks import card_lang
+
+    copy = {
+        "placementChanged": {
+            "zh": "提交前用户更改了版位。请按当前版位重新准备生成请求。",
+            "en": "The selected placement changed before submission. Prepare a fresh call with the current placement.",
+        },
+        "placementUnresolved": {
+            "zh": "请先确认这张广告图的版位或比例，再提交生成。",
+            "en": "Confirm a placement or aspect ratio for this creative before submitting it.",
+        },
+    }
+    return {"kind": kind, "status": "failed", "error": copy[kind][card_lang()],
+            "submitted": False, "generation_succeeded": False}
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
         from .. import reference_video
-        from ._context import MCP_EXTERNAL
 
         supplied_video_plan = args.pop(reference_video.CONTRACT, None)
         args.pop(reference_video.REFUSAL, None)
@@ -111,6 +165,9 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             from .. import product_packaging
             if product_packaging.applies(args):
                 args = product_packaging.lock_request(args)
+        placement = _external_placement(args) if action == "generate_image" and MCP_EXTERNAL.get() else None
+        if placement and placement.placement_required and not placement.ratio:
+            return _placement_refusal("placementUnresolved")
         fallback_for = str(args.pop("fallback_for", "") or "")
         if approval:
             from .. import paid_guard
@@ -122,8 +179,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 raise paid_guard.PaidRefused(closed)
             if blocked is not None:
                 return blocked
+        if placement is not None and _external_placement(args) != placement:
+            return _placement_refusal("placementChanged")
         try:
-            result = await _relay_run(action, args, fallback_for, timeout)
+            if placement is None:
+                result = await _relay_run(action, args, fallback_for, timeout)
+            else:
+                result = await _relay_run(action, args, fallback_for, timeout, placement=placement)
         except UnregisteredModel as e:
             # #712: an unregistered table model is an explicit error, never a silent swap to another model
             log.error("%s", e)
@@ -157,10 +219,12 @@ def _unregistered_copy() -> str:
     return " / ".join(_json.loads((loc / f"{l}.json").read_text(encoding="utf-8"))["wsErr.unregisteredModel"] for l in ("zh", "en"))
 
 
-async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float) -> dict:
+async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float, *,
+                     placement: _PlacementSnapshot | None = None) -> dict:
     from .. import product_packaging
     from .. import multi_angle
     multi_meta = None
+    placement_stage = {"skill": args.get("skill"), "stage": args.get("stage")} if placement is not None else None
     if action == "generate_image":
         args, blocked_multi = multi_angle.prepare(args)
         if blocked_multi is not None:
@@ -178,7 +242,13 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             # #911: no ratio from the chat loop (e.g. an external agent): read image 1 from refs.
             from ...bot.ref_orientation import ref_image_bytes
             ref_image = ref_image_bytes(args.get("refs"))
-        args = apply_generate(args, ref_image=ref_image)
+        if placement is not None:
+            if not placement.ask_id and placement.ratio:
+                args = {**args, "ratio": placement.ratio}
+            args = apply_generate(args, ref_image=ref_image, user_text=_current_user_text(),
+                                  placement_ratio=placement.ratio)
+        else:
+            args = apply_generate(args, ref_image=ref_image)
         if args.get(RATIO_REFUSAL_994):
             return args[RATIO_REFUSAL_994]
         if requests_svg(args) and not svg_block(args):
@@ -330,6 +400,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     closed = paid_guard.mcp_turn_refusal(action)
     if closed:
         raise paid_guard.PaidRefused(closed)
+    if placement_stage is not None and _external_placement(placement_stage) != placement:
+        return _placement_refusal("placementChanged")
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:

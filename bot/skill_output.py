@@ -1156,16 +1156,16 @@ def _standalone_card_ratio_label(user_text: object) -> bool:
     return bool(separator and tail[separator.end():].strip().isidentifier())
 
 
-def confirmed_placement_ratio(skill: str, answered_questions: Iterable[dict]) -> str | None:
-    """Read a placement choice from already verified ordinary ask blocks, newest first."""
+def latest_placement_answer(skill: str, question_blocks: Iterable[dict]) -> tuple[dict | None, str | None]:
+    """Return the newest qualifying question block and its unambiguous placement ratio."""
     sid = resolve(skill) or ""
     row = OUTPUTS.get(sid) or {}
     labels = row.get("placement_card_labels")
     prompt = row.get("placement_card_prompt")
     if not (labels and prompt):
-        return None
+        return None, None
     table = _agent_plan_pixels(sid)
-    for block in answered_questions:
+    for block in question_blocks:
         chosen = set()
         placement_card = False
         for question in block.get("questions") or []:
@@ -1191,11 +1191,16 @@ def confirmed_placement_ratio(skill: str, answered_questions: Iterable[dict]) ->
             answer = answers.get(question["id"], {}) if answers or len(block["questions"]) != 1 else block
             selected = answer.get("selected") or []
             if answer.get("other_text") or len(selected) != 1 or selected[0] not in ratios:
-                return None
+                return block, None
             chosen.add(ratios[selected[0]])
         if placement_card:
-            return chosen.pop() if len(chosen) == 1 else None
-    return None
+            return block, chosen.pop() if len(chosen) == 1 else None
+    return None, None
+
+
+def confirmed_placement_ratio(skill: str, answered_questions: Iterable[dict]) -> str | None:
+    """Read a placement choice from already verified ordinary ask blocks, newest first."""
+    return latest_placement_answer(skill, answered_questions)[1]
 
 
 def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
@@ -1219,6 +1224,18 @@ def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, boo
     """
     ratio, enforce, frame_only, _ = _agent_plan_ratio_selection(sid, user_text)
     return ratio, enforce, frame_only
+
+
+def explicit_placement_ratio(skill: str, user_text: object) -> str | None:
+    """Read a direct ratio for a placement when this turn has no placement card."""
+    sid = resolve(skill) or ""
+    ratio, enforce, frame_only = agent_plan_named_ratio(sid, user_text)
+    if enforce:
+        return ratio
+    if frame_only or not ratio or ratio != requested_ratio_994(user_text):
+        return None
+    found = _ratios_in_text(own_user_text(user_text), _agent_plan_pixels(sid))
+    return ratio if len({r for r, _, _ in found}) == 1 else None
 
 
 def _agent_plan_ratio_selection(sid: str, user_text: object) -> tuple[str | None, bool, bool, bool]:
