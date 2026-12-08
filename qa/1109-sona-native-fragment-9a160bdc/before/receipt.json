@@ -1,0 +1,230 @@
+{
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "hero_source_sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+  "standalone_standard": {
+    "before": {
+      "url": "/sona-portability-qa.html",
+      "base": "/sona-portability-qa.html",
+      "hash": "",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": true,
+      "destination": "/sona-portability-qa.html#spec-heading",
+      "attr": "#spec-heading",
+      "hero_loaded": true,
+      "arrived": false
+    },
+    "after": {
+      "url": "/sona-portability-qa.html#spec-heading",
+      "base": "/sona-portability-qa.html#spec-heading",
+      "hash": "#spec-heading",
+      "scroll_y": 717,
+      "active": "spec-heading",
+      "targetExists": true,
+      "destination": "/sona-portability-qa.html#spec-heading",
+      "attr": "#spec-heading",
+      "hero_loaded": true,
+      "arrived": true
+    }
+  },
+  "preview_explicit_srcdoc": {
+    "before": {
+      "url": "about:srcdoc",
+      "base": "/comfyart/",
+      "hash": "",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": true,
+      "destination": "about:srcdoc#spec-heading",
+      "attr": "about:srcdoc#spec-heading",
+      "hero_loaded": true,
+      "arrived": false
+    },
+    "after": {
+      "url": "about:srcdoc#spec-heading",
+      "base": "/comfyart/",
+      "hash": "#spec-heading",
+      "scroll_y": 717,
+      "active": "spec-heading",
+      "targetExists": true,
+      "destination": "about:srcdoc#spec-heading",
+      "attr": "about:srcdoc#spec-heading",
+      "hero_loaded": true,
+      "arrived": true
+    }
+  },
+  "inline_explicit_srcdoc": {
+    "before": {
+      "url": "about:srcdoc",
+      "base": "/comfyart/",
+      "hash": "",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": true,
+      "destination": "about:srcdoc#spec-heading",
+      "attr": "about:srcdoc#spec-heading",
+      "hero_loaded": true,
+      "arrived": false
+    },
+    "after": {
+      "url": "about:srcdoc#spec-heading",
+      "base": "/comfyart/",
+      "hash": "#spec-heading",
+      "scroll_y": 488,
+      "active": "spec-heading",
+      "targetExists": true,
+      "destination": "about:srcdoc#spec-heading",
+      "attr": "about:srcdoc#spec-heading",
+      "hero_loaded": true,
+      "arrived": true
+    }
+  },
+  "download_explicit_srcdoc": {
+    "name": "explicit_srcdoc-download.html",
+    "sha256": "f3aefd429878d729bd0e006a5163705c63f7dfe31efd0aba6db69354eaed1e9f",
+    "equals_authored_html_bytes": true
+  },
+  "preview_standard": {
+    "before": {
+      "url": "about:srcdoc",
+      "base": "/comfyart/",
+      "hash": "",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": true,
+      "destination": "/comfyart/#spec-heading",
+      "attr": "#spec-heading",
+      "hero_loaded": true,
+      "arrived": false
+    },
+    "after": {
+      "url": "/comfyart/#spec-heading",
+      "base": "/comfyart/#spec-heading",
+      "hash": "#spec-heading",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": false,
+      "destination": "",
+      "attr": "",
+      "hero_loaded": false,
+      "arrived": false
+    }
+  },
+  "inline_standard": {
+    "before": {
+      "url": "about:srcdoc",
+      "base": "/comfyart/",
+      "hash": "",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": true,
+      "destination": "/comfyart/#spec-heading",
+      "attr": "#spec-heading",
+      "hero_loaded": true,
+      "arrived": false
+    },
+    "after": {
+      "url": "/comfyart/#spec-heading",
+      "base": "/comfyart/#spec-heading",
+      "hash": "#spec-heading",
+      "scroll_y": 0,
+      "active": "",
+      "targetExists": false,
+      "destination": "",
+      "attr": "",
+      "hero_loaded": false,
+      "arrived": false
+    }
+  },
+  "download_standard": {
+    "name": "standard-download.html",
+    "sha256": "24e60d64b98b63bc7cf90d9d88af7c349a2f32a6eae7099064ad96eb3775e6d9",
+    "equals_authored_html_bytes": true
+  },
+  "link_controls_preview": {
+    "attrs": {
+      "legacy-link": "#legacy",
+      "relative": "./docs?version=2#legacy",
+      "explicit": "about:srcdoc#legacy",
+      "target": "#legacy",
+      "download": "#legacy",
+      "scripted": "#legacy"
+    },
+    "legacyHref": "/comfyart/#legacy",
+    "image": "./relative-demo.png",
+    "comment": "{\"markup\":\"<a href='#example'>\"}",
+    "template": "#template",
+    "exactAuthoredSrcdoc": true,
+    "legacyArrival": {
+      "sameDocument": false,
+      "hash": "#legacy",
+      "scroll": 0,
+      "exists": false
+    }
+  },
+  "link_controls_inline": {
+    "attrs": {
+      "legacy-link": "#legacy",
+      "relative": "./docs?version=2#legacy",
+      "explicit": "about:srcdoc#legacy",
+      "target": "#legacy",
+      "download": "#legacy",
+      "scripted": "#legacy"
+    },
+    "legacyHref": "/comfyart/#legacy",
+    "image": "./relative-demo.png",
+    "comment": "{\"markup\":\"<a href='#example'>\"}",
+    "template": "#template",
+    "exactAuthoredSrcdoc": true,
+    "legacyArrival": {
+      "sameDocument": false,
+      "hash": "#legacy",
+      "scroll": 0,
+      "exists": false
+    }
+  },
+  "authored_base_preview": {
+    "attrs": {
+      "legacy-link": "#legacy",
+      "relative": "./docs?version=2#legacy",
+      "explicit": "about:srcdoc#legacy",
+      "target": "#legacy",
+      "download": "#legacy",
+      "scripted": "#legacy"
+    },
+    "legacyHref": "/sona-authored/#legacy",
+    "image": "./relative-demo.png",
+    "comment": "{\"markup\":\"<a href='#example'>\"}",
+    "template": "#template",
+    "exactAuthoredSrcdoc": true
+  },
+  "authored_base_inline": {
+    "attrs": {
+      "legacy-link": "#legacy",
+      "relative": "./docs?version=2#legacy",
+      "explicit": "about:srcdoc#legacy",
+      "target": "#legacy",
+      "download": "#legacy",
+      "scripted": "#legacy"
+    },
+    "legacyHref": "/sona-authored/#legacy",
+    "image": "./relative-demo.png",
+    "comment": "{\"markup\":\"<a href='#example'>\"}",
+    "template": "#template",
+    "exactAuthoredSrcdoc": true
+  },
+  "provider_quotes": 0,
+  "provider_submits": 0,
+  "non_loopback_browser_requests": 0,
+  "screenshot_sha256": {
+    "inline_explicit_srcdoc.png": "fab60a7ec20c1e453ce1e14bdb2e45d0b4007ff3b827739509bf316e34069952",
+    "inline_standard.png": "354e57bcd7388dfb41079f7d44696b100cb63b8d4bc3afc9a2438ea75607920d",
+    "preview_explicit_srcdoc.png": "a2996ab375d95b4c4a5fe0006d9850f1505cf2ebf8954e6ec5c1762be0bebed8",
+    "preview_standard.png": "b57274992d52edbe724cf06a553ac254ff0006db250d329ee1509dad351245ef",
+    "standalone_standard.png": "02de38282ac51d4d52d353eeec3e3f4f387cc509038850ea1b161040d92db3c0"
+  }
+}
