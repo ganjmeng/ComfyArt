@@ -660,13 +660,16 @@ def _unregistered_block(choice: dict) -> dict:
             "note": f"没有提交：{choice['reason']['zh']}。/ Not submitted: {choice['reason']['en']}."}
 
 
-def registered_ids(action: str) -> set[str]:
+def registered_ids(action: str, args: dict | None = None) -> set[str]:
     """#734: model ids the catalog registers for this tool's feature (empty when the tool has no model feature)."""
     feature = tool_feature(action)
     if not feature:
         return set()
     feats = load_config()["features"]
-    return {m["id"] for m in (feats.get(feature) or {}).get("models") or []}
+    ids = {m["id"] for m in (feats.get(feature) or {}).get("models") or []}
+    if action == "generate_image" and args and (args.get("refs") or args.get("base")):
+        ids.update(m["id"] for m in feats["image_edit"]["models"])
+    return ids
 
 
 def unregistered_model(action: str, args: dict) -> str:
@@ -677,7 +680,7 @@ def unregistered_model(action: str, args: dict) -> str:
     model = named_or_none(args.get("model")) or ""
     if not model or not tool_feature(action):
         return ""
-    return "" if model in registered_ids(action) else model
+    return "" if model in registered_ids(action, args) else model
 
 
 def _unregistered_reason(model: str) -> dict:
