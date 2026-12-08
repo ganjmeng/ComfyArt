@@ -1,0 +1,144 @@
+{
+  "scope": "native local staged continuation after the paid board; user direction stays pending on the actual benchmark",
+  "pins": {
+    "head": "1d06dd0c193e6540c267cb1253e19fcad4cd4305",
+    "tree": "4fbf825027946ff3db0d4270410fb913f9551b11",
+    "dist": "b02f447fb6f603830b250d8f7a8b602c765ec45d"
+  },
+  "skill": "youtube-channel-banner",
+  "issue": 1105,
+  "pr": 1110,
+  "lovart": {
+    "project_id": "2vof1ou4ub5s",
+    "archive_commit": "c16b4c56898fff161ef2c2657dd96c46656fdac5",
+    "frozen_answers": [
+      {
+        "yt_delivery": "A",
+        "yt_banner_text": "A",
+        "yt_brand_assets": "A"
+      },
+      {
+        "yt_direction": "A",
+        "yt_text_mode": "A"
+      }
+    ],
+    "board_sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+    "base_sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+    "board_and_base_pixels": [
+      2048,
+      1152
+    ],
+    "observed_total_credit_debit": 45,
+    "terminal": "Code ready · Switch to Agent Plus",
+    "finished_text_overlay_original": false
+  },
+  "comfyart_board": {
+    "paid_task": "49d200638d184c80ab5172f1520a615f",
+    "pixels": [
+      2560,
+      1440
+    ],
+    "sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+    "paid_receipt_sha256": "f5d5b3d650a0e2e73247ec780e09b102ea6fb360d19f3d1e49344e9d69cd81b8",
+    "strict_visual_verdict": "hold",
+    "actual_direction_answered": false
+  },
+  "stage_two_cancel": {
+    "native_browser_pass": true,
+    "source_is_byte_exact_paid_right_board": true,
+    "used_replay_answers_from": "Lovart historical A/A, solely for local replay",
+    "cancel_http": 202,
+    "stop": "user_stop:quote_declined",
+    "local_fence_only": true,
+    "base_price_payload": {
+      "model_id": "openai/gpt-image-2.6-sunburst/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "16:9",
+        "images": [
+          "ref-1"
+        ]
+      }
+    },
+    "official_base_quote": false,
+    "base_start_count": 0,
+    "base_supplier_uploads": 0,
+    "base_supplier_submits": 0,
+    "post_cancel_board_matches_shape_and_original": true,
+    "receipt_sha256": "51d6c56dadef18afec0080a7c48aa8d30c20e64866a83706183e0efb57de3745"
+  },
+  "compose_control": {
+    "native_browser_pass": true,
+    "one_loopback_content_upload_sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+    "mock_base_source": "Lovart paid archival original, byte-for-byte",
+    "mock_base_source_sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+    "native_renderer": "compose_banner_text",
+    "native_placement_count": 3,
+    "actual_local_composed_pixels": [
+      2560,
+      1440
+    ],
+    "actual_local_final_sha256": "f9b57981f4a37c6e2e5f5649c4cf54afb9d96d52898ec1d9d6db66ea57df8615",
+    "ink": {
+      "diff_bbox": [
+        820,
+        615,
+        1347,
+        818
+      ],
+      "changed_pixels": 24236,
+      "strict_core": [
+        642,
+        551,
+        1918,
+        889
+      ],
+      "hard_boundary": [
+        482,
+        509,
+        2078,
+        931
+      ],
+      "text_area_clear": true,
+      "ink": [
+        {
+          "role": "channel",
+          "text": "Loomi Studio",
+          "ink_bbox": [
+            827,
+            615,
+            1347,
+            683
+          ]
+        },
+        {
+          "role": "tagline",
+          "text": "AI 绘画教程 · 创意工作流",
+          "ink_bbox": [
+            820,
+            709,
+            1270,
+            747
+          ]
+        },
+        {
+          "role": "schedule",
+          "text": "每周二 / 周五更新",
+          "ink_bbox": [
+            821,
+            782,
+            1086,
+            818
+          ]
+        }
+      ]
+    },
+    "receipt_sha256": "269b84c718533c21d9bbf86b399d0e2eee0437b3edf7c7a48bdd093acd759598",
+    "right_native_supplier_final": false
+  },
+  "external_requests": 0,
+  "external_cost_usd": "0",
+  "real_right_base_submitted": false,
+  "next_evidence_gate": "right stage-one acceptance and human confirmation of direction and type mode before official stage-two approval",
+  "role_acceptance_claim": false
+}

@@ -1,0 +1,30 @@
+{
+  "source": "marketplace motion-poster-generator / real skill form / template t2",
+  "upload_order": [
+    "first.png",
+    "final.png"
+  ],
+  "draft_order": [
+    "final.png",
+    "first.png"
+  ],
+  "reference_ids": [
+    "loose:0",
+    "loose:1"
+  ],
+  "reference_roles_at_send": [
+    "Use this exact image as the held final frame.",
+    "First-frame image (optional)"
+  ],
+  "original_digests_in_draft_order": [
+    "63b676107bc757cd91ec3ba3dbc740c6ed5feef6e070819b924bc0899d8f693f",
+    "00edba4089b175c1a7e868c6e0603dd2f3d08893d4bdeb3aafe2e9ee07114286"
+  ],
+  "native_local_uploads": 2,
+  "project_reloads": 1,
+  "local_chat_sends": 1,
+  "auto_sends": 0,
+  "supplier_quotes": 0,
+  "supplier_submissions": 0,
+  "spend_usd": 0
+}

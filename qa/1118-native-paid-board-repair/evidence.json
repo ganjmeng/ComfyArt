@@ -1,0 +1,605 @@
+{
+  "verified": true,
+  "scope": "unselected_direction_board_repair",
+  "selected_direction": null,
+  "source_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+  "external_cost_usd": "0",
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "exact_png_sha256": "f396a15e93241406edb2331504f13f85e610810815073242510edd02c3ca5428",
+  "reopened_ui_1x_matches": true,
+  "board": {
+    "id": "shape:htBsLI2hAl_rpRy9NhQLG",
+    "status": "done",
+    "url": "/api/view?filename=Alex+Chen+%C2%B7+Unselected+directions.png&subfolder=comfyart&type=input",
+    "width": 2048,
+    "height": 1536,
+    "format": "png",
+    "sha256": "f396a15e93241406edb2331504f13f85e610810815073242510edd02c3ca5428"
+  },
+  "panels": [
+    {
+      "key": "A",
+      "panel": "shape:CY7fM51L9J4X9-ZehBFeI",
+      "panel_offset": [
+        96,
+        32
+      ],
+      "native_plate": "shape:faTlknrHUSjQtRUueCpaE",
+      "art": "shape:9FdQ-p5c06_L9GB57mXTN",
+      "source_crop_px": [
+        230,
+        194,
+        630,
+        484
+      ],
+      "editable_text": [
+        "shape:Kj6RNUUOFHegw1uegzTtI",
+        "shape:YtWJJT_5Q5_qovF86R7WP",
+        "shape:jfVobrt23BwOTWF48pMSi"
+      ],
+      "marks": [
+        "shape:VV3ueT8NrHoRM7bwLzfkf",
+        "shape:nWRh8YuqSd29H5ZSgy4MA"
+      ]
+    },
+    {
+      "key": "B",
+      "panel": "shape:HIK_5m5ALlt4xe7DSOpQm",
+      "panel_offset": [
+        96,
+        536
+      ],
+      "native_plate": "shape:UG9GCeOnGmiSq2p7STsZ3",
+      "art": "shape:zmP7w2cVfZm4XoYuyF0nX",
+      "source_crop_px": [
+        368,
+        622,
+        768,
+        912
+      ],
+      "editable_text": [
+        "shape:fq2SXD1dvPP53EkltIDw5",
+        "shape:FptSlz_vsk_nuKtDq9cno",
+        "shape:Kv-rmnag8qMsaUC5y_yh2"
+      ],
+      "marks": [
+        "shape:kJmmDgUrzvlKvJLm8rC-j",
+        "shape:T6-CRouG2JIeNMyor6X2J"
+      ]
+    },
+    {
+      "key": "C",
+      "panel": "shape:mNzvURLj0lQf01CpI6me3",
+      "panel_offset": [
+        96,
+        1040
+      ],
+      "native_plate": "shape:_j_dq9h2zvEfX_APBmIkj",
+      "art": "shape:v06vpgk4Ne2n3RARZlm0i",
+      "source_crop_px": [
+        715,
+        1045,
+        1115,
+        1335
+      ],
+      "editable_text": [
+        "shape:z7qEmDyzwpSJSWhvWXS1Y",
+        "shape:A6WsKBUBpx1wTPf4AqnDs",
+        "shape:9ce-0UU5_vQkLd8qdCbf4"
+      ],
+      "marks": [
+        "shape:nWF2RdFClTJnQj_BTPR3t",
+        "shape:j09fuS-czOyaP-DgA7wia"
+      ]
+    }
+  ],
+  "source": {
+    "id": "shape:ad5oFUWW1GrE4KFktovd3",
+    "type": "image",
+    "parent": "page:page",
+    "x": 293.5,
+    "y": 287.5,
+    "w": 512,
+    "h": 384,
+    "pageBounds": [
+      293.5,
+      287.5,
+      512,
+      384
+    ],
+    "text": null,
+    "font": null,
+    "size": null,
+    "fill": null,
+    "crop": null,
+    "name": null,
+    "asset": {
+      "id": "asset:FitQUPoXeSz-UCXaEtwY3",
+      "url": "/api/view?filename=alex-chen-archived-paid-board.png&subfolder=comfyart&type=input",
+      "w": 2048,
+      "h": 1536
+    }
+  },
+  "asset_ids_unchanged": true,
+  "copy_edit_probe": true,
+  "safe_zone_checks": [
+    {
+      "key": "A",
+      "box": [
+        97,
+        187,
+        560,
+        495
+      ],
+      "solid_rgb": [
+        220,
+        233,
+        241
+      ],
+      "checked_pixels": 142604,
+      "excluded_border_px": 1
+    },
+    {
+      "key": "B",
+      "box": [
+        97,
+        691,
+        560,
+        999
+      ],
+      "solid_rgb": [
+        8,
+        30,
+        57
+      ],
+      "checked_pixels": 142604,
+      "excluded_border_px": 1
+    },
+    {
+      "key": "C",
+      "box": [
+        97,
+        1195,
+        560,
+        1503
+      ],
+      "solid_rgb": [
+        7,
+        27,
+        49
+      ],
+      "checked_pixels": 142604,
+      "excluded_border_px": 1
+    }
+  ],
+  "supplier_quotes": 0,
+  "supplier_submissions": 0,
+  "editable_copy_count": 9,
+  "direction_label_count": 3,
+  "no_chrome": true,
+  "portraits": 0,
+  "mcp_calls": {
+    "create_frame": 4,
+    "add_shape": 10,
+    "update_shapes": 5,
+    "place_image": 3,
+    "add_text": 9,
+    "focus": 1,
+    "export_artboard": 1
+  },
+  "recorded_calls": [
+    {
+      "name": "create_frame",
+      "args": {
+        "name": "Alex Chen · Unselected directions",
+        "x": 933.5,
+        "y": 287.5,
+        "width": 2048,
+        "height": 1536
+      }
+    },
+    {
+      "name": "add_shape",
+      "args": {
+        "kind": "rect",
+        "frame": "shape:htBsLI2hAl_rpRy9NhQLG",
+        "x": 0,
+        "y": 0,
+        "width": 2048,
+        "height": 1536,
+        "fill": "#f0f2f5"
+      }
+    },
+    {
+      "name": "create_frame",
+      "args": {
+        "name": "A · 专业清晰",
+        "x": 1029.5,
+        "y": 319.5,
+        "width": 1856,
+        "height": 464
+      }
+    },
+    {
+      "name": "update_shapes",
+      "args": {
+        "updates": [
+          {
+            "id": "shape:CY7fM51L9J4X9-ZehBFeI",
+            "frame": "shape:htBsLI2hAl_rpRy9NhQLG"
+          }
+        ]
+      }
+    },
+    {
+      "name": "add_shape",
+      "args": {
+        "kind": "rect",
+        "frame": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "x": 0,
+        "y": 0,
+        "width": 1856,
+        "height": 464,
+        "fill": "#dce9f1"
+      }
+    },
+    {
+      "name": "place_image",
+      "args": {
+        "id": "shape:ad5oFUWW1GrE4KFktovd3",
+        "frame": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "x": 1216,
+        "y": 0,
+        "width": 640,
+        "height": 464,
+        "crop": {
+          "left": 0.1123046875,
+          "top": 0.12630208333333334,
+          "right": 0.3076171875,
+          "bottom": 0.3151041666666667
+        }
+      }
+    },
+    {
+      "name": "add_shape",
+      "args": {
+        "kind": "rect",
+        "frame": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "x": 1212,
+        "y": 61,
+        "width": 3,
+        "height": 342,
+        "fill": "#4a778e"
+      }
+    },
+    {
+      "name": "add_shape",
+      "args": {
+        "kind": "rect",
+        "frame": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "x": 504,
+        "y": 390,
+        "width": 73,
+        "height": 3,
+        "fill": "#4a778e"
+      }
+    },
+    {
+      "name": "add_text",
+      "args": {
+        "frame": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "text": "Product Lead · AI Creative Tools",
+        "x": 504,
+        "y": 67,
+        "width": 697,
+        "font_size": 42,
+        "font": "DejaVu Sans",
+        "color": "#244562",
+        "align": "left"
+      }
+    },
+    {
+      "name": "add_text",
+      "args": {
+        "frame": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "text": "Turning AI ideas into\nshipped product growth",
+        "x": 499,
+        "y": 143,
+        "width": 700,
+        "font_size": 58,
+        "font": "DejaVu Sans",
+        "color": "#102a43",
+        "align": "left"
+      }
+    },
+    {
+      "name": "add_text",
+      "args": {
+        "frame": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "text": "Alex Chen",
+        "x": 504,
+        "y": 322,
+        "width": 680,
+        "font_size": 46,
+        "font": "DejaVu Sans",
+        "color": "#102a43",
+        "align": "left"
+      }
+    },
+    {
+      "name": "create_frame",
+      "args": {
+        "name": "B · 品牌权威",
+        "x": 1029.5,
+        "y": 823.5,
+        "width": 1856,
+        "height": 464
+      }
+    },
+    {
+      "name": "update_shapes",
+      "args": {
+        "updates": [
+          {
+            "id": "shape:HIK_5m5ALlt4xe7DSOpQm",
+            "frame": "shape:htBsLI2hAl_rpRy9NhQLG"
+          }
+        ]
+      }
+    },
+    {
+      "name": "add_shape",
+      "args": {
+        "kind": "rect",
+        "frame": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "x": 0,
+        "y": 0,
+        "width": 1856,
+        "height": 464,
+        "fill": "#081e39"
+      }
+    },
+    {
+      "name": "place_image",
+      "args": {
+        "id": "shape:ad5oFUWW1GrE4KFktovd3",
+        "frame": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "x": 1216,
+        "y": 0,
+        "width": 640,
+        "height": 464,
+        "crop": {
+          "left": 0.1796875,
+          "top": 0.4049479166666667,
+          "right": 0.375,
+          "bottom": 0.59375
+        }
+      }
+    },
+    {
+      "name": "add_shape",
+      "args": {
+        "kind": "rect",
+        "frame": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "x": 1212,
+        "y": 61,
+        "width": 3,
+        "height": 342,
+        "fill": "#5d9bc6"
+      }
+    },
+    {
+      "name": "add_shape",
+      "args": {
+        "kind": "rect",
+        "frame": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "x": 504,
+        "y": 390,
+        "width": 73,
+        "height": 3,
+        "fill": "#5d9bc6"
+      }
+    },
+    {
+      "name": "add_text",
+      "args": {
+        "frame": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "text": "Product Lead · AI Creative Tools",
+        "x": 504,
+        "y": 67,
+        "width": 697,
+        "font_size": 42,
+        "font": "DejaVu Sans",
+        "color": "#9ec4e5",
+        "align": "left"
+      }
+    },
+    {
+      "name": "add_text",
+      "args": {
+        "frame": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "text": "Turning AI ideas into\nshipped product growth",
+        "x": 499,
+        "y": 143,
+        "width": 700,
+        "font_size": 58,
+        "font": "DejaVu Sans",
+        "color": "#eff6ff",
+        "align": "left"
+      }
+    },
+    {
+      "name": "add_text",
+      "args": {
+        "frame": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "text": "Alex Chen",
+        "x": 504,
+        "y": 322,
+        "width": 680,
+        "font_size": 46,
+        "font": "DejaVu Sans",
+        "color": "#eff6ff",
+        "align": "left"
+      }
+    },
+    {
+      "name": "create_frame",
+      "args": {
+        "name": "C · 差异化信号",
+        "x": 1029.5,
+        "y": 1327.5,
+        "width": 1856,
+        "height": 464
+      }
+    },
+    {
+      "name": "update_shapes",
+      "args": {
+        "updates": [
+          {
+            "id": "shape:mNzvURLj0lQf01CpI6me3",
+            "frame": "shape:htBsLI2hAl_rpRy9NhQLG"
+          }
+        ]
+      }
+    },
+    {
+      "name": "add_shape",
+      "args": {
+        "kind": "rect",
+        "frame": "shape:mNzvURLj0lQf01CpI6me3",
+        "x": 0,
+        "y": 0,
+        "width": 1856,
+        "height": 464,
+        "fill": "#071b31"
+      }
+    },
+    {
+      "name": "place_image",
+      "args": {
+        "id": "shape:ad5oFUWW1GrE4KFktovd3",
+        "frame": "shape:mNzvURLj0lQf01CpI6me3",
+        "x": 1216,
+        "y": 0,
+        "width": 640,
+        "height": 464,
+        "crop": {
+          "left": 0.34912109375,
+          "top": 0.6803385416666666,
+          "right": 0.54443359375,
+          "bottom": 0.869140625
+        }
+      }
+    },
+    {
+      "name": "add_shape",
+      "args": {
+        "kind": "rect",
+        "frame": "shape:mNzvURLj0lQf01CpI6me3",
+        "x": 1212,
+        "y": 61,
+        "width": 3,
+        "height": 342,
+        "fill": "#31acc8"
+      }
+    },
+    {
+      "name": "add_shape",
+      "args": {
+        "kind": "rect",
+        "frame": "shape:mNzvURLj0lQf01CpI6me3",
+        "x": 504,
+        "y": 390,
+        "width": 73,
+        "height": 3,
+        "fill": "#31acc8"
+      }
+    },
+    {
+      "name": "add_text",
+      "args": {
+        "frame": "shape:mNzvURLj0lQf01CpI6me3",
+        "text": "Product Lead · AI Creative Tools",
+        "x": 504,
+        "y": 67,
+        "width": 697,
+        "font_size": 42,
+        "font": "DejaVu Sans",
+        "color": "#9bdcf0",
+        "align": "left"
+      }
+    },
+    {
+      "name": "add_text",
+      "args": {
+        "frame": "shape:mNzvURLj0lQf01CpI6me3",
+        "text": "Turning AI ideas into\nshipped product growth",
+        "x": 499,
+        "y": 143,
+        "width": 700,
+        "font_size": 58,
+        "font": "DejaVu Sans",
+        "color": "#eef8ff",
+        "align": "left"
+      }
+    },
+    {
+      "name": "add_text",
+      "args": {
+        "frame": "shape:mNzvURLj0lQf01CpI6me3",
+        "text": "Alex Chen",
+        "x": 504,
+        "y": 322,
+        "width": 680,
+        "font_size": 46,
+        "font": "DejaVu Sans",
+        "color": "#eef8ff",
+        "align": "left"
+      }
+    },
+    {
+      "name": "update_shapes",
+      "args": {
+        "updates": [
+          {
+            "id": "shape:Kj6RNUUOFHegw1uegzTtI",
+            "text": "Alex Chen · QA"
+          }
+        ]
+      }
+    },
+    {
+      "name": "update_shapes",
+      "args": {
+        "updates": [
+          {
+            "id": "shape:Kj6RNUUOFHegw1uegzTtI",
+            "text": "Alex Chen"
+          }
+        ]
+      }
+    },
+    {
+      "name": "focus",
+      "args": {
+        "ids": [
+          "shape:htBsLI2hAl_rpRy9NhQLG"
+        ]
+      }
+    },
+    {
+      "name": "export_artboard",
+      "args": {
+        "id": "shape:htBsLI2hAl_rpRy9NhQLG",
+        "width": 2048,
+        "height": 1536
+      }
+    }
+  ],
+  "blocked": []
+}

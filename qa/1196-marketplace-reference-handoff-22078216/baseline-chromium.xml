@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="10.918" timestamp="2026-12-08T03:38:08.730276+00:00"><testcase classname="tests.test_e2e_marketplace_project_references" name="test_marketplace_role_order_survives_project_and_draft_restore" time="10.334"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: element(s) not found &#10;Call log:&#10;  - Expect &quot;to_be_visible&quot; with timeout 3500ms&#10;  - waiting for get_by_test_id(&quot;project-references&quot;)&#10;&#10;Aria snapshot:&#10;- complementary:&#10;  - button &quot;Loomi&quot;:&#10;    - img &quot;Loomi&quot;&#10;  - textbox &quot;Untitled&quot;&#10;  - button &quot;New Chat&quot;&#10;  - button &quot;Chat History&quot;&#10;  - button &quot;Notifications&quot;&#10;  - button &quot;Maximize chat&quot;&#10;  - button &quot;Collapse chat&quot;&#10;[+41 more lines; full report in element text]">tests/test_e2e_marketplace_project_references.py:69: in test_marketplace_role_order_survives_project_and_draft_restore
+    await pw.expect(shelf).to_be_visible(timeout=3500)
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" with timeout 3500ms
+E     - waiting for get_by_test_id("project-references")
+E   
+E   Aria snapshot:
+E   - complementary:
+E     - button "Loomi":
+E       - img "Loomi"
+E     - textbox "Untitled"
+E     - button "New Chat"
+E     - button "Chat History"
+E     - button "Notifications"
+E     - button "Maximize chat"
+E     - button "Collapse chat"
+E     - text: Describe what you want to design. The Agent will look at the canvas, plan and generate. Select images on the canvas to use them as references. Type "/" for skills, "@" to reference.
+E     - button "Upload a reference"
+E     - button "Start from a skill"
+E     - button "Use a brand kit"
+E     - button "Arti notifications"
+E     - text: Motion Poster image-1
+E     - button "Remove"
+E     - text: image-2
+E     - button "Remove"
+E     - textbox "Start with an idea, \"@\" for context, \"/\" for skills": Motion Poster
+E     - button "Add"
+E     - button "Fake"
+E     - 'button "Create a reference frame on the canvas and link it: the Agent reads it with every message"'
+E     - button "Model Preferences"
+E     - button "Send"
+E   - button "Reference"
+E   - button "My Assets"
+E   - tablist:
+E     - tab "Page 1" [selected]
+E     - button "New Page"
+E   - button "$—"
+E   - button "Export" [disabled]
+E   - button "All Comments"
+E   - button "Settings"
+E   - application "tldraw":
+E     - button "Select"
+E     - button "Comment"
+E     - button "Draw"
+E     - button "Insert"
+E     - button "Image Generation"
+E     - button
+E     - button "Canvas background color"
+E     - button "Layers"
+E     - button "Generated Files"
+E     - button "Minimap"
+E     - button "100%"
+E     - document:
+E       - button "Move focus to canvas"
+E       - region "Notifications (F8)":
+E         - list
+E     - button "Get a license for production"</failure></testcase></testsuite></testsuites>

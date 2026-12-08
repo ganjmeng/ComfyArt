@@ -1,0 +1,981 @@
+{
+  "document": {
+    "store": {
+      "shape:ad5oFUWW1GrE4KFktovd3": {
+        "x": 293.5,
+        "y": 287.5,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:ad5oFUWW1GrE4KFktovd3",
+        "type": "image",
+        "props": {
+          "w": 512,
+          "h": 384,
+          "assetId": "asset:FitQUPoXeSz-UCXaEtwY3",
+          "playing": true,
+          "url": "",
+          "crop": null,
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "parentId": "page:page",
+        "index": "a1nz1",
+        "typeName": "shape"
+      },
+      "shape:T6-CRouG2JIeNMyor6X2J": {
+        "x": 504,
+        "y": 390,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:T6-CRouG2JIeNMyor6X2J",
+        "type": "ca-shape",
+        "props": {
+          "w": 73,
+          "h": 3,
+          "kind": "rect",
+          "fill": "#5d9bc6",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "index": "a4CRv",
+        "typeName": "shape"
+      },
+      "shape:nWRh8YuqSd29H5ZSgy4MA": {
+        "x": 504,
+        "y": 390,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:nWRh8YuqSd29H5ZSgy4MA",
+        "type": "ca-shape",
+        "props": {
+          "w": 73,
+          "h": 3,
+          "kind": "rect",
+          "fill": "#4a778e",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "index": "a4GoI",
+        "typeName": "shape"
+      },
+      "shape:HIK_5m5ALlt4xe7DSOpQm": {
+        "x": 96,
+        "y": 536,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "type": "frame",
+        "props": {
+          "w": 1856,
+          "h": 464,
+          "name": "B · 品牌权威",
+          "color": "black"
+        },
+        "parentId": "shape:htBsLI2hAl_rpRy9NhQLG",
+        "index": "a5g2n",
+        "typeName": "shape"
+      },
+      "shape:9FdQ-p5c06_L9GB57mXTN": {
+        "x": 1216,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:9FdQ-p5c06_L9GB57mXTN",
+        "type": "image",
+        "parentId": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "props": {
+          "w": 640,
+          "h": 464,
+          "assetId": "asset:FitQUPoXeSz-UCXaEtwY3",
+          "playing": true,
+          "url": "",
+          "crop": {
+            "topLeft": {
+              "x": 0.1123046875,
+              "y": 0.12630208333333334
+            },
+            "bottomRight": {
+              "x": 0.3076171875,
+              "y": 0.3151041666666667
+            }
+          },
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a2Mt6",
+        "typeName": "shape"
+      },
+      "shape:A6WsKBUBpx1wTPf4AqnDs": {
+        "x": 504,
+        "y": 67,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:A6WsKBUBpx1wTPf4AqnDs",
+        "type": "ca-text",
+        "props": {
+          "w": 697,
+          "h": 55,
+          "text": "Product Lead · AI Creative Tools",
+          "font": "DejaVu Sans",
+          "weight": 400,
+          "size": 42,
+          "color": "#9bdcf0",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:mNzvURLj0lQf01CpI6me3",
+        "index": "a51uf",
+        "typeName": "shape"
+      },
+      "shape:Kv-rmnag8qMsaUC5y_yh2": {
+        "x": 499,
+        "y": 143,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:Kv-rmnag8qMsaUC5y_yh2",
+        "type": "ca-text",
+        "props": {
+          "w": 700,
+          "h": 151,
+          "text": "Turning AI ideas into\nshipped product growth",
+          "font": "DejaVu Sans",
+          "weight": 400,
+          "size": 58,
+          "color": "#eff6ff",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "index": "a6J7v",
+        "typeName": "shape"
+      },
+      "shape:FptSlz_vsk_nuKtDq9cno": {
+        "x": 504,
+        "y": 67,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:FptSlz_vsk_nuKtDq9cno",
+        "type": "ca-text",
+        "props": {
+          "w": 697,
+          "h": 55,
+          "text": "Product Lead · AI Creative Tools",
+          "font": "DejaVu Sans",
+          "weight": 400,
+          "size": 42,
+          "color": "#9ec4e5",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "index": "a54iM",
+        "typeName": "shape"
+      },
+      "shape:htBsLI2hAl_rpRy9NhQLG": {
+        "x": 933.5,
+        "y": 287.5,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:htBsLI2hAl_rpRy9NhQLG",
+        "type": "frame",
+        "props": {
+          "w": 2048,
+          "h": 1536,
+          "name": "Alex Chen · Unselected directions",
+          "color": "black"
+        },
+        "parentId": "page:page",
+        "index": "a2Jpz",
+        "typeName": "shape"
+      },
+      "user:SmhfFPsmkDEVXSlm-KsCI": {
+        "name": "",
+        "color": "#F04F88",
+        "imageUrl": "",
+        "meta": {},
+        "id": "user:SmhfFPsmkDEVXSlm-KsCI",
+        "typeName": "user"
+      },
+      "shape:faTlknrHUSjQtRUueCpaE": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:faTlknrHUSjQtRUueCpaE",
+        "type": "ca-shape",
+        "props": {
+          "w": 1856,
+          "h": 464,
+          "kind": "rect",
+          "fill": "#dce9f1",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "index": "a1",
+        "typeName": "shape"
+      },
+      "shape:_j_dq9h2zvEfX_APBmIkj": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:_j_dq9h2zvEfX_APBmIkj",
+        "type": "ca-shape",
+        "props": {
+          "w": 1856,
+          "h": 464,
+          "kind": "rect",
+          "fill": "#071b31",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:mNzvURLj0lQf01CpI6me3",
+        "index": "a1",
+        "typeName": "shape"
+      },
+      "shape:nWF2RdFClTJnQj_BTPR3t": {
+        "x": 1212,
+        "y": 61,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:nWF2RdFClTJnQj_BTPR3t",
+        "type": "ca-shape",
+        "props": {
+          "w": 3,
+          "h": 342,
+          "kind": "rect",
+          "fill": "#31acc8",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:mNzvURLj0lQf01CpI6me3",
+        "index": "a3c3n",
+        "typeName": "shape"
+      },
+      "shape:bHfsFHfS-Y-M4TdRcI--N": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:bHfsFHfS-Y-M4TdRcI--N",
+        "type": "ca-shape",
+        "props": {
+          "w": 2048,
+          "h": 1536,
+          "kind": "rect",
+          "fill": "#f0f2f5",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:htBsLI2hAl_rpRy9NhQLG",
+        "index": "a1",
+        "typeName": "shape"
+      },
+      "shape:Kj6RNUUOFHegw1uegzTtI": {
+        "x": 504,
+        "y": 322,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:Kj6RNUUOFHegw1uegzTtI",
+        "type": "ca-text",
+        "props": {
+          "w": 680,
+          "h": 60,
+          "text": "Alex Chen",
+          "font": "DejaVu Sans",
+          "weight": 400,
+          "size": 46,
+          "color": "#102a43",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "index": "a7KcQ",
+        "typeName": "shape"
+      },
+      "shape:z7qEmDyzwpSJSWhvWXS1Y": {
+        "x": 504,
+        "y": 322,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:z7qEmDyzwpSJSWhvWXS1Y",
+        "type": "ca-text",
+        "props": {
+          "w": 680,
+          "h": 0,
+          "text": "Alex Chen",
+          "font": "DejaVu Sans",
+          "weight": 400,
+          "size": 46,
+          "color": "#eef8ff",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:mNzvURLj0lQf01CpI6me3",
+        "index": "a7DcX",
+        "typeName": "shape"
+      },
+      "shape:jfVobrt23BwOTWF48pMSi": {
+        "x": 499,
+        "y": 143,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:jfVobrt23BwOTWF48pMSi",
+        "type": "ca-text",
+        "props": {
+          "w": 700,
+          "h": 151,
+          "text": "Turning AI ideas into\nshipped product growth",
+          "font": "DejaVu Sans",
+          "weight": 400,
+          "size": 58,
+          "color": "#102a43",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "index": "a6qAE",
+        "typeName": "shape"
+      },
+      "shape:fq2SXD1dvPP53EkltIDw5": {
+        "x": 504,
+        "y": 322,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:fq2SXD1dvPP53EkltIDw5",
+        "type": "ca-text",
+        "props": {
+          "w": 680,
+          "h": 60,
+          "text": "Alex Chen",
+          "font": "DejaVu Sans",
+          "weight": 400,
+          "size": 46,
+          "color": "#eff6ff",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "index": "a7JAb",
+        "typeName": "shape"
+      },
+      "shape:UG9GCeOnGmiSq2p7STsZ3": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:UG9GCeOnGmiSq2p7STsZ3",
+        "type": "ca-shape",
+        "props": {
+          "w": 1856,
+          "h": 464,
+          "kind": "rect",
+          "fill": "#081e39",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "index": "a1",
+        "typeName": "shape"
+      },
+      "page:page": {
+        "meta": {},
+        "id": "page:page",
+        "name": "Page 1",
+        "index": "a1",
+        "typeName": "page"
+      },
+      "document:document": {
+        "gridSize": 10,
+        "name": "",
+        "meta": {
+          "brandKit": null
+        },
+        "id": "document:document",
+        "typeName": "document"
+      },
+      "shape:CY7fM51L9J4X9-ZehBFeI": {
+        "x": 96,
+        "y": 32,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "type": "frame",
+        "props": {
+          "w": 1856,
+          "h": 464,
+          "name": "A · 专业清晰",
+          "color": "black"
+        },
+        "parentId": "shape:htBsLI2hAl_rpRy9NhQLG",
+        "index": "a3fG6",
+        "typeName": "shape"
+      },
+      "shape:VV3ueT8NrHoRM7bwLzfkf": {
+        "x": 1212,
+        "y": 61,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:VV3ueT8NrHoRM7bwLzfkf",
+        "type": "ca-shape",
+        "props": {
+          "w": 3,
+          "h": 342,
+          "kind": "rect",
+          "fill": "#4a778e",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "index": "a3mP6",
+        "typeName": "shape"
+      },
+      "asset:FitQUPoXeSz-UCXaEtwY3": {
+        "id": "asset:FitQUPoXeSz-UCXaEtwY3",
+        "typeName": "asset",
+        "type": "image",
+        "props": {
+          "name": "alex-chen-archived-paid-board.png",
+          "src": "/api/view?filename=alex-chen-archived-paid-board.png&subfolder=comfyart&type=input",
+          "w": 2048,
+          "h": 1536,
+          "mimeType": "image/png",
+          "isAnimated": false
+        },
+        "meta": {}
+      },
+      "shape:j09fuS-czOyaP-DgA7wia": {
+        "x": 504,
+        "y": 390,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:j09fuS-czOyaP-DgA7wia",
+        "type": "ca-shape",
+        "props": {
+          "w": 73,
+          "h": 3,
+          "kind": "rect",
+          "fill": "#31acc8",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:mNzvURLj0lQf01CpI6me3",
+        "index": "a4rSz",
+        "typeName": "shape"
+      },
+      "shape:YtWJJT_5Q5_qovF86R7WP": {
+        "x": 504,
+        "y": 67,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:YtWJJT_5Q5_qovF86R7WP",
+        "type": "ca-text",
+        "props": {
+          "w": 697,
+          "h": 55,
+          "text": "Product Lead · AI Creative Tools",
+          "font": "DejaVu Sans",
+          "weight": 400,
+          "size": 42,
+          "color": "#244562",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:CY7fM51L9J4X9-ZehBFeI",
+        "index": "a5fpn",
+        "typeName": "shape"
+      },
+      "shape:v06vpgk4Ne2n3RARZlm0i": {
+        "x": 1216,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:v06vpgk4Ne2n3RARZlm0i",
+        "type": "image",
+        "parentId": "shape:mNzvURLj0lQf01CpI6me3",
+        "props": {
+          "w": 640,
+          "h": 464,
+          "assetId": "asset:FitQUPoXeSz-UCXaEtwY3",
+          "playing": true,
+          "url": "",
+          "crop": {
+            "topLeft": {
+              "x": 0.34912109375,
+              "y": 0.6803385416666666
+            },
+            "bottomRight": {
+              "x": 0.54443359375,
+              "y": 0.869140625
+            }
+          },
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a2ZTv",
+        "typeName": "shape"
+      },
+      "shape:mNzvURLj0lQf01CpI6me3": {
+        "x": 96,
+        "y": 1040,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:mNzvURLj0lQf01CpI6me3",
+        "type": "frame",
+        "props": {
+          "w": 1856,
+          "h": 464,
+          "name": "C · 差异化信号",
+          "color": "black"
+        },
+        "parentId": "shape:htBsLI2hAl_rpRy9NhQLG",
+        "index": "a7xyf",
+        "typeName": "shape"
+      },
+      "shape:zmP7w2cVfZm4XoYuyF0nX": {
+        "x": 1216,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:zmP7w2cVfZm4XoYuyF0nX",
+        "type": "image",
+        "parentId": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "props": {
+          "w": 640,
+          "h": 464,
+          "assetId": "asset:FitQUPoXeSz-UCXaEtwY3",
+          "playing": true,
+          "url": "",
+          "crop": {
+            "topLeft": {
+              "x": 0.1796875,
+              "y": 0.4049479166666667
+            },
+            "bottomRight": {
+              "x": 0.375,
+              "y": 0.59375
+            }
+          },
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a2Sxf",
+        "typeName": "shape"
+      },
+      "shape:kJmmDgUrzvlKvJLm8rC-j": {
+        "x": 1212,
+        "y": 61,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:kJmmDgUrzvlKvJLm8rC-j",
+        "type": "ca-shape",
+        "props": {
+          "w": 3,
+          "h": 342,
+          "kind": "rect",
+          "fill": "#5d9bc6",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:HIK_5m5ALlt4xe7DSOpQm",
+        "index": "a3zki",
+        "typeName": "shape"
+      },
+      "shape:9ce-0UU5_vQkLd8qdCbf4": {
+        "x": 499,
+        "y": 143,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:9ce-0UU5_vQkLd8qdCbf4",
+        "type": "ca-text",
+        "props": {
+          "w": 700,
+          "h": 151,
+          "text": "Turning AI ideas into\nshipped product growth",
+          "font": "DejaVu Sans",
+          "weight": 400,
+          "size": 58,
+          "color": "#eef8ff",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:mNzvURLj0lQf01CpI6me3",
+        "index": "a6QTM",
+        "typeName": "shape"
+      }
+    },
+    "schema": {
+      "schemaVersion": 2,
+      "sequences": {
+        "com.tldraw.store": 5,
+        "com.tldraw.asset": 1,
+        "com.tldraw.camera": 1,
+        "com.tldraw.document": 2,
+        "com.tldraw.instance": 26,
+        "com.tldraw.instance_page_state": 5,
+        "com.tldraw.page": 1,
+        "com.tldraw.instance_presence": 6,
+        "com.tldraw.pointer": 1,
+        "com.tldraw.shape": 4,
+        "com.tldraw.user": 1,
+        "com.tldraw.asset.image": 6,
+        "com.tldraw.asset.video": 5,
+        "com.tldraw.asset.bookmark": 2,
+        "com.tldraw.shape.group": 0,
+        "com.tldraw.shape.text": 4,
+        "com.tldraw.shape.bookmark": 2,
+        "com.tldraw.shape.draw": 5,
+        "com.tldraw.shape.geo": 12,
+        "com.tldraw.shape.note": 13,
+        "com.tldraw.shape.line": 5,
+        "com.tldraw.shape.arrow": 8,
+        "com.tldraw.shape.highlight": 4,
+        "com.tldraw.shape.embed": 4,
+        "com.tldraw.shape.image": 5,
+        "com.tldraw.shape.frame": 1,
+        "com.tldraw.shape.generator": 2,
+        "com.tldraw.shape.comment": 0,
+        "com.tldraw.shape.doodle": 0,
+        "com.tldraw.shape.ca-text": 2,
+        "com.tldraw.shape.ca-shape": 3,
+        "com.tldraw.shape.ca-lottie": 0,
+        "com.tldraw.shape.ca-model": 0,
+        "com.tldraw.shape.ca-html": 0,
+        "com.tldraw.shape.ca-audio": 0,
+        "com.tldraw.shape.ca-mockup": 0,
+        "com.tldraw.shape.ca-genblock": 0,
+        "com.tldraw.shape.ca-qr": 0,
+        "com.tldraw.shape.video": 4,
+        "com.tldraw.binding.arrow": 1
+      }
+    }
+  },
+  "session": {
+    "version": 0,
+    "currentPageId": "page:page",
+    "exportBackground": true,
+    "isFocusMode": false,
+    "isDebugMode": false,
+    "isToolLocked": false,
+    "isGridMode": false,
+    "pageStates": [
+      {
+        "pageId": "page:page",
+        "camera": {
+          "x": -798.5133882595262,
+          "y": -44.154994850669425,
+          "z": 0.47412109375
+        },
+        "selectedShapeIds": [
+          "shape:htBsLI2hAl_rpRy9NhQLG"
+        ],
+        "focusedGroupId": null
+      }
+    ]
+  }
+}

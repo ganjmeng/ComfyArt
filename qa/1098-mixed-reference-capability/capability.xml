@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="3" time="0.672" timestamp="2026-12-08T03:39:21.056706+00:00"><testcase classname="" name="test_ordered_mixed_media_contract_exists_and_preserves_image_order" time="0.037" /><testcase classname="" name="test_current_wan_profile_fail_closes_mixed_media_before_provider_upload" time="0.060" /><testcase classname="" name="test_style_anchors_must_be_trusted_typed_uploads" time="0.026" /></testsuite></testsuites>
