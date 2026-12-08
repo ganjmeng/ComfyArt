@@ -1,0 +1,79 @@
+{
+  "source": "05843f7661bfbc31e41f577b6f6f2e3cf8bfc1b1",
+  "tree": "a5a9597af6e305fa37330cc80d8d3e23e20ee90e",
+  "dist": "ec557f6b05d4fc98c3ae694e03e7ba7777025e19",
+  "parent_control": {
+    "source": "0687c190925d7b6643e76c3caade4b68217dceac",
+    "old_17_to_25_fallback_posts": 1
+  },
+  "sparse_schema_control": {
+    "source": "36aceed8225718622fbc44c5b9546466551bf378",
+    "old_sparse_schema_fallback_posts": 0,
+    "reason": "catalogue images object declares maxItems without type"
+  },
+  "targeted": {
+    "passed": 469,
+    "skipped": 1
+  },
+  "chromium": {
+    "passed": 3,
+    "cases": {
+      "start": {
+        "ordered_fixture_references_sha256": [
+          "6ad6ea9970fdfc35ca96e3b147149c0d088031acb66440315ef90b09a9562a73",
+          "6a7a3f8bb781c67593f702fc3bd9037589bbec650d410a0822b485ebf7b60671"
+        ],
+        "ordered_fallback_upload_sha256": [
+          "6ad6ea9970fdfc35ca96e3b147149c0d088031acb66440315ef90b09a9562a73",
+          "6a7a3f8bb781c67593f702fc3bd9037589bbec650d410a0822b485ebf7b60671"
+        ],
+        "fallback_provider_posts": 1,
+        "fallback_usd_price_requests": [
+          0.17,
+          0.17
+        ],
+        "final_price_body_equals_submit": true,
+        "receipt_sha256": "40bb3d14976423a586b9b4f9043d15488bfc5702ae422beb938e2b381740c308",
+        "case_before_start_shot_sha256": "35a188b1a8e599848c05ae8b2b65556bb506a9bee044da6b6f90db7a9bfbfd7b",
+        "case_terminal_shot_sha256": "d35176a8a34de7ca6f49cfbe4bcaa0e8955970e7d51d7b9c3c13d61da711358b"
+      },
+      "replace-source": {
+        "ordered_fixture_references_sha256": [
+          "6ad6ea9970fdfc35ca96e3b147149c0d088031acb66440315ef90b09a9562a73",
+          "6a7a3f8bb781c67593f702fc3bd9037589bbec650d410a0822b485ebf7b60671"
+        ],
+        "ordered_fallback_upload_sha256": [],
+        "fallback_provider_posts": 0,
+        "fallback_usd_price_requests": [
+          0.17
+        ],
+        "final_price_body_equals_submit": null,
+        "receipt_sha256": "7963a5ff0e36775b793cb155f192c40133c55055cdbd356f456ca13f1120a7b9",
+        "case_before_start_shot_sha256": "35a188b1a8e599848c05ae8b2b65556bb506a9bee044da6b6f90db7a9bfbfd7b",
+        "case_terminal_shot_sha256": "ac549d2b85051c310cae44dba9b241b631b17ecef590451df2114fa79ed7ca78"
+      },
+      "reprice": {
+        "ordered_fixture_references_sha256": [
+          "6ad6ea9970fdfc35ca96e3b147149c0d088031acb66440315ef90b09a9562a73",
+          "6a7a3f8bb781c67593f702fc3bd9037589bbec650d410a0822b485ebf7b60671"
+        ],
+        "ordered_fallback_upload_sha256": [
+          "6ad6ea9970fdfc35ca96e3b147149c0d088031acb66440315ef90b09a9562a73",
+          "6a7a3f8bb781c67593f702fc3bd9037589bbec650d410a0822b485ebf7b60671"
+        ],
+        "fallback_provider_posts": 0,
+        "fallback_usd_price_requests": [
+          0.17,
+          0.25
+        ],
+        "final_price_body_equals_submit": null,
+        "receipt_sha256": "d192ac8e9edda8d7e0a6bbef15a2c9ef410b0c5d4fa9ad254ecc2999d3e492fc",
+        "case_before_start_shot_sha256": "35a188b1a8e599848c05ae8b2b65556bb506a9bee044da6b6f90db7a9bfbfd7b",
+        "case_terminal_shot_sha256": "ac549d2b85051c310cae44dba9b241b631b17ecef590451df2114fa79ed7ca78"
+      }
+    }
+  },
+  "supplier_calls": 0,
+  "spent_usd": 0,
+  "original_gate": "https://github.com/ganjmeng/ComfyArt/actions/runs/48054132957"
+}
