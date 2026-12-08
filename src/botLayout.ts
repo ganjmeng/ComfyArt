@@ -173,9 +173,17 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   },
   update_shapes: (editor, args) => {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
+    const updates = args.updates as Args[]
+    for (const update of updates) {
+      if (update.text == null) continue
+      const target = shapeOf(editor, update.id)
+      if (target.type !== TEXT) {
+        throw new Error(t('err.editableTextRequired'))
+      }
+    }
     const updated: string[] = []
     editor.run(() => {
-      for (const u of args.updates as Args[]) {
+      for (const u of updates) {
         const shape = shapeOf(editor, u.id)
         if (u.frame !== undefined) editor.reparentShapes([shape.id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
         const current = editor.getShape(shape.id)!

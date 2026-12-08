@@ -621,6 +621,7 @@
   "embedToolbar.startRotating": "开始旋转",
   "embedToolbar.stopRotating": "停止旋转",
   "err.requestFailed": "请求失败（{0}），请稍后再试。",
+  "err.editableTextRequired": "此图层没有可编辑文字。可通过 get_canvas 找到可编辑文字图层（ca-text）。",
   "exportDialog.exportOptions": "导出选项",
   "exportDialog.exporting": "导出中…",
   "exportDialog.format": "格式",
