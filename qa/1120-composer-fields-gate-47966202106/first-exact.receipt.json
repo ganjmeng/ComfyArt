@@ -1,0 +1,191 @@
+{
+  "verified_at_utc": "2026-12-08T02:09:10+00:00",
+  "run_id": 47966202106,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47966202106/job/147140543970",
+  "variant": "exact",
+  "runtime": {
+    "source": "085d18e256bd5e27b84277367f5e780edfaf703a",
+    "tree": "00e67e8564b03a37c942a45d3e12d992d01e849f",
+    "dist": "494707b42ab6eabf43dc52e7a6bd7e957a929b1a",
+    "official_dist_pin_utc": "2026-12-08T01:53:54.6359773Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16126787738,
+    "archive_path": "/workspace/attachments/c29301f5-2a86-43bb-89ed-e82454320076/gate-1120-website-exact-official.zip",
+    "bytes": 317753,
+    "sha256": "8694403e9e681dc29d82b5d6cca648e8eb1f3b447239f86dd33a912f5c4a0277",
+    "sha256_verified": true,
+    "zip_crc_verified": true
+  },
+  "gate_exit": 1,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6556,
+      "failed": 5,
+      "skipped": 26,
+      "collected": 6587
+    },
+    "E2E": {
+      "passed": 200,
+      "failed": 14,
+      "skipped": 0,
+      "collected": 214
+    }
+  },
+  "node_tests": 462,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 17,
+    "absent": [],
+    "new": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skill_dialog_fields_match_lovart_687[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skill_dialog_fields_match_lovart_687[zh-light]"
+      }
+    ],
+    "matched_identities": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ]
+  },
+  "pull_request": 1120,
+  "skill": "live-promo-decor",
+  "additional_failure_detail": {
+    "fixture": "tests/test_e2e_skill_fields_687.py:52,58–76",
+    "error": "KeyError: 'interior-architectural-visualization'",
+    "cause": "The Composer branch admits the interior skill UUID but its localized title dictionary has no corresponding entry. Both themes/languages fail at the same index before comparing the actual chip text.",
+    "canonical_title_key": "skills.interiorArchitecturalVisualization",
+    "canonical_title": {
+      "zh": "室内与建筑可视化",
+      "en": "Interior & Architectural Visualization"
+    },
+    "checked_source": "085d18e256bd5e27b84277367f5e780edfaf703a"
+  }
+}
