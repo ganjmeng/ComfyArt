@@ -35,7 +35,7 @@ async def test_native_text_update_preflights_the_whole_batch(app_url, mock_ws, w
     lang = os.environ.get("COMFYART_TEXT_TARGET_LANG", "en")
 
     async with async_playwright() as engine:
-        browser = await engine.chromium.launch(executable_path="/usr/bin/chromium")
+        browser = await engine.chromium.launch(executable_path=os.environ.get("COMFYART_TEXT_TARGET_CHROMIUM") or None)
         context = await browser.new_context(viewport={"width": 1440, "height": 920},
                                             locale={"en": "en-US", "zh": "zh-CN"}[lang],
                                             reduced_motion="reduce", service_workers="block")
