@@ -1,0 +1,413 @@
+{
+  "verified_at_utc": "2026-12-08T15:45:08+00:00",
+  "run_id": 48094417579,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48094417579/job/147576529166",
+  "variant": "exact-5941-1223-local-handoff-placement-race",
+  "runtime": {
+    "source": "5941a9b77753a62b63d9372426806238d7d27baa",
+    "tree": "127db0e876fae88de79ca8ff0ec94fcf93519c08",
+    "dist": "074810d8df6fdd7c71e2fa8a53056cb38482fa37",
+    "official_dist_pin_utc": "2026-12-08T15:32:08.4445609Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16183287987,
+    "bytes": 290767,
+    "sha256": "06562a1be28868a62c0f4bf5cf668d1227cb2d5a9f72f95114f67052ef098de4",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 29,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48094417579/artifacts/16183287987"
+  },
+  "gate_exit": 0,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6818,
+      "failed": 0,
+      "skipped": 26,
+      "collected": 6844
+    },
+    "E2E": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 215
+    }
+  },
+  "node_tests": 463,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 0,
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "new": [],
+    "matched_identities": []
+  },
+  "test_process_outcomes": [
+    "hosted1223handoff5941 UNIT node-unit: 463 tests (node v24.22.3)",
+    "hosted1223handoff5941 UNIT: 6665 passed, 20 skipped in 283.77s (0:04:43)",
+    "hosted1223handoff5941 UNIT: 109 passed, 6 skipped in 52.21s",
+    "hosted1223handoff5941 UNIT: 44 passed, 1 deselected in 20.83s",
+    "hosted1223handoff5941 E2E: 214 passed in 324.52s (0:05:24)",
+    "hosted1223handoff5941 E2E: 1 passed, 44 deselected in 3.90s"
+  ],
+  "workflow_path": ".github/workflows/1223-local-placement-handoff-original-gate.yml",
+  "workflow_blob": "4eb66847462ee8a793bee93107bca36f3e0d0255",
+  "workflow_sha": "fb7533c4c9ee520e18a603ef53e208332375c510",
+  "workflow_parents": [
+    "5941a9b77753a62b63d9372426806238d7d27baa"
+  ],
+  "candidate": {
+    "source": "5941a9b77753a62b63d9372426806238d7d27baa",
+    "tree": "127db0e876fae88de79ca8ff0ec94fcf93519c08",
+    "dist": "074810d8df6fdd7c71e2fa8a53056cb38482fa37",
+    "parents": [
+      "0af27ddd9a7f0f7c6eadaa33a79cb7706d62490c"
+    ]
+  },
+  "commit_signature": {
+    "candidate": "unsigned",
+    "wrapper": "unsigned"
+  },
+  "execution": "GitHub loopback-only namespace with no provider credentials passed via env -i",
+  "workflow_conclusion": "success",
+  "known_s8_comparison": {
+    "identity": {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_s8_replay_claude_code_fifth_paid_submit_is_zero[en-Generated 4 images and still not done, so I stopped; no further charges. Tell me how to adjust.]"
+    },
+    "observed_as_failure": false
+  },
+  "extra_previous_failure_comparison": {
+    "identity": {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "category": "FAILURES",
+      "heading": "test_card_copy_is_the_locked_table"
+    },
+    "observed_as_failure": false
+  },
+  "separate_local_evidence": {
+    "bound_to_exact_runtime": true,
+    "test_suites": {
+      "fixed-5941/results": {
+        "tests": 185,
+        "failures": 0
+      },
+      "baseline-final/results": {
+        "tests": 7,
+        "failures": 3
+      },
+      "chromium-local/native": {
+        "tests": 5,
+        "failures": 0
+      },
+      "chromium-external/browser": {
+        "tests": 6,
+        "failures": 0
+      }
+    },
+    "handoff_race_cases": [
+      {
+        "scenario": "native-bridge",
+        "parent_loopback_posts": 1,
+        "candidate_loopback_posts": 0,
+        "candidate_paid_statuses": []
+      },
+      {
+        "scenario": "exact-price",
+        "parent_loopback_posts": 1,
+        "candidate_loopback_posts": 0,
+        "candidate_paid_statuses": []
+      },
+      {
+        "scenario": "exact-price-rise",
+        "parent_loopback_posts": 1,
+        "candidate_loopback_posts": 0,
+        "candidate_paid_statuses": []
+      },
+      {
+        "scenario": "open-price-card",
+        "parent_loopback_posts": 0,
+        "candidate_loopback_posts": 0,
+        "candidate_paid_statuses": []
+      },
+      {
+        "scenario": "unchanged",
+        "parent_loopback_posts": 1,
+        "candidate_loopback_posts": 1,
+        "candidate_paid_statuses": [
+          "done"
+        ]
+      },
+      {
+        "scenario": "rise-unchanged",
+        "parent_loopback_posts": 1,
+        "candidate_loopback_posts": 1,
+        "candidate_paid_statuses": [
+          "done"
+        ]
+      },
+      {
+        "scenario": "provider-posted-503",
+        "parent_loopback_posts": 1,
+        "candidate_loopback_posts": 1,
+        "candidate_paid_statuses": [
+          "unknown"
+        ]
+      }
+    ],
+    "external_provider_requests": 0,
+    "actual_spend_usd": "0"
+  },
+  "comparison_against_1223_b9cce": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48083385143/job/147537173635",
+    "same_dist": false,
+    "repeated": [],
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "additional": []
+  },
+  "dependency_install": {
+    "start_utc": "2026-12-08T15:30:58Z",
+    "end_utc": "2026-12-08T15:32:08Z",
+    "conclusion": "success",
+    "seconds": 70,
+    "dependency_log_lines": 837,
+    "network_signal_lines": 0,
+    "pip_success": true,
+    "npm_success": true
+  },
+  "offline_gate_started_utc": "2026-12-08T15:32:08Z",
+  "comparison_against_shared_parent_0af": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48090999595/job/147564285831",
+    "same_dist": true,
+    "repeated": [],
+    "absent": [],
+    "additional": []
+  }
+}
