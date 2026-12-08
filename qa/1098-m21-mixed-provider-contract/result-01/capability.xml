@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests">
+  <testsuite name="pytest" errors="0" failures="0" skipped="0" tests="3" time="0.044" timestamp="2026-12-08T04:08:51.230822+00:00">
+    <testcase classname="" name="test_documented_prices_do_not_mint_mixed_price_authority" time="0.001" />
+    <testcase classname="" name="test_only_wan_passes_current_reference_schema_then_mixed_price_fails_closed" time="0.003" />
+    <testcase classname="" name="test_kling_documented_fields_map_without_enabling_kling_native_video" time="0.002" />
+  </testsuite>
+</testsuites>

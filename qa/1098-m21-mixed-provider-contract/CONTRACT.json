@@ -1,0 +1,80 @@
+{
+  "case": "#1098 / #911 #24 / M21 mixed style references",
+  "status": "offline provider capability and published billing evidence; generation disabled",
+  "reviewed_head": "04bfb86f4f0fe1c1bc99165ebdd3dabf50a78043",
+  "reviewed_tree": "37593f4aeedb3994ef87199058eb25279e888e49",
+  "source": {
+    "filename": "M21.mp4",
+    "sha256": "cf9baf6c2691cd806eb41ee449db42a50ec0338c89b86a0e8fe74598bf49eebb",
+    "container_seconds": "5.056",
+    "video_track_seconds": "5.041667",
+    "dimensions": [960, 960]
+  },
+  "scope": {
+    "logical_media_roles_in_order": ["base_video", "primary_style_image", "corroborating_style_image"],
+    "style_assets": "Freeze rights-cleared original image hashes before an actual mixed quote",
+    "input_media_count": 3,
+    "inference_count": 1,
+    "reference_audio_count": 0,
+    "output_seconds": 5,
+    "output_aspect_ratio": "1:1",
+    "wan_tier": "720p",
+    "native_audio_enabled": false,
+    "required_output_audio_tracks": 0
+  },
+  "primary_route": {
+    "id": "alibaba/wan-3.0/reference-to-video",
+    "registered_reference_route": true,
+    "provider_documented_roles": {"reference_videos_max": 5, "reference_images_max": 10},
+    "published_billing_kind": "reference_duration_plus_output",
+    "published_billed_input_seconds": 6,
+    "published_billed_total_seconds": 11,
+    "published_list_rate_usd_per_second": "0.10",
+    "published_display_rate_usd_per_second": "0.09",
+    "published_formula_values": {"list_usd": "1.10", "display_usd": "0.99"},
+    "explicit_mixed_media_surcharge_rule": null,
+    "authenticated_mixed_price_usd": null,
+    "operational_mixed_price_cap_usd": null,
+    "active_mixed_generation_enabled": false
+  },
+  "verified_source_only_account_scope": {
+    "preflight_public_source_short_price_usd": "0.99",
+    "actual_final_payload_price_usd": "0.99",
+    "one_task_billed_usd": "0.99",
+    "paid_provider_task": "4512a0f3eade49648dbb3f5af9be1618",
+    "reference_video_count": 1,
+    "reference_image_count": 0,
+    "supplier_upload_count": 1,
+    "output_dimensions": [960, 960],
+    "output_fps": 30,
+    "output_seconds": 5,
+    "output_audio_tracks": 0
+  },
+  "alternatives": [
+    {
+      "id": "bytedance/seedance-2.5/reference-to-video",
+      "provider_accepts_case_fields": true,
+      "registered_reference_route": false,
+      "same_provider_family_text_route_registered_separately": true,
+      "published_list_usd_at_720p": "2.42",
+      "published_display_usd_at_720p": "2.178",
+      "note": "Published video-input tariff. Different route from Lovart and no live mixed price or submission."
+    },
+    {
+      "id": "kwaivgi/kling-video-o3-std/reference-to-video",
+      "provider_accepts_case_fields": true,
+      "registered_reference_route": true,
+      "existing_typed_adapter_eligible": false,
+      "provider_available_explicit_tier": null,
+      "provider_fields": {"base_video": "video", "ordered_images": "images", "sound": false, "keep_original_sound": false},
+      "published_billing_kind": "output_duration_with_reference_video_presence",
+      "published_usd_per_output_second": "0.126",
+      "published_usd_for_5s_with_reference_video": "0.63",
+      "provider_max_images_with_video": 4,
+      "authority": "Published table applies whenever a reference video is provided. Requires typed singular-video and dual-mute field mapping plus exact-price verification before adoption."
+    },
+    {"id": "wavespeed-ai/minimax-h3/reference-to-video", "provider_accepts_case_fields": false, "reason": "No explicit native mute switch in the documented schema."},
+    {"id": "google/veo3.1-fast/reference-to-video", "provider_accepts_case_fields": false, "reason": "No source-video field, no 1:1, and fixed eight-second output."}
+  ],
+  "live_actions_in_this_review": {"provider_generation": 0, "provider_uploads": 0, "provider_pricing_requests": 0, "account_wallet_reads": 0}
+}

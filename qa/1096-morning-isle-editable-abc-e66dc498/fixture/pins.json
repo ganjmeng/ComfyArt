@@ -1,0 +1,33 @@
+{
+  "head": "e66dc498dc1a275dd960cfa4bc2993677a926889",
+  "tree": "93015dfb6367e3d2fb1027efd7208b8b61026a19",
+  "dist": "947f5b3ea5e47e77514d41e021f3d5747d4454d4",
+  "paid_head": "a2f90b669d8188898140be9bc0967149b469a2b2",
+  "source_sha256": "c51e2ce90d90c065a903c735b5c92f742b8524532fdc8c63720dc242fe815781",
+  "lovart_sha256": "43a16eb69de0bafd7f24553b6b5eb79cee3b005951e00fd4bdfeee729ef7e035",
+  "frame_pixels": [1568, 2352],
+  "answer_ids": ["A", "C", "A"],
+  "roles": [
+    {
+      "role": "A",
+      "historical": "qa/1096-morning-isle-abc-visible-ink-a2f90b66/A/live",
+      "accepted_board": "qa/shared-masked-paste-harmonization-a1fa648d/native-on-01/canvas-paste-final.png",
+      "accepted_sha256": "011a3ebe276a88d8abbdb1100567c9ee00ec9f08d3fec57873ca27eff8640083",
+      "paper_boundary_p90": 2.79
+    },
+    {
+      "role": "B",
+      "historical": "qa/1096-morning-isle-abc-visible-ink-a2f90b66/B/live",
+      "accepted_board": "qa/1096-morning-isle-abc-visible-ink-a2f90b66/B/live/canvas-paste-final.png",
+      "accepted_sha256": "e12730dcba5cbfa061e4c0a1ff30657d15e108651e78628ac821a46b548536f3",
+      "paper_boundary_p90": 3.35
+    },
+    {
+      "role": "C",
+      "historical": "qa/1096-morning-isle-c-visible-ink-a2f90b66/live",
+      "accepted_board": "qa/1096-morning-isle-c-visible-ink-a2f90b66/live/canvas-paste-final.png",
+      "accepted_sha256": "8b08c4374806b1ddd62a37234ccdf847e1f9c01d8eb92079803f17dc2be9f653",
+      "paper_boundary_p90": 4.79
+    }
+  ]
+}
