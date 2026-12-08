@@ -22,6 +22,7 @@ import threading
 import time
 import urllib.request
 import uuid
+from contextvars import ContextVar
 
 import aiohttp
 import folder_paths
@@ -31,6 +32,7 @@ from . import gen_ledger, gif_image, refprep, svg_image
 from ._common import app_path, error, json_body, routes
 
 log = logging.getLogger("comfyart.wavespeed")
+_canvas_confirmed_quote = ContextVar[float | None]("canvas_confirmed_quote_usd", default=None)
 
 DEFAULT_BASE = "https://api.wavespeed.ai"
 
@@ -2113,23 +2115,23 @@ async def submit(inputs: dict) -> str:
     lora_payload(_schema(meta).get("properties") or {}, inputs)  # #202: bad URL / unsupported model fails before any quote
     if feature == "segment" or model == SAM3_MODEL:
         inputs = await seg_prompts(inputs)
-    if not inputs.get("confirmed"):
+    approved = _canvas_confirmed_quote.get()
+    if approved is not None or not inputs.get("confirmed"):
         splits = _seg_max_splits(inputs) if feature == "structure_control" else None
         capped = feature == "structure_control" and "caption" in _map_steps(inputs)
         price, source = await quote(model, inputs)
         if feature == "structure_control" and price is not None:
             extra = await _steps_price(inputs)
             price = None if extra is None else round(float(price) + extra, 6)
-        gif_note = inputs.get("gif_note") if isinstance(inputs.get("gif_note"), str) else ""
-        gif_body = _gif_confirm(inputs)
-        if price is not None and needs_confirm(price):
-            # expensive job: the page asks and resubmits with confirmed=true; #159 an estimate is labelled as one
-            raise WaveSpeedError(f"{model} costs about ${price} per run; confirm to continue", 409, confirm=float(price), seg_splits=splits, seg_capped=capped,
-                                 estimate=source == "estimate", tier=tier_label(await priced_inputs(model, inputs)), gif_note=gif_note, model=model, gif=gif_body, model_choice=model_choice)
-        if source == "unpriced":
-            # #159: no price for the submitted tier: never guess one, always ask (no amount, the tier is named)
-            raise WaveSpeedError(f"{model}: no price for this tier; confirm to continue", 409, unpriced=True,
-                                 tier=tier_label(await priced_inputs(model, inputs)), gif_note=gif_note, model=model, gif=gif_body, model_choice=model_choice)
+        changed = _canvas_price_changed(approved, price, source)
+        unpriced = price is None and (changed or source == "unpriced")
+        if changed or (not inputs.get("confirmed") and (unpriced or (price is not None and needs_confirm(price)))):
+            raise _canvas_confirmation_error(
+                f"{model}: confirm the price for this tier", price, source, changed,
+                seg_splits=splits, seg_capped=capped,
+                tier=tier_label(await priced_inputs(model, inputs)), model=model, model_choice=model_choice,
+                gif_note=str(inputs.get("gif_note") or ""), gif=_gif_confirm(inputs),
+            )
     from .prompt_cap import PROMPT_CHAR_CAP, finalize_qwen_prompt
     if str(inputs.get("prompt") or "") and model in PROMPT_CHAR_CAP:
         hints = inputs.get("ref_hints") if isinstance(inputs.get("ref_hints"), list) else []
@@ -2489,15 +2491,19 @@ async def _submit_scenes(inputs: dict) -> str:
     first_model = resolve_model(feature, base.get("model") if feature == base.get("feature") else None)
     chain_model = resolve_model("image_to_video", base.get("model") if base.get("feature") == "image_to_video" else None)
     est = await estimate({**base, "scenes": scenes})
-    total = est["price"] or 0.0
-    if est["source"] == "unpriced" and not base.get("confirmed"):
-        raise WaveSpeedError(f"{len(scenes)} scenes: no price for this tier; confirm to continue", 409, unpriced=True)
-    if needs_confirm(total) and not base.get("confirmed"):
-        raise WaveSpeedError(f"{len(scenes)} scenes cost about ${total:.2f}; confirm to continue", 409, confirm=round(total, 2), estimate=est["source"] == "estimate")
+    total, source = est["price"], est["source"]
+    changed = _canvas_price_changed(_canvas_confirmed_quote.get(), total, source)
+    if changed or (not base.get("confirmed") and (total is None or needs_confirm(total))):
+        raise _canvas_confirmation_error(f"{len(scenes)} scenes: confirm the total price", total, source, changed)
     jobs = [{**base, "feature": feature if i == 0 else "image_to_video", "model": first_model if i == 0 else chain_model,
              "confirmed": True, "prompt": str(sc["prompt"]), **({"duration": sc["duration"]} if sc.get("duration") else {})}
             for i, sc in enumerate(scenes)]
-    first = await submit(jobs[0])
+    # The confirmation covered the total above, so an individual scene does not re-use it.
+    quote_token = _canvas_confirmed_quote.set(None)
+    try:
+        first = await submit(jobs[0])
+    finally:
+        _canvas_confirmed_quote.reset(quote_token)
     group = f"sb-{first}"
     _jobs[group] = {"group": [first], "pending": jobs[1:], "clips": [], "started": time.time(), "next_poll": 0.0, "done": False}
     return group
@@ -3062,6 +3068,17 @@ async def fetch_text(url: str) -> str:
         return await res.text()
 
 
+def _canvas_price_changed(approved: float | None, price: float | None, source: str) -> bool:
+    return approved is not None and (source != "quote" or price is None or price > approved)
+
+
+def _canvas_confirmation_error(message: str, price: float | None, source: str, changed: bool, **details) -> WaveSpeedError:
+    error = WaveSpeedError(message, 409, confirm=price, estimate=source == "estimate",
+                           unpriced=price is None, kind="confirm" if changed else None, **details)
+    error.quote_changed = changed
+    return error
+
+
 def _respond_error(e: WaveSpeedError) -> web.Response:
     body: dict = {"message": str(e)}
     if e.kind:
@@ -3100,6 +3117,8 @@ def _respond_error(e: WaveSpeedError) -> web.Response:
             body["model_choice"] = e.model_choice
         if e.gif:
             body["gif"] = e.gif
+    if getattr(e, "quote_changed", False):
+        body["quote_changed"] = True
     issued = getattr(e, "confirm_token", None)
     if isinstance(issued, str) and issued:
         body["confirm_token"] = issued
@@ -3139,13 +3158,20 @@ async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict
 
 @routes.post("/comfyart/wavespeed/run")
 async def wavespeed_run(request: web.Request) -> web.Response:
-    inputs = (await json_body(request)).get("inputs")
+    body = await json_body(request)
+    inputs = body.get("inputs")
     if not isinstance(inputs, dict):
         return error("inputs must be an object", 400)
+    approved = body.get("confirmed_quote_usd")
+    if "confirmed_quote_usd" in body and (
+        inputs.get("confirmed") is not True or isinstance(approved, bool)
+        or not isinstance(approved, (int, float)) or not 0 <= approved < math.inf
+    ):
+        return error("confirmed_quote_usd must be a finite nonnegative amount for a confirmed request", 400)
     from ._common import request_user
     from .provider_admin import bind_confirm_user, reset_confirm_user
-    user = request_user(request)
-    user_token = bind_confirm_user(user)
+    user_token = bind_confirm_user(request_user(request))
+    quote_token = _canvas_confirmed_quote.set(approved)
     try:
         task = await submit(inputs)
     except WaveSpeedError as e:
@@ -3153,6 +3179,7 @@ async def wavespeed_run(request: web.Request) -> web.Response:
     except aiohttp.ClientError as e:
         return _respond_error(WaveSpeedError(f"could not reach WaveSpeed: {e}", kind="network"))
     finally:
+        _canvas_confirmed_quote.reset(quote_token)
         reset_confirm_user(user_token)
     return web.json_response({"prompt_id": f"ws:{task}"})
 

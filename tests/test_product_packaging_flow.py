@@ -574,10 +574,12 @@ QUOTE_LINE_LOCALE = {
     "zh": {
         "quote.lineartPreview": "线稿预览",
         "quote.lineartPreviewSize": "线稿预览 · {0}×{1} · {2}",
+        "jobs.confirmPriceChanged": "报价已更新，请确认当前费用。尚未提交。",
     },
     "en": {
         "quote.lineartPreview": "Line-art preview",
         "quote.lineartPreviewSize": "Line-art preview · {0}×{1} · {2}",
+        "jobs.confirmPriceChanged": "The quote has been updated. Review the current cost. Nothing has been submitted.",
     },
 }
 # #1019: brand dialog with no tile selected. Not the first template's name.
