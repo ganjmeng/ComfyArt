@@ -36,6 +36,10 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "add_text" and "font_weight" in args:
+            weight = args["font_weight"]
+            if type(weight) not in (int, float) or not 1 <= weight <= 1000 or weight % 1 != 0:
+                raise ValueError("font_weight must be an integer from 1 to 1000")
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
@@ -1139,9 +1143,11 @@ SPECS: dict[str, dict] = {
                                                        "image": {"type": "string"}}, ["title"])}},
         ["slides"], approval="制作 PPT"),
     "add_text": _tool(
-        "Add an editable text shape. font_size in px, color as hex, font family name (brand fonts work), "
+        "Add an editable text shape. font_size in px, font_weight as a CSS integer (400 regular, 700 bold), "
+        "color as hex, font family name (brand fonts work), "
         "width wraps the text. x/y are page coordinates, or relative to frame when frame is given.",
         {"text": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT, "font_size": _POINT,
+         "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
          "color": {"type": "string"}, "font": {"type": "string"},
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
         ["text"]),
