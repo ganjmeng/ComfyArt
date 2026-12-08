@@ -1,0 +1,142 @@
+{
+  "skill": "naive-illustration",
+  "status": "right_real_reviewed_hold_left_matching_original_missing",
+  "countAsPairedFrozenCase": false,
+  "issue": null,
+  "pr": null,
+  "head": "9db927553255a86a232e4efd698da977db7cac9e",
+  "brief": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。从描述直接出一张。我没有参考图。先给这张图的生成报价，等我确认后再开始生成。",
+  "frozenAnswers": {
+    "ref_count": 0,
+    "aspect_ratio": "1:1",
+    "output_count": 1,
+    "style": "黑白线稿",
+    "visible_copy": "今日续命"
+  },
+  "left": {
+    "exact_skill_identity": "unresolved",
+    "candidate_id": "2teb665h9szk",
+    "same_scope_original": null
+  },
+  "right": {
+    "route": "existing SkillRunDialog -> Composer -> explicit named model in separate native text",
+    "planner": "local scripted through native loop/harness",
+    "first_unpaid_turn": {
+      "first_native_message_sha256": "21051259078efd9f4762d4830e8891590f0dabd8506c3e9ff21ed42482a49a05",
+      "model_question_choice": "skipped before any price lookup; explicit naming supplied in second native text turn",
+      "status": "error",
+      "stop": "stuck:self_check_failed",
+      "expected": 1,
+      "generated": 0,
+      "placed": 0,
+      "images_submitted": 0,
+      "generation_spend_usd": "0"
+    },
+    "named_terminal": {
+      "status": "done",
+      "generated": 1,
+      "placed": 1,
+      "native_browser_cases_passed": 1
+    },
+    "provider_model": "openai/gpt-image-2.6-flare/text-to-image",
+    "provider_task": "888a300eb10f4afdb7058efa3213c619",
+    "output_pixels": [
+      1024,
+      1024
+    ],
+    "original_sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1"
+  },
+  "expected": {
+    "aspect_ratio": "1:1",
+    "output_count": 1,
+    "min_cup_to_worker_height": 3,
+    "visible_copy": "今日续命",
+    "reference_count": 0
+  },
+  "observed": {
+    "cup_height_px": 388,
+    "worker_height_px": 193,
+    "cup_to_worker_height": 2.0104,
+    "hands_clearly_visible": 1,
+    "visual_verdict": "hold"
+  },
+  "visualComparison": {
+    "reviewed_real_right": true,
+    "same_scope_left": false,
+    "strict_visual_hold_reasons": [
+      "cup 2.01× worker height, below required 3×",
+      "second hand occluded"
+    ]
+  },
+  "evidence": {
+    "receipts": [
+      {
+        "path": "../naive-illustration-jin-ri-xu-ming/flare/official/evidence.json",
+        "checks": {
+          "mode": "official",
+          "named_model_price": "0.045",
+          "native_cancel_http": 202,
+          "supplier_submits": 0,
+          "supplier_uploads": 0,
+          "upstream_wallet_requests": 0
+        }
+      },
+      {
+        "path": "../naive-illustration-jin-ri-xu-ming/flare/paid/receipt.json",
+        "checks": {
+          "task": "888a300eb10f4afdb7058efa3213c619",
+          "original.pixels": [
+            1024,
+            1024
+          ],
+          "original.sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+          "native_canvas_bytes_match": true,
+          "actual_wallet_delta_usd": "0.04500",
+          "ref_count": 0,
+          "output_count": 1,
+          "intake_before_named_model.stop": "stuck:self_check_failed",
+          "intake_before_named_model.images_submitted": 0,
+          "named_task_terminal.status": "done",
+          "named_task_terminal.placed": 1,
+          "visual_review.cup_worker_height_ratio": 2.0104,
+          "visual_review.verdict": "hold"
+        }
+      },
+      {
+        "path": "../naive-illustration-jin-ri-xu-ming/midjourney-attempt/receipt.json",
+        "checks": {
+          "supplier_submit_count": 1,
+          "status_confirmation.provider_status": "failed",
+          "real_cost_usd": "0.00000",
+          "original_count": 0
+        }
+      },
+      {
+        "path": "../naive-illustration-jin-ri-xu-ming/flare/right-replay/evidence.json",
+        "checks": {
+          "verified": true,
+          "replayed_actual_original": true,
+          "paid": false,
+          "original_canvas_bytes_equal": true,
+          "original.sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+          "original.pixels": [
+            1024,
+            1024
+          ],
+          "external_llm_requests": 0,
+          "paid_source_receipt_sha256": "554b084f61b734ded8bc962cce722e920aa6e7da0213684fd6455a51fec04012"
+        }
+      }
+    ],
+    "files": [
+      {
+        "path": "../naive-illustration-jin-ri-xu-ming/flare/paid/supplier-original.png",
+        "sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+        "pngPixels": [
+          1024,
+          1024
+        ]
+      }
+    ]
+  }
+}

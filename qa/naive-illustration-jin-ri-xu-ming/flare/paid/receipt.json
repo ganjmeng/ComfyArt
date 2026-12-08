@@ -1,0 +1,124 @@
+{
+  "scope": "one paid right-side result with separately named Flare after an independent failed Midjourney task",
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "brief_sha256": "21051259078efd9f4762d4830e8891590f0dabd8506c3e9ff21ed42482a49a05",
+  "skill_preset": "line",
+  "model_choice_user_message": "本次明确使用 GPT Image 2.6 Flare（openai/gpt-image-2.6-flare/text-to-image），1K、1:1，只做一张文生图。仍按上一条原文。等我在报价卡确认后再开始生成。",
+  "task": "888a300eb10f4afdb7058efa3213c619",
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "submitted_tier": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k"
+  },
+  "native_start_http": 202,
+  "initial_quote_usd": "0.045",
+  "post_start_reprice_usd": "0.045",
+  "actual_wallet_delta_usd": "0.04500",
+  "exclusive_wallet_window": true,
+  "ref_count": 0,
+  "upload_count": 0,
+  "confirm_count": 1,
+  "external_llm_requests": 0,
+  "submissions": 1,
+  "output_count": 1,
+  "original": {
+    "pixels": [
+      1024,
+      1024
+    ],
+    "sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+    "bytes": 751782,
+    "filename": "supplier-original.png",
+    "format": "PNG",
+    "content_type": "image/png",
+    "upstream_content_type": "image/png"
+  },
+  "native_canvas_bytes_match": true,
+  "usage": {
+    "task_id": "888a300eb10f4afdb7058efa3213c619",
+    "provider": "wavespeed",
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "feature": "text_to_image",
+    "quoted_usd": 0.045,
+    "submitted_at": 1796699974.1611927,
+    "status": "completed",
+    "generation_succeeded": true,
+    "outputs": 1,
+    "finished_at": 1796700004.4994256
+  },
+  "raw_live_receipt_sha256": "ad9fc8e01b610e86fa15088d82140c3dfee8ba1fdedf9e6b7c6e415ecf213a6a",
+  "dry_receipt_sha256": "52a74018be39e7188e69f6c9810475a0b1f47ed80986d2b8694829aa23d35c9c",
+  "visual_review": {
+    "verdict": "hold",
+    "sides": "right only; matching Lovart original pending",
+    "exact_copy": "今日续命",
+    "legible_copy": true,
+    "black_ink_on_white": true,
+    "cup_and_worker_both_complete": true,
+    "cube_moving_toward_cup": true,
+    "visible_clear_hand_count": 1,
+    "table_surface_evidence": "ground contact strokes, no visible table edge",
+    "raster_threshold_8bit": 75,
+    "bounds_are_half_open": true,
+    "component_regions": {
+      "cup": {
+        "region": [
+          393,
+          390,
+          908,
+          801
+        ],
+        "bounds": [
+          405,
+          401,
+          900,
+          789
+        ],
+        "height_pixels": 388
+      },
+      "worker": {
+        "region": [
+          180,
+          575,
+          316,
+          783
+        ],
+        "bounds": [
+          187,
+          583,
+          316,
+          776
+        ],
+        "height_pixels": 193
+      }
+    },
+    "cup_worker_height_ratio": 2.0104,
+    "required_ratio_minimum": 3,
+    "reason": "Both elements and the sugar-moving physical action read clearly, but the cup is only about twice worker height.",
+    "first_independent_review": "same four characters and square composition read clearly; only one hand is unmistakable",
+    "second_independent_review": "confirmed scale and partly obscured opposite hand",
+    "measurement_note": "The worker inspection window intersects the carried sugar cube horizontally. Its contour stays inside the worker's vertical range. Only vertical extent is used in the 3:1 criterion."
+  },
+  "planner": "scripted Local Agent planner over native Chromium/API/MCP; requests served on localhost; no external token charge",
+  "intake_before_named_model": {
+    "first_native_message_sha256": "21051259078efd9f4762d4830e8891590f0dabd8506c3e9ff21ed42482a49a05",
+    "model_question_choice": "skipped before any price lookup; explicit naming supplied in second native text turn",
+    "status": "error",
+    "stop": "stuck:self_check_failed",
+    "expected": 1,
+    "generated": 0,
+    "placed": 0,
+    "images_submitted": 0,
+    "generation_spend_usd": "0"
+  },
+  "named_task_terminal": {
+    "status": "done",
+    "generated": 1,
+    "placed": 1,
+    "native_browser_cases_passed": 1
+  }
+}

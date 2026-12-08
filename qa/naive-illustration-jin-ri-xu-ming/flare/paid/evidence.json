@@ -1,0 +1,309 @@
+{
+  "verified": true,
+  "mode": "live-start",
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "brief_sha256": "21051259078efd9f4762d4830e8891590f0dabd8506c3e9ff21ed42482a49a05",
+  "safe_setting_credits": 0,
+  "external_llm_requests": 0,
+  "source_count": 0,
+  "upstream_wallet_requests": null,
+  "stock_auto_fix_qualified": false,
+  "creative_output_reviewed": false,
+  "native_send": {
+    "text": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。从描述直接出一张。我没有参考图。先给这张图的生成报价，等我确认后再开始生成。",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "skill": "稚拙手绘插画",
+    "preset": {
+      "id": "line",
+      "prompt": "Style: naive B/W line illustration, giant object vs tiny person, witty cafe/worker energy, clean strokes."
+    },
+    "memory": "",
+    "context": "空画布",
+    "lang": "zh"
+  },
+  "intake_skipped_before_pricing_http": 202,
+  "named_send": {
+    "text": "本次明确使用 GPT Image 2.6 Flare（openai/gpt-image-2.6-flare/text-to-image），1K、1:1，只做一张文生图。仍按上一条原文。等我在报价卡确认后再开始生成。",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "memory": "",
+    "context": "空画布",
+    "lang": "zh"
+  },
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "c8a08dabe36d45fd996581067edc624f",
+    "status": "pending",
+    "prompt": "这次生成预计约 5 积分，达到了你设置的 0 积分确认线。确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "生成图像 · GPT Image 2.6 Flare",
+        "price": "5 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "5 积分",
+    "price_state": "quote"
+  },
+  "named_model_price": "0.045",
+  "simulated": false,
+  "paid": true,
+  "supplier_task": "888a300eb10f4afdb7058efa3213c619",
+  "supplier_submits": 1,
+  "original": {
+    "pixels": [
+      1024,
+      1024
+    ],
+    "sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+    "bytes": 751782,
+    "filename": "supplier-original.png",
+    "format": "PNG",
+    "content_type": "image/png",
+    "upstream_content_type": "image/png"
+  },
+  "original_canvas_bytes_equal": true,
+  "native_start_http": 202,
+  "wallet_delta_usd": "0.04500",
+  "application_usage": {
+    "task_id": "888a300eb10f4afdb7058efa3213c619",
+    "provider": "wavespeed",
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "feature": "text_to_image",
+    "quoted_usd": 0.045,
+    "submitted_at": 1796699974.1611927,
+    "status": "completed",
+    "generation_succeeded": true,
+    "outputs": 1,
+    "finished_at": 1796700004.4994256
+  },
+  "supplier_uploads": 0,
+  "price_request": {
+    "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+    "input": {
+      "aspect_ratio": "1:1",
+      "resolution": "1k"
+    }
+  },
+  "creative_brief_unchanged": true,
+  "browser_write_rejected": [],
+  "browser_jobs": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "width": 1024,
+      "height": 1024,
+      "refs": 0
+    }
+  ],
+  "account_display_reads_local": [],
+  "terminal": [
+    {
+      "chat_id": "8da6491cfdf94577b2362c40c0e1ef0e",
+      "message_id": "964100deedb448328709aa9501cf4ead",
+      "status": "error",
+      "error": "目标核对未通过：要 1 张图，已生成 0 张，画布上 0 张，缺 1 张。已生成的部分保留在画布上。",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "fail",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 1,
+        "placed_ids": []
+      },
+      "run": {
+        "run_id": "run-2bf567b477394cd7",
+        "status": "paused",
+        "stop": {
+          "reason": "stuck",
+          "sub": "self_check_failed",
+          "code": "stuck:self_check_failed",
+          "dimension": "",
+          "step": 3,
+          "detail": ""
+        }
+      }
+    },
+    {
+      "chat_id": "8da6491cfdf94577b2362c40c0e1ef0e",
+      "message_id": "6dea8324141e47d28397cdbef4472dc9",
+      "status": "done",
+      "error": "",
+      "title": "本次明确使用 GPT Image 2.6 Flare（openai/gpt-image-2.6-",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:c5McdmB5RqSNmdlJx1bz4"
+        ]
+      },
+      "run": {
+        "run_id": "run-f867614020894eac",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 3,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "script_trace": [
+    "skill",
+    "ask_user",
+    "generate_image",
+    "wait_generation"
+  ],
+  "local_llm_calls": [
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 0
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 1
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 2
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 3
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 4
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 5
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 6
+    }
+  ],
+  "supplier_attempts": [],
+  "blocked_external_python": [],
+  "supplier_rejected": [],
+  "model_naming_message": "本次明确使用 GPT Image 2.6 Flare（openai/gpt-image-2.6-flare/text-to-image），1K、1:1，只做一张文生图。仍按上一条原文。等我在报价卡确认后再开始生成。",
+  "supplier_events": [
+    {
+      "event": "initial_native_price",
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "tier": {
+        "aspect_ratio": "1:1",
+        "resolution": "1k"
+      },
+      "amount_usd": "0.045",
+      "http": 200
+    },
+    {
+      "event": "released",
+      "ask_id": "c8a08dabe36d45fd996581067edc624f",
+      "source_count": 0
+    },
+    {
+      "event": "native_start",
+      "ask_id": "c8a08dabe36d45fd996581067edc624f"
+    },
+    {
+      "event": "dispatch_contract_check",
+      "path": "/api/v3/openai/gpt-image-2.6-flare/text-to-image",
+      "scalar_keys": [
+        "aspect_ratio",
+        "prompt",
+        "resolution"
+      ],
+      "aspect_ratio": "1:1",
+      "prompt_sha256": "9eb4a7a319eb9926d12ee47c630ab516175deac64d989b6ca07b2c867557d2a9"
+    },
+    {
+      "event": "post_start_price_recheck",
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "tier": {
+        "aspect_ratio": "1:1",
+        "resolution": "1k"
+      },
+      "amount_usd": "0.045",
+      "http": 200
+    },
+    {
+      "event": "generation_attempt",
+      "ask_id": "c8a08dabe36d45fd996581067edc624f",
+      "source_count": 0,
+      "raw_url_input_count": 0,
+      "literal_hash_input_count": 0,
+      "prompt_sha256": "9eb4a7a319eb9926d12ee47c630ab516175deac64d989b6ca07b2c867557d2a9"
+    },
+    {
+      "event": "generation_accepted",
+      "task": "888a300eb10f4afdb7058efa3213c619"
+    },
+    {
+      "event": "supplier_original",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+      "bytes": 751782,
+      "filename": "supplier-original.png",
+      "format": "PNG",
+      "content_type": "image/png",
+      "upstream_content_type": "image/png"
+    }
+  ],
+  "supplier_original": {
+    "pixels": [
+      1024,
+      1024
+    ],
+    "sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+    "bytes": 751782,
+    "filename": "supplier-original.png",
+    "format": "PNG",
+    "content_type": "image/png",
+    "upstream_content_type": "image/png"
+  }
+}

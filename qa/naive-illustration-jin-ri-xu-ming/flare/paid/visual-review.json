@@ -1,0 +1,50 @@
+{
+  "verdict": "hold",
+  "sides": "right only; matching Lovart original pending",
+  "exact_copy": "今日续命",
+  "legible_copy": true,
+  "black_ink_on_white": true,
+  "cup_and_worker_both_complete": true,
+  "cube_moving_toward_cup": true,
+  "visible_clear_hand_count": 1,
+  "table_surface_evidence": "ground contact strokes, no visible table edge",
+  "raster_threshold_8bit": 75,
+  "bounds_are_half_open": true,
+  "component_regions": {
+    "cup": {
+      "region": [
+        393,
+        390,
+        908,
+        801
+      ],
+      "bounds": [
+        405,
+        401,
+        900,
+        789
+      ],
+      "height_pixels": 388
+    },
+    "worker": {
+      "region": [
+        180,
+        575,
+        316,
+        783
+      ],
+      "bounds": [
+        187,
+        583,
+        316,
+        776
+      ],
+      "height_pixels": 193
+    }
+  },
+  "cup_worker_height_ratio": 2.0104,
+  "required_ratio_minimum": 3,
+  "reason": "Both elements and the sugar-moving physical action read clearly, but the cup is only about twice worker height.",
+  "first_independent_review": "same four characters and square composition read clearly; only one hand is unmistakable",
+  "second_independent_review": "confirmed scale and partly obscured opposite hand"
+}

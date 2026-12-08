@@ -1,0 +1,7 @@
+{"event": "initial_native_price", "model": "openai/gpt-image-2.6-flare/text-to-image", "tier": {"aspect_ratio": "1:1", "resolution": "1k"}, "amount_usd": "0.045", "http": 200}
+{"event": "simulated_release", "ask_id": "eecab0d162df4d749cfac104a223ae84", "source_count": 0}
+{"event": "dispatch_contract_check", "path": "/api/v3/openai/gpt-image-2.6-flare/text-to-image", "scalar_keys": ["aspect_ratio", "prompt", "resolution"], "aspect_ratio": "1:1", "prompt_sha256": "9eb4a7a319eb9926d12ee47c630ab516175deac64d989b6ca07b2c867557d2a9"}
+{"event": "post_start_price_recheck", "model": "openai/gpt-image-2.6-flare/text-to-image", "tier": {"aspect_ratio": "1:1", "resolution": "1k"}, "amount_usd": "0.045", "http": 200}
+{"event": "generation_attempt", "ask_id": "eecab0d162df4d749cfac104a223ae84", "source_count": 0, "raw_url_input_count": 0, "literal_hash_input_count": 0, "prompt_sha256": "9eb4a7a319eb9926d12ee47c630ab516175deac64d989b6ca07b2c867557d2a9"}
+{"event": "generation_accepted", "task": "task1"}
+{"event": "supplier_original", "pixels": [1024, 1024], "sha256": "9b57de15a6b61ecee908b6db02589b2738ddbf9a3182306d4ec5947355dcdb8a", "bytes": 6967, "filename": "supplier-original.png", "format": "PNG", "content_type": "image/png", "upstream_content_type": "image/png"}

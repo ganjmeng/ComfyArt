@@ -1,0 +1,59 @@
+{
+  "observed_at_utc": "2026-12-08T03:21:49+00:00",
+  "snapshot": "Matrix pins and live CI state. Exact runtime and historical comparison require the published artifact.",
+  "runs": {
+    "1216": {
+      "run_id": 47976488651,
+      "job_id": 147175019138,
+      "wrapper": "28825c67aacb5d9fd3e21436f4b993a4c5056ac5",
+      "pinned_source": "29f8d4340bae224355ae14cdd70702c52ab0653c",
+      "pinned_tree": "db12200ba5ee12ceb522f3c71ac93fdc6abdcb56",
+      "pinned_dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+      "pr_current_head_matches_pinned": true,
+      "draft": true,
+      "mergeable": true,
+      "github_reviews_submitted": 0,
+      "standard_ci": {
+        "run_id": 47976765531,
+        "job_id": 147175938849,
+        "check": "test",
+        "conclusion": "success"
+      },
+      "gate_status": "in_progress",
+      "official_artifact_count": 0,
+      "official_baseline_comparison": null
+    },
+    "1122": {
+      "run_id": 47976691926,
+      "job_id": 147175693801,
+      "wrapper": "1e3878925262aed183c80e134381927c6f34ee9e",
+      "pinned_source": "388257d9d77a58e743fef8a179a4cba450dd99ec",
+      "pinned_tree": "029ce656029686081998a967a5290afdd8445e5c",
+      "pinned_dist": "f7b7ee9c088e78766b44d826d95896d4f3ec4d97",
+      "pr_current_head_matches_pinned": true,
+      "draft": true,
+      "mergeable": true,
+      "github_reviews_submitted": 0,
+      "standard_ci": {
+        "run_id": 47976698806,
+        "job_id": 147175715788,
+        "check": "test",
+        "conclusion": "success"
+      },
+      "gate_status": "in_progress",
+      "official_artifact_count": 0,
+      "official_baseline_comparison": null
+    },
+    "Fabric": {
+      "run_id": 47977301473,
+      "job_id": 147177752385,
+      "wrapper": "0a985df377a1383debfce6b8902c89761ba7b749",
+      "pinned_source": "e436dda8bceb736966d9cf3cea8ae04767146789",
+      "pinned_tree": "04a83bbde5148100682512c9d5f8329828186a49",
+      "pinned_dist": "74d0b8fd4e5b19d719248280999ebab5097191b7",
+      "gate_status": "in_progress",
+      "official_artifact_count": 0,
+      "official_baseline_comparison": null
+    }
+  }
+}

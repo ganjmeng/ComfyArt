@@ -1,0 +1,124 @@
+{
+  "scope": "native use and read-only official price cancellation; visual comparison pending",
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "skill": "naive-illustration",
+  "frozen_brief_sha256": "21051259078efd9f4762d4830e8891590f0dabd8506c3e9ff21ed42482a49a05",
+  "native_scene": {
+    "brief_body_exact": true,
+    "native_send_http": 200,
+    "selection": "existing implicit line preset",
+    "source_count": 0,
+    "intended_output_count": 1,
+    "right_contract_pixels": [
+      1024,
+      1024
+    ],
+    "provider_tier": "1:1",
+    "supplier_original": null,
+    "empty_canvas": true
+  },
+  "default_probe": {
+    "scope": "loopback-only",
+    "confirmation_threshold_credits": 50,
+    "price_usd_control": "0.10",
+    "native_quote_card": false,
+    "quote_plan_return": {
+      "ok": true,
+      "start": true
+    },
+    "stop_before_live_send": true,
+    "evidence_sha256": "a3eb0726e4e6d863634362be40812673cbeb26cd04852b1cc5bcf42e3316ad30"
+  },
+  "guarded_dry": {
+    "scope": "loopback-only",
+    "confirmation_threshold_credits": 0,
+    "native_cancel_http": 202,
+    "evidence_sha256": "070fabb9a6bc5d6c7af94390e84a0f289c9c78709eed545a37bdbb37fa1e6e0a"
+  },
+  "official": {
+    "scope": "isolated profile changed to existing always-confirm preference",
+    "confirmation_threshold_credits": 0,
+    "route": {
+      "model_id": "midjourney/text-to-image",
+      "input": {
+        "aspect_ratio": "1:1"
+      }
+    },
+    "source": "quote",
+    "price_usd": "0.10",
+    "native_card_total": "10 积分",
+    "provider_price_http": 200,
+    "native_cancel_http": 202,
+    "native_cancel_stop": "user_stop:quote_declined",
+    "native_start_count": 0,
+    "media_uploads": 0,
+    "supplier_task_submits": 0,
+    "external_llm_calls": 0,
+    "external_llm_cost_usd": "0",
+    "naive_generation_cost_usd": "0",
+    "wallet_window_exclusive": false,
+    "observed_wallet_delta_usd": "0.00000",
+    "wallet_attribution": "Read-only concurrent window. Generation count and write fence establish zero naive charges.",
+    "evidence_sha256": "9c79a28d0133a10815842fd500a5e9b048c02d70424501f56121542bcc94c1f2"
+  },
+  "live_midjourney_attempt": {
+    "receipt_sha256": "6524b2015347d79d4bc8c12e0fc94d0a9c0d6cfabf347f07f0cdd99dc29cfb7c",
+    "supplier_task": "590fb03297d74cbf9efe37ed80322981",
+    "native_output_count": 0,
+    "native_canvas_image_count": 0,
+    "provider_terminal_status": "failed",
+    "wallet_delta_usd": "0.00000",
+    "visual_outcome": "hold_no_right_original",
+    "follow_on_retries": 0
+  },
+  "named_flare_paid": {
+    "scope": "one independent named alternative; right reviewed only",
+    "task": "888a300eb10f4afdb7058efa3213c619",
+    "model": "openai/gpt-image-2.6-flare/text-to-image",
+    "verified_wallet_delta_usd": "0.04500",
+    "output": {
+      "pixels": [
+        1024,
+        1024
+      ],
+      "sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+      "bytes": 751782,
+      "filename": "supplier-original.png",
+      "format": "PNG",
+      "content_type": "image/png",
+      "upstream_content_type": "image/png"
+    },
+    "named_task_terminal": {
+      "status": "done",
+      "generated": 1,
+      "placed": 1,
+      "native_browser_cases_passed": 1
+    },
+    "first_unpaid_turn": {
+      "first_native_message_sha256": "21051259078efd9f4762d4830e8891590f0dabd8506c3e9ff21ed42482a49a05",
+      "model_question_choice": "skipped before any price lookup; explicit naming supplied in second native text turn",
+      "status": "error",
+      "stop": "stuck:self_check_failed",
+      "expected": 1,
+      "generated": 0,
+      "placed": 0,
+      "images_submitted": 0,
+      "generation_spend_usd": "0"
+    },
+    "visual_status": "hold",
+    "cup_worker_height_ratio": 2.0104,
+    "paid_receipt_sha256": "554b084f61b734ded8bc962cce722e920aa6e7da0213684fd6455a51fec04012",
+    "case_field_map": "flare/paid/right-freeze-field-map.json",
+    "zero_spend_right_replay": {
+      "receipt_sha256": "e2c6abe3fcad6be8486150c18db5aae5f6e652baad94cd664841b2ced6356502",
+      "paid_source_receipt_sha256": "554b084f61b734ded8bc962cce722e920aa6e7da0213684fd6455a51fec04012",
+      "native_original_byte_exact": true,
+      "cost_usd": "0",
+      "native_browser_cases_passed": 1
+    }
+  }
+}

@@ -10,10 +10,10 @@
     "skills": 49,
     "verified_scoped_visual_pass_and_merge_minimum": 22,
     "verified_scoped_paid_visual_pass_minimum": 25,
-    "frozen_evidence_cases": 48,
-    "frozen_cases": 48,
+    "frozen_evidence_cases": 49,
+    "frozen_cases": 49,
     "archive_identity_review_cases": 3,
-    "verified_real_output_review_minimum": 48
+    "verified_real_output_review_minimum": 49
   },
   "rows": [
     {
@@ -1224,7 +1224,22 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "identityEvidenceReceipt": "qa/unranked-skill-identity-88237e6b/receipt.json",
-      "sameScopeInput": "qa/911-identity-case-inputs/naive-illustration/README.md"
+      "sameScopeInput": "qa/911-identity-case-inputs/naive-illustration/README.md",
+      "exactHead": "9db927553255a86a232e4efd698da977db7cac9e",
+      "lovartComparison": "Under the unchanged creative text and a separately named Flare model choice, one paid, same-byte square result. Four Chinese characters, worker and cup are clear; cup/worker height 2.0104 vs 3.0 and one hand occluded. Visual HOLD. Earlier failed Midjourney task separate.",
+      "currentRealOutput": {
+        "receipt": "naive-illustration-jin-ri-xu-ming/flare/paid/receipt.json",
+        "task": "888a300eb10f4afdb7058efa3213c619",
+        "confirmed_usd": "0.045",
+        "supplier_pixels": [
+          1024,
+          1024
+        ],
+        "supplier_and_native_sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+        "visual_scope": "Right only, single real Flare PNG. Strict scale HOLD; no left original.",
+        "formal_signoff": false,
+        "zero_cost_native_replay": "naive-illustration-jin-ri-xu-ming/flare/right-replay/evidence.json"
+      }
     },
     {
       "rank": null,

@@ -13211,6 +13211,121 @@
       },
       "currentHead": "e436dda8bceb736966d9cf3cea8ae04767146789",
       "latestVisualComparison": "../911-identity-case-inputs/fabric-collage/paid/screens/real-and-historical.jpg"
+    },
+    {
+      "skill": "naive-illustration",
+      "issue": 1213,
+      "pr": null,
+      "head": "9db927553255a86a232e4efd698da977db7cac9e",
+      "draft": false,
+      "brief": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。从描述直接出一张。我没有参考图。先给这张图的生成报价，等我确认后再开始生成。",
+      "left": null,
+      "leftScope": "Related Lovart naive illustration cards in the historical catalog have distinct scopes. The current giant-object square brief has no matching confirmed Lovart original yet.",
+      "frozenAnswers": {
+        "ref_count": 0,
+        "aspect_ratio": "1:1",
+        "output_count": 1,
+        "style": "黑白线稿",
+        "visible_copy": "今日续命"
+      },
+      "countAsVisualPass": false,
+      "expected": {
+        "requestedPixels": [
+          1024,
+          1024
+        ]
+      },
+      "observed": "Under the unchanged creative text and a separately named Flare model choice, one paid, same-byte square result. Four Chinese characters, worker and cup are clear; cup/worker height 2.0104 vs 3.0 and one hand occluded. Visual HOLD. Earlier failed Midjourney task separate.",
+      "acceptance": [
+        "Use exactly one 1024×1024 monochrome story illustration and no reference media.",
+        "Keep the entire coffee cup and office worker visible. The cup is at least three times the person's height, both hands visibly carry a single cube, and the top copy is exactly 今日续命.",
+        "Preserve unsuccessful Midjourney attempt and separate explicitly named Flare route, supplier original, visual measurements, and paired Lovart proof when available."
+      ],
+      "proof": "../naive-illustration-jin-ri-xu-ming/README.md",
+      "evidence": {
+        "files": [
+          {
+            "path": "../naive-illustration-jin-ri-xu-ming/flare/paid/supplier-original.png",
+            "sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+            "pngPixels": [
+              1024,
+              1024
+            ]
+          }
+        ],
+        "receipts": [
+          {
+            "path": "../naive-illustration-jin-ri-xu-ming/flare/paid/receipt.json",
+            "checks": {
+              "native_canvas_bytes_match": true,
+              "upload_count": 0,
+              "native_start_http": 202,
+              "output_count": 1,
+              "confirm_count": 1,
+              "usage.status": "completed",
+              "usage.outputs": 1,
+              "visual_review.verdict": "hold",
+              "visual_review.cup_worker_height_ratio": 2.0104,
+              "visual_review.required_ratio_minimum": 3,
+              "visual_review.exact_copy": "今日续命",
+              "task": "888a300eb10f4afdb7058efa3213c619",
+              "pins.head": "9db927553255a86a232e4efd698da977db7cac9e",
+              "post_start_reprice_usd": "0.045",
+              "actual_wallet_delta_usd": "0.04500",
+              "usage.quoted_usd": 0.045,
+              "original.sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+              "ref_count": 0,
+              "original.pixels": [
+                1024,
+                1024
+              ],
+              "submissions": 1,
+              "intake_before_named_model.stop": "stuck:self_check_failed",
+              "intake_before_named_model.images_submitted": 0,
+              "named_task_terminal.status": "done",
+              "named_task_terminal.placed": 1
+            }
+          },
+          {
+            "path": "../naive-illustration-jin-ri-xu-ming/flare/official/evidence.json",
+            "checks": {
+              "mode": "official",
+              "named_model_price": "0.045",
+              "native_cancel_http": 202,
+              "supplier_submits": 0,
+              "supplier_uploads": 0,
+              "upstream_wallet_requests": 0
+            }
+          },
+          {
+            "path": "../naive-illustration-jin-ri-xu-ming/midjourney-attempt/receipt.json",
+            "checks": {
+              "supplier_submit_count": 1,
+              "status_confirmation.provider_status": "failed",
+              "real_cost_usd": "0.00000",
+              "original_count": 0
+            }
+          },
+          {
+            "path": "../naive-illustration-jin-ri-xu-ming/flare/right-replay/evidence.json",
+            "checks": {
+              "verified": true,
+              "replayed_actual_original": true,
+              "paid": false,
+              "original_canvas_bytes_equal": true,
+              "original.sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+              "original.pixels": [
+                1024,
+                1024
+              ],
+              "external_llm_requests": 0,
+              "paid_source_receipt_sha256": "554b084f61b734ded8bc962cce722e920aa6e7da0213684fd6455a51fec04012"
+            }
+          }
+        ]
+      },
+      "currentHead": "9db927553255a86a232e4efd698da977db7cac9e",
+      "latestVisualComparison": "../naive-illustration-jin-ri-xu-ming/flare/paid/05-flare-one-output.png"
     }
   ]
 }

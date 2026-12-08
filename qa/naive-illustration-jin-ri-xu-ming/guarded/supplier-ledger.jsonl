@@ -1,0 +1,6 @@
+{"kind": "balance_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "catalog_get", "http": 200}
+{"kind": "balance_get", "http": 200}
+{"kind": "price", "model": "midjourney/text-to-image", "parameters": {"aspect_ratio": "1:1"}, "amount_usd": "0.1", "http": 200}
+{"kind": "balance_get", "http": 200}

@@ -1,0 +1,511 @@
+{
+  "verified": true,
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "mode": "simulate-start",
+  "brief": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。从描述直接出一张。我没有参考图。先给这张图的生成报价，等我确认后再开始生成。",
+  "brief_sha256": "21051259078efd9f4762d4830e8891590f0dabd8506c3e9ff21ed42482a49a05",
+  "asset_refs": [],
+  "source_count": 0,
+  "requested_count": 1,
+  "requested_ratio": "1:1",
+  "official_price": false,
+  "external_llm_requests": 0,
+  "external_llm_cost_usd": "0",
+  "native_generated": false,
+  "native_starts": 1,
+  "stock_setting_credits": 50,
+  "safe_setting_credits": 0,
+  "draft_prefix": "补充描述: ",
+  "native_send_http": 200,
+  "native_send": {
+    "text": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。从描述直接出一张。我没有参考图。先给这张图的生成报价，等我确认后再开始生成。",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "skill": "稚拙手绘插画",
+    "preset": {
+      "id": "line",
+      "prompt": "Style: naive B/W line illustration, giant object vs tiny person, witty cafe/worker energy, clean strokes."
+    },
+    "memory": "",
+    "context": "空画布",
+    "lang": "zh"
+  },
+  "exact_brief": true,
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "12ebab09d70e4a08844ea9ab83c3c9af",
+    "status": "pending",
+    "prompt": "这次生成预计约 10 积分，达到了你设置的 0 积分确认线。确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "生成图像 · Auto · Midjourney（这是动漫 / 插画 / 艺术风格任务）",
+        "price": "10 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "10 积分",
+    "price_state": "quote"
+  },
+  "native_start": {
+    "ask_id": "12ebab09d70e4a08844ea9ab83c3c9af",
+    "status": 202,
+    "body": {
+      "selected": [
+        "start"
+      ],
+      "other_text": ""
+    }
+  },
+  "paid": false,
+  "task": "task1",
+  "supplier_submits": 1,
+  "supplier_uploads": 0,
+  "original": {
+    "pixels": [
+      1024,
+      1024
+    ],
+    "sha256": "9bd06dec1a98f4cfe3508a5bb573941ee3e85938ef3aa4182b923c71da83c7f6",
+    "bytes": 7085,
+    "filename": "supplier-original.png",
+    "format": "PNG",
+    "content_type": "image/png",
+    "upstream_content_type": "image/png"
+  },
+  "native_canvas": {
+    "id": "shape:25qyLPb__A4iqTVXvcN6q",
+    "src": "/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output",
+    "pixels": [
+      1024,
+      1024
+    ],
+    "display": [
+      1024,
+      1024
+    ]
+  },
+  "original_canvas_bytes_equal": true,
+  "price_request": {
+    "model_id": "midjourney/text-to-image",
+    "input": {
+      "aspect_ratio": "1:1"
+    }
+  },
+  "wallet_delta_usd": "0.0",
+  "native_usage": {
+    "task_id": "task1",
+    "provider": "wavespeed",
+    "model": "midjourney/text-to-image",
+    "feature": "text_to_image",
+    "quoted_usd": 0.1,
+    "submitted_at": 1796699179.46502,
+    "status": "completed",
+    "generation_succeeded": true,
+    "outputs": 1,
+    "finished_at": 1796699179.5554514
+  },
+  "no_follow_on_generation": true,
+  "expected_square": true,
+  "exact_contract_pixels": true,
+  "computed_quotes": [
+    {
+      "ask": true,
+      "units": 1,
+      "total_usd": 0.1,
+      "source": "quote",
+      "line_count": 1
+    }
+  ],
+  "prepared_rows": [
+    {
+      "text": "生成图像",
+      "tool": "generate_image",
+      "model": "",
+      "arguments": {
+        "skill": "naive-illustration",
+        "prompt": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。",
+        "count": 1,
+        "ratio": "1:1",
+        "refs": [],
+        "width": 1024,
+        "height": 1024,
+        "_user_ratio": "1:1",
+        "_strict_user_ratio_994": "1:1",
+        "size_lock": true,
+        "size_lock_mode": "ratio"
+      },
+      "_raw_key": [
+        "generate_image",
+        "",
+        "{\"count\": 1, \"prompt\": \"帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。\", \"ratio\": \"1:1\", \"refs\": [], \"skill\": \"naive-illustration\"}"
+      ]
+    }
+  ],
+  "planner_trace": [
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "name": "naive-illustration"
+      }
+    },
+    {
+      "tool": "generate_image",
+      "arguments": {
+        "skill": "naive-illustration",
+        "prompt": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。",
+        "count": 1,
+        "ratio": "1:1",
+        "refs": []
+      }
+    },
+    {
+      "tool": "wait_generation",
+      "arguments": {
+        "ids": [
+          "shape:bT3gGYK8D5Z2TWjAVdBYG"
+        ]
+      }
+    }
+  ],
+  "local_llm_script_requests": [
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 0
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 1
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 2
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 3
+    }
+  ],
+  "external_request_attempts": [],
+  "supplier_price_attempts": [],
+  "supplier_price_receipts": [],
+  "supplier_rejected": [],
+  "browser_write_rejected": [],
+  "browser_jobs": [
+    {
+      "model": "midjourney/text-to-image",
+      "prompt_sha256": "9eb4a7a319eb9926d12ee47c630ab516175deac64d989b6ca07b2c867557d2a9",
+      "inputs_px": [
+        1024,
+        1024
+      ],
+      "references": 0
+    }
+  ],
+  "blocked_external_assets": 70,
+  "terminal": [
+    {
+      "chat_id": "a9e9faef2795438eb7f608e611686f0e",
+      "message_id": "5a05674da9a849958f5e5dd3ba06721c",
+      "status": "done",
+      "error": "",
+      "title": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手",
+      "usage": null,
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:25qyLPb__A4iqTVXvcN6q"
+        ]
+      },
+      "run": {
+        "run_id": "run-40fc90f3bff94633",
+        "status": "done",
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 4,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "supplier_events": [
+    {
+      "event": "initial_native_price",
+      "model": "midjourney/text-to-image",
+      "tier": {
+        "aspect_ratio": "1:1"
+      },
+      "amount_usd": "0.1",
+      "http": 200
+    },
+    {
+      "event": "simulated_release",
+      "ask_id": "12ebab09d70e4a08844ea9ab83c3c9af",
+      "source_count": 0
+    },
+    {
+      "event": "native_start",
+      "ask_id": "12ebab09d70e4a08844ea9ab83c3c9af"
+    },
+    {
+      "event": "dispatch_contract_check",
+      "path": "/api/v3/midjourney/text-to-image",
+      "scalar_keys": [
+        "aspect_ratio",
+        "prompt"
+      ],
+      "aspect_ratio": "1:1",
+      "prompt_sha256": "9eb4a7a319eb9926d12ee47c630ab516175deac64d989b6ca07b2c867557d2a9"
+    },
+    {
+      "event": "post_start_price_recheck",
+      "model": "midjourney/text-to-image",
+      "tier": {
+        "aspect_ratio": "1:1"
+      },
+      "amount_usd": "0.1",
+      "http": 200
+    },
+    {
+      "event": "generation_attempt",
+      "ask_id": "12ebab09d70e4a08844ea9ab83c3c9af",
+      "source_count": 0,
+      "raw_url_input_count": 0,
+      "literal_hash_input_count": 0,
+      "prompt_sha256": "9eb4a7a319eb9926d12ee47c630ab516175deac64d989b6ca07b2c867557d2a9"
+    },
+    {
+      "event": "generation_accepted",
+      "task": "task1"
+    },
+    {
+      "event": "supplier_original",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "sha256": "9bd06dec1a98f4cfe3508a5bb573941ee3e85938ef3aa4182b923c71da83c7f6",
+      "bytes": 7085,
+      "filename": "supplier-original.png",
+      "format": "PNG",
+      "content_type": "image/png",
+      "upstream_content_type": "image/png"
+    }
+  ],
+  "supplier_task": "task1",
+  "supplier_original": {
+    "pixels": [
+      1024,
+      1024
+    ],
+    "sha256": "9bd06dec1a98f4cfe3508a5bb573941ee3e85938ef3aa4182b923c71da83c7f6",
+    "bytes": 7085,
+    "filename": "supplier-original.png",
+    "format": "PNG",
+    "content_type": "image/png",
+    "upstream_content_type": "image/png"
+  },
+  "product_transcript": [
+    {
+      "type": "skill",
+      "name": "稚拙手绘插画"
+    },
+    {
+      "type": "text",
+      "text": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。从描述直接出一张。我没有参考图。先给这张图的生成报价，等我确认后再开始生成。"
+    },
+    {
+      "type": "tool_use",
+      "name": "skill",
+      "input": {
+        "action": "read",
+        "name": "naive-illustration"
+      },
+      "id": "naive-1"
+    },
+    {
+      "type": "tool_result",
+      "name": "skill",
+      "text": "{\"id\": \"naive-illustration\", \"name\": \"稚拙手绘插画\", \"description\": \"\", \"instructions\": \"You are a production naive hand-drawn illustrator. Ship giant-object vs tiny-person contrast frames with cafe/worker wit. Not a social-media cover set and not a RedNote sticker pack.\\n1) Modes: B/W line draft or soft flat-color object-play — follow the selected preset; keep the giant-vs-mini scale joke unmistakable.\\n2) Subject: oversized everyday object (coffee cup, bag, phone, food) with a tiny worker/person interacting; friendly line, simple shapes, limited palette unless brief asks otherwise.\\n3) Guardrails: never collapse into a generic social cover grid, fashion UGC set, or crayon-sketch children-book look; this is the scale-joke illustration lane.\\n4) Copy: put every on-art phrase in quotes; prefer sparse witty labels over poster headlines.\\n5) Refs: when refs are uploaded, pass shape ids in refs (ref_modes content) on every generate_image call.\", \"files\": [], \"images\": [], \"output\": {\"width\": 1024, \"height\": 1024, \"ratio\": \"1:1\", \"images\": 1, \"refs\": \"uploaded refs\"}}",
+      "status": "success",
+      "id": "naive-1",
+      "duration_ms": 49
+    },
+    {
+      "type": "ask",
+      "ask_id": "12ebab09d70e4a08844ea9ab83c3c9af",
+      "status": "answered",
+      "prompt": "这次生成预计约 10 积分，达到了你设置的 0 积分确认线。确定开始吗？",
+      "options": [
+        {
+          "id": "start",
+          "label": "开始"
+        },
+        {
+          "id": "cancel",
+          "label": "取消"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": false,
+      "kind": "plan_quote",
+      "lines": [
+        {
+          "text": "生成图像 · Auto · Midjourney（这是动漫 / 插画 / 艺术风格任务）",
+          "price": "10 积分",
+          "source": "quote"
+        }
+      ],
+      "total_label": "总价",
+      "total": "10 积分",
+      "price_state": "quote",
+      "selected": [
+        "start"
+      ]
+    },
+    {
+      "type": "tool_use",
+      "name": "generate_image",
+      "input": {
+        "skill": "naive-illustration",
+        "prompt": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。",
+        "count": 1,
+        "ratio": "1:1",
+        "refs": [],
+        "width": 1024,
+        "height": 1024,
+        "_user_ratio": "1:1",
+        "_strict_user_ratio_994": "1:1",
+        "size_lock": true,
+        "size_lock_mode": "ratio"
+      },
+      "id": "naive-2"
+    },
+    {
+      "type": "tool_result",
+      "name": "generate_image",
+      "text": "{\"ids\": [\"shape:bT3gGYK8D5Z2TWjAVdBYG\"], \"model\": \"midjourney/text-to-image\", \"width\": 1024, \"height\": 1024, \"note\": \"call wait_generation with these ids\", \"model_choice\": {\"model\": \"midjourney/text-to-image\", \"auto\": true, \"category\": \"anime_art\", \"reason\": {\"zh\": \"这是动漫 / 插画 / 艺术风格任务\", \"en\": \"this is an anime, illustration or art-style task\"}, \"note\": \"用了 midjourney/text-to-image，因为这是动漫 / 插画 / 艺术风格任务。/ Used midjourney/text-to-image because this is an anime, illustration or art-style task.\"}}",
+      "status": "success",
+      "id": "naive-2",
+      "duration_ms": 96
+    },
+    {
+      "type": "tool_use",
+      "name": "wait_generation",
+      "input": {
+        "ids": [
+          "shape:bT3gGYK8D5Z2TWjAVdBYG"
+        ]
+      },
+      "id": "naive-3"
+    },
+    {
+      "type": "tool_result",
+      "name": "wait_generation",
+      "text": "{\"status\": \"done\", \"results\": [{\"id\": \"shape:bT3gGYK8D5Z2TWjAVdBYG\", \"status\": \"done\", \"placed\": true, \"generation_succeeded\": true, \"delivered\": 1, \"urls\": [\"/api/view?filename=ws_task1_0.png&subfolder=wavespeed&type=output\"], \"shapes\": [\"shape:25qyLPb__A4iqTVXvcN6q\"], \"job_id\": \"shape:bT3gGYK8D5Z2TWjAVdBYG\", \"prompt\": \"帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。\", \"shape_id\": \"shape:25qyLPb__A4iqTVXvcN6q\"}], \"refs_hint\": \"画布已落图 shape:25qyLPb__A4iqTVXvcN6q。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，请在 arguments.refs 中传入对应 shapeId（例如 shape:25qyLPb__A4iqTVXvcN6q）以保持视觉一致。\"}",
+      "status": "success",
+      "id": "naive-3",
+      "duration_ms": 55
+    },
+    {
+      "type": "text",
+      "text": "一张方形黑白线稿已放到画布。"
+    },
+    {
+      "type": "run_stop",
+      "run_id": "run-40fc90f3bff94633",
+      "stop": {
+        "reason": "done",
+        "sub": "",
+        "code": "done",
+        "dimension": "",
+        "step": 4,
+        "detail": ""
+      },
+      "mode": "interactive",
+      "done": "已完成：读取技能：naive-illustration、生成图像、等待生成结果",
+      "remaining": {
+        "deliverables": 0,
+        "kind": "image",
+        "steps": 0
+      },
+      "estimate": {},
+      "details": {
+        "zh": [
+          "步数 4",
+          "模型用量 16.6k",
+          "积分 0",
+          "用时 0:01"
+        ],
+        "en": [
+          "steps 4",
+          "model usage 16.6k",
+          "credits 0",
+          "time 0:01"
+        ]
+      },
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 1,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:25qyLPb__A4iqTVXvcN6q"
+        ]
+      },
+      "can_continue": false,
+      "copy": {
+        "key": "done",
+        "action": "continue",
+        "tone": "ok",
+        "zh": {
+          "title": "已完成",
+          "body": "生成了 1 张，已放到画布上",
+          "primary": null,
+          "secondary": null
+        },
+        "en": {
+          "title": "Done",
+          "body": "Made 1, placed on the canvas",
+          "primary": null,
+          "secondary": null
+        }
+      }
+    }
+  ]
+}

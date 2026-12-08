@@ -1,0 +1,199 @@
+{
+  "verified": true,
+  "mode": "official",
+  "pins": {
+    "head": "9db927553255a86a232e4efd698da977db7cac9e",
+    "tree": "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+    "dist": "74d0b8fd4e5b19d719248280999ebab5097191b7"
+  },
+  "brief_sha256": "21051259078efd9f4762d4830e8891590f0dabd8506c3e9ff21ed42482a49a05",
+  "safe_setting_credits": 0,
+  "external_llm_requests": 0,
+  "source_count": 0,
+  "upstream_wallet_requests": 0,
+  "stock_auto_fix_qualified": false,
+  "creative_output_reviewed": false,
+  "native_send": {
+    "text": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。从描述直接出一张。我没有参考图。先给这张图的生成报价，等我确认后再开始生成。",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "skill": "稚拙手绘插画",
+    "preset": {
+      "id": "line",
+      "prompt": "Style: naive B/W line illustration, giant object vs tiny person, witty cafe/worker energy, clean strokes."
+    },
+    "memory": "",
+    "context": "空画布",
+    "lang": "zh"
+  },
+  "intake_skipped_before_pricing_http": 202,
+  "named_send": {
+    "text": "本次明确使用 GPT Image 2.6 Flare（openai/gpt-image-2.6-flare/text-to-image），1K、1:1，只做一张文生图。仍按上一条原文。等我在报价卡确认后再开始生成。",
+    "refs": [],
+    "docs": [],
+    "kits": [],
+    "memory": "",
+    "context": "空画布",
+    "lang": "zh"
+  },
+  "native_quote": {
+    "type": "ask",
+    "ask_id": "5dc01ee1d60149338508cfc4fa9bd0cb",
+    "status": "pending",
+    "prompt": "这次生成预计约 5 积分，达到了你设置的 0 积分确认线。确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "生成图像 · GPT Image 2.6 Flare",
+        "price": "5 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "5 积分",
+    "price_state": "quote"
+  },
+  "named_model_price": "0.045",
+  "native_cancel_http": 202,
+  "cancel_stop": "user_stop:quote_declined",
+  "supplier_price_receipts": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "parameters": {
+        "resolution": "1k",
+        "aspect_ratio": "1:1"
+      },
+      "amount_usd": "0.045",
+      "http": 200
+    }
+  ],
+  "supplier_submits": 0,
+  "official_price": true,
+  "supplier_uploads": 0,
+  "price_request": {
+    "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+    "input": {
+      "aspect_ratio": "1:1",
+      "resolution": "1k"
+    }
+  },
+  "creative_brief_unchanged": true,
+  "browser_write_rejected": [],
+  "browser_jobs": [],
+  "account_display_reads_local": [
+    "browser header to local dummy",
+    "browser header to local dummy"
+  ],
+  "terminal": [
+    {
+      "chat_id": "5eefd202a40c476fa3296e328760ad72",
+      "message_id": "820ab6be11f641ccbb1f841ce9839cd8",
+      "status": "error",
+      "error": "目标核对未通过：要 1 张图，已生成 0 张，画布上 0 张，缺 1 张。已生成的部分保留在画布上。",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "fail",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 1,
+        "placed_ids": []
+      },
+      "run": {
+        "run_id": "run-50a3584867d349e4",
+        "status": "paused",
+        "stop": {
+          "reason": "stuck",
+          "sub": "self_check_failed",
+          "code": "stuck:self_check_failed",
+          "dimension": "",
+          "step": 3,
+          "detail": ""
+        }
+      }
+    },
+    {
+      "chat_id": "5eefd202a40c476fa3296e328760ad72",
+      "message_id": "a7cf13d3726c453fbdf91e703df06385",
+      "status": "aborted",
+      "error": "",
+      "title": null,
+      "usage": null,
+      "self_check": {
+        "self_check": "skip"
+      },
+      "run": {
+        "run_id": "run-fd0d485f9a384f6c",
+        "status": "paused",
+        "stop": {
+          "reason": "user_stop",
+          "sub": "quote_declined",
+          "code": "user_stop:quote_declined",
+          "dimension": "",
+          "step": 0,
+          "detail": ""
+        }
+      }
+    }
+  ],
+  "script_trace": [
+    "skill",
+    "ask_user",
+    "generate_image"
+  ],
+  "local_llm_calls": [
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 0
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 1
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 2
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 3
+    },
+    {
+      "path": "/chat/completions",
+      "model": "deepseek-flash",
+      "phase": 4
+    }
+  ],
+  "supplier_attempts": [
+    {
+      "model_id": "openai/gpt-image-2.6-flare/text-to-image",
+      "input": {
+        "resolution": "1k",
+        "aspect_ratio": "1:1"
+      }
+    }
+  ],
+  "blocked_external_python": [],
+  "supplier_rejected": [],
+  "model_naming_message": "本次明确使用 GPT Image 2.6 Flare（openai/gpt-image-2.6-flare/text-to-image），1K、1:1，只做一张文生图。仍按上一条原文。等我在报价卡确认后再开始生成。"
+}
