@@ -25,6 +25,25 @@ _VIDEO_ACTION = re.compile(
     re.I,
 )
 _GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
+_EXPORT_REQUEST = re.compile(
+    r"(?:^|[，,。.!?；;\n]|并|然后|最后|\b(?:and|then)\s+)\s*"
+    r"(?:(?:请|麻烦)?(?:帮我|给我)\s*|(?:请|麻烦)\s*|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
+    r"(?:[先只]?导出|[把将][^，。；\n]{1,60}导出|export\b)",
+    re.I,
+)
+_EXPORT_TARGET = re.compile(r"画板|\bartboards?\b|(?<![a-z])png(?![a-z0-9])", re.I)
+_ARTBOARD_COUNT = re.compile(
+    r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|个)?\s*画板"
+    r"|\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+(?:selected\s+)?artboards?\b",
+    re.I,
+)
+_OTHER_EXPORT = re.compile(
+    r"\b(?:jpe?g|pdf|svg|pptx?|webp|gif)\b|\b(?:[02-9]|[1-9]\d+)(?:\.\d+)?\s*[x×](?!\d)"
+    r"|整张画布|整个画布|整页|全部画板|所有画板|\b(?:entire|whole)\s+(?:canvas|page)\b|\ball artboards\b",
+    re.I,
+)
+_NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|过)|\b(?:re)?generate\b", re.I)
+_NO_GENERATION = re.compile(r"(?:不要|不用|无需|别|不必)(?:再|重新)?\s*$|\b(?:do not|don't|never|without)\s*$", re.I)
 _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
 # #1072: STEP 0 / material-gate replies ask the user to provide source media
 # without quoting or generating. That is a $0 waiting turn, not a missed delivery.
@@ -257,12 +276,52 @@ def _artboard_exports(blocks: list[dict]) -> Optional[dict[str, tuple[int, int]]
     return exported if attempted else None
 
 
+def _native_exports(
+    goal_text: str, goal: Optional[Goal], blocks: list[dict],
+) -> tuple[Optional[Goal], dict[str, tuple[int, int]]]:
+    from .local_llm import _json_obj, _tool_base
+
+    text = goal_text or ""
+    if _quoted_or_generated(blocks) or any(
+        not _NO_GENERATION.search(text[:match.start()]) for match in _NEW_IMAGE.finditer(text)
+    ):
+        return None, {}
+    if _EXPORT_REQUEST.search(text) and _EXPORT_TARGET.search(text):
+        if _OTHER_EXPORT.search(text):
+            return None, {}
+        count = _ARTBOARD_COUNT.search(text)
+        requested = _num(count.group(1) or count.group(2)) if count else 1
+        if not requested:
+            return None, {}
+        expected = max(requested, goal.count) if goal and goal.kind == "image" else requested
+        return Goal("image", expected), _artboard_exports(blocks) or {}
+
+    exports = _artboard_exports(blocks) if goal and goal.kind == "image" else None
+    if not exports:
+        return None, {}
+    # An ordinary design request can deliver a board authored in this run. Exporting a pre-existing
+    # board by itself only counts when the user requested that export.
+    authored = {
+        data.get("id") for block in blocks if isinstance(block, dict) and block.get("type") == "tool_result"
+        and block.get("status") == "success" and _tool_base(str(block.get("name") or "")) == "create_frame"
+        and (data := _json_obj(str(block.get("text") or ""))) and isinstance(data.get("id"), str)
+    }
+    current = {frame: size for frame, size in exports.items() if frame in authored}
+    return (goal, current) if current else (None, {})
+
+
 def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
           canvas_artboards: Optional[dict[str, tuple[int, int]]] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
     goal = parse_goal(goal_text)
+    native_goal, exports = _native_exports(goal_text, goal, blocks or [])
+    if native_goal:
+        sc = SelfCheck(native_goal, exported_artboards=len(exports), canvas_checked=canvas_artboards is not None)
+        sc.placed_ids = [frame for frame, size in exports.items() if (canvas_artboards or {}).get(frame) == size]
+        sc.placed = len(sc.placed_ids)
+        return sc
     if goal:
         planned = confirmed_plan_count(blocks, goal.kind)
         if planned > goal.count:
@@ -271,13 +330,6 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
             goal = Goal(goal.kind, planned)
     sc = SelfCheck(goal)
     if not goal:
-        return sc
-    exports = _artboard_exports(blocks or []) if goal.kind == "image" else None
-    if exports is not None and not _quoted_or_generated(blocks):
-        sc.exported_artboards = len(exports)
-        sc.canvas_checked = canvas_artboards is not None
-        sc.placed_ids = [frame for frame, size in exports.items() if (canvas_artboards or {}).get(frame) == size]
-        sc.placed = len(sc.placed_ids)
         return sc
     generated = 0
     text_out = 0

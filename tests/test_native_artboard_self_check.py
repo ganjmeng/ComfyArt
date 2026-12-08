@@ -9,7 +9,7 @@ from ComfyArt.bot.self_check import check
 from test_agent_budget_391 import Rig, calls, card, reply, stop_of
 from test_self_check_383 import gen_blocks
 
-GOAL = "请只做一张静态左右等分翻新对照终稿。"
+GOAL = "请做一张静态左右等分翻新对照终稿，并导出 1× PNG。"
 FRAME = "shape:comparison"
 TOOL = "export_artboard"
 REQUEST = {"id": FRAME, "width": 2048, "height": 1152}
@@ -90,7 +90,7 @@ def test_requires_a_matching_use_and_deduplicates_each_frame():
     sc = check(GOAL, no_use, canvas_artboards={FRAME: (2048, 1152)})
     assert sc.exported_artboards == sc.generated == sc.placed == 0
     again = export_blocks(call="new-export")
-    sc = check("请做两张图。", export_blocks() + again, canvas_artboards={FRAME: (2048, 1152)})
+    sc = check("请导出两张画板。", export_blocks() + again, canvas_artboards={FRAME: (2048, 1152)})
     assert sc.exported_artboards == sc.placed == sc.missing == 1
     assert sc.generated == 0
     assert sc.placed_ids == [FRAME]
@@ -118,7 +118,8 @@ def test_frames_and_cropped_clones_are_not_native_exports():
         {"type": "tool_result", "name": "place_image", "status": "success",
          "text": json.dumps({**RECEIPT, "id": "shape:intermediate-crop"})},
     ]
-    sc = check(GOAL, blocks, canvas_ids={FRAME, "shape:intermediate-crop"}, canvas_artboards={FRAME: (2048, 1152)})
+    sc = check("请只做一张静态左右等分翻新对照终稿。", blocks,
+               canvas_ids={FRAME, "shape:intermediate-crop"}, canvas_artboards={FRAME: (2048, 1152)})
     assert not sc.from_native_export and sc.generated == sc.placed == 0 and not sc.passed
 
 
@@ -132,3 +133,80 @@ def test_png_export_cannot_satisfy_a_separate_paid_stage():
     assert not sc.from_native_export and sc.generated == 1 and sc.placed == 0 and not sc.passed
     sc = check(GOAL, gen_blocks(1) + export_blocks(), canvas_ids={"shape:0-0"})
     assert not sc.from_native_export and sc.generated == sc.placed == 1 and sc.passed
+
+
+@pytest.mark.parametrize("prompt", [
+    "导出这张画板",
+    "请把这张画板导出PNG",
+    "请导出这张画板，不要重新生成。",
+    "Export this artboard as a 1× PNG.",
+    "Please export this artboard without regenerating it.",
+])
+def test_explicit_export_uses_its_own_requirement_in_both_languages(prompt):
+    sc = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert sc.applies and sc.passed and sc.exported_artboards == 1 and sc.generated == 0
+    missing = check(prompt, [])
+    assert missing.applies and not missing.passed and missing.from_native_export and missing.missing == 1
+
+
+@pytest.mark.parametrize("prompt", [
+    "Generate one image.",
+    "请生成一张新图片，再导出PNG。",
+    "Generate one image and export the artboard as a PNG.",
+    "请做一张静态左右等分翻新对照终稿。",
+    "Export this artboard as a 2× PNG.",
+    "Export this artboard as a PDF.",
+])
+def test_a_prior_artboard_cannot_replace_generation_authoring_or_another_format(prompt):
+    sc = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert not sc.from_native_export
+    assert not sc.applies or not sc.passed
+
+
+def test_ordinary_design_can_include_an_export_of_an_artboard_authored_this_run():
+    prompt = "请做一张静态左右等分翻新对照终稿。"
+    frame = {"type": "tool_result", "name": "create_frame", "status": "success", "text": json.dumps({"id": FRAME})}
+    sc = check(prompt, [frame, *export_blocks()], canvas_artboards={FRAME: (2048, 1152)})
+    assert sc.applies and sc.passed and sc.from_native_export and sc.generated == 0
+
+    asked_for_generation = check("Generate one image.", [frame, *export_blocks()], canvas_artboards={FRAME: (2048, 1152)})
+    assert asked_for_generation.applies and not asked_for_generation.passed and not asked_for_generation.from_native_export
+
+
+@pytest.mark.parametrize("prompt", ["导出这张画板", "Export this artboard as a 1× PNG."])
+async def test_missing_explicit_export_cannot_nudge_the_model_to_generate(monkeypatch, prompt):
+    def script(_messages, index):
+        assert index == 0, "a missing native export must not trigger another model step"
+        return reply("Done.")
+
+    rig = Rig(monkeypatch, script)
+    result, events = await rig.send(prompt)
+    assert rig.n == 1 and not rig.paid_mcp()
+    assert stop_of(result)["code"] == "stuck:self_check_failed"
+    assert result.run["self_check"]["exported_artboards"] == 0
+    assert card(events)["copy"]["en"]["body"] == "Artboard export check incomplete. Verified 0, still missing 1."
+
+
+async def test_removed_frame_between_checks_cannot_emit_a_done_receipt(monkeypatch):
+    reads = 0
+
+    def mcp(name, args, _index):
+        nonlocal reads
+        if name == TOOL:
+            assert args == REQUEST
+            return json.dumps(RECEIPT)
+        if name == "get_canvas":
+            reads += 1
+            frame = {**REQUEST, "type": "frame"}
+            return json.dumps({"shapes": [frame] if reads == 1 else []})
+        pytest.fail(f"Unexpected tool call: {name}")
+
+    def script(_messages, index):
+        return (calls((TOOL, REQUEST)), reply("Done."))[index]
+
+    rig = Rig(monkeypatch, script, mcp=mcp)
+    monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL})
+    result, events = await rig.send(GOAL)
+    assert reads == 2 and not rig.paid_mcp()
+    assert stop_of(result)["code"] == "stuck:self_check_failed"
+    assert card(events)["self_check"]["placed"] == 0
