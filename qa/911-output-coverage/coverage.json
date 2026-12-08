@@ -13,7 +13,7 @@
     "frozen_evidence_cases": 46,
     "frozen_cases": 46,
     "archive_identity_review_cases": 3,
-    "verified_real_output_review_minimum": 39
+    "verified_real_output_review_minimum": 40
   },
   "rows": [
     {
@@ -732,7 +732,7 @@
       ],
       "historicalScopedPassAndMergeEvidence": "not_indexed_as_both",
       "historicalOriginalsReceipt": "qa/1122-xingqiong-game-art-originals/receipt.json",
-      "lovartComparison": "Three Lovart originals from the same hero design, 49 credits. Older unrelated ComfyArt game UI was paid, while current character art awaits same-brief delivery. Test-only repair 33e470db.",
+      "lovartComparison": "Three Lovart originals of the same hero design, 49 credits. The actual ComfyArt source passed scoped identity/aesthetic review, with final opacity and derivatives open.",
       "rightNativeAnchorReplay": {
         "receipts": {
           "sunburst-blocked-start": "1122-game-art-native-anchor-33e470db/native-07/sunburst-blocked-start/receipt.json",
@@ -753,6 +753,19 @@
         },
         "report": "1122-game-art-main-transplant-b65e1cdf/REPORT.md",
         "scope": "Main transplant plus shared price refusal, cold local proof."
+      },
+      "realSourceStage": {
+        "evidence": "1122-xingqiong-real-rgb-source-3052e0ff/checked-stage-one-receipt.json",
+        "source_sha256": "6e49fac993f4b7226db5005d63451461bd85ba891aa56a6dca4920368a32592b",
+        "actual_paid_source_review_scope": "Opaque RGB source for cutout only",
+        "task": "3e5b15d33c864251b3276ed45a89125f",
+        "actual_amount_usd": "0.03",
+        "supplier_pixels": [
+          1366,
+          2048
+        ],
+        "has_alpha": false,
+        "cutout_route_draft": 1211
       }
     },
     {
