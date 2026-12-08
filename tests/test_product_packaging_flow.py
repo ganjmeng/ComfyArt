@@ -536,6 +536,16 @@ def test_portrait_studio_and_self_check_match_pinned_sha256(path):
 # - confirmed multi-angle progress card: bot.angle*
 # - #1144: settings.usageUnknownCost for uncertain billing in Usage
 BANNER_LOCALE = {"zh": "排版横幅文字", "en": "Set banner text"}
+PROJECT_REFERENCE_LOCALE = {
+    "zh": {"referencePanel.addPurpose": "添加用途", "referencePanel.options": "选项",
+           "referencePanel.placeOnCanvas": "放到画布", "referencePanel.purpose": "参考用途",
+           "referencePanel.purposePlaceholder": "这张图用来参考什么？", "referencePanel.removeFromChat": "从草稿移除",
+           "referencePanel.draftPosition": "草稿附件第 {0} 项"},
+    "en": {"referencePanel.addPurpose": "Add a note", "referencePanel.options": "Options",
+           "referencePanel.placeOnCanvas": "Place on canvas", "referencePanel.purpose": "Reference purpose",
+           "referencePanel.purposePlaceholder": "What should this image guide?", "referencePanel.removeFromChat": "Remove from draft",
+           "referencePanel.draftPosition": "Draft attachment {0}"},
+}
 PORTRAIT_LOCALE = {
     "zh": {
         "bot.portraitStudioPlan": "形象照方案",
@@ -612,7 +622,7 @@ LOCALE_EXTRAS = {
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
-           **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang]}
+           **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang]}
     for lang in ("zh", "en")
 }
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924

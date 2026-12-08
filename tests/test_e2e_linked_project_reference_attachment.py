@@ -1,0 +1,132 @@
+"""A prepared original also on a linked canvas frame should travel only once."""
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit
+
+from PIL import Image, ImageDraw
+import pytest
+
+from conftest import write_settings
+from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401
+
+pw = pytest.importorskip("playwright.async_api")
+DRAFT = "Prepare one composition reference and one palette reference."
+ROLE = "Use the original portrait composition."
+FRAME_NOTE = "Keep the amber accents from the frame."
+FILES = ("portrait.png", "palette.png")
+
+
+def _image(name, base, accent):
+    buffer = io.BytesIO()
+    image = Image.new("RGB", (72, 88), base)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((18, 10, 53, 45), fill=accent)
+    draw.rounded_rectangle((7, 48, 64, 81), radius=7, fill=accent)
+    image.save(buffer, "PNG")
+    return {"name": name, "mimeType": "image/png", "buffer": buffer.getvalue()}
+
+
+async def test_project_reference_and_linked_frame_keep_one_copy_of_original(app_url, mock_ws, fake_provider):
+    write_settings(**{"bot-provider": fake_provider.id, "enable-bot": True, "enable-mcp": True})
+    originals = [_image(FILES[0], "#132b43", "#dbcbb2"), _image(FILES[1], "#f0e0bd", "#a84f2d")]
+    sha = [hashlib.sha256(item["buffer"]).hexdigest() for item in originals]
+    shots = os.environ.get("COMFYART_MARKETPLACE_REFERENCE_SHOTS")
+    posts = []
+
+    async with pw.async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        browser_context = await browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+        origin = urlsplit(app_url).netloc
+        await browser_context.route(
+            "**/*",
+            lambda route: route.continue_() if urlsplit(route.request.url).netloc == origin else route.abort(),
+        )
+        page = await browser_context.new_page()
+        await page.add_init_script("localStorage.setItem('comfyart.lang','en');localStorage.setItem('comfyart.theme','light')")
+        page.on("request", lambda request: posts.append(urlsplit(request.url).path) if request.method == "POST" else None)
+        try:
+            await page.goto(app_url)
+            await page.get_by_test_id("rail-new").click()
+            await page.locator(".lm-loader").wait_for(state="hidden", timeout=15000)
+            draft = page.locator(".ca-composer__input")
+            await pw.expect(draft).to_be_visible()
+            await page.locator('.ca-composer input[type="file"]').set_input_files(originals)
+            panel = page.get_by_test_id("project-references")
+            await pw.expect(panel).to_be_visible()
+            cards = [panel.get_by_test_id("project-reference-card").filter(has_text=name) for name in FILES]
+            await pw.expect(cards[0].get_by_test_id("project-reference-draft-position")).to_have_text("1")
+            await pw.expect(cards[1].get_by_test_id("project-reference-draft-position")).to_have_text("2")
+            await cards[0].get_by_test_id("project-reference-note").click()
+            await cards[0].get_by_test_id("project-reference-note-input").fill(ROLE)
+            await cards[0].get_by_test_id("project-reference-note-input").press("Enter")
+            await pw.expect(cards[0].get_by_test_id("project-reference-note")).to_have_text(ROLE)
+            await cards[1].get_by_test_id("project-reference-attach").click()
+            await pw.expect(cards[1].get_by_test_id("project-reference-draft-position")).to_have_count(0)
+
+            for card in cards:
+                await card.get_by_test_id("project-reference-menu").click()
+                await page.get_by_role("button", name="Place on canvas", exact=True).click()
+            await pw.expect(page.locator('.tl-shape[data-shape-type="image"]')).to_have_count(2)
+            frame_toggle = page.locator(".ca-composer__foot .ca-refbtn")
+            await frame_toggle.click()
+            await pw.expect(frame_toggle).to_have_attribute("data-on", "true")
+            linked_ids = await page.evaluate("""note => {
+                const editor = window.__caEditor;
+                const shapes = editor.getCurrentPageShapes();
+                const frame = shapes.find(shape => shape.type === 'frame' && shape.meta.refFrame);
+                const images = shapes.filter(shape => shape.type === 'image');
+                const ordered = ['portrait.png', 'palette.png'].map(name => images.find(
+                    shape => editor.getAsset(shape.props.assetId).props.src.includes(name)
+                ).id);
+                editor.reparentShapes(ordered, frame.id);
+                editor.createShape({
+                    type: 'ca-text', parentId: frame.id, x: 24, y: 290,
+                    props: { w: 360, h: 48, text: note, size: 36 },
+                });
+                editor.selectNone();
+                editor.zoomToFit();
+                return ordered;
+            }""", FRAME_NOTE)
+            await pw.expect(frame_toggle.locator(".ca-refbtn__count")).to_have_text("3")
+            await pw.expect(page.locator('[data-testid="composer-capsule"][data-loose]')).to_have_count(1)
+            await draft.fill(DRAFT)
+            if shots:
+                await page.screenshot(path=Path(shots) / "reference-drawer-and-linked-frame.png", animations="disabled",
+                                      mask=[page.get_by_test_id("ws-balance")])
+            async with page.expect_request(lambda request: request.method == "POST" and request.url.endswith("/send")) as sent:
+                await draft.press("Enter")
+            payload = (await sent.value).post_data_json
+            refs = payload["refs"]
+            payload_sha = []
+            for ref in refs:
+                original = await page.request.get(urljoin(app_url, ref["src"]))
+                assert original.ok
+                payload_sha.append(hashlib.sha256(await original.body()).hexdigest())
+            receipt = {
+                "fixture_original_sha256": sha,
+                "sent_reference_sha256": payload_sha,
+                "sent_refs": [{"id": ref["id"], "name": ref["name"], "notes": ref.get("notes")} for ref in refs],
+                "linked_portrait_shape_sent_again": linked_ids[0] in [ref["id"] for ref in refs],
+                "frame_context": next(line for line in payload["context"].splitlines() if line.startswith("[Linked reference frame")),
+                "browser_upload_posts": posts.count("/api/upload/image"),
+                "browser_explicit_send_posts": len([path for path in posts if path.endswith("/send")]),
+                "supplier_quotes": len(mock_ws["quotes"]),
+                "supplier_jobs": len(mock_ws["submits"]),
+            }
+            if shots:
+                Path(shots, "attachment-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+            assert payload_sha == sha
+            assert [ref["id"] for ref in refs] == ["loose:0", linked_ids[1]]
+            assert refs[0]["notes"] == ROLE
+            assert "Attached item 2 comes from it." in receipt["frame_context"]
+            assert "Already attached reference items from it: 1." in receipt["frame_context"]
+            assert FRAME_NOTE in receipt["frame_context"]
+            assert receipt["browser_upload_posts"] == 2 and receipt["browser_explicit_send_posts"] == 1
+            assert receipt["supplier_quotes"] == receipt["supplier_jobs"] == 0
+        finally:
+            await browser.close()

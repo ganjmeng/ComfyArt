@@ -1,22 +1,25 @@
 import { atom, createShapeId, type Editor, type TLImageShape, type TLShape } from 'tldraw'
 
 import { agentModeAtom, draftAtom, extraRefsAtom, generateDirect, sendToAgent, type AgentMode } from '../agent'
+import { saveNow } from '../autosave'
 import { refreshBot } from '../bot'
 import { t } from '../i18n'
-import { refFromUrl, refKind } from '../comfy'
+import { isViewUrl, refFromUrl, refKind } from '../comfy'
 import { editElements } from '../elements'
 import { createGenerator } from '../generate'
 import { placeMedia, toMedia, type ErrorSink } from '../jobs'
+import { addProjectReferences } from '../projectReferences'
 import { attachSkill, CREATE_ENTRY_CHIP_KEY, loadSkills, skillAtom, skillCreatorAtom, withPreset } from '../skills'
 import { applyPersistedSkillLinkRestore, applySkillLinkHandoff, attachSkillForLink, e2eHiddenSkillIds, endSkillLinkRestore, rememberHiddenSkillId } from './skillLinkSession'
 import { chatViewAtom } from '../ui/AgentPanel'
 import { audioDialogAtom } from '../ui/AudioDialog'
+import { revealPreparedReferences } from '../ui/SidePanel'
 import { enterMode } from '../ui/mode'
 import { EDIT_SKILL_PARAM, startSkillEdit } from '../skillEdit'
 import { AUDIO, AUDIO_SIZE } from '../shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from '../shapes/GeneratorShape'
 
-const KEYS = ['ask', 'mode', 'ref', 'skill', 'tool', 'createSkill', 'editSkill', 'preset']
+const KEYS = ['ask', 'mode', 'ref', 'refRole', 'skill', 'tool', 'createSkill', 'editSkill', 'preset']
 const REF_LONG = 512
 const GAP = 20
 
@@ -130,6 +133,7 @@ export async function takeHandoff(editor: Editor, onError: ErrorSink) {
   const text = url.searchParams.get('ask')?.trim() ?? ''
   const mode = (url.searchParams.get('mode') ?? 'agent') as AgentMode
   const refs = url.searchParams.getAll('ref')
+  const refRoles = url.searchParams.getAll('refRole')
   const skillId = url.searchParams.get('skill')
   // #494-2: the skill dialog's preset — its prompt is appended after the skill's instructions for this run
   const presetId = url.searchParams.get('preset')
@@ -185,7 +189,23 @@ export async function takeHandoff(editor: Editor, onError: ErrorSink) {
     // and keep ask= as a draft. Nothing is auto-sent. ?tool= / createSkill / editSkill are unchanged above.
     if (skill && e2eHiddenSkillIds().has(skill.id) && !skill.custom) attachSkillForLink(skill)
     else if (skill && !attachSkill(skill)) rememberHiddenSkillId(skill.id)
-    applySkillLinkHandoff(text, refs)
+    // New form handoffs identify their image roles in field order. Legacy links have only ref.
+    const prepared = skill && mode === 'agent' && refRoles.length > 0 && refRoles.length === refs.length
+      ? addProjectReferences(editor, refs.flatMap((src, index) => {
+        if (!isViewUrl(src) || refKind(src) !== 'image') return []
+        const file = refFromUrl(src)
+        if (file.type !== 'input' || !file.filename) return []
+        const notes = refRoles[index]?.trim()
+        return [{ src, name: file.filename, source: 'upload', ...(notes ? { notes } : {}) }]
+      }))
+      : []
+    if (prepared.length) {
+      applySkillLinkHandoff(text, refs, prepared)
+      revealPreparedReferences(true)
+      await saveNow()
+    } else {
+      applySkillLinkHandoff(text, refs)
+    }
     return
   }
   const shapes = await placeRefs(editor, refs)

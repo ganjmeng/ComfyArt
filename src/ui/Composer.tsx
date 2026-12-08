@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useValue, type Editor, type TLShapeId } from 'tldraw'
 
-import { agentModeAtom, DOC_ACCEPT, docsAtom, draftAtom, eachLine, eachRuns, extraRefsAtom, looseRefsAtom, generateDirect, isRefShape, kitsAtom, refKindOf, sendToAgent, srcOf, uploadRefs, type RefShape } from '../agent'
+import { agentModeAtom, attachProjectReference, availableDraftReferences, DOC_ACCEPT, docsAtom, draftAtom, eachLine, eachRuns, extraRefsAtom, looseRefsAtom, generateDirect, isRefShape, kitsAtom, refKindOf, sendToAgent, srcOf, uploadRefs, type RefShape } from '../agent'
 
 import { keyMissing, keySettingsOpenAtom, keyStatusAtom, refreshKeyStatus } from '../wavespeedKey'
 import { EachButton, EachRole, useEach } from './EachToggle'
@@ -33,6 +33,8 @@ import { mergeRefIds, removeRefId } from '../refDedupe'
 import { uuid } from '../id'
 import { isEnter } from './keys'
 import { IMAGE_MODELS } from '../models'
+import { projectReferences, referenceKey, referenceName } from '../projectReferences'
+import { revealPreparedReferences, sideAtom } from './SidePanel'
 
 const REVIEW_PROMPT = t('composer.canvasReviewUseGetCanvas')
 const SKILL_PROMPT = t('composer.turnTheApproachCompletedIn')
@@ -99,7 +101,9 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const skillNotice = useValue(skillNoticeAtom)  // #673
   const skillCreator = useValue(skillCreatorAtom)
   const extra = useValue(extraRefsAtom)
-  const loose = useValue(looseRefsAtom)  // #644: composer-only refs, no canvas shape
+  const draftRefs = useValue(looseRefsAtom)  // #644: composer-only refs, no canvas shape
+  const preparedRefs = useValue('project references', () => projectReferences(editor), [editor])
+  const loose = availableDraftReferences(draftRefs, preparedRefs)
   const kits = useValue(kitsAtom)
   const library = useValue(libraryAtom)
   const docs = useValue(docsAtom)
@@ -120,9 +124,10 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const foot = useFootFit(`${mode}|${draft.length > 0}`)
 
   // #389: selected + @-mentioned → one chip per shape id
+  const looseSources = new Set(loose.map((item) => item.src))
   const refs = mergeRefIds(selected.map((s) => s.id), hidden, extra)
     .map((id) => selected.find((s) => s.id === id) ?? editor.getShape(id))
-    .filter((s): s is RefShape => !!s && isRefShape(s))
+    .filter((s): s is RefShape => !!s && isRefShape(s) && !looseSources.has(srcOf(editor, s) ?? ''))
   // #710: selected reference images use the same image-N chip text as the user bubble.
   const refChipLabel = (r: RefShape) => {
     if (refKindOf(r) !== 'image') return truncateLabel(imageName(editor, r))
@@ -166,7 +171,8 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const useSkill = (s: Skill) => { skillNoticeAtom.set(null); skillAtom.set(s); setMenu(null); if (slash) draftAtom.set('') }
 
   const fail = (e: unknown) => onError(errorText(e))
-  const upload = (files: FileList | null) => uploadRefs(editor, Array.from(files ?? [])).catch(fail)
+  const upload = (files: File[]) => uploadRefs(editor, files).then(revealPreparedReferences).catch(fail)
+  const openReferences = () => { setMenu(null); sideAtom.set('references') }
   const imageFiles = (list: DataTransfer) => Array.from(list.files)
   const { showSend, setVoice } = useSlot(content || refs.length > 0 || loose.length > 0, composing)
   const send = () => {
@@ -223,6 +229,8 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const filtered = slash ? skills.filter((s) => s.name.toLowerCase().includes(slash[1].toLowerCase())) : skills  // #673: '/ppt' finds PPT
   // #763 @ menu: Assets (参考 kits + this project + 素材) → Model (image model tiers).
   const atQ = (at?.[1] ?? '').toLowerCase()
+  const atPrepared = at ? preparedRefs.filter((item) => referenceName(item).toLowerCase().includes(atQ)
+    && !loose.some((r) => r.src === item.src)) : []
   const atRefs = at ? library.filter((k) => k.name.toLowerCase().includes(atQ) && !kits.some((x) => x.id === k.id)) : []
   const atProject = at ? images.filter((s) => imageName(editor, s).toLowerCase().includes(atQ)) : []
   const atMats = at ? atAssets.filter((a) => a.name.toLowerCase().includes(atQ)) : []
@@ -256,7 +264,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
       data-drop={drop || undefined}
       onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDrop(true) } }}
       onDragLeave={() => setDrop(false)}
-      onDrop={(e) => { setDrop(false); const files = imageFiles(e.dataTransfer); if (files.length) { e.preventDefault(); void uploadRefs(editor, files).catch(fail) } }}
+      onDrop={(e) => { setDrop(false); const files = imageFiles(e.dataTransfer); if (files.length) { e.preventDefault(); void upload(files) } }}
     >
       {/* #371 P1-mascot: left-top peek; idle static frame 0; --play/--typing animate */}
       <ArtiMascot busy={busy} typing={typing} />
@@ -272,6 +280,20 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
       {/* #362: @ capsule menu; #763: @ popup — Assets (project refs + 素材) → Model (model tiers); each group ends with More */}
       {atOpen && (
         <div className="ca-menu ca-composer__suggest ca-at-menu" data-testid="at-menu" data-at-capsule="362">
+          {atPrepared.length > 0 && (
+            <div className="ca-at-menu__group" data-at-group="references">
+              <div className="ca-at-menu__title">{t('common.reference')}</div>
+              {atPrepared.slice(0, AT_GROUP_LIMIT).map((item) => (
+                <button key={referenceKey(item)} type="button" className="ca-menu__item ca-at-menu__row"
+                  onClick={() => { attachProjectReference(item); clearAt() }}>
+                  <img className="ca-at-menu__thumb" src={imageUrl(item.src)} alt="" />
+                  <span className="ca-menu__grow">{referenceName(item)}</span>
+                </button>
+              ))}
+              {atPrepared.length > AT_GROUP_LIMIT && <button type="button" className="ca-menu__item ca-at-menu__more"
+                onClick={() => { clearAt(); openReferences() }}><span className="ca-menu__grow">{t('composer.atMore')}</span></button>}
+            </div>
+          )}
           <div className="ca-at-menu__group" data-at-group="assets">
             <div className="ca-at-menu__title">{t('composer.atGroupAssets')}</div>
             {[
@@ -393,7 +415,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
         onChange={(e) => draftAtom.set(e.target.value)}
         onCompositionStart={() => setComposing(true)}
         onCompositionEnd={() => setComposing(false)}
-        onPaste={(e) => { const files = imageFiles(e.clipboardData); if (!files.length) return; e.preventDefault(); e.stopPropagation(); void uploadRefs(editor, files).catch(fail) }}
+        onPaste={(e) => { const files = imageFiles(e.clipboardData); if (!files.length) return; e.preventDefault(); e.stopPropagation(); void upload(files) }}
         onKeyDown={(e) => {
           e.stopPropagation()
           // #491: chips have no ×; Backspace at the start of the input removes them (Skill Creator first, then the skill)
@@ -411,7 +433,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
       />
       </div>
       <div ref={foot.ref} className="ca-composer__foot" data-fit={foot.fit || undefined}>
-        <input ref={file} type="file" accept={FILE_ACCEPT} multiple hidden onChange={(e) => { void upload(e.target.files); e.target.value = '' }} />
+        <input ref={file} type="file" accept={FILE_ACCEPT} multiple hidden onChange={(e) => { void upload(Array.from(e.currentTarget.files ?? [])); e.currentTarget.value = '' }} />
         <Popover
           open={menu === 'plus' || menu === 'skills' || menu === 'assets' || menu === 'create'}
           onOpenChange={(o) => setMenu(o ? 'plus' : null)}
@@ -427,6 +449,9 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
             <div className="ca-menu">
               <button type="button" className="ca-menu__item" onClick={() => { setMenu(null); file.current?.click() }}>
                 <span className="ca-icon">{Icons.upload}</span><span className="ca-menu__grow">{t('common.uploadFile')}</span>
+              </button>
+              <button type="button" className="ca-menu__item" data-testid="composer-project-references" onClick={openReferences}>
+                <span className="ca-icon">{Icons.refs}</span><span className="ca-menu__grow">{t('common.reference')}</span>
               </button>
               <div className="ca-menu__sep" />
               <button type="button" className="ca-menu__item" onClick={() => { setMenu(null); void sendToAgent(editor, REVIEW_PROMPT, [], null).catch(fail) }}>
@@ -518,7 +543,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
         {refs.length > 1 && <EachButton compact on={each.on} onChange={each.setOn} />}
         {mode === 'agent' && !agentOff && <RefFrameButton editor={editor} />}
         {mode === 'agent' && <ModelPrefs onError={onError} />}
-        <ComposerSlot showSend={showSend} setVoice={setVoice} canSend={(content || refs.length > 0) && !agentOff && !agentLoading} onSend={send}
+        <ComposerSlot showSend={showSend} setVoice={setVoice} canSend={(content || refs.length > 0 || loose.length > 0) && !agentOff && !agentLoading} onSend={send}
           title={agentLoading ? t('bot.agentListLoading') : busy && mode === 'agent' ? t('composer.sendQueuedAfterTheCurrent') : t('composer.send')} onError={onError}
           onStop={busy ? () => void stopTurn().catch((e) => onError(errorText(e))) : undefined}
           onText={(t) => draftAtom.set(`${draftAtom.get()}${draftAtom.get() ? ' ' : ''}${t}`)} />

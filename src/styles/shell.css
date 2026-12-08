@@ -111,6 +111,7 @@
 
 .ca-side { width: 360px; flex: none; display: flex; flex-direction: column; background: var(--ca-float); border-left: var(--ca-border-w) solid var(--ca-border); font: 400 14px/20px var(--ca-font); color: var(--ca-text); }
 .ca-side[data-left] { width: 320px; border-left: none; border-right: var(--ca-border-w) solid var(--ca-border); }
+.ca-side[data-references] { width: clamp(220px, 22vw, 284px); }
 .ca-side__head { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 12px 0 16px; font-weight: 500; font-size: 14px; flex: none; }
 .ca-side__body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; }
 .ca-side__section { display: flex; width: 100%; align-items: center; justify-content: space-between; height: 40px; padding: 0 20px; border: none; background: none; font: 500 14px/20px var(--ca-font); color: inherit; cursor: pointer; }
@@ -365,6 +366,7 @@ button.ca-head__logo:hover, button.ca-head__logo[data-open] { background: var(--
   .ca-top > .ca-head { width: auto; flex: none; border-right: none; }
   .ca-tab:not([data-on]) .ca-tab__name { display: none; }
   .ca-side, .ca-side[data-left] { position: absolute; inset: 0; z-index: 700; width: auto; border: none; }
+  .ca-side[data-references] { position: fixed; visibility: visible; width: auto; }
   .ca-body { position: relative; }
   .ca-dock { bottom: 12px; max-width: calc(100% - 16px); }
   .ca-dock .ca-bar { max-width: 100%; overflow-x: auto; }
