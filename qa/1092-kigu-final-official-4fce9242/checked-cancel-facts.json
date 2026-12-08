@@ -1,0 +1,116 @@
+{
+  "checked_facts_only": true,
+  "chromium_official_junit": "failed_unexpected_blocked_asset_assertion",
+  "supplier_mode": "official",
+  "official_price": true,
+  "price_attempts": 1,
+  "amount_usd": "0.04",
+  "wallet_delta_usd": "0",
+  "scenario_sha256": "1542d7a76a7be1fe0271ecbe845689ccf2e8132160900cef86a35748a0d53526",
+  "pins": {
+    "head": "4fce9242b4d4b03cfe67426c08eab4cb2dcf779d",
+    "tree": "f0578d213a5e06a56df5fbd2473a9510608554f0",
+    "dist": "01b603e03db44da83f2d879169f0ff5d6e57aa8f"
+  },
+  "references": [
+    {
+      "role": "After",
+      "side": "right",
+      "name": "accepted-after.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782",
+      "receipt_sha256": "5a9f90a6b6732e0ac3e27ab14e3e1ad047c69ab6b2f9359936fe99a379097a69"
+    },
+    {
+      "role": "Before",
+      "side": "left",
+      "name": "accepted-before.jpg",
+      "pixels": [
+        2048,
+        2048
+      ],
+      "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+      "receipt_sha256": "409d4d0d10946e72a1e2b55bd46525082550937b36e56db1e1947dc06951fd67"
+    }
+  ],
+  "quote": {
+    "type": "ask",
+    "ask_id": "641b1ff4cde44056a97ffcd48c8c1544",
+    "status": "pending",
+    "prompt": "这次生成 4 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "options": [
+      {
+        "id": "start",
+        "label": "开始"
+      },
+      {
+        "id": "cancel",
+        "label": "取消"
+      }
+    ],
+    "min_selections": 1,
+    "max_selections": 1,
+    "allow_other": false,
+    "kind": "plan_quote",
+    "lines": [
+      {
+        "text": "左右等分静态对比 · Auto · Seedream V4.5（before-after 需要 2048×1152，bytedance/seedream-v4.5/edit 的 size 字段能按这个宽高提交）",
+        "price": "4 积分",
+        "source": "quote"
+      }
+    ],
+    "total_label": "总价",
+    "total": "4 积分",
+    "price_state": "quote",
+    "created_at": 1796689247.734164,
+    "expires_at": 1796689847.734164
+  },
+  "native_total_label": "4 积分",
+  "cancel": {
+    "ask_id": "641b1ff4cde44056a97ffcd48c8c1544",
+    "selected": [
+      "cancel"
+    ],
+    "terminal_code": "user_stop:quote_declined"
+  },
+  "price": {
+    "kind": "price",
+    "model": "bytedance/seedream-v4.5/edit",
+    "parameters": {
+      "size": "2048*1152",
+      "images": [
+        "ref-1",
+        "ref-2"
+      ]
+    },
+    "amount_usd": "0.04",
+    "http": 200
+  },
+  "supplier_uploads": 0,
+  "supplier_submits": 0,
+  "blocked_browser_resource_control": [
+    {
+      "host": "raw.githubusercontent.com",
+      "method": "GET",
+      "type": "image",
+      "count": 45
+    },
+    {
+      "host": "raw.githubusercontent.com",
+      "method": "GET",
+      "type": "media",
+      "count": 28
+    }
+  ],
+  "source_sha256": {
+    "original_evidence": "893727df624f7edea791f76ea963a949abc820c2a15ca1c85cd2d7e26cdd5f97",
+    "original_browser_junit": "94c5f505ea6e5aa81564f85c871e6af95454195dfed88a4d7cae36ee99fec279",
+    "supplier_ledger": "0e08a2d4c42d1726d30a2beda50ce280943375542b61ed5cc333b7f6b79e1bd1",
+    "reservation": "051b831dcbdc64ef11eff4e7339c08b52241c61ae11be2f4142ba40a9ddb1d76",
+    "offline_browser_evidence": "e84f54cea128f1995e77b561cc9f82a884243fd87304c28ce0785aa66cf09c92",
+    "offline_browser_junit": "c90365767b58e7c5b107c2da15d152845e76d9ca8c79cde34d8d141830b05ca6"
+  }
+}
