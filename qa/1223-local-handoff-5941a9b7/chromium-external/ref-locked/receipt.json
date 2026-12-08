@@ -1,0 +1,63 @@
+{
+  "pins": [
+    "5941a9b77753a62b63d9372426806238d7d27baa",
+    "127db0e876fae88de79ca8ff0ec94fcf93519c08",
+    "074810d8df6fdd7c71e2fa8a53056cb38482fa37"
+  ],
+  "case": "ref-locked",
+  "stage": 3,
+  "initial_placement": "Feed 4:5",
+  "expected_reference_sha256": [
+    "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+    "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de"
+  ],
+  "sealed_order": [
+    [
+      "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+      "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de"
+    ]
+  ],
+  "application_requests": [
+    {
+      "status": 409,
+      "opaque_ticket": true,
+      "approved_amount": null,
+      "confirmed": false,
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "feature": "image_edit",
+      "width": 1638,
+      "height": 2048,
+      "ref_count": 2
+    },
+    {
+      "status": 400,
+      "opaque_ticket": true,
+      "approved_amount": 0.75,
+      "confirmed": true,
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "feature": "image_edit",
+      "width": 1638,
+      "height": 2048,
+      "ref_count": 2
+    }
+  ],
+  "supplier_quotes": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "4:5",
+        "images": [
+          "ref-1",
+          "ref-2"
+        ]
+      },
+      "usd": 0.75
+    }
+  ],
+  "supplier_uploads": [],
+  "supplier_posts": 0,
+  "supplier_polls": 0,
+  "external_provider_requests": 0,
+  "actual_spend_usd": "0"
+}

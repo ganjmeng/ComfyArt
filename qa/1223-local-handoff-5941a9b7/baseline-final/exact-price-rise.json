@@ -1,0 +1,170 @@
+{
+  "scenario": "exact-price-rise",
+  "checkouts": [
+    "0af27ddd9a7f0f7c6eadaa33a79cb7706d62490c",
+    "dda1c9459a8b83e7dba242140707c7331dfeea55",
+    "074810d8df6fdd7c71e2fa8a53056cb38482fa37"
+  ],
+  "events": [
+    {
+      "event": "normal-ask-answered",
+      "supplier_prices": 0,
+      "supplier_uploads": 0,
+      "supplier_posts": 0,
+      "placement": "Feed 4:5"
+    },
+    {
+      "event": "plan-start-accepted",
+      "supplier_prices": 1,
+      "supplier_uploads": 0,
+      "supplier_posts": 0,
+      "quote": "75 credits",
+      "index": 1
+    },
+    {
+      "event": "browser-bridge",
+      "supplier_prices": 1,
+      "supplier_uploads": 0,
+      "supplier_posts": 0,
+      "aspect": "4:5"
+    },
+    {
+      "event": "provider-exact-price-entered",
+      "supplier_prices": 1,
+      "supplier_uploads": 2,
+      "supplier_posts": 0,
+      "aspect": "4:5",
+      "index": 1
+    },
+    {
+      "event": "provider-exact-price-ready",
+      "supplier_prices": 2,
+      "supplier_uploads": 2,
+      "supplier_posts": 0,
+      "aspect": "4:5",
+      "amount": 1.2
+    },
+    {
+      "event": "normal-ask-answered",
+      "supplier_prices": 2,
+      "supplier_uploads": 2,
+      "supplier_posts": 0,
+      "placement": "Story 9:16"
+    },
+    {
+      "event": "provider-exact-price-returned",
+      "supplier_prices": 2,
+      "supplier_uploads": 2,
+      "supplier_posts": 0,
+      "aspect": "4:5",
+      "amount": 1.2
+    },
+    {
+      "event": "browser-reply",
+      "supplier_prices": 2,
+      "supplier_uploads": 2,
+      "supplier_posts": 0,
+      "status": 400,
+      "kind": "approvedQuoteChanged"
+    },
+    {
+      "event": "notice",
+      "supplier_prices": 2,
+      "supplier_uploads": 2,
+      "supplier_posts": 0,
+      "copy": "The image was not submitted and nothing was charged. Reason: 已确认的生成报价已失效，未提交、未扣费。请重新报价。 / The approved generation quote is no longer valid. Nothing was submitted or charged. Request a new quote."
+    },
+    {
+      "event": "fresh-price-card-displayed",
+      "supplier_prices": 2,
+      "supplier_uploads": 2,
+      "supplier_posts": 0,
+      "quote": "120 credits",
+      "approved_frame": "4:5",
+      "choice_at_card": "9:16"
+    },
+    {
+      "event": "plan-start-accepted",
+      "supplier_prices": 2,
+      "supplier_uploads": 2,
+      "supplier_posts": 0,
+      "quote": "120 credits",
+      "index": 2
+    },
+    {
+      "event": "browser-bridge",
+      "supplier_prices": 2,
+      "supplier_uploads": 2,
+      "supplier_posts": 0,
+      "aspect": "4:5"
+    },
+    {
+      "event": "provider-exact-price-entered",
+      "supplier_prices": 2,
+      "supplier_uploads": 4,
+      "supplier_posts": 0,
+      "aspect": "4:5",
+      "index": 2
+    },
+    {
+      "event": "provider-exact-price-returned",
+      "supplier_prices": 3,
+      "supplier_uploads": 4,
+      "supplier_posts": 0,
+      "aspect": "4:5",
+      "amount": 1.2
+    },
+    {
+      "event": "browser-reply",
+      "supplier_prices": 3,
+      "supplier_uploads": 4,
+      "supplier_posts": 1,
+      "status": 200,
+      "kind": null
+    }
+  ],
+  "browser_frames": [
+    "4:5",
+    "4:5"
+  ],
+  "supplier_tasks": [
+    {
+      "model": "alibaba/qwen-image-3.0/edit",
+      "size": "1638*2048",
+      "aspect": "4:5",
+      "reference_count": 2
+    }
+  ],
+  "supplier_prices": [
+    {
+      "model": "alibaba/qwen-image-3.0/edit",
+      "aspect": "4:5",
+      "reference_count": 2
+    },
+    {
+      "model": "alibaba/qwen-image-3.0/edit",
+      "aspect": "4:5",
+      "reference_count": 2
+    },
+    {
+      "model": "alibaba/qwen-image-3.0/edit",
+      "aspect": "4:5",
+      "reference_count": 2
+    }
+  ],
+  "credits": 1.2,
+  "stop": null,
+  "paid_statuses": [
+    "done"
+  ],
+  "exact_quote_matches_post": true,
+  "last_tool_result": [
+    {
+      "name": "generate_image",
+      "error": false,
+      "copy": "{\"ids\": [\"shape:fixture-delivery\"], \"model\": \"alibaba/qwen-image-3.0/edit\", \"provider_quote_usd\": 1.2, \"model_choice\": {\"model\": \"alibaba/qwen-image-3.0/edit\", \"auto\": true, \"category\": \"references\", \"reason\": {\"zh\": \"你指定了 alibaba/qwen-image-3.0/text-to-image，但带参考图时走图片编辑，用的是它的默认模型\", \"en\": \"you named alibaba/qwen-image-3.0/text-to-image, but references run on image editing, which uses its default model\"}, \"skill\": \"meta-ads-creative-director\", \"note\": \"用了 alibaba/qwen-image-3.0/edit，因为你指定了 alibaba/qwen-image-3.0/text-to-image，但带参考图时走图片编辑，用的是它的默认模型。/ Used alibaba/qwen-image-3.0/edit because you named alibaba/qwen-image-3.0/text-to-image, but references run on image editing, which uses its default model.\"}}"
+    }
+  ],
+  "external_requests": 0,
+  "actual_spend_usd": 0
+}

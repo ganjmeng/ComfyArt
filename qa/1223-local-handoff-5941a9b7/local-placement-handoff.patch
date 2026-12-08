@@ -1,0 +1,189 @@
+From 5941a9b77753a62b63d9372426806238d7d27baa Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Tue, 8 Dec 2026 15:27:17 +0000
+Subject: [PATCH] Bind Local image handoff to the approved placement
+
+---
+ api/paid_handoff.py                     | 11 +++++++----
+ bot/local_llm.py                        | 19 +++++++++++++++----
+ tests/test_fallback_provider_handoff.py | 18 +++++++++++++++---
+ 3 files changed, 37 insertions(+), 11 deletions(-)
+
+diff --git a/api/paid_handoff.py b/api/paid_handoff.py
+index 735b72f3..859a53ba 100644
+--- a/api/paid_handoff.py
++++ b/api/paid_handoff.py
+@@ -100,7 +100,6 @@ def _primary_payload(payload: dict, refs: tuple[ReferenceSeal, ...]) -> str:
+ 
+ @dataclass
+ class BrowserApproval:
+-    scope_current: Callable[[], bool]
+     pricing: bool = False
+     inputs: str = ""
+     route: str = ""
+@@ -131,6 +130,7 @@ class Handoff:
+     increased_quote: PrimaryReprice | None = None
+     approved_reprice: PrimaryReprice | None = None
+     browser_approval: BrowserApproval | None = None
++    scope_current: Callable[[], bool] | None = None
+ 
+     def offer_reprice(self, amount: float, route_inputs: dict, route: dict, payload: dict):
+         if (self.primary_frame is not None and self.approved_reprice is None and self.browser_approval is None
+@@ -155,7 +155,7 @@ class Handoff:
+                 or self.guard.stopped or self.handle.stop_requested
+                 or ACTIVE_TURNS.get(self.chat_id) is not self.turn
+                 or (user is not None and self.user != user)
+-                or (self.browser_approval is not None and not self.browser_approval.scope_current())):
++                or (self.scope_current is not None and not self.scope_current())):
+             raise self.refusal()
+         if self.turn is not None and self.turn.run_lease_check is not None and not self.turn.run_lease_check():
+             raise self.refusal()
+@@ -301,7 +301,8 @@ def plan_region(args: dict, seal: ReferenceSeal) -> RegionEdit:
+ def issue(chat_id: str, handle, failed: str, model: str, amount: float,
+           references: tuple[ReferenceSeal, ...] = (), region: RegionEdit | None = None,
+           *, frame: tuple[str, int, int] | None = None, ref_modes: tuple[str, ...] = (),
+-          reprice: PrimaryReprice | None = None, browser_scope: Callable[[], bool] | None = None) -> str:
++          reprice: PrimaryReprice | None = None, browser_scope: Callable[[], bool] | None = None,
++          scope_current: Callable[[], bool] | None = None) -> str:
+     from .bot_turns import ACTIVE_TURNS
+     from .chat_store import get_chat
+     from .paid_guard import TURNS
+@@ -319,6 +320,7 @@ def issue(chat_id: str, handle, failed: str, model: str, amount: float,
+     if (not guard or not model or model == failed or not 0 <= amount < math.inf
+             or (frame is not None and (failed or region or turn is None))
+             or (browser_scope is not None and (frame is None or not references or reprice is not None))
++            or (scope_current is not None and (frame is None or browser_scope is not None))
+             or (guard.message_id and turn is None)
+             or (turn is not None and (turn.handle is not handle or guard.message_id != turn.message_id))):
+         raise HandoffRefused(primary=frame is not None)
+@@ -326,7 +328,8 @@ def issue(chat_id: str, handle, failed: str, model: str, amount: float,
+     handoff = Handoff(now + WINDOW_S, chat_id, (chat or {}).get("user") or "", guard, handle, turn,
+                       failed, model, amount, references, region, primary_frame=frame, primary_ref_modes=ref_modes,
+                       approved_reprice=reprice,
+-                      browser_approval=BrowserApproval(browser_scope) if browser_scope is not None else None)
++                      browser_approval=BrowserApproval() if browser_scope is not None else None,
++                      scope_current=scope_current if scope_current is not None else browser_scope)
+     handoff.require_active()
+     key = secrets.token_urlsafe(32)
+     _pending[key] = handoff
+diff --git a/bot/local_llm.py b/bot/local_llm.py
+index f99f0db7..af630be3 100644
+--- a/bot/local_llm.py
++++ b/bot/local_llm.py
+@@ -2948,13 +2948,18 @@ class LocalLlmProvider(AgentProvider):
+ 
+         placement = _placement_canvas(item.get("quote_args", item["args"]))
+         placement_skill = placement[0]
+-        agreed_placement = self._turn_placement_ratio(turn.chat_id, handle, placement_skill)
++        placement_scope = item.get("placement_scope")
++        if placement_scope is None:
++            agreed_placement = self._turn_placement_ratio(turn.chat_id, handle, placement_skill)
++
++            def placement_scope():
++                return self._turn_placement_ratio(turn.chat_id, handle, placement_skill) == agreed_placement
+ 
+         def require_current():
+             state = ACTIVE_TURNS.get(turn.chat_id)
+             if state is None or state.handle is not handle or handle.stop_requested or not run.has_live_lease():
+                 raise paid_handoff.HandoffRefused(primary=True)
+-            if self._turn_placement_ratio(turn.chat_id, handle, placement_skill) != agreed_placement:
++            if not placement_scope():
+                 raise paid_handoff.HandoffRefused(primary=True)
+             if paid_handoff.reference_paths(turn.chat_id, item["args"]) != tuple(ref.path for ref in offer.references):
+                 raise paid_handoff.HandoffRefused(primary=True)
+@@ -3019,6 +3024,7 @@ class LocalLlmProvider(AgentProvider):
+         proof = line.get("reference_proof")
+         protected_primary = placement and (proof is not None or (
+             _placement_primary_scope(name, frame_args) and not frame_args.get("refs")))
++        placement_scope = item.get("placement_scope") if protected_primary else None
+         if protected_primary:
+             item["primary_submitted"] = False
+             model, cap = line.get("provider_model"), line.get("price_cap_usd")
+@@ -3107,7 +3113,8 @@ class LocalLlmProvider(AgentProvider):
+                     tool_args = args
+                     if protected_primary:
+                         handoff = paid_handoff.issue(turn.chat_id, handle, "", model, cap, references,
+-                                                      frame=frame, ref_modes=modes, reprice=offer)
++                                                      frame=frame, ref_modes=modes, reprice=offer,
++                                                      scope_current=placement_scope)
+                         tool_args = {**args, paid_handoff.KEY: handoff}
+                     result_text, images = await self._mcp_call_tool(
+                         session, turn.mcp_endpoint, name, tool_args)
+@@ -3134,6 +3141,8 @@ class LocalLlmProvider(AgentProvider):
+                                              priced_before_submit=increased_quote is not None)
+                          if name == "generate_image" else None)
+         native_result = _payload_of(result_text) or {}
++        placement_refused = (placement_scope is not None and submit_charge == "not_charged"
++                             and native_result.get("kind") == "approvedQuoteChanged" and not placement_scope())
+         if protected_primary:
+             item["primary_submitted"] = submit_charge is None and not tool_failed and _generation_submitted(native_result)
+         if offer is not None and item["primary_submitted"]:
+@@ -3161,7 +3170,7 @@ class LocalLlmProvider(AgentProvider):
+                 viewed_canvas.add(view_key)
+             elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
+                 viewed_canvas.clear()
+-        if not cached and increased_quote is None and not (
++        if not cached and increased_quote is None and not placement_refused and not (
+                 name == "generate_video" and args.get("_reference_video") and tool_failed):
+             done.append(_step_label(name, args, lang))
+         result_text = cap_tool_result(result_text, name, args, lang)
+@@ -3858,6 +3867,8 @@ class LocalLlmProvider(AgentProvider):
+                     continue
+                 it["args"] = bound
+                 it["quote_args"] = quote_args
++                if it["placement_skills"]:
++                    it["placement_scope"] = lambda skills=frozenset(it["placement_skills"]): placement_admits(skills)
+             await run_mcp(i)
+             if name in PAID_TOOLS and chunks[i] and (
+                     it["primary_submitted"] if "primary_submitted" in it else not model_call_failed(
+diff --git a/tests/test_fallback_provider_handoff.py b/tests/test_fallback_provider_handoff.py
+index 5276a030..a0d0c6b8 100644
+--- a/tests/test_fallback_provider_handoff.py
++++ b/tests/test_fallback_provider_handoff.py
+@@ -101,7 +101,7 @@ async def test_browser_substitution_does_not_reach_pricing_or_submit(ws, approve
+     assert not ws["quotes"] and not ws["submits"] and ws["uploads"] == 0
+ 
+ 
+-@pytest.mark.parametrize("interrupt", ["stop", "lease", "turn", "revoke", "provider"])
++@pytest.mark.parametrize("interrupt", ["stop", "lease", "turn", "revoke", "provider", "placement"])
+ async def test_inflight_late_price_cannot_post_after_active_scope_changes(ws, approved, monkeypatch, interrupt):
+     approve, handle, state = approved
+     entered = asyncio.Event()
+@@ -113,7 +113,13 @@ async def test_inflight_late_price_cannot_post_after_active_scope_changes(ws, ap
+         return .17
+ 
+     monkeypatch.setattr(wavespeed, "_quote_provider_payload", price)
+-    key = approve()
++    current_placement = "feed"
++    if interrupt == "placement":
++        key = paid_handoff.issue(state.chat_id, handle, "", T2I, .17, frame=paid_handoff.primary_frame(INPUTS),
++                                 scope_current=lambda: current_placement == "feed")
++        paid_handoff.forward(key, state.chat_id, "generate_image", "", T2I, INPUTS)
++    else:
++        key = approve()
+     pending = asyncio.create_task(run(key))
+     await asyncio.wait_for(entered.wait(), 3)
+     if interrupt == "stop":
+@@ -124,12 +130,18 @@ async def test_inflight_late_price_cannot_post_after_active_scope_changes(ws, ap
+         bot_turns.ACTIVE_TURNS.pop(state.chat_id)
+     elif interrupt == "revoke":
+         paid_handoff.finish(key)
++    elif interrupt == "placement":
++        current_placement = "story"
+     else:
+         monkeypatch.setattr(provider_admin, "_tool_record", lambda tool: {
+             "revision": 1, "active": {"primary": {"provider": "replicate"}},
+         })
+     release.set()
+-    assert (await pending).status == 400
++    reply = await pending
++    assert reply.status == 400
++    if interrupt == "placement":
++        assert json.loads(reply.body)["error"]["kind"] == "approvedQuoteChanged"
++        paid_handoff.finish(key)
+     assert not ws["submits"] and ws["uploads"] == 0
+ 
+ 
+-- 
+2.56.1
+

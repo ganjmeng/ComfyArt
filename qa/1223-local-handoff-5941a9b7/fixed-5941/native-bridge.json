@@ -1,0 +1,78 @@
+{
+  "scenario": "native-bridge",
+  "checkouts": [
+    "5941a9b77753a62b63d9372426806238d7d27baa",
+    "127db0e876fae88de79ca8ff0ec94fcf93519c08",
+    "074810d8df6fdd7c71e2fa8a53056cb38482fa37"
+  ],
+  "events": [
+    {
+      "event": "normal-ask-answered",
+      "supplier_prices": 0,
+      "supplier_uploads": 0,
+      "supplier_posts": 0,
+      "placement": "Feed 4:5"
+    },
+    {
+      "event": "plan-start-accepted",
+      "supplier_prices": 1,
+      "supplier_uploads": 0,
+      "supplier_posts": 0,
+      "quote": "75 credits",
+      "index": 1
+    },
+    {
+      "event": "browser-bridge",
+      "supplier_prices": 1,
+      "supplier_uploads": 0,
+      "supplier_posts": 0,
+      "aspect": "4:5"
+    },
+    {
+      "event": "normal-ask-answered",
+      "supplier_prices": 1,
+      "supplier_uploads": 0,
+      "supplier_posts": 0,
+      "placement": "Story 9:16"
+    },
+    {
+      "event": "browser-reply",
+      "supplier_prices": 1,
+      "supplier_uploads": 0,
+      "supplier_posts": 0,
+      "status": 400,
+      "kind": "approvedQuoteChanged"
+    },
+    {
+      "event": "notice",
+      "supplier_prices": 1,
+      "supplier_uploads": 0,
+      "supplier_posts": 0,
+      "copy": "The image was not submitted and nothing was charged. Reason: 已确认的生成报价已失效，未提交、未扣费。请重新报价。 / The approved generation quote is no longer valid. Nothing was submitted or charged. Request a new quote."
+    }
+  ],
+  "browser_frames": [
+    "4:5"
+  ],
+  "supplier_tasks": [],
+  "supplier_prices": [
+    {
+      "model": "alibaba/qwen-image-3.0/edit",
+      "aspect": "4:5",
+      "reference_count": 2
+    }
+  ],
+  "credits": 0.0,
+  "stop": null,
+  "paid_statuses": [],
+  "exact_quote_matches_post": false,
+  "last_tool_result": [
+    {
+      "name": "generate_image",
+      "error": true,
+      "copy": "The image was not submitted and nothing was charged. Reason: 已确认的生成报价已失效，未提交、未扣费。请重新报价。 / The approved generation quote is no longer valid. Nothing was submitted or charged. Request a new quote."
+    }
+  ],
+  "external_requests": 0,
+  "actual_spend_usd": 0
+}
