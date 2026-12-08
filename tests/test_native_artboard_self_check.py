@@ -6,7 +6,7 @@ import pytest
 
 from ComfyArt.bot import local_llm
 from ComfyArt.bot.self_check import check
-from test_agent_budget_391 import Rig, calls, reply, stop_of
+from test_agent_budget_391 import Rig, calls, card, reply, stop_of
 from test_self_check_383 import gen_blocks
 
 GOAL = "请只做一张静态左右等分翻新对照终稿。"
@@ -51,7 +51,7 @@ async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_r
 
     rig = Rig(monkeypatch, script, mcp=mcp)
     monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL})
-    result, _events = await rig.send(GOAL)
+    result, events = await rig.send(GOAL)
     assert rig.n == 2 and not rig.paid_mcp()
     assert len([action for action, _ in rig.mcp if action == TOOL]) == 1
     assert len([action for action, _ in rig.mcp if action == "get_canvas"]) == 2
@@ -64,8 +64,8 @@ async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_r
     assert summary["placed_ids"] == ([FRAME] if live else [])
     assert stop_of(result)["code"] == ("done" if live else "stuck:self_check_failed")
     if live:
-        assert result.run["copy"]["zh"]["body"] == "已导出 1 张画板。"
-        assert result.run["copy"]["en"]["body"] == "Exported 1 artboard."
+        assert card(events)["copy"]["zh"]["body"] == "已导出 1 张画板。"
+        assert card(events)["copy"]["en"]["body"] == "Exported 1 artboard."
 
 
 @pytest.mark.parametrize("edit", [
