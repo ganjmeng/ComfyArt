@@ -1,6 +1,6 @@
 # #911 带参考图的备用模型提交复验
 
-精确候选 `05843f7661bfbc31e41f577b6f6f2e3cf8bfc1b1`、源树 `a5a9597af6e305fa37330cc80d8d3e23e20ee90e`、dist `ec557f6b05d4fc98c3ae694e03e7ba7777025e19`。469 项定向通过、1 项按本机 Node 配置跳过，3 项原生 Chromium 通过。 [候选源码](https://github.com/ganjmeng/ComfyArt/commit/05843f7661bfbc31e41f577b6f6f2e3cf8bfc1b1) · [原版 Gate](https://github.com/ganjmeng/ComfyArt/actions/runs/48054132957) · [机器回执](receipt.json)
+精确候选 `05843f7661bfbc31e41f577b6f6f2e3cf8bfc1b1`、源树 `a5a9597af6e305fa37330cc80d8d3e23e20ee90e`、dist `ec557f6b05d4fc98c3ae694e03e7ba7777025e19`。469 项定向通过、1 项按本机 Node 配置跳过，4 项原生 Chromium 通过。 [候选源码](https://github.com/ganjmeng/ComfyArt/commit/05843f7661bfbc31e41f577b6f6f2e3cf8bfc1b1) · [原版 Gate](https://github.com/ganjmeng/ComfyArt/actions/runs/48054132957) · [机器回执](receipt.json)
 
 单张普通参考图编辑在备用报价前记录本轮可核对的已送达附件。按底图在前、其余引用按原顺序，将原件的本地路径与字节指纹绑定到一次性授权。上传前校验所有附件的字节和数量，以及选中模型的引用上限。晚于确认的文件变动、引用改序和超出模型上限均拒绝。实际提交仍使用同一份最终 JSON 重新核价。
 
@@ -9,6 +9,7 @@
 | Nano Banana 2.1 编辑故障，确认 Flare 编辑 17 积分且末端价格未变 | 2，原字节和顺序均一致 | 1，询价与提交 JSON 一致 |
 | 报价可见后，在同名文件中换掉一个引用的字节 | 0 | 0 |
 | 17→25 积分，仍低于 50 积分常规确认线 | 2，均在 Start 后，作为最终精确询价输入 | 0 |
+| 占位图询价仍为 17 积分，仅最终真实 URL 的精确报价变成 25 积分 | 2，原字节保持 | 0 |
 
 旧 `0687c190` 在最后一项仍提交一次。首轮候选 `36aceed8` 将省略数组类型的 Flare 目录误判为不支持引用。新版本允许模型目录以 maxItems 声明上限时省略类型，仍会拒绝明确的类型冲突和超限输入。
 

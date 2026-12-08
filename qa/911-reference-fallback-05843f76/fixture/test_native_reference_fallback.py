@@ -297,7 +297,8 @@ async def test_native_reference_fallback(app_url, mock_ws, local_agent, ws_forwa
                 assert rendered.ok and await rendered.body() == RESULT
             else:
                 assert terminal[-1].get("status") == "error"
-                await expect(page.get_by_text("已确认的备用型号或价格已失效，未提交、未扣费。请重新报价。", exact=True).first).to_be_visible()
+                reapproval = page.get_by_text("已确认的备用型号或价格已失效，未提交、未扣费。请重新报价。", exact=True)
+                await expect(reapproval.and_(page.locator(":visible")).first).to_be_visible(timeout=3000)
                 await expect(images).to_have_count(0)
                 upload_shas = [upload["sha256"] for upload in mock_ws["uploads"]]
                 if decision == "reprice":

@@ -16,7 +16,7 @@
     "skipped": 1
   },
   "chromium": {
-    "passed": 3,
+    "passed": 4,
     "cases": {
       "start": {
         "ordered_fixture_references_sha256": [
@@ -69,6 +69,23 @@
         "final_price_body_equals_submit": null,
         "receipt_sha256": "d192ac8e9edda8d7e0a6bbef15a2c9ef410b0c5d4fa9ad254ecc2999d3e492fc",
         "case_before_start_shot_sha256": "35a188b1a8e599848c05ae8b2b65556bb506a9bee044da6b6f90db7a9bfbfd7b",
+        "case_terminal_shot_sha256": "ac549d2b85051c310cae44dba9b241b631b17ecef590451df2114fa79ed7ca78"
+      },
+      "late-reprice": {
+        "ordered_fixture_references_sha256": [
+          "6ad6ea9970fdfc35ca96e3b147149c0d088031acb66440315ef90b09a9562a73",
+          "6a7a3f8bb781c67593f702fc3bd9037589bbec650d410a0822b485ebf7b60671"
+        ],
+        "ordered_fallback_upload_sha256": [
+          "6ad6ea9970fdfc35ca96e3b147149c0d088031acb66440315ef90b09a9562a73",
+          "6a7a3f8bb781c67593f702fc3bd9037589bbec650d410a0822b485ebf7b60671"
+        ],
+        "fallback_provider_posts": 0,
+        "fallback_usd_price_requests": [
+          0.17,
+          0.25
+        ],
+        "receipt_sha256": "effec03a74fbcd3c91d810ca49f78f39907b8f75871e81853e6122b311133e71",
         "case_terminal_shot_sha256": "ac549d2b85051c310cae44dba9b241b631b17ecef590451df2114fa79ed7ca78"
       }
     }
