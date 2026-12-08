@@ -1,0 +1,58 @@
+{
+  "scope": "read-only measurement of native layout room for the first paid three-direction board",
+  "sources": {
+    "comfyart": {
+      "sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+      "size": [
+        2560,
+        1440
+      ]
+    },
+    "lovart": {
+      "sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+      "size": [
+        2048,
+        1152
+      ]
+    }
+  },
+  "coordinate_convention": "zero-based source coordinates, upper bounds exclusive",
+  "full_width_neutral_separator_y": [
+    969,
+    993
+  ],
+  "neutral_definition": "all pixels on the row have min(R,G,B)>226 and max(R,G,B)-min(R,G,B)<40",
+  "protected_ab_source_rect": [
+    0,
+    0,
+    2560,
+    969
+  ],
+  "observable_c_source_rect": [
+    0,
+    993,
+    2560,
+    1440
+  ],
+  "original_c_closed": false,
+  "grid_dividers_hit_last_130_rows": [
+    true,
+    true,
+    true
+  ],
+  "lovart_vivid_free_bottom_rows_exact": 38,
+  "comfyart_vivid_free_bottom_rows_exact": 0,
+  "layout_threshold_source_px": 35,
+  "layout_threshold_2048_px": 28,
+  "full_resolution_shift_only_max_px": 24,
+  "shift_only_max_2048_px": 19.2,
+  "shift_only_max_600_px": 5.625,
+  "min_additional_row_room_needed_px": 11,
+  "max_uniform_c_scale_keep_separator": 0.9217002237136466,
+  "max_uniform_c_scale_consume_separator": 0.9753914988814317,
+  "known_absent_original_rows_recovered": 0,
+  "right_actual_direction_selected": false,
+  "native_candidate_created": false,
+  "supplier_calls": 0,
+  "new_spend_usd": "0"
+}
