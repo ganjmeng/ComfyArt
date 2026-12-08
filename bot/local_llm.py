@@ -1072,7 +1072,22 @@ def _placement_primary_scope(name: str, args: dict) -> bool:
     return name == "generate_image" and _placement_canvas(args) is not None and primary_supported(args)
 
 
-async def _quote_reference_proofs(quote, chat_id: str) -> dict:
+def _native_content_edit(args: dict) -> bool:
+    from ..api.paid_handoff import native_image_frame
+
+    return (native_image_frame(args) is not None and len(args.get("refs") or []) == 1
+            and args.get("ref_modes") == ["content"])
+
+
+def _quoted_native_content_key(quote, explicit: bool) -> tuple | None:
+    if explicit and len(quote.lines) == 1:
+        line = quote.lines[0]
+        if line.key[0] == "generate_image" and line.units == 1 and _native_content_edit(json.loads(line.key[2])):
+            return line.key
+    return None
+
+
+async def _quote_reference_proofs(quote, chat_id: str, native_content_key=None) -> dict:
     from ..api import paid_handoff
 
     proofs = {}
@@ -1080,7 +1095,7 @@ async def _quote_reference_proofs(quote, chat_id: str) -> dict:
         if line.key[0] != "generate_image" or not line.units:
             continue
         args = json.loads(line.key[2])
-        if not args.get("refs") or not _placement_primary_scope(line.key[0], args):
+        if not args.get("refs") or (line.key != native_content_key and not _placement_primary_scope(line.key[0], args)):
             continue
         try:
             paths = paid_handoff.reference_paths(chat_id, args)
@@ -2947,9 +2962,9 @@ class LocalLlmProvider(AgentProvider):
         from .run_budget import Stop, StopReason, ui_credits
 
         placement = _placement_canvas(item.get("quote_args", item["args"]))
-        placement_skill = placement[0]
         placement_scope = item.get("placement_scope")
-        if placement_scope is None:
+        if placement_scope is None and placement is not None:
+            placement_skill = placement[0]
             agreed_placement = self._turn_placement_ratio(turn.chat_id, handle, placement_skill)
 
             def placement_scope():
@@ -2959,7 +2974,7 @@ class LocalLlmProvider(AgentProvider):
             state = ACTIVE_TURNS.get(turn.chat_id)
             if state is None or state.handle is not handle or handle.stop_requested or not run.has_live_lease():
                 raise paid_handoff.HandoffRefused(primary=True)
-            if not placement_scope():
+            if placement_scope is not None and not placement_scope():
                 raise paid_handoff.HandoffRefused(primary=True)
             if paid_handoff.reference_paths(turn.chat_id, item["args"]) != tuple(ref.path for ref in offer.references):
                 raise paid_handoff.HandoffRefused(primary=True)
@@ -3015,15 +3030,21 @@ class LocalLlmProvider(AgentProvider):
         from ..api import paid_handoff
 
         frame_args = item.get("quote_args", args)
-        placement = (run is not None and not item.get("replay") and name == "generate_image"
-                     and _placement_canvas(frame_args) is not None)
+        can_submit_image = run is not None and not item.get("replay") and name == "generate_image"
+        placement = can_submit_image and _placement_canvas(frame_args) is not None
         offer, approved_line = reprice if reprice is not None else (None, None)
         line = approved_line if offer is not None else (
-            (_approved_image_row(run, frame_args, item.get("model_args"), turn.chat_id, 1) or {}) if placement else {}
+            (_approved_image_row(run, frame_args, item.get("model_args"), turn.chat_id, 1) or {}) if can_submit_image else {}
         )
         proof = line.get("reference_proof")
-        protected_primary = placement and (proof is not None or (
-            _placement_primary_scope(name, frame_args) and not frame_args.get("refs")))
+        native_content = line.get("native_content") is True
+        unsealed_native_content = (line and line.get("implicit") is not True and not native_content
+                                   and _native_content_edit(frame_args))
+        protected_primary = native_content or (placement and (proof is not None or (
+            _placement_primary_scope(name, frame_args) and not frame_args.get("refs"))))
+        if unsealed_native_content or (native_content and not proof):
+            return await self._emit_result(item, _PLAN_REFUSE["zh" if lang == "zh" else "en"],
+                                           emit=emit, done=done, lang=lang, is_error=True)
         placement_scope = item.get("placement_scope") if protected_primary else None
         if protected_primary:
             item["primary_submitted"] = False
@@ -3612,7 +3633,13 @@ class LocalLlmProvider(AgentProvider):
                             break
                         spec = quote.ask_spec()
                         try:
-                            reference_proofs = await _quote_reference_proofs(quote, turn.chat_id) if run is not None else {}
+                            native_content_key = _quoted_native_content_key(quote, quote_item is not None)
+                            reference_proofs = (await _quote_reference_proofs(quote, turn.chat_id, native_content_key)
+                                                if run is not None else {})
+                            if native_content_key is not None and (
+                                    quote.lines[0].source != "quote" or not reference_proofs.get(native_content_key)):
+                                quote_error, decision = _PLAN_REFUSE[quote_lang], "error"
+                                break
                             choice = "unattended" if unattended else await self._confirm_plan(
                                 spec, turn, handle, run=run, messages=messages)
                         except Exception as e:
@@ -3694,6 +3721,7 @@ class LocalLlmProvider(AgentProvider):
                                      "implicit": quote_item is None,
                                      **({"provider_model": line.model, "price_cap_usd": line.amount}
                                         if line.units == 1 and line.source == "quote" else {}),
+                                     **({"native_content": True} if line.key == native_content_key else {}),
                                      **({"reference_proof": reference_proofs[line.key]}
                                         if line.key in reference_proofs else {})}
                                     for line in quote.lines if line.units > 0 and line.key[0] == "generate_image"

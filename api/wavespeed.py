@@ -2253,6 +2253,9 @@ async def submit(inputs: dict) -> str:
         if handoff is not None:
             try:
                 handoff.require_active()
+                frame = handoff.primary_frame
+                if isinstance(frame, paid_handoff.NativeImageFrame) and not frame.matches_payload(payload):
+                    raise handoff.refusal()
                 if handoff.approved_reprice is not None:
                     handoff.approved_reprice.require_payload(payload)
                 exact_price = await _quote_provider_payload(session, model, payload)

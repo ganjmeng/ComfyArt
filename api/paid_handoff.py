@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import math
 import os
+import re
 import secrets
 import time
 from typing import Callable
@@ -67,10 +68,23 @@ def _identity(value: dict) -> str:
 
 
 @dataclass(frozen=True)
+class NativeImageFrame:
+    prompt: str
+    ratio: str
+    resolution: str
+
+    def matches_payload(self, payload: dict) -> bool:
+        return payload.get("aspect_ratio") == self.ratio and payload.get("resolution") == self.resolution
+
+
+PrimaryFrame = tuple[str, int, int] | NativeImageFrame
+
+
+@dataclass(frozen=True)
 class PrimaryReprice:
     amount: float
     model: str
-    frame: tuple[str, int, int]
+    frame: PrimaryFrame
     ref_modes: tuple[str, ...]
     references: tuple[ReferenceSeal, ...]
     route_inputs: str
@@ -124,7 +138,7 @@ class Handoff:
     revoked: bool = False
     ratio: str = ""
     size: tuple[int, int] | None = None
-    primary_frame: tuple[str, int, int] | None = None
+    primary_frame: PrimaryFrame | None = None
     primary_ref_modes: tuple[str, ...] = ()
     repriced_usd: float | None = None
     increased_quote: PrimaryReprice | None = None
@@ -179,9 +193,27 @@ def primary_supported(args: dict) -> bool:
             and all(mode in ("", "content") for mode in modes))
 
 
-def primary_frame(args: dict) -> tuple[str, int, int]:
+def native_image_frame(args: dict) -> NativeImageFrame | None:
+    """Native aspect and tier are a provider contract even without exact pixel dimensions."""
+    if not primary_supported(args) or args.get("width") is not None or args.get("height") is not None:
+        return None
+    prompt, ratio, resolution = (args.get(key) for key in ("prompt", "ratio", "resolution"))
+    if not isinstance(prompt, str) or not prompt.strip() or not isinstance(ratio, str) or not isinstance(resolution, str):
+        return None
+    resolution = resolution.strip().lower()
+    if not re.fullmatch(r"[1-9][0-9]?:[1-9][0-9]?", ratio) or resolution not in ("1k", "2k", "4k"):
+        return None
+    if str(args.get("edit_resolution", resolution)).strip().lower() != resolution:
+        return None
+    return NativeImageFrame(prompt, ratio, resolution)
+
+
+def primary_frame(args: dict) -> PrimaryFrame:
     if not isinstance(args, dict) or not primary_supported(args):
         raise HandoffRefused(primary=True)
+    native = native_image_frame(args)
+    if native is not None:
+        return native
     prompt, width, height = (args.get(key) for key in ("prompt", "width", "height"))
     if (not isinstance(prompt, str) or not prompt.strip()
             or any(type(value) is not int or value <= 0 for value in (width, height))):
@@ -300,7 +332,7 @@ def plan_region(args: dict, seal: ReferenceSeal) -> RegionEdit:
 
 def issue(chat_id: str, handle, failed: str, model: str, amount: float,
           references: tuple[ReferenceSeal, ...] = (), region: RegionEdit | None = None,
-          *, frame: tuple[str, int, int] | None = None, ref_modes: tuple[str, ...] = (),
+          *, frame: PrimaryFrame | None = None, ref_modes: tuple[str, ...] = (),
           reprice: PrimaryReprice | None = None, browser_scope: Callable[[], bool] | None = None,
           scope_current: Callable[[], bool] | None = None) -> str:
     from .bot_turns import ACTIVE_TURNS
@@ -350,12 +382,15 @@ def forward(key: object, chat_id: str, action: str, failed: str, model: str, arg
             or tuple(args.get("ref_modes") or ()) != handoff.primary_ref_modes):
         raise handoff.refusal()
     handoff.forwarded = True
-    handoff.ratio = str(args.get("_strict_user_ratio_994") or args.get("ratio") or "")
+    frame = handoff.primary_frame
+    handoff.ratio = (frame.ratio if isinstance(frame, NativeImageFrame)
+                     else str(args.get("_strict_user_ratio_994") or args.get("ratio") or ""))
     if args.get("width") and args.get("height"):
         handoff.size = (args["width"], args["height"])
     return {"token": key, "model": model, "feature": handoff.feature,
             **({"region": True} if handoff.region else {}),
             **({"primary": True} if handoff.primary_frame is not None else {}),
+            **({"resolution": frame.resolution} if isinstance(frame, NativeImageFrame) else {}),
             **({"browser_approval": True} if handoff.browser_approval is not None else {})}
 
 
@@ -418,10 +453,14 @@ def _validate_inputs(handoff: Handoff, inputs: dict):
             raise HandoffRefused()
         return
     params = inputs.get("params") if isinstance(inputs.get("params"), dict) else {}
-    if handoff.primary_frame is not None and (
-            primary_frame({k: v for k, v in inputs.items() if k != "images"}) != handoff.primary_frame
-            or inputs.get("refs") or set(params) - {"quality"}):
-        raise handoff.refusal()
+    frame = handoff.primary_frame
+    if frame is not None:
+        if isinstance(frame, NativeImageFrame):
+            frame_ok = inputs.get("prompt") == frame.prompt and inputs.get("resolution") == frame.resolution
+        else:
+            frame_ok = primary_frame({k: v for k, v in inputs.items() if k != "images"}) == frame
+        if not frame_ok or inputs.get("refs") or set(params) - {"quality"}:
+            raise handoff.refusal()
     images = inputs.get("images", [])
     other_media = tuple(key for key in IMAGE_INPUTS if key != "images")
     if (inputs.get("feature") != handoff.feature or inputs.get("model") != handoff.model

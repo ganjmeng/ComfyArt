@@ -452,6 +452,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
         args[paid_handoff.KEY] = ticket
         if ticket.get("primary"):
             args["edit_model" if ticket["feature"] == "image_edit" else "model"] = model
+            if "resolution" in ticket:
+                args["edit_resolution"] = ticket["resolution"]
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:
