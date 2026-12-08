@@ -10,7 +10,8 @@ function embeddedHtml(source: string) {
     if (!('tagName' in node) || node.namespaceURI !== html.NS.HTML) continue
     if (node.tagName === 'base') return source
     if (node.tagName !== 'a' && node.tagName !== 'area') continue
-    if (node.attrs.some(({ name }) => name === 'target' || name === 'download' || name === 'onclick')) continue
+    if (node.attrs.some(({ name, value }) => name === 'download' || name === 'onclick'
+      || (name === 'target' && value.toLowerCase() !== '_self'))) continue
     const href = node.attrs.find(({ name }) => name === 'href')?.value.replace(/^[ \t\r\n\f]+/, '')
     const location = node.sourceCodeLocation?.attrs?.href
     if (!href?.startsWith('#') || !location) continue
