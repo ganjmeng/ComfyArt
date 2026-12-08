@@ -21,7 +21,12 @@ def _mcp(name, args, i):
             return EMPTY_ERR
         return json.dumps({"id": "linkedin-banner", "name": SKILL, "instructions": "Ship 1584x396 banners."})
     if name == "generate_image":
-        return json.dumps({"id": f"shape:{i}", "job": f"job{i}"})
+        return json.dumps({"ids": [f"job{i}"]})
+    if name == "wait_generation":
+        return json.dumps({"status": "done", "results": [
+            {"id": job, "status": "done", "placed": True, "generation_succeeded": True, "shapes": [f"shape:{job}"]}
+            for job in args["ids"]
+        ]})
     return json.dumps({"id": f"shape:{i}"})
 
 
@@ -38,15 +43,28 @@ def _approve_quotes(monkeypatch, rig):
     monkeypatch.setattr(rig.p, "_confirm_plan", yes)
 
 
+def _final_script(read):
+    final = {"prompt": "LinkedIn banner", "ratio": "4:1"}
+    return [
+        calls(read),
+        calls(("quote_plan", {"steps": [{"tool": "generate_image", "text": "Final banner", "arguments": final}]})),
+        calls(("generate_image", final)),
+        calls(("wait_generation", {"ids": ["job2"]})),
+        reply("Done"),
+    ]
+
+
 async def test_linkedin_banner_chain_happy_path(monkeypatch, store):  # noqa: F811
-    script = [calls(READ), calls(("generate_image", {"prompt": "1584x396 LinkedIn banner", "width": 1584, "height": 396, "ratio": "4:1"})),
-              calls(("wait_generation", {"ids": ["job2"]})), reply("Done")]
+    script = _final_script(READ)
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
     _approve_quotes(monkeypatch, r)
     res, _ = await r.send(compose_provider_text("Banner for a data engineer", skill_name=SKILL))
+    assert not res.error, res.error
     assert stop_of(res)["reason"] == "done", stop_of(res)
-    assert [c[0] for c in r.mcp] == ["skill", "generate_image", "wait_generation"]
+    assert [name for name, _ in r.mcp if name != "get_canvas"] == ["skill", "generate_image", "wait_generation"]
     assert r.mcp[0][1] == {"action": "read", "name": SKILL}
+    [(_, args)] = r.paid_mcp()
+    assert (args["ratio"], args["width"], args["height"]) == ("4:1", 1584, 396)
 
 
 async def test_linkedin_banner_705_repro_stops_on_empty_id(monkeypatch, store):  # noqa: F811
@@ -64,16 +82,15 @@ async def test_linkedin_banner_705_repro_stops_on_empty_id(monkeypatch, store): 
 async def test_read_without_id_gets_autofilled_then_images_are_produced(monkeypatch, store, caplog):  # noqa: F811
     """#705 root cause: deepseek's first call is skill {"action":"read"} with no id/name. In a run started from a
     skill the server fills the run's skill, logs it once, and the chain goes on to produce the image."""
-    script = [calls(("skill", {"action": "read"})),
-              calls(("generate_image", {"prompt": "1584x396 LinkedIn banner", "width": 1584, "height": 396, "ratio": "4:1"})),
-              calls(("wait_generation", {"ids": ["job2"]})), reply("Done")]
+    script = _final_script(("skill", {"action": "read"}))
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
     _approve_quotes(monkeypatch, r)
     with caplog.at_level("INFO"):
         res, _ = await r.send(compose_provider_text("Banner for a data engineer", skill_name=SKILL))
+    assert not res.error, res.error
     assert stop_of(res)["reason"] == "done", stop_of(res)
     assert r.mcp[0] == ("skill", {"action": "read", "name": SKILL}) or tuple(r.mcp[0][:2]) == ("skill", {"action": "read", "name": SKILL})
-    assert [c[0] for c in r.mcp] == ["skill", "generate_image", "wait_generation"]
+    assert [name for name, _ in r.mcp if name != "get_canvas"] == ["skill", "generate_image", "wait_generation"]
     fills = [m for m in caplog.messages if '"skill_autofill"' in m]
     assert len(fills) == 1 and SKILL in fills[0]
 
