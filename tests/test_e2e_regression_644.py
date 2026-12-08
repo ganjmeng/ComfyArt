@@ -263,13 +263,11 @@ async def test_hidden_skill_notice_clear_of_brand_kit_button(app_url, fake_agent
         await pg.goto(app_url + f"?project=p644gap{lang}{theme}&new=1&skill=yingzao&mode=agent")
         await pg.locator(".ca-composer__input").wait_for()
         await _dismiss(pg)
-        await pg.wait_for_timeout(500)
+        name = LOC[lang]["skills.yingzao"]
+        await pw.expect(pg.get_by_test_id("composer-skill-chip")).to_have_text(name, timeout=10000)
         assert await pg.locator(NOTICE).count() == 0  # listed again after #812
         kit = pg.locator(".ca-chat__start", has_text=LOC[lang]["agentPanel.useBrandKit"])
         await kit.wait_for()
-        name = LOC[lang].get("skills.yingzao")
-        if name:
-            assert name in await pg.locator(".ca-composer").inner_text()
         await _shot(pg, f"notice-gap-{lang}-{theme}")
         await browser.close()
 
