@@ -1,0 +1,95 @@
+{
+  "verified": true,
+  "source_sha256": "ca4c9b549346d008b7841673eb3c1f6a2088f5ae680b82877b34e1b2d73a7066",
+  "background_sha256": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+  "same_background_retained": true,
+  "native_call_counts": {
+    "create_frame": 1,
+    "update_shapes": 1,
+    "add_text": 2
+  },
+  "external_cost_usd": 0,
+  "input": "裁切现有开屏底图到 1080×1920，左右各裁 4 px，底图保持原始像素。排入两个原生可编辑文字图层「星穹剑姬」和「全新限定 即将上线」。透明立绘原件保留在画布。",
+  "provider_original_pixels": [
+    1088,
+    1920
+  ],
+  "artboard_remediation": "center_crop_4_px_left_and_right_without_scaling",
+  "exact_copy": [
+    "星穹剑姬",
+    "全新限定 即将上线"
+  ],
+  "editable_text_shapes": [
+    {
+      "id": "shape:tC73eT9hFLF_FQjSQLcyi",
+      "type": "ca-text",
+      "parent": "shape:-u1BZ211RVqXqRLQ4Luxo",
+      "x": 100,
+      "y": 105,
+      "w": 880,
+      "h": 169,
+      "opacity": 1,
+      "copy": "星穹剑姬",
+      "font": "Noto Serif CJK SC"
+    },
+    {
+      "id": "shape:LfMpiF6mQose663SkfbFe",
+      "type": "ca-text",
+      "parent": "shape:-u1BZ211RVqXqRLQ4Luxo",
+      "x": 140,
+      "y": 267,
+      "w": 800,
+      "h": 60,
+      "opacity": 1,
+      "copy": "全新限定 即将上线",
+      "font": "Noto Sans CJK SC"
+    }
+  ],
+  "reopened": true,
+  "frame_pixels": [
+    1080,
+    1920
+  ],
+  "pixels_changed_vs_direct_browser_crop_outside_titles": 0,
+  "pixels_changed_in_opaque_original_outside_titles": 0,
+  "alpha_changes_outside_titles": 0,
+  "browser_png_roundtrip_semitransparent_pixels": 8320,
+  "browser_png_roundtrip_max_rgb_delta": 1,
+  "direct_browser_crop_sha256": "0c921dd6fd8cb26a85d222f13d9ccf17812bff7ca06aab462e8286897ed192b7",
+  "one_x_reopen_byte_parity": true,
+  "export_sha256": "1529a2c140feb533e2d7bd761b1000d793bddd14674a9f86d52d53a817a5b5d9",
+  "local_fill_reopens_byte_identical": true,
+  "remove_fill_restores_archived_export": true,
+  "archived_background_sha256": "3dc02f56a6c80794ae3fc4732f70fc873b5860692313c0e61b72c0256aac89b2",
+  "before_export_sha256": "1529a2c140feb533e2d7bd761b1000d793bddd14674a9f86d52d53a817a5b5d9",
+  "localized_export_sha256": "dc6705275799071c8613c4372a2a418129db60c4a89fe2d614204ce594e6f7cb",
+  "localized_bounds_xyxy": [
+    548,
+    877,
+    601,
+    910
+  ],
+  "localized_changed_pixels": 1217,
+  "untouched_outside_face_region": true,
+  "unchanged_eye_band": [
+    540,
+    858,
+    599,
+    875
+  ],
+  "layers": [
+    [
+      548,
+      880,
+      26,
+      30
+    ],
+    [
+      574,
+      876,
+      27,
+      34
+    ]
+  ],
+  "local_only": true
+}

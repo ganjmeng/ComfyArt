@@ -1,0 +1,249 @@
+{
+  "canvas_pixels": [
+    1080,
+    1920
+  ],
+  "phone_projection_width": 390,
+  "luminance_metric": "BT.709 Y-prime on sRGB code values, 0–255; hand-annotated cheek areas",
+  "lovart_paid_splash": {
+    "sha256": "7cfc0435a623c07d5f8454c230c284c192d3cf048e2fb939bbf8923597b448fc",
+    "eye_centers_xy": [
+      [
+        584,
+        634
+      ],
+      [
+        633,
+        658
+      ]
+    ],
+    "eye_midpoint_y": 646.0,
+    "inter_eye_px_original": 54.562,
+    "inter_eye_px_projection_at_390": 19.703,
+    "cheek_polygons_xy": [
+      [
+        [
+          555,
+          651
+        ],
+        [
+          568,
+          651
+        ],
+        [
+          584,
+          661
+        ],
+        [
+          578,
+          687
+        ],
+        [
+          558,
+          682
+        ],
+        [
+          552,
+          664
+        ]
+      ],
+      [
+        [
+          615,
+          670
+        ],
+        [
+          637,
+          667
+        ],
+        [
+          645,
+          677
+        ],
+        [
+          627,
+          694
+        ],
+        [
+          612,
+          689
+        ]
+      ]
+    ],
+    "cheek_sample_pixels": 1502,
+    "cheek_encoded_y_prime_p10_p50_p90": [
+      185.19,
+      214.72,
+      227.37
+    ]
+  },
+  "comfyart_native_baseline": {
+    "sha256": "1529a2c140feb533e2d7bd761b1000d793bddd14674a9f86d52d53a817a5b5d9",
+    "eye_centers_xy": [
+      [
+        553,
+        872
+      ],
+      [
+        588,
+        868
+      ]
+    ],
+    "eye_midpoint_y": 870.0,
+    "inter_eye_px_original": 35.228,
+    "inter_eye_px_projection_at_390": 12.721,
+    "cheek_polygons_xy": [
+      [
+        [
+          551,
+          880
+        ],
+        [
+          561,
+          881
+        ],
+        [
+          570,
+          888
+        ],
+        [
+          567,
+          899
+        ],
+        [
+          557,
+          897
+        ],
+        [
+          552,
+          889
+        ]
+      ],
+      [
+        [
+          581,
+          876
+        ],
+        [
+          595,
+          876
+        ],
+        [
+          598,
+          888
+        ],
+        [
+          593,
+          903
+        ],
+        [
+          581,
+          905
+        ],
+        [
+          576,
+          891
+        ]
+      ]
+    ],
+    "cheek_sample_pixels": 787,
+    "cheek_encoded_y_prime_p10_p50_p90": [
+      185.07,
+      203.08,
+      211.45
+    ]
+  },
+  "fit_without_removing_the_sword_tip_or_boots": {
+    "manual_subject_including_sword_and_boots_xyxy": [
+      124,
+      436,
+      968,
+      1818
+    ],
+    "evaluation_area_below_title_xyxy": [
+      24,
+      338,
+      1056,
+      1896
+    ],
+    "maximum_uniform_scale": 1.1274,
+    "max_comfyart_inter_eye_px_at_390": 14.341,
+    "scale_to_match_lovart_inter_eye_span": 1.5488
+  },
+  "comfyart_local_fill": {
+    "sha256": "dc6705275799071c8613c4372a2a418129db60c4a89fe2d614204ce594e6f7cb",
+    "eye_centers_xy": [
+      [
+        553,
+        872
+      ],
+      [
+        588,
+        868
+      ]
+    ],
+    "eye_midpoint_y": 870.0,
+    "inter_eye_px_original": 35.228,
+    "inter_eye_px_projection_at_390": 12.721,
+    "cheek_polygons_xy": [
+      [
+        [
+          551,
+          880
+        ],
+        [
+          561,
+          881
+        ],
+        [
+          570,
+          888
+        ],
+        [
+          567,
+          899
+        ],
+        [
+          557,
+          897
+        ],
+        [
+          552,
+          889
+        ]
+      ],
+      [
+        [
+          581,
+          876
+        ],
+        [
+          595,
+          876
+        ],
+        [
+          598,
+          888
+        ],
+        [
+          593,
+          903
+        ],
+        [
+          581,
+          905
+        ],
+        [
+          576,
+          891
+        ]
+      ]
+    ],
+    "cheek_sample_pixels": 787,
+    "cheek_encoded_y_prime_p10_p50_p90": [
+      189.04,
+      205.8,
+      215.12
+    ]
+  }
+}
