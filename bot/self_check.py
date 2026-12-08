@@ -24,6 +24,8 @@ _VIDEO_ACTION = re.compile(
     re.I,
 )
 _GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
+_CN_COUNTED_OUTPUT = r"(?:生成|画|做|制作|创作|设计|导出|出|写)(?:出|成)?\s*(?:只|仅)?\s*"
+_EN_COUNTED_OUTPUT = r"\b(?:generate|create|make|draw|render|design|produce|write|export)\s+(?:(?:exactly|only|just)\s+)?"
 _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
 # #1072: STEP 0 / material-gate replies ask the user to provide a reference image
 # without quoting or generating. That is a $0 waiting turn, not a missed delivery.
@@ -122,16 +124,26 @@ def parse_goal(text: str) -> Optional[Goal]:
     has_image = bool(re.search(_KINDS["image"][0], t) or re.search(rf"\b(?:{_KINDS['image'][1]})\b", t, re.I))
     has_video = bool(re.search(_KINDS["video"][0], t) or re.search(rf"\b(?:{_KINDS['video'][1]})\b", t, re.I))
     video_action = bool(_VIDEO_ACTION.search(t))
+    mentioned = None
     for kind, (zh, en) in _KINDS.items():
         if kind == "video" and has_image and not video_action:
             continue  # e.g. "为一段视频做封面图" / "thumbnail for one video": deliverable is the image
-        m = re.search(rf"(\d+|[一两二三四五六七八九十]{{1,2}})\s*(?:张|幅|个|段|条|组)?\s*(?:{zh})", t)
-        if m and _num(m.group(1)):
-            return Goal(kind, _num(m.group(1)))
-        m = re.search(rf"\b(\d+|a couple of|an?|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+"
-                      rf"(?:[\w-]+\s+){{0,3}}?(?:{en})\b", t, re.I)
-        if m and _num(m.group(1)):
-            return Goal(kind, _num(m.group(1)))
+        cn_count = rf"(\d+|[一两二三四五六七八九十]{{1,2}})\s*(?:张|幅|个|段|条|组)?\s*(?:{zh})"
+        en_count = (rf"\b(\d+|a couple of|an?|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+"
+                    rf"(?:[\w-]+\s+){{0,3}}?(?:{en})\b")
+        # A count attached to a creation action takes priority over counts of supplied inputs.
+        for prefix, pattern, flags in ((_CN_COUNTED_OUTPUT, cn_count, 0), (_EN_COUNTED_OUTPUT, en_count, re.I)):
+            requested = re.search(prefix + pattern, t, flags)
+            if requested and (count := _num(requested.group(1))):
+                return Goal(kind, count)
+        if mentioned is None:
+            for pattern, flags in ((cn_count, 0), (en_count, re.I)):
+                match = re.search(pattern, t, flags)
+                if match and (count := _num(match.group(1))):
+                    mentioned = Goal(kind, count)
+                    break
+    if mentioned:
+        return mentioned
     if has_video and has_image:
         # "让选中的图动起来做成视频" -> video; "为一期原创视频做封面图" -> image
         return Goal("video", 1) if video_action else Goal("image", 1)
