@@ -204,7 +204,7 @@ async def test_meta_placement_label_keeps_quote_and_submit_ratios_scoped(
 
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
     provider_text = compose_provider_text(user_text, skill_name=SID)
-    turn = TurnRequest(chat_id="meta-phase-ratio", user_text=provider_text,
+    turn = TurnRequest(chat_id="meta-phase-ratio", user_text=provider_text, goal_text=user_text,
                        lang="zh", mcp_endpoint="http://127.0.0.1/mcp", model="fixture")
     handle = TurnHandle()
     monkeypatch.setitem(bot_turns.ACTIVE_TURNS, turn.chat_id,
@@ -353,7 +353,7 @@ def test_native_placement_label_uses_only_latest_verified_plain_choice(monkeypat
         block("answered", [["story"]], media_question),
         block("answered", [["story"]], reference_question),
     ]
-    assert selected() == "4:5"
+    assert selected() is None
 
     newest = block("answered", [["story"]], first)
     state.blocks.append(newest)
@@ -372,6 +372,27 @@ def test_native_placement_label_uses_only_latest_verified_plain_choice(monkeypat
     state.blocks.pop()
     state.blocks.append(block("answered", [["feed"], ["story"]], first, {**first, "id": "second"}))
     assert selected() is None
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("这张最终投放广告图请按 9:16 比例，用于 Story。", "9:16"),
+    ("Use 9:16 for the final creative.", "9:16"),
+    ("Set the final ad to 9:16.", "9:16"),
+    ("全部图都用 9:16。", "9:16"),
+    ("9:16 · Story", "9:16"),
+    ("首图按 9:16；之后制作最终投放广告图。", None),
+    ("参考图的比例是 9:16；之后制作最终投放广告图。", None),
+    ("最终成图采用 9:16 或 4:5。", None),
+    ("9:16 · Unsure", None),
+    ("终稿不要用 9:16。", None),
+    ("Do not use 9:16 for the final image.", None),
+    ("Don't use 9:16 for the final image.", None),
+    ("Can we use 9:16 for the final image?", None),
+])
+def test_placement_accepts_only_explicit_current_user_aspect(text, expected):
+    from ComfyArt.bot.skill_output import explicit_placement_ratio
+
+    assert explicit_placement_ratio(SID, text) == expected
 
 
 @pytest.mark.parametrize(("stage", "planner_ratio", "body", "expected"), [

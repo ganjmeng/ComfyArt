@@ -428,7 +428,7 @@ OUTPUTS: dict[str, dict] = {
         "agent_ratio_stages": {
             "1": {"label": "product anchor", "fixed_ratio": "1:1"},
             "2": {"label": "direction board", "default_ratio": "16:9"},
-            "3": {"label": "placement creative"},
+            "3": {"label": "placement creative", "requires_placement": True},
         },
         "placement_card_labels": ("feed", "story", "stories", "reels", "信息流", "动态", "限时动态", "快拍", "短视频"),
         "placement_card_prompt": r"\bplacements?\b|\bad slots?\b|版位|投放位置|投放渠道|投放在哪些位置",
@@ -1156,8 +1156,25 @@ def _standalone_card_ratio_label(user_text: object) -> bool:
     return bool(separator and tail[separator.end():].strip().isidentifier())
 
 
-def latest_placement_answer(skill: str, question_blocks: Iterable[dict]) -> tuple[dict | None, str | None]:
-    """Return the newest qualifying question block and its unambiguous placement ratio."""
+def required_placement_skill(args: dict, current_skill: str) -> str:
+    """Return the declared skill only when this particular tool step needs a placement."""
+    sid = resolve(args.get("skill") or current_skill) or ""
+    row = OUTPUTS.get(sid) or {}
+    phase = (row.get("agent_ratio_stages") or {}).get(str(args.get("stage")), {})
+    return sid if row.get("agent_plan") and phase.get("requires_placement") else ""
+
+
+def _placement_label_ratio(label: str, table: dict, names: tuple) -> str | None:
+    found = _ratios_in_text(label, table)
+    if len(found) != 1:
+        return None
+    ratio, start, end = found[0]
+    name = (label[:start] + label[end:]).strip(" \t·|｜()（）").casefold()
+    return ratio if name in names else None
+
+
+def latest_placement_answer(skill: str, questions: Iterable[dict]) -> tuple[dict | None, str | None]:
+    """Find the newest qualifying ordinary Ask, including one without a valid answer."""
     sid = resolve(skill) or ""
     row = OUTPUTS.get(sid) or {}
     labels = row.get("placement_card_labels")
@@ -1165,7 +1182,7 @@ def latest_placement_answer(skill: str, question_blocks: Iterable[dict]) -> tupl
     if not (labels and prompt):
         return None, None
     table = _agent_plan_pixels(sid)
-    for block in question_blocks:
+    for block in questions:
         chosen = set()
         placement_card = False
         for question in block.get("questions") or []:
@@ -1175,18 +1192,15 @@ def latest_placement_answer(skill: str, question_blocks: Iterable[dict]) -> tupl
                 continue
             ratios = {}
             for option in options:
-                label = str(option["label"])
-                found = _ratios_in_text(label, table)
-                if len(found) != 1:
-                    break
-                ratio, start, end = found[0]
-                name = (label[:start] + label[end:]).strip(" \t·|｜()（）").casefold()
-                if name not in labels:
+                ratio = _placement_label_ratio(str(option["label"]), table, labels)
+                if not ratio:
                     break
                 ratios[option["id"]] = ratio
             if len(ratios) != len(options):
                 continue
             placement_card = True
+            if block.get("status") != "answered":
+                return block, None
             answers = block.get("answers") or {}
             answer = answers.get(question["id"], {}) if answers or len(block["questions"]) != 1 else block
             selected = answer.get("selected") or []
@@ -1194,13 +1208,54 @@ def latest_placement_answer(skill: str, question_blocks: Iterable[dict]) -> tupl
                 return block, None
             chosen.add(ratios[selected[0]])
         if placement_card:
-            return block, chosen.pop() if len(chosen) == 1 else None
+            return block, (chosen.pop() if len(chosen) == 1 else None)
     return None, None
 
 
 def confirmed_placement_ratio(skill: str, answered_questions: Iterable[dict]) -> str | None:
-    """Read a placement choice from already verified ordinary ask blocks, newest first."""
+    """Return the unambiguous ratio from the newest qualifying answered question."""
     return latest_placement_answer(skill, answered_questions)[1]
+
+
+_PLACEMENT_DELIVERABLE = re.compile(
+    r"最终(?:投放|实投|广告|成图)|实投成品|终稿|"
+    r"\bfinal\s+(?:(?:ad|placement)\s+)?(?:ad|creative|image)\b", re.IGNORECASE,
+)
+_PLACEMENT_RATIO_INSTRUCTION = re.compile(
+    r"用|按|定为|设为|比例[是为]|画幅[是为]|\b(?:use|set|make|keep|should be|must be)\b", re.IGNORECASE,
+)
+_PLACEMENT_UNCERTAIN = re.compile(
+    r"不(?:要|能|可|用|必|宜|想|会)|避免|别(?:用|选|按)|拒绝|禁止|可能|考虑|备选|候选|是否|[吗呢]"
+    r"|\b(?:not|never|avoid|instead|without|maybe|perhaps|whether|could)\b|n['’]t\b",
+    re.IGNORECASE,
+)
+
+
+def explicit_placement_ratio(skill: str, goal_text: str) -> str | None:
+    """Accept a single current user instruction for the final placement or all images."""
+    if not goal_text:
+        return None
+    text = re.sub(r"(?<=\d)\.(?![\d.])", " .", own_user_text(goal_text)).strip()
+    table = _agent_plan_pixels(skill)
+    ratios = list(_RATIO_RE.finditer(text))
+    found = _ratios_in_text(text, table)
+    if len(ratios) != 1 or len(found) != 1:
+        return None
+    ratio, start, end = found[0]
+    labels = (OUTPUTS.get(skill) or {}).get("placement_card_labels") or ()
+    if _placement_label_ratio(text, table, labels):
+        return ratio
+    if _bound_to_frame(text, start, end):
+        return None
+    left, right = _clause_bounds(text, start, end)
+    clause = text[left:right]
+    if _PLACEMENT_UNCERTAIN.search(clause) or text[right:right + 1] in {"?", "？"}:
+        return None
+    if _scope_modifies_ratio(text, start, end):
+        return ratio
+    if _PLACEMENT_DELIVERABLE.search(clause) and _PLACEMENT_RATIO_INSTRUCTION.search(clause):
+        return ratio
+    return None
 
 
 def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
@@ -1224,18 +1279,6 @@ def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, boo
     """
     ratio, enforce, frame_only, _ = _agent_plan_ratio_selection(sid, user_text)
     return ratio, enforce, frame_only
-
-
-def explicit_placement_ratio(skill: str, user_text: object) -> str | None:
-    """Read a direct ratio for a placement when this turn has no placement card."""
-    sid = resolve(skill) or ""
-    ratio, enforce, frame_only = agent_plan_named_ratio(sid, user_text)
-    if enforce:
-        return ratio
-    if frame_only or not ratio or ratio != requested_ratio_994(user_text):
-        return None
-    found = _ratios_in_text(own_user_text(user_text), _agent_plan_pixels(sid))
-    return ratio if len({r for r, _, _ in found}) == 1 else None
 
 
 def _agent_plan_ratio_selection(sid: str, user_text: object) -> tuple[str | None, bool, bool, bool]:
@@ -1460,7 +1503,8 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         named, enforce, frame_only, from_label = _agent_plan_ratio_selection(sid, user_text)
         asked = str(args.get("ratio") or "").strip()
         verified_placement = (phase and placement_ratio in _agent_plan_pixels(sid)
-                              and (not named or from_label))
+                              and (not named or from_label
+                                   or (phase.get("requires_placement") and not enforce)))
         if verified_placement:
             named, enforce, from_label = placement_ratio, True, True
         if independent_ratio and (from_label or not enforce):
@@ -1817,6 +1861,8 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, frame_only: boo
                 description += f" uses {stage['fixed_ratio']} independently of any placement aspect"
             elif stage.get("default_ratio"):
                 description += f" defaults to {stage['default_ratio']} independently of any placement aspect"
+            if stage.get("requires_placement"):
+                description += " runs only after a clear user placement answer or explicit final aspect"
             descriptions.append(description)
         override += " Use the same stage in quote_plan and generate_image: " + "; ".join(descriptions) + "."
     return (
