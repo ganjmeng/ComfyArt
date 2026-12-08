@@ -884,9 +884,10 @@ _PLAN_QUOTE_RULE = (
     "generate_image uses the same refs. A staged task is quoted one segment at a time: "
     "quote only the paid steps you will run now (for example a moodboard), and "
     "quote the next segment after the user answers the card that depends on it. "
-    "A single paid generation does not use quote_plan. "
-    "Do not tell the user a per-step or running cost; the confirm card is the "
-    "only cost display, and only when the total reaches the threshold."
+    "When the user asks to see the price before starting, call quote_plan with "
+    "require_confirmation=true even for one paid step and wait for Start. "
+    "Other single paid generations follow the user's configured confirmation limit. "
+    "Use the confirmation card to display costs."
 )
 _SYSTEM_PROMPT = AGENT_GUIDE + "\n\n" + _PLAN_QUOTE_RULE + "\n\n" + _ASK_CARD_LANG_RULE + "\n\n" + _REPLY_LANG_FIRST_RULE
 
@@ -1212,14 +1213,15 @@ _QUOTE_PLAN_TOOL = {
     "function": {
         "name": QUOTE_TOOL,
         "description": (
-            "Estimate the total of a multi-step paid task and, when it reaches "
+            "Estimate the total of paid steps and, when it reaches "
             "the user's confirm limit, ask before any paid tool runs. Does not "
             "generate or charge. steps: one object per paid step with text (step "
             "name), tool, model (the selected model only; do not pass a fallback "
             "model), and arguments (the exact arguments you will pass to that "
             "tool). Call it after update_plan and before any paid tool when the "
-            "task needs two or more paid generations. A single paid generation "
-            "does not use this. If the result says start, call each paid tool "
+            "task needs two or more paid generations. When the user asks to see "
+            "the price before starting, set require_confirmation=true even for one paid step. "
+            "If the result says start, call each paid tool "
             "with the same arguments. A staged task may quote one segment at a time "
             "(only the paid steps run before the next user choice). If the user "
             "declines, stop and do not retry."
@@ -1227,6 +1229,10 @@ _QUOTE_PLAN_TOOL = {
         "parameters": {
             "type": "object",
             "properties": {
+                "require_confirmation": {
+                    "type": "boolean",
+                    "description": "Show the user the quote and wait for Start even below the configured confirmation limit.",
+                },
                 "steps": {
                     "type": "array",
                     "items": {
@@ -3000,6 +3006,7 @@ class LocalLlmProvider(AgentProvider):
             if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
         quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
+        explicit_confirmation = quote_item is not None and quote_item["args"].get("require_confirmation") is True
         chunks: list[Optional[list]] = [None] * len(parsed)
 
         ran: list[int] = []
@@ -3087,9 +3094,11 @@ class LocalLlmProvider(AgentProvider):
                 active_skill = _resolve_active_skill(run, messages, chat_id)
                 retry_image_quote = bool(failed_quote and any(
                     isinstance(step, dict) and step.get("tool") == "generate_image" for step in steps))
-                requires_start = retry_image_quote or any(it.get("needs_image_confirmation") for it in paid)
-                confirmation_required = (_fail_sentence(failed_quote["last"], lang) if retry_image_quote else
-                                         _QUOTE_COUNT_USED["zh" if lang == "zh" else "en"])
+                requires_start = explicit_confirmation or retry_image_quote or any(it.get("needs_image_confirmation") for it in paid)
+                quote_lang = "zh" if lang == "zh" else "en"
+                confirmation_required = (_PLAN_REFUSE if explicit_confirmation else _QUOTE_COUNT_USED)[quote_lang]
+                if retry_image_quote:
+                    confirmation_required = _fail_sentence(failed_quote["last"], lang)
                 quote_options = {"active_skill": active_skill}
                 if requires_start:
                     quote_options["force_confirm"] = True
@@ -3179,6 +3188,9 @@ class LocalLlmProvider(AgentProvider):
                             quote_error = EXPIRED_TEXT["zh" if lang == "zh" else "en"]
                             decision = "error"
                         elif choice == "start":
+                            if explicit_confirmation and not confirmation_id:
+                                quote_error, decision = confirmation_required, "error"
+                                break
                             image_units = quote.image_units
                             approved_images = bool(confirmation_id and image_units > 0)
                             if run is not None and approved_images:
