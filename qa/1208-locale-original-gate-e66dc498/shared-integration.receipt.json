@@ -1,0 +1,76 @@
+{
+  "run_id": 47945629665,
+  "job_id": 147070248000,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47945629665/job/147070248000",
+  "variant": "shared-integration",
+  "wrapper": "d3017e8ce4f33ea9e7eaae34a762604d0ff309b5",
+  "runtime": {
+    "candidate": "33c61f3812cfd778cc076d4d140e951dcfb1bbc5",
+    "tree": "6f507d40f3f11b45f4b4baadeb8593d706b27419",
+    "dist": "947f5b3ea5e47e77514d41e021f3d5747d4454d4",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "artifact": {
+    "id": 16117892019,
+    "bytes": 292957,
+    "sha256": "8217c2753335de7caf56ac193e3050815548f6d9de1bc00a9e43d067be1bfa52",
+    "sha256_verified": true,
+    "zip_crc_verified": true
+  },
+  "gate_exit": 1,
+  "tsc_passed": true,
+  "build_passed": true,
+  "counts": {
+    "unit": {
+      "passed": 6544,
+      "failed": 1,
+      "skipped": 27,
+      "node": 462
+    },
+    "e2e": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "failures": [
+    {
+      "stage": "UNIT",
+      "bucket": "pure",
+      "node_id": "tests/test_paid_gen_guard.py::test_s8_replay_claude_code_fifth_paid_submit_is_zero[zh-\\u5df2\\u751f\\u6210 4 \\u5f20\\u4ecd\\u672a\\u5b8c\\u6210\\uff0c\\u5df2\\u505c\\u6b62\\uff0c\\u672a\\u7ee7\\u7eed\\u6263\\u8d39\\uff0c\\u8bf7\\u544a\\u8bc9\\u6211\\u600e\\u4e48\\u8c03\\u6574]",
+      "first_failed_line": 184,
+      "expected_mock_submits": 4,
+      "observed_mock_submits": 5
+    }
+  ],
+  "comparisons": {
+    "historical_870_shared": {
+      "job": "https://github.com/ganjmeng/ComfyArt/actions/runs/47590661445/job/145896024076",
+      "source": "8b25a9675431bec62c420cb8263806a193969558",
+      "gate_exit": 0,
+      "unit_passed": 6537,
+      "unit_skipped": 26,
+      "e2e_passed": 215,
+      "baseline_nodes_reappeared": 0
+    },
+    "historical_870_main": {
+      "job": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+      "source": "9db927553255a86a232e4efd698da977db7cac9e",
+      "known_failure_nodes": 17,
+      "matching_current_overlay_nodes": 0
+    },
+    "historical_s8": {
+      "run": "https://github.com/ganjmeng/ComfyArt/actions/runs/47733090464",
+      "issue": "https://github.com/ganjmeng/ComfyArt/issues/1183",
+      "fix_pr": "https://github.com/ganjmeng/ComfyArt/pull/1184",
+      "notes": "Same zh node previously observed on exact a2979881; en variant on its shared overlay. Separate from the frozen 17-node main baseline."
+    }
+  }
+}
