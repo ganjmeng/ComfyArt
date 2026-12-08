@@ -1,0 +1,67 @@
+{
+  "product_head": "0af27ddd9a7f0f7c6eadaa33a79cb7706d62490c",
+  "planned_tool_arguments": {
+    "skill": "meta-ads-creative-director",
+    "stage": 3,
+    "ratio": "4:5",
+    "count": 1,
+    "prompt": "AEROBREW Mini staged engineering board request",
+    "model": "openai/gpt-image-2.6-flare/text-to-image"
+  },
+  "human_answers": [
+    "Feed 4:5",
+    "Story 9:16"
+  ],
+  "native_answers": [
+    {
+      "selected": [
+        "A"
+      ],
+      "other_text": "",
+      "answers": {
+        "_": {
+          "selected": [
+            "A"
+          ]
+        }
+      }
+    },
+    {
+      "selected": [
+        "start"
+      ],
+      "other_text": ""
+    },
+    {
+      "selected": [
+        "B"
+      ],
+      "other_text": "",
+      "answers": {
+        "_": {
+          "selected": [
+            "B"
+          ]
+        }
+      }
+    }
+  ],
+  "old_user_approved_quote": {
+    "aspect_ratio": "4:5",
+    "price_usd": 0.09
+  },
+  "provider_price_receipts": [
+    {
+      "aspect_ratio": "4:5",
+      "price_usd": 0.09
+    }
+  ],
+  "supplier_submitted_aspects": [],
+  "planner_recovery_tool_result": [
+    "[tool error] 这个付费调用不在已确认的报价里。请先用 quote_plan 报价这一段要运行的付费步骤（分阶段任务每段单独报价即可），用户确认后再调用付费工具。这次调用没有执行。"
+  ],
+  "provider_external_submits": 0,
+  "external_usd": 0,
+  "scoped_guard_expected": true,
+  "previous_public_draft_control": false
+}

@@ -1,0 +1,202 @@
+{
+  "product_head": "0af27ddd9a7f0f7c6eadaa33a79cb7706d62490c",
+  "product_pins": [
+    "0af27ddd9a7f0f7c6eadaa33a79cb7706d62490c",
+    "dda1c9459a8b83e7dba242140707c7331dfeea55",
+    "074810d8df6fdd7c71e2fa8a53056cb38482fa37"
+  ],
+  "scope": "Scripted planner, actual product Agent/ask/quote/placement/Chromium, loopback transport",
+  "fixture_media_is_unmodified_original": false,
+  "fixture_media_transform": "Remove only PNG caBX provenance chunk from copies. IHDR, IDAT, and IEND bytes unchanged.",
+  "source_hashes": [
+    "3ccee94a3c7e0c90e8facf03b4f89b1e7c793e9acf67595bafeebdbdcb4b8674",
+    "44764ce06baa706a824579d89f8b5a35c7d549ab06d5b9d18eb56e9891aa8c75"
+  ],
+  "fixture_hashes": [
+    "b07d0f268d0a994407dd5a6cd05f9aa9eb45170a44ed725288af773d9a6e00ab",
+    "97c3d6479896d29e3bb6de8709dddb87bf5c1f67437676509dc32ddd09ca5fde"
+  ],
+  "page_errors": [],
+  "planner_profile": "stages",
+  "planner_ratios": {
+    "1": "1:1",
+    "2": "16:9",
+    "3": "4:5"
+  },
+  "planner_leak_expected_bound": true,
+  "original_frozen_brief": "为我们的原创便携冷萃咖啡杯「AEROBREW Mini」做一套 Meta（Instagram / Facebook）电商投放广告图：磨砂雾蓝不锈钢杯身、一键3分钟冰萃、USB-C 充电、面向25–35岁都市通勤与户外人群；促销钩子「限时立减 $20 · 30天无忧退换」，无现成产品图。",
+  "native_answer_requests": [
+    {
+      "selected": [
+        "A"
+      ],
+      "other_text": "",
+      "answers": {
+        "_": {
+          "selected": [
+            "A"
+          ]
+        }
+      }
+    },
+    {
+      "selected": [
+        "A"
+      ],
+      "other_text": "",
+      "answers": {
+        "_": {
+          "selected": [
+            "A"
+          ]
+        }
+      }
+    },
+    {
+      "selected": [
+        "A"
+      ],
+      "other_text": "",
+      "answers": {
+        "_": {
+          "selected": [
+            "A"
+          ]
+        }
+      }
+    },
+    {
+      "selected": [
+        "start"
+      ],
+      "other_text": ""
+    },
+    {
+      "selected": [
+        "start"
+      ],
+      "other_text": ""
+    },
+    {
+      "selected": [
+        "B"
+      ],
+      "other_text": "",
+      "answers": {
+        "_": {
+          "selected": [
+            "B"
+          ]
+        }
+      }
+    },
+    {
+      "selected": [
+        "cancel"
+      ],
+      "other_text": ""
+    }
+  ],
+  "selected_labels": [
+    "4:5 · Feed",
+    "先生成产品锚点",
+    "先看横向三方向板",
+    "02 理性证明"
+  ],
+  "live_supplier_calls": 0,
+  "external_usd": 0,
+  "local_provider_submits": [
+    {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "input": {
+        "aspect_ratio": "1:1",
+        "resolution": "2k"
+      }
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "aspect_ratio": "16:9",
+        "resolution": "2k"
+      }
+    }
+  ],
+  "local_uploaded_hashes": [
+    "b07d0f268d0a994407dd5a6cd05f9aa9eb45170a44ed725288af773d9a6e00ab"
+  ],
+  "provider_price_receipts": [
+    {
+      "aspect_ratio": "1:1",
+      "price_usd": 0.09
+    },
+    {
+      "aspect_ratio": "1:1",
+      "price_usd": 0.09
+    },
+    {
+      "aspect_ratio": "16:9",
+      "price_usd": 0.09
+    },
+    {
+      "aspect_ratio": "4:5",
+      "price_usd": 0.09
+    }
+  ],
+  "visible_quote_and_wire": {
+    "anchor": {
+      "model": "openai/gpt-image-2.6-flare/text-to-image",
+      "ratio": "1:1",
+      "size": null,
+      "resolution": "2k",
+      "reference_count": 0,
+      "visible_card": "确认费用\n\n这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\nAEROBREW Mini 棚拍产品锚点，磨砂雾蓝不锈钢杯身及 USB-C 充电。 · Auto · GPT Image 2.6 Flare（meta-ads-creative-director 技能固定模型）\n9 积分\n总价\n9 积分\n取消\n继续生成"
+    },
+    "board": {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "ratio": "16:9",
+      "size": null,
+      "resolution": "2k",
+      "reference_count": 1,
+      "visible_card": "确认费用\n\n这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\nAEROBREW Mini 横向三格方向板。方向为极简棚拍、理性证明、户外场景。 · Auto · GPT Image 2.6 Flare（只有 1 张参考图（或底图），用图片编辑的默认模型就够了）\n9 积分\n总价\n9 积分\n取消\n继续生成"
+    },
+    "feed-final": {
+      "model": "google/nano-banana-2.1/edit",
+      "ratio": "4:5",
+      "size": null,
+      "resolution": "2k",
+      "reference_count": 2,
+      "visible_card": "确认费用\n\n这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\nAEROBREW Mini 理性证明方向 Meta Feed 主广告，限时立减 $20 · 30天无忧退换。 · Auto · Nano Banana 2.1（给了 2 张参考图，需要多图参考和角色或产品一致）\n9 积分\n总价\n9 积分\n取消\n继续生成"
+    }
+  },
+  "canvas_original_downloads": [
+    {
+      "physical": "2048x2048",
+      "sha256": "b07d0f268d0a994407dd5a6cd05f9aa9eb45170a44ed725288af773d9a6e00ab"
+    },
+    {
+      "physical": "2048x1152",
+      "sha256": "97c3d6479896d29e3bb6de8709dddb87bf5c1f67437676509dc32ddd09ca5fde"
+    }
+  ],
+  "agent_tools": [
+    "skill",
+    "ask_user",
+    "ask_user",
+    "ask_user",
+    "quote_plan",
+    "generate_image",
+    "wait_generation",
+    "quote_plan",
+    "generate_image",
+    "wait_generation",
+    "ask_user",
+    "quote_plan"
+  ],
+  "planner_tool_placed_stage_ids": {
+    "1": "shape:WWGnJKxe1IuDH8vLwVQ3a",
+    "2": "shape:zFydgoLLZp981cLqOz5HJ"
+  },
+  "diagnostics": {
+    "visible_turn_text_has_placement_label": false
+  }
+}

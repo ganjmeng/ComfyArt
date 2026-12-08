@@ -1,0 +1,95 @@
+2856 <<<<<<< external-656a
+2857     def _prepared_plan_steps(self, raw_steps, turn, run, *, active_skill="", video_catalog=None,
+2858                              placement_ratio: str | None = None) -> list:
+2859 ||||||| draft-b9
+2860     def _prepared_plan_steps(self, raw_steps, turn, run, *, placement_ratio: str | None = None) -> list:
+2861 =======
+2862     @staticmethod
+2863     def _turn_placement_ratio(chat_id: str, handle: TurnHandle, skill: str) -> str | None:
+2864         return LocalLlmProvider._turn_placement_answer(chat_id, handle, skill)[1]
+2865 
+2866     def _prepared_plan_steps(self, raw_steps, turn, run, *, placement_ratio_for, placement_active_skill: str) -> list:
+2867 >>>>>>> local-2d1
+3402 <<<<<<< external-656a
+3403                            **({"refuse": video_refusal} if video_refusal else {}),
+3404 ||||||| draft-b9
+3405 =======
+3406                            "placement_skills": placement_skills,
+3407 >>>>>>> local-2d1
+3423 <<<<<<< external-656a
+3424         quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL and not it.get("deferred")), None)
+3425         explicit_confirmation = quote_item is not None and quote_item["args"].get("require_confirmation") is True
+3426 ||||||| draft-b9
+3427         quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL and not it.get("deferred")), None)
+3428 =======
+3429         def placement_admits(skills):
+3430             return all(placement_snapshot[skill][1]
+3431                        and placement_snapshot[skill] == current_placement(skill) for skill in skills)
+3432 
+3433 >>>>>>> local-2d1
+3540 <<<<<<< external-656a
+3541         elif quote_item is not None or len(paid) >= 2 or (
+3542                 single and (not gate.strict or paid[0].get("needs_image_confirmation"))):
+3543             active_skill = _resolve_active_skill(run, messages, chat_id)
+3544 ||||||| draft-b9
+3545         elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
+3546 =======
+3547         elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
+3548             quoted_placements = set()
+3549 >>>>>>> local-2d1
+3551 <<<<<<< external-656a
+3552                 raw_steps = quote_item["args"].get("steps")
+3553                 if video_catalog is None and isinstance(raw_steps, list) and any(
+3554                     isinstance(step, dict) and _tool_base(str(step.get("tool") or "")) == "generate_video"
+3555                     and isinstance(step.get("arguments"), dict) and reference_video.requested(step["arguments"])
+3556                     and not reference_video.missing_source(step["arguments"], active_skill)
+3557                     for step in raw_steps
+3558                 ):
+3559                     video_catalog = await reference_video.catalog()
+3560                 steps = self._prepared_plan_steps(
+3561                     raw_steps, turn, run, active_skill=active_skill, video_catalog=video_catalog,
+3562                     placement_ratio=placement_ratio)
+3563 ||||||| draft-b9
+3564                 steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, run,
+3565                                                   placement_ratio=placement_ratio)
+3566 =======
+3567                 steps = self._prepared_plan_steps(
+3568                     quote_item["args"].get("steps"), turn, run, placement_ratio_for=placement_ratio_for,
+3569                     placement_active_skill=placement_active_skill)
+3570                 quoted_placements.update(quote_item["placement_skills"])
+3571 >>>>>>> local-2d1
+3598 <<<<<<< external-656a
+3599                 missing_video_source = any(
+3600                     isinstance(step, dict) and isinstance(step.get("arguments"), dict)
+3601                     and step["arguments"].get(reference_video.REFUSAL) == "missing_source"
+3602                     for step in steps
+3603                 )
+3604                 quote = await self._quote_steps(steps, lang, **quote_options)
+3605 ||||||| draft-b9
+3606                 quote = await self._quote_steps(steps, lang, **quote_options)
+3607 =======
+3608                 if placement_admits(quoted_placements):
+3609                     quote = await self._quote_steps(steps, lang, **quote_options)
+3610 >>>>>>> local-2d1
+3616 <<<<<<< external-656a
+3617                 if missing_video_source and quote is not None and not quote.units:
+3618                     decision = "needs_source"
+3619                 elif real_card_required and (quote is None or not quote.ask):
+3620 ||||||| draft-b9
+3621                 if requires_start and (quote is None or not quote.ask):
+3622 =======
+3623                 if not placement_admits(quoted_placements):
+3624                     quote_error, decision = placement_changed, "error"
+3625                 elif requires_start and (quote is None or not quote.ask):
+3626 >>>>>>> local-2d1
+3850 <<<<<<< external-656a
+3851             if name == "generate_video" and it.get("refuse"):
+3852                 chunks[i] = await self._emit_result(
+3853                     it, it["refuse"], emit=emit, done=done, lang=lang, is_error=True)
+3854 ||||||| draft-b9
+3855 =======
+3856             if it["placement_skills"] and not placement_admits(it["placement_skills"]):
+3857                 chunks[i] = await self._emit_result(
+3858                     it, placement_changed, emit=emit, done=done, lang=lang, is_error=True, count_done=False)
+3859 >>>>>>> local-2d1
+conflicts:8

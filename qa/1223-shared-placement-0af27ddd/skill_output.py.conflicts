@@ -1,0 +1,96 @@
+1159 <<<<<<< external-656a
+1160 def latest_placement_answer(skill: str, question_blocks: Iterable[dict]) -> tuple[dict | None, str | None]:
+1161     """Return the newest qualifying question block and its unambiguous placement ratio."""
+1162 ||||||| draft-b9
+1163 def confirmed_placement_ratio(skill: str, answered_questions: Iterable[dict]) -> str | None:
+1164     """Read a placement choice from already verified ordinary ask blocks, newest first."""
+1165 =======
+1166 def required_placement_skill(args: dict, current_skill: str) -> str:
+1167     """Return the declared skill only when this particular tool step needs a placement."""
+1168     sid = resolve(args.get("skill") or current_skill) or ""
+1169     row = OUTPUTS.get(sid) or {}
+1170     phase = (row.get("agent_ratio_stages") or {}).get(str(args.get("stage")), {})
+1171     return sid if row.get("agent_plan") and phase.get("requires_placement") else ""
+1172 
+1173 
+1174 def _placement_label_ratio(label: str, table: dict, names: tuple) -> str | None:
+1175     found = _ratios_in_text(label, table)
+1176     if len(found) != 1:
+1177         return None
+1178     ratio, start, end = found[0]
+1179     name = (label[:start] + label[end:]).strip(" \t·|｜()（）").casefold()
+1180     return ratio if name in names else None
+1181 
+1182 
+1183 def latest_placement_answer(skill: str, questions: Iterable[dict]) -> tuple[dict | None, str | None]:
+1184     """Find the newest qualifying ordinary Ask, including one without a valid answer."""
+1185 >>>>>>> local-2d1
+1193 <<<<<<< external-656a
+1194     for block in question_blocks:
+1195 ||||||| draft-b9
+1196     for block in answered_questions:
+1197 =======
+1198     for block in questions:
+1199 >>>>>>> local-2d1
+1225 <<<<<<< external-656a
+1226             return block, chosen.pop() if len(chosen) == 1 else None
+1227     return None, None
+1228 
+1229 
+1230 def confirmed_placement_ratio(skill: str, answered_questions: Iterable[dict]) -> str | None:
+1231     """Read a placement choice from already verified ordinary ask blocks, newest first."""
+1232     return latest_placement_answer(skill, answered_questions)[1]
+1233 ||||||| draft-b9
+1234             return chosen.pop() if len(chosen) == 1 else None
+1235     return None
+1236 =======
+1237             return block, (chosen.pop() if len(chosen) == 1 else None)
+1238     return None, None
+1239 
+1240 
+1241 def confirmed_placement_ratio(skill: str, answered_questions: Iterable[dict]) -> str | None:
+1242     """Return the unambiguous ratio from the newest qualifying answered question."""
+1243     return latest_placement_answer(skill, answered_questions)[1]
+1244 
+1245 
+1246 _PLACEMENT_DELIVERABLE = re.compile(
+1247     r"最终(?:投放|实投|广告|成图)|实投成品|终稿|"
+1248     r"\bfinal\s+(?:(?:ad|placement)\s+)?(?:ad|creative|image)\b", re.IGNORECASE,
+1249 )
+1250 _PLACEMENT_RATIO_INSTRUCTION = re.compile(
+1251     r"用|按|定为|设为|比例[是为]|画幅[是为]|\b(?:use|set|make|keep|should be|must be)\b", re.IGNORECASE,
+1252 )
+1253 _PLACEMENT_UNCERTAIN = re.compile(
+1254     r"不(?:要|能|可|用|必|宜|想|会)|避免|别(?:用|选|按)|拒绝|禁止|可能|考虑|备选|候选|是否|[吗呢]"
+1255     r"|\b(?:not|never|avoid|instead|without|maybe|perhaps|whether|could)\b|n['’]t\b",
+1256     re.IGNORECASE,
+1257 )
+1258 
+1259 
+1260 def explicit_placement_ratio(skill: str, goal_text: str) -> str | None:
+1261     """Accept a single current user instruction for the final placement or all images."""
+1262     if not goal_text:
+1263         return None
+1264     text = re.sub(r"(?<=\d)\.(?![\d.])", " .", own_user_text(goal_text)).strip()
+1265     table = _agent_plan_pixels(skill)
+1266     ratios = list(_RATIO_RE.finditer(text))
+1267     found = _ratios_in_text(text, table)
+1268     if len(ratios) != 1 or len(found) != 1:
+1269         return None
+1270     ratio, start, end = found[0]
+1271     labels = (OUTPUTS.get(skill) or {}).get("placement_card_labels") or ()
+1272     if _placement_label_ratio(text, table, labels):
+1273         return ratio
+1274     if _bound_to_frame(text, start, end):
+1275         return None
+1276     left, right = _clause_bounds(text, start, end)
+1277     clause = text[left:right]
+1278     if _PLACEMENT_UNCERTAIN.search(clause) or text[right:right + 1] in {"?", "？"}:
+1279         return None
+1280     if _scope_modifies_ratio(text, start, end):
+1281         return ratio
+1282     if _PLACEMENT_DELIVERABLE.search(clause) and _PLACEMENT_RATIO_INSTRUCTION.search(clause):
+1283         return ratio
+1284     return None
+1285 >>>>>>> local-2d1
+conflicts:3

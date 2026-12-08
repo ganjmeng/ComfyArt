@@ -1,0 +1,85 @@
+{
+  "pins": [
+    "0af27ddd9a7f0f7c6eadaa33a79cb7706d62490c",
+    "dda1c9459a8b83e7dba242140707c7331dfeea55",
+    "074810d8df6fdd7c71e2fa8a53056cb38482fa37"
+  ],
+  "case": "raise",
+  "stage": 3,
+  "initial_placement": "Feed 4:5",
+  "expected_reference_sha256": [
+    "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+    "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de"
+  ],
+  "sealed_order": [
+    [
+      "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08",
+      "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de"
+    ]
+  ],
+  "application_requests": [
+    {
+      "status": 409,
+      "opaque_ticket": true,
+      "approved_amount": null,
+      "confirmed": false,
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "feature": "image_edit",
+      "width": 1638,
+      "height": 2048,
+      "ref_count": 2
+    },
+    {
+      "status": 400,
+      "opaque_ticket": true,
+      "approved_amount": 0.75,
+      "confirmed": true,
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "feature": "image_edit",
+      "width": 1638,
+      "height": 2048,
+      "ref_count": 2
+    }
+  ],
+  "supplier_quotes": [
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "4:5",
+        "images": [
+          "ref-1",
+          "ref-2"
+        ]
+      },
+      "usd": 0.75
+    },
+    {
+      "model": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "images": [
+          "http://127.0.0.1:42455/cdn/content-ref-1.png",
+          "http://127.0.0.1:42455/cdn/content-ref-2.png"
+        ],
+        "aspect_ratio": "4:5",
+        "resolution": "2k",
+        "prompt": "AEROBREW Mini final ad uses both attached content references in order."
+      },
+      "usd": 1.2
+    }
+  ],
+  "supplier_uploads": [
+    {
+      "name": "first-content-sample.png",
+      "sha256": "65deb4ce524878ff23944415187256eb3b531a8110de108276954b1411082b08"
+    },
+    {
+      "name": "second-content-sample.png",
+      "sha256": "5e8d885d5f6becb72347c67cba3fe4ccaa15e9eda02276ecaebe2d79aeb685de"
+    }
+  ],
+  "supplier_posts": 0,
+  "supplier_polls": 0,
+  "external_provider_requests": 0,
+  "actual_spend_usd": "0"
+}
