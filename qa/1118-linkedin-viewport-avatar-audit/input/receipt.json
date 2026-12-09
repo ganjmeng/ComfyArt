@@ -1,0 +1,273 @@
+{
+  "scope": "independent native preview using the historical Lovart direction C as the comparison basis",
+  "right_direction_answer": null,
+  "verified": true,
+  "left_direction": {
+    "option_id": "A",
+    "label": "方向 C 差异化信号"
+  },
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "new_supplier_cost_usd": "0",
+  "source_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+  "source_crop_pixels": [
+    715,
+    1046,
+    1115,
+    1334
+  ],
+  "baseline_native_export_sha256": "7bea9ef58f7092ec935342ca4c451f407124ac06f32bb8fc154be6548aabb020",
+  "actual_edit_bounds_xyxy": [
+    534,
+    158,
+    1428,
+    286
+  ],
+  "before_crop_anchors": {
+    "crop_width": 1332,
+    "anchor_positions_tested": 253,
+    "anchor_positions_preserving_all_ink": 157,
+    "first_and_last_passing_anchor": [
+      96,
+      252
+    ],
+    "text_leftmost": 534,
+    "text_rightmost": 1428,
+    "left_anchored_right_clearance_in_source_px": -96,
+    "left_anchored_right_clearance_at_320px": -23.06
+  },
+  "baseline_avatar_and_text_audit": {
+    "bounds": [
+      1,
+      150,
+      485,
+      395
+    ],
+    "pixels": 118580,
+    "solid_rgb": [
+      7,
+      27,
+      49
+    ],
+    "horizontal_crop_stress": [
+      126,
+      1458
+    ],
+    "mobile_preview_widths": [
+      390,
+      320
+    ],
+    "glyphs": [
+      {
+        "copy": "Product Lead · AI Creative Tools",
+        "ink_bbox": [
+          538,
+          98,
+          1209,
+          132
+        ],
+        "visual_line_ink_bboxes": [
+          [
+            538,
+            98,
+            1209,
+            132
+          ]
+        ],
+        "minimum_mobile_ink_height_per_line_px": [
+          9.95,
+          8.17
+        ],
+        "target_ink_vs_brightest_background_ratio": 10.77,
+        "minimum_projected_ink_height_px": 7.5
+      },
+      {
+        "copy": "Turning AI ideas into shipped product growth",
+        "ink_bbox": [
+          534,
+          158,
+          1428,
+          192
+        ],
+        "visual_line_ink_bboxes": [
+          [
+            534,
+            158,
+            1428,
+            192
+          ]
+        ],
+        "minimum_mobile_ink_height_per_line_px": [
+          9.95,
+          8.17
+        ],
+        "target_ink_vs_brightest_background_ratio": 7.9,
+        "minimum_projected_ink_height_px": 4.5
+      },
+      {
+        "copy": "Alex Chen",
+        "ink_bbox": [
+          534,
+          233,
+          708,
+          261
+        ],
+        "visual_line_ink_bboxes": [
+          [
+            534,
+            233,
+            708,
+            261
+          ]
+        ],
+        "minimum_mobile_ink_height_per_line_px": [
+          8.2,
+          6.73
+        ],
+        "target_ink_vs_brightest_background_ratio": 13.37,
+        "minimum_projected_ink_height_px": 4.5
+      }
+    ],
+    "contains_printed_avatar": false
+  },
+  "avatar_and_text_audit": {
+    "bounds": [
+      1,
+      150,
+      485,
+      395
+    ],
+    "pixels": 118580,
+    "solid_rgb": [
+      7,
+      27,
+      49
+    ],
+    "horizontal_crop_stress": [
+      126,
+      1458
+    ],
+    "mobile_preview_widths": [
+      390,
+      320
+    ],
+    "glyphs": [
+      {
+        "copy": "Product Lead · AI Creative Tools",
+        "ink_bbox": [
+          538,
+          98,
+          1209,
+          132
+        ],
+        "visual_line_ink_bboxes": [
+          [
+            538,
+            98,
+            1209,
+            132
+          ]
+        ],
+        "minimum_mobile_ink_height_per_line_px": [
+          9.95,
+          8.17
+        ],
+        "target_ink_vs_brightest_background_ratio": 10.77,
+        "minimum_projected_ink_height_px": 7.5
+      },
+      {
+        "copy": "Turning AI ideas into\nshipped product growth",
+        "ink_bbox": [
+          534,
+          158,
+          1007,
+          238
+        ],
+        "visual_line_ink_bboxes": [
+          [
+            534,
+            158,
+            942,
+            192
+          ],
+          [
+            535,
+            204,
+            1007,
+            238
+          ]
+        ],
+        "minimum_mobile_ink_height_per_line_px": [
+          9.95,
+          8.17
+        ],
+        "target_ink_vs_brightest_background_ratio": 16.23,
+        "minimum_projected_ink_height_px": 4.5
+      },
+      {
+        "copy": "Alex Chen",
+        "ink_bbox": [
+          534,
+          258,
+          708,
+          286
+        ],
+        "visual_line_ink_bboxes": [
+          [
+            534,
+            258,
+            708,
+            286
+          ]
+        ],
+        "minimum_mobile_ink_height_per_line_px": [
+          8.2,
+          6.73
+        ],
+        "target_ink_vs_brightest_background_ratio": 13.37,
+        "minimum_projected_ink_height_px": 4.5
+      }
+    ],
+    "contains_printed_avatar": false
+  },
+  "after_crop_anchors": {
+    "crop_width": 1332,
+    "anchor_positions_tested": 253,
+    "anchor_positions_preserving_all_ink": 253,
+    "first_and_last_passing_anchor": [
+      0,
+      252
+    ],
+    "text_leftmost": 534,
+    "text_rightmost": 1209,
+    "left_anchored_right_clearance_in_source_px": 123,
+    "left_anchored_right_clearance_at_320px": 29.55
+  },
+  "both_layouts_restored_byte_for_byte": true,
+  "job_line_asset_and_all_background_shapes_unchanged": true,
+  "preview_sha256": "69d73c81a79343f196b49985181d26d0452d68546c11b557eaed7471026a4314",
+  "physical_pixels": [
+    1584,
+    396
+  ],
+  "editable_copy_count": 3,
+  "edited_and_restored": true,
+  "reopened_ui_1x_matches": true,
+  "supplier_quotes": 0,
+  "supplier_submissions": 0,
+  "paid_source_matches_after_reopen": true,
+  "canvas_asset_alias_matches": true,
+  "mcp_calls": {
+    "create_frame": 1,
+    "add_shape": 3,
+    "place_image": 1,
+    "export_artboard": 5,
+    "add_text": 3,
+    "update_shapes": 5,
+    "focus": 1
+  },
+  "blocked_generation_attempts": []
+}
