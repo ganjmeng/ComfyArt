@@ -3327,7 +3327,7 @@ class LocalLlmProvider(AgentProvider):
         from ..api.bot_turns import ACTIVE_TURNS
 
         state = ACTIVE_TURNS.get(chat_id)
-        defer_paid = state is not None and state.handle is handle and has_pending_question(state.blocks)
+        defer_paid = getattr(state, "handle", None) is handle and has_pending_question(state.blocks)
         if not defer_paid and "ask_user" in tool_names and tool_names & paid_tools:
             row = output_of(_resolve_active_skill(run_for_plan, messages, chat_id)) or {}
             defer_paid = bool(row.get("placement_card_labels"))

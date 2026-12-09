@@ -313,10 +313,53 @@ def _recorded_option_reviews(
     return lines
 
 
+
+def _recorded_question_answers(block: dict) -> list[str]:
+    """Project ordinary saved answers into a fresh provider's chat history."""
+    if block.get("kind") != bot_asks.QUESTION_KIND or block.get("status") != "answered":
+        return []
+    questions = block.get("questions")
+    if not isinstance(questions, list) or not questions:
+        questions = [block]
+    answers = block.get("answers")
+    lines = []
+    for question in questions:
+        if not isinstance(question, dict) or question.get("collect_option_reasons") is True:
+            continue
+        prompt = question.get("prompt")
+        options = question.get("options")
+        if not isinstance(prompt, str) or not prompt.strip() or not isinstance(options, list):
+            continue
+        question_id = question.get("id")
+        answer = answers.get(question_id) if isinstance(answers, dict) and isinstance(question_id, str) else None
+        if answer is None and len(questions) == 1:
+            answer = block
+        if not isinstance(answer, dict):
+            continue
+        selected = answer.get("selected")
+        selected = selected if isinstance(selected, list) else []
+        picked = [
+            {"id": option["id"], "label": option["label"]}
+            for option in options
+            if isinstance(option, dict) and isinstance(option.get("id"), str)
+            and isinstance(option.get("label"), str) and option["id"] in selected
+        ]
+        other = answer.get("other_text")
+        record = {"question": prompt}
+        if picked:
+            record["selected"] = picked
+        if isinstance(other, str) and other.strip():
+            record["other_text"] = other
+        if len(record) > 1:
+            lines.append("[Historical user answer; no new action or approval: "
+                         + json.dumps(record, ensure_ascii=False) + "]")
+    return lines
+
+
 def blocks_text(
     blocks: list[dict], *, review_image: Callable[[_ViewIdentity], str | None] | None = None,
 ) -> str:
-    """Plain text, recorded option reviews, and canonical image-ref lines."""
+    """Plain text, recorded answers and reviews, and canonical image-ref lines."""
     parts = []
     for b in blocks:
         kind = b.get("type")
@@ -330,6 +373,7 @@ def blocks_text(
             parts.append(f"[notice: {b.get('text')}]")
         elif kind == "ask":
             parts.extend(_recorded_option_reviews(b, review_image))
+            parts.extend(_recorded_question_answers(b))
         # thinking / tool_use / tool_result / kit / skill: omitted on purpose
     parts.extend(format_ref_lines(refs_from_blocks(blocks)))
     return "\n".join(p for p in parts if p.strip()).strip()

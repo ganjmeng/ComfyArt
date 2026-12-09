@@ -454,8 +454,15 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
         msgs = chat_store.list_messages(chat["id"])
         target = next((m for m in msgs if m["id"] == msg_id), None)
         if target is not None:
+            original_blocks = list(target.get("blocks") or [])
+            if status == "answered" and ask.spec.get("kind") == bot_asks.QUESTION_KIND and not any(
+                isinstance(b, dict) and b.get("type") == "ask" and b.get("ask_id") == ask_id
+                for b in original_blocks
+            ):
+                # The pending ask may have reached the store before its message block.
+                original_blocks.append(bot_asks.pending_ask_to_block(ask))
             blocks = []
-            for b in (target.get("blocks") or []):
+            for b in original_blocks:
                 if isinstance(b, dict) and b.get("type") == "ask" and b.get("ask_id") == ask_id:
                     nb = {**b, "status": status}
                     if status == "answered":
