@@ -512,7 +512,7 @@ PINNED_SHA256 = {
     "api/wavespeed_models.json": "8636eed7f26fdabb69a7eb939a8f4fee01b31a5b28d2f69128f11412d9ad2849",  # #1098 verified native video billing profile
     "bot/skill_output.py": "c2a2a27cfe3262a755f68ad267407f8b9ea53cc6d7ddc48c52274ffaac61d9d3",  # shared native video and verified placement output contracts
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "15ad5c57d09ed59bf181c6997b1161b4db508e3180653fc2bd73454caf1acb30",  # shared native export and awaiting-input checks
+    "bot/self_check.py": "7be4b913814d23978ba5e6f1e0a4d9509f08c7430f57246c87de10b21544dad0",  # shared native export and awaiting-input checks
 }
 
 

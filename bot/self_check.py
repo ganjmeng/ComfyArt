@@ -27,6 +27,7 @@ _VIDEO_ACTION = re.compile(
 _GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
 _EXPORT_REQUEST = re.compile(
     r"(?:^|[，,。.!?；;\n]|并|然后|最后|\b(?:and|then)\s+)\s*"
+    r"(?:(?:完成|调整|修改|编辑|处理)后\s*)?"
     r"(?:(?:请|麻烦)?(?:帮我|给我)\s*|(?:请|麻烦)\s*|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
     r"(?:[先只]?导出|[把将][^，。；\n]{1,60}导出|export\b)",
     re.I,
