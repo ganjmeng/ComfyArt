@@ -1,0 +1,1167 @@
+[
+  {
+    "schemas": {
+      "add_shape": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "polygon",
+              "star"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "sides": {
+            "type": "integer"
+          },
+          "fill": {
+            "type": "string"
+          },
+          "stroke": {
+            "type": "string"
+          },
+          "gradient": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "radial"
+                ]
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360,
+                "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."
+              },
+              "stops": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "offset": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+                      "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."
+                    }
+                  },
+                  "required": [
+                    "offset",
+                    "color"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "stops"
+            ],
+            "additionalProperties": false
+          },
+          "frame": {
+            "type": "string",
+            "description": "frame id to place the result inside"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "add_gradient_shape": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "polygon",
+              "star"
+            ]
+          },
+          "frame": {
+            "type": "string",
+            "description": "frame id to place the result inside"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "gradient": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "radial"
+                ]
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360,
+                "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."
+              },
+              "stops": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "offset": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+                      "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."
+                    }
+                  },
+                  "required": [
+                    "offset",
+                    "color"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "stops"
+            ],
+            "additionalProperties": false
+          },
+          "sides": {
+            "type": "integer"
+          },
+          "stroke": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "frame",
+          "x",
+          "y",
+          "width",
+          "height",
+          "gradient"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "model_calls": []
+  },
+  {
+    "schemas": {
+      "add_shape": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "polygon",
+              "star"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "sides": {
+            "type": "integer"
+          },
+          "fill": {
+            "type": "string"
+          },
+          "stroke": {
+            "type": "string"
+          },
+          "gradient": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "radial"
+                ]
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360,
+                "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."
+              },
+              "stops": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "offset": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+                      "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."
+                    }
+                  },
+                  "required": [
+                    "offset",
+                    "color"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "stops"
+            ],
+            "additionalProperties": false
+          },
+          "frame": {
+            "type": "string",
+            "description": "frame id to place the result inside"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "add_gradient_shape": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "polygon",
+              "star"
+            ]
+          },
+          "frame": {
+            "type": "string",
+            "description": "frame id to place the result inside"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "gradient": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "radial"
+                ]
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360,
+                "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."
+              },
+              "stops": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "offset": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+                      "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."
+                    }
+                  },
+                  "required": [
+                    "offset",
+                    "color"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "stops"
+            ],
+            "additionalProperties": false
+          },
+          "sides": {
+            "type": "integer"
+          },
+          "stroke": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "frame",
+          "x",
+          "y",
+          "width",
+          "height",
+          "gradient"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "model_calls": [
+      {
+        "name": "add_gradient_shape",
+        "arguments": "{\"frame\": \"shape:cDZ_eZDBMwXQmVrDo2aM4\", \"gradient\": {\"angle\": 0, \"stops\": [{\"color\": \"#F3F0EA\", \"offset\": 0}, {\"color\": \"#F3F0EAF0\", \"offset\": 0.15}, {\"color\": \"#F3F0EAA0\", \"offset\": 0.38}, {\"color\": \"#F3F0EA48\", \"offset\": 0.65}, {\"color\": \"#F3F0EA08\", \"offset\": 0.85}, {\"color\": \"#F3F0EA00\", \"offset\": 1}], \"type\": \"linear\"}, \"height\": 476, \"kind\": \"rect\", \"width\": 92, \"x\": 644, \"y\": 134}"
+      },
+      {
+        "name": "add_gradient_shape",
+        "arguments": "{\"frame\": \"shape:cDZ_eZDBMwXQmVrDo2aM4\", \"gradient\": {\"angle\": 90, \"stops\": [{\"color\": \"#F3F0EA\", \"offset\": 0}, {\"color\": \"#F3F0EAF0\", \"offset\": 0.15}, {\"color\": \"#F3F0EAA0\", \"offset\": 0.38}, {\"color\": \"#F3F0EA48\", \"offset\": 0.65}, {\"color\": \"#F3F0EA08\", \"offset\": 0.85}, {\"color\": \"#F3F0EA00\", \"offset\": 1}], \"type\": \"linear\"}, \"height\": 110, \"kind\": \"rect\", \"width\": 636, \"x\": 644, \"y\": 134}"
+      },
+      {
+        "name": "add_gradient_shape",
+        "arguments": "{\"frame\": \"shape:cDZ_eZDBMwXQmVrDo2aM4\", \"gradient\": {\"angle\": -90, \"stops\": [{\"color\": \"#F3F0EA\", \"offset\": 0}, {\"color\": \"#F3F0EAF0\", \"offset\": 0.15}, {\"color\": \"#F3F0EAA0\", \"offset\": 0.38}, {\"color\": \"#F3F0EA48\", \"offset\": 0.65}, {\"color\": \"#F3F0EA08\", \"offset\": 0.85}, {\"color\": \"#F3F0EA00\", \"offset\": 1}], \"type\": \"linear\"}, \"height\": 84, \"kind\": \"rect\", \"width\": 636, \"x\": 644, \"y\": 526}"
+      }
+    ]
+  },
+  {
+    "schemas": {
+      "add_shape": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "polygon",
+              "star"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "sides": {
+            "type": "integer"
+          },
+          "fill": {
+            "type": "string"
+          },
+          "stroke": {
+            "type": "string"
+          },
+          "gradient": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "radial"
+                ]
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360,
+                "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."
+              },
+              "stops": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "offset": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+                      "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."
+                    }
+                  },
+                  "required": [
+                    "offset",
+                    "color"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "stops"
+            ],
+            "additionalProperties": false
+          },
+          "frame": {
+            "type": "string",
+            "description": "frame id to place the result inside"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "add_gradient_shape": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "polygon",
+              "star"
+            ]
+          },
+          "frame": {
+            "type": "string",
+            "description": "frame id to place the result inside"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "gradient": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "radial"
+                ]
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360,
+                "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."
+              },
+              "stops": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "offset": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+                      "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."
+                    }
+                  },
+                  "required": [
+                    "offset",
+                    "color"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "stops"
+            ],
+            "additionalProperties": false
+          },
+          "sides": {
+            "type": "integer"
+          },
+          "stroke": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "frame",
+          "x",
+          "y",
+          "width",
+          "height",
+          "gradient"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "model_calls": []
+  },
+  {
+    "schemas": {
+      "add_shape": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "polygon",
+              "star"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "sides": {
+            "type": "integer"
+          },
+          "fill": {
+            "type": "string"
+          },
+          "stroke": {
+            "type": "string"
+          },
+          "gradient": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "radial"
+                ]
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360,
+                "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."
+              },
+              "stops": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "offset": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+                      "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."
+                    }
+                  },
+                  "required": [
+                    "offset",
+                    "color"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "stops"
+            ],
+            "additionalProperties": false
+          },
+          "frame": {
+            "type": "string",
+            "description": "frame id to place the result inside"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "add_gradient_shape": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "polygon",
+              "star"
+            ]
+          },
+          "frame": {
+            "type": "string",
+            "description": "frame id to place the result inside"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "gradient": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "radial"
+                ]
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360,
+                "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."
+              },
+              "stops": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "offset": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+                      "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."
+                    }
+                  },
+                  "required": [
+                    "offset",
+                    "color"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "stops"
+            ],
+            "additionalProperties": false
+          },
+          "sides": {
+            "type": "integer"
+          },
+          "stroke": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "frame",
+          "x",
+          "y",
+          "width",
+          "height",
+          "gradient"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "model_calls": []
+  },
+  {
+    "schemas": {
+      "add_shape": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "polygon",
+              "star"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "sides": {
+            "type": "integer"
+          },
+          "fill": {
+            "type": "string"
+          },
+          "stroke": {
+            "type": "string"
+          },
+          "gradient": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "radial"
+                ]
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360,
+                "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."
+              },
+              "stops": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "offset": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+                      "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."
+                    }
+                  },
+                  "required": [
+                    "offset",
+                    "color"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "stops"
+            ],
+            "additionalProperties": false
+          },
+          "frame": {
+            "type": "string",
+            "description": "frame id to place the result inside"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "add_gradient_shape": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "polygon",
+              "star"
+            ]
+          },
+          "frame": {
+            "type": "string",
+            "description": "frame id to place the result inside"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "gradient": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "radial"
+                ]
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360,
+                "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."
+              },
+              "stops": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "offset": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+                      "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."
+                    }
+                  },
+                  "required": [
+                    "offset",
+                    "color"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "stops"
+            ],
+            "additionalProperties": false
+          },
+          "sides": {
+            "type": "integer"
+          },
+          "stroke": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "frame",
+          "x",
+          "y",
+          "width",
+          "height",
+          "gradient"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "model_calls": []
+  },
+  {
+    "schemas": {
+      "add_shape": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "polygon",
+              "star"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "sides": {
+            "type": "integer"
+          },
+          "fill": {
+            "type": "string"
+          },
+          "stroke": {
+            "type": "string"
+          },
+          "gradient": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "radial"
+                ]
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360,
+                "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."
+              },
+              "stops": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "offset": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+                      "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."
+                    }
+                  },
+                  "required": [
+                    "offset",
+                    "color"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "stops"
+            ],
+            "additionalProperties": false
+          },
+          "frame": {
+            "type": "string",
+            "description": "frame id to place the result inside"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "add_gradient_shape": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rect",
+              "ellipse",
+              "polygon",
+              "star"
+            ]
+          },
+          "frame": {
+            "type": "string",
+            "description": "frame id to place the result inside"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "gradient": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "radial"
+                ]
+              },
+              "angle": {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360,
+                "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."
+              },
+              "stops": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "offset": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+                      "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."
+                    }
+                  },
+                  "required": [
+                    "offset",
+                    "color"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "stops"
+            ],
+            "additionalProperties": false
+          },
+          "sides": {
+            "type": "integer"
+          },
+          "stroke": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "frame",
+          "x",
+          "y",
+          "width",
+          "height",
+          "gradient"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "model_calls": []
+  }
+]

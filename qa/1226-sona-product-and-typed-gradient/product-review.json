@@ -1,0 +1,1608 @@
+{
+  "placement_candidate": "59242f59a0ff6aaf2f883c71d296df84fc95a3eb",
+  "strict_tool_candidate": "0496c05947528e12dad9388a7e0207c5f5aded4f",
+  "before_metrics": {
+    "photo_frame_1280": [
+      680,
+      150,
+      560,
+      419
+    ],
+    "photo_frame_640": [
+      340.0,
+      75.0,
+      280.0,
+      209.5
+    ],
+    "edge_luma": {
+      "top": {
+        "boundary_p90_adjacent_px": 121.41,
+        "within_transition_p90_4px": 2.21,
+        "within_transition_peak_p90_4px": 122.2
+      },
+      "bottom": {
+        "boundary_p90_adjacent_px": 71.09,
+        "within_transition_p90_4px": 2.86,
+        "within_transition_peak_p90_4px": 71.12
+      },
+      "left": {
+        "boundary_p90_adjacent_px": 97.12,
+        "within_transition_p90_4px": 1.64,
+        "within_transition_peak_p90_4px": 96.38
+      }
+    },
+    "eyebrow_nominal_contrast_ratio": 4.72,
+    "eyebrow_ink_rows_640_inclusive": [
+      75,
+      80
+    ],
+    "eyebrow_ink_height_640": 6
+  },
+  "proven_stages": {
+    "run-02-scale": {
+      "phase": "scale",
+      "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "baseline_sha256": "c4fde5b6b488acf9c89db93fc0a5147d613cd7da4ca1ef60e26510334c71e242",
+      "export_sha256": "87eb9b01a082a583cf199858dd1db29ab1ee2c088f71e565a776215da1f294f4",
+      "same_original_image_id_and_crop": true,
+      "same_bytes_after_reopen": true,
+      "unchanged_text_ids": 17,
+      "approved_eyebrow_copy": "桌面蓝牙音箱 / DESKTOP SPEAKER",
+      "placed_photo_rect": [
+        644,
+        134,
+        636,
+        476
+      ],
+      "gradient_shape_count": 0,
+      "approved_change_regions_1x": [
+        [
+          74,
+          140,
+          540,
+          175
+        ],
+        [
+          640,
+          132,
+          1280,
+          612
+        ]
+      ],
+      "outside_regions_rgba_changes": 0,
+      "changed_box": [
+        80,
+        134,
+        1280,
+        610
+      ],
+      "tool_elapsed_ms": 950,
+      "local_media_tasks": 0,
+      "product_core_unchanged": null,
+      "provider_usage": [
+        {
+          "usage": {
+            "prompt_tokens": 18123,
+            "completion_tokens": 34,
+            "total_tokens": 18157,
+            "prompt_tokens_details": {
+              "cached_tokens": 16896,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 10,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000510276
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 20129,
+            "completion_tokens": 425,
+            "total_tokens": 20554,
+            "prompt_tokens_details": {
+              "cached_tokens": 17920,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 304,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.00128022
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 20609,
+            "completion_tokens": 222,
+            "total_tokens": 20831,
+            "prompt_tokens_details": {
+              "cached_tokens": 7168,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 107,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.004341708
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 20886,
+            "completion_tokens": 155,
+            "total_tokens": 21041,
+            "prompt_tokens_details": {
+              "cached_tokens": 20480,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 131,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.00043068
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 23013,
+            "completion_tokens": 178,
+            "total_tokens": 23191,
+            "prompt_tokens_details": {
+              "cached_tokens": 20736,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 89,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.001021116
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "export_artboard"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 23351,
+            "completion_tokens": 56,
+            "total_tokens": 23407,
+            "prompt_tokens_details": {
+              "cached_tokens": 3584,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.006018804
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "focus"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 23440,
+            "completion_tokens": 166,
+            "total_tokens": 23606,
+            "prompt_tokens_details": {
+              "cached_tokens": 23296,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000382176
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "stop",
+          "tools": [],
+          "option_ids": []
+        }
+      ],
+      "agent_final_status": "done",
+      "metrics": {
+        "photo_frame_1280": [
+          644,
+          134,
+          636,
+          476
+        ],
+        "photo_frame_640": [
+          322.0,
+          67.0,
+          318.0,
+          238.0
+        ],
+        "edge_luma": {
+          "top": {
+            "boundary_p90_adjacent_px": 113.55,
+            "within_transition_p90_4px": 1.93,
+            "within_transition_peak_p90_4px": 122.12
+          },
+          "bottom": {
+            "boundary_p90_adjacent_px": 66.98,
+            "within_transition_p90_4px": 2.28,
+            "within_transition_peak_p90_4px": 71.2
+          },
+          "left": {
+            "boundary_p90_adjacent_px": 97.17,
+            "within_transition_p90_4px": 1.5,
+            "within_transition_peak_p90_4px": 96.41
+          }
+        },
+        "eyebrow_nominal_contrast_ratio": 8.89,
+        "eyebrow_ink_rows_640_inclusive": [
+          72,
+          81
+        ],
+        "eyebrow_ink_height_640": 10
+      },
+      "provider_usage_total": {
+        "prompt_tokens": "149551",
+        "completion_tokens": "1236",
+        "total_tokens": "150787",
+        "cost": "0.013984980"
+      }
+    },
+    "run-06-strict-composer": {
+      "phase": "fade",
+      "driver": "composer",
+      "gradient_tool": "add_gradient_shape",
+      "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "baseline_sha256": "87eb9b01a082a583cf199858dd1db29ab1ee2c088f71e565a776215da1f294f4",
+      "export_sha256": "d2d8c6aeb17ba5c063f5612e6ba46c3b8f68527314407904353e1f343cc90710",
+      "same_original_image_id_and_crop": true,
+      "same_bytes_after_reopen": true,
+      "unchanged_text_ids": 17,
+      "approved_eyebrow_copy": "桌面蓝牙音箱 / DESKTOP SPEAKER",
+      "placed_photo_rect": [
+        644,
+        134,
+        636,
+        476
+      ],
+      "gradient_shape_count": 3,
+      "approved_change_regions_1x": [
+        [
+          638,
+          132,
+          1280,
+          244
+        ],
+        [
+          638,
+          244,
+          736,
+          526
+        ],
+        [
+          638,
+          526,
+          1280,
+          612
+        ]
+      ],
+      "outside_regions_rgba_changes": 0,
+      "changed_box": [
+        640,
+        134,
+        1280,
+        610
+      ],
+      "tool_elapsed_ms": 1308,
+      "local_media_tasks": 0,
+      "product_core_unchanged": [
+        800,
+        249,
+        1180,
+        523
+      ],
+      "provider_usage": [
+        {
+          "usage": {
+            "prompt_tokens": 19028,
+            "completion_tokens": 41,
+            "total_tokens": 19069,
+            "prompt_tokens_details": {
+              "cached_tokens": 512,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 17,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.005607072
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21040,
+            "completion_tokens": 1015,
+            "total_tokens": 22055,
+            "prompt_tokens_details": {
+              "cached_tokens": 3072,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 132,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.006626832
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes",
+            "add_gradient_shape",
+            "add_gradient_shape",
+            "add_gradient_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 22178,
+            "completion_tokens": 81,
+            "total_tokens": 22259,
+            "prompt_tokens_details": {
+              "cached_tokens": 20992,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 39,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000578952
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 24230,
+            "completion_tokens": 186,
+            "total_tokens": 24416,
+            "prompt_tokens_details": {
+              "cached_tokens": 22016,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 97,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.001019496
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "export_artboard"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 24579,
+            "completion_tokens": 56,
+            "total_tokens": 24635,
+            "prompt_tokens_details": {
+              "cached_tokens": 24064,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000366084
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "focus"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 24668,
+            "completion_tokens": 131,
+            "total_tokens": 24799,
+            "prompt_tokens_details": {
+              "cached_tokens": 24576,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000332256
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "stop",
+          "tools": [],
+          "option_ids": []
+        }
+      ],
+      "agent_final_status": "done",
+      "metrics": {
+        "photo_frame_1280": [
+          644,
+          134,
+          636,
+          476
+        ],
+        "photo_frame_640": [
+          322.0,
+          67.0,
+          318.0,
+          238.0
+        ],
+        "edge_luma": {
+          "top": {
+            "boundary_p90_adjacent_px": 1.0,
+            "within_transition_p90_4px": 5.93,
+            "within_transition_peak_p90_4px": 18.21
+          },
+          "bottom": {
+            "boundary_p90_adjacent_px": 0.0,
+            "within_transition_p90_4px": 5.0,
+            "within_transition_peak_p90_4px": 6.93
+          },
+          "left": {
+            "boundary_p90_adjacent_px": 1.0,
+            "within_transition_p90_4px": 5.0,
+            "within_transition_peak_p90_4px": 5.86
+          }
+        },
+        "eyebrow_nominal_contrast_ratio": 8.89,
+        "eyebrow_ink_rows_640_inclusive": [
+          72,
+          81
+        ],
+        "eyebrow_ink_height_640": 10
+      },
+      "provider_usage_total": {
+        "prompt_tokens": "135723",
+        "completion_tokens": "1510",
+        "total_tokens": "137233",
+        "cost": "0.014530692"
+      }
+    },
+    "run-03-fade": {
+      "phase": "fade",
+      "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "baseline_sha256": "87eb9b01a082a583cf199858dd1db29ab1ee2c088f71e565a776215da1f294f4",
+      "export_sha256": "d2d8c6aeb17ba5c063f5612e6ba46c3b8f68527314407904353e1f343cc90710",
+      "same_original_image_id_and_crop": true,
+      "same_bytes_after_reopen": true,
+      "unchanged_text_ids": 17,
+      "approved_eyebrow_copy": "桌面蓝牙音箱 / DESKTOP SPEAKER",
+      "placed_photo_rect": [
+        644,
+        134,
+        636,
+        476
+      ],
+      "gradient_shape_count": 3,
+      "approved_change_regions_1x": [
+        [
+          638,
+          132,
+          1280,
+          244
+        ],
+        [
+          638,
+          244,
+          736,
+          526
+        ],
+        [
+          638,
+          526,
+          1280,
+          612
+        ]
+      ],
+      "outside_regions_rgba_changes": 0,
+      "changed_box": [
+        640,
+        134,
+        1280,
+        610
+      ],
+      "tool_elapsed_ms": 1171,
+      "local_media_tasks": 0,
+      "product_core_unchanged": [
+        800,
+        249,
+        1180,
+        523
+      ],
+      "provider_usage": [
+        {
+          "usage": {
+            "prompt_tokens": 18286,
+            "completion_tokens": 36,
+            "total_tokens": 18322,
+            "prompt_tokens_details": {
+              "cached_tokens": 3584,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 12,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.004475304
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 20295,
+            "completion_tokens": 342,
+            "total_tokens": 20637,
+            "prompt_tokens_details": {
+              "cached_tokens": 18176,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 211,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.001155156
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes",
+            "add_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 20698,
+            "completion_tokens": 234,
+            "total_tokens": 20932,
+            "prompt_tokens_details": {
+              "cached_tokens": 20224,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 118,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000544344
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "delete_shapes",
+            "add_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 20994,
+            "completion_tokens": 358,
+            "total_tokens": 21352,
+            "prompt_tokens_details": {
+              "cached_tokens": 20480,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 239,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.00070668
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "delete_shapes",
+            "add_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21415,
+            "completion_tokens": 131,
+            "total_tokens": 21546,
+            "prompt_tokens_details": {
+              "cached_tokens": 16896,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 75,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.001614276
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "delete_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21579,
+            "completion_tokens": 82,
+            "total_tokens": 21661,
+            "prompt_tokens_details": {
+              "cached_tokens": 21248,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 11,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000325188
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "add_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21694,
+            "completion_tokens": 236,
+            "total_tokens": 21930,
+            "prompt_tokens_details": {
+              "cached_tokens": 21504,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 178,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000469224
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "delete_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21965,
+            "completion_tokens": 72,
+            "total_tokens": 22037,
+            "prompt_tokens_details": {
+              "cached_tokens": 21504,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000353724
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "add_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 22068,
+            "completion_tokens": 318,
+            "total_tokens": 22386,
+            "prompt_tokens_details": {
+              "cached_tokens": 21760,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 262,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.00060456
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "delete_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 22419,
+            "completion_tokens": 72,
+            "total_tokens": 22491,
+            "prompt_tokens_details": {
+              "cached_tokens": 22016,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000339396
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "add_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 22521,
+            "completion_tokens": 263,
+            "total_tokens": 22784,
+            "prompt_tokens_details": {
+              "cached_tokens": 22272,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 208,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000523932
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "delete_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 22816,
+            "completion_tokens": 72,
+            "total_tokens": 22888,
+            "prompt_tokens_details": {
+              "cached_tokens": 22272,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000383232
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "add_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 22923,
+            "completion_tokens": 189,
+            "total_tokens": 23112,
+            "prompt_tokens_details": {
+              "cached_tokens": 22784,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 129,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000405204
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "delete_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 23149,
+            "completion_tokens": 71,
+            "total_tokens": 23220,
+            "prompt_tokens_details": {
+              "cached_tokens": 22784,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000331404
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "add_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 23251,
+            "completion_tokens": 197,
+            "total_tokens": 23448,
+            "prompt_tokens_details": {
+              "cached_tokens": 23040,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 141,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.00043794
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "delete_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 23481,
+            "completion_tokens": 71,
+            "total_tokens": 23552,
+            "prompt_tokens_details": {
+              "cached_tokens": 23040,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.00035574
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "add_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 23584,
+            "completion_tokens": 296,
+            "total_tokens": 23880,
+            "prompt_tokens_details": {
+              "cached_tokens": 23296,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 216,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000581376
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 23912,
+            "completion_tokens": 305,
+            "total_tokens": 24217,
+            "prompt_tokens_details": {
+              "cached_tokens": 23552,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 237,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000615312
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 24249,
+            "completion_tokens": 88,
+            "total_tokens": 24337,
+            "prompt_tokens_details": {
+              "cached_tokens": 23808,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 4,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000380748
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 24369,
+            "completion_tokens": 404,
+            "total_tokens": 24773,
+            "prompt_tokens_details": {
+              "cached_tokens": 24064,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 189,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000720684
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "add_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 24806,
+            "completion_tokens": 217,
+            "total_tokens": 25023,
+            "prompt_tokens_details": {
+              "cached_tokens": 20992,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 143,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.001530552
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 25056,
+            "completion_tokens": 98,
+            "total_tokens": 25154,
+            "prompt_tokens_details": {
+              "cached_tokens": 24576,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000409056
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 25187,
+            "completion_tokens": 269,
+            "total_tokens": 25456,
+            "prompt_tokens_details": {
+              "cached_tokens": 24832,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 227,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000578292
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 27429,
+            "completion_tokens": 1040,
+            "total_tokens": 28469,
+            "prompt_tokens_details": {
+              "cached_tokens": 25088,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 984,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.002100828
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "delete_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 28502,
+            "completion_tokens": 72,
+            "total_tokens": 28574,
+            "prompt_tokens_details": {
+              "cached_tokens": 27392,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000583752
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "add_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 28605,
+            "completion_tokens": 251,
+            "total_tokens": 28856,
+            "prompt_tokens_details": {
+              "cached_tokens": 28416,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 195,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000528396
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "delete_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 28889,
+            "completion_tokens": 248,
+            "total_tokens": 29137,
+            "prompt_tokens_details": {
+              "cached_tokens": 28416,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000609996
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "add_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 29169,
+            "completion_tokens": 144,
+            "total_tokens": 29313,
+            "prompt_tokens_details": {
+              "cached_tokens": 28672,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 48,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000493932
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 29345,
+            "completion_tokens": 309,
+            "total_tokens": 29654,
+            "prompt_tokens_details": {
+              "cached_tokens": 28928,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 62,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000669468
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "add_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 29688,
+            "completion_tokens": 99,
+            "total_tokens": 29787,
+            "prompt_tokens_details": {
+              "cached_tokens": 29184,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000445104
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 29821,
+            "completion_tokens": 286,
+            "total_tokens": 30107,
+            "prompt_tokens_details": {
+              "cached_tokens": 29440,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 197,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.00063414
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "export_artboard"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 30270,
+            "completion_tokens": 287,
+            "total_tokens": 30557,
+            "prompt_tokens_details": {
+              "cached_tokens": 29696,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 89,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000694776
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "stop",
+          "tools": [],
+          "option_ids": []
+        }
+      ],
+      "agent_final_status": "done",
+      "metrics": {
+        "photo_frame_1280": [
+          644,
+          134,
+          636,
+          476
+        ],
+        "photo_frame_640": [
+          322.0,
+          67.0,
+          318.0,
+          238.0
+        ],
+        "edge_luma": {
+          "top": {
+            "boundary_p90_adjacent_px": 1.0,
+            "within_transition_p90_4px": 5.93,
+            "within_transition_peak_p90_4px": 18.21
+          },
+          "bottom": {
+            "boundary_p90_adjacent_px": 0.0,
+            "within_transition_p90_4px": 5.0,
+            "within_transition_peak_p90_4px": 6.93
+          },
+          "left": {
+            "boundary_p90_adjacent_px": 1.0,
+            "within_transition_p90_4px": 5.0,
+            "within_transition_peak_p90_4px": 5.86
+          }
+        },
+        "eyebrow_nominal_contrast_ratio": 8.89,
+        "eyebrow_ink_rows_640_inclusive": [
+          72,
+          81
+        ],
+        "eyebrow_ink_height_640": 10
+      },
+      "provider_usage_total": {
+        "prompt_tokens": "782435",
+        "completion_tokens": "7157",
+        "total_tokens": "789592",
+        "cost": "0.024601716"
+      }
+    },
+    "run-04-fade-mcp": {
+      "phase": "fade",
+      "driver": "mcp",
+      "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "baseline_sha256": "87eb9b01a082a583cf199858dd1db29ab1ee2c088f71e565a776215da1f294f4",
+      "export_sha256": "d2d8c6aeb17ba5c063f5612e6ba46c3b8f68527314407904353e1f343cc90710",
+      "same_original_image_id_and_crop": true,
+      "same_bytes_after_reopen": true,
+      "unchanged_text_ids": 17,
+      "approved_eyebrow_copy": "桌面蓝牙音箱 / DESKTOP SPEAKER",
+      "placed_photo_rect": [
+        644,
+        134,
+        636,
+        476
+      ],
+      "gradient_shape_count": 3,
+      "approved_change_regions_1x": [
+        [
+          638,
+          132,
+          1280,
+          244
+        ],
+        [
+          638,
+          244,
+          736,
+          526
+        ],
+        [
+          638,
+          526,
+          1280,
+          612
+        ]
+      ],
+      "outside_regions_rgba_changes": 0,
+      "changed_box": [
+        640,
+        134,
+        1280,
+        610
+      ],
+      "tool_elapsed_ms": 1187,
+      "local_media_tasks": 0,
+      "product_core_unchanged": [
+        800,
+        249,
+        1180,
+        523
+      ],
+      "provider_usage": [],
+      "agent_final_status": null,
+      "metrics": {
+        "photo_frame_1280": [
+          644,
+          134,
+          636,
+          476
+        ],
+        "photo_frame_640": [
+          322.0,
+          67.0,
+          318.0,
+          238.0
+        ],
+        "edge_luma": {
+          "top": {
+            "boundary_p90_adjacent_px": 1.0,
+            "within_transition_p90_4px": 5.93,
+            "within_transition_peak_p90_4px": 18.21
+          },
+          "bottom": {
+            "boundary_p90_adjacent_px": 0.0,
+            "within_transition_p90_4px": 5.0,
+            "within_transition_peak_p90_4px": 6.93
+          },
+          "left": {
+            "boundary_p90_adjacent_px": 1.0,
+            "within_transition_p90_4px": 5.0,
+            "within_transition_peak_p90_4px": 5.86
+          }
+        },
+        "eyebrow_nominal_contrast_ratio": 8.89,
+        "eyebrow_ink_rows_640_inclusive": [
+          72,
+          81
+        ],
+        "eyebrow_ink_height_640": 10
+      },
+      "provider_usage_total": {}
+    }
+  },
+  "trials": {
+    "run-01-scale": {
+      "reported_text_cost_usd": "0",
+      "completed_text_requests": 0,
+      "chat_final_status": null
+    },
+    "run-02-scale": {
+      "reported_text_cost_usd": "0.013984980",
+      "completed_text_requests": 7,
+      "chat_final_status": "done"
+    },
+    "run-03-fade": {
+      "reported_text_cost_usd": "0.024601716",
+      "completed_text_requests": 32,
+      "chat_final_status": "done",
+      "native_tool_call_counts": {
+        "add_shape": 13,
+        "delete_shapes": 10,
+        "export_artboard": 1,
+        "get_canvas": 4,
+        "update_shapes": 8
+      },
+      "default_solid_shapes_created": 10,
+      "exact_old_schema_nonexporting": false
+    },
+    "run-04-fade-mcp": {
+      "reported_text_cost_usd": "0",
+      "completed_text_requests": 0,
+      "chat_final_status": null
+    },
+    "run-05-fade-exact": {
+      "reported_text_cost_usd": "0.014643696",
+      "completed_text_requests": 22,
+      "chat_final_status": "error",
+      "native_tool_call_counts": {
+        "add_shape": 9,
+        "delete_shapes": 9,
+        "get_canvas": 2,
+        "update_shapes": 1
+      },
+      "default_solid_shapes_created": 9,
+      "exact_old_schema_nonexporting": true
+    },
+    "run-06-strict-composer": {
+      "reported_text_cost_usd": "0.014530692",
+      "completed_text_requests": 6,
+      "chat_final_status": "done",
+      "native_tool_call_counts": {
+        "add_gradient_shape": 3,
+        "export_artboard": 1,
+        "focus": 1,
+        "get_canvas": 4,
+        "update_shapes": 1
+      },
+      "default_solid_shapes_created": 0,
+      "exact_old_schema_nonexporting": false
+    }
+  },
+  "total_reported_text_usd": "0.067761084",
+  "live_application_build_verified_at": "ed17f3ea1a966de4962d0e58a4218bb645d98b74",
+  "live_and_final_dist_tree": "74eeb0e962791f574403406a42ffd0656e87277d",
+  "live_and_final_diff": "Only test project naming and mount timing changed after live check."
+}
