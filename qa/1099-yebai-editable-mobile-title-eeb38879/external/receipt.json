@@ -1,0 +1,175 @@
+{
+  "skill": "editable-local-title-qa",
+  "layout": {
+    "frame": {
+      "name": "野白电台 · 双层主标题",
+      "width": 1536,
+      "height": 2048,
+      "x": 400,
+      "y": 0
+    },
+    "patch": {
+      "x": 128,
+      "y": 572,
+      "width": 1012,
+      "height": 94
+    },
+    "patch_pixels": [
+      1012,
+      94
+    ],
+    "title_layers": [
+      {
+        "text": "城市微徒步 ·",
+        "x": 137,
+        "y": 531,
+        "width": 850,
+        "font_size": 110,
+        "font": "Noto Sans CJK SC",
+        "font_weight": 650,
+        "color": "#f2f1ef",
+        "align": "left"
+      },
+      {
+        "text": "下班后的三公里",
+        "x": 137,
+        "y": 645,
+        "width": 850,
+        "font_size": 110,
+        "font": "Noto Sans CJK SC",
+        "font_weight": 650,
+        "color": "#f2f1ef",
+        "align": "left"
+      }
+    ],
+    "allowed_change": [
+      128,
+      548,
+      1140,
+      784
+    ],
+    "source_sha256": "326fc56e42eeb4c333d7b6a3f1794d90371d65863784c883e3fee1fe9a3e2240",
+    "patch_sha256": "00d07b534a0f26347824fa1c06645ac9d64b021d4c6a9d33643e5c26929954ab",
+    "expected_sha256": "4677e12d2526415cd1d58f061e912182188829484c0a40d181bec0417e02678f"
+  },
+  "calls": [
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "id": "editable-local-title-qa"
+      }
+    },
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "id": "editable-local-title-qa",
+        "path": "layout.json"
+      }
+    },
+    {
+      "tool": "get_canvas",
+      "arguments": {}
+    },
+    {
+      "tool": "create_frame",
+      "arguments": {
+        "name": "野白电台 · 双层主标题",
+        "width": 1536,
+        "height": 2048,
+        "x": 400,
+        "y": 0
+      }
+    },
+    {
+      "tool": "place_image",
+      "arguments": {
+        "x": 0,
+        "y": 0,
+        "width": 1536,
+        "height": 2048,
+        "id": "shape:VJN3tF1WyIcO-ZvJcITTu",
+        "frame": "shape:64Cn_peXz2vg4v7RHkBag",
+        "crop": {
+          "left": 0,
+          "top": 0,
+          "right": 1,
+          "bottom": 1
+        }
+      }
+    },
+    {
+      "tool": "place_image",
+      "arguments": {
+        "x": 128,
+        "y": 572,
+        "width": 1012,
+        "height": 94,
+        "id": "shape:zRYSxrpl6DMT9LlcF3kXI",
+        "frame": "shape:64Cn_peXz2vg4v7RHkBag",
+        "crop": {
+          "left": 0,
+          "top": 0,
+          "right": 1,
+          "bottom": 1
+        }
+      }
+    },
+    {
+      "tool": "add_text",
+      "arguments": {
+        "text": "城市微徒步 ·",
+        "x": 137,
+        "y": 531,
+        "width": 850,
+        "font_size": 110,
+        "font": "Noto Sans CJK SC",
+        "font_weight": 650,
+        "color": "#f2f1ef",
+        "align": "left",
+        "frame": "shape:64Cn_peXz2vg4v7RHkBag"
+      }
+    },
+    {
+      "tool": "add_text",
+      "arguments": {
+        "text": "下班后的三公里",
+        "x": 137,
+        "y": 645,
+        "width": 850,
+        "font_size": 110,
+        "font": "Noto Sans CJK SC",
+        "font_weight": 650,
+        "color": "#f2f1ef",
+        "align": "left",
+        "frame": "shape:64Cn_peXz2vg4v7RHkBag"
+      }
+    },
+    {
+      "tool": "export_artboard",
+      "arguments": {
+        "id": "shape:64Cn_peXz2vg4v7RHkBag",
+        "width": 1536,
+        "height": 2048
+      }
+    },
+    {
+      "tool": "get_canvas",
+      "arguments": {
+        "export_revisions_for": [
+          "shape:64Cn_peXz2vg4v7RHkBag"
+        ]
+      }
+    }
+  ],
+  "sha256": "4677e12d2526415cd1d58f061e912182188829484c0a40d181bec0417e02678f",
+  "revision": "ea3a6e9bfbd90cef2c99def6f735a082fa1107be91fb339b7a4da806301c3d3f",
+  "changed_pixel_bounds": [
+    134,
+    554,
+    1135,
+    775
+  ],
+  "supplier_submits": 0
+}

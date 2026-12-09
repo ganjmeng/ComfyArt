@@ -1,0 +1,91 @@
+{
+  "patch": {
+    "size": [
+      1012,
+      94
+    ],
+    "sha256": "00d07b534a0f26347824fa1c06645ac9d64b021d4c6a9d33643e5c26929954ab",
+    "place_image": {
+      "x": 128,
+      "y": 572,
+      "width": 1012,
+      "height": 94,
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 1,
+        "bottom": 1
+      }
+    },
+    "source_read_bounds": [
+      128,
+      572,
+      1140,
+      666
+    ],
+    "rendering": {
+      "feather_bbox_in_patch": [
+        6,
+        2,
+        1007,
+        91
+      ],
+      "opaque_pixels": 59290,
+      "affected_px": 71912,
+      "grain_offset_y": 103,
+      "original_bright_ink": [
+        14,
+        10,
+        999,
+        83
+      ]
+    }
+  },
+  "add_text": [
+    {
+      "text": "城市微徒步 ·",
+      "x": 137,
+      "y": 531,
+      "width": 850,
+      "font_size": 110,
+      "font": "Noto Sans CJK SC",
+      "font_weight": 650,
+      "color": "#f2f1ef",
+      "align": "left"
+    },
+    {
+      "text": "下班后的三公里",
+      "x": 137,
+      "y": 645,
+      "width": 850,
+      "font_size": 110,
+      "font": "Noto Sans CJK SC",
+      "font_weight": 650,
+      "color": "#f2f1ef",
+      "align": "left"
+    }
+  ],
+  "allowed_change_rect": [
+    128,
+    548,
+    1140,
+    784
+  ],
+  "old_glyph_bbox": [
+    142,
+    582,
+    1127,
+    655
+  ],
+  "title": "城市微徒步 · 下班后的三公里",
+  "pins": [
+    "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+    "5337dc4ef6b6a72abfe73065805bd2d7d178c17a",
+    "d97f6dc535852a6912faa0757e69d7127f85ca72"
+  ],
+  "original_sha256": "326fc56e42eeb4c333d7b6a3f1794d90371d65863784c883e3fee1fe9a3e2240",
+  "frame_pixels": [
+    1536,
+    2048
+  ]
+}

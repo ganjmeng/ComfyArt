@@ -1,0 +1,35 @@
+{
+  "native_diff": {
+    "changed_px": 114886,
+    "outside_px": 0,
+    "bbox": [
+      134,
+      554,
+      1135,
+      775
+    ]
+  },
+  "phone": {
+    "phone_pixels": [
+      390,
+      520
+    ],
+    "old_height": 18,
+    "lines": [
+      {
+        "top": 141,
+        "bottom": 168,
+        "ink_height": 27,
+        "ink_left": 36,
+        "ink_right": 198
+      },
+      {
+        "top": 170,
+        "bottom": 196,
+        "ink_height": 26,
+        "ink_left": 36,
+        "ink_right": 229
+      }
+    ]
+  }
+}
