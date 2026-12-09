@@ -1,0 +1,55 @@
+{
+  "baseline_sha256": "9c801b04c0a4f1b63ff6b2ed24df5f124d2234c246b5d9293c817d0f3d64c490",
+  "lovart_sha256": "544e0493d26e282b578ffeb1c27d249f1200cfe10b3cea51a8a867fc3c7d95d8",
+  "view_box": "0 0 2048 2048",
+  "paths": {
+    "window-outer": {
+      "before": "M282 796 607 622V348H664V655L282 857Z",
+      "after": "M282 752 576 598V348H640V634L282 816Z"
+    },
+    "window-inner": {
+      "before": "M282 913.6 725 675.7V348H749V691.1L282 942.4Z",
+      "after": "M282 928 704 691V348H768V724L282 992Z"
+    }
+  },
+  "scans": [
+    {
+      "name": "Double window upright",
+      "axis": "row",
+      "at_32": [
+        7,
+        8,
+        9
+      ],
+      "span_32": [
+        8,
+        13
+      ]
+    },
+    {
+      "name": "Window edge / diagonal offset",
+      "axis": "column",
+      "at_32": [
+        5,
+        6,
+        7
+      ],
+      "span_32": [
+        9,
+        17
+      ]
+    },
+    {
+      "name": "Desk & cylinder separation",
+      "axis": "row",
+      "at_32": [
+        14,
+        15
+      ],
+      "span_32": [
+        21,
+        27
+      ]
+    }
+  ]
+}

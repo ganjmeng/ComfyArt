@@ -1,0 +1,43 @@
+{
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "native_type": "ca-html",
+  "editable_html_source": true,
+  "inline_vector_paths": 24,
+  "same_saved_html": true,
+  "reopened_hashes": {
+    "baseline-32": "4c04d5c0af46fa4b994f820f251868ae21c471dfc04b58517a7554ded7d1516c",
+    "baseline-64": "1568e968735a1b12cd0cef14dd713eba6ca2c20e2f88492cfc809f9165969cea",
+    "adapted-32": "1fd0813b789696963004460133beeb758e4eb6b7dd88432c1361c767e1f01dc1",
+    "adapted-64": "b7b930101d436be6c2758c299ad68b44098c6bc2d2dfb10b20ea14cb92160bd9"
+  },
+  "same_reopened_png_bytes": true,
+  "standalone_rgb_difference": {
+    "baseline-32": {
+      "pixels_changed": 0,
+      "maximum_channel_delta": 0
+    },
+    "baseline-64": {
+      "pixels_changed": 0,
+      "maximum_channel_delta": 0
+    },
+    "adapted-32": {
+      "pixels_changed": 0,
+      "maximum_channel_delta": 0
+    },
+    "adapted-64": {
+      "pixels_changed": 185,
+      "maximum_channel_delta": 38
+    }
+  },
+  "critical_scanlines_match": true,
+  "tool_calls": [
+    "place_html",
+    "focus",
+    "focus"
+  ],
+  "provider_calls": 0
+}

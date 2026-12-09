@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 2048 2048"
+     role="img" aria-labelledby="title desc">
+  <title id="title">KIGU desktop mark · offline derivative</title>
+  <desc id="desc">A paired window corner, angled desk edge, and empty round desk cup, traced from the approved Qwen original.</desc>
+  <rect id="paper" width="2048" height="2048" fill="#fff"/>
+  <g id="mark" fill="#141414">
+    <g id="window">
+      <path id="window-outer" d="M282 752 576 598V348H640V634L282 816Z"/>
+      <path id="window-inner" d="M282 928 704 691V348H768V724L282 992Z"/>
+    </g>
+    <g id="desk">
+      <path id="desktop" d="M282 1066 918 711 1471 861V938L839 777 307 1074 1422 1543V1603L282 1121Z"/>
+      <path id="desk-leg" d="M376 1186 447 1217V1351L507 1377V1700H376Z"/>
+      <path id="desk-apron" d="M470 1224 1081 1482V1598L470 1337Z"/>
+    </g>
+    <path id="desk-cup" fill-rule="evenodd"
+          d="M1493 765 C1493 741 1539 721 1596 721 C1654 721 1700 741 1700 765
+             V993 C1700 1017 1654 1037 1596 1037 C1539 1037 1493 1017 1493 993Z
+             M1508 765 C1508 749 1547 735 1596 735 C1646 735 1685 749 1685 765
+             C1685 781 1646 792 1596 792 C1547 792 1508 781 1508 765Z"/>
+  </g>
+</svg>
