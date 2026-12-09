@@ -1,0 +1,21 @@
+{
+  "schema": "comfyart-1118-viewport-grid-review-v1",
+  "scope": "local editable preview, historical Lovart direction C as comparison only",
+  "visual_status": "HOLD",
+  "right_actual_direction": null,
+  "actual_linkedin_geometry_or_device_verified": false,
+  "name_ink_height_320px_before_after": [9, 10],
+  "name_ink_height_390px_before_after": [10, 13],
+  "role_ink_height_320px_before_after": [10, 8],
+  "role_ink_height_390px_before_after": [12, 11],
+  "viewport_fixed_avatar_rectangle_positions_passing": 253,
+  "viewport_fixed_avatar_rectangle_positions_checked": 253,
+  "holds": ["The full role line is smaller and has a tight right margin at 320 px.",
+            "Real platform geometry and publication remain unverified."],
+  "manual_visual_observation": "The shared left edge and the line beneath the larger name restore a cohesive copy group.",
+  "paid_source_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+  "candidate_png_sha256": "827fd93a701de75ebb9b1f30c9e553b80eb62e3bef09482a9917e5fe201d354d",
+  "native_receipt_sha256_in_both_runs": "442d17798a6f4a80f73f888f1d196171f445417330cf7074cf9c0f0c3cdce9bf",
+  "new_supplier_requests": 0,
+  "new_supplier_spend_usd": 0
+}
