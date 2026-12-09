@@ -1,0 +1,60 @@
+{
+  "stage": "tool-single-view",
+  "method": "POST",
+  "path": "/v1/chat/completions",
+  "model": "openai/gpt-4.1-mini",
+  "request_sha256": "a1ce7b2e5dfbec39723e340ae869f95eb53e33b7fbbe3e3fa4bb1f807b5d791a",
+  "request_bytes": 1147,
+  "fields": [
+    "max_tokens",
+    "messages",
+    "model",
+    "temperature",
+    "tool_choice",
+    "tools"
+  ],
+  "max_tokens": 64,
+  "tools": [
+    "view_canvas"
+  ],
+  "tool_schema_sha256": "287160f3ded1dbde7af06b777525789df366468033f2cb6a835adb7066d997ee",
+  "http": 200,
+  "usage": {
+    "prompt_tokens": 216,
+    "completion_tokens": 40,
+    "total_tokens": 256,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "text_tokens": 0,
+      "audio_tokens": 0,
+      "image_tokens": 0
+    },
+    "completion_tokens_details": {
+      "text_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "input_tokens_details": null,
+    "output_tokens_details": null,
+    "claude_cache_creation_5_m_tokens": 0,
+    "claude_cache_creation_1_h_tokens": 0,
+    "cost": 0.0001504
+  },
+  "cost_usd": 0.0001504,
+  "response": {
+    "finish_reason": "tool_calls",
+    "reported_model": "openai/gpt-4.1-mini",
+    "text": "",
+    "calls": [
+      {
+        "name": "view_canvas",
+        "arguments": "{\"ids\":[\"shape:test\"],\"max_px\":320,\"crop\":{\"x\":507,\"y\":508,\"width\":1546,\"height\":423}}"
+      }
+    ]
+  },
+  "provider_request_sha256": "8d5068db9eb16298b0c0e99ead016104b8cc7bd468a8a5dae484e2e2d1ae34d4"
+}

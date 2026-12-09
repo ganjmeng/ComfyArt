@@ -1,0 +1,31 @@
+{
+  "stage": "tool-single-ask",
+  "method": "POST",
+  "path": "/v1/chat/completions",
+  "model": "openai/gpt-4.1-mini",
+  "request_sha256": "9eee5bd8ed18976ecdfff3e3f49bbbd2c076f4b4c9d2891b2d9115b6e00b17df",
+  "request_bytes": 4189,
+  "fields": [
+    "max_tokens",
+    "messages",
+    "model",
+    "temperature",
+    "tool_choice",
+    "tools"
+  ],
+  "max_tokens": 64,
+  "tools": [
+    "ask_user"
+  ],
+  "tool_schema_sha256": "170aa11cd942bb44518ffb19c9f99edb688923518f56313e1b668a73699aa6d8",
+  "http": 400,
+  "usage": null,
+  "cost_usd": null,
+  "error": {
+    "code": "invalid_function_parameters",
+    "type": "upstream_error",
+    "param": "tools[0].function.parameters",
+    "message": "Invalid schema for function 'ask_user': schema must have type 'object' and not have 'oneOf'/'anyOf'/'allOf'/'enum'/'const'/'not' at the top level."
+  },
+  "provider_request_sha256": "c79a07574911523e175cee7f22e8052b746071dc7b8ad6f0ce5c798d051b43ab"
+}

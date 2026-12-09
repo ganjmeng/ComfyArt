@@ -1,0 +1,86 @@
+{
+  "application_head": "940e6df2e7a69820cd85f102ce93c4de076650bd",
+  "published_original": "https://github.com/ganjmeng/ComfyArt/tree/f36a5fd8/qa/1226-external-zip-artboard-inspection-940e6df2",
+  "model": "openai/gpt-4.1-mini",
+  "endpoint": "/v1/chat/completions",
+  "success_cost_sum_usd": "0.0079372",
+  "unreported_cost_count": 2,
+  "model_posts": 6,
+  "image_payloads": 0,
+  "tools_executed": 0,
+  "observations": [
+    {
+      "stage": "text-minimal",
+      "http": 200,
+      "cost_usd": 7.2e-06,
+      "tool_count": 0,
+      "tool_schema_sha256": null,
+      "request_sha256": "c0970a831a10421d112b743ed42befb9c5e5006353d205bbf55dbc221a521f3b",
+      "error_code": null,
+      "model_returned_tools": []
+    },
+    {
+      "stage": "tool-single-view",
+      "http": 200,
+      "cost_usd": 0.0001504,
+      "tool_count": 1,
+      "tool_schema_sha256": "287160f3ded1dbde7af06b777525789df366468033f2cb6a835adb7066d997ee",
+      "request_sha256": "a1ce7b2e5dfbec39723e340ae869f95eb53e33b7fbbe3e3fa4bb1f807b5d791a",
+      "error_code": null,
+      "model_returned_tools": [
+        "view_canvas"
+      ]
+    },
+    {
+      "stage": "tool-full",
+      "http": 400,
+      "cost_usd": null,
+      "tool_count": 56,
+      "tool_schema_sha256": "be9e87955d353094c8f0cc7750f91e68c6962c089e77cbb827ff2294b38d51ae",
+      "request_sha256": "7155f7943ee08aa795d95803194aab7143d34bcac6327cc83b025f4353ff1e0e",
+      "error_code": "bad_response",
+      "model_returned_tools": []
+    },
+    {
+      "stage": "tool-all-minus-ask",
+      "http": 200,
+      "cost_usd": 0.0037932,
+      "tool_count": 55,
+      "tool_schema_sha256": "19bf35957c59be5480f5991e53414f0636e0de75e1bc798c6a808365b18d1fac",
+      "request_sha256": "ee7e0d053029be969c2659e562f5e9bb6f2eca9b6a9640926325e42da7cb0109",
+      "error_code": null,
+      "model_returned_tools": [
+        "view_canvas"
+      ]
+    },
+    {
+      "stage": "tool-single-ask",
+      "http": 400,
+      "cost_usd": null,
+      "tool_count": 1,
+      "tool_schema_sha256": "170aa11cd942bb44518ffb19c9f99edb688923518f56313e1b668a73699aa6d8",
+      "request_sha256": "9eee5bd8ed18976ecdfff3e3f49bbbd2c076f4b4c9d2891b2d9115b6e00b17df",
+      "error_code": "invalid_function_parameters",
+      "model_returned_tools": []
+    },
+    {
+      "stage": "tool-full-ask-root-removed",
+      "http": 200,
+      "cost_usd": 0.0039864,
+      "tool_count": 56,
+      "tool_schema_sha256": "4cad568408f33da4d19112df714de6010132700f7a2fee56ee293deef1d7df00",
+      "request_sha256": "32b2b8d320ac9ea8f89e60387202a9c4e63215c784af84b1b1f46d61755e1d8e",
+      "error_code": null,
+      "model_returned_tools": [
+        "view_canvas"
+      ]
+    }
+  ],
+  "one_change_proven": {
+    "changed_tool": "ask_user",
+    "removed_key_path": "function.parameters.anyOf",
+    "removed_root_branch_sha256": "3c740bac58c0b4aeadfca75e3df040e86c56c8af47c22bc954a2ecf1ab2c6ae6",
+    "nested_questions_branch_sha256": "b323785a417e4ace2e2560a99e27a3cbd3974b8c16a12086923040af1aba8771",
+    "everything_else_identical": true
+  }
+}
