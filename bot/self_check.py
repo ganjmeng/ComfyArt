@@ -158,6 +158,22 @@ _TEXT_EDIT_EN = re.compile(
     rf"(?:(?:from\s+)?{_TEXT_LITERAL}\s*)?(?:to|with)\s*(?P<new_text>{_TEXT_LITERAL})",
     re.I,
 )
+_USER_CLAUSE = r"(?:^|[。！？.!?；;\n，,])\s*(?:请\s*|please\s+)?"
+_PLANNING_ONLY = re.compile(
+    _USER_CLAUSE + r"(?:"
+    r"(?:[本这此](?:轮|次|回合)|现在|目前)\s*[:：]?\s*(?:仅|只)(?:需要?|要)?\s*(?:讨论|规划|策划|梳理)"
+    r"|(?:this (?:turn|round)|for now|at this stage)\s*[:,]?\s*(?:please\s+)?(?:only|just)"
+    r"\s+(?:plan|discuss|compare|outline)\b"
+    r"|(?:only|just)\s+(?:plan|discuss|compare|outline)\b[^.!?;\n]{0,64}?\b(?:this (?:turn|round)|for now)\b)",
+    re.I,
+)
+_WAIT_FOR_ANSWER = re.compile(
+    _USER_CLAUSE + r"(?:"
+    r"(?:先)?等(?:待)?(?:我|用户)(?:的)?(?:确认|选择|回复|同意)(?:后)?再\s*(?:开始|执行|做|制作|组稿|交付|生成|出图|导出)"
+    r"|wait\s+(?:for my (?:approval|confirmation|choice|reply)|until I (?:approve|confirm|choose|reply))"
+    r"(?=\s*(?:[.!?,;\n]|$)|\s+before\b))",
+    re.I,
+)
 # #1072: STEP 0 / material-gate replies ask the user to provide source media
 # without quoting or generating. That is a $0 waiting turn, not a missed delivery.
 _INPUT_REQUEST = re.compile(
@@ -214,6 +230,7 @@ class SelfCheck:
     stale_export_ids: list[str] = field(default_factory=list)
     text_replacements: dict[str, TextReplacement] = field(default_factory=dict, repr=False)
     unverified_text_ids: list[str] = field(default_factory=list)
+    planning_only: bool = False  # the user explicitly limited this turn to planning
 
     @property
     def from_native_export(self) -> bool:
@@ -246,12 +263,14 @@ class SelfCheck:
         return bool(self.goal) and not self.passed and self.pending > 0 and self.missing == 0
 
     def to_dict(self) -> dict:
-        if not self.goal:
-            return {"self_check": "skip"}
+        if self.planning_only:
+            return {"self_check": "skip", "reason": "planning_only"}
         if self.cancelled:
             return {"self_check": "skip", "reason": "user_cancelled"}
         if self.awaiting_input:
             return {"self_check": "skip", "reason": "awaiting_input"}
+        if not self.goal:
+            return {"self_check": "skip"}
         out = {"self_check": "pass" if self.passed else "pending" if self.in_flight else "fail",
                "kind": self.goal.kind,
                "expected": self.goal.count, "generated": self.generated, "placed": self.placed,
@@ -328,6 +347,36 @@ def _quoted_or_generated(blocks: list[dict]) -> bool:
             continue
         if _tool_base(str(b.get("name") or "")) in paid:
             return True
+    return False
+
+
+def _has_delivery_attempt(blocks: list[dict]) -> bool:
+    """Keep checking after a quote, an export, or any potential canvas write."""
+    from .local_llm import _NON_CANVAS_WRITE_TOOLS, _tool_base
+
+    for block in blocks or []:
+        if not isinstance(block, dict) or block.get("type") not in ("tool_use", "tool_result"):
+            continue
+        name = _tool_base(str(block.get("name") or ""))
+        if name and (name not in _NON_CANVAS_WRITE_TOOLS or name == "confirm_plan"):
+            return True
+    return False
+
+
+def _latest_ask_answered(blocks: list[dict]) -> bool:
+    """An earlier answer or a skipped choice does not resolve the newest question."""
+    from .local_llm import _json_obj, _tool_base
+
+    asks = [b for b in blocks or [] if isinstance(b, dict) and
+            _tool_base(str(b.get("name") or "")) == "ask_user" and b.get("type") in ("tool_use", "tool_result")]
+    latest_use = next((b for b in reversed(asks) if b["type"] == "tool_use"), None)
+    for block in reversed(asks):
+        if block is latest_use:
+            break
+        if latest_use is not None and block.get("id") != latest_use.get("id"):
+            continue
+        result = _json_obj(str(block.get("text") or "")) or {}
+        return block.get("status") == "success" and result.get("status") == "answered" and not result.get("skipped")
     return False
 
 
@@ -560,6 +609,13 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
+    planning_only = _PLANNING_ONLY.search(goal_text or "")
+    waiting = not planning_only and _WAIT_FOR_ANSWER.search(goal_text or "")
+    if (planning_only or waiting) and not _has_delivery_attempt(blocks):
+        if planning_only:
+            return SelfCheck(None, planning_only=True)
+        if not _latest_ask_answered(blocks):
+            return SelfCheck(None, awaiting_input=True)
     goal = parse_goal(goal_text)
     text_replacements, export_intent = _requested_text_replacements(goal_text or "")
     export_goal = parse_goal(export_intent) if text_replacements else goal

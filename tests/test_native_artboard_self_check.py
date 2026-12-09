@@ -7,7 +7,7 @@ import pytest
 from ComfyArt.bot import local_llm
 from ComfyArt.bot.self_check import ArtboardState, TextReplacement, check, missing_note
 from test_agent_budget_391 import Rig, calls, card, reply, stop_of
-from test_self_check_383 import gen_blocks
+from test_self_check_383 import EXTERNAL_PLANNING, gen_blocks
 
 GOAL = "请做一张静态左右等分翻新对照终稿，并导出 1× PNG。"
 FRAME = "shape:comparison"
@@ -750,3 +750,56 @@ async def test_removed_frame_between_checks_cannot_emit_a_done_receipt(monkeypat
     assert stop_of(result)["code"] == "stuck:self_check_failed"
     assert card(events)["self_check"]["placed"] == 0
     assert not [event for event in events if event.t == "delta"]
+
+
+@pytest.mark.parametrize("stage", ["planning", "native-delivered", "native-missing-after-answer"])
+async def test_ask_answer_preserves_the_requested_stage(monkeypatch, stage):
+    ask = {"prompt": "请选择一个设计方向", "options": [{"id": "A", "label": "方向甲"},
+                                                     {"id": "B", "label": "方向乙"}]}
+    chosen = {"status": "answered", "selected": ["B"]}
+    deliver = stage == "native-delivered"
+    steps = [calls(("ask_user", ask))]
+    if deliver:
+        steps.append(calls((TOOL, REQUEST)))
+    steps.append(reply("已导出终稿。" if deliver else "已记录方向 B，等待开始制作。"))
+
+    def mcp(name, args, _index):
+        if name == "ask_user":
+            return json.dumps(chosen)
+        if name == TOOL and deliver:
+            assert args == REQUEST
+            return json.dumps(RECEIPT)
+        if name == "get_canvas" and deliver:
+            return json.dumps({"shapes": [{**REQUEST, "type": "frame"}]})
+        pytest.fail(f"Unexpected tool call: {name}")
+
+    def script(messages, index):
+        assert index < len(steps), "a planning turn must not nudge the model to generate"
+        if index == 1:
+            answer = next(m for m in reversed(messages) if m.get("role") == "tool")
+            assert json.loads(answer["content"]) == chosen
+        return steps[index]
+
+    monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL, "ask_user"})
+    rig = Rig(monkeypatch, script, mcp=mcp)
+    prompt = {
+        "planning": EXTERNAL_PLANNING,
+        "native-delivered": "此轮仅讨论方向。选定后请做一张终稿，并导出 1× PNG。",
+        "native-missing-after-answer": "请做一张终稿，并导出 1× PNG。等我选择后再制作。",
+    }[stage]
+    result, events = await rig.send(prompt)
+    assert rig.n == len(steps) and not rig.paid_mcp()
+    summary = card(events)["self_check"]
+    if stage == "native-missing-after-answer":
+        assert stop_of(result)["code"] == "stuck:self_check_failed"
+        assert summary["self_check"] == "fail" and summary["exported_artboards"] == 0
+        assert [action for action, _ in rig.mcp] == ["ask_user"]
+    elif deliver:
+        assert stop_of(result)["code"] == "done"
+        assert summary["self_check"] == "pass"
+        assert summary["exported_artboards"] == 1
+        assert summary["placed_ids"] == [FRAME]
+    else:
+        assert stop_of(result)["code"] == "done"
+        assert summary == {"self_check": "skip", "reason": "planning_only"}
+        assert [action for action, _ in rig.mcp] == ["ask_user"]
