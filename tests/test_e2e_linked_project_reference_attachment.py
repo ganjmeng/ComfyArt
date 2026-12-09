@@ -84,6 +84,11 @@ async def test_project_reference_and_linked_frame_keep_one_copy_of_original(app_
                     shape => editor.getAsset(shape.props.assetId).props.src.includes(name)
                 ).id);
                 editor.reparentShapes(ordered, frame.id);
+                const palette = editor.getShape(ordered[1]);
+                editor.createShape({
+                    id: 'shape:linked-palette-copy', type: 'image', parentId: frame.id,
+                    x: palette.x + 40, y: palette.y + 40, props: { ...palette.props },
+                });
                 editor.createShape({
                     type: 'ca-text', parentId: frame.id, x: 24, y: 290,
                     props: { w: 360, h: 48, text: note, size: 36 },
@@ -92,7 +97,7 @@ async def test_project_reference_and_linked_frame_keep_one_copy_of_original(app_
                 editor.zoomToFit();
                 return ordered;
             }""", FRAME_NOTE)
-            await pw.expect(frame_toggle.locator(".ca-refbtn__count")).to_have_text("3")
+            await pw.expect(frame_toggle.locator(".ca-refbtn__count")).to_have_text("4")
             await pw.expect(page.locator('[data-testid="composer-capsule"][data-loose]')).to_have_count(1)
             await draft.fill(DRAFT)
             if shots:
