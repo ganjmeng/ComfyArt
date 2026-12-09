@@ -30,7 +30,8 @@ _EXPORT_REQUEST = re.compile(
     r"(?:(?:完成|调整|修改|编辑|处理)后\s*)?"
     r"(?:(?:请|麻烦)?(?:帮我|给我)\s*|(?:请|麻烦)\s*|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
     r"(?:(?:使用|调用)\s*`?export_artboard`?\s*|(?:use|call)\s+`?export_artboard`?\s+(?:to\s+)?)?"
-    r"(?:[先只]?导出(?!\s*(?:成功|完成|失败))|[把将][^，。；\n]{1,60}导出|export\b)",
+    r"(?:[先只]?导出(?!\s*(?:成功|完成|失败)\s*(?:之后|以后|后|时|再|[，,。.!?！？；;\n]|$))"
+    r"|[把将][^，。；\n]{1,60}导出|export\b)",
     re.I,
 )
 _EXPORT_TARGET = re.compile(r"画板|\bartboards?\b|(?<![a-z])png(?![a-z0-9])", re.I)

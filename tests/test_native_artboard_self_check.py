@@ -137,6 +137,7 @@ def test_png_export_cannot_satisfy_a_separate_paid_stage():
 
 @pytest.mark.parametrize("prompt", [
     "导出这张画板",
+    "请导出完成的画板为 PNG。",
     "请把这张画板导出PNG",
     "请导出这张画板，不要重新生成。",
     "修改现有文字。完成后导出此画板 1× PNG。不调用图片生成。",
