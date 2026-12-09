@@ -94,13 +94,16 @@ async def run_public_edges(page, endpoint, frame, divider):
     return result, None
 
 
-async def run_composer(page, prompt, calls):
+async def run_composer(page, prompt, calls, *, skill_id=None):
     await page.locator('.ca-composer__input').fill(prompt)
     async with page.expect_response(lambda response: response.request.method == 'POST' and
                                     response.url.endswith('/send')) as sent:
         await page.locator('button.ca-composer__slot[data-slot=send]').click()
     response = await sent.value
     assert response.ok
+    if skill_id is not None:
+        assert response.request.post_data_json['skill_id'] == skill_id
+        shared.save('composer-skill-receipt.json', {'skill_id': skill_id, 'http': response.status})
     chat = urlsplit(response.url).path.split('/')[-2]
 
     def ended():

@@ -6,6 +6,8 @@ The neutral paper version `daf15e91…` is the preferred evidence from independe
 
 The narrow editable edge trial `9a82184b…` changes only the rightmost 48 native photo pixels of width. The p90 single-pixel luma jump at the photo's right boundary dropped from 125.92 to 1.00. All 279,888 pixels on the protected photo side are byte-identical to the neutral inset, and only the approved strip changes in the board. There is a pale strip visible at 640px. It is retained as an editing comparison while the neutral hard-edged photo is the product-first candidate. No new image was generated.
 
+The same edge trial also ran through a generic external `SKILL.md` ZIP imported and selected in the normal Skill shelf. The agent read the selected package then used the same shared gradient tool in four real WaveSpeed responses. It produced the same `9a82184b…` PNG bytes, including the toolbar export after reopening.
+
 ## Reproduce
 
 Use a clean ComfyArt checkout with the built `dist`, repository dependencies, Pillow, NumPy, Playwright, Chromium at `/usr/bin/chromium`, and the same font setup. The binding file supplies the WaveSpeed text key to the test. The original PNG must match `9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5`. The test blocks binary image payloads to the provider before transmission and checks zero media quotes, uploads or submissions.
@@ -21,6 +23,9 @@ SONA_INSET_VARIANT=neutral SONA_REVISION_BASELINE="$PWD/before" \
   bash run.sh "$COMFYART_CHECKOUT" "$PWD/replay-neutral" "$PROVIDER_BINDINGS" "$SUPPLIER_PHOTO"
 SONA_INSET_VARIANT=shadow SONA_REVISION_BASELINE="$PWD/neutral" \
   bash run.sh "$COMFYART_CHECKOUT" "$PWD/replay-shadow" "$PROVIDER_BINDINGS" "$SUPPLIER_PHOTO"
+SONA_INSET_VARIANT=shadow SONA_REVISION_BASELINE="$PWD/neutral" \
+  SONA_SKILL_ZIP="$PWD/non-destructive-photo-finishing.zip" \
+  bash run.sh "$COMFYART_CHECKOUT" "$PWD/replay-external" "$PROVIDER_BINDINGS" "$SUPPLIER_PHOTO"
 ```
 
 Each replay verifies the baseline restored from local records before applying a live revision. It then closes the project, reopens it and uses the 1× native toolbar download to verify the same PNG bytes. The two layout revisions have 238 differing interior pixels among 300,516 after compensating for translation, confined to two rendering columns, with a maximum difference of eight channel levels. The edge-only trial checks exact equality outside the edited strip. `visual-and-run-receipts.json` records usage, intermediate trials and the actual export fingerprints.

@@ -3,12 +3,13 @@ from hashlib import sha256
 from io import BytesIO
 import json
 import os
+from pathlib import Path
 import re
 from urllib.parse import parse_qs, urljoin, urlsplit
 
 import numpy as np
 from PIL import Image
-from playwright.async_api import async_playwright
+from playwright.async_api import async_playwright, expect
 
 import loopback_fixture as shared
 from loopback_fixture import local_app, mock_ws, ws_forward
@@ -24,6 +25,25 @@ FROM = (644, 134, 1280, 610)
 TO = (616, 134, 1252, 610)
 BACKGROUNDS = {'warm': '#F3F0EA', 'neutral': '#EEF0F1', 'shadow': '#EEF0F1'}
 SHADOW_STRIP_X = 1204
+SKILL_PATH = os.getenv('SONA_SKILL_ZIP')
+SKILL_SLUG = 'non-destructive-photo-finishing'
+SKILL_TITLE = 'Non-destructive Photo Finishing'
+
+
+async def import_external_skill(page):
+    package = Path(SKILL_PATH).read_bytes()
+    await page.get_by_test_id('rail-skills').click()
+    await page.get_by_test_id('skills-create-menu').click()
+    await page.get_by_test_id('skills-import').click()
+    await page.get_by_test_id('skill-import-zip-input').set_input_files({
+        'name': f'{SKILL_SLUG}.zip', 'mimeType': 'application/zip', 'buffer': package,
+    })
+    await page.get_by_test_id('skill-import-dialog').wait_for(state='detached')
+    await page.keyboard.press('Escape')
+    card = page.get_by_test_id('skills-group-yours').locator(f'[data-testid="skills-wall-card"][data-skill="{SKILL_SLUG}"]')
+    await card.get_by_role('heading', name=SKILL_TITLE).click()
+    await expect(page.get_by_test_id('composer-skill-chip')).to_contain_text(SKILL_TITLE)
+    return sha256(package).hexdigest()
 
 
 def shadow_arguments(frame):
@@ -81,7 +101,11 @@ async def test_real_inset_preserves_entire_photo(local_app, mock_ws, ws_forward,
             await page.add_init_script("localStorage.setItem('comfyart.lang','zh');localStorage.setItem('comfyart.theme','light')")
             await page.route('**/api/userdata?dir=*', _listing)
             await page.goto(local_app)
-            await page.get_by_test_id('rail-new').click()
+            skill_sha = None
+            if SKILL_PATH:
+                skill_sha = await import_external_skill(page)
+            else:
+                await page.get_by_test_id('rail-new').click()
             await page.locator('.ca-composer__mode[data-agent="local-llm"]').wait_for(timeout=20000)
             await shared._bind_open_project(page)
             monkeypatch.setattr(shared.mcp_commands, '_open_pages', lambda: dict(shared.mcp_commands._pages))
@@ -108,7 +132,10 @@ async def test_real_inset_preserves_entire_photo(local_app, mock_ws, ws_forward,
             prior = await canvas_fixture.wait_saved(page, store_url, [photo, frame, anchor],
                                                     canvas_fixture.frame_delivery(baseline_export))
             origin = (prior[frame]['x'], prior[frame]['y'])
-            result, final = await run_composer(page, board_request(frame, photo, divider, paper, origin), calls)
+            task = board_request(frame, photo, divider, paper, origin)
+            if skill_sha:
+                task = '使用所选外部技能，先用 skill(action=read) 读取这个技能，再按要求完成局改。' + task
+            result, final = await run_composer(page, task, calls, skill_id=SKILL_SLUG if skill_sha else None)
             revised = await png_bytes(page, result, frame, monkeypatch)
             (shared.OUT / 'model-export.png').write_bytes(revised)
             state = await canvas_fixture.wait_saved(page, store_url, [photo, frame, anchor],
@@ -164,6 +191,10 @@ async def test_real_inset_preserves_entire_photo(local_app, mock_ws, ws_forward,
             assert downloaded == revised
             assert not (mock_ws['quotes'] or mock_ws['uploads'] or mock_ws['submits'] or blocked)
             assert final and final['status'] == 'done', final
+            skill_read = any(call['name'] == 'skill' and call['args'].get('action') == 'read' and call['ok']
+                             for call in calls)
+            if skill_sha:
+                assert skill_read
             shared.save('delivery-proof.json', {'png_sha256': result['sha256'],
                                                 'frame_and_children': {k: state[k] for k in {frame, *child_ids}}})
             shared.save('inset-proof.json', {
@@ -178,6 +209,7 @@ async def test_real_inset_preserves_entire_photo(local_app, mock_ws, ws_forward,
                 'outside_photo_change_only': VARIANT in ('warm', 'shadow'), 'agent_final_status': final['status'],
                 'same_png_after_ui_reopen': True, 'toolbar_elapsed_ms': elapsed,
                 'paid_media_tasks': 0, 'language_usage': receipts,
+                'imported_skill_sha256': skill_sha, 'imported_skill_read': skill_read,
             })
         finally:
             await browser.close()

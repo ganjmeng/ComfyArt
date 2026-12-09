@@ -505,6 +505,169 @@
         "right_strip_worst_p90_luma_4px": 15.93,
         "photo_right_p90_luma_jump": 1.0
       }
+    },
+    "run-06-external-zip": {
+      "variant": "shadow",
+      "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "baseline_sha256": "daf15e911e4ca89c1691044e6e8122c0ed43e99e5ce7bfa3de5cde9b9a6b1dd8",
+      "export_sha256": "9a82184b917f7b19bfdf7ce022491eaf981e007085551a069baa5373fadc950e",
+      "same_photo_shape_and_full_source": true,
+      "compared_photo_pixels": 279888,
+      "unchanged_photo_pixels": 279888,
+      "inner_photo_pixels": 277764,
+      "inner_photo_pixels_different": 0,
+      "maximum_photo_channel_difference": 0,
+      "photo_before_bounds": [
+        616,
+        134,
+        1252,
+        610
+      ],
+      "photo_after_bounds": [
+        616,
+        134,
+        1252,
+        610
+      ],
+      "right_margin_px_1x": 28,
+      "text_ids_and_authored_props_unchanged": 17,
+      "background": "#EEF0F1",
+      "optional_editable_shadow_strip": [
+        1204,
+        134,
+        1252,
+        610
+      ],
+      "outside_photo_change_only": true,
+      "agent_final_status": "done",
+      "same_png_after_ui_reopen": true,
+      "toolbar_elapsed_ms": 1252,
+      "paid_media_tasks": 0,
+      "language_usage": [
+        {
+          "usage": {
+            "prompt_tokens": 18698,
+            "completion_tokens": 84,
+            "total_tokens": 18782,
+            "prompt_tokens_details": {
+              "cached_tokens": 17408,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000592248
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "skill",
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 20983,
+            "completion_tokens": 444,
+            "total_tokens": 21427,
+            "prompt_tokens_details": {
+              "cached_tokens": 3584,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 142,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.005774004
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "add_gradient_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21462,
+            "completion_tokens": 90,
+            "total_tokens": 21552,
+            "prompt_tokens_details": {
+              "cached_tokens": 20736,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000450216
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "export_artboard"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21711,
+            "completion_tokens": 168,
+            "total_tokens": 21879,
+            "prompt_tokens_details": {
+              "cached_tokens": 21248,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000467988
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "stop",
+          "tools": [],
+          "option_ids": []
+        }
+      ],
+      "imported_skill_sha256": "60c41716089b12a249fae51b494ebccf59f7e81f25f9c955ffb430af9d1eb5c6",
+      "imported_skill_read": true,
+      "successful_canvas_calls": {
+        "skill": 1,
+        "get_canvas": 3,
+        "add_gradient_shape": 1,
+        "export_artboard": 1
+      },
+      "metrics": {
+        "photo_rect_1x": [
+          616,
+          134,
+          1252,
+          610
+        ],
+        "photo_width_640": 318.0,
+        "page_right_margin_640": 14.0,
+        "photo_left_p90_red_blue_difference_jump": 6.0,
+        "photo_top_p90_red_blue_difference_jump": 7.0,
+        "photo_left_p90_luma_jump": 106.52,
+        "photo_top_p90_luma_jump": 117.85,
+        "right_strip_worst_p90_luma_4px": 15.93,
+        "photo_right_p90_luma_jump": 1.0
+      }
     }
   },
   "attempts": {
@@ -539,7 +702,13 @@
       "reported_language_usd": "0.007618596",
       "blocked_payloads": [],
       "result": "Passed, including actual toolbar export after reopen; the protected photo region is byte-identical."
+    },
+    "run-06-external-zip": {
+      "model_responses": 4,
+      "reported_language_usd": "0.007284456",
+      "blocked_payloads": [],
+      "result": "Imported and selected an external SKILL.md ZIP, read it with the shared skill tool, and produced and reopened the exact same PNG as the direct composer stage."
     }
   },
-  "total_reported_language_usd": "0.035556144"
+  "total_reported_language_usd": "0.042840600"
 }
