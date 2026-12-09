@@ -1254,6 +1254,40 @@ export function agentVisibleSkillOutput(
   return { ...rest, ...(table ? { ratio_pixels: Object.keys(table) } : {}) }
 }
 
+function bundledImage(skill: Skill, path: string): string | undefined {
+  return skill.images && Object.hasOwn(skill.images, path) ? skill.images[path] : undefined
+}
+
+/** Resolve a stored skill image by its installed id and exact bundle-relative path. */
+export async function skillImageSource(id: string, path: string) {
+  const skill = (await loadSkills()).find((item) => item.custom && item.id === id)
+  const src = skill && bundledImage(skill, path)
+  const viewPath = '/api/view?'
+  if (typeof src !== 'string' || !src.startsWith(viewPath)) throw new Error('skill image must be an installed local image')
+  const params = new URLSearchParams(src.slice(viewPath.length))
+  const ref = { filename: params.get('filename') ?? '', type: params.get('type') ?? '', subfolder: params.get('subfolder') ?? '' }
+  if (ref.type !== 'input' || ref.subfolder !== 'comfyart' || !IMAGE_FILE.test(ref.filename) || /[\\/\0]/.test(ref.filename)) {
+    throw new Error('skill image must be an installed local image')
+  }
+  return ref
+}
+
+function skillResourcePage(skill: Skill, args: Record<string, unknown>) {
+  const text = Object.keys(skill.files ?? {}).sort().map((path) => ({ path, kind: 'text' }))
+  const images = Object.keys(skill.images ?? {}).sort().map((path) => ({ path, kind: 'image' }))
+  const resources = [...text, ...images]
+  const integer = (value: unknown, fallback: number) => typeof value === 'number' && Number.isSafeInteger(value) ? value : fallback
+  const offset = Math.max(0, Math.min(resources.length, integer(args.offset, 0)))
+  const limit = Math.max(1, Math.min(20, integer(args.limit, 20)))
+  const items: typeof resources = []
+  for (const item of resources.slice(offset, offset + limit)) {
+    if (items.length && JSON.stringify([...items, item]).length > 2600) break
+    items.push(item)
+  }
+  const next = offset + items.length < resources.length ? offset + items.length : null
+  return { id: skill.id, name: skill.name, resources: items, next_offset: next, has_more: next !== null }
+}
+
 export async function skillTool(args: Record<string, unknown>): Promise<unknown> {
   const skills = await loadSkills()
   const listed = listedSkills(skills)
@@ -1280,7 +1314,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     else skill = await createSkill(skill)
     return { saved: name, id: skill.id, description: description ?? '' }
   }
-  if (args.action !== 'read') throw new Error('action must be list, read or save')
+  if (args.action !== 'read' && args.action !== 'resources') throw new Error('action must be list, read, resources or save')
   // #705: an empty read used to fall through to `unknown skill undefined` and the agent retried it in a loop.
   if (!id && !(typeof args.name === 'string' && args.name.trim())) {
     throw new Error(`${SKILL_NON_RETRYABLE} skill read needs a non-empty id or name (e.g. id="linkedin-banner"); do not retry this call — use action="list" for ids`)
@@ -1292,8 +1326,12 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   const skill = skills.find((s) => keys.includes(s.id)) ?? skills.find((s) => keys.includes(s.name))
     ?? skills.find((s) => keys.some((k) => norm(k) === norm(s.id) || norm(k) === norm(s.name)))
   if (!skill) throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — available: ${listed.map((s) => `${s.name} (${s.id})`).join(', ')}`)
+  if (args.action === 'resources') return skillResourcePage(skill, args)
   if (args.path) {
-    const content = skill.files?.[String(args.path)]
+    const path = String(args.path)
+    const image = bundledImage(skill, path)
+    if (image) return { id: skill.id, name: skill.name, path, kind: 'image', skill_image: { id: skill.id, path } }
+    const content = skill.files && Object.hasOwn(skill.files, path) ? skill.files[path] : undefined
     if (content == null) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${Object.keys(skill.files ?? {}).join(', ') || '(none)'}`)
     const page = skillReadPage(content, args)
     if (page) return { id: skill.id, name: skill.name, path: args.path, ...page }

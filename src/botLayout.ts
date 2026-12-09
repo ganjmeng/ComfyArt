@@ -7,7 +7,7 @@ import { placeInChatFrame } from './chatFrame'
 import { uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
 import { genInfoOf } from './generate'
-import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset } from './jobs'
+import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
 import { plainOf } from './richText'
@@ -18,12 +18,54 @@ import { HTML, type HtmlShape } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
-import { skillTool } from './skills'
+import { skillImageSource, skillTool } from './skills'
 import { t } from './i18n'
 
 export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
 export class CropPreviewError extends Error {}
+
+function imagePlacement(editor: Editor, args: Args, source: { w: number; h: number }) {
+  const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
+  if (frame?.type !== 'frame') throw new Error('destination must be a frame')
+  const { x, y, width, height } = args
+  if (![x, y, width, height].every(Number.isFinite) || x < 0 || y < 0 || width <= 0 || height <= 0 ||
+      x + width > frame.props.w || y + height > frame.props.h) {
+    throw new Error('the destination rectangle must be inside the frame')
+  }
+  const { left, top, right, bottom } = args.crop ?? {}
+  if (![left, top, right, bottom].every(Number.isFinite) || left < 0 || top < 0 || right > 1 || bottom > 1 ||
+      left >= right || top >= bottom) {
+    throw new Error('crop must be ordered normalized bounds inside the original image')
+  }
+  const cropWidth = source.w * (right - left)
+  const cropHeight = source.h * (bottom - top)
+  if (![cropWidth, cropHeight].every(Number.isFinite) || cropWidth <= 0 || cropHeight <= 0 ||
+      Math.abs(width - height * cropWidth / cropHeight) > 0.5) {
+    throw new Error('the destination aspect ratio must match the cropped image')
+  }
+  const crop = { topLeft: { x: left, y: top }, bottomRight: { x: right, y: bottom } }
+  return { frame, x, y, props: { w: width, h: height, crop } }
+}
+
+async function placeBundledImage(editor: Editor, args: Args) {
+  const { id, path } = args.skill_image ?? {}
+  if (args.id !== undefined || typeof id !== 'string' || !id || typeof path !== 'string' || !path) {
+    throw new Error('pass either a canvas id or a skill_image with an installed skill id and relative path')
+  }
+  const frameBefore = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
+  if (frameBefore?.type !== 'frame') throw new Error('destination must be a frame')
+  const ref = await skillImageSource(id, path)
+  const media = await toMedia(ref, 'image')
+  const placed = imagePlacement(editor, args, media)
+  if (placed.frame !== frameBefore) throw new Error('destination frame changed while reading the skill image')
+  let shapeId!: TLShapeId
+  editor.run(() => {
+    shapeId = placeMedia(editor, media, path.split('/').pop() || ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)
+    editor.updateShape<TLImageShape>({ id: shapeId, type: 'image', props: placed.props })
+  })
+  return { id: shapeId }
+}
 
 const MAX_SHAPES = 300
 const VIEW_MAX_PX = 1024
@@ -297,36 +339,15 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     return { id }
   },
   place_image: (editor, args) => {
+    if (args.skill_image !== undefined) return placeBundledImage(editor, args)
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
-    const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
     const asset = source?.type === 'image' && source.props.assetId ? editor.getAsset(source.props.assetId) : undefined
     if (source?.type !== 'image' || asset?.type !== 'image' || !asset.props.src) throw new Error('source must be an image with an available canvas asset')
-    if (frame?.type !== 'frame') throw new Error('destination must be a frame')
-
-    const { x, y, width, height } = args
-    if (![x, y, width, height].every(Number.isFinite) || x < 0 || y < 0 || width <= 0 || height <= 0 ||
-        x + width > frame.props.w || y + height > frame.props.h) {
-      throw new Error('the destination rectangle must be inside the frame')
-    }
-    const { left, top, right, bottom } = args.crop ?? {}
-    if (![left, top, right, bottom].every(Number.isFinite) || left < 0 || top < 0 || right > 1 || bottom > 1 ||
-        left >= right || top >= bottom) {
-      throw new Error('crop must be ordered normalized bounds inside the original image')
-    }
-    const cropWidth = asset.props.w * (right - left)
-    const cropHeight = asset.props.h * (bottom - top)
-    if (![cropWidth, cropHeight].every(Number.isFinite) || cropWidth <= 0 || cropHeight <= 0 ||
-        Math.abs(width - height * cropWidth / cropHeight) > 0.5) {
-      throw new Error('the destination aspect ratio must match the cropped image')
-    }
-
+    const { frame, x, y, props } = imagePlacement(editor, args, asset.props)
     const id = createShapeId()
     editor.createShape<TLImageShape>({
       id, type: 'image', parentId: frame.id, x, y,
-      props: {
-        assetId: asset.id, w: width, h: height, altText: source.props.altText,
-        crop: { topLeft: { x: left, y: top }, bottomRight: { x: right, y: bottom } },
-      },
+      props: { ...props, assetId: asset.id, altText: source.props.altText },
     })
     return { id }
   },
