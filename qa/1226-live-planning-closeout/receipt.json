@@ -1,0 +1,149 @@
+{
+  "candidate": "269aaacac4b2550fa016febd83b1211342f34ea9",
+  "base": "402ac6047cd36610b4da86d0a5d30dbc038a69c5",
+  "tree": "1cbc91be3e1090db094e4205b6e9e7b12b5679cf",
+  "dist": "a41783faa3bae71e5dcfcd4a735865412c30d4f1",
+  "scenario": "External ZIP, existing project, text-only direction comparison, click B and finish planning",
+  "receipt_status": "pass",
+  "browser_cases": 1,
+  "browser_runtime_seconds": 24.198,
+  "browser_proof": {
+    "selection": [
+      "B"
+    ],
+    "answer_http": 202,
+    "terminal_status": "done",
+    "terminal_error": "",
+    "terminal_self_check": {
+      "self_check": "skip",
+      "reason": "planning_only"
+    },
+    "run_stop": {
+      "reason": "done",
+      "sub": "",
+      "code": "done",
+      "dimension": "",
+      "step": 3,
+      "detail": ""
+    },
+    "persisted_status": "done",
+    "assistant_text": [
+      "我先读取这个技能。",
+      "已确认：**方向乙 · 深色声场**。\n\n这个方向会这样组稿：深色沉浸背景，SONA Mini 2 居中，四周用同心圆声波图形环绕；两项已确认参数——360° 全向声场、24 小时续航——做成大号数字标签压在图形上，中英双语标题与参数说明用可编辑文字层，商品沿用原照片。\n\n本轮只定方向，未生成任何图片，画布保持空白。等你下一步指示再进入组稿。"
+    ],
+    "visited_mcp_tools": [
+      "skill",
+      "ask_user"
+    ],
+    "persisted_tool_uses": [
+      "skill",
+      "ask_user"
+    ],
+    "isolated_memory_actions": [],
+    "canvas_shapes_before": 0,
+    "canvas_shapes_after": 0,
+    "quotes": 0,
+    "uploads": 0,
+    "media_tasks": 0,
+    "blocked": []
+  },
+  "supplier": "WaveSpeed language API",
+  "provider_chat_post_http_status": [
+    200,
+    200,
+    200
+  ],
+  "provider_chat_responses": [
+    {
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "cost_usd": "0.000206076",
+      "tools": [
+        "skill"
+      ],
+      "prompt_tokens": 16993,
+      "completion_tokens": 63,
+      "finish_reason": "tool_calls"
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "cost_usd": "0.003792",
+      "tools": [
+        "ask_user"
+      ],
+      "prompt_tokens": 17324,
+      "completion_tokens": 397,
+      "finish_reason": "tool_calls"
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "cost_usd": "0.000757512",
+      "tools": [],
+      "prompt_tokens": 17882,
+      "completion_tokens": 363,
+      "finish_reason": "stop"
+    }
+  ],
+  "provider_chat_image_parts": 0,
+  "verified_run_cost_usd": "0.004755588",
+  "initial_fixture_run": {
+    "status": "test_fixture_blocked_local_memory_before_acknowledgement",
+    "cost_usd": "0.008682288",
+    "provider_chat_responses": [
+      {
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "cost_usd": "0.004195068",
+        "tools": [
+          "skill"
+        ],
+        "prompt_tokens": 16993,
+        "completion_tokens": 63,
+        "finish_reason": "tool_calls"
+      },
+      {
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "cost_usd": "0.003625008",
+        "tools": [
+          "ask_user"
+        ],
+        "prompt_tokens": 17324,
+        "completion_tokens": 446,
+        "finish_reason": "tool_calls"
+      },
+      {
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "cost_usd": "0.000862212",
+        "tools": [
+          "memory"
+        ],
+        "prompt_tokens": 17931,
+        "completion_tokens": 438,
+        "finish_reason": "tool_calls"
+      }
+    ]
+  },
+  "total_language_cost_usd": "0.013437876",
+  "files": {
+    "sidebar": {
+      "file": "planning-sidebar.png",
+      "bytes": 72913,
+      "sha256": "aada046c06b638ed0a961440f4ebed1a6c0cff6bbfdb217f2337aa2c72e5176d",
+      "width": 400,
+      "height": 711
+    },
+    "directions": {
+      "file": "planning-card.jpg",
+      "bytes": 100021,
+      "sha256": "0fed7aea7841b6d1105af0dfd6b6e7b6f8376f9877277b7a1e019da33ba10802"
+    },
+    "junit": {
+      "file": "browser.xml",
+      "bytes": 333,
+      "sha256": "a7e9a541de3bc79f1c8ad4c71a626fdcab166946c88dd6a59539f888985e09ba"
+    },
+    "live_fixture": {
+      "file": "test_live_planner.py",
+      "bytes": 17026,
+      "sha256": "edb19aca3add57ef6c4e14e224635a8ce2cf8db102f193372329dcca6dcd3798"
+    }
+  }
+}
