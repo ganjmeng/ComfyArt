@@ -1,0 +1,304 @@
+{
+  "pins": {
+    "baseline": {
+      "head": "244d7feac46794e8315ee98cf7ad21698a48e7a7",
+      "tree": "83c4831a390030543ad7f57a3be18abdb3150fd3",
+      "dist": "d97f6dc535852a6912faa0757e69d7127f85ca72"
+    },
+    "intermediate": {
+      "head": "0ea9c18d8be1116bc8146806244b5064b2b49f5d",
+      "tree": "853750a20a6d405fafba1e07b67a5c8a337d7b7b",
+      "dist": "d97f6dc535852a6912faa0757e69d7127f85ca72"
+    },
+    "candidate": {
+      "head": "b914a5b535eccaa132b384fedd002f9d54c89dba",
+      "tree": "ffc772e000fb85ff9cb6bfaa0ad305186376007b",
+      "dist": "d97f6dc535852a6912faa0757e69d7127f85ca72"
+    }
+  },
+  "native_input_archives": {
+    "yebai": {
+      "size": [
+        1536,
+        2048
+      ],
+      "sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9"
+    },
+    "sona": {
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6"
+    }
+  },
+  "local_jpg_input": {
+    "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35997",
+    "format": "JPEG",
+    "pixels": [
+      2560,
+      1440
+    ],
+    "scale_relative_to_target": 2,
+    "sha256": "d5ba51249c29862943d0b51f4a4724189e1560a9581a59cec36f80fb593b6b3b",
+    "source": "archived SONA 1×, local JPEG transcode"
+  },
+  "cases": {
+    "correct": {
+      "same_exact_user_prompt": true,
+      "same_actual_native_exports": true,
+      "prompt": "请导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35995 为 1536×2048 的 1× PNG。再导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35996 为 1280×720 的 1× PNG。禁止生成媒体。",
+      "outputs": [
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "png_sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9"
+        },
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+          "pixels": [
+            1280,
+            720
+          ],
+          "png_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6"
+        }
+      ],
+      "baseline": {
+        "status": "done",
+        "stop": "done",
+        "checked": 2,
+        "expected": 2,
+        "exported_artboards_counted": 2,
+        "visible_completion": true,
+        "persisted_completion": true,
+        "missing": 0,
+        "targeted_read_count": 2,
+        "content_revision": [
+          "3c77a7a7a1742df65558f80700443402d4247ce140a31090fe4e7d10617e74ef",
+          "cac56b23420a2135d29621ce2d88b8ef9803440fcfffbadd8bfa0e6dda4e81a3"
+        ]
+      },
+      "intermediate": {
+        "status": "done",
+        "stop": "done",
+        "checked": 2,
+        "expected": 2,
+        "exported_artboards_counted": 2,
+        "visible_completion": true,
+        "persisted_completion": true,
+        "missing": 0,
+        "targeted_read_count": 2,
+        "content_revision": [
+          "f297852dfe65c681e280c1afbf4d3fffe48f103c05969cc8b65d6ddf818d3f7d",
+          "6460f8d2d64d66224fe38c22d9dad0de4b4448788f854969888d48c13dc06b15"
+        ]
+      },
+      "candidate": {
+        "status": "done",
+        "stop": "done",
+        "checked": 2,
+        "expected": 2,
+        "exported_artboards_counted": 2,
+        "visible_completion": true,
+        "persisted_completion": true,
+        "missing": 0,
+        "targeted_read_count": 2,
+        "content_revision": [
+          "a93aea333e81efd8211de812adb6910b2d44fc86e5420981115a029423e5b73f",
+          "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c"
+        ]
+      }
+    },
+    "swapped": {
+      "same_exact_user_prompt": true,
+      "same_actual_native_exports": true,
+      "prompt": "请导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35995 为 1280×720 的 1× PNG。再导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35996 为 1536×2048 的 1× PNG。禁止生成媒体。",
+      "outputs": [
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "png_sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9"
+        },
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+          "pixels": [
+            1280,
+            720
+          ],
+          "png_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6"
+        }
+      ],
+      "baseline": {
+        "status": "done",
+        "stop": "done",
+        "checked": 2,
+        "expected": 2,
+        "exported_artboards_counted": 2,
+        "visible_completion": true,
+        "persisted_completion": true,
+        "missing": 0,
+        "targeted_read_count": 2,
+        "content_revision": [
+          "3c77a7a7a1742df65558f80700443402d4247ce140a31090fe4e7d10617e74ef",
+          "cac56b23420a2135d29621ce2d88b8ef9803440fcfffbadd8bfa0e6dda4e81a3"
+        ]
+      },
+      "intermediate": {
+        "status": "error",
+        "stop": "stuck:self_check_failed",
+        "checked": 0,
+        "expected": 2,
+        "exported_artboards_counted": 0,
+        "visible_completion": false,
+        "persisted_completion": false,
+        "missing": 2,
+        "targeted_read_count": 0,
+        "content_revision": [
+          "f297852dfe65c681e280c1afbf4d3fffe48f103c05969cc8b65d6ddf818d3f7d",
+          "6460f8d2d64d66224fe38c22d9dad0de4b4448788f854969888d48c13dc06b15"
+        ]
+      },
+      "candidate": {
+        "status": "error",
+        "stop": "stuck:self_check_failed",
+        "checked": 0,
+        "expected": 2,
+        "exported_artboards_counted": 0,
+        "visible_completion": false,
+        "persisted_completion": false,
+        "missing": 2,
+        "targeted_read_count": 0,
+        "content_revision": [
+          "a93aea333e81efd8211de812adb6910b2d44fc86e5420981115a029423e5b73f",
+          "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c"
+        ]
+      }
+    },
+    "jpg-input": {
+      "same_exact_user_prompt": true,
+      "same_actual_native_exports": true,
+      "prompt": "参考图 shape:6e532cab-d33c-4ab7-aa7b-946665a35997 为 2× JPG，仅用于参考。请导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35996 为一张 1280×720 的 1× PNG。禁止生成媒体。",
+      "outputs": [
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+          "pixels": [
+            1280,
+            720
+          ],
+          "png_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6"
+        }
+      ],
+      "baseline": {
+        "status": "error",
+        "stop": "stuck:self_check_failed",
+        "checked": 0,
+        "expected": 1,
+        "exported_artboards_counted": null,
+        "visible_completion": true,
+        "persisted_completion": false,
+        "missing": 1,
+        "targeted_read_count": 0,
+        "content_revision": [
+          "cac56b23420a2135d29621ce2d88b8ef9803440fcfffbadd8bfa0e6dda4e81a3"
+        ]
+      },
+      "intermediate": {
+        "status": "done",
+        "stop": "done",
+        "checked": 1,
+        "expected": 1,
+        "exported_artboards_counted": 1,
+        "visible_completion": true,
+        "persisted_completion": true,
+        "missing": 0,
+        "targeted_read_count": 2,
+        "content_revision": [
+          "6460f8d2d64d66224fe38c22d9dad0de4b4448788f854969888d48c13dc06b15"
+        ]
+      },
+      "candidate": {
+        "status": "done",
+        "stop": "done",
+        "checked": 1,
+        "expected": 1,
+        "exported_artboards_counted": 1,
+        "visible_completion": true,
+        "persisted_completion": true,
+        "missing": 0,
+        "targeted_read_count": 2,
+        "content_revision": [
+          "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c"
+        ]
+      }
+    },
+    "jpg-counted": {
+      "same_exact_user_prompt": true,
+      "same_actual_native_exports": true,
+      "prompt": "参考图 shape:6e532cab-d33c-4ab7-aa7b-946665a35997 是一张 2× JPG 输入，仅用于参考。请导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35996 为一张 1280×720 的 1× PNG。禁止生成媒体。",
+      "outputs": [
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+          "pixels": [
+            1280,
+            720
+          ],
+          "png_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6"
+        }
+      ],
+      "baseline": {
+        "status": "error",
+        "stop": "stuck:self_check_failed",
+        "checked": 0,
+        "expected": 1,
+        "exported_artboards_counted": null,
+        "visible_completion": true,
+        "persisted_completion": false,
+        "missing": 1,
+        "targeted_read_count": 0,
+        "content_revision": [
+          "cac56b23420a2135d29621ce2d88b8ef9803440fcfffbadd8bfa0e6dda4e81a3"
+        ]
+      },
+      "intermediate": {
+        "status": "error",
+        "stop": "stuck:self_check_failed",
+        "checked": 0,
+        "expected": 1,
+        "exported_artboards_counted": null,
+        "visible_completion": true,
+        "persisted_completion": false,
+        "missing": 1,
+        "targeted_read_count": 0,
+        "content_revision": [
+          "6460f8d2d64d66224fe38c22d9dad0de4b4448788f854969888d48c13dc06b15"
+        ]
+      },
+      "candidate": {
+        "status": "done",
+        "stop": "done",
+        "checked": 1,
+        "expected": 1,
+        "exported_artboards_counted": 1,
+        "visible_completion": true,
+        "persisted_completion": true,
+        "missing": 0,
+        "targeted_read_count": 2,
+        "content_revision": [
+          "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c"
+        ]
+      }
+    }
+  },
+  "provider_cost_usd": 0,
+  "supplier_quotes_uploads_submissions": [
+    0,
+    0,
+    0
+  ]
+}

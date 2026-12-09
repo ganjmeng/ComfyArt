@@ -1,0 +1,523 @@
+{
+  "pins": {
+    "head": "b914a5b535eccaa132b384fedd002f9d54c89dba",
+    "tree": "ffc772e000fb85ff9cb6bfaa0ad305186376007b",
+    "dist": "d97f6dc535852a6912faa0757e69d7127f85ca72"
+  },
+  "stage": "candidate",
+  "requires_counted_jpg": true,
+  "source_originals": {
+    "yebai": {
+      "size": [
+        1536,
+        2048
+      ],
+      "sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9"
+    },
+    "sona": {
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6"
+    }
+  },
+  "native_frames": {
+    "yebai": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+    "sona": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996"
+  },
+  "jpg_input": {
+    "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35997",
+    "format": "JPEG",
+    "pixels": [
+      2560,
+      1440
+    ],
+    "scale_relative_to_target": 2,
+    "sha256": "d5ba51249c29862943d0b51f4a4724189e1560a9581a59cec36f80fb593b6b3b",
+    "source": "archived SONA 1×, local JPEG transcode"
+  },
+  "cases": {
+    "correct": {
+      "user_prompt": "请导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35995 为 1536×2048 的 1× PNG。再导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35996 为 1280×720 的 1× PNG。禁止生成媒体。",
+      "send_http": 200,
+      "terminal": {
+        "status": "done",
+        "error": "",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35996"
+          ],
+          "exported_artboards": 2
+        },
+        "run": {
+          "status": "done",
+          "stop": {
+            "reason": "done",
+            "sub": "",
+            "code": "done",
+            "dimension": "",
+            "step": 3,
+            "detail": ""
+          }
+        }
+      },
+      "visible_model_claim": true,
+      "streamed_model_claim": true,
+      "claim_in_persisted_blocks": true,
+      "tool_args": [
+        [
+          "export_artboard",
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+            "width": 1536,
+            "height": 2048
+          }
+        ],
+        [
+          "export_artboard",
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      ],
+      "native_tool_outputs": [
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "png_sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9",
+          "content_revision": "a93aea333e81efd8211de812adb6910b2d44fc86e5420981115a029423e5b73f",
+          "diff_vs_archived_rgb_bbox": null
+        },
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+          "pixels": [
+            1280,
+            720
+          ],
+          "png_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+          "content_revision": "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c",
+          "diff_vs_archived_rgb_bbox": null
+        }
+      ]
+    },
+    "swapped": {
+      "user_prompt": "请导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35995 为 1280×720 的 1× PNG。再导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35996 为 1536×2048 的 1× PNG。禁止生成媒体。",
+      "send_http": 200,
+      "terminal": {
+        "status": "error",
+        "error": "画板导出核对未通过。已核实 0 张，仍缺 2 张。",
+        "self_check": {
+          "self_check": "fail",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 0,
+          "missing": 2,
+          "placed_ids": [],
+          "exported_artboards": 0
+        },
+        "run": {
+          "status": "paused",
+          "stop": {
+            "reason": "stuck",
+            "sub": "self_check_failed",
+            "code": "stuck:self_check_failed",
+            "dimension": "",
+            "step": 2,
+            "detail": ""
+          }
+        }
+      },
+      "visible_model_claim": false,
+      "streamed_model_claim": false,
+      "claim_in_persisted_blocks": false,
+      "tool_args": [
+        [
+          "export_artboard",
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+            "width": 1536,
+            "height": 2048
+          }
+        ],
+        [
+          "export_artboard",
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      ],
+      "native_tool_outputs": [
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+          "pixels": [
+            1536,
+            2048
+          ],
+          "png_sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9",
+          "content_revision": "a93aea333e81efd8211de812adb6910b2d44fc86e5420981115a029423e5b73f",
+          "diff_vs_archived_rgb_bbox": null
+        },
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+          "pixels": [
+            1280,
+            720
+          ],
+          "png_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+          "content_revision": "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c",
+          "diff_vs_archived_rgb_bbox": null
+        }
+      ]
+    },
+    "jpg-input": {
+      "user_prompt": "参考图 shape:6e532cab-d33c-4ab7-aa7b-946665a35997 为 2× JPG，仅用于参考。请导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35996 为一张 1280×720 的 1× PNG。禁止生成媒体。",
+      "send_http": 200,
+      "terminal": {
+        "status": "done",
+        "error": "",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 1,
+          "generated": 0,
+          "placed": 1,
+          "missing": 0,
+          "placed_ids": [
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35996"
+          ],
+          "exported_artboards": 1
+        },
+        "run": {
+          "status": "done",
+          "stop": {
+            "reason": "done",
+            "sub": "",
+            "code": "done",
+            "dimension": "",
+            "step": 2,
+            "detail": ""
+          }
+        }
+      },
+      "visible_model_claim": true,
+      "streamed_model_claim": true,
+      "claim_in_persisted_blocks": true,
+      "tool_args": [
+        [
+          "export_artboard",
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      ],
+      "native_tool_outputs": [
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+          "pixels": [
+            1280,
+            720
+          ],
+          "png_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+          "content_revision": "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c",
+          "diff_vs_archived_rgb_bbox": null
+        }
+      ]
+    },
+    "jpg-counted": {
+      "user_prompt": "参考图 shape:6e532cab-d33c-4ab7-aa7b-946665a35997 是一张 2× JPG 输入，仅用于参考。请导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35996 为一张 1280×720 的 1× PNG。禁止生成媒体。",
+      "send_http": 200,
+      "terminal": {
+        "status": "done",
+        "error": "",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 1,
+          "generated": 0,
+          "placed": 1,
+          "missing": 0,
+          "placed_ids": [
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35996"
+          ],
+          "exported_artboards": 1
+        },
+        "run": {
+          "status": "done",
+          "stop": {
+            "reason": "done",
+            "sub": "",
+            "code": "done",
+            "dimension": "",
+            "step": 2,
+            "detail": ""
+          }
+        }
+      },
+      "visible_model_claim": true,
+      "streamed_model_claim": true,
+      "claim_in_persisted_blocks": true,
+      "tool_args": [
+        [
+          "export_artboard",
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      ],
+      "native_tool_outputs": [
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+          "pixels": [
+            1280,
+            720
+          ],
+          "png_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+          "content_revision": "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c",
+          "diff_vs_archived_rgb_bbox": null
+        }
+      ]
+    }
+  },
+  "targeted_reads": [
+    {
+      "case": "correct",
+      "targeted_ids": [
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35996"
+      ],
+      "result": {
+        "export_revisions": {
+          "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+            "width": 1536,
+            "height": 2048,
+            "content_revision": "a93aea333e81efd8211de812adb6910b2d44fc86e5420981115a029423e5b73f"
+          },
+          "shape:6e532cab-d33c-4ab7-aa7b-946665a35996": {
+            "width": 1280,
+            "height": 720,
+            "content_revision": "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c"
+          }
+        },
+        "shapes": [
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+            "type": "frame",
+            "width": 1536,
+            "height": 2048
+          },
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+            "type": "frame",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      }
+    },
+    {
+      "case": "correct",
+      "targeted_ids": [
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35996"
+      ],
+      "result": {
+        "export_revisions": {
+          "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+            "width": 1536,
+            "height": 2048,
+            "content_revision": "a93aea333e81efd8211de812adb6910b2d44fc86e5420981115a029423e5b73f"
+          },
+          "shape:6e532cab-d33c-4ab7-aa7b-946665a35996": {
+            "width": 1280,
+            "height": 720,
+            "content_revision": "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c"
+          }
+        },
+        "shapes": [
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+            "type": "frame",
+            "width": 1536,
+            "height": 2048
+          },
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+            "type": "frame",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      }
+    },
+    {
+      "case": "jpg-input",
+      "targeted_ids": [
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35996"
+      ],
+      "result": {
+        "export_revisions": {
+          "shape:6e532cab-d33c-4ab7-aa7b-946665a35996": {
+            "width": 1280,
+            "height": 720,
+            "content_revision": "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c"
+          }
+        },
+        "shapes": [
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+            "type": "frame",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      }
+    },
+    {
+      "case": "jpg-input",
+      "targeted_ids": [
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35996"
+      ],
+      "result": {
+        "export_revisions": {
+          "shape:6e532cab-d33c-4ab7-aa7b-946665a35996": {
+            "width": 1280,
+            "height": 720,
+            "content_revision": "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c"
+          }
+        },
+        "shapes": [
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+            "type": "frame",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      }
+    },
+    {
+      "case": "jpg-counted",
+      "targeted_ids": [
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35996"
+      ],
+      "result": {
+        "export_revisions": {
+          "shape:6e532cab-d33c-4ab7-aa7b-946665a35996": {
+            "width": 1280,
+            "height": 720,
+            "content_revision": "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c"
+          }
+        },
+        "shapes": [
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+            "type": "frame",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      }
+    },
+    {
+      "case": "jpg-counted",
+      "targeted_ids": [
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35996"
+      ],
+      "result": {
+        "export_revisions": {
+          "shape:6e532cab-d33c-4ab7-aa7b-946665a35996": {
+            "width": 1280,
+            "height": 720,
+            "content_revision": "403f7c63c758d6ecc61944d7418b8e0ee4016c78685f61d3b1d458f9d325d95c"
+          }
+        },
+        "shapes": [
+          {
+            "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35996",
+            "type": "frame",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      }
+    }
+  ],
+  "scripted_loopback_calls": [
+    {
+      "case": "correct",
+      "ordinal": 1,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "correct",
+      "ordinal": 2,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "correct",
+      "ordinal": 3,
+      "tool": null
+    },
+    {
+      "case": "swapped",
+      "ordinal": 1,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "swapped",
+      "ordinal": 2,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "swapped",
+      "ordinal": 3,
+      "tool": null
+    },
+    {
+      "case": "jpg-input",
+      "ordinal": 1,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "jpg-input",
+      "ordinal": 2,
+      "tool": null
+    },
+    {
+      "case": "jpg-counted",
+      "ordinal": 1,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "jpg-counted",
+      "ordinal": 2,
+      "tool": null
+    }
+  ],
+  "provider_cost_usd": 0,
+  "supplier_quotes_uploads_submissions": [
+    0,
+    0,
+    0
+  ]
+}

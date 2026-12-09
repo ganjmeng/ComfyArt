@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="12.509" timestamp="2026-12-09T11:24:36.163822+00:00"><testcase classname="" name="test_named_per_board_dimensions_and_local_jpg_input" time="11.669" /></testsuite></testsuites>
