@@ -1,0 +1,8 @@
+{
+  "request_bodies_without_headers": 12,
+  "source_and_patch_hashes_verified": true,
+  "real_png_same_hash": true,
+  "session_retained": true,
+  "isolated_database_retained": true,
+  "project_rows_found_in_database": false
+}

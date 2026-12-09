@@ -1,0 +1,20 @@
+{
+  "status": "done",
+  "tool_blocks": [
+    "skill",
+    "skill",
+    "get_canvas",
+    "create_frame",
+    "place_image",
+    "place_image",
+    "add_text",
+    "add_text",
+    "get_canvas",
+    "export_artboard",
+    "get_canvas"
+  ],
+  "persisted_text": [
+    "我先读取技能定义。",
+    "已完成：新画板「野白电台 · 双层主标题」为 1536×2048，原图与 1012×94 夜空补片均按附件坐标（补片 128,572）以完整归一化裁切放置，两条原生可编辑标题（110px、650 字重、#f2f1ef）已就位，两张原图保留，导出 1× PNG 的 SHA-256 与附件 expected_sha256 一致，导出修订号 dd95f046 已核对无误。"
+  ]
+}

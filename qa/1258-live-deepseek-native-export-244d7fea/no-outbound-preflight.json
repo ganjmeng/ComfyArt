@@ -1,0 +1,8 @@
+{
+  "request_digest": "28fb108fdd80fa1749d622a96436d0aa68bebc8475108fe7dd19192a0cac2cbd",
+  "request_bytes": 69554,
+  "output_cap": 1536,
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "image_parts": 0,
+  "outbound_posts": 0
+}
