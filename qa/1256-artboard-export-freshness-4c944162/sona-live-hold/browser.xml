@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="59.079" timestamp="2026-12-09T09:28:51.566482+00:00"><testcase classname="" name="test_shadow_external" time="58.685"><failure message="AssertionError: assert ({'id': '24dedb8f8a3141c2834e2d52d38741a2', 'chat_id': '3efc4c44295e46548f946e0eabb4930b', 'parent_id': 'd09a78b77fce4267978beba00a39abb7', 'role': 'assistant', ...} and 'error' == 'done'&#10;  &#10;  - done&#10;  + error)">../../comfyart-1256-sona-live-revision/test_shadow_external.py:329: in test_shadow_external
+    assert final and final["status"] == "done"
+E   AssertionError: assert ({'id': '24dedb8f8a3141c2834e2d52d38741a2', 'chat_id': '3efc4c44295e46548f946e0eabb4930b', 'parent_id': 'd09a78b77fce4267978beba00a39abb7', 'role': 'assistant', ...} and 'error' == 'done'
+E     
+E     - done
+E     + error)</failure></testcase></testsuite></testsuites>

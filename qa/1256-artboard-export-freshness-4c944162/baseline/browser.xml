@@ -1,0 +1,1 @@
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="22.038" timestamp="2026-12-09T09:14:50.047290+00:00"><testcase classname="" name="test_export_receipt_after_edit" time="21.669" /></testsuite></testsuites>

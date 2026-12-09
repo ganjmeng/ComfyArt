@@ -1,0 +1,158 @@
+[
+  {
+    "ordinal": 1,
+    "event": "language_response",
+    "request": 1,
+    "http": 200,
+    "tools": [
+      "skill",
+      "get_canvas"
+    ],
+    "response_id": "chatcmpl-6dd082f9354541c9afd7d62014bb9cdf",
+    "finish_reason": "tool_calls",
+    "content_sha256": "fa984d408c7ffa6b3050306301efff6aa42334561e6b6dad008a2a9bfa45cbad"
+  },
+  {
+    "ordinal": 2,
+    "event": "turn_delta",
+    "text_sha256": "fa984d408c7ffa6b3050306301efff6aa42334561e6b6dad008a2a9bfa45cbad"
+  },
+  {
+    "ordinal": 3,
+    "event": "native_tool_result",
+    "tool": "skill",
+    "ok": true
+  },
+  {
+    "ordinal": 4,
+    "event": "native_tool_result",
+    "tool": "get_canvas",
+    "ok": true
+  },
+  {
+    "ordinal": 5,
+    "event": "language_response",
+    "request": 2,
+    "http": 200,
+    "tools": [
+      "add_gradient_shape"
+    ],
+    "response_id": "chatcmpl-e3aa84364b71492ca95242c599aed8b1",
+    "finish_reason": "tool_calls",
+    "content_sha256": "29378db7af2065ffac75192f5170c7d308ac195d6da9864a394649c3d8c8a48a"
+  },
+  {
+    "ordinal": 6,
+    "event": "turn_delta",
+    "text_sha256": "29378db7af2065ffac75192f5170c7d308ac195d6da9864a394649c3d8c8a48a"
+  },
+  {
+    "ordinal": 7,
+    "event": "native_tool_result",
+    "tool": "add_gradient_shape",
+    "ok": true
+  },
+  {
+    "ordinal": 8,
+    "event": "language_response",
+    "request": 3,
+    "http": 200,
+    "tools": [
+      "add_shape"
+    ],
+    "response_id": "chatcmpl-10de079b189a4e458024df0fb281675b",
+    "finish_reason": "tool_calls",
+    "content_sha256": null
+  },
+  {
+    "ordinal": 9,
+    "event": "native_tool_result",
+    "tool": "add_shape",
+    "ok": true
+  },
+  {
+    "ordinal": 10,
+    "event": "language_response",
+    "request": 4,
+    "http": 200,
+    "tools": [
+      "export_artboard"
+    ],
+    "response_id": "chatcmpl-72b57ee0149840b2bffc2abf41d6d45e",
+    "finish_reason": "tool_calls",
+    "content_sha256": null
+  },
+  {
+    "ordinal": 11,
+    "event": "native_tool_result",
+    "tool": "export_artboard",
+    "ok": true,
+    "frame": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+    "content_revision": "158c96a0e43fbe57d0de533de60244dca3b0878f2393c6c90f18d8be13742915",
+    "png_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6"
+  },
+  {
+    "ordinal": 12,
+    "event": "language_response",
+    "request": 5,
+    "http": 200,
+    "tools": [
+      "update_plan"
+    ],
+    "response_id": "chatcmpl-e51ca13cff42488fad1c51308a18036f",
+    "finish_reason": "tool_calls",
+    "content_sha256": null
+  },
+  {
+    "ordinal": 13,
+    "event": "language_response",
+    "request": 6,
+    "http": 200,
+    "tools": [
+      "get_canvas"
+    ],
+    "response_id": "chatcmpl-f22b2a851e8d4428b1ec04fcb19a6ffa",
+    "finish_reason": "tool_calls",
+    "content_sha256": null
+  },
+  {
+    "ordinal": 14,
+    "event": "native_tool_result",
+    "tool": "get_canvas",
+    "ok": true,
+    "revision_query": [
+      "shape:cDZ_eZDBMwXQmVrDo2aM4"
+    ],
+    "export_revisions": {
+      "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+        "width": 1280,
+        "height": 720,
+        "content_revision": "158c96a0e43fbe57d0de533de60244dca3b0878f2393c6c90f18d8be13742915"
+      }
+    }
+  },
+  {
+    "ordinal": 15,
+    "event": "language_response",
+    "request": 7,
+    "http": 200,
+    "tools": [
+      "get_canvas"
+    ],
+    "response_id": "chatcmpl-5c4a1c7327f846fea0feeb3126da296e",
+    "finish_reason": "tool_calls",
+    "content_sha256": null
+  },
+  {
+    "ordinal": 16,
+    "event": "native_tool_result",
+    "tool": "get_canvas",
+    "ok": true
+  },
+  {
+    "ordinal": 17,
+    "event": "turn_done",
+    "status": "error",
+    "self_check": "fail"
+  }
+]

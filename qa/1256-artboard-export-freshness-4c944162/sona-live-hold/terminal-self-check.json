@@ -1,0 +1,20 @@
+[
+  {
+    "status": "error",
+    "error": "One Compose turn exceeded the seven language request cap",
+    "self_check": {
+      "self_check": "fail",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 0,
+      "missing": 1,
+      "placed_ids": [],
+      "exported_artboards": 1
+    },
+    "run": {
+      "status": null,
+      "stop": null
+    }
+  }
+]

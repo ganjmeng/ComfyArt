@@ -1,0 +1,36 @@
+{
+  "export_receipt": {
+    "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+    "status": "done",
+    "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+    "width": 1280,
+    "height": 720,
+    "format": "png",
+    "content_revision": "158c96a0e43fbe57d0de533de60244dca3b0878f2393c6c90f18d8be13742915",
+    "sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6"
+  },
+  "same_export_persisted_in_assistant_tool_block": true,
+  "baseline_content_revision": "69ac0a62f91518f5d510faad64a01e1fc78ac92c565e80bc97e4334f65157ef4",
+  "model_requested_target_arguments": {
+    "export_revisions_for": [
+      "shape:cDZ_eZDBMwXQmVrDo2aM4"
+    ]
+  },
+  "raw_targeted_get_canvas_result": {
+    "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+      "width": 1280,
+      "height": 720,
+      "content_revision": "158c96a0e43fbe57d0de533de60244dca3b0878f2393c6c90f18d8be13742915"
+    }
+  },
+  "raw_get_canvas_shape_count": 30,
+  "planner_targeted_result_characters": 4076,
+  "planner_targeted_result_contains_revision": false,
+  "planner_targeted_result_contains_export_revisions_key": false,
+  "planner_targeted_result_discloses_truncation": true,
+  "planner_targeted_result_notice": "…[truncated 2458 chars: 这不是完整结果，尾部没有返回；不要把它当成全文。请缩小查询范围（分页、ids 或更具体的参数）后重试。",
+  "prior_local_update_plan_fixture_error": "[error] ValueError: This run permits only the five shared text and canvas tools",
+  "terminal_status": "error",
+  "final_model_reply_reached": false,
+  "cold_reopen_completed": false
+}

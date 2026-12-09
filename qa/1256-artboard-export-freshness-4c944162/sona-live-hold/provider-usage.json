@@ -1,0 +1,112 @@
+{
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "response_usage_cost_sum_usd": "0.013752048",
+  "live_chat_requests": [
+    {
+      "request": 1,
+      "status": 200,
+      "response_id": "chatcmpl-6dd082f9354541c9afd7d62014bb9cdf",
+      "tools": [
+        "skill",
+        "get_canvas"
+      ],
+      "finish_reason": "tool_calls",
+      "prompt_tokens": 18978,
+      "completion_tokens": 83,
+      "cached_tokens": 3328,
+      "image_tokens": 0,
+      "cost_usd": "0.004814568"
+    },
+    {
+      "request": 2,
+      "status": 200,
+      "response_id": "chatcmpl-e3aa84364b71492ca95242c599aed8b1",
+      "tools": [
+        "add_gradient_shape"
+      ],
+      "finish_reason": "tool_calls",
+      "prompt_tokens": 21191,
+      "completion_tokens": 346,
+      "cached_tokens": 3840,
+      "image_tokens": 0,
+      "cost_usd": "0.00564354"
+    },
+    {
+      "request": 3,
+      "status": 200,
+      "response_id": "chatcmpl-10de079b189a4e458024df0fb281675b",
+      "tools": [
+        "add_shape"
+      ],
+      "finish_reason": "tool_calls",
+      "prompt_tokens": 21569,
+      "completion_tokens": 157,
+      "cached_tokens": 18944,
+      "image_tokens": 0,
+      "cost_usd": "0.001089564"
+    },
+    {
+      "request": 4,
+      "status": 200,
+      "response_id": "chatcmpl-72b57ee0149840b2bffc2abf41d6d45e",
+      "tools": [
+        "export_artboard"
+      ],
+      "finish_reason": "tool_calls",
+      "prompt_tokens": 21758,
+      "completion_tokens": 90,
+      "cached_tokens": 21504,
+      "image_tokens": 0,
+      "cost_usd": "0.000313224"
+    },
+    {
+      "request": 5,
+      "status": 200,
+      "response_id": "chatcmpl-e51ca13cff42488fad1c51308a18036f",
+      "tools": [
+        "update_plan"
+      ],
+      "finish_reason": "tool_calls",
+      "prompt_tokens": 22052,
+      "completion_tokens": 203,
+      "cached_tokens": 21504,
+      "image_tokens": 0,
+      "cost_usd": "0.000537024"
+    },
+    {
+      "request": 6,
+      "status": 200,
+      "response_id": "chatcmpl-f22b2a851e8d4428b1ec04fcb19a6ffa",
+      "tools": [
+        "get_canvas"
+      ],
+      "finish_reason": "tool_calls",
+      "prompt_tokens": 22281,
+      "completion_tokens": 62,
+      "cached_tokens": 22016,
+      "image_tokens": 0,
+      "cost_usd": "0.000285996"
+    },
+    {
+      "request": 7,
+      "status": 200,
+      "response_id": "chatcmpl-5c4a1c7327f846fea0feeb3126da296e",
+      "tools": [
+        "get_canvas"
+      ],
+      "finish_reason": "tool_calls",
+      "prompt_tokens": 24311,
+      "completion_tokens": 269,
+      "cached_tokens": 22272,
+      "image_tokens": 0,
+      "cost_usd": "0.001068132"
+    }
+  ],
+  "eighth_request_sent": false,
+  "outbound_images": 0,
+  "media_quotes_uploads_submissions": [
+    0,
+    0,
+    0
+  ]
+}

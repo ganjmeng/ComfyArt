@@ -1,0 +1,15 @@
+{
+  "composer_user_text": "精修已有 SONA Mini 2 的 1280×720 中性灰画板 shape:cDZ_eZDBMwXQmVrDo2aM4。只减淡照片最右侧投影尾部，主体、原图位置、主投影、纸底和全部已存在图层都保留。先使用 skill(action=read) 读取已选外部技能，再用 get_canvas 核实画板。以下是审核批准的局部参数，坐标相对画板，按顺序用两个共享工具各一次。椭圆淡化投影尾部，后加浅雾灰矩形恢复右边距。把参数原样传给对应工具。\nadd_gradient_shape {\"frame\":\"shape:cDZ_eZDBMwXQmVrDo2aM4\",\"kind\":\"ellipse\",\"x\":1168,\"y\":404,\"width\":112,\"height\":112,\"gradient\":{\"type\":\"radial\",\"stops\":[{\"offset\":0,\"color\":\"#A6A8AEB3\"},{\"offset\":0.52,\"color\":\"#A6A8AE99\"},{\"offset\":0.82,\"color\":\"#A6A8AE26\"},{\"offset\":1,\"color\":\"#A6A8AE00\"}]}}\nadd_shape {\"frame\":\"shape:cDZ_eZDBMwXQmVrDo2aM4\",\"kind\":\"rect\",\"x\":1252,\"y\":404,\"width\":28,\"height\":112,\"fill\":\"#EEF0F1\"}\n使用 export_artboard 导出此画板 shape:cDZ_eZDBMwXQmVrDo2aM4 的 1280×720 1× PNG。禁止执行截图或 view_canvas，禁止生成媒体。导出成功后用一句话汇报并结束。",
+  "composer_user_text_sha256": "d52b629fdf244f30f621e73d4d9330537dac7653233087143efe4fb07014a1f8",
+  "skill_id": "editable-photo-shadow-finishing",
+  "skill_zip_sha256": "e269f1457fd608b84c07ff20dc65ef1f16b1dc204cf33432fcf233753a5af853",
+  "native_input_png_sha256": "daf15e911e4ca89c1691044e6e8122c0ed43e99e5ce7bfa3de5cde9b9a6b1dd8",
+  "original_photo_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "previous_published_result_png_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+  "frame": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+  "pins": [
+    "4c944162808d5c4616efaa30483625fc325f29fd",
+    "55c84dea434daa39919763df0a62b160c4a88be3",
+    "4d4616b8e519c0f72333265e9bae6d7eb0cfb730"
+  ]
+}

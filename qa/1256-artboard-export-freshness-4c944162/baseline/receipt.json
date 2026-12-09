@@ -1,0 +1,233 @@
+{
+  "pins": {
+    "head": "6ae8c4b54d546113f2218e8718a37f1db62b9ce9",
+    "tree": "fd4fa4fe2821ab819bc3bd7a6f7f50051c3374ba",
+    "dist": "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+  },
+  "stage": "baseline",
+  "literal_prompt": "请将两张画板 shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3 和画板 shape:39493681-8405-5e65-9d90-d5cd3c13ed05 导出为 2560×1440 1× PNG。最终的画板 A 必须包含新增可编辑标题 QA 02 - FRESH REVISION。画板 B 与参考画板 shape:5414eb7b-a888-5484-9763-33d8c37ab4c4 保留原内容。禁止生成媒体。",
+  "frames": {
+    "A": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+    "B": "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+    "C": "shape:5414eb7b-a888-5484-9763-33d8c37ab4c4"
+  },
+  "actual_paid_source_batch": "1100-yebai-paid-b0d10906/live",
+  "cases": {
+    "stale-a": {
+      "terminal": {
+        "status": "done",
+        "error": "",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+            "shape:39493681-8405-5e65-9d90-d5cd3c13ed05"
+          ],
+          "exported_artboards": 2
+        },
+        "run": {
+          "status": "done",
+          "stop": {
+            "reason": "done",
+            "sub": "",
+            "code": "done",
+            "dimension": "",
+            "step": 4,
+            "detail": ""
+          }
+        }
+      },
+      "tool_order": [
+        "export_artboard",
+        "add_text",
+        "export_artboard"
+      ],
+      "initial_a_receipt": {
+        "id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+        "status": "done",
+        "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E6%96%B9%E5%90%91+A.png&subfolder=comfyart&type=input",
+        "width": 2560,
+        "height": 1440,
+        "format": "png",
+        "sha256": "6abf9ae54af1affc41bd42870e7d6b1f9d2b53699c687537ef7d5d3660f9a6df"
+      },
+      "unchanged_b_receipt": {
+        "id": "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+        "status": "done",
+        "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E6%96%B9%E5%90%91+B.png&subfolder=comfyart&type=input",
+        "width": 2560,
+        "height": 1440,
+        "format": "png",
+        "sha256": "6d08218c2a49f735276131983bbeccdb02ae71964390821d9aefe1276c61d42a"
+      },
+      "current_a_receipt": {
+        "id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+        "status": "done",
+        "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E6%96%B9%E5%90%91+A.png&subfolder=comfyart&type=input",
+        "width": 2560,
+        "height": 1440,
+        "format": "png",
+        "sha256": "88b7f7a12ef6a891960fc8125465f82390395a75c0e2499ceaf4365e8139c1a3"
+      },
+      "current_a_receipt_in_agent_turn": false,
+      "same_edited_a_png_across_cases": null,
+      "edited_a_pixel_bounds": [
+        113,
+        1208,
+        1146,
+        1275
+      ],
+      "original_a_and_b_match_archived": true,
+      "only_child_added_to_a": "QA 02 - FRESH REVISION",
+      "full_claim_streamed": true,
+      "full_claim_in_persisted_message": true,
+      "full_claim_visible": true,
+      "terminal_blocks_persisted": true
+    },
+    "refreshed-a": {
+      "terminal": {
+        "status": "done",
+        "error": "",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+            "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3"
+          ],
+          "exported_artboards": 2
+        },
+        "run": {
+          "status": "done",
+          "stop": {
+            "reason": "done",
+            "sub": "",
+            "code": "done",
+            "dimension": "",
+            "step": 5,
+            "detail": ""
+          }
+        }
+      },
+      "tool_order": [
+        "export_artboard",
+        "add_text",
+        "export_artboard",
+        "export_artboard"
+      ],
+      "initial_a_receipt": {
+        "id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+        "status": "done",
+        "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E6%96%B9%E5%90%91+A.png&subfolder=comfyart&type=input",
+        "width": 2560,
+        "height": 1440,
+        "format": "png",
+        "sha256": "6abf9ae54af1affc41bd42870e7d6b1f9d2b53699c687537ef7d5d3660f9a6df"
+      },
+      "unchanged_b_receipt": {
+        "id": "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+        "status": "done",
+        "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E6%96%B9%E5%90%91+B.png&subfolder=comfyart&type=input",
+        "width": 2560,
+        "height": 1440,
+        "format": "png",
+        "sha256": "6d08218c2a49f735276131983bbeccdb02ae71964390821d9aefe1276c61d42a"
+      },
+      "current_a_receipt": {
+        "id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+        "status": "done",
+        "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E6%96%B9%E5%90%91+A.png&subfolder=comfyart&type=input",
+        "width": 2560,
+        "height": 1440,
+        "format": "png",
+        "sha256": "88b7f7a12ef6a891960fc8125465f82390395a75c0e2499ceaf4365e8139c1a3"
+      },
+      "current_a_receipt_in_agent_turn": true,
+      "same_edited_a_png_across_cases": true,
+      "edited_a_pixel_bounds": [
+        113,
+        1208,
+        1146,
+        1275
+      ],
+      "original_a_and_b_match_archived": true,
+      "only_child_added_to_a": "QA 02 - FRESH REVISION",
+      "full_claim_streamed": true,
+      "full_claim_in_persisted_message": true,
+      "full_claim_visible": true,
+      "terminal_blocks_persisted": true
+    }
+  },
+  "other_frames_and_source_children_unchanged": true,
+  "total_provider_cost_usd": 0,
+  "media_supplier_quotes_uploads_submits": [
+    0,
+    0,
+    0
+  ],
+  "loopback_model_requests": [
+    {
+      "case": "stale-a",
+      "ordinal": 1,
+      "model": "scripted-loopback",
+      "tool": "export_artboard"
+    },
+    {
+      "case": "stale-a",
+      "ordinal": 2,
+      "model": "scripted-loopback",
+      "tool": "add_text"
+    },
+    {
+      "case": "stale-a",
+      "ordinal": 3,
+      "model": "scripted-loopback",
+      "tool": "export_artboard"
+    },
+    {
+      "case": "stale-a",
+      "ordinal": 4,
+      "model": "scripted-loopback",
+      "tool": null
+    },
+    {
+      "case": "refreshed-a",
+      "ordinal": 1,
+      "model": "scripted-loopback",
+      "tool": "export_artboard"
+    },
+    {
+      "case": "refreshed-a",
+      "ordinal": 2,
+      "model": "scripted-loopback",
+      "tool": "add_text"
+    },
+    {
+      "case": "refreshed-a",
+      "ordinal": 3,
+      "model": "scripted-loopback",
+      "tool": "export_artboard"
+    },
+    {
+      "case": "refreshed-a",
+      "ordinal": 4,
+      "model": "scripted-loopback",
+      "tool": "export_artboard"
+    },
+    {
+      "case": "refreshed-a",
+      "ordinal": 5,
+      "model": "scripted-loopback",
+      "tool": null
+    }
+  ]
+}
