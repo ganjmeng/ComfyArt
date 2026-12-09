@@ -566,6 +566,30 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
   )
 }
 
+function OptionReasonFields({ options, reasons, onChange }: {
+  options: NonNullable<AskQuestion['options']>
+  reasons?: Record<string, string>
+  onChange: (reasons: Record<string, string>) => void
+}) {
+  return (
+    <details className="ca-q__reasons">
+      <summary>{t('chatMessage.optionReasons')}</summary>
+      {options.map((option) => (
+        <label key={option.id} className="ca-q__reason">
+          <span>{option.label}</span>
+          <textarea
+            rows={2}
+            maxLength={500}
+            value={reasons && Object.hasOwn(reasons, option.id) ? reasons[option.id] : ''}
+            onChange={(e) => onChange({ ...reasons, [option.id]: e.target.value })}
+            onKeyDown={(e) => e.stopPropagation()}
+          />
+        </label>
+      ))}
+    </details>
+  )
+}
+
 function QuestionBlock({ q, st, onChange }: { q: AskQuestion; st: QState; onChange: (next: QState) => void }) {
   const options = q.options ?? []
   const multi = (q.max_selections ?? 1) > 1
@@ -658,21 +682,7 @@ function QuestionBlock({ q, st, onChange }: { q: AskQuestion; st: QState; onChan
         )}
       </div>
       {q.collect_option_reasons && (
-        <details className="ca-q__reasons">
-          <summary>{t('chatMessage.optionReasons')}</summary>
-          {options.map((option) => (
-            <label key={option.id} className="ca-q__reason">
-              <span>{option.label}</span>
-              <textarea
-                rows={2}
-                maxLength={500}
-                value={st.reasons && Object.hasOwn(st.reasons, option.id) ? st.reasons[option.id] : ''}
-                onChange={(e) => onChange({ ...st, reasons: { ...st.reasons, [option.id]: e.target.value } })}
-                onKeyDown={(e) => e.stopPropagation()}
-              />
-            </label>
-          ))}
-        </details>
+        <OptionReasonFields options={options} reasons={st.reasons} onChange={(reasons) => onChange({ ...st, reasons })} />
       )}
     </div>
   )
