@@ -1,4 +1,4 @@
-"""A native aspect-and-tier image edit keeps the exact approved provider contract."""
+"""A single-reference edit keeps the exact approved provider contract."""
 from copy import deepcopy
 from hashlib import sha256
 import json
@@ -24,9 +24,11 @@ SEEDREAM = "bytedance/seedream-v5.0-pro/edit"
 
 @pytest.mark.parametrize("scenario", [
     "stable", "higher-price", "higher-price-start", "changed-reference", "changed-model", "mapped-tier-drift",
-    "unowned", "implicit",
+    "unowned", "implicit", "multiple-rows",
 ])
-async def test_local_native_content_quote(monkeypatch, ws, approved, owned_refs, scenario):
+@pytest.mark.parametrize("frame", [{"ratio": "3:4", "resolution": "2k"}, {"width": 1536, "height": 2048}],
+                         ids=["aspect-and-tier", "pixel-dimensions"])
+async def test_local_native_content_quote(monkeypatch, ws, approved, owned_refs, scenario, frame):
     _, handle, active = approved
     source, _, originals = owned_refs
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
@@ -35,7 +37,7 @@ async def test_local_native_content_quote(monkeypatch, ws, approved, owned_refs,
     ws["prices"].update({FLARE: .1035, SEEDREAM: .08})
     plan = {"skill": "gallery-field-card-qa", "prompt": "Keep their face in a crayon portrait.",
             "refs": ["shape:unowned"] if scenario == "unowned" else [source["refs"][0]], "ref_modes": ["content"],
-            "count": 1, "ratio": "3:4", "resolution": "2k"}
+            "count": 1, **frame}
     confirms, relay_rows, browser_status, uploads = [], [], [], []
     original_upload = wavespeed._upload
     original_build_payload = wavespeed.build_payload
@@ -46,13 +48,13 @@ async def test_local_native_content_quote(monkeypatch, ws, approved, owned_refs,
 
     async def build_payload(session, schema, inputs, model):
         payload = await original_build_payload(session, schema, inputs, model)
-        if scenario == "mapped-tier-drift" and any(str(image).startswith("https://cdn.test/")
+        if scenario == "mapped-tier-drift" and "ratio" in frame and any(str(image).startswith("https://cdn.test/")
                                                     for image in payload.get("images", [])):
             payload["resolution"] = "1k"
         return payload
 
     async def confirm(spec, *_args, **_kwargs):
-        assert (spec["price_state"], len(spec["lines"])) == ("quote", 1)
+        assert (spec["price_state"], len(spec["lines"])) == ("quote", 2 if scenario == "multiple-rows" else 1)
         confirms.append(spec["total"])
         if len(confirms) == 2:
             assert scenario in {"higher-price", "higher-price-start"} and not ws["submits"]
@@ -72,12 +74,15 @@ async def test_local_native_content_quote(monkeypatch, ws, approved, owned_refs,
         assert (action, project, chat) == ("generate_image", "p", active.chat_id)
         relay_rows.append(deepcopy(args))
         seal = args.get(paid_handoff.KEY, {})
-        payload = {"feature": "image_edit", "prompt": args["prompt"], "width": 768, "height": 1024,
+        payload = {"feature": "image_edit", "prompt": args["prompt"],
+                   "width": frame.get("width", 768), "height": frame.get("height", 1024),
                    "images": ["first.png [input]"], "confirmed": True}
         if scenario == "changed-model":
             payload["model"] = SEEDREAM
         elif args.get("edit_model"):
             payload["model"] = args["edit_model"]
+        if scenario == "mapped-tier-drift" and "width" in frame:
+            payload["width"] -= 64
         if args.get("edit_resolution"):
             payload["resolution"] = args["edit_resolution"]
         result = await browser_run(seal.get("token"), payload)
@@ -118,8 +123,10 @@ async def test_local_native_content_quote(monkeypatch, ws, approved, owned_refs,
     token = BOT_CHAT_ID.set(active.chat_id)
     try:
         if scenario != "implicit":
-            await dispatch("quote_plan", {"require_confirmation": True, "steps": [
-                {"tool": "generate_image", "arguments": plan}]})
+            steps = [{"tool": "generate_image", "arguments": plan}]
+            if scenario == "multiple-rows":
+                steps.append({"tool": "generate_image", "arguments": {**plan, "prompt": "Show an alternative."}})
+            await dispatch("quote_plan", {"require_confirmation": True, "steps": steps})
         if scenario != "unowned":
             await dispatch("generate_image", plan)
         if scenario == "stable":
@@ -129,9 +136,12 @@ async def test_local_native_content_quote(monkeypatch, ws, approved, owned_refs,
 
     assert ws["quotes"][0]["model_id"] == FLARE
     assert ws["quotes"][0]["input"]["resolution"] == "2k"
-    if scenario == "implicit":
+    if scenario == "multiple-rows" and "ratio" in frame:
+        assert confirms and not relay_rows and not ws["submits"]
+    elif scenario in {"implicit", "multiple-rows"}:
         [(model, _)] = ws["submits"]
-        assert not confirms and model == SEEDREAM and not relay_rows[0].get(paid_handoff.KEY)
+        assert bool(confirms) == (scenario == "multiple-rows")
+        assert model == SEEDREAM and not relay_rows[0].get(paid_handoff.KEY)
     elif scenario in {"stable", "higher-price-start"}:
         [(model, payload)] = ws["submits"]
         assert browser_status == ([200] if scenario == "stable" else [400, 200])
@@ -139,7 +149,8 @@ async def test_local_native_content_quote(monkeypatch, ws, approved, owned_refs,
         assert payload["aspect_ratio"] == "3:4" and payload["resolution"] == "2k"
         assert ws["quotes"][-1]["input"] == payload
         assert uploads == [sha256(originals[1]).hexdigest()] * len(browser_status)
-        assert relay_rows[0]["edit_model"] == FLARE and relay_rows[0]["edit_resolution"] == "2k"
+        assert relay_rows[0]["edit_model"] == FLARE
+        assert relay_rows[0].get("edit_resolution") == frame.get("resolution")
     else:
         assert not ws["submits"] and run.budget.used.credits == 0
         if scenario in {"changed-reference", "unowned"}:
