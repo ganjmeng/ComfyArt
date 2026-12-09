@@ -1,7 +1,13 @@
 {
   "original_desktop_lovart_png_sha256": "179fa49207df01220307e4260ef7dd30a6f2f19fbaa2a4b3a77a298b0b4d7afe",
   "original_desktop_lovart_html_sha256": "18c3d974f3c14d386d644adca5098798aa762444950b0ad59e5082c90f44f7b4",
-  "lovart_reference_kind": "Original fixed desktop board rendered at 390px width",
+  "lovart_reference_kind": "1280×720 desktop artboard cropped out of official capture and scaled to 390px width",
+  "lovart_artboard_bounds_in_original_png": [
+    640,
+    360,
+    1920,
+    1080
+  ],
   "application_exact_commit": "9e146cf5031d39a951b532988e08426cdfca7469",
   "triggering_canvas_id": "shape:tUnghV5EJrjIHEI7xn-Nu",
   "verified_mobile_exports": {
