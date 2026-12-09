@@ -1,0 +1,77 @@
+{
+  "scope": "Parallel canvas tool replies stay contiguous before visual attachments and chat function schemas retain nested ask_user constraints",
+  "run_id": 48250875764,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48250875764/job/148120661252",
+  "workflow_conclusion": "success",
+  "gate_exit": 0,
+  "source": "4979982438716ca0af63fd257061ecaa30d119e0",
+  "tree": "b4918bd4a1617a19e22850bf54dacd48c2b7a636",
+  "dist": "7351364bed6c46eb7be4e45ab30eed365c72a7c1",
+  "parent": "6fd4c3dd328242ab28ec387721c5d4cd44c65f39",
+  "workflow_commit": "6871b0a76e7e1dcdb755c2043263e96faeba1e24",
+  "workflow_blob": "f7dc62d4ef09150d0f8283690c9ec76f410db724",
+  "unit": {
+    "passed": 6946,
+    "failed": 0,
+    "skipped": 26,
+    "collected": 6972
+  },
+  "e2e": {
+    "passed": 219,
+    "failed": 0,
+    "skipped": 0,
+    "collected": 219
+  },
+  "node_tests": 470,
+  "types_passed": true,
+  "build_passed": true,
+  "unit_selection": {
+    "selector": "not e2e",
+    "marker": "not gate_skip",
+    "file": "tests/test_bot_local_llm.py",
+    "nodes": [
+      "TestToolPlumbing::test_chat_function_keeps_nested_ask_constraints",
+      "TestAgentLoop::test_parallel_canvas_crops_send_tool_replies_before_images"
+    ],
+    "parent_collected": 6970,
+    "candidate_collected": 6972,
+    "expected_added_cases": 2,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "e2e_selection": {
+    "selector": "(skill and e2e) or 650 or creator or (e2e and 712)",
+    "marker": "not gate_skip",
+    "nodes": [],
+    "parent_collected": 219,
+    "candidate_collected": 219,
+    "expected_added_cases": 0,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "baseline": {
+    "run_id": 48246413280,
+    "same_dist": true,
+    "unit_passed_delta": 2,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "immediate_parent_comparison": {
+    "run_id": 48249874908,
+    "gate_exit": 0,
+    "same_dist": true,
+    "unit_passed_delta": 1,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "historical_baseline_matched": 0,
+  "new_failures": [],
+  "archive": {
+    "artifact_id": 16258189719,
+    "bytes": 50273,
+    "sha256": "a622925e1d82873a0d3e53da4a5509c1a1922e78aad9a314f272bf8945b92484",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25
+  },
+  "external_provider_replay": "Recorded separately from this offline Gate",
+  "gate_network_scope": "loopback only"
+}
