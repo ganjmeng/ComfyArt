@@ -88,8 +88,9 @@ async def test_continue_recovers_original_ask_and_requires_a_fresh_quote(
     approved = {"require_confirmation": True, "steps": [{"tool": "generate_image", "arguments": old_paid}]}
     first = calls(("ask_user", DIRECTION), (QUOTE_TOOL, approved), ("generate_image", old_paid))
     ask_call_id = first["choices"][0]["message"]["tool_calls"][0]["id"]
-    rig = Rig(monkeypatch, [first, calls(("ask_user", FEED)), calls((QUOTE_TOOL, wanted_quote)), reply("已取消本次确认。")],
-              store=store)
+    fresh = calls(("generate_image", raw)) if answer_interrupted else calls((QUOTE_TOOL, wanted_quote))
+    rig = Rig(monkeypatch, [first, calls(("ask_user", FEED)), fresh, reply("已取消本次确认。")], store=store)
+    monkeypatch.setattr(rig.p, "_mcp_headers", providers.AgentLlmProvider._mcp_headers)
     vendor_stub = rig.p._request_json
 
     async def request_json(session, method, url, *, headers, json_body=None, timeout=120):
@@ -218,6 +219,8 @@ async def test_continue_recovers_original_ask_and_requires_a_fresh_quote(
     assert (fresh_quote["ratio"], fresh_quote["width"], fresh_quote["height"]) == ("4:5", 1638, 2048)
     assert fresh_quote["refs"] == REFS
     assert len(records["priced"]) == 1
+    quotes = [event for event in seen if event["kind"] == "plan_quote"]
+    assert len(quotes) == 1
     assert records["calls"] == ["ask_user", "ask_user"]
     canvas.submit_command.assert_not_awaited()
     saved = store.get_run(run_id)["state"]
@@ -228,8 +231,10 @@ async def test_continue_recovers_original_ask_and_requires_a_fresh_quote(
     assert not saved["paid"]
 
 
-@pytest.mark.parametrize("stale_turn", [False, True], ids=["fake-key", "stale-http-turn"])
-async def test_mcp_rejects_a_durable_ask_outside_its_scoped_call(monkeypatch, fresh_user_dir, stale_turn):
+@pytest.mark.parametrize(("stale_turn", "external"), [
+    (False, False), (True, False), (False, True),
+], ids=["fake-key", "stale-http-turn", "external-with-current-key"])
+async def test_mcp_rejects_a_durable_ask_outside_its_scoped_call(monkeypatch, fresh_user_dir, stale_turn, external):
     chat_id = chat_store.create_chat(user="default", project="local", provider="local-llm")["id"]
     message = chat_store.create_message(chat_id=chat_id, role="assistant", blocks=[])
     state = bot_turns._TurnState(bot_turns.TurnHandle(), chat_id, message["id"])
@@ -239,10 +244,11 @@ async def test_mcp_rejects_a_durable_ask_outside_its_scoped_call(monkeypatch, fr
     monkeypatch.setattr(paid_guard, "TURNS", {})
     paid_guard.begin_turn(chat_id, text="", provider_text="", message_id=message["id"], lang="en")
     turn_id = "ended-message" if stale_turn else message["id"]
-    key = "issued" if stale_turn else "fabricated"
+    key = "issued" if stale_turn or external else "fabricated"
     wait = AsyncMock(return_value={"status": "expired"})
     monkeypatch.setattr(bot_tools, "_await_ask", wait)
-    request = make_mocked_request("POST", f"/comfyart/mcp?bot_chat={chat_id}&bot_turn={turn_id}")
+    headers = {} if external else providers.AgentLlmProvider._mcp_headers()
+    request = make_mocked_request("POST", f"/comfyart/mcp?bot_chat={chat_id}&bot_turn={turn_id}", headers=headers)
     request.json = AsyncMock(return_value={"jsonrpc": "2.0", "id": "test", "method": "tools/call",
                                           "params": {"name": "ask_user", "arguments": {
                                               **FEED, bot_asks.RUN_ASK_ID_KEY: key}}})

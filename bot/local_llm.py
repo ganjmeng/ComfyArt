@@ -3189,12 +3189,14 @@ class LocalLlmProvider(AgentProvider):
                     if name == "ask_user":
                         from ..api import bot_asks
                         from ..api.bot_turns import ACTIVE_TURNS
+                        from ..api.mcp import INTERNAL_HEADER, INTERNAL_TOKEN
 
                         tool_args = dict(args)
                         tool_args.pop(bot_asks.RUN_ASK_ID_KEY, None)
                         state = ACTIVE_TURNS.get(turn.chat_id)
                         if (run is not None and run.store is not None and tc_id
-                                and getattr(state, "handle", None) is handle):
+                                and getattr(state, "handle", None) is handle
+                                and self._mcp_headers().get(INTERNAL_HEADER) == INTERNAL_TOKEN):
                             ask_id = uuid.uuid4().hex
                             run.pending_question = {"ask_id": ask_id, "message_id": state.message_id,
                                                     "tool_call_id": tc_id}

@@ -4,7 +4,7 @@ import logging
 
 from .. import bot_asks, chat_store
 from ..bot_turns import ACTIVE_TURNS, broadcast
-from ._context import BOT_CHAT_ID
+from ._context import BOT_CHAT_ID, MCP_EXTERNAL
 
 log = logging.getLogger("comfyart")
 
@@ -83,7 +83,7 @@ async def ask_user(args: dict) -> dict:
         from .. import paid_guard
 
         scope = paid_guard.MCP_TURN.get()
-        if (not isinstance(ask_id, str) or not ask_id or ask_id != state.run_ask_id
+        if (MCP_EXTERNAL.get() or not isinstance(ask_id, str) or not ask_id or ask_id != state.run_ask_id
                 or scope is None or scope[0] != chat_id or not paid_guard.mcp_turn_is_current()
                 or scope[1].message_id != state.message_id):
             raise ValueError("invalid durable question identity")
