@@ -1,0 +1,88 @@
+{
+  "scope": "Native export verifies explicitly named live artboards, remaining requested count and full IDs in Chinese export clauses",
+  "run_id": 48261573481,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48261573481/job/148156486401",
+  "workflow_conclusion": "success",
+  "gate_exit": 0,
+  "source": "5f26c02deada020f10d3814022f2a40a87a1837e",
+  "tree": "e006d5b268b34f9469cc958ce6abca22bc679463",
+  "dist": "7351364bed6c46eb7be4e45ab30eed365c72a7c1",
+  "parent": "573e259b5742689784e54a82d2adb4bd35c0af2e",
+  "workflow_commit": "b7556dfa1f310c443f124f61074db173ee9b718d",
+  "workflow_blob": "c9449b58767a738c4f5e7e815905fb5895ba1de4",
+  "unit": {
+    "passed": 6962,
+    "failed": 0,
+    "skipped": 26,
+    "collected": 6988
+  },
+  "e2e": {
+    "passed": 219,
+    "failed": 0,
+    "skipped": 0,
+    "collected": 219
+  },
+  "node_tests": 470,
+  "types_passed": true,
+  "build_passed": true,
+  "unit_selection": {
+    "selector": "not e2e",
+    "marker": "not gate_skip",
+    "file": "tests/test_native_artboard_self_check.py",
+    "nodes": [
+      "test_partially_named_export_requires_the_named_frame_and_the_remaining_count",
+      "test_comma_separated_frames_are_unique_and_do_not_include_reference_clauses",
+      "test_chinese_export_subject_can_include_multiple_full_canvas_ids"
+    ],
+    "new_parameter_cases": {
+      "test_named_export_list_requires_each_live_frame_even_without_a_count": [
+        "Chinese list with an ideographic comma",
+        "Chinese repeated artboard noun",
+        "English conjunction with quoted IDs",
+        "English repeated export clauses",
+        "Chinese separate reference plus two export targets",
+        "Chinese repeated export and artboard subject"
+      ]
+    },
+    "parent_collected": 6979,
+    "candidate_collected": 6988,
+    "expected_added_cases": 9,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "e2e_selection": {
+    "selector": "(skill and e2e) or 650 or creator or (e2e and 712)",
+    "marker": "not gate_skip",
+    "nodes": [],
+    "parent_collected": 219,
+    "candidate_collected": 219,
+    "expected_added_cases": 0,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "baseline": {
+    "run_id": 48257069941,
+    "same_dist": true,
+    "unit_passed_delta": 9,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "immediate_parent_comparison": {
+    "run_id": 48261024635,
+    "gate_exit": 0,
+    "same_dist": true,
+    "unit_passed_delta": 2,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "historical_baseline_matched": 0,
+  "new_failures": [],
+  "archive": {
+    "artifact_id": 16264886683,
+    "bytes": 50367,
+    "sha256": "568ddd7bc60c5321b9eba02f90929b91ee25f71c9d1de11dc1ebb7af8d972bc8",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25
+  },
+  "external_provider_replay": "Recorded separately from this offline Gate",
+  "gate_network_scope": "loopback only"
+}
