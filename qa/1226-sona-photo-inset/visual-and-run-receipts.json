@@ -1,0 +1,545 @@
+{
+  "commit": "0496c05947528e12dad9388a7e0207c5f5aded4f",
+  "baseline": {
+    "photo_rect_1x": [
+      644,
+      134,
+      1280,
+      610
+    ],
+    "photo_width_640": 318.0,
+    "page_right_margin_640": 0.0,
+    "photo_left_p90_red_blue_difference_jump": 18.0,
+    "photo_top_p90_red_blue_difference_jump": 18.0,
+    "photo_left_p90_luma_jump": 107.08,
+    "photo_top_p90_luma_jump": 119.65,
+    "right_strip_worst_p90_luma_4px": 1.93
+  },
+  "verified_exports": {
+    "run-03-warm": {
+      "variant": "warm",
+      "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "baseline_sha256": "87eb9b01a082a583cf199858dd1db29ab1ee2c088f71e565a776215da1f294f4",
+      "export_sha256": "ef96a4885d335e1c24b7216d70054b46e5ed2e5858d91493803132607686083d",
+      "same_photo_shape_and_full_source": true,
+      "compared_photo_pixels": 302736,
+      "unchanged_photo_pixels": 302498,
+      "inner_photo_pixels": 300516,
+      "inner_photo_pixels_different": 238,
+      "maximum_photo_channel_difference": 8,
+      "photo_before_bounds": [
+        644,
+        134,
+        1280,
+        610
+      ],
+      "photo_after_bounds": [
+        616,
+        134,
+        1252,
+        610
+      ],
+      "right_margin_px_1x": 28,
+      "text_ids_and_authored_props_unchanged": 17,
+      "background": "#F3F0EA",
+      "outside_photo_change_only": true,
+      "agent_final_status": "done",
+      "same_png_after_ui_reopen": true,
+      "toolbar_elapsed_ms": 914,
+      "paid_media_tasks": 0,
+      "language_usage": [
+        {
+          "usage": {
+            "prompt_tokens": 18599,
+            "completion_tokens": 114,
+            "total_tokens": 18713,
+            "prompt_tokens_details": {
+              "cached_tokens": 17408,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 90,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000598548
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 20686,
+            "completion_tokens": 197,
+            "total_tokens": 20883,
+            "prompt_tokens_details": {
+              "cached_tokens": 6400,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 97,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.0045606
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 20937,
+            "completion_tokens": 90,
+            "total_tokens": 21027,
+            "prompt_tokens_details": {
+              "cached_tokens": 20480,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.00036798
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "export_artboard"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21187,
+            "completion_tokens": 171,
+            "total_tokens": 21358,
+            "prompt_tokens_details": {
+              "cached_tokens": 20736,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000464916
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "stop",
+          "tools": [],
+          "option_ids": []
+        }
+      ],
+      "successful_canvas_calls": {
+        "get_canvas": 3,
+        "update_shapes": 1,
+        "export_artboard": 1
+      },
+      "metrics": {
+        "photo_rect_1x": [
+          616,
+          134,
+          1252,
+          610
+        ],
+        "photo_width_640": 318.0,
+        "page_right_margin_640": 14.0,
+        "photo_left_p90_red_blue_difference_jump": 18.0,
+        "photo_top_p90_red_blue_difference_jump": 18.0,
+        "photo_left_p90_luma_jump": 107.08,
+        "photo_top_p90_luma_jump": 119.65,
+        "right_strip_worst_p90_luma_4px": 127.25,
+        "photo_right_p90_luma_jump": 126.48
+      }
+    },
+    "run-04-neutral": {
+      "variant": "neutral",
+      "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "baseline_sha256": "87eb9b01a082a583cf199858dd1db29ab1ee2c088f71e565a776215da1f294f4",
+      "export_sha256": "daf15e911e4ca89c1691044e6e8122c0ed43e99e5ce7bfa3de5cde9b9a6b1dd8",
+      "same_photo_shape_and_full_source": true,
+      "compared_photo_pixels": 302736,
+      "unchanged_photo_pixels": 301590,
+      "inner_photo_pixels": 300516,
+      "inner_photo_pixels_different": 238,
+      "maximum_photo_channel_difference": 8,
+      "photo_before_bounds": [
+        644,
+        134,
+        1280,
+        610
+      ],
+      "photo_after_bounds": [
+        616,
+        134,
+        1252,
+        610
+      ],
+      "right_margin_px_1x": 28,
+      "text_ids_and_authored_props_unchanged": 17,
+      "background": "#EEF0F1",
+      "outside_photo_change_only": false,
+      "agent_final_status": "done",
+      "same_png_after_ui_reopen": true,
+      "toolbar_elapsed_ms": 928,
+      "paid_media_tasks": 0,
+      "language_usage": [
+        {
+          "usage": {
+            "prompt_tokens": 18640,
+            "completion_tokens": 68,
+            "total_tokens": 18708,
+            "prompt_tokens_details": {
+              "cached_tokens": 6400,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 44,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.003792
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 20682,
+            "completion_tokens": 341,
+            "total_tokens": 21023,
+            "prompt_tokens_details": {
+              "cached_tokens": 18432,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 200,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.001194792
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21095,
+            "completion_tokens": 269,
+            "total_tokens": 21364,
+            "prompt_tokens_details": {
+              "cached_tokens": 20480,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 198,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.00063018
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21396,
+            "completion_tokens": 90,
+            "total_tokens": 21486,
+            "prompt_tokens_details": {
+              "cached_tokens": 3584,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.005473104
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "export_artboard"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21655,
+            "completion_tokens": 244,
+            "total_tokens": 21899,
+            "prompt_tokens_details": {
+              "cached_tokens": 21248,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000542388
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "stop",
+          "tools": [],
+          "option_ids": []
+        }
+      ],
+      "successful_canvas_calls": {
+        "get_canvas": 3,
+        "update_shapes": 2,
+        "export_artboard": 1
+      },
+      "metrics": {
+        "photo_rect_1x": [
+          616,
+          134,
+          1252,
+          610
+        ],
+        "photo_width_640": 318.0,
+        "page_right_margin_640": 14.0,
+        "photo_left_p90_red_blue_difference_jump": 6.0,
+        "photo_top_p90_red_blue_difference_jump": 7.0,
+        "photo_left_p90_luma_jump": 106.52,
+        "photo_top_p90_luma_jump": 119.02,
+        "right_strip_worst_p90_luma_4px": 126.69,
+        "photo_right_p90_luma_jump": 125.92
+      }
+    },
+    "run-05-shadow": {
+      "variant": "shadow",
+      "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "baseline_sha256": "daf15e911e4ca89c1691044e6e8122c0ed43e99e5ce7bfa3de5cde9b9a6b1dd8",
+      "export_sha256": "9a82184b917f7b19bfdf7ce022491eaf981e007085551a069baa5373fadc950e",
+      "same_photo_shape_and_full_source": true,
+      "compared_photo_pixels": 279888,
+      "unchanged_photo_pixels": 279888,
+      "inner_photo_pixels": 277764,
+      "inner_photo_pixels_different": 0,
+      "maximum_photo_channel_difference": 0,
+      "photo_before_bounds": [
+        616,
+        134,
+        1252,
+        610
+      ],
+      "photo_after_bounds": [
+        616,
+        134,
+        1252,
+        610
+      ],
+      "right_margin_px_1x": 28,
+      "text_ids_and_authored_props_unchanged": 17,
+      "background": "#EEF0F1",
+      "optional_editable_shadow_strip": [
+        1204,
+        134,
+        1252,
+        610
+      ],
+      "outside_photo_change_only": true,
+      "agent_final_status": "done",
+      "same_png_after_ui_reopen": true,
+      "toolbar_elapsed_ms": 905,
+      "paid_media_tasks": 0,
+      "language_usage": [
+        {
+          "usage": {
+            "prompt_tokens": 18628,
+            "completion_tokens": 32,
+            "total_tokens": 18660,
+            "prompt_tokens_details": {
+              "cached_tokens": 17408,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 8,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000508848
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 20632,
+            "completion_tokens": 420,
+            "total_tokens": 21052,
+            "prompt_tokens_details": {
+              "cached_tokens": 18432,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 160,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.001274592
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "add_gradient_shape"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21083,
+            "completion_tokens": 90,
+            "total_tokens": 21173,
+            "prompt_tokens_details": {
+              "cached_tokens": 3584,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.005379204
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "export_artboard"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21332,
+            "completion_tokens": 190,
+            "total_tokens": 21522,
+            "prompt_tokens_details": {
+              "cached_tokens": 20992,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000455952
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "stop",
+          "tools": [],
+          "option_ids": []
+        }
+      ],
+      "successful_canvas_calls": {
+        "get_canvas": 3,
+        "add_gradient_shape": 1,
+        "export_artboard": 1
+      },
+      "metrics": {
+        "photo_rect_1x": [
+          616,
+          134,
+          1252,
+          610
+        ],
+        "photo_width_640": 318.0,
+        "page_right_margin_640": 14.0,
+        "photo_left_p90_red_blue_difference_jump": 6.0,
+        "photo_top_p90_red_blue_difference_jump": 7.0,
+        "photo_left_p90_luma_jump": 106.52,
+        "photo_top_p90_luma_jump": 117.85,
+        "right_strip_worst_p90_luma_4px": 15.93,
+        "photo_right_p90_luma_jump": 1.0
+      }
+    }
+  },
+  "attempts": {
+    "run-01-warm": {
+      "model_responses": 4,
+      "reported_language_usd": "0.005732544",
+      "blocked_payloads": [
+        "binary-image-payload"
+      ],
+      "result": "Native export received; no reopening proof. Fixture blocked model preview payload before transmission, and exact whole-photo raster comparison was too strict for two Chromium sampling columns."
+    },
+    "run-02-neutral": {
+      "model_responses": 7,
+      "reported_language_usd": "0.004580496",
+      "blocked_payloads": [],
+      "result": "Native export received and chat done. Initial fixture rejected small raster differences, including the changed paper color in the photo perimeter antialiasing."
+    },
+    "run-03-warm": {
+      "model_responses": 4,
+      "reported_language_usd": "0.005992044",
+      "blocked_payloads": [],
+      "result": "Passed, including actual toolbar export after reopen."
+    },
+    "run-04-neutral": {
+      "model_responses": 5,
+      "reported_language_usd": "0.011632464",
+      "blocked_payloads": [],
+      "result": "Passed, including actual toolbar export after reopen."
+    },
+    "run-05-shadow": {
+      "model_responses": 4,
+      "reported_language_usd": "0.007618596",
+      "blocked_payloads": [],
+      "result": "Passed, including actual toolbar export after reopen; the protected photo region is byte-identical."
+    }
+  },
+  "total_reported_language_usd": "0.035556144"
+}
