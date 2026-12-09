@@ -1,0 +1,14 @@
+{
+  "repository": "ganjmeng/ComfyArt",
+  "source": "b914a5b535eccaa132b384fedd002f9d54c89dba",
+  "parent": "0ea9c18d8be1116bc8146806244b5064b2b49f5d",
+  "tree": "ffc772e000fb85ff9cb6bfaa0ad305186376007b",
+  "dist": "d97f6dc535852a6912faa0757e69d7127f85ca72",
+  "wrapper": "76c4dd2851d9a1bcaa737d533275db804114b3df",
+  "wrapper_tree": "867b5471d684884d318cd7209f24327bff5ba422",
+  "workflow_blob": "f4e5aa544e7f80622304a7e157d1936778413104",
+  "workflow_ref": "codex/1226-native-export-frame-input-original-gate",
+  "workflow_path": ".github/workflows/1226-native-export-frame-input-original-gate.yml",
+  "variant": "hosted1226nativeexportframeinput",
+  "baseline_run": 48272182210
+}

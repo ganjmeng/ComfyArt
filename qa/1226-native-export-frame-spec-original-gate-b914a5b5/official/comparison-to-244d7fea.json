@@ -1,0 +1,45 @@
+{
+  "green_comparison_run": 48285635945,
+  "green_comparison_source": "244d7feac46794e8315ee98cf7ad21698a48e7a7",
+  "candidate_run": 48291540026,
+  "candidate_source": "b914a5b535eccaa132b384fedd002f9d54c89dba",
+  "candidate_immediate_parent": "0ea9c18d8be1116bc8146806244b5064b2b49f5d",
+  "superseded_immediate_parent_gate": {
+    "run": 48290913738,
+    "conclusion": "cancelled"
+  },
+  "same_dist": true,
+  "gate_exit": 0,
+  "candidate_outcomes": {
+    "UNIT": {
+      "passed": 7028,
+      "failed": 0,
+      "skipped": 26,
+      "collected": 7054
+    },
+    "E2E": {
+      "passed": 219,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 219
+    }
+  },
+  "candidate_node_tests": 470,
+  "deltas_from_green_comparison": {
+    "UNIT": {
+      "passed": 25,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 25
+    },
+    "E2E": {
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 0
+    }
+  },
+  "node_test_delta": 0,
+  "candidate_historical_baseline_failure_identities": [],
+  "candidate_unmatched_failure_identities": []
+}
