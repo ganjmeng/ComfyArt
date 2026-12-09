@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="4" time="0.362" timestamp="2026-12-09T10:45:53.418145+00:00" hostname="4d55aa9dc3e4"><testcase classname="tests.test_native_artboard_self_check" name="test_export_only_case_uses_the_requested_png_instead_of_input_image_count_and_size[None-0]" time="0.004"><failure message="AssertionError: assert False&#10; +  where False = SelfCheck(goal=Goal(kind='image', count=2), generated=0, placed=0, failures=[], placed_ids=[], cancelled=False, canvas...se, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=None, export_frame_ids=[], stale_export_ids=[]).from_native_export">size = None, verified = 0
+
+    @pytest.mark.parametrize("size,verified", [(None, 0), ((1012, 94), 0), ((1536, 2048), 1)])
+    def test_export_only_case_uses_the_requested_png_instead_of_input_image_count_and_size(size, verified):
+        frame = {"type": "tool_result", "name": "create_frame", "status": "success", "text": json.dumps({"id": FRAME})}
+        request = {**REQUEST, "width": (size or (1536, 2048))[0], "height": (size or (1536, 2048))[1]}
+        revision = "b" * 64
+        files = export_blocks({**RECEIPT, **request, "content_revision": revision}, request=request) if size else []
+        current = {FRAME: ArtboardState((request["width"], request["height"]), revision)}
+        result = check(ARCHIVED_EDIT_AND_EXPORT_PROMPT, [frame, *files], canvas_export_revisions=current)
+&gt;       assert result.from_native_export
+E       AssertionError: assert False
+E        +  where False = SelfCheck(goal=Goal(kind='image', count=2), generated=0, placed=0, failures=[], placed_ids=[], cancelled=False, canvas...se, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=None, export_frame_ids=[], stale_export_ids=[]).from_native_export
+
+tests/test_native_artboard_self_check.py:301: AssertionError</failure></testcase><testcase classname="tests.test_native_artboard_self_check" name="test_export_only_case_uses_the_requested_png_instead_of_input_image_count_and_size[size1-0]" time="0.001"><failure message="AssertionError: assert False&#10; +  where False = SelfCheck(goal=Goal(kind='image', count=2), generated=0, placed=0, failures=[], placed_ids=[], cancelled=False, canvas...se, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=None, export_frame_ids=[], stale_export_ids=[]).from_native_export">size = (1012, 94), verified = 0
+
+    @pytest.mark.parametrize("size,verified", [(None, 0), ((1012, 94), 0), ((1536, 2048), 1)])
+    def test_export_only_case_uses_the_requested_png_instead_of_input_image_count_and_size(size, verified):
+        frame = {"type": "tool_result", "name": "create_frame", "status": "success", "text": json.dumps({"id": FRAME})}
+        request = {**REQUEST, "width": (size or (1536, 2048))[0], "height": (size or (1536, 2048))[1]}
+        revision = "b" * 64
+        files = export_blocks({**RECEIPT, **request, "content_revision": revision}, request=request) if size else []
+        current = {FRAME: ArtboardState((request["width"], request["height"]), revision)}
+        result = check(ARCHIVED_EDIT_AND_EXPORT_PROMPT, [frame, *files], canvas_export_revisions=current)
+&gt;       assert result.from_native_export
+E       AssertionError: assert False
+E        +  where False = SelfCheck(goal=Goal(kind='image', count=2), generated=0, placed=0, failures=[], placed_ids=[], cancelled=False, canvas...se, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=None, export_frame_ids=[], stale_export_ids=[]).from_native_export
+
+tests/test_native_artboard_self_check.py:301: AssertionError</failure></testcase><testcase classname="tests.test_native_artboard_self_check" name="test_export_only_case_uses_the_requested_png_instead_of_input_image_count_and_size[size2-1]" time="0.001"><failure message="AssertionError: assert False&#10; +  where False = SelfCheck(goal=Goal(kind='image', count=2), generated=0, placed=0, failures=[], placed_ids=[], cancelled=False, canvas...se, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=None, export_frame_ids=[], stale_export_ids=[]).from_native_export">size = (1536, 2048), verified = 1
+
+    @pytest.mark.parametrize("size,verified", [(None, 0), ((1012, 94), 0), ((1536, 2048), 1)])
+    def test_export_only_case_uses_the_requested_png_instead_of_input_image_count_and_size(size, verified):
+        frame = {"type": "tool_result", "name": "create_frame", "status": "success", "text": json.dumps({"id": FRAME})}
+        request = {**REQUEST, "width": (size or (1536, 2048))[0], "height": (size or (1536, 2048))[1]}
+        revision = "b" * 64
+        files = export_blocks({**RECEIPT, **request, "content_revision": revision}, request=request) if size else []
+        current = {FRAME: ArtboardState((request["width"], request["height"]), revision)}
+        result = check(ARCHIVED_EDIT_AND_EXPORT_PROMPT, [frame, *files], canvas_export_revisions=current)
+&gt;       assert result.from_native_export
+E       AssertionError: assert False
+E        +  where False = SelfCheck(goal=Goal(kind='image', count=2), generated=0, placed=0, failures=[], placed_ids=[], cancelled=False, canvas...se, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=None, export_frame_ids=[], stale_export_ids=[]).from_native_export
+
+tests/test_native_artboard_self_check.py:301: AssertionError</failure></testcase><testcase classname="tests.test_native_artboard_self_check" name="test_export_png_count_beats_reference_counts_but_keeps_an_explicit_batch" time="0.001" /></testsuite></testsuites>

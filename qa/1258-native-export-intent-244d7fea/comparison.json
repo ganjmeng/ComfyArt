@@ -1,0 +1,53 @@
+{
+  "baseline": {
+    "head": "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+    "turn_done": {
+      "status": "error",
+      "error": true,
+      "run_status": null,
+      "stop_code": null,
+      "self_check": {
+        "self_check": "fail",
+        "kind": "image",
+        "expected": 2,
+        "generated": 0,
+        "placed": 0,
+        "missing": 2,
+        "placed_ids": []
+      }
+    },
+    "actual_png": {
+      "sha256": "4677e12d2526415cd1d58f061e912182188829484c0a40d181bec0417e02678f",
+      "width": 1536,
+      "height": 2048,
+      "native_exports_observed": 1
+    }
+  },
+  "candidate": {
+    "head": "244d7feac46794e8315ee98cf7ad21698a48e7a7",
+    "turn_done": {
+      "status": "done",
+      "error": false,
+      "run_status": "done",
+      "stop_code": "done",
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:LO9xF0l6yjyOmpPf45h55"
+        ],
+        "exported_artboards": 1
+      }
+    },
+    "actual_png": {
+      "sha256": "4677e12d2526415cd1d58f061e912182188829484c0a40d181bec0417e02678f",
+      "width": 1536,
+      "height": 2048,
+      "native_exports_observed": 1
+    }
+  }
+}
