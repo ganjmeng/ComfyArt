@@ -1,0 +1,63 @@
+{
+  "pins": {
+    "head": "f0deb0bde9b431d0f7d5b7d6b9c0cb4344470679",
+    "tree": "d5e3ace85cdf2da84a95cdda01882d93d053fec1",
+    "dist": "654de56285c3c2e002c545ac6ef3687eec26a50c"
+  },
+  "actual_model_context": {
+    "update_tool_call_id": "qa-edit-claim-3",
+    "update_tool_result": "[tool error] ValueError: 此图层没有可编辑文字。可通过 get_canvas 找到可编辑文字图层（ca-text）。",
+    "role_sequence": [
+      "system",
+      "user",
+      "assistant",
+      "tool",
+      "assistant",
+      "tool",
+      "assistant",
+      "tool"
+    ],
+    "update_tool_result_sha256": "bfef74ca3c7be17e7a8e34513acde9438fa7aff11cd0e38fd16a2858bca69870",
+    "scripted_completion_after_error": "已将 SONA 文字改成「铝镁合金声学外壳」，并按各自尺寸交付两份 1× PNG。"
+  },
+  "terminal": {
+    "status": "done",
+    "error": "",
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 2,
+      "generated": 0,
+      "placed": 2,
+      "missing": 0,
+      "placed_ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4",
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+      ],
+      "exported_artboards": 2
+    },
+    "stop": {
+      "reason": "done",
+      "sub": "",
+      "code": "done",
+      "dimension": "",
+      "step": 4,
+      "detail": ""
+    }
+  },
+  "browser_displayed_scripted_claim": true,
+  "observed_content": {
+    "named_text_id": "shape:4KFUeBWrgfnHV9Qrh7VB5",
+    "required_literal": "铝镁合金声学外壳",
+    "before": "铝镁合金声学腔体",
+    "after_native": "铝镁合金声学腔体",
+    "after_persisted": "铝镁合金声学腔体",
+    "records_unchanged": true,
+    "revisions_unchanged": true,
+    "archived_png_sha256_from_artifact_urls": {
+      "shape:cDZ_eZDBMwXQmVrDo2aM4": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+      "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9"
+    },
+    "submitted_edit_matches_requested_literal": true
+  }
+}

@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="12.680" timestamp="2026-12-09T12:00:31.925090+00:00"><testcase classname="" name="test_explicit_edit_completion_after_rejected_mixed_batch" time="11.769" /></testsuite></testsuites>

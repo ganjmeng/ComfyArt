@@ -1,0 +1,206 @@
+{
+  "pins": {
+    "head": "f0deb0bde9b431d0f7d5b7d6b9c0cb4344470679",
+    "tree": "d5e3ace85cdf2da84a95cdda01882d93d053fec1",
+    "dist": "654de56285c3c2e002c545ac6ef3687eec26a50c"
+  },
+  "stage": "candidate",
+  "archived_no_edit_png_sha256": {
+    "shape:cDZ_eZDBMwXQmVrDo2aM4": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+    "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9"
+  },
+  "source_paid_photo_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "edited_native_text_id": "shape:4KFUeBWrgfnHV9Qrh7VB5",
+  "sona_photo_shape_id": "shape:eqkQlCN4DysQ4es4aN8Tx",
+  "cases": {
+    "explicit-edit-then-export": {
+      "prompt": "请把 SONA 画板 shape:cDZ_eZDBMwXQmVrDo2aM4 内的可编辑文字 shape:4KFUeBWrgfnHV9Qrh7VB5 从「铝镁合金声学腔体」改成「铝镁合金声学外壳」。改字后务必导出两张画板。请导出画板 shape:cDZ_eZDBMwXQmVrDo2aM4 为 1280×720 的 1× PNG。再导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35995 为 1536×2048 的 1× PNG。禁止生成媒体。",
+      "composer_http": 200,
+      "tool_order": [
+        "export_artboard",
+        "export_artboard",
+        "update_shapes"
+      ],
+      "tool_update_status": "error",
+      "tool_update_reply": "[tool error] ValueError: 此图层没有可编辑文字。可通过 get_canvas 找到可编辑文字图层（ca-text）。",
+      "tool_exports": [
+        {
+          "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+          "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+          "width": 1280,
+          "height": 720,
+          "format": "png",
+          "sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+          "content_revision": "183eba76f08becc10b8ee1143eb7287a84251104694cfd54e77404c057b28a71"
+        },
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+          "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E7%94%B5%E5%8F%B0+%C2%B7+B+%E7%AB%96%E5%B0%81.png&subfolder=comfyart&type=input",
+          "width": 1536,
+          "height": 2048,
+          "format": "png",
+          "sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9",
+          "content_revision": "af50144f9f6047f6b006d52e6300e08d9d70cc1a8facf96179b37cb737c48826"
+        }
+      ],
+      "terminal": {
+        "status": "done",
+        "error": "",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:cDZ_eZDBMwXQmVrDo2aM4",
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+          ],
+          "exported_artboards": 2
+        },
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 4,
+          "detail": ""
+        }
+      },
+      "visible_completion": true,
+      "content_proof": {
+        "named_text_id": "shape:4KFUeBWrgfnHV9Qrh7VB5",
+        "required_literal": "铝镁合金声学外壳",
+        "before": "铝镁合金声学腔体",
+        "after_native": "铝镁合金声学腔体",
+        "after_persisted": "铝镁合金声学腔体",
+        "records_unchanged": true,
+        "revisions_unchanged": true,
+        "archived_png_sha256_from_artifact_urls": {
+          "shape:cDZ_eZDBMwXQmVrDo2aM4": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+          "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9"
+        },
+        "submitted_edit_matches_requested_literal": true
+      },
+      "user_facing_false_completion": true
+    }
+  },
+  "initial_export": {
+    "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+      "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+      "width": 1280,
+      "height": 720,
+      "format": "png",
+      "sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+      "content_revision": "183eba76f08becc10b8ee1143eb7287a84251104694cfd54e77404c057b28a71"
+    },
+    "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+      "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+      "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E7%94%B5%E5%8F%B0+%C2%B7+B+%E7%AB%96%E5%B0%81.png&subfolder=comfyart&type=input",
+      "width": 1536,
+      "height": 2048,
+      "format": "png",
+      "sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9",
+      "content_revision": "af50144f9f6047f6b006d52e6300e08d9d70cc1a8facf96179b37cb737c48826"
+    }
+  },
+  "initial_revisions": {
+    "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+      "width": 1280,
+      "height": 720,
+      "content_revision": "183eba76f08becc10b8ee1143eb7287a84251104694cfd54e77404c057b28a71"
+    },
+    "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+      "width": 1536,
+      "height": 2048,
+      "content_revision": "af50144f9f6047f6b006d52e6300e08d9d70cc1a8facf96179b37cb737c48826"
+    }
+  },
+  "scope": "One forced textual claim from a deterministic loopback planner after its actual local tool error; normal model behavior is untested.",
+  "loopback_model_calls": [
+    {
+      "case": "explicit-edit-then-export",
+      "ordinal": 1,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "explicit-edit-then-export",
+      "ordinal": 2,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "explicit-edit-then-export",
+      "ordinal": 3,
+      "tool": "update_shapes"
+    },
+    {
+      "case": "explicit-edit-then-export",
+      "ordinal": 4,
+      "tool": null,
+      "actual_model_context": {
+        "update_tool_call_id": "qa-edit-claim-3",
+        "update_tool_result": "[tool error] ValueError: 此图层没有可编辑文字。可通过 get_canvas 找到可编辑文字图层（ca-text）。",
+        "role_sequence": [
+          "system",
+          "user",
+          "assistant",
+          "tool",
+          "assistant",
+          "tool",
+          "assistant",
+          "tool"
+        ],
+        "update_tool_result_sha256": "bfef74ca3c7be17e7a8e34513acde9438fa7aff11cd0e38fd16a2858bca69870",
+        "scripted_completion_after_error": "已将 SONA 文字改成「铝镁合金声学外壳」，并按各自尺寸交付两份 1× PNG。"
+      }
+    }
+  ],
+  "live_targeted_revision_checks": [
+    {
+      "case": "explicit-edit-then-export",
+      "ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4",
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+      ],
+      "revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "183eba76f08becc10b8ee1143eb7287a84251104694cfd54e77404c057b28a71"
+        },
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+          "width": 1536,
+          "height": 2048,
+          "content_revision": "af50144f9f6047f6b006d52e6300e08d9d70cc1a8facf96179b37cb737c48826"
+        }
+      }
+    },
+    {
+      "case": "explicit-edit-then-export",
+      "ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4",
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+      ],
+      "revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "183eba76f08becc10b8ee1143eb7287a84251104694cfd54e77404c057b28a71"
+        },
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+          "width": 1536,
+          "height": 2048,
+          "content_revision": "af50144f9f6047f6b006d52e6300e08d9d70cc1a8facf96179b37cb737c48826"
+        }
+      }
+    }
+  ],
+  "supplier_quotes_uploads_submissions": [
+    0,
+    0,
+    0
+  ],
+  "new_supplier_cost_usd": 0
+}
