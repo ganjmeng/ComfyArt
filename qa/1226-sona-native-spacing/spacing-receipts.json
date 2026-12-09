@@ -1,0 +1,721 @@
+{
+  "validated_stages": {
+    "run-03-spacing": {
+      "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "baseline_sha256": "f6c92bd179b90c46ce09ccab2987fa51cc535413e4e27e5b9339e43d98608302",
+      "export_sha256": "0a4f622c1d2c913a05d86d47321fc3d8cc7cc098235d2368f38e57f9585c3f49",
+      "approved_change_regions_1x": [
+        [
+          190,
+          42,
+          720,
+          88
+        ],
+        [
+          74,
+          490,
+          312,
+          568
+        ],
+        [
+          280,
+          594,
+          554,
+          674
+        ]
+      ],
+      "changed_box": [
+        81,
+        54,
+        681,
+        661
+      ],
+      "outside_regions_rgba_changes": 0,
+      "same_photo_shape": true,
+      "unchanged_text_ids_and_style": true,
+      "changes": [
+        "shape:mkh_XCpxhINSYYYwjk4X8",
+        "shape:rYn_yOcJWnlo2Mgu_e_KS",
+        "shape:9D-P8tu4NXYeSPxyW4PcB",
+        "shape:z4E9sHHhz88eauz_aNurG",
+        "shape:qy6Ry4AddhcpJnRT7sT2k"
+      ],
+      "before_text_rects_1x": {
+        "概览 Overview": [
+          [
+            199.63947585071355,
+            52.63914139681668,
+            347.58867316136116,
+            77.63849821624586
+          ]
+        ],
+        "声学 Acoustics": [
+          [
+            329.63604555433585,
+            52.63914139681668,
+            473.8978457738749,
+            77.63849821624586
+          ]
+        ],
+        "规格 Specs": [
+          [
+            469.6322722283203,
+            52.63914139681668,
+            580.8949643249175,
+            77.63849821624586
+          ]
+        ],
+        "24 小时续航": [
+          [
+            79.64256311745339,
+            501.62733260153675,
+            209.0141328210757,
+            528.6265950878156
+          ]
+        ],
+        "24h battery life": [
+          [
+            79.64256311745339,
+            525.6267151481889,
+            210.84213776070237,
+            547.6260633918771
+          ]
+        ],
+        "立即购买 Buy": [
+          [
+            99.7982985729966,
+            606.6245883644347,
+            235.48212815587272,
+            631.6239023051592
+          ]
+        ],
+        "查看规格 View specs": [
+          [
+            287.63704034028547,
+            606.6245883644347,
+            429.03968852908883,
+            631.6239023051592
+          ],
+          [
+            429.03968852908883,
+            606.6245883644347,
+            435.1644827113064,
+            631.6239023051592
+          ],
+          [
+            287.63704034028547,
+            635.2175665477497,
+            345.1198888583974,
+            660.2168804884742
+          ]
+        ]
+      },
+      "after_text_rects_1x": {
+        "概览 Overview": [
+          [
+            199.63947585071355,
+            52.63914139681668,
+            347.58867316136116,
+            77.63849821624586
+          ]
+        ],
+        "声学 Acoustics": [
+          [
+            379.63467343578486,
+            52.63914139681668,
+            523.8964736553239,
+            77.63849821624586
+          ]
+        ],
+        "规格 Specs": [
+          [
+            569.6296995060375,
+            52.63914139681668,
+            680.8923916026342,
+            77.63849821624586
+          ]
+        ],
+        "24 小时续航": [
+          [
+            79.64256311745339,
+            501.62733260153675,
+            209.0141328210757,
+            528.6265950878156
+          ]
+        ],
+        "24h battery life": [
+          [
+            79.64256311745339,
+            531.6265607848518,
+            210.84213776070237,
+            553.6259947859495
+          ]
+        ],
+        "立即购买 Buy": [
+          [
+            99.7982985729966,
+            606.6245883644347,
+            235.48212815587272,
+            631.6239023051592
+          ]
+        ],
+        "查看规格 View specs": [
+          [
+            287.63704034028547,
+            606.6245883644347,
+            492.6161155323821,
+            631.6239023051592
+          ]
+        ]
+      },
+      "navigation_gaps_1x": [
+        32.05,
+        45.73
+      ],
+      "same_bytes_after_reopen": true,
+      "toolbar_download_ms": 1042,
+      "agent_final_status": "done",
+      "language_receipts": [
+        {
+          "usage": {
+            "prompt_tokens": 18124,
+            "completion_tokens": 51,
+            "total_tokens": 18175,
+            "prompt_tokens_details": {
+              "cached_tokens": 3584,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 15,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.004444704
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 20148,
+            "completion_tokens": 1389,
+            "total_tokens": 21537,
+            "prompt_tokens_details": {
+              "cached_tokens": 3584,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1102,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.006657504
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21682,
+            "completion_tokens": 101,
+            "total_tokens": 21783,
+            "prompt_tokens_details": {
+              "cached_tokens": 19968,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 12,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000755208
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "export_artboard"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 21949,
+            "completion_tokens": 126,
+            "total_tokens": 22075,
+            "prompt_tokens_details": {
+              "cached_tokens": 21504,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 71,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000413724
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "focus"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 22108,
+            "completion_tokens": 242,
+            "total_tokens": 22350,
+            "prompt_tokens_details": {
+              "cached_tokens": 21760,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.00052536
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "stop",
+          "tools": [],
+          "option_ids": []
+        }
+      ],
+      "local_media_tasks": 0,
+      "rendered_third_pair_640": {
+        "ink_rows_inclusive": [
+          [
+            251,
+            263
+          ],
+          [
+            267,
+            276
+          ]
+        ],
+        "gap_px_640": 3
+      },
+      "usage_totals": {
+        "prompt_tokens": "104011",
+        "completion_tokens": "1909",
+        "total_tokens": "105920",
+        "cost": "0.012796500"
+      }
+    },
+    "run-08-vertical-fit": {
+      "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "baseline_sha256": "0a4f622c1d2c913a05d86d47321fc3d8cc7cc098235d2368f38e57f9585c3f49",
+      "export_sha256": "c4fde5b6b488acf9c89db93fc0a5147d613cd7da4ca1ef60e26510334c71e242",
+      "approved_change_regions_1x": [
+        [
+          74,
+          524,
+          312,
+          565
+        ]
+      ],
+      "changed_box": [
+        81,
+        535,
+        211,
+        556
+      ],
+      "outside_regions_rgba_changes": 0,
+      "same_photo_shape": true,
+      "unchanged_text_ids_and_style": true,
+      "changes": [
+        "shape:z4E9sHHhz88eauz_aNurG"
+      ],
+      "before_text_rects_1x": {
+        "概览 Overview": [
+          [
+            199.63947585071355,
+            52.63914139681668,
+            347.58867316136116,
+            77.63849821624586
+          ]
+        ],
+        "声学 Acoustics": [
+          [
+            379.63467343578486,
+            52.63914139681668,
+            523.8964736553239,
+            77.63849821624586
+          ]
+        ],
+        "规格 Specs": [
+          [
+            569.6296995060375,
+            52.63914139681668,
+            680.8923916026342,
+            77.63849821624586
+          ]
+        ],
+        "24 小时续航": [
+          [
+            79.64256311745339,
+            501.62733260153675,
+            209.0141328210757,
+            528.6265950878156
+          ]
+        ],
+        "24h battery life": [
+          [
+            79.64256311745339,
+            531.6265607848518,
+            210.84213776070237,
+            553.6259947859495
+          ]
+        ],
+        "立即购买 Buy": [
+          [
+            99.7982985729966,
+            606.6245883644347,
+            235.48212815587272,
+            631.6239023051592
+          ]
+        ],
+        "查看规格 View specs": [
+          [
+            287.63704034028547,
+            606.6245883644347,
+            492.6161155323821,
+            631.6239023051592
+          ]
+        ]
+      },
+      "after_text_rects_1x": {
+        "概览 Overview": [
+          [
+            199.63947585071355,
+            52.63914139681668,
+            347.58867316136116,
+            77.63849821624586
+          ]
+        ],
+        "声学 Acoustics": [
+          [
+            379.63467343578486,
+            52.63914139681668,
+            523.8964736553239,
+            77.63849821624586
+          ]
+        ],
+        "规格 Specs": [
+          [
+            569.6296995060375,
+            52.63914139681668,
+            680.8923916026342,
+            77.63849821624586
+          ]
+        ],
+        "24 小时续航": [
+          [
+            79.64256311745339,
+            501.62733260153675,
+            209.0141328210757,
+            528.6265950878156
+          ]
+        ],
+        "24h battery life": [
+          [
+            79.64256311745339,
+            533.6265093304062,
+            210.84213776070237,
+            555.6258575740944
+          ]
+        ],
+        "立即购买 Buy": [
+          [
+            99.7982985729966,
+            606.6245883644347,
+            235.48212815587272,
+            631.6239023051592
+          ]
+        ],
+        "查看规格 View specs": [
+          [
+            287.63704034028547,
+            606.6245883644347,
+            492.6161155323821,
+            631.6239023051592
+          ]
+        ]
+      },
+      "navigation_gaps_1x": [
+        32.05,
+        45.73
+      ],
+      "third_text_gap_1x": 5.0,
+      "underline_width_1x": 214,
+      "same_bytes_after_reopen": true,
+      "toolbar_download_ms": 1225,
+      "agent_final_status": "done",
+      "language_receipts": [
+        {
+          "usage": {
+            "prompt_tokens": 18048,
+            "completion_tokens": 44,
+            "total_tokens": 18092,
+            "prompt_tokens_details": {
+              "cached_tokens": 7680,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.00320928
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 20066,
+            "completion_tokens": 302,
+            "total_tokens": 20368,
+            "prompt_tokens_details": {
+              "cached_tokens": 16896,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 260,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.001414776
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 22342,
+            "completion_tokens": 1281,
+            "total_tokens": 23623,
+            "prompt_tokens_details": {
+              "cached_tokens": 16896,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1214,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.003272376
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "update_shapes"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 23655,
+            "completion_tokens": 93,
+            "total_tokens": 23748,
+            "prompt_tokens_details": {
+              "cached_tokens": 22272,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 4,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000660132
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "export_artboard"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 23912,
+            "completion_tokens": 43,
+            "total_tokens": 23955,
+            "prompt_tokens_details": {
+              "cached_tokens": 23552,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 1,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.000300912
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "tool_calls",
+          "tools": [
+            "get_canvas"
+          ],
+          "option_ids": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 25924,
+            "completion_tokens": 605,
+            "total_tokens": 26529,
+            "prompt_tokens_details": {
+              "cached_tokens": 23808,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 315,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            },
+            "cost": 0.001503648
+          },
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "finish_reason": "stop",
+          "tools": [],
+          "option_ids": []
+        }
+      ],
+      "local_media_tasks": 0,
+      "rendered_third_pair_640": {
+        "ink_rows_inclusive": [
+          [
+            251,
+            263
+          ],
+          [
+            268,
+            277
+          ]
+        ],
+        "gap_px_640": 4
+      },
+      "usage_totals": {
+        "prompt_tokens": "133947",
+        "completion_tokens": "2368",
+        "total_tokens": "136315",
+        "cost": "0.010361124"
+      }
+    }
+  },
+  "same_png_before_and_after_count_fix": "c4fde5b6b488acf9c89db93fc0a5147d613cd7da4ca1ef60e26510334c71e242",
+  "before_fix": {
+    "status": "error",
+    "self_check": {
+      "self_check": "fail",
+      "kind": "image",
+      "expected": 2,
+      "generated": 0,
+      "placed": 1,
+      "missing": 1,
+      "exported_artboards": 1
+    }
+  },
+  "after_fix": {
+    "status": "done",
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 1,
+      "missing": 0,
+      "exported_artboards": 1
+    }
+  },
+  "replay_trials": [
+    {
+      "run": "run-01-spacing",
+      "completed_text_requests": 0,
+      "provider_usage_usd": "0",
+      "result": "test fixture could not start before a provider request"
+    },
+    {
+      "run": "run-02-spacing",
+      "completed_text_requests": 7,
+      "provider_usage_usd": "0.009959004",
+      "result": "layout validated visually, then test compared cached text measurements"
+    },
+    {
+      "run": "run-03-spacing",
+      "completed_text_requests": 5,
+      "provider_usage_usd": "0.012796500",
+      "result": "first stage passed"
+    },
+    {
+      "run": "run-04-spacing",
+      "completed_text_requests": 6,
+      "provider_usage_usd": "0.006420504",
+      "result": "underline width remained 148; candidate rejected"
+    },
+    {
+      "run": "run-05-vertical-fit",
+      "completed_text_requests": 2,
+      "provider_usage_usd": "0.005349576",
+      "result": "fixture blocked canvas preview payload before transmission"
+    },
+    {
+      "run": "run-06-vertical-fit",
+      "completed_text_requests": 7,
+      "provider_usage_usd": "0.013308936",
+      "result": "same PNG after reopen; shared self-check counted an extra artboard"
+    },
+    {
+      "run": "run-07-vertical-fit",
+      "completed_text_requests": 5,
+      "provider_usage_usd": "0.008247540",
+      "result": "shared self-check passed; browser fixture tried serializing the editor"
+    },
+    {
+      "run": "run-08-vertical-fit",
+      "completed_text_requests": 6,
+      "provider_usage_usd": "0.010361124",
+      "result": "second stage passed"
+    }
+  ],
+  "all_reported_text_usage_usd": "0.066443184"
+}
