@@ -1,0 +1,51 @@
+{
+  "status": "pass",
+  "scope": "native Skill ZIP import, scripted MCP agent, existing paid originals",
+  "pins": [
+    "0558963430f43eadc8bac13fcac990f26a4c2257",
+    "c289cd4f17c51a9c5180e9adb242b5d8c82774fa",
+    "5a9c87a99c6076abf30d4f0e87a4efc14171216a"
+  ],
+  "zip_sha256": "df232822e3fbf7c1ba0520f1d2f9af8be2a51ec36459795f46f5cb703062c14e",
+  "tool_names": [
+    "skill",
+    "skill",
+    "ask_user"
+  ],
+  "import_selected_in_personal_and_composer": true,
+  "skill_id_persisted_after_reopen": "yebai-option-review-qa",
+  "skill_instructions_sha256": "9bdb90e8f97d818a3e59173c95d60e2fb37057623cf71fd13b302f913abb71eb",
+  "bundled_question_read": true,
+  "skill_sent_from_composer": "yebai-option-review-qa",
+  "skill_in_turn": "yebai-option-review-qa",
+  "original_hashes_in_option_order": [
+    "57e37bc50c315e5ea6f834988bd251457821765722c96810743daeccaef0984e",
+    "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+    "8d6664cb8425ac08738dec23a77692b4946d539697b608e686bf92798ab336a2"
+  ],
+  "original_file_bindings": [
+    "hardlink",
+    "hardlink",
+    "hardlink"
+  ],
+  "thumbnail_and_persisted_source_bytes_verified": true,
+  "native_preselection_count": 0,
+  "native_choice_status": 202,
+  "historical_live_direction": null,
+  "qa_selected": [
+    "b"
+  ],
+  "qa_option_reasons": {
+    "a": "Too many competing details for a small avatar.",
+    "b": "The wordmark is easiest to scan at cover size.",
+    "c": "The light board suits a quieter campaign with more room for product detail."
+  },
+  "reopened_same_ask_and_reason_bubble": true,
+  "reopened_second_turn_saw_review_as_context_not_approval": true,
+  "native_project_file_listing": "fixture host filesystem facade, actual application upload/read",
+  "planner": "scripted MCP test agent using actual skill and ask_user tools",
+  "supplier_quote_calls": 0,
+  "supplier_media_uploads": 0,
+  "supplier_jobs": 0,
+  "new_supplier_spend_usd": 0
+}

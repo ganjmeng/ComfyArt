@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="10.388" timestamp="2026-12-09T05:49:53.452162+00:00"><testcase classname="" name="test_skill_option_reasons_reopen_with_the_original_directions" time="9.756" /></testsuite></testsuites>
