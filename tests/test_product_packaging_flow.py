@@ -540,11 +540,13 @@ PROJECT_REFERENCE_LOCALE = {
     "zh": {"referencePanel.addPurpose": "添加用途", "referencePanel.options": "选项",
            "referencePanel.placeOnCanvas": "放到画布", "referencePanel.purpose": "参考用途",
            "referencePanel.purposePlaceholder": "这张图用来参考什么？", "referencePanel.removeFromChat": "从草稿移除",
-           "referencePanel.draftPosition": "草稿附件第 {0} 项"},
+           "referencePanel.draftPosition": "草稿附件第 {0} 项",
+           "referencePanel.copyImageFailed": "参考图片复制失败，请检查原图是否能打开。"},
     "en": {"referencePanel.addPurpose": "Add a note", "referencePanel.options": "Options",
            "referencePanel.placeOnCanvas": "Place on canvas", "referencePanel.purpose": "Reference purpose",
            "referencePanel.purposePlaceholder": "What should this image guide?", "referencePanel.removeFromChat": "Remove from draft",
-           "referencePanel.draftPosition": "Draft attachment {0}"},
+           "referencePanel.draftPosition": "Draft attachment {0}",
+           "referencePanel.copyImageFailed": "The reference image could not be copied. Check that the original opens."},
 }
 PORTRAIT_LOCALE = {
     "zh": {

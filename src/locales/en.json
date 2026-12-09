@@ -1218,6 +1218,7 @@
   "referencePanel.compositionAnalysis": "Composition Analysis",
   "referencePanel.copy": "{0} copy",
   "referencePanel.copyNeedsSecureContext": "Copying images needs HTTPS or localhost; open {brand} through one of them",
+  "referencePanel.copyImageFailed": "The reference image could not be copied. Check that the original opens.",
   "referencePanel.generateVariations": "Generate Variations",
   "referencePanel.library": "Library",
   "referencePanel.moodBoard": "Mood Board",

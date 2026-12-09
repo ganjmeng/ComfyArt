@@ -171,6 +171,7 @@ def test_locales_only_add_memory_retrieved_430():
         "home.skills", "home.skillsCreate",
         "referencePanel.addPurpose", "referencePanel.options", "referencePanel.placeOnCanvas",
         "referencePanel.purpose", "referencePanel.purposePlaceholder", "referencePanel.removeFromChat",
+        "referencePanel.copyImageFailed",
         # #673: 隐藏技能的直显提示（旧链接/重新生成/试用）
         "skills.hiddenUnavailable",
         # #509: 配乐时长提示、空风格拦截、自定义配乐工作流文案（非记忆文案）

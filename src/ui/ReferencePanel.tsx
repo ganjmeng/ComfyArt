@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { createShapeId, useValue, type Editor, type TLImageShape } from 'tldraw'
 
 import { attachProjectReference, availableDraftReferences, looseRefsAtom, srcOf } from '../agent'
+import { copyImage } from '../clipboard'
 import { imageUrl, refFromUrl, uploadImage, viewUrl } from '../comfy'
 import { createGenerator, generate } from '../generate'
 import { type ErrorSink, errorText, freeSpot, placeMedia, toMedia } from '../jobs'
@@ -22,23 +23,6 @@ import {
 
 const SOURCES: [ReferenceSource | 'all', string][] = [['all', t('common.all')], ['upload', t('assetPicker.upload')], ['canvas', t('referencePanel.canvas')], ['assets', t('referencePanel.library')]]
 const SORTS: [string, string][] = [['time', t('referencePanel.newest')], ['name', t('referencePanel.name')]]
-
-async function copyImage(src: string) {
-  if (!navigator.clipboard) throw new Error(t('referencePanel.copyNeedsSecureContext'))
-  const blob = await (await fetch(src)).blob()
-  const png = blob.type === 'image/png' ? blob : await new Promise<Blob>((resolve) => {
-    const img = new Image()
-    img.onload = () => {
-      const c = document.createElement('canvas')
-      c.width = img.naturalWidth
-      c.height = img.naturalHeight
-      c.getContext('2d')!.drawImage(img, 0, 0)
-      c.toBlob((b) => resolve(b!), 'image/png')
-    }
-    img.src = URL.createObjectURL(blob)
-  })
-  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
-}
 
 const MOOD_GAP = 24
 const MOOD_COLS = 3
