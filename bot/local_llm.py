@@ -3323,11 +3323,19 @@ class LocalLlmProvider(AgentProvider):
         tool_names = {_tool_base(str((call.get("function") or {}).get("name") or "")) for call in tool_calls}
         paid_tools = PAID_TOOLS | {QUOTE_TOOL}
         current_skill = getattr(run_for_plan, "current_skill", "")
-        if "ask_user" in tool_names and tool_names & paid_tools:
+        from ..api.bot_asks import QUESTION_KIND
+        from ..api.bot_turns import ACTIVE_TURNS
+
+        state = ACTIVE_TURNS.get(chat_id)
+        # A pending clarification in this turn still owns the next user decision.
+        defer_paid = state is not None and state.handle is handle and any(
+            block.get("type") == "ask" and block.get("kind") == QUESTION_KIND
+            and block.get("status") == "pending"
+            for block in state.blocks
+        )
+        if not defer_paid and "ask_user" in tool_names and tool_names & paid_tools:
             row = output_of(_resolve_active_skill(run_for_plan, messages, chat_id)) or {}
             defer_paid = bool(row.get("placement_card_labels"))
-        else:
-            defer_paid = False
         # Quote and tool preparation use the same verified placement for each dependent skill.
         placement_snapshot = {}
         placement_prompt = ("请先确认这张投放图的版位或明确成图比例。本次未提交生成。"
