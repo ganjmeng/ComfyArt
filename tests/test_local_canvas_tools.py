@@ -247,6 +247,39 @@ async def test_add_shape_forwards_editable_gradient(bot_client, gradient_type):
 
 
 _VALID_FADE = [{"offset": 0, "color": "#112233"}, {"offset": 1, "color": "#11223300"}]
+_GRADIENT_PLACEMENT = {"kind": "rect", "frame": "shape:board", "x": 12, "y": -4, "width": 200,
+                       "height": 40, "gradient": {"type": "linear", "stops": _VALID_FADE}}
+
+
+async def test_dedicated_gradient_forwards_complete_shape(bot_client):
+    await _open(bot_client)
+    call = await _call(bot_client, "add_gradient_shape", _GRADIENT_PLACEMENT)
+    [command] = await _answer_commands(bot_client, lambda _: {"ok": True, "result": {"id": "shape:fade"}})
+    assert command["action"] == "add_gradient_shape" and command["args"] == _GRADIENT_PLACEMENT
+    assert _payload(await (await call).json()) == {"id": "shape:fade"}
+
+
+@pytest.mark.parametrize("missing", _GRADIENT_PLACEMENT)
+async def test_dedicated_gradient_refuses_incomplete_shapes_without_a_canvas_write(bot_client, missing):
+    await _open(bot_client)
+    args = {field: value for field, value in _GRADIENT_PLACEMENT.items() if field != missing}
+    call = await _call(bot_client, "add_gradient_shape", args)
+    data = await (await call).json()
+    assert data["result"]["isError"] and "add_gradient_shape requires" in _text(data)
+    assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
+
+
+@pytest.mark.parametrize("change, error", [
+    ({"frame": "page:one"}, "artboard id"), ({"width": 0}, "positive width and height"),
+    ({"x": float("nan")}, "geometry must be finite"), ({"height": True}, "geometry must be finite"),
+    ({"gradient": {"type": "linear", "stops": []}}, "gradient.stops"),
+])
+async def test_dedicated_gradient_rejects_invalid_inputs_before_browser(bot_client, change, error):
+    await _open(bot_client)
+    call = await _call(bot_client, "add_gradient_shape", {**_GRADIENT_PLACEMENT, **change})
+    data = await (await call).json()
+    assert data["result"]["isError"] and error in _text(data)
+    assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
 
 
 @pytest.mark.parametrize("gradient, error", [

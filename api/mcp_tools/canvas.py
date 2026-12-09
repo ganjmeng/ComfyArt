@@ -43,6 +43,8 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
 
 
 _GRADIENT_TYPES = ("linear", "radial")
+_VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
+_GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
 _GRADIENT_HEX = r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
 _MAX_GRADIENT_STOPS = 16
 _GRADIENT = _schema({
@@ -193,7 +195,17 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     size = update["font_size"]
                     if type(size) not in (int, float) or not 0 < size < float("inf"):
                         raise ValueError("font_size must be a finite positive number")
-        if action == "add_shape" and "gradient" in args:
+        if action == "add_gradient_shape":
+            if any(field not in args for field in _GRADIENT_SHAPE_FIELDS):
+                raise ValueError("add_gradient_shape requires kind, frame, x, y, width, height and gradient")
+            if not isinstance(args["frame"], str) or not re.fullmatch(r"shape:[^\s]+", args["frame"]):
+                raise ValueError("frame must be an artboard id from get_canvas")
+            if args["kind"] not in _VECTOR_KINDS:
+                raise ValueError("kind must be one of rect, ellipse, polygon, star")
+            if any(type(args[key]) not in (int, float) or not -float("inf") < args[key] < float("inf")
+                   for key in ("x", "y", "width", "height")) or min(args["width"], args["height"]) <= 0:
+                raise ValueError("gradient shape geometry must be finite with positive width and height")
+        if action == "add_gradient_shape" or (action == "add_shape" and "gradient" in args):
             _validate_gradient(args["gradient"])
         from .. import paid_handoff, reference_video
 
@@ -1479,10 +1491,20 @@ SPECS: dict[str, dict] = {
         "Add a vector shape: kind rect, ellipse, polygon (sides) or star (sides = points). "
         "Use fill for a solid hex color or gradient for an editable fill with color stops. "
         "Stroke is hex. x/y are page coordinates, or relative to frame when frame is given.",
-        {"kind": {"type": "string", "enum": ["rect", "ellipse", "polygon", "star"]}, "x": _POINT, "y": _POINT,
+        {"kind": {"type": "string", "enum": list(_VECTOR_KINDS)}, "x": _POINT, "y": _POINT,
          "width": _POINT, "height": _POINT, "sides": {"type": "integer"}, "fill": {"type": "string"},
          "stroke": {"type": "string"}, "gradient": _GRADIENT, "frame": _PLACE["frame"]},
         ["kind"]),
+    "add_gradient_shape": _tool(
+        "Add an editable vector gradient inside an existing artboard. Use this for photo edge fades, "
+        "vignettes and other gradient overlays. Supply the existing frame id, frame-local x/y, "
+        "positive width and height, and a complete gradient with stops. Use add_shape for solid shapes.",
+        {"kind": {"type": "string", "enum": list(_VECTOR_KINDS)}, "frame": _PLACE["frame"],
+         "x": _POINT, "y": _POINT,
+         "width": {"type": "number", "exclusiveMinimum": 0},
+         "height": {"type": "number", "exclusiveMinimum": 0}, "gradient": _GRADIENT,
+         "sides": {"type": "integer"}, "stroke": {"type": "string"}},
+        _GRADIENT_SHAPE_FIELDS),
     "create_frame": _tool(
         "Create an artboard frame (name, width, height). children: shape ids to move inside it.",
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,

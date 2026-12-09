@@ -231,6 +231,7 @@ _STEP_LABELS: dict[str, tuple[str, str]] = {
     'create_slides': ('制作 PPT', 'Create PPT'),
     'add_text': ('添加文字', 'Add text'),
     'add_shape': ('添加形状', 'Add shape'),
+    'add_gradient_shape': ('添加形状', 'Add shape'),
     'create_frame': ('创建画板', 'Create artboard'),
     'place_image': ('添加图片', 'Add image'),
     'export_artboard': ('导出画板', 'Export artboard'),
@@ -1432,7 +1433,7 @@ _SHAPE_TYPE = {
     "create_mockup": "image", "generate_video": "video", "edit_video": "video",
     "extend_video": "video", "upscale_video": "video", "remove_video_background": "video",
     "generate_music": "audio", "generate_sound_effect": "audio", "text_to_speech": "audio",
-    "image_to_3d": "model3d", "add_text": "text", "add_shape": "shape",
+    "image_to_3d": "model3d", "add_text": "text", "add_shape": "shape", "add_gradient_shape": "shape",
     "create_frame": "frame", "place_image": "shape", "export_artboard": "frame", "place_html": "html", "create_slides": "slides",
 }
 
