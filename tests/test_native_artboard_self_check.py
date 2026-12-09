@@ -5,7 +5,7 @@ import json
 import pytest
 
 from ComfyArt.bot import local_llm
-from ComfyArt.bot.self_check import check
+from ComfyArt.bot.self_check import ArtboardState, check
 from test_agent_budget_391 import Rig, calls, card, reply, stop_of
 from test_self_check_383 import gen_blocks
 
@@ -77,6 +77,7 @@ async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_r
 @pytest.mark.parametrize("edit", [
     {"id": "shape:another"}, {"width": 1920}, {"width": 2048.0}, {"height": False},
     {"status": "processing"}, {"format": "jpeg"}, {"sha256": ""}, {"sha256": "A" * 64},
+    {"content_revision": "malformed"},
     {"url": "https://attacker.example/api/view?filename=final.png&subfolder=comfyart&type=input"},
     {"url": "/api/other?filename=final.png&subfolder=comfyart&type=input"},
     {"url": "/api/view?filename=..%2Ffinal.png&subfolder=comfyart&type=input"},
@@ -116,6 +117,50 @@ def test_file_receipt_needs_a_live_frame_with_same_size(frame_map):
     sc = check(GOAL, export_blocks(), canvas_ids={FRAME}, canvas_artboards=frame_map)
     assert sc.exported_artboards == 1 and sc.generated == sc.placed == 0 and sc.missing == 1
     assert sc.canvas_checked is (frame_map is not None) and not sc.passed
+
+
+@pytest.mark.parametrize("live_revision", ["b" * 64, "c" * 64, None])
+def test_same_dimensions_cannot_replace_the_live_content_revision(live_revision):
+    saved = {**RECEIPT, "content_revision": "b" * 64}
+    state = {FRAME: ArtboardState((2048, 1152), live_revision)} if live_revision else None
+    result = check(GOAL, export_blocks(saved), canvas_artboards={FRAME: (2048, 1152)},
+                   canvas_export_revisions=state)
+    assert result.exported_artboards == 1
+    assert result.passed is (live_revision == saved["content_revision"])
+    assert result.stale_export_ids == ([FRAME] if live_revision == "c" * 64 else [])
+
+
+def test_a_version_capable_canvas_requires_a_fresh_export_for_a_legacy_receipt():
+    canvas = {FRAME: (2048, 1152)}
+    assert check(GOAL, export_blocks(), canvas_artboards=canvas).passed
+    current = check(GOAL, export_blocks(), canvas_artboards=canvas, canvas_export_revisions={})
+    assert current.exported_artboards == 1 and current.placed == 0 and current.missing == 1
+
+
+async def test_content_changed_between_checks_requires_a_new_export(monkeypatch):
+    reads = 0
+    original_revision = "b" * 64
+
+    def mcp(name, args, _index):
+        nonlocal reads
+        if name == TOOL:
+            return json.dumps({**RECEIPT, "content_revision": original_revision})
+        if name == "get_canvas":
+            assert args == {"export_revisions_for": [FRAME]}
+            reads += 1
+            state = {"width": 2048, "height": 1152,
+                     "content_revision": original_revision if reads == 1 else "c" * 64}
+            return json.dumps({"shapes": [], "export_revisions": {FRAME: state}})
+        pytest.fail(f"Unexpected tool call: {name}")
+
+    rig = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("终稿已导出。")], mcp=mcp)
+    monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL})
+    result, events = await rig.send(GOAL)
+    assert reads == 2 and not rig.paid_mcp()
+    assert stop_of(result)["code"] == "stuck:self_check_failed"
+    assert result.run["self_check"]["stale_export_ids"] == [FRAME]
+    assert "请重新导出已修改的画板" in card(events)["copy"]["zh"]["body"]
+    assert not [event for event in events if event.t == "delta"]
 
 
 def test_frames_and_cropped_clones_are_not_native_exports():

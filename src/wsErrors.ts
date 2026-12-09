@@ -26,6 +26,7 @@ export const OWN_ERROR_ALLOWLIST = new Set([
   'export requires a non-empty artboard',
   'export width and height must match the artboard at 1x',
   'exported PNG dimensions do not match the artboard',
+  'artboard content changed during export',
   'artboard size changed during export',
 ])
 

@@ -167,6 +167,7 @@ def test_721_wsbody_raw_maps_to_generic(js):
     """#721: only exact local validation strings pass through untagged error bodies."""
     import re
     own_validation = [
+        "artboard content changed during export",
         "artboard size changed during export",
         "crop must be ordered normalized bounds inside the original image",
         "destination must be a frame",

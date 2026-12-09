@@ -21,13 +21,14 @@ from test_e2e_comment_edit import app_url, mock_ws, pw  # noqa: F401
 from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
 
 
-@pytest.mark.parametrize("encoding, size, error", [
-    ("PNG", (220, 205), None),
-    ("PNG", (221, 205), "saved PNG dimensions do not match"),
-    ("JPEG", (220, 205), "saved PNG dimensions do not match"),
-    ("corrupt", (220, 205), "PNG could not be read"),
+@pytest.mark.parametrize("encoding, size, revision, error", [
+    ("PNG", (220, 205), "b" * 64, None),
+    ("PNG", (221, 205), "b" * 64, "saved PNG dimensions do not match"),
+    ("JPEG", (220, 205), "b" * 64, "saved PNG dimensions do not match"),
+    ("corrupt", (220, 205), "b" * 64, "PNG could not be read"),
+    ("PNG", (220, 205), None, "reopen the canvas and export again"),
 ])
-async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encoding, size, error):
+async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encoding, size, revision, error):
     url = "/api/view?filename=finished.png&subfolder=comfyart&type=input"
     file = tmp_path / "finished.png"
     if encoding == "corrupt":
@@ -38,7 +39,10 @@ async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encodi
 
     async def relay(action, payload, fallback, _timeout):
         assert action == "export_artboard" and payload == args and not fallback
-        return {**args, "url": url, "format": "png", "status": "done"}
+        result = {**args, "url": url, "format": "png", "status": "done"}
+        if revision is not None:
+            result["content_revision"] = revision
+        return result
 
     monkeypatch.setattr(canvas, "_relay_run", relay)
     monkeypatch.setattr(canvas, "view_path", lambda address: file if address == url else None)
@@ -130,6 +134,12 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                     assert 80 < alpha.getpixel((67, 49)) < 170
                     assert alpha.getpixel((124, 49)) <= 16
             assert result["sha256"] == sha256(data).hexdigest()
+            assert re.fullmatch(r"[0-9a-f]{64}", result["content_revision"])
+            revision_request = {"export_revisions_for": [frame]}
+            expected_revision = {"width": 220, "height": 205, "content_revision": result["content_revision"]}
+            live = await call("get_canvas", revision_request)
+            assert live["export_revisions"] == {frame: expected_revision}
+            assert live["shapes"] == [{"id": frame, "type": "frame", "width": 220, "height": 205}]
             for _ in range(40):
                 project_data = await page.request.get(urljoin(page.url, f"/api/comfyart/projects/{project}"))
                 if project_data.ok:
@@ -147,10 +157,18 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert (records[text]["props"]["text"], records[text]["props"]["size"], records[text]["props"]["weight"]) == (
                 "Edit me", 26, 650,
             )
+            ws_forward.clear()
+            mcp_commands._pages.clear()
             await page.goto(app_url + f"?project={project}")
             await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=child)
             reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child, text])
             assert reopened == [records[frame], records[child], records[text]]
+            await _bind_open_project(page)
+            assert (await call("get_canvas", revision_request))["export_revisions"] == {frame: expected_revision}
+            await call("update_shapes", {"updates": [{"id": text, "text": "Revision two"}]})
+            modified = (await call("get_canvas", revision_request))["export_revisions"][frame]
+            assert (modified["width"], modified["height"]) == (220, 205)
+            assert modified["content_revision"] != result["content_revision"]
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()

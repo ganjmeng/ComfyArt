@@ -1222,8 +1222,10 @@ SPECS: dict[str, dict] = {
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
         "x/y/width/height, parent, image or video URL and its pixel size, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
-        "brand kit and running generations. page selects another page by id or name.",
-        {"page": {"type": "string"}}),
+        "brand kit and running generations. page selects another page by id or name. "
+        "With export_revisions_for, return a compact result containing only those artboards' ids, "
+        "sizes and current content revisions.",
+        {"page": {"type": "string"}, "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024). With crop, pass one upright "
@@ -1531,7 +1533,7 @@ SPECS: dict[str, dict] = {
         "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
         "The required integer width and height must match the existing artboard and the physical PNG pixels. "
         "Optional background=true includes the canvas background. Returns the saved PNG URL, its SHA-256, "
-        "and the same editable artboard id.",
+        "the exported content revision and the same editable artboard id.",
         {"id": _ID, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
          "background": {"type": "boolean"}},
         ["id", "width", "height"], timeout=SLOW_S),
@@ -1623,7 +1625,7 @@ async def _list_models(args: dict) -> dict:
 
 
 async def _export_artboard(args: dict) -> dict:
-    from ...bot.self_check import _local_export_url
+    from ...bot.self_check import _local_export_url, valid_content_revision
 
     result = await _relay_run("export_artboard", args, "", SLOW_S)
     size = (args.get("width"), args.get("height"))
@@ -1631,6 +1633,8 @@ async def _export_artboard(args: dict) -> dict:
             result.get("id") != args.get("id") or (result.get("width"), result.get("height")) != size or
             not _local_export_url(result.get("url"))):
         raise ValueError("artboard export returned no verified PNG")
+    if not valid_content_revision(result.get("content_revision")):
+        raise ValueError("artboard export returned no valid content revision; reopen the canvas and export again")
     try:
         data = Path(view_path(result["url"])).read_bytes()
         with Image.open(io.BytesIO(data)) as png:
