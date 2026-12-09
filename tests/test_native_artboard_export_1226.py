@@ -96,9 +96,12 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await call("update_shapes", {"updates": [{"id": text, "font_size": 0}]}, error="finite positive number")
             await call("update_shapes", {"updates": [{"id": text, "font_weight": 1001}]}, error="integer from 1 to 1000")
             await call("update_shapes", {"updates": [{"id": text, "font_size": 24, "font_weight": 650}]})
+            await call("style_text", {"id": child, "font_size": 25}, error="require an editable text shape")
+            await call("style_text", {"id": text}, error="requires id and font_size")
+            await call("style_text", {"id": text, "font_size": 26})
             scene = await call("get_canvas", {})
             editable = next(item for item in scene["shapes"] if item["id"] == text)
-            assert (editable["font_size"], editable["font_weight"], editable["name"]) == (24, 650, "Edit me")
+            assert (editable["font_size"], editable["font_weight"], editable["name"]) == (26, 650, "Edit me")
             await call("export_artboard", {**args, "height": 206}, error="must match the artboard at 1x")
             result = await call("export_artboard", args)
             assert (result["id"], result["width"], result["height"], result["format"]) == (frame, 220, 205, "png")
@@ -128,7 +131,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 assert (props["fillType"], props["fill"]) == ("solid", "#1E3445")
             assert records[frame]["meta"]["exported"]["url"] == result["url"]
             assert (records[text]["props"]["text"], records[text]["props"]["size"], records[text]["props"]["weight"]) == (
-                "Edit me", 24, 650,
+                "Edit me", 26, 650,
             )
             await page.goto(app_url + f"?project={project}")
             await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=child)

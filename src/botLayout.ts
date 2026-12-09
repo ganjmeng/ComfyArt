@@ -259,6 +259,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     editor.run(() => {
       for (const u of args.updates as Args[]) {
         const shape = shapeOf(editor, u.id)
+        if (shape.type !== TEXT && (u.font_size !== undefined || u.font_weight !== undefined)) {
+          throw new Error('font_size and font_weight require an editable text shape')
+        }
         if (u.frame !== undefined) editor.reparentShapes([shape.id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
         const current = editor.getShape(shape.id)!
         const point = u.x != null || u.y != null
