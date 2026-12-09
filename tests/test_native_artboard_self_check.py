@@ -241,6 +241,55 @@ def test_another_same_size_frame_does_not_satisfy_a_named_native_export():
     assert actual.from_native_export and not actual.passed and actual.missing == 1
 
 
+@pytest.mark.parametrize("prompt", [
+    "请导出画板 shape:comparison、shape:mobile 的 1× PNG。",
+    "请把画板 shape:comparison 和画板 shape:mobile 导出为 1× PNG。",
+    "Export artboards `shape:comparison` and `shape:mobile` as 1× PNGs.",
+    "Export artboard shape:comparison, then export artboard shape:mobile as a 1× PNG.",
+    "保留参考图 shape:other。请导出两张画板 shape:comparison 和 shape:mobile 的 1× PNG。",
+])
+def test_named_export_list_requires_each_live_frame_even_without_a_count(prompt):
+    mobile, other = "shape:mobile", "shape:other"
+    canvas = {frame: (2048, 1152) for frame in (FRAME, mobile, other)}
+
+    def receipt_for(frame):
+        request = {**REQUEST, "id": frame}
+        return export_blocks({**RECEIPT, **request}, request=request, call=frame)
+
+    wrong = check(prompt, export_blocks() + receipt_for(other), canvas_artboards=canvas)
+    assert wrong.goal.count == 2 and wrong.exported_artboards == 1
+    assert wrong.placed_ids == [FRAME] and wrong.missing == 1 and not wrong.passed
+
+    delivered = export_blocks() + receipt_for(mobile)
+    correct = check(prompt, delivered, canvas_artboards=canvas)
+    assert correct.passed and correct.exported_artboards == 2
+    assert correct.placed_ids == [FRAME, mobile] and correct.generated == 0
+
+    deleted = check(prompt, delivered, canvas_artboards={FRAME: canvas[FRAME], other: canvas[other]})
+    assert not deleted.passed and deleted.exported_artboards == 2 and deleted.placed_ids == [FRAME]
+
+
+def test_partially_named_export_requires_the_named_frame_and_the_remaining_count():
+    prompt = "Export two artboards starting with artboard shape:required as 1× PNGs."
+    required = {**REQUEST, "id": "shape:required"}
+    other = {**REQUEST, "id": "shape:other"}
+    canvas = {frame["id"]: (2048, 1152) for frame in (REQUEST, required, other)}
+    unnamed = export_blocks() + export_blocks({**RECEIPT, **other}, request=other, call="other")
+    missing = check(prompt, unnamed, canvas_artboards=canvas)
+    assert not missing.passed and missing.missing == 1 and missing.placed_ids == [FRAME]
+
+    named = export_blocks({**RECEIPT, **required}, request=required, call="required")
+    done = check(prompt, [*unnamed, *named], canvas_artboards=canvas)
+    assert done.passed and done.placed_ids == [required["id"], FRAME]
+
+
+def test_comma_separated_frames_are_unique_and_do_not_include_reference_clauses():
+    prompt = ("Export artboards shape:comparison, shape:mobile, and shape:comparison as 1× PNGs. "
+              "Keep reference artboard shape:other untouched.")
+    sc = check(prompt, [])
+    assert sc.from_native_export and sc.goal.count == 2 and sc.missing == 2
+
+
 async def test_edit_only_external_export_with_explicit_prohibition_finishes_without_nudge(monkeypatch):
     prompt = (
         "精修已有 SONA 中性灰画板 shape:comparison。只减淡照片右侧投影尾部，主体和原图保留。"
