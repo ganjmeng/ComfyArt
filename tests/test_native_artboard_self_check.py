@@ -279,6 +279,105 @@ def test_wrong_requested_size_is_not_satisfied_by_a_same_size_live_frame_and_rec
     assert result.exported_artboards == 0 and result.missing == 1
 
 
+ARCHIVED_EDIT_AND_EXPORT_PROMPT = (
+    "用所选外部技能在新画板为野白电台局部复排标题。先用 skill 的 read 读取技能定义，再用同一技能的 read 读取布局附件 layout.json。"
+    "调用 get_canvas 读取两个已放在画布上的图片对象及尺寸，识别 1536×2048 原图和 1012×94 夜空补片。"
+    "严格依照附件的坐标和参数，依次创建画板，先把整张原图用 place_image 放到画板左上角，再把补片用 place_image 放到指定位置。"
+    "两张图片都使用完整归一化裁切 left=0、top=0、right=1、bottom=1。保留两张原图和其余画面。"
+    "用 add_text 分别添加附件两条原生文字，参数原样传入。只导出一张 1536×2048 的 1× PNG。"
+    "用 export_artboard 导出你创建的画板，再用 get_canvas 的 export_revisions_for 核对该画板。不使用 view_canvas、截图、媒体报价或生成媒体。"
+    "验证无误后用一句中文报告交付结果并结束。"
+)
+
+
+@pytest.mark.parametrize("size,verified", [(None, 0), ((1012, 94), 0), ((1536, 2048), 1)])
+def test_export_only_case_uses_the_requested_png_instead_of_input_image_count_and_size(size, verified):
+    frame = {"type": "tool_result", "name": "create_frame", "status": "success", "text": json.dumps({"id": FRAME})}
+    request = {**REQUEST, "width": (size or (1536, 2048))[0], "height": (size or (1536, 2048))[1]}
+    revision = "b" * 64
+    files = export_blocks({**RECEIPT, **request, "content_revision": revision}, request=request) if size else []
+    current = {FRAME: ArtboardState((request["width"], request["height"]), revision)}
+    result = check(ARCHIVED_EDIT_AND_EXPORT_PROMPT, [frame, *files], canvas_export_revisions=current)
+    assert result.from_native_export
+    assert result.goal.count == 1 and result.generated == 0
+    assert result.exported_artboards == result.placed == verified
+    assert result.missing == 1 - verified and result.passed is bool(verified)
+
+
+@pytest.mark.parametrize("continuation", [
+    "另生成一张独立封面。",
+    "但请生成一张独立封面。",
+    "Generate a separate image.",
+])
+def test_an_affirmative_generation_request_still_vetoes_a_native_export(continuation):
+    request = {**REQUEST, "width": 1536, "height": 2048}
+    result = check(f"{ARCHIVED_EDIT_AND_EXPORT_PROMPT}{continuation}",
+                   export_blocks({**RECEIPT, **request}, request=request),
+                   canvas_artboards={FRAME: (1536, 2048)})
+    assert not result.from_native_export and result.generated == 0 and not result.passed
+
+
+def test_export_png_count_beats_reference_counts_but_keeps_an_explicit_batch():
+    prompt = "Use five source images at 1012×94. Create an editable composition. Export two 2048×1152 artboards as 1× PNGs."
+    result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert result.from_native_export and result.goal.count == 2 and result.missing == 1
+
+
+@pytest.mark.parametrize("prompt", [
+    "选择两张输入图片，再只导出一张 2048×1152 的 1× PNG。",
+    "选中两张画板，只导出一张 2048×1152 的 1× PNG。",
+    "Select two input pictures, then export one 2048x1152 1x PNG using the source 1012x94.",
+    "Export this artboard as one 2048x1152 1x PNG using the source 1012x94.",
+    "Make two image placements from the originals, then export one 2048x1152 1x PNG.",
+    "制作两张图片图层，只导出一张 2048×1152 的 1× PNG。",
+])
+def test_export_sentence_limits_the_delivery_to_a_png_at_the_output_size(prompt):
+    canvas = {FRAME: (2048, 1152)}
+    assert check(prompt, export_blocks(), canvas_artboards=canvas).passed
+    request = {**REQUEST, "width": 1012, "height": 94}
+    wrong = check(prompt, export_blocks({**RECEIPT, **request}, request=request),
+                  canvas_artboards={FRAME: (1012, 94)})
+    assert wrong.from_native_export and wrong.goal.count == wrong.missing == 1
+
+
+@pytest.mark.parametrize("prompt", [
+    "Create two new artboards, then export as 1× PNGs.",
+    "选中两张画板，再导出 PNG。",
+    "Make two posters, then export as PNGs.",
+])
+def test_export_without_a_count_still_requires_an_explicit_batch_in_the_layout_request(prompt):
+    result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert result.from_native_export and result.goal.count == 2 and result.missing == 1
+
+
+@pytest.mark.parametrize("prohibition,more", [
+    ("不使用 view_canvas、截图、媒体报价或生成媒体", "，但请生成一张独立封面"),
+    ("不使用 view_canvas、截图、媒体报价或生成媒体", "。然后生成一张独立封面"),
+    ("Do not use screenshots, media quotes, or generate media", ", but generate an image separately"),
+])
+def test_a_coordinated_negative_does_not_claim_a_later_action_in_the_same_sentence(prohibition, more):
+    export = "Export this artboard as a 1× PNG. "
+    canvas = {FRAME: (2048, 1152)}
+    assert check(export + prohibition, export_blocks(), canvas_artboards=canvas).passed
+    assert not check(export + prohibition + more, export_blocks(), canvas_artboards=canvas).from_native_export
+
+
+def test_a_comma_without_a_list_connector_does_not_negate_a_new_generation_instruction():
+    prompt = "Export this artboard. Do not use screenshots, generate a separate image."
+    assert not check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)}).from_native_export
+
+
+def test_separate_named_exports_can_request_two_different_dimensions():
+    second = {**REQUEST, "id": "shape:portrait", "width": 1536, "height": 2048}
+    prompt = ("Export artboard shape:comparison as a 2048x1152 1x PNG. "
+              "Then export artboard shape:portrait as a 1536x2048 1x PNG.")
+    blocks = export_blocks() + export_blocks({**RECEIPT, **second}, request=second, call="portrait")
+    canvas = {FRAME: (2048, 1152), second["id"]: (1536, 2048)}
+    assert check(prompt, blocks, canvas_artboards=canvas).passed
+    partial = check(prompt, export_blocks(), canvas_artboards=canvas)
+    assert partial.from_native_export and partial.goal.count == 2 and partial.missing == 1
+
+
 def test_canvas_reference_does_not_hide_a_real_non_native_scale():
     prompt = "Use page:design7xmobile. Export this artboard as a 2× PNG."
     result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
