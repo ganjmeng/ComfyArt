@@ -1,0 +1,109 @@
+{
+  "scope": "Native export verifies the saved PNG and uses a compact canvas read for requested live artboard revisions",
+  "run_id": 48272182210,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48272182210/job/148192568157",
+  "workflow_conclusion": "success",
+  "gate_exit": 0,
+  "source": "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+  "tree": "5337dc4ef6b6a72abfe73065805bd2d7d178c17a",
+  "dist": "d97f6dc535852a6912faa0757e69d7127f85ca72",
+  "parent": "4c944162808d5c4616efaa30483625fc325f29fd",
+  "workflow_commit": "eafcb8d7c0d8be090e040cc723f07ab5be63092f",
+  "workflow_blob": "5b151e57f27742051d9b983c59303ad68709a170",
+  "unit": {
+    "passed": 6982,
+    "failed": 0,
+    "skipped": 26,
+    "collected": 7008
+  },
+  "e2e": {
+    "passed": 219,
+    "failed": 0,
+    "skipped": 0,
+    "collected": 219
+  },
+  "node_tests": 470,
+  "types_passed": true,
+  "build_passed": true,
+  "unit_selection": {
+    "selector": "not e2e",
+    "marker": "not gate_skip",
+    "files": [
+      "tests/test_native_artboard_self_check.py",
+      "tests/test_native_artboard_export_1226.py"
+    ],
+    "nodes": [
+      "test_a_version_capable_canvas_requires_a_fresh_export_for_a_legacy_receipt",
+      "test_content_changed_between_checks_requires_a_new_export"
+    ],
+    "new_parameter_cases": {
+      "test_artboard_receipt_checks_saved_bytes": [
+        "Valid saved PNG without a content revision"
+      ],
+      "test_same_dimensions_cannot_replace_the_live_content_revision": [
+        "Same dimensions with matching revision",
+        "Same dimensions with changed revision",
+        "Same dimensions without current revision metadata"
+      ],
+      "test_rejects_unmatched_or_noncanonical_png_receipts": [
+        "Malformed content revision"
+      ]
+    },
+    "parent_collected": 7001,
+    "candidate_collected": 7008,
+    "expected_added_cases": 7,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "e2e_selection": {
+    "selector": "(skill and e2e) or 650 or creator or (e2e and 712)",
+    "marker": "not gate_skip",
+    "nodes": [],
+    "parent_collected": 219,
+    "candidate_collected": 219,
+    "expected_added_cases": 0,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "baseline": {
+    "run_id": 48266009788,
+    "same_dist": false,
+    "unit_passed_delta": 7,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "immediate_parent_comparison": {
+    "run_id": 48270987132,
+    "gate_exit": 0,
+    "same_dist": false,
+    "unit_passed_delta": 0,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "historical_baseline_matched": 0,
+  "new_failures": [],
+  "archive": {
+    "artifact_id": 16268906452,
+    "bytes": 50484,
+    "sha256": "503f6763b840aed457164fb0ea269f5aa52e0b75006bb60cf3c19e70b91dd52d",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25
+  },
+  "real_app_replay": "Recorded separately from this offline Gate",
+  "browser_regression": {
+    "file": "tests/test_native_artboard_export_1226.py",
+    "node": "test_mcp_export_saves_exact_png_and_keeps_editable_artboard",
+    "parameters": [
+      "solid",
+      "linear-gradient",
+      "required-gradient"
+    ],
+    "hosted_selection": "UNIT selector not e2e, unchanged existing case",
+    "added_assertion": "Revision-only get_canvas limits shapes to the explicitly requested live artboard."
+  },
+  "dependency_lock": {
+    "package": "@noble/hashes",
+    "version": "2.0.1",
+    "node_minimum": "20.19.0"
+  },
+  "gate_network_scope": "loopback only"
+}
