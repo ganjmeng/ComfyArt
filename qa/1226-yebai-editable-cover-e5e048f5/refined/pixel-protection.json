@@ -1,0 +1,119 @@
+{
+  "edit_rects_1x_half_open": [
+    [
+      1000,
+      85,
+      1450,
+      194
+    ],
+    [
+      112,
+      194,
+      1425,
+      215
+    ]
+  ],
+  "changed_px_bbox_1x_half_open": [
+    113,
+    127,
+    1423,
+    213
+  ],
+  "changed_px_count": 21214,
+  "outside_edit_rects_changed_px_count": 0,
+  "full_photo_background_wordmark_cn_and_bottom_content_unchanged": true,
+  "measurement": "Project each sRGB pixel onto the color vector from the paper to the target ink. Regions and thresholds are fixed across both PNGs.",
+  "mobile_390": {
+    "before": {
+      "chinese_ink_bbox_at_half_coverage": [
+        29,
+        29,
+        104,
+        48
+      ],
+      "english_ink_by_coverage": {
+        "0.35": {
+          "bbox": [
+            297,
+            33,
+            361,
+            42
+          ],
+          "height": 9
+        },
+        "0.5": {
+          "bbox": [
+            297,
+            34,
+            361,
+            41
+          ],
+          "height": 7
+        },
+        "0.85": {
+          "bbox": [
+            298,
+            34,
+            360,
+            41
+          ],
+          "height": 7
+        }
+      },
+      "horizontal_line_bbox_y_slice_at_half_coverage": [
+        180,
+        50,
+        220,
+        51
+      ],
+      "chinese_to_line_gap": 2
+    },
+    "after": {
+      "chinese_ink_bbox_at_half_coverage": [
+        29,
+        29,
+        104,
+        48
+      ],
+      "english_ink_by_coverage": {
+        "0.35": {
+          "bbox": [
+            283,
+            32,
+            361,
+            44
+          ],
+          "height": 12
+        },
+        "0.5": {
+          "bbox": [
+            283,
+            32,
+            361,
+            44
+          ],
+          "height": 12
+        },
+        "0.85": {
+          "bbox": [
+            284,
+            33,
+            360,
+            43
+          ],
+          "height": 10
+        }
+      },
+      "horizontal_line_bbox_y_slice_at_half_coverage": [
+        180,
+        53,
+        220,
+        54
+      ],
+      "chinese_to_line_gap": 5
+    }
+  },
+  "native_initial_sha256": "227f887334e141274ce1be5e9c63be1401ed9032b0f6eefa61f886a2baff6f66",
+  "native_refined_sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9",
+  "cold_refined_sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9"
+}

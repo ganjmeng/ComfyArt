@@ -1,0 +1,253 @@
+[
+  {
+    "name": "create_frame",
+    "arguments": {
+      "name": "野白电台｜城市微徒步 · QA 竖封 B",
+      "x": 2220,
+      "y": -276,
+      "width": 1536,
+      "height": 2048
+    },
+    "result": {
+      "id": "shape:DhaMMlFqjMgqQssjLuoPO"
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "kind": "rect",
+      "fill": "#070E12",
+      "x": 0,
+      "y": 0,
+      "width": 1536,
+      "height": 2048
+    },
+    "result": {
+      "id": "shape:XTrvdO5pHQcEcyly-VxvH"
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "kind": "rect",
+      "fill": "#0F2232",
+      "x": 95,
+      "y": 226,
+      "width": 1346,
+      "height": 1384
+    },
+    "result": {
+      "id": "shape:TtSx7PqX1jQ-fSrb0PGDa"
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "kind": "rect",
+      "fill": "#423F35",
+      "x": 109,
+      "y": 240,
+      "width": 1318,
+      "height": 1357
+    },
+    "result": {
+      "id": "shape:ZMflFdgwBLc4_iqKhSQ-E"
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "kind": "rect",
+      "fill": "#C97714",
+      "x": 113,
+      "y": 208,
+      "width": 1310,
+      "height": 5
+    },
+    "result": {
+      "id": "shape:lrUQhK8qfxZxJllnwutqb"
+    }
+  },
+  {
+    "name": "place_image",
+    "arguments": {
+      "frame": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "id": "shape:FpKoapsJqea02iY2F-WsM",
+      "x": 113,
+      "y": 244,
+      "width": 1310,
+      "height": 1349,
+      "crop": {
+        "left": 0.04296875,
+        "top": 0.40347222222222223,
+        "right": 0.28125,
+        "bottom": 0.8395833333333333
+      }
+    },
+    "result": {
+      "id": "shape:bMXxy61ztmX1IRVno_pBU"
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "kind": "rect",
+      "fill": "#C97714",
+      "x": 113,
+      "y": 1643,
+      "width": 83,
+      "height": 7
+    },
+    "result": {
+      "id": "shape:ntOq5ho820mOsxkMQVHbj"
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "kind": "rect",
+      "fill": "#423F35",
+      "x": 113,
+      "y": 1936,
+      "width": 1310,
+      "height": 3
+    },
+    "result": {
+      "id": "shape:LI--8q4g4X_AjPvUcd_Hn"
+    }
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "color": "#D3B690",
+      "text": "野白电台",
+      "x": 113,
+      "y": 98,
+      "width": 560,
+      "font_size": 76,
+      "font_weight": 750,
+      "font": "Noto Sans CJK SC",
+      "align": "left"
+    },
+    "result": {
+      "id": "shape:VX-VBnv9arRkfZyEu88HX"
+    }
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "color": "#D3B690",
+      "text": "YEBAI LAB",
+      "x": 1048,
+      "y": 106,
+      "width": 375,
+      "font_size": 62,
+      "font_weight": 650,
+      "font": "Noto Sans CJK SC, sans-serif",
+      "align": "right"
+    },
+    "result": {
+      "id": "shape:XGqEYsptn1Chh5ofMH4EF"
+    }
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "color": "#D3B690",
+      "text": "城市微徒步",
+      "x": 113,
+      "y": 1681,
+      "width": 1310,
+      "font_size": 72,
+      "font_weight": 550,
+      "font": "Noto Sans CJK SC",
+      "align": "left"
+    },
+    "result": {
+      "id": "shape:30WkNgkdL2ztJlR7z7rfZ"
+    }
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "color": "#D3B690",
+      "text": "下班后的三公里",
+      "x": 113,
+      "y": 1779,
+      "width": 1310,
+      "font_size": 110,
+      "font_weight": 750,
+      "font": "Noto Sans CJK SC",
+      "align": "left"
+    },
+    "result": {
+      "id": "shape:PetF1QE7Bn4TWWqKscFQh"
+    }
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "shape:DhaMMlFqjMgqQssjLuoPO"
+      ],
+      "max_px": 520,
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "width": 1536,
+        "height": 2048
+      }
+    },
+    "result": {
+      "id": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "width": 390,
+      "height": 520,
+      "source_width": 1536,
+      "source_height": 2048,
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "width": 1536,
+        "height": 2048
+      },
+      "bounds": {
+        "x": 2220,
+        "y": -276,
+        "width": 1536,
+        "height": 2048
+      },
+      "preview_png_sha256": "2d4faa5413a97f76a538d39025f810370547698247528da338764d3911b36336",
+      "preview_media_size": [
+        390,
+        520
+      ]
+    }
+  },
+  {
+    "name": "export_artboard",
+    "arguments": {
+      "id": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "width": 1536,
+      "height": 2048
+    },
+    "result": {
+      "id": "shape:DhaMMlFqjMgqQssjLuoPO",
+      "status": "done",
+      "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E7%94%B5%E5%8F%B0%EF%BD%9C%E5%9F%8E%E5%B8%82%E5%BE%AE%E5%BE%92%E6%AD%A5+%C2%B7+QA+%E7%AB%96%E5%B0%81+B.png&subfolder=comfyart&type=input",
+      "width": 1536,
+      "height": 2048,
+      "format": "png",
+      "sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9"
+    }
+  }
+]

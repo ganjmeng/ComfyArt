@@ -1,0 +1,69 @@
+{
+  "stage": "The Lovart and ComfyArt B comparison is Stage 1. The new portrait is a local editable QA continuation through the archived ComfyArt B asset.",
+  "direction_archive": "https://github.com/ganjmeng/ComfyArt/blob/844428551e46d5cfa33f6f615c9f77dee27e8900/qa/1100-yebai-grounded-b0d10906/reference/direction-originals.json",
+  "originals": [
+    {
+      "direction": "A",
+      "lovart": {
+        "file": "turn2-02.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "bbe834eec3d91d3d15c67dba1f6ff50353eec8ae507f3a9a4ba305d0b32aef13",
+        "pinned_raw_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef/911/creator-identity/lovart/originals/turn2-02.png"
+      },
+      "comfyart": {
+        "file": "board-01.png",
+        "pixels": [
+          2560,
+          1440
+        ],
+        "sha256": "57e37bc50c315e5ea6f834988bd251457821765722c96810743daeccaef0984e",
+        "pinned_raw_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/844428551e46d5cfa33f6f615c9f77dee27e8900/qa/1100-yebai-grounded-b0d10906/live/board-01.png"
+      }
+    },
+    {
+      "direction": "B",
+      "lovart": {
+        "file": "turn2-03.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "0b3c4e51f9d93905c2154a27ab7edf0dd0871745733a2d84fa1b42fa0ff32d1e",
+        "pinned_raw_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef/911/creator-identity/lovart/originals/turn2-03.png"
+      },
+      "comfyart": {
+        "file": "board-02.png",
+        "pixels": [
+          2560,
+          1440
+        ],
+        "sha256": "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+        "pinned_raw_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/844428551e46d5cfa33f6f615c9f77dee27e8900/qa/1100-yebai-grounded-b0d10906/live/board-02.png"
+      }
+    },
+    {
+      "direction": "C",
+      "lovart": {
+        "file": "turn2-01.png",
+        "pixels": [
+          2048,
+          1152
+        ],
+        "sha256": "9936418e7e1335aaedc4e80d59275477478b3ea04193cae02a1311ef60d76696",
+        "pinned_raw_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef/911/creator-identity/lovart/originals/turn2-01.png"
+      },
+      "comfyart": {
+        "file": "board-03.png",
+        "pixels": [
+          2560,
+          1440
+        ],
+        "sha256": "8d6664cb8425ac08738dec23a77692b4946d539697b608e686bf92798ab336a2",
+        "pinned_raw_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/844428551e46d5cfa33f6f615c9f77dee27e8900/qa/1100-yebai-grounded-b0d10906/live/board-03.png"
+      }
+    }
+  ]
+}

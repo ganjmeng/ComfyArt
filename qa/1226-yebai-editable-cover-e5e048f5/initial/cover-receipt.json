@@ -1,0 +1,100 @@
+{
+  "pins": {
+    "head": "e5e048f5a00d1706808d911a8cd6ef5919e13156",
+    "tree": "3bf6f963ab18d139c43a1a24c3002b0aa46af0f7",
+    "dist": "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+  },
+  "qa_choice": "B",
+  "same_project_history": false,
+  "archived_originals_remain_byte_equal_sha256": [
+    "57e37bc50c315e5ea6f834988bd251457821765722c96810743daeccaef0984e",
+    "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+    "8d6664cb8425ac08738dec23a77692b4946d539697b608e686bf92798ab336a2"
+  ],
+  "lovart_historical_B_direction_reference_sha256": "0b3c4e51f9d93905c2154a27ab7edf0dd0871745733a2d84fa1b42fa0ff32d1e",
+  "source_authorship": "original real ComfyArt B direction board, native crop from a text-free panel",
+  "source_asset_id": "asset:-217595448",
+  "selected_board_shape": "shape:xf-VEnNSnQ59wcEw455E4",
+  "native_editable_image_shape": "shape:Z2ui4ViRlzLsgAkbA3C6w",
+  "source_crop_px": [
+    110,
+    581,
+    720,
+    1209
+  ],
+  "native_frame": "shape:CbeFWjdvvdFXgGvw8GIvE",
+  "native_independent_child_shapes": {
+    "shape:o9WGtGhsp8MyTVaD6W4AX": [
+      "ca-shape",
+      "background"
+    ],
+    "shape:h1B4K45s7ViQ85VAW4z_6": [
+      "ca-shape",
+      "primary"
+    ],
+    "shape:as4pj1_bbK3Lk5E3csINs": [
+      "ca-shape",
+      "secondary"
+    ],
+    "shape:fHl5pTHiiS4f8qEUmgEck": [
+      "ca-shape",
+      "accent"
+    ],
+    "shape:Z2ui4ViRlzLsgAkbA3C6w": [
+      "image",
+      "B"
+    ],
+    "shape:lFRppIcso_zbLHj8EhCgf": [
+      "ca-shape",
+      "accent"
+    ],
+    "shape:fk6UqFvGxEQ8DQ_EmJ8kM": [
+      "ca-shape",
+      "secondary"
+    ],
+    "shape:zgmvyAP_37wL5n1Bsphxr": [
+      "ca-text",
+      "野白电台"
+    ],
+    "shape:mgrgYO1n5ZN3z-ojm0FB5": [
+      "ca-text",
+      "YEBAI LAB"
+    ],
+    "shape:UAHVRtH3aSV47LIVTSZIb": [
+      "ca-text",
+      "城市微徒步"
+    ],
+    "shape:esVVOgV22HeFHDKP96hlA": [
+      "ca-text",
+      "下班后的三公里"
+    ]
+  },
+  "color_roles": {
+    "background": "#070E12",
+    "primary": "#0F2232",
+    "secondary": "#423F35",
+    "accent": "#C97714",
+    "text": "#D3B690"
+  },
+  "mobile_png_sha256": "222a86e397c5f2521a7cf614064503fd35ad47370e10cbbb568ad598ccddd31e",
+  "mobile_sizes": [
+    390,
+    520
+  ],
+  "mobile_preview_tool": "view_canvas",
+  "first_1x_sha256": "227f887334e141274ce1be5e9c63be1401ed9032b0f6eefa61f886a2baff6f66",
+  "cold_toolbar_1x_sha256": "227f887334e141274ce1be5e9c63be1401ed9032b0f6eefa61f886a2baff6f66",
+  "px": [
+    1536,
+    2048
+  ],
+  "toolbar_download_ms": 1276,
+  "local_media_route_delta_during_cover": {
+    "supplier_submits": 0,
+    "uploads": 0,
+    "supplier_prices": 0,
+    "generation_commands": 0
+  },
+  "external_provider_cost_usd": 0,
+  "formal_stage_two_generation_or_release": false
+}

@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="44.455" timestamp="2026-12-09T08:30:39.689913+00:00"><testcase classname="" name="test_direction_picker_restores_from_project_chat_history" time="43.319"><failure message="playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 18000ms exceeded.&#10;Call log:&#10;  - waiting for get_by_test_id(&quot;chat-inline-planquote&quot;) to be visible">/workspace/scratch/comfyart-1226-yebai-native-cover/test_creator_chat_reopen.py:225: in test_direction_picker_restores_from_project_chat_history
+    await replay.test_yebai_generated_choice(app_url, mock_ws, local_agent, ws_forward, monkeypatch)
+/workspace/scratch/comfyart-1226-yebai-native-cover/replay-base/test_creator_replay.py:570: in test_yebai_generated_choice
+    await start(0, LABELS, 0, ['16:9'] * 3)
+/workspace/scratch/comfyart-1226-yebai-native-cover/replay-base/test_creator_replay.py:450: in start
+    await quote.wait_for(timeout=18000)
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/async_api/_generated.py:20507: in wait_for
+    await self._impl_obj.wait_for(timeout=to_milliseconds(timeout), state=state)
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_locator.py:748: in wait_for
+    await self._frame.wait_for_selector(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.wait_for: Timeout 18000ms exceeded.
+E   Call log:
+E     - waiting for get_by_test_id("chat-inline-planquote") to be visible</failure></testcase></testsuite></testsuites>
