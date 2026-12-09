@@ -1584,7 +1584,9 @@ SPECS: dict[str, dict] = {
          "old": {"type": "string"}, "new": {"type": "string"}},
         ["action"]),
     "skill": _tool(
-        "Installed skills (instruction packs). action list (returns id, name and description); read with id or name "
+        "Installed skills (instruction packs). List returns one page of ids, names and description previews; "
+        "use query to filter by id or name. Continue with the same query and offset=next_offset while has_more. "
+        "Read with id or name "
         "(and optional path for a bundled file); resources with the same id or name lists paths and types, "
         "using offset=next_offset for more entries. A bundled image read returns a skill_image selector for place_image. "
         "Save with name and instructions to store a reusable workflow the "
@@ -1596,10 +1598,9 @@ SPECS: dict[str, dict] = {
         "whole skill. "
         "When a task matches a skill, read it first and follow it.",
         {"action": {"type": "string", "enum": ["list", "read", "resources", "save"]}, "id": {"type": "string"}, "name": {"type": "string"},
-         "path": {"type": "string"},
-         "offset": {"type": "integer", "description": "Character offset into the skill text for a paged read; "
-                                                       "use next_offset from the previous page."},
-         "limit": {"type": "integer", "description": "Characters to return from offset (max 3000)."},
+         "path": {"type": "string"}, "query": {"type": "string", "description": "Case-insensitive list filter for id or display name."},
+         "offset": {"type": "integer", "description": "Use next_offset from the previous page. List/resources count entries; read uses a UTF-16 text offset."},
+         "limit": {"type": "integer", "description": "Maximum entries for list/resources (20) or UTF-16 text units for read (3000)."},
          "instructions": {"type": "string"}, "description": {"type": "string"}},
         ["action"]),
     "custom_workflow": _tool(

@@ -4,7 +4,7 @@ import { strToU8, zipSync } from 'fflate'
 import type { Editor } from 'tldraw'
 
 import { LAYOUT_HANDLERS } from '../../src/botLayout'
-import { importZip, skillTool } from '../../src/skills'
+import { BUILTIN_SKILLS, importZip, listedSkills, skillTool } from '../../src/skills'
 import { observeRead, requests, skillFiles, storedImages, textReads } from './skill_media_1266_store'
 
 const firstPng = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGMMtl3MwMDAxMDAwMDAAAAOPgE3qD3vhwAAAABJRU5ErkJggg=='
@@ -12,6 +12,19 @@ const secondPng = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGN8s
 const path = 'references/product.png'
 const textPath = 'references/instructions.md'
 const folder = (id: string) => `comfyart/skills/${id}`
+type DirectoryPage = { skills: Array<{ id: string; name: string; custom: boolean }>; next_offset?: number | null }
+
+async function directoryPages(args: Record<string, unknown>, first?: DirectoryPage) {
+  const pages = [first ?? await skillTool({ action: 'list', ...args }) as DirectoryPage]
+  let next = pages[0].next_offset
+  while (next != null) {
+    const page = await skillTool({ action: 'list', ...args, offset: next }) as DirectoryPage
+    assert.ok(page.next_offset == null || page.next_offset > next)
+    pages.push(page)
+    next = page.next_offset
+  }
+  return pages
+}
 
 async function kit(png: string, text: string) {
   const zip = zipSync({
@@ -39,7 +52,8 @@ async function main() {
   }
   const tool = (label: string, input: object) => measure(label, () => skillTool(input) as Promise<any>)
   const listed = await tool('list', { action: 'list' })
-  assert.deepEqual(listed.skills.filter((s: any) => s.custom).map((s: any) => [s.id, s.name]),
+  const all = (await directoryPages({}, listed)).flatMap((page) => page.skills)
+  assert.deepEqual(all.filter((s) => s.custom).map((s) => [s.id, s.name]),
     ids.map((id) => [id, 'Identity kit']))
   const page = await tool('resources', { action: 'resources', id: second, limit: 1 })
   assert.deepEqual(page.resources, [{ path: textPath, kind: 'text' }])
@@ -115,22 +129,24 @@ async function main() {
   await assert.rejects(place(args), /destination must be a frame/)
   assert.equal(shapes.size, writes - 1)
   assert.equal(assets.size, 1)
+  return ids
 }
 
-await main()
+const installedIds = await main()
 console.log('Bundled image discovery, placement, and refusal paths passed.')
 
 if (process.env.SKILL_PAGE_REPORT) {
   const escaped = JSON.stringify({ path: '\\"'.repeat(560), label: '亮部 🖌️' })
   const unicode = 'a'.repeat(2999) + '🖌️打开原件。'
   const instructions = '按确认的参考图配色。保留原件和可编辑文字。'.repeat(200)
+  const description = '目录预览 🖌️ 带引号和斜线。'.repeat(240)
   const files = Object.fromEntries(Array.from({ length: 160 }, (_, i) => [
     `wire-proof/notes/asset-review-${i}.md`,
     strToU8('Use the confirmed reference.'),
   ]))
   const zipped = zipSync({
     ...files,
-    'wire-proof/SKILL.md': strToU8(`---\nname: Wire proof\ndescription: Page the external recipe.\n---\n\n${instructions}`),
+    'wire-proof/SKILL.md': strToU8(`---\nname: Wire proof\ndescription: ${JSON.stringify(description)}\n---\n\n${instructions}`),
     'wire-proof/recipe.json': strToU8(escaped),
     'wire-proof/reference.md': strToU8(unicode),
   })
@@ -151,6 +167,16 @@ if (process.env.SKILL_PAGE_REPORT) {
     return pages
   }
   await writeFile(process.env.SKILL_PAGE_REPORT, JSON.stringify({
+    catalog: {
+      expected: [...installedIds, skill.id, ...listedSkills(BUILTIN_SKILLS).map((item) => item.id)],
+      pages: await directoryPages({}),
+      matches: await directoryPages({ query: ' IDENTITY Kit ', limit: 4 }),
+      expected_matches: installedIds,
+      preview: await skillTool({ action: 'list', query: 'wire-proof' }),
+      empty: await skillTool({ action: 'list', query: 'not-a-listed-skill-438en' }),
+      past: await skillTool({ action: 'list', offset: 1000 }),
+      resources_past: await skillTool({ action: 'resources', id: skill.id, offset: 1000 }),
+    },
     escaped: { original: escaped, pages: await readAll('recipe.json') },
     unicode: { original: unicode, pages: await readAll('reference.md') },
     instructions: { original: instructions, pages: await readAll() },

@@ -57,3 +57,32 @@ def test_installed_zip_media_reuses_the_exact_bytes_and_canvas_crop(tmp_path):
     assert fixture["one"]["next_offset"] == 3001
     assert 'action="resources"' in fixture["instructions"]["pages"][0]["resources_note"]
     print("Serialized skill page lengths", page_lengths)
+
+    catalog = fixture["catalog"]
+    lengths = []
+    for key in ("pages", "matches"):
+        rows = []
+        for page in catalog[key]:
+            wire = _payload_to_content(dict(page))[0]["text"]
+            lengths.append(len(wire))
+            assert len(wire) <= TOOL_RESULT_CAP, (key, len(wire))
+            assert cap_tool_result(wire, "skill", {"action": "list"}, "en") == wire
+            rows.extend(row["id"] for row in page["skills"])
+            if page["has_more"]:
+                assert page["next_offset"] == len(rows)
+            else:
+                assert page["next_offset"] is None
+            if key == "matches":
+                assert len(page["skills"]) <= 4
+        assert rows == catalog["expected" if key == "pages" else "expected_matches"]
+    assert len(catalog["pages"]) > 1
+    empty = {"skills": [], "next_offset": None, "has_more": False}
+    assert catalog["empty"] == catalog["past"] == empty
+    assert catalog["resources_past"] == {
+        "id": "wire-proof", "name": "Wire proof", "resources": [], "next_offset": None, "has_more": False,
+    }
+    preview, = catalog["preview"]["skills"]
+    assert preview["description"].startswith("目录预览")
+    assert preview["description"].endswith("…") and len(preview["description"]) <= 181
+    preview["description"].encode("utf-8")
+    print("Skill catalog lengths", lengths)

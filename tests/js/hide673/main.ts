@@ -2,6 +2,16 @@
 import { setLang } from '../i18n_stub'
 import * as S from '../../../src/skills'
 async function safe(fn: () => Promise<unknown>) { try { return await fn() } catch (e) { return { error: String((e as Error).message) } } }
+async function catalogIds() {
+  const ids: string[] = []
+  let offset: number | null = 0
+  while (offset != null) {
+    const page = await S.skillTool({ action: 'list', offset }) as { skills: { id: string }[]; next_offset: number | null }
+    ids.push(...page.skills.map((s) => s.id))
+    offset = page.next_offset
+  }
+  return ids
+}
 async function main() {
   setLang('zh')
   const all = await S.loadSkills()
@@ -10,7 +20,7 @@ async function main() {
   const byChip: Record<string, string[]> = {}
   for (const c of chips) byChip[c] = listed.filter((s) => S.matchesSkillChip(s, c)).map((s) => s.id)
   const featured = [...new Set(S.skillFeaturedCases(listed).map((f) => f.skill.id))]
-  const agentList = ((await S.skillTool({ action: 'list' })) as { skills: { id: string }[] }).skills.map((s) => s.id)
+  const agentList = await catalogIds()
   const hiddenReads: Record<string, unknown> = {}
   const resolved: Record<string, unknown> = {}
   for (const id of S.HIDDEN_BUILTIN_SKILL_IDS) {
@@ -64,6 +74,9 @@ async function main() {
   hideSet.add(probeId)
   const sim: Record<string, unknown> = {}
   try {
+    if ((await catalogIds()).includes(probeId)) throw new Error('Hidden built-in appeared in the agent catalog')
+    const old = await S.skillTool({ action: 'read', id: probeId }) as { id: string }
+    if (old.id !== probeId) throw new Error('Saved hidden skill became unreadable')
     for (const lg of ['zh', 'en'] as const) {
       setLang(lg)
       const skill = all.find((x) => x.id === probeId)!

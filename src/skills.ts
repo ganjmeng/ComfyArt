@@ -334,7 +334,7 @@ export const PHASE2_DEFERRED_SKILL_ID_SET: ReadonlySet<string> = new Set(PHASE2_
 /** #673 — HIDE LIST (not a delete). Built-in skills listed here are kept in BUILTIN_SKILLS (data, assets, lookup by id
  *  all intact, so saved sessions / cards that reference them still open) but are NOT listed anywhere a user or the agent
  *  picks a skill for new work: home featured waterfall + quick-start + category chips, Skills page, 「+ → 技能」 menu,
- *  composer 「/」 picker, and the agent `skill` tool (list + read).
+ *  composer 「/」 picker, and the agent `skill` directory. Explicit reads by id or name still work.
  *  TO RE-LIST A SKILL: once it is washed and design/QA PASS, delete its id from this array. Nothing else to change.
  *  #735 — C-group 5 removed; #812 — D-group 4 removed (washed + pinned). List empty. */
 export const HIDDEN_BUILTIN_SKILL_IDS: readonly string[] = [
@@ -1333,26 +1333,46 @@ export async function skillImageSource(id: string, path: string) {
   return ref
 }
 
+function skillDirectoryPage<T>(
+  key: 'skills' | 'resources', directory: T[], args: Record<string, unknown>, fields?: Record<string, unknown>,
+) {
+  const integer = (value: unknown, fallback: number) => typeof value === 'number' && Number.isSafeInteger(value) ? value : fallback
+  const offset = Math.max(0, Math.min(directory.length, integer(args.offset, 0)))
+  const limit = Math.max(1, Math.min(20, integer(args.limit, 20)))
+  const response = (items: T[]) => {
+    const next = offset + items.length < directory.length ? offset + items.length : null
+    return { ...fields, [key]: items, next_offset: next, has_more: next !== null }
+  }
+  const items: T[] = []
+  for (const item of directory.slice(offset, offset + limit)) {
+    if (!skillReadFits(response([...items, item]))) break
+    items.push(item)
+  }
+  const page = response(items)
+  if (!skillReadFits(page) || (page.has_more && !items.length)) {
+    throw new Error(`${SKILL_NON_RETRYABLE} Skill directory entry exceeds the tool result limit.`)
+  }
+  return page
+}
+
 function skillResourcePage(skill: Skill, files: string[], images: Record<string, string>, args: Record<string, unknown>) {
   const text = [...files].sort().map((path) => ({ path, kind: 'text' }))
   const media = Object.keys(images).sort().map((path) => ({ path, kind: 'image' }))
-  const resources = [...text, ...media]
-  const integer = (value: unknown, fallback: number) => typeof value === 'number' && Number.isSafeInteger(value) ? value : fallback
-  const offset = Math.max(0, Math.min(resources.length, integer(args.offset, 0)))
-  const limit = Math.max(1, Math.min(20, integer(args.limit, 20)))
-  const items: typeof resources = []
-  for (const item of resources.slice(offset, offset + limit)) {
-    if (items.length && JSON.stringify([...items, item]).length > 2600) break
-    items.push(item)
-  }
-  const next = offset + items.length < resources.length ? offset + items.length : null
-  return { id: skill.id, name: skill.name, resources: items, next_offset: next, has_more: next !== null }
+  return skillDirectoryPage('resources', [...text, ...media], args, { id: skill.id, name: skill.name })
 }
 
 export async function skillTool(args: Record<string, unknown>): Promise<unknown> {
   if (args.action === 'list') {
     const listed = listedSkills(await loadSkillDefinitions(await installedSkillFolders()))
-    return { skills: listed.map((s) => ({ id: s.id, name: s.name, description: s.description ?? '', custom: !!s.custom })) }
+    const query = typeof args.query === 'string' ? args.query.trim().toLowerCase() : ''
+    const results = listed
+      .filter((s) => !query || s.id.toLowerCase().includes(query) || s.name.toLowerCase().includes(query))
+      .map((s) => {
+        const description = s.description ?? ''
+        const preview = description.length > 180 ? description.slice(0, skillReadBoundary(description, 180)) + '…' : description
+        return { id: s.id, name: s.name, description: preview, custom: !!s.custom }
+      })
+    return skillDirectoryPage('skills', results, args)
   }
   const id = args.id ? String(args.id) : ''
   if (args.action === 'save') {
@@ -1393,8 +1413,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     const match = skills.find((s) => keys.includes(s.name))
       ?? skills.find((s) => keys.some((k) => norm(k) === norm(s.id) || norm(k) === norm(s.name)))
     if (!match) {
-      const available = listedSkills(skills).map((s) => `${s.name} (${s.id})`).join(', ')
-      throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — available: ${available}`)
+      throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — use skill action="list" with query to find an installed id`)
     }
     skill = match
   }
