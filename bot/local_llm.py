@@ -1081,12 +1081,27 @@ def _native_content_edit(args: dict) -> bool:
             and args.get("ref_modes") == ["content"])
 
 
-def _quoted_native_content_key(quote, explicit: bool) -> tuple | None:
-    if explicit and len(quote.lines) == 1:
-        line = quote.lines[0]
-        if line.key[0] == "generate_image" and line.units == 1 and _native_content_edit(json.loads(line.key[2])):
-            return line.key
-    return None
+def _quoted_native_content_key(quote, explicit: bool, *, require_confirmation: bool) -> tuple | None:
+    from ..api.paid_handoff import HandoffRefused, primary_frame
+
+    if not explicit or len(quote.lines) != 1:
+        return None
+    line = quote.lines[0]
+    if line.key[0] != "generate_image" or line.units != 1:
+        return None
+    args = json.loads(line.key[2])
+    if _native_content_edit(args):
+        return line.key
+    # Placement stages already have their own approved-frame handoff.
+    if not require_confirmation or _placement_primary_scope(line.key[0], args):
+        return None
+    if len(args.get("refs") or []) != 1 or args.get("ref_modes") != ["content"]:
+        return None
+    try:
+        primary_frame(args)
+    except HandoffRefused:
+        return None
+    return line.key
 
 
 async def _quote_reference_proofs(quote, chat_id: str, native_content_key=None) -> dict:
@@ -3635,7 +3650,8 @@ class LocalLlmProvider(AgentProvider):
                             break
                         spec = quote.ask_spec()
                         try:
-                            native_content_key = _quoted_native_content_key(quote, quote_item is not None)
+                            native_content_key = _quoted_native_content_key(
+                                quote, quote_item is not None, require_confirmation=explicit_confirmation)
                             reference_proofs = (await _quote_reference_proofs(quote, turn.chat_id, native_content_key)
                                                 if run is not None else {})
                             if native_content_key is not None and (
