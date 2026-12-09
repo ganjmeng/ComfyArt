@@ -987,6 +987,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
             return pre
         args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
+        if pre.text_replacements:
+            args["_verify_texts"] = [
+                {"id": sid, "text": replacement.text,
+                 **({"frame_id": replacement.frame_id} if replacement.frame_id else {})}
+                for sid, replacement in pre.text_replacements.items()
+            ]
         try:
             raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", args)
             data = json.loads(raw)
@@ -1005,8 +1011,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             if isinstance(item, dict) and type(item.get("width")) is int and type(item.get("height")) is int
             and sc_mod.valid_content_revision(item.get("content_revision"))
         } if isinstance(revisions, dict) else None
+        verified = data.get("verified_text_ids")
+        verified_ids = {sid for sid in verified if isinstance(sid, str)} if isinstance(verified, list) else None
         return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes}, canvas_artboards=artboards,
-                            canvas_export_revisions=states)
+                            canvas_export_revisions=states, verified_text_ids=verified_ids)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
                      export_reply: str = "") -> TurnResult:

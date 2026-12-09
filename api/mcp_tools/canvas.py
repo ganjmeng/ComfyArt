@@ -183,6 +183,8 @@ def _validate_font_weight(weight) -> None:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "get_canvas" and MCP_EXTERNAL.get():
+            args.pop("_verify_texts", None)
         if action == "add_text" and "font_weight" in args:
             _validate_font_weight(args["font_weight"])
         if action == "update_shapes" and isinstance(args.get("updates"), list):
