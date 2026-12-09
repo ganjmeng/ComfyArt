@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>$brand</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --graphite: $graphite;
+      --ink: $ink;
+      --oxide: $oxide;
+      --steel: $steel_text;
+      --rule: $steel_rule;
+      --edge: $steel_edge;
+      --gutter: clamp(16px, 4vw, 54px);
+      --section-gap: clamp(44px, 7vw, 90px);
+      font-family: "Noto Sans CJK SC", "Liberation Sans", system-ui, sans-serif;
+      background: var(--graphite);
+      color: var(--ink);
+      scroll-behavior: smooth;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    h1, h2, p, figure { margin: 0; }
+    img { display: block; width: 100%; height: auto; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--oxide); outline-offset: 4px; }
+    .skip {
+      position: absolute; top: 0; left: var(--gutter); z-index: 2;
+      transform: translateY(-150%); padding: 10px 14px;
+      color: var(--graphite); background: var(--oxide);
+    }
+    .skip:focus { transform: translateY(0); }
+    .shell { width: min(1120px, calc(100% - 2 * var(--gutter))); margin-inline: auto; }
+    .topbar {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+      gap: clamp(12px, 3vw, 44px); min-height: 76px;
+      border-bottom: 2px solid var(--oxide);
+    }
+    .brand { text-decoration: none; font-size: clamp(24px, 3vw, 32px); font-weight: 600; letter-spacing: -.045em; }
+    nav { justify-self: end; min-width: 0; }
+    nav ul { display: flex; align-items: center; gap: clamp(14px, 3vw, 32px); list-style: none; margin: 0; padding: 0; }
+    nav a, .language button { font: inherit; font-size: 15px; line-height: 1.25; }
+    nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; white-space: nowrap; color: var(--steel); }
+    nav a:hover, nav a[aria-current="location"] { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; }
+    .language { display: inline-flex; border: 1px solid var(--edge); padding: 2px; border-radius: 3px; gap: 2px; }
+    .language button { border: 0; padding: 4px 10px; min-width: 42px; min-height: 39px; border-radius: 2px; background: transparent; color: var(--steel); cursor: pointer; }
+    .language button[aria-pressed="true"] { color: var(--graphite); background: var(--oxide); font-weight: 700; }
+    main:focus { outline-offset: -2px; }
+    section, main { scroll-margin-top: 12px; }
+    main > section { margin-block: var(--section-gap); }
+    main > section:not(:first-child) { padding-top: clamp(28px, 4.5vw, 56px); border-top: 1px solid var(--rule); }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); align-items: center; gap: clamp(28px, 6vw, 92px); }
+    .hero-copy { padding-block: clamp(8px, 3vw, 44px); }
+    .category { color: var(--oxide); font-size: 15px; line-height: 1.45; letter-spacing: .06em; font-weight: 700; }
+    .hero h1 { margin-block: 18px; white-space: pre-line; font-size: clamp(40px, 5.45vw, 75px); font-weight: 650; letter-spacing: -.04em; line-height: 1.12; }
+    .hero h1:lang(en) { letter-spacing: -.06em; }
+    .product-line { color: var(--steel); font-size: clamp(16px, 2vw, 21px); line-height: 1.55; }
+    .page-action {
+      display: inline-flex; align-items: center; gap: 16px; margin-top: 28px;
+      min-height: 45px; padding: 8px 16px; color: var(--graphite);
+      font-size: 16px; font-weight: 700; line-height: 1.4;
+      text-decoration: none; background: var(--oxide); border-radius: 3px;
+    }
+    .page-action:hover { text-decoration: underline; text-underline-offset: 3px; }
+    figure { min-width: 0; }
+    figure img { outline: 1px solid var(--edge); outline-offset: -1px; }
+    figcaption { margin-top: 12px; color: var(--steel); font-size: 16px; line-height: 1.5; }
+    h2 { margin-bottom: clamp(16px, 3vw, 32px); font-size: clamp(28px, 4vw, 51px); line-height: 1.16; font-weight: 650; letter-spacing: -.035em; }
+    .grinder-grid { display: grid; grid-template-columns: minmax(0, 16fr) minmax(0, 9fr); gap: clamp(20px, 4.6vw, 74px); align-items: start; }
+    footer { border-top: 1px solid var(--rule); padding-block: 20px 30px; color: var(--steel); font-size: 16px; }
+    @media (max-width: 700px) {
+      .topbar { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding-top: 9px; }
+      .topbar nav { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
+      nav ul { justify-content: space-between; gap: 8px; }
+      .hero, .grinder-grid { grid-template-columns: minmax(0, 1fr); }
+      .hero { gap: 21px; }
+      main > section:first-child { margin-top: 35px; }
+      .hero-copy { padding-block: 0; }
+      .hero h1 { margin-block: 11px; }
+      .page-action { margin-top: 16px; }
+      .portrait { max-width: 420px; }
+    }
+    @media (prefers-reduced-motion: reduce) { :root { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main" data-copy="skip">$skip</a>
+  <header class="shell topbar">
+    <a class="brand" href="#overview">$brand</a>
+    <nav aria-label="$navigation" data-aria="navigation">
+      <ul>
+        <li><a href="#overview" data-copy="overview" aria-current="location">$overview</a></li>
+        <li><a href="#pour-over" data-copy="pour">$pour</a></li>
+        <li><a href="#grinder" data-copy="grinder">$grinder</a></li>
+      </ul>
+    </nav>
+    <div class="language" role="group" aria-label="$language" data-aria="language">
+      <button type="button" data-language="zh" lang="zh-CN" aria-label="简体中文" aria-pressed="true">中文</button>
+      <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main id="main" class="shell" tabindex="-1">
+    <section id="overview" class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="category" data-copy="brandline">$brandline</p>
+        <h1 id="hero-title" tabindex="-1" data-copy="hero">$hero</h1>
+        <p class="product-line" data-copy="products">$products</p>
+        <a class="page-action" href="#pour-over"><span data-copy="pour">$pour</span><span aria-hidden="true">↓</span></a>
+      </div>
+      <figure>
+        <img data-asset="kettle-hero" data-alt="kettle" src="$kettle_hero_src" width="$kettle_hero_width" height="$kettle_hero_height" alt="$kettle" fetchpriority="high">
+        <figcaption data-copy="kettle">$kettle</figcaption>
+      </figure>
+    </section>
+    <section id="pour-over" aria-labelledby="pour-title">
+      <h2 id="pour-title" tabindex="-1" data-copy="pour">$pour</h2>
+      <figure>
+        <img data-asset="pour-over" data-alt="pour" src="$pour_over_src" width="$pour_over_width" height="$pour_over_height" alt="$pour">
+      </figure>
+    </section>
+    <section id="grinder" aria-labelledby="grinder-title">
+      <h2 id="grinder-title" tabindex="-1" data-copy="grinder">$grinder</h2>
+      <div class="grinder-grid">
+        <figure>
+          <img data-asset="grinder-burr" data-alt="detail" src="$grinder_burr_src" width="$grinder_burr_width" height="$grinder_burr_height" alt="$detail">
+          <figcaption data-copy="detail">$detail</figcaption>
+        </figure>
+        <figure class="portrait">
+          <img data-asset="grinder-portrait" data-alt="portrait" src="$grinder_portrait_src" width="$grinder_portrait_width" height="$grinder_portrait_height" alt="$portrait">
+          <figcaption data-copy="portrait">$portrait</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+  <footer class="shell"><a href="#overview">$brand</a></footer>
+  <script>
+    (() => {
+      const copy = $translations;
+      const navLinks = [...document.querySelectorAll('nav a')];
+      function setLanguage(language) {
+        document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+        for (const node of document.querySelectorAll('[data-copy]')) node.textContent = copy[node.dataset.copy][language];
+        for (const node of document.querySelectorAll('[data-alt]')) node.alt = copy[node.dataset.alt][language];
+        for (const node of document.querySelectorAll('[data-aria]')) node.setAttribute('aria-label', copy[node.dataset.aria][language]);
+        for (const button of document.querySelectorAll('[data-language]')) {
+          button.setAttribute('aria-pressed', String(button.dataset.language === language));
+        }
+      }
+      for (const button of document.querySelectorAll('[data-language]')) {
+        button.addEventListener('click', () => setLanguage(button.dataset.language));
+      }
+      for (const link of document.querySelectorAll('a[href^="#"]')) {
+        link.addEventListener('click', event => {
+          const href = link.getAttribute('href');
+          const target = document.getElementById(href.slice(1));
+          if (!target) return;
+          event.preventDefault();
+          target.scrollIntoView({block: 'start'});
+          const destination = target.querySelector('h1, h2') || target;
+          (target.id === 'main' ? target : destination).focus({preventScroll: true});
+          const selected = target.id === 'main' ? '#overview' : href;
+          for (const link of navLinks) {
+            if (link.getAttribute('href') === selected) link.setAttribute('aria-current', 'location');
+            else link.removeAttribute('aria-current');
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
