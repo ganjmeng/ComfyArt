@@ -1540,8 +1540,9 @@ SPECS: dict[str, dict] = {
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
         "(degrees), name (frames), text, font_size (px) and font_weight (CSS integer, 1 to 1000) "
-        "for existing text shapes, color (hex; text color or shape fill), opacity "
-        "(0-1), frame (move into a frame id, or '' for the page).",
+        "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
+        "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "
+        "text IDs. A text or font update on another shape type rejects the full batch.",
         {"updates": {"type": "array", "items": _schema({
             "id": _ID, "x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT, "rotation": _POINT,
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},

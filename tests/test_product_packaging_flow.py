@@ -587,6 +587,10 @@ QUOTE_LINE_LOCALE = {
 # #1019: brand dialog with no tile selected. Not the first template's name.
 DEFAULT_WORKFLOW_LOCALE = {"zh": "默认流程", "en": "Default workflow"}
 USAGE_UNKNOWN_LOCALE = {"zh": "扣费情况未知", "en": "Billing unknown"}
+EDITABLE_TEXT_REQUIRED_LOCALE = {
+    "zh": "此图层没有可编辑文字。可通过 get_canvas 找到可编辑文字图层（ca-text）。",
+    "en": "This shape has no editable text. Use get_canvas to find an editable text layer (ca-text).",
+}
 ANGLE_PROGRESS_LOCALE = {
     "zh": {
         "bot.angleSummary": "预览 {0} + 成品 {1}/{2}",
@@ -638,6 +642,7 @@ LOCALE_EXTRAS = {
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
+           "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
            **OPTION_REASONS_LOCALE[lang]}
     for lang in ("zh", "en")

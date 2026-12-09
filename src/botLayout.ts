@@ -336,42 +336,46 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   },
   update_shapes: (editor, args) => {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
-    const updated: string[] = []
-    editor.run(() => {
-      for (const u of args.updates as Args[]) {
-        const shape = shapeOf(editor, u.id)
-        if (shape.type !== TEXT && (u.font_size !== undefined || u.font_weight !== undefined)) {
+    const updates = (args.updates as Args[]).map((u) => {
+      const shape = shapeOf(editor, u.id)
+      if (shape.type !== TEXT) {
+        if (u.text != null) throw new Error(t('err.editableTextRequired'))
+        if (u.font_size !== undefined || u.font_weight !== undefined) {
           throw new Error('font_size and font_weight require an editable text shape')
         }
-        if (u.frame !== undefined) editor.reparentShapes([shape.id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
-        const current = editor.getShape(shape.id)!
+      }
+      if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
+        throw new Error('font_size must be a finite positive number')
+      }
+      const textStyle = {
+        ...(u.font_size !== undefined ? { size: u.font_size } : {}),
+        ...textWeightProps(u.font_weight),
+      }
+      return { u, id: shape.id, textStyle }
+    })
+    const updated: string[] = []
+    editor.run(() => {
+      for (const { u, id, textStyle } of updates) {
+        if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
+        const current = editor.getShape(id)!
         const point = u.x != null || u.y != null
-          ? editor.getPointInParentSpace(shape.id, { x: Number(u.x ?? editor.getShapePageBounds(current)!.x), y: Number(u.y ?? editor.getShapePageBounds(current)!.y) })
+          ? editor.getPointInParentSpace(id, { x: Number(u.x ?? editor.getShapePageBounds(current)!.x), y: Number(u.y ?? editor.getShapePageBounds(current)!.y) })
           : null
-        const props: Record<string, unknown> = {}
+        const props: Record<string, unknown> = { ...textStyle }
         if (u.width != null && 'w' in current.props) props.w = Number(u.width)
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
         if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
         if (u.color != null && current.type === TEXT) props.color = String(u.color)
-        if (current.type === TEXT) {
-          if (u.font_size !== undefined) {
-            if (!Number.isFinite(u.font_size) || u.font_size <= 0) {
-              throw new Error('font_size must be a finite positive number')
-            }
-            props.size = u.font_size
-          }
-          Object.assign(props, textWeightProps(u.font_weight))
-        }
         if (u.color != null && current.type === VECTOR) props.fill = String(u.color)
         editor.updateShape({
-          id: shape.id, type: current.type,
+          id, type: current.type,
           ...(point ? { x: point.x, y: point.y } : {}),
           ...(u.rotation != null ? { rotation: (Number(u.rotation) * Math.PI) / 180 } : {}),
           ...(u.opacity != null ? { opacity: Number(u.opacity) } : {}),
           ...(Object.keys(props).length ? { props } : {}),
         })
-        updated.push(shape.id)
+        updated.push(id)
       }
     })
     return { updated }

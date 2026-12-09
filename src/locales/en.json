@@ -624,6 +624,7 @@
   "embedToolbar.startRotating": "Start Rotating",
   "embedToolbar.stopRotating": "Stop Rotating",
   "err.requestFailed": "Request failed ({0}). Please try again.",
+  "err.editableTextRequired": "This shape has no editable text. Use get_canvas to find an editable text layer (ca-text).",
   "exportDialog.exportOptions": "Export Options",
   "exportDialog.exporting": "Exporting…",
   "exportDialog.format": "Format",
