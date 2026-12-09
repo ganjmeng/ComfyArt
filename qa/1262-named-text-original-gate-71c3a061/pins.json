@@ -1,0 +1,14 @@
+{
+  "repository": "ganjmeng/ComfyArt",
+  "source": "71c3a061f1344e4110355b38df0807856865094a",
+  "parent": "f0deb0bde9b431d0f7d5b7d6b9c0cb4344470679",
+  "tree": "30bdea58385f5dac8c2b9e54072a0bdaa0fb669d",
+  "dist": "0cb30f9ce364457fe2019ba1dfae84ec100d6083",
+  "wrapper": "2a9fd9c0cc4edb4718c24c97781d63d136d03a6f",
+  "wrapper_tree": "af3a629ac11a2ce8923ce8a84775b5d4146f5282",
+  "workflow_blob": "8c99e309c930c03af69e74415be00bbfb749b02e",
+  "workflow_ref": "codex/1226-native-edit-literal-original-gate",
+  "workflow_path": ".github/workflows/1226-native-edit-literal-original-gate.yml",
+  "variant": "hosted1226nativeeditliteral",
+  "baseline_run": 48272182210
+}

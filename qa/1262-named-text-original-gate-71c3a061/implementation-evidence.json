@@ -1,0 +1,38 @@
+{
+  "candidate": {
+    "head": "71c3a061f1344e4110355b38df0807856865094a",
+    "tree": "30bdea58385f5dac8c2b9e54072a0bdaa0fb669d",
+    "dist": "0cb30f9ce364457fe2019ba1dfae84ec100d6083",
+    "parent": "f0deb0bde9b431d0f7d5b7d6b9c0cb4344470679"
+  },
+  "precursor": {
+    "head": "be6eb0376da2295dac4580aba2d184e3c3985668",
+    "local_ref": "refs/qa/1261-text-verification-precursor"
+  },
+  "scope": "Explicit direct replacement of a named editable text shape with an exactly quoted literal in a combined native export request in the ordinary agent budget loop. The supported Chinese named board qualifier also requires live ancestry within that frame.",
+  "test_environment": "Isolated temp paths, scrubbed env, loopback-only LD_PRELOAD; no provider credentials or supplier calls.",
+  "pytest": {
+    "exit": 0,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "tests": 256,
+    "files": [
+      "tests/test_native_artboard_self_check.py",
+      "tests/test_self_check_383.py",
+      "tests/test_product_packaging_flow.py"
+    ]
+  },
+  "build": {
+    "typecheck_exit": 0,
+    "vite_exit": 0,
+    "dependency_reuse": "@noble/hashes@2.0.1 cache tar verified against package-lock SHA-512 before unpack on tmpfs"
+  },
+  "artifact_sha256": {
+    "frame-targeted.xml": "8f97fb39e2b64ace766f825c22a5a16c60b1ce57f1f9e3e5b9b1981cb9bad822",
+    "frame-targeted.log": "c15594cdd0a20114145fe001ec4bc99ccd0371e302d0bd067976982a9d20b155",
+    "frame-typecheck.log": "99ed426f1db0d352d6133c76a4c8a073bff0fbb380beea5c9ee2e0884f9c5258",
+    "frame-build.log": "045431fc68e0254009cbd45fa265011552b787d9ebb4565fa98bb73a4207d2ff",
+    "final-candidate-pins.txt": "a72703acb0e836867eda4c8b3b55a71b1c5c9e65c33adb313cdbf13d608aaf8e"
+  }
+}

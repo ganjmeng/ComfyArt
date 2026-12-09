@@ -1,0 +1,20 @@
+{
+  "pins": {
+    "source": "71c3a061f1344e4110355b38df0807856865094a",
+    "parent": "f0deb0bde9b431d0f7d5b7d6b9c0cb4344470679",
+    "tree": "30bdea58385f5dac8c2b9e54072a0bdaa0fb669d",
+    "dist": "0cb30f9ce364457fe2019ba1dfae84ec100d6083"
+  },
+  "tests": [
+    "tests/test_agent_budget_391.py",
+    "tests/test_memory_once_423.py"
+  ],
+  "passed": 49,
+  "skipped": 1,
+  "failures": 0,
+  "errors": 0,
+  "skip_scope": "Standalone Node-only test, exercised by the full Gate.",
+  "materialization": "Exact Git archive, isolated tmpfs, empty process environment with loopback-only socket preload.",
+  "replay_note": "The first harness attempt set one LLM retry, invalidating the test that expects the default three calls. The unmodified source passed under its default retry policy.",
+  "junit_sha256": "d539c4536e2e71b7d5590d196aebd776ed05d10e07d61ffb651a3236917a5fd8"
+}
