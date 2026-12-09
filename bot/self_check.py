@@ -47,6 +47,17 @@ _EXPORT_SCALE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?|\.\d+)\s*[×x](?!\s*\d)", 
 _NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|过)|\b(?:re)?generate\b", re.I)
 _NO_GENERATION = re.compile(r"(?:不要|不用|无需|别|不必)(?:再|重新)?\s*$|\b(?:do not|don't|never|without)\s*$", re.I)
 _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
+_PLANNING_ONLY = re.compile(
+    r"(?:^|[。！？.!?；;\n，,])\s*(?:请\s*|please\s+)?(?:"
+    r"(?:[本这此](?:轮|次|回合)|现在|目前)\s*[:：]?\s*(?:仅|只)(?:需要?|要)?\s*(?:讨论|规划|策划|梳理)"
+    r"|(?:先)?等(?:待)?(?:我|用户)(?:的)?(?:确认|选择|回复|同意)(?:后)?再\s*(?:开始|执行|制作|组稿|交付|生成|出图|导出)"
+    r"|(?:this (?:turn|round)|for now|at this stage)\s*[:,]?\s*(?:please\s+)?(?:only|just)"
+    r"\s+(?:plan|discuss|compare|outline)\b"
+    r"|(?:only|just)\s+(?:plan|discuss|compare|outline)\b[^.!?;\n]{0,64}?\b(?:this (?:turn|round)|for now)\b"
+    r"|wait\s+(?:for my (?:approval|confirmation|choice|reply)|until I (?:approve|confirm|choose|reply))"
+    r"(?=\s*(?:[.!?,;\n]|$)|\s+before\b))",
+    re.I,
+)
 # #1072: STEP 0 / material-gate replies ask the user to provide source media
 # without quoting or generating. That is a $0 waiting turn, not a missed delivery.
 _INPUT_REQUEST = re.compile(
@@ -80,6 +91,7 @@ class SelfCheck:
     # portrait-studio without a reference photo) and no generation was attempted this turn: the turn
     # waits for the user, nothing to check yet.
     awaiting_input: bool = False
+    planning_only: bool = False  # the user explicitly limited this turn to planning or waiting
     # #1067: paid jobs submitted this turn (ids returned by generate_image & co.) whose
     # wait_generation never reported a terminal result, e.g. the run hit budget:exhausted
     # between submit and wait. They are in flight, not missing, and must not be re-generated.
@@ -118,6 +130,8 @@ class SelfCheck:
         return bool(self.goal) and not self.passed and self.pending > 0 and self.missing == 0
 
     def to_dict(self) -> dict:
+        if self.planning_only:
+            return {"self_check": "skip", "reason": "planning_only"}
         if not self.goal:
             return {"self_check": "skip"}
         if self.cancelled:
@@ -195,6 +209,19 @@ def _quoted_or_generated(blocks: list[dict]) -> bool:
         if not isinstance(b, dict):
             continue
         if _tool_base(str(b.get("name") or "")) in paid:
+            return True
+    return False
+
+
+def _has_delivery_attempt(blocks: list[dict]) -> bool:
+    """Keep checking after a quote, an export, or any potential canvas write."""
+    from .local_llm import _NON_CANVAS_WRITE_TOOLS, _tool_base
+
+    for block in blocks or []:
+        if not isinstance(block, dict) or block.get("type") not in ("tool_use", "tool_result"):
+            continue
+        name = _tool_base(str(block.get("name") or ""))
+        if name and (name not in _NON_CANVAS_WRITE_TOOLS or name == "confirm_plan"):
             return True
     return False
 
@@ -320,6 +347,8 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
+    if _PLANNING_ONLY.search(goal_text or "") and not _has_delivery_attempt(blocks):
+        return SelfCheck(None, planning_only=True)
     goal = parse_goal(goal_text)
     native_goal, exports = _native_exports(goal_text, goal, blocks or [])
     if native_goal:
