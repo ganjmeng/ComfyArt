@@ -814,6 +814,17 @@ def submitted_count(ctx: RunContext, before: set) -> int:
     return len({k for k in (ctx.paid_sent or set()) if k not in before})
 
 
+def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
+    if check.exported_artboards and not check.canvas_checked:
+        return ("暂时无法核对当前画板修订。画板连接恢复后可继续核对。" if lang == "zh"
+                else "The current artboard revision is unavailable. Continue after reconnecting the canvas.")
+    note = sc_mod.missing_note(check, lang)
+    if check.exported_artboards and check.missing and not check.stale_export_ids:
+        return note + ("请从当前画板重新导出待核实的 PNG。" if lang == "zh"
+                       else " Export the unverified PNGs from the current artboards again.")
+    return note
+
+
 def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: int = 0) -> dict:
     """Both languages, so the card follows a UI language switch. tone: neutral|warn|error|ok."""
     key = stop.code if stop.code in CARD_COPY else stop.reason.value
@@ -854,7 +865,7 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
             board = "artboard" if n == 1 else "artboards"
             body = f"已导出 {n} 张画板。" if lk == "zh" else f"Exported {n} {board}."
         elif check.from_native_export and key == "stuck:self_check_failed":
-            body = sc_mod.missing_note(check, lk)
+            body = _native_export_pause_note(check, lk)
         out[lk] = {"title": title, "body": body,
                    "primary": primary, "secondary": secondary}
         if (not reviewed_failed and stop.reason in (StopReason.BUDGET, StopReason.STUCK) and key not in ("budget", "stuck")
@@ -912,7 +923,8 @@ def stop_text(stop: Stop, lang: str, done: list[str], hard_cap: int = 0, check: 
     if check is not None and check.applies and not check.passed:
         if stop.sub == "self_check_failed":
             text = ""
-        text = sc_mod.scrub_done_claims((text + " " + sc_mod.missing_note(check, lang)).strip())
+        note = _native_export_pause_note(check, lang) if check.from_native_export else sc_mod.missing_note(check, lang)
+        text = sc_mod.scrub_done_claims((text + " " + note).strip())
     return text
 
 
@@ -1044,8 +1056,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         if not isinstance(shapes, list):
             return pre
         shapes = [s for s in shapes if isinstance(s, dict) and s.get("id")]
-        artboards = {str(s["id"]): (s["width"], s["height"]) for s in shapes if s.get("type") == "frame"
-                     and type(s.get("width")) is int and type(s.get("height")) is int}
+        # A size-only canvas reply cannot attest to the contents of a saved PNG.
         revisions = data.get("export_revisions")
         states = {
             frame: sc_mod.ArtboardState((item["width"], item["height"]), item["content_revision"])
@@ -1055,7 +1066,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         } if isinstance(revisions, dict) else None
         verified = data.get("verified_text_ids")
         verified_ids = {sid for sid in verified if isinstance(sid, str)} if isinstance(verified, list) else None
-        return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes}, canvas_artboards=artboards,
+        return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes},
                             canvas_export_revisions=states, verified_text_ids=verified_ids)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",

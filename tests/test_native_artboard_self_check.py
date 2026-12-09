@@ -22,6 +22,17 @@ RECEIPT = {
 }
 
 
+CURRENT_REVISION = "b" * 64
+CURRENT_RECEIPT = {**RECEIPT, "content_revision": CURRENT_REVISION}
+
+
+def live_artboard(shape=None):
+    shape = shape or {**REQUEST, "type": "frame"}
+    revisions = {shape["id"]: {
+        "width": shape["width"], "height": shape["height"], "content_revision": CURRENT_REVISION,
+    }} if shape["type"] == "frame" else {}
+    return {"shapes": [shape], "export_revisions": revisions}
+
 def export_blocks(receipt=RECEIPT, *, request=REQUEST, call="export-one", result_status="success"):
     return [
         {"type": "tool_use", "name": TOOL, "id": call, "input": request},
@@ -29,19 +40,23 @@ def export_blocks(receipt=RECEIPT, *, request=REQUEST, call="export-one", result
     ]
 
 
-@pytest.mark.parametrize("canvas", ["frame", "missing", "image", "resized", "unavailable"])
+@pytest.mark.parametrize("canvas", ["frame", "missing", "image", "resized", "unavailable", "dimensions-only"])
 async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_retry(monkeypatch, canvas):
     def mcp(name, args, _index):
         if name == TOOL:
             assert args == REQUEST
-            return json.dumps(RECEIPT)
+            return json.dumps(CURRENT_RECEIPT)
         if name == "get_canvas":
             if canvas == "unavailable":
                 return json.dumps({"error": "canvas read unavailable"})
             shape = {**REQUEST, "type": "image" if canvas == "image" else "frame"}
             if canvas == "resized":
                 shape["width"] = 2038
-            return json.dumps({"shapes": [] if canvas == "missing" else [shape]})
+            if canvas == "missing":
+                return json.dumps({"shapes": [], "export_revisions": {}})
+            if canvas == "dimensions-only":
+                return json.dumps({"shapes": [shape]})
+            return json.dumps(live_artboard(shape))
         pytest.fail(f"Unexpected tool call: {name}")
 
     def script(_messages, index):
@@ -68,7 +83,9 @@ async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_r
     expected_copy = ["正在导出终稿。", "终稿已导出。"] if live else ["正在导出终稿。"]
     assert [event.text for event in events if event.t == "delta"] == expected_copy
     export, = (event for event in events if event.t == "tool_result" and event.name == TOOL)
-    assert json.loads(export.text) == RECEIPT
+    assert json.loads(export.text) == CURRENT_RECEIPT
+    if canvas in ("unavailable", "dimensions-only"):
+        assert "当前画板修订" in card(events)["copy"]["zh"]["body"]
     if live:
         assert card(events)["copy"]["zh"]["body"] == "已导出 1 张画板。"
         assert card(events)["copy"]["en"]["body"] == "Exported 1 artboard."
@@ -135,6 +152,78 @@ def test_a_version_capable_canvas_requires_a_fresh_export_for_a_legacy_receipt()
     assert check(GOAL, export_blocks(), canvas_artboards=canvas).passed
     current = check(GOAL, export_blocks(), canvas_artboards=canvas, canvas_export_revisions={})
     assert current.exported_artboards == 1 and current.placed == 0 and current.missing == 1
+
+
+async def test_resumed_legacy_png_requires_current_artboard_revision(monkeypatch):
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    store = SqliteRunStore()
+    shape = {**REQUEST, "type": "frame"}
+    revision = "b" * 64
+    current = {"shapes": [shape], "export_revisions": {FRAME: {
+        "width": REQUEST["width"], "height": REQUEST["height"], "content_revision": revision,
+    }}}
+
+    paused = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("终稿已导出。")], store=store,
+                 mcp=lambda name, _args, _i: json.dumps(
+                     RECEIPT if name == TOOL else {"error": "canvas unavailable"}))
+    original, _ = await paused.send(GOAL)
+    run_id = original.run["run_id"]
+    assert stop_of(original)["code"] == "stuck:self_check_failed"
+    blocks = store.get_run(run_id)["state"]["blocks"]
+    assert any(b["type"] == "tool_result" and b["name"] == TOOL and json.loads(b["text"]) == RECEIPT
+               for b in blocks)
+
+    dimension_only = Rig(monkeypatch, [reply("旧 PNG 可以交付。")], store=store,
+                         mcp=lambda _name, _args, _i: json.dumps({"shapes": [shape]}))
+    unverified, events = await dimension_only.send("继续核对原画板。", resume=run_id)
+    assert unverified.run["run_id"] == run_id
+    assert stop_of(unverified)["code"] == "stuck:self_check_failed"
+    assert unverified.run["self_check"]["exported_artboards"] == 1
+    assert unverified.run["self_check"]["placed"] == 0
+    assert "当前画板修订" in card(events)["copy"]["zh"]["body"]
+    assert not [event for event in events if event.t == "delta"]
+    assert all(name == "get_canvas" for name, _args in dimension_only.mcp)
+
+    healthy = Rig(monkeypatch, [reply("旧 PNG 可以交付。")], store=store,
+                  mcp=lambda _name, _args, _i: json.dumps(current))
+    requires_export, events = await healthy.send("继续核对原画板。", resume=run_id)
+    assert stop_of(requires_export)["code"] == "stuck:self_check_failed"
+    assert requires_export.run["self_check"]["placed"] == 0
+    assert "从当前画板重新导出" in card(events)["copy"]["zh"]["body"]
+    assert not [event for event in events if event.t == "delta"]
+
+    fresh = {**RECEIPT, "content_revision": revision}
+    reexport = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("已导出当前画板。")], store=store,
+                   mcp=lambda name, _args, _i: json.dumps(fresh if name == TOOL else current))
+    completed, events = await reexport.send("从当前画板重新导出。", resume=run_id)
+    assert completed.run["run_id"] == run_id and stop_of(completed)["code"] == "done"
+    assert completed.run["self_check"]["placed_ids"] == [FRAME]
+    assert not reexport.paid_mcp()
+    assert reexport.mcp.count((TOOL, REQUEST)) == 1
+    assert [event.text for event in events if event.t == "delta"] == ["已导出当前画板。"]
+
+
+async def test_resumed_current_png_does_not_repeat_export_after_canvas_reconnects(monkeypatch):
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    store = SqliteRunStore()
+    paused = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("终稿已导出。")], store=store,
+                 mcp=lambda name, _args, _i: json.dumps(
+                     CURRENT_RECEIPT if name == TOOL else {"error": "canvas unavailable"}))
+    original, events = await paused.send(GOAL)
+    run_id = original.run["run_id"]
+    assert stop_of(original)["code"] == "stuck:self_check_failed"
+    assert "当前画板修订" in card(events)["copy"]["zh"]["body"]
+    assert not [event for event in events if event.t == "delta"]
+
+    resumed = Rig(monkeypatch, [reply("已核实当前画板的 PNG。")], store=store,
+                  mcp=lambda _name, _args, _i: json.dumps(live_artboard()))
+    result, events = await resumed.send("继续核对。", resume=run_id)
+    assert result.run["run_id"] == run_id and stop_of(result)["code"] == "done"
+    assert result.run["self_check"]["placed_ids"] == [FRAME]
+    assert resumed.mcp == [("get_canvas", {"export_revisions_for": [FRAME]})] * 2
+    assert [event.text for event in events if event.t == "delta"] == ["已核实当前画板的 PNG。"]
 
 
 async def test_content_changed_between_checks_requires_a_new_export(monkeypatch):
@@ -352,9 +441,9 @@ def test_ordinary_design_can_include_an_export_of_an_artboard_authored_this_run(
 async def test_selected_native_hero_does_not_restart_after_a_valid_png(monkeypatch, direction):
     def mcp(name, args, _index):
         if name == TOOL:
-            return json.dumps(RECEIPT)
+            return json.dumps(CURRENT_RECEIPT)
         if name == "get_canvas":
-            return json.dumps({"shapes": [{**REQUEST, "type": "frame"}]})
+            return json.dumps(live_artboard())
         pytest.fail(f"Unexpected tool call: {name}")
 
     def script(_messages, index):
@@ -692,9 +781,9 @@ async def test_edit_only_external_export_with_explicit_prohibition_finishes_with
             return json.dumps({"id": "shape:shade"})
         if name == TOOL:
             assert args == REQUEST
-            return json.dumps(RECEIPT)
+            return json.dumps(CURRENT_RECEIPT)
         if name == "get_canvas":
-            return json.dumps({"shapes": [{**REQUEST, "type": "frame"}]})
+            return json.dumps(live_artboard())
         pytest.fail(f"Unexpected tool call: {name}")
 
     def script(_messages, index):
@@ -733,11 +822,10 @@ async def test_removed_frame_between_checks_cannot_emit_a_done_receipt(monkeypat
         nonlocal reads
         if name == TOOL:
             assert args == REQUEST
-            return json.dumps(RECEIPT)
+            return json.dumps(CURRENT_RECEIPT)
         if name == "get_canvas":
             reads += 1
-            frame = {**REQUEST, "type": "frame"}
-            return json.dumps({"shapes": [frame] if reads == 1 else []})
+            return json.dumps(live_artboard() if reads == 1 else {"shapes": [], "export_revisions": {}})
         pytest.fail(f"Unexpected tool call: {name}")
 
     def script(_messages, index):
@@ -768,9 +856,9 @@ async def test_ask_answer_preserves_the_requested_stage(monkeypatch, stage):
             return json.dumps(chosen)
         if name == TOOL and deliver:
             assert args == REQUEST
-            return json.dumps(RECEIPT)
+            return json.dumps(CURRENT_RECEIPT)
         if name == "get_canvas" and deliver:
-            return json.dumps({"shapes": [{**REQUEST, "type": "frame"}]})
+            return json.dumps(live_artboard())
         pytest.fail(f"Unexpected tool call: {name}")
 
     def script(messages, index):
