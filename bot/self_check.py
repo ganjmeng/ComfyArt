@@ -198,6 +198,7 @@ class Goal:
 class ArtboardState:
     size: tuple[int, int]
     content_revision: Optional[str] = None
+    saved_png: Optional[tuple[str, str]] = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -226,8 +227,9 @@ class SelfCheck:
     pending_ids: list = field(default_factory=list)
     # None denotes a generation check. Zero denotes an attempted export with no valid receipt.
     exported_artboards: Optional[int] = None
-    export_frame_ids: list[str] = field(default_factory=list)
+    artboard_exports: dict[str, ArtboardState] = field(default_factory=dict, repr=False)
     stale_export_ids: list[str] = field(default_factory=list)
+    unavailable_export_ids: list[str] = field(default_factory=list)
     text_replacements: dict[str, TextReplacement] = field(default_factory=dict, repr=False)
     unverified_text_ids: list[str] = field(default_factory=list)
     planning_only: bool = False  # the user explicitly limited this turn to planning
@@ -235,6 +237,10 @@ class SelfCheck:
     @property
     def from_native_export(self) -> bool:
         return self.exported_artboards is not None
+
+    @property
+    def export_frame_ids(self) -> list[str]:
+        return list(self.artboard_exports)
 
     @property
     def deliverable_count(self) -> int:
@@ -279,6 +285,8 @@ class SelfCheck:
             out["exported_artboards"] = self.exported_artboards
         if self.stale_export_ids:
             out["stale_export_ids"] = list(self.stale_export_ids)
+        if self.unavailable_export_ids:
+            out["unavailable_export_ids"] = list(self.unavailable_export_ids)
         if self.unverified_text_ids:
             out["unverified_text_ids"] = list(self.unverified_text_ids)
         if self.pending:
@@ -461,7 +469,7 @@ def _artboard_exports(blocks: list[dict]) -> Optional[dict[str, ArtboardState]]:
                 and ("content_revision" not in data or valid_content_revision(revision))
                 and isinstance(data.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", data["sha256"])
                 and _local_export_url(data.get("url"))):
-            exported[frame] = ArtboardState((w, h), revision)
+            exported[frame] = ArtboardState((w, h), revision, (data["url"], data["sha256"]))
     return exported if attempted else None
 
 
@@ -605,7 +613,8 @@ def _native_exports(
 def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
           canvas_artboards: Optional[dict[str, tuple[int, int]]] = None,
           canvas_export_revisions: Optional[dict[str, ArtboardState]] = None,
-          verified_text_ids: Optional[set[str]] = None) -> SelfCheck:
+          verified_text_ids: Optional[set[str]] = None,
+          unavailable_export_ids: Optional[set[str]] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
@@ -625,6 +634,8 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
         live_revisions = canvas_export_revisions or {}
         live_ids = []
         stale_ids = []
+        unavailable_ids = []
+        missing_files = unavailable_export_ids or set()
         for frame, exported_state in exports.items():
             if exported_state.content_revision is None:
                 # Old clients and saved runs carry only a dimension receipt.
@@ -633,15 +644,16 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
                 continue
             current = live_revisions.get(frame)
             if current == exported_state:
-                live_ids.append(frame)
+                (unavailable_ids if frame in missing_files else live_ids).append(frame)
             elif current and current.size == exported_state.size:
                 stale_ids.append(frame)
         exported = _delivery_ids(list(exports), required, native_goal.count)
         verified = verified_text_ids or set()
         sc = SelfCheck(native_goal, exported_artboards=len(exported),
                        canvas_checked=canvas_artboards is not None or canvas_export_revisions is not None,
-                       export_frame_ids=list(exports),
+                       artboard_exports=exports,
                        stale_export_ids=_delivery_ids(stale_ids, required, native_goal.count),
+                       unavailable_export_ids=_delivery_ids(unavailable_ids, required, native_goal.count),
                        text_replacements=text_replacements,
                        unverified_text_ids=[sid for sid in text_replacements if sid not in verified])
         sc.placed_ids = _delivery_ids(live_ids, required, native_goal.count)

@@ -8,6 +8,8 @@ DB lease, so a restart or a "continue" resumes from the last step without repeat
 from __future__ import annotations
 
 import asyncio
+from asyncio import to_thread
+from hashlib import file_digest
 
 import aiohttp
 import json
@@ -979,10 +981,27 @@ def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
         return ("暂时无法核对当前画板修订。画板连接恢复后可继续核对。" if lang == "zh"
                 else "The current artboard revision is unavailable. Continue after reconnecting the canvas.")
     note = sc_mod.missing_note(check, lang)
+    if check.unavailable_export_ids:
+        return note + ("已保存的 PNG 缺失或内容已变，请从当前画板重新导出。" if lang == "zh"
+                       else " A saved PNG is missing or has changed. Export it from the current artboard again.")
     if check.exported_artboards and check.missing and not check.stale_export_ids:
         return note + ("请从当前画板重新导出待核实的 PNG。" if lang == "zh"
                        else " Export the unverified PNGs from the current artboards again.")
     return note
+
+
+def _unavailable_saved_exports(saved: dict[str, tuple[str, str]]) -> set[str]:
+    from ..api._common import view_path
+
+    unavailable = set()
+    for frame, (url, expected_sha) in saved.items():
+        try:
+            with open(view_path(url), "rb") as png:
+                if file_digest(png, "sha256").hexdigest() != expected_sha:
+                    unavailable.add(frame)
+        except (OSError, ValueError):
+            unavailable.add(frame)
+    return unavailable
 
 
 def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: int = 0) -> dict:
@@ -1245,10 +1264,17 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             if isinstance(item, dict) and type(item.get("width")) is int and type(item.get("height")) is int
             and sc_mod.valid_content_revision(item.get("content_revision"))
         } if isinstance(revisions, dict) else None
+        unavailable = None
+        if continued and states:
+            saved = {frame: export.saved_png for frame, export in pre.artboard_exports.items()
+                     if export.saved_png is not None and states.get(frame) == export}
+            if saved:
+                unavailable = await to_thread(_unavailable_saved_exports, saved)
         verified = data.get("verified_text_ids")
         verified_ids = {sid for sid in verified if isinstance(sid, str)} if isinstance(verified, list) else None
         return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes},
-                            canvas_export_revisions=states, verified_text_ids=verified_ids)
+                            canvas_export_revisions=states, verified_text_ids=verified_ids,
+                            unavailable_export_ids=unavailable)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
                      export_reply: str = "") -> TurnResult:

@@ -1,10 +1,13 @@
 """Accept only persisted PNG export receipts backed by an editable live artboard."""
 
 import json
+from hashlib import sha256
 
+import folder_paths
 import pytest
+from PIL import Image
 
-from ComfyArt.bot import local_llm
+from ComfyArt.bot import agent_loop, local_llm
 from ComfyArt.bot.self_check import ArtboardState, TextReplacement, check, missing_note
 from test_agent_budget_391 import Rig, calls, card, reply, stop_of
 from test_self_check_383 import EXTERNAL_PLANNING, gen_blocks
@@ -24,6 +27,26 @@ RECEIPT = {
 
 CURRENT_REVISION = "b" * 64
 CURRENT_RECEIPT = {**RECEIPT, "content_revision": CURRENT_REVISION}
+
+
+@pytest.fixture
+def saved_export_png(tmp_path, monkeypatch):
+    directory = tmp_path / "comfyart"
+    directory.mkdir()
+    monkeypatch.setattr(folder_paths, "get_directory_by_type", lambda kind: str(tmp_path) if kind == "input" else None)
+
+    async def read_inline(fn, *args):
+        return fn(*args)
+
+    monkeypatch.setattr(agent_loop, "to_thread", read_inline, raising=False)
+
+    def save(name="final.png", color="#A49E99"):
+        path = directory / name
+        Image.new("RGB", (REQUEST["width"], REQUEST["height"]), color).save(path)
+        return path, {**CURRENT_RECEIPT, "sha256": sha256(path.read_bytes()).hexdigest(),
+                      "url": f"/api/view?filename={name}&subfolder=comfyart&type=input"}
+
+    return save
 
 
 def live_artboard(shape=None):
@@ -154,7 +177,7 @@ def test_a_version_capable_canvas_requires_a_fresh_export_for_a_legacy_receipt()
     assert current.exported_artboards == 1 and current.placed == 0 and current.missing == 1
 
 
-async def test_resumed_legacy_png_requires_current_artboard_revision(monkeypatch):
+async def test_resumed_legacy_png_requires_current_artboard_revision(monkeypatch, saved_export_png):
     from ComfyArt.api.run_store_sqlite import SqliteRunStore
 
     store = SqliteRunStore()
@@ -193,7 +216,7 @@ async def test_resumed_legacy_png_requires_current_artboard_revision(monkeypatch
     assert "从当前画板重新导出" in card(events)["copy"]["zh"]["body"]
     assert not [event for event in events if event.t == "delta"]
 
-    fresh = {**RECEIPT, "content_revision": revision}
+    _, fresh = saved_export_png()
     reexport = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("已导出当前画板。")], store=store,
                    mcp=lambda name, _args, _i: json.dumps(fresh if name == TOOL else current))
     completed, events = await reexport.send("从当前画板重新导出。", resume=run_id)
@@ -204,26 +227,53 @@ async def test_resumed_legacy_png_requires_current_artboard_revision(monkeypatch
     assert [event.text for event in events if event.t == "delta"] == ["已导出当前画板。"]
 
 
-async def test_resumed_current_png_does_not_repeat_export_after_canvas_reconnects(monkeypatch):
+@pytest.mark.parametrize("saved", ["retained", "removed", "replaced"])
+async def test_resumed_current_png_revalidates_saved_export(monkeypatch, saved_export_png, saved):
     from ComfyArt.api.run_store_sqlite import SqliteRunStore
 
     store = SqliteRunStore()
+    path, original_receipt = saved_export_png()
     paused = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("终稿已导出。")], store=store,
                  mcp=lambda name, _args, _i: json.dumps(
-                     CURRENT_RECEIPT if name == TOOL else {"error": "canvas unavailable"}))
+                     original_receipt if name == TOOL else {"error": "canvas unavailable"}))
     original, events = await paused.send(GOAL)
     run_id = original.run["run_id"]
     assert stop_of(original)["code"] == "stuck:self_check_failed"
     assert "当前画板修订" in card(events)["copy"]["zh"]["body"]
     assert not [event for event in events if event.t == "delta"]
 
+    if saved == "removed":
+        path.unlink()
+    elif saved == "replaced":
+        _, replacement = saved_export_png(color="#222344")
+        assert replacement["sha256"] != original_receipt["sha256"]
     resumed = Rig(monkeypatch, [reply("已核实当前画板的 PNG。")], store=store,
                   mcp=lambda _name, _args, _i: json.dumps(live_artboard()))
     result, events = await resumed.send("继续核对。", resume=run_id)
-    assert result.run["run_id"] == run_id and stop_of(result)["code"] == "done"
-    assert result.run["self_check"]["placed_ids"] == [FRAME]
+    assert result.run["run_id"] == run_id
     assert resumed.mcp == [("get_canvas", {"export_revisions_for": [FRAME]})] * 2
-    assert [event.text for event in events if event.t == "delta"] == ["已核实当前画板的 PNG。"]
+    assert not resumed.paid_mcp()
+    if saved == "retained":
+        assert stop_of(result)["code"] == "done"
+        assert result.run["self_check"]["placed_ids"] == [FRAME]
+        assert [event.text for event in events if event.t == "delta"] == ["已核实当前画板的 PNG。"]
+        return
+
+    assert stop_of(result)["code"] == "stuck:self_check_failed"
+    assert result.run["self_check"]["placed_ids"] == []
+    assert result.run["self_check"]["unavailable_export_ids"] == [FRAME]
+    assert "已保存的 PNG 缺失或内容已变" in card(events)["copy"]["zh"]["body"]
+    assert not [event for event in events if event.t == "delta"]
+    assert any(b["type"] == "tool_result" and b["name"] == TOOL and json.loads(b["text"]) == original_receipt
+               for b in store.get_run(run_id)["state"]["blocks"])
+
+    _, fresh = saved_export_png(name="new.png")
+    reexport = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("已重新导出当前画板。")], store=store,
+                   mcp=lambda name, _args, _i: json.dumps(fresh if name == TOOL else live_artboard()))
+    completed, _ = await reexport.send("从当前画板重新导出。", resume=run_id)
+    assert completed.run["run_id"] == run_id and stop_of(completed)["code"] == "done"
+    assert completed.run["self_check"]["placed_ids"] == [FRAME]
+    assert reexport.mcp.count((TOOL, REQUEST)) == 1 and not reexport.paid_mcp()
 
 
 async def test_content_changed_between_checks_requires_a_new_export(monkeypatch):
