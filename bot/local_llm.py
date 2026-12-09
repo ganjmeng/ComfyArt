@@ -235,6 +235,7 @@ _STEP_LABELS: dict[str, tuple[str, str]] = {
     'place_image': ('添加图片', 'Add image'),
     'export_artboard': ('导出画板', 'Export artboard'),
     'update_shapes': ('调整元素', 'Adjust elements'),
+    'style_text': ('调整文字', 'Style text'),
     'delete_shapes': ('删除元素', 'Delete elements'),
     'focus': ('定位元素', 'Locate elements'),
     'memory': ('记忆', 'Memory'),

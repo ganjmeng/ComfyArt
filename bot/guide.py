@@ -45,7 +45,7 @@ AGENT_GUIDE = (
     "- For a task with several steps, show the plan with update_plan and "
     "keep it current as steps finish.\n"
     "- Layout: create_frame for artboards, place_image for editable cropped placements of existing images, "
-    "add_text, add_shape, update_shapes "
+    "add_text, add_shape, style_text, update_shapes "
     "to move, resize or restyle, delete_shapes, focus to show the user, "
 
     "and export_artboard to save an exact-size PNG of the finished editable artboard. "
@@ -221,6 +221,7 @@ CORE_MCP_TOOLS = [
     "place_image",
     "export_artboard",
     "update_shapes",
+    "style_text",
     "delete_shapes",
     "focus",
     "memory",

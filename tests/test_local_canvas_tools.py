@@ -314,14 +314,15 @@ async def test_create_frame_error_missing_child(bot_client):
 
 async def test_update_shapes_happy(bot_client):
     await _open(bot_client)
-    args = {"updates": [{"id": "shape:t1", "text": "SALE", "color": "#FF0000"}]}
+    args = {"updates": [{"id": "shape:t1", "text": "SALE", "color": "#FF0000",
+                         "font_size": 22.5, "font_weight": 650}]}
     call = await _call(bot_client, "update_shapes", args)
     commands = await _answer_commands(
         bot_client, lambda c: {"ok": True, "result": {"updated": ["shape:t1"]}}
     )
     data = await (await call).json()
     assert commands[0]["action"] == "update_shapes"
-    assert commands[0]["args"]["updates"][0]["text"] == "SALE"
+    assert commands[0]["args"] == args
     assert data["result"]["isError"] is False
     assert _payload(data) == {"updated": ["shape:t1"]}
 

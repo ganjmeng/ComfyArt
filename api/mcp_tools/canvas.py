@@ -173,13 +173,26 @@ def _placement_refusal(kind: str) -> dict:
             "submitted": False, "generation_succeeded": False}
 
 
+def _validate_font_weight(weight) -> None:
+    if type(weight) not in (int, float) or not 1 <= weight <= 1000 or weight % 1 != 0:
+        raise ValueError("font_weight must be an integer from 1 to 1000")
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
         if action == "add_text" and "font_weight" in args:
-            weight = args["font_weight"]
-            if type(weight) not in (int, float) or not 1 <= weight <= 1000 or weight % 1 != 0:
-                raise ValueError("font_weight must be an integer from 1 to 1000")
+            _validate_font_weight(args["font_weight"])
+        if action == "update_shapes" and isinstance(args.get("updates"), list):
+            for update in args["updates"]:
+                if not isinstance(update, dict):
+                    continue
+                if "font_weight" in update:
+                    _validate_font_weight(update["font_weight"])
+                if "font_size" in update:
+                    size = update["font_size"]
+                    if type(size) not in (int, float) or not 0 < size < float("inf"):
+                        raise ValueError("font_size must be a finite positive number")
         if action == "add_shape" and "gradient" in args:
             _validate_gradient(args["gradient"])
         from .. import paid_handoff, reference_video
@@ -1496,13 +1509,22 @@ SPECS: dict[str, dict] = {
         ["id", "width", "height"], timeout=SLOW_S),
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
-        "(degrees), name (frames), text (text shapes), color (hex; text color or shape fill), opacity "
+        "(degrees), name (frames), text, font_size (px) and font_weight (CSS integer, 1 to 1000) "
+        "for existing text shapes, color (hex; text color or shape fill), opacity "
         "(0-1), frame (move into a frame id, or '' for the page).",
         {"updates": {"type": "array", "items": _schema({
             "id": _ID, "x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT, "rotation": _POINT,
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
+            "font_size": {"type": "number", "exclusiveMinimum": 0},
+            "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
             "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
         ["updates"]),
+    "style_text": _tool(
+        "Set the font_size in px of an existing editable text layer, keeping its id and copy. "
+        "Optionally set font_weight (CSS integer, 1 to 1000). Use the id returned by get_canvas.",
+        {"id": _ID, "font_size": {"type": "number", "exclusiveMinimum": 0},
+         "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000}},
+        ["id", "font_size"]),
     "delete_shapes": _tool("Delete shapes by id.", {"ids": _IDS}, ["ids"]),
     "focus": _tool(
         "Show shapes to the user: switch page if needed, select them and zoom to them.",
@@ -1594,6 +1616,13 @@ async def _export_artboard(args: dict) -> dict:
     return {**result, "sha256": hashlib.sha256(data).hexdigest()}
 
 
+async def _style_text(args: dict) -> dict:
+    if "id" not in args or "font_size" not in args:
+        raise ValueError("style_text requires id and font_size")
+    update = {key: args[key] for key in ("id", "font_size", "font_weight") if key in args}
+    return await TOOLS["update_shapes"]["handler"]({"updates": [update]})
+
+
 TOOLS: dict[str, dict] = {
     name: {"description": spec["description"], "inputSchema": spec["inputSchema"],
            "handler": _relay(name, **spec["relay"])}
@@ -1601,6 +1630,7 @@ TOOLS: dict[str, dict] = {
 }
 TOOLS["list_models"]["handler"] = _list_models
 TOOLS["export_artboard"]["handler"] = _export_artboard
+TOOLS["style_text"]["handler"] = _style_text
 TOOLS["wait_generation"] = {
     "description": (
         "Wait for generations started by generate_image, generate_video and the edit tools. ids are the "
