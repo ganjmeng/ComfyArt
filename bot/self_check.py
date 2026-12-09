@@ -77,11 +77,6 @@ _PNG_COUNT = re.compile(
     re.I,
 )
 _SENTENCE_END = re.compile(r"[。!?！？；;\n]|(?<!\d)\.|\.(?!\d)")
-_EXPORT_REFERENCE_TAIL = re.compile(
-    r"(?:[，,]\s*|(?:并|同时)\s*)(?:保留|参考|参照|使用)\s*(?:原|参考|输入|源|素材)"
-    r"|\b(?:using|preserving|keeping|based on)\s+(?:(?:an?|the)\s+)?(?:source|reference|input)\b",
-    re.I,
-)
 _DESIGN_ACTION = re.compile(
     r"^\s*(?:(?:请|帮我)\s*)?(?:设计|制作|创作|做|完成)"
     r"|^\s*(?:please\s+)?(?:design|create|make|draw|render|produce|finish)\b",
@@ -107,6 +102,27 @@ _OTHER_EXPORT = re.compile(
 _CANVAS_REFERENCE = re.compile(r"(?<![A-Za-z0-9_])(?:shape|asset|page):[A-Za-z0-9_-]+")
 _EXPORT_DIMENSIONS = re.compile(r"(?<![\d.])(\d+)\s*[×x]\s*(\d+)(?![\d.])", re.I)
 _EXPORT_SCALE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?|\.\d+)\s*[×x](?!\s*\d)", re.I)
+_INPUT_ROLE = (
+    r"(?:原图|原始(?:图片|图像|图|素材|文件)|参考(?:图片|图像|图|素材|文件)|输入(?:图片|图像|图|素材|文件)"
+    r"|源(?:图片|图像|图|素材|文件)|附件|\b(?:source|reference|input|attached|original)\b"
+    r"(?:\s+(?:images?|photos?|pictures?|assets?|files?)\b)?)"
+)
+_INPUT_SPEC = rf"(?:{_EXPORT_SCALE.pattern}|(?<![a-z])(?:png|jpe?g|pdf|svg|pptx?|webp|gif)(?![a-z0-9]))"
+_INPUT_SPECS = rf"{_INPUT_SPEC}(?:[\s/、]+{_INPUT_SPEC}){{0,3}}"
+_INPUT_SPEC_PHRASE = re.compile(
+    # Require a source action or an explicit description of the input. In
+    # particular, "export the source as JPG" specifies an output format.
+    r"(?:(?:使用|用|保留|导入|参考|参照)\s*|\b(?:use|using|keep|keeping|preserve|preserving|import)\s+(?:(?:an?|the)\s+)?)"
+    rf"(?:{_INPUT_ROLE}\s*(?:(?:为|是|的|at\b|is\b)\s*)?{_INPUT_SPECS}|{_INPUT_SPECS}\s*{_INPUT_ROLE})"
+    rf"|(?:^|[。.!?！？；;\n])\s*(?:the\s+)?{_INPUT_ROLE}\s*(?:为|是|\bis\b)\s*"
+    rf"(?:(?:一[张份个]|\b(?:an?|one|the)\b)\s*)?{_INPUT_SPECS}",
+    re.I,
+)
+_EXPORT_REFERENCE_TAIL = re.compile(
+    rf"(?:[，,]\s*|(?:并|同时)\s*)(?:保留|参考|参照|使用)\s*(?:{_INPUT_SPECS}\s*)?(?:原|参考|输入|源|素材)"
+    rf"|\b(?:using|preserving|keeping|based on)\s+(?:(?:an?|the)\s+)?(?:{_INPUT_SPECS}\s*)?{_INPUT_ROLE}",
+    re.I,
+)
 _NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|过)|\b(?:re)?generate\b", re.I)
 _NO_GENERATION = re.compile(
     r"(?:不(?:要|用|得|必|需要)?|无需|别|勿|禁止|严禁)\s*(?:(?:再|重新)\s*)?"
@@ -379,14 +395,20 @@ def _named_export_frames(text: str) -> set[str]:
         subject = directive.group("subject")
         # A Chinese 把/将 instruction can include an earlier reference action.
         target = _EXPORT_SUBJECT_JOIN.split(subject)[-1] if subject else text[directive.end():]
-        separator = _EXPORT_TARGET_END.search(target)
-        end = separator.start() if separator else len(target)
-        noun = _EXPORT_ARTBOARD_NOUN.search(target, 0, end)
-        # Start at the target noun. A later source artboard is not a list item.
-        item = _FIRST_EXPORT_FRAME.match(target, noun.end()) if noun else None
-        while item:
-            frames.add(item.group(1))
-            item = _NEXT_EXPORT_FRAME.match(target, item.end())
+        frames.update(_named_frames_in_target(target))
+    return frames
+
+
+def _named_frames_in_target(target: str) -> set[str]:
+    separator = _EXPORT_TARGET_END.search(target)
+    end = separator.start() if separator else len(target)
+    noun = _EXPORT_ARTBOARD_NOUN.search(target, 0, end)
+    # Start at the target noun. A later source artboard is not a list item.
+    item = _FIRST_EXPORT_FRAME.match(target, noun.end()) if noun else None
+    frames = set()
+    while item:
+        frames.add(item.group(1))
+        item = _NEXT_EXPORT_FRAME.match(target, item.end())
     return frames
 
 
@@ -422,19 +444,23 @@ def _native_exports(
 ) -> tuple[Optional[Goal], dict[str, ArtboardState], set[str]]:
     from .local_llm import _json_obj, _tool_base
 
+    raw = goal_text or ""
     # Canvas IDs are opaque. Their incidental digits and letters cannot set dimensions or scale.
-    text = _CANVAS_REFERENCE.sub(" ", goal_text or "")
+    text = _CANVAS_REFERENCE.sub(" ", raw)
     if _quoted_or_generated(blocks) or any(
         not (_NO_GENERATION.search(prefix) or _NO_GENERATION_LIST.search(prefix))
         for prefix in (text[:match.start()] for match in _NEW_IMAGE.finditer(text))
     ):
         return None, {}, set()
-    clauses = [clause for clause in _export_clauses(text) if _EXPORT_TARGET.search(clause)]
+    raw_clauses = _export_clauses(raw)
+    clauses = [(raw_clause, clause) for raw_clause in raw_clauses
+               if _EXPORT_TARGET.search(clause := _CANVAS_REFERENCE.sub(" ", raw_clause))]
     if clauses:
         request = _EXPORT_DIMENSIONS.sub(" ", text)
-        if _OTHER_EXPORT.search(request) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(request)):
+        output_specs = _INPUT_SPEC_PHRASE.sub(" ", request)
+        if _OTHER_EXPORT.search(output_specs) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(output_specs)):
             return None, {}, set()
-        counts = [count for clause in clauses
+        counts = [count for _, clause in clauses
                   for count in _export_counts(_EXPORT_DIMENSIONS.sub(" ", clause), _ARTBOARD_COUNT, _PNG_COUNT)]
         if 0 in counts:
             return None, {}, set()
@@ -451,12 +477,22 @@ def _native_exports(
                 elif not counts and (action := _SELECT_ARTBOARDS.match(clause)):
                     if item := _ARTBOARD_COUNT.match(clause[action.end():].lstrip()):
                         designs.append(_num(item.group(1) or item.group(2)))
-        required = _named_export_frames(goal_text or "")
+        required = _named_export_frames(raw)
         expected = max(1, len(required), *counts, *designs)
         exports = _artboard_exports(blocks) or {}
-        dimensions = {(int(w), int(h)) for clause in clauses for w, h in _EXPORT_DIMENSIONS.findall(clause)}
-        if len(dimensions) == 1:
-            exports = {frame: state for frame, state in exports.items() if state.size in dimensions}
+        dimensions: set[tuple[int, int]] = set()
+        named_sizes: dict[str, set[tuple[int, int]]] = {}
+        for raw_clause, clause in clauses:
+            sizes = {(int(w), int(h)) for w, h in _EXPORT_DIMENSIONS.findall(clause)}
+            dimensions.update(sizes)
+            # One explicit size can apply to the named targets in its own
+            # instruction. Multiple sizes in one clause are not positional.
+            if len(sizes) == 1:
+                for frame in _named_frames_in_target(raw_clause) & required:
+                    named_sizes.setdefault(frame, set()).update(sizes)
+        shared_size = dimensions if len(dimensions) == 1 else set()
+        exports = {frame: state for frame, state in exports.items()
+                   if not (sizes := named_sizes.get(frame, shared_size)) or sizes == {state.size}}
         return Goal("image", expected), exports, required
 
     exports = _artboard_exports(blocks) if goal and goal.kind == "image" else None
