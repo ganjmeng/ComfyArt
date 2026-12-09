@@ -3,12 +3,16 @@ export * from '../../src/comfy'
 export const skillFiles = new Map<string, string>()
 export const storedImages = new Map<string, Blob>()
 export const requests: string[] = []
+export const textReads: string[] = []
 export let onReadImage = () => {}
 export const observeRead = (handler: () => void) => { onReadImage = handler }
 
 export const listUserFiles = async (dir: string) => [...skillFiles.keys()]
   .filter((path) => path.startsWith(`${dir}/`)).map((path) => path.slice(dir.length + 1))
-export const readUserText = async (path: string) => skillFiles.get(path) ?? null
+export const readUserText = async (path: string) => {
+  textReads.push(path)
+  return skillFiles.get(path) ?? null
+}
 export const writeUserText = async (path: string, content: string) => { skillFiles.set(path, content) }
 export const deleteUserFile = async (path: string) => { skillFiles.delete(path) }
 export const uploadImage = async (blob: Blob, filename: string) => {

@@ -936,24 +936,54 @@ export function parseMarkdown(text: string): { name: string; description: string
   return { name, description, instructions: (m ? m[2] : text).trim() }
 }
 
-async function readSkill(id: string, paths: string[]): Promise<Skill | null> {
+async function readSkillDefinition(id: string): Promise<Skill | null> {
   const md = await read(`${id}/SKILL.md`)
   if (md === null) return null
   const { name, description, instructions } = parseMarkdown(md)
-  const files: Record<string, string> = {}
-  for (const p of paths.filter((p) => p.startsWith('files/'))) files[p.slice(6)] = (await read(`${id}/${p}`)) ?? ''
-  const images = paths.includes('images.json') ? JSON.parse((await read(`${id}/images.json`)) ?? '{}') as Record<string, string> : {}
-  const learned = paths.includes('learned.json') ? JSON.parse((await read(`${id}/learned.json`)) ?? '[]') as string[] : undefined
-  return { id, name: name || id, ...(description ? { description } : {}), instructions, files, images, custom: true, ...(learned ? { learned } : {}) }
+  return { id, name: name || id, ...(description ? { description } : {}), instructions, custom: true }
 }
 
-export async function loadSkills(): Promise<Skill[]> {
+async function readSkillImages(id: string, paths: string[]) {
+  if (!paths.includes('images.json')) return {}
+  return (JSON.parse((await read(`${id}/images.json`)) ?? '{}') as Record<string, string> | null) ?? {}
+}
+
+function skillTextPaths(paths: string[]) {
+  return paths.filter((path) => path.startsWith('files/')).map((path) => path.slice(6))
+}
+
+async function readSkill(id: string, paths: string[]): Promise<Skill | null> {
+  const skill = await readSkillDefinition(id)
+  if (!skill) return null
+  const files: Record<string, string> = {}
+  for (const path of skillTextPaths(paths)) files[path] = (await read(`${id}/files/${path}`)) ?? ''
+  const images = await readSkillImages(id, paths)
+  const learned = paths.includes('learned.json') ? JSON.parse((await read(`${id}/learned.json`)) ?? '[]') as string[] : undefined
+  return { ...skill, files, images, ...(learned ? { learned } : {}) }
+}
+
+async function installedSkillFolders() {
   const byId = new Map<string, string[]>()
   for (const f of await listFiles('')) {
     const [id, ...rest] = f.split('/')
-    byId.set(id, [...(byId.get(id) ?? []), rest.join('/')])
+    const path = rest.join('/')
+    const paths = byId.get(id)
+    if (paths) paths.push(path)
+    else byId.set(id, [path])
   }
-  const custom = await Promise.all([...byId].filter(([, paths]) => paths.includes('SKILL.md')).map(([id, paths]) => readSkill(id, paths)))
+  for (const [id, paths] of byId) if (!paths.includes('SKILL.md')) byId.delete(id)
+  return byId
+}
+
+async function loadSkillDefinitions(folders: Map<string, string[]>, keys?: string[]) {
+  const ids = [...folders.keys()].filter((id) => !keys || keys.includes(id))
+  const custom = await Promise.all(ids.map(readSkillDefinition))
+  return [...custom.filter((s): s is Skill => !!s), ...BUILTIN_SKILLS.filter((s) => !keys || keys.includes(s.id))]
+}
+
+export async function loadSkills(): Promise<Skill[]> {
+  const folders = await installedSkillFolders()
+  const custom = await Promise.all([...folders].map(([id, paths]) => readSkill(id, paths)))
   return [...custom.filter((s): s is Skill => !!s), ...BUILTIN_SKILLS]
 }
 
@@ -1254,14 +1284,14 @@ export function agentVisibleSkillOutput(
   return { ...rest, ...(table ? { ratio_pixels: Object.keys(table) } : {}) }
 }
 
-function bundledImage(skill: Skill, path: string): string | undefined {
-  return skill.images && Object.hasOwn(skill.images, path) ? skill.images[path] : undefined
+function bundledImage(images: Record<string, string>, path: string): string | undefined {
+  return Object.hasOwn(images, path) ? images[path] : undefined
 }
 
 /** Resolve a stored skill image by its installed id and exact bundle-relative path. */
 export async function skillImageSource(id: string, path: string) {
-  const skill = (await loadSkills()).find((item) => item.custom && item.id === id)
-  const src = skill && bundledImage(skill, path)
+  const paths = (await installedSkillFolders()).get(id)
+  const src = paths && bundledImage(await readSkillImages(id, paths), path)
   const viewPath = '/api/view?'
   if (typeof src !== 'string' || !src.startsWith(viewPath)) throw new Error('skill image must be an installed local image')
   const params = new URLSearchParams(src.slice(viewPath.length))
@@ -1272,10 +1302,10 @@ export async function skillImageSource(id: string, path: string) {
   return ref
 }
 
-function skillResourcePage(skill: Skill, args: Record<string, unknown>) {
-  const text = Object.keys(skill.files ?? {}).sort().map((path) => ({ path, kind: 'text' }))
-  const images = Object.keys(skill.images ?? {}).sort().map((path) => ({ path, kind: 'image' }))
-  const resources = [...text, ...images]
+function skillResourcePage(skill: Skill, files: string[], images: Record<string, string>, args: Record<string, unknown>) {
+  const text = [...files].sort().map((path) => ({ path, kind: 'text' }))
+  const media = Object.keys(images).sort().map((path) => ({ path, kind: 'image' }))
+  const resources = [...text, ...media]
   const integer = (value: unknown, fallback: number) => typeof value === 'number' && Number.isSafeInteger(value) ? value : fallback
   const offset = Math.max(0, Math.min(resources.length, integer(args.offset, 0)))
   const limit = Math.max(1, Math.min(20, integer(args.limit, 20)))
@@ -1289,12 +1319,14 @@ function skillResourcePage(skill: Skill, args: Record<string, unknown>) {
 }
 
 export async function skillTool(args: Record<string, unknown>): Promise<unknown> {
-  const skills = await loadSkills()
-  const listed = listedSkills(skills)
-  if (args.action === 'list') return { skills: listed.map((s) => ({ id: s.id, name: s.name, description: s.description ?? '', custom: !!s.custom })) }
+  if (args.action === 'list') {
+    const listed = listedSkills(await loadSkillDefinitions(await installedSkillFolders()))
+    return { skills: listed.map((s) => ({ id: s.id, name: s.name, description: s.description ?? '', custom: !!s.custom })) }
+  }
   const id = args.id ? String(args.id) : ''
   if (args.action === 'save') {
     if (!args.name && !id) throw new Error('save needs a name or id')
+    const skills = await loadSkills()
     let existing: Skill | undefined
     if (id) {
       existing = skills.find((s) => s.custom && s.id === id)
@@ -1322,17 +1354,29 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   // #733: a read resolves by id OR display name (either field); hiding (#673) only affects entry points / pick-lists,
   // never the agent's own read by id or name.
   const keys = [id, typeof args.name === 'string' ? args.name.trim() : ''].filter(Boolean)
-  const norm = (v: string) => v.trim().toLowerCase()
-  const skill = skills.find((s) => keys.includes(s.id)) ?? skills.find((s) => keys.includes(s.name))
-    ?? skills.find((s) => keys.some((k) => norm(k) === norm(s.id) || norm(k) === norm(s.name)))
-  if (!skill) throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — available: ${listed.map((s) => `${s.name} (${s.id})`).join(', ')}`)
-  if (args.action === 'resources') return skillResourcePage(skill, args)
+  const folders = await installedSkillFolders()
+  let [skill] = await loadSkillDefinitions(folders, keys)
+  if (!skill) {
+    const skills = await loadSkillDefinitions(folders)
+    const norm = (v: string) => v.trim().toLowerCase()
+    const match = skills.find((s) => keys.includes(s.name))
+      ?? skills.find((s) => keys.some((k) => norm(k) === norm(s.id) || norm(k) === norm(s.name)))
+    if (!match) {
+      const available = listedSkills(skills).map((s) => `${s.name} (${s.id})`).join(', ')
+      throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — available: ${available}`)
+    }
+    skill = match
+  }
+  const paths = skill.custom ? folders.get(skill.id) ?? [] : []
+  const files = skill.custom ? skillTextPaths(paths) : Object.keys(skill.files ?? {})
+  const images = () => skill.custom ? readSkillImages(skill.id, paths) : Promise.resolve(skill.images ?? {})
+  if (args.action === 'resources') return skillResourcePage(skill, files, await images(), args)
   if (args.path) {
     const path = String(args.path)
-    const image = bundledImage(skill, path)
+    const image = bundledImage(await images(), path)
     if (image) return { id: skill.id, name: skill.name, path, kind: 'image', skill_image: { id: skill.id, path } }
-    const content = skill.files && Object.hasOwn(skill.files, path) ? skill.files[path] : undefined
-    if (content == null) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${Object.keys(skill.files ?? {}).join(', ') || '(none)'}`)
+    if (!files.includes(path)) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${files.join(', ') || '(none)'}`)
+    const content = skill.custom ? (await read(`${skill.id}/files/${path}`)) ?? '' : skill.files![path]
     const page = skillReadPage(content, args)
     if (page) return { id: skill.id, name: skill.name, path: args.path, ...page }
     return { id: skill.id, name: skill.name, path: args.path, content }
@@ -1343,9 +1387,9 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   if (page) {
     // files stay (the agent needs the path names); images are display assets that were already
     // past the old cut for long skills, and dropping them keeps the page under the result cap.
-    return { id: skill.id, name: skill.name, description: skill.description ?? '', files: Object.keys(skill.files ?? {}), ...page, ...(output ? { output } : {}) }
+    return { id: skill.id, name: skill.name, description: skill.description ?? '', files, ...page, ...(output ? { output } : {}) }
   }
-  return { id: skill.id, name: skill.name, description: skill.description ?? '', instructions: skill.instructions, files: Object.keys(skill.files ?? {}), images: Object.values(skill.images ?? {}), ...(output ? { output } : {}) }
+  return { id: skill.id, name: skill.name, description: skill.description ?? '', instructions: skill.instructions, files, images: Object.values(await images()), ...(output ? { output } : {}) }
 }
 
 /** #460/#461 — Explore wall + conversational creator (form kept as fallback). */

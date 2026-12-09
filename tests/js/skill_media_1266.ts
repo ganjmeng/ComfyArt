@@ -4,16 +4,18 @@ import type { Editor } from 'tldraw'
 
 import { LAYOUT_HANDLERS } from '../../src/botLayout'
 import { importZip, skillTool } from '../../src/skills'
-import { observeRead, requests, skillFiles, storedImages } from './skill_media_1266_store'
+import { observeRead, requests, skillFiles, storedImages, textReads } from './skill_media_1266_store'
 
 const firstPng = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGMMtl3MwMDAxMDAwMDAAAAOPgE3qD3vhwAAAABJRU5ErkJggg=='
 const secondPng = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGN8sjaZgYGBiYGBgYGBAQAYGwH47ToGdAAAAABJRU5ErkJggg=='
 const path = 'references/product.png'
+const textPath = 'references/instructions.md'
+const folder = (id: string) => `comfyart/skills/${id}`
 
-async function kit(png: string) {
+async function kit(png: string, text: string) {
   const zip = zipSync({
     'identity-kit/SKILL.md': strToU8('---\nname: Identity kit\n---\n\nUse the packaged product image.'),
-    'identity-kit/references/instructions.md': strToU8('Use warm white type.'),
+    [`identity-kit/${textPath}`]: strToU8(text),
     [`identity-kit/${path}`]: Buffer.from(png, 'base64'),
   })
   const { skill } = await importZip(new File([new Uint8Array(zip)], 'identity-kit.zip'))
@@ -21,19 +23,34 @@ async function kit(png: string) {
 }
 
 async function main() {
-  const first = await kit(firstPng)
-  const second = await kit(secondPng)
-  assert.notEqual(first, second)
+  const first = await kit(firstPng, 'Use cool white type.')
+  const second = await kit(secondPng, 'Use warm white type.')
+  const ids = [first, second]
+  for (let i = 2; i < 24; i++) ids.push(await kit(firstPng, `Use sample ${i}.`))
+  assert.equal(new Set(ids).size, ids.length)
 
-  const page = await skillTool({ action: 'resources', id: second, limit: 1 }) as any
-  assert.deepEqual(page.resources, [{ path: 'references/instructions.md', kind: 'text' }])
+  const measuredReads: Record<string, string[]> = {}
+  const measure = async <T>(label: string, run: () => Promise<T>) => {
+    const offset = textReads.length
+    const result = await run()
+    measuredReads[label] = textReads.slice(offset)
+    return result
+  }
+  const tool = (label: string, input: object) => measure(label, () => skillTool(input) as Promise<any>)
+  const listed = await tool('list', { action: 'list' })
+  assert.deepEqual(listed.skills.filter((s: any) => s.custom).map((s: any) => [s.id, s.name]),
+    ids.map((id) => [id, 'Identity kit']))
+  const page = await tool('resources', { action: 'resources', id: second, limit: 1 })
+  assert.deepEqual(page.resources, [{ path: textPath, kind: 'text' }])
   assert.equal(page.next_offset, 1)
   const next = await skillTool({ action: 'resources', id: second, limit: 1, offset: page.next_offset }) as any
   assert.deepEqual(next.resources, [{ path, kind: 'image' }])
   assert.equal(next.next_offset, null)
-  const result = await skillTool({ action: 'read', id: second, path }) as any
+  const alias = await tool('alias', { action: 'read', name: 'identity KIT' })
+  assert.equal(alias.id, first)
+  const result = await tool('image', { action: 'read', id: second, path })
   assert.deepEqual(result.skill_image, { id: second, path })
-  assert.equal((await skillTool({ action: 'read', id: second, path: 'references/instructions.md' }) as any).content, 'Use warm white type.')
+  assert.equal((await tool('text', { action: 'read', id: second, path: textPath })).content, 'Use warm white type.')
 
   const frame = { id: 'shape:fr', type: 'frame', props: { w: 200, h: 200 } }
   const shapes = new Map<string, any>([[frame.id, frame]])
@@ -49,7 +66,7 @@ async function main() {
   const args = { skill_image: result.skill_image, frame: frame.id, x: 4, y: 6, width: 50, height: 100,
     crop: { left: 0, top: 0, right: .5, bottom: 1 } }
   const place = async (input: object) => LAYOUT_HANDLERS.place_image(editor, input, () => {}, '') as { id: string }
-  const { id } = await place(args)
+  const { id } = await measure('place', () => place(args))
   assert.equal(shapes.size, 2)
   assert.equal(assets.size, 1)
   const shape = shapes.get(id)
@@ -59,7 +76,25 @@ async function main() {
   assert.deepEqual(shape.props.crop, { topLeft: { x: 0, y: 0 }, bottomRight: { x: .5, y: 1 } })
   const filename = new URL(asset.props.src, location.origin).searchParams.get('filename')!
   assert.equal(Buffer.from(await storedImages.get(filename)!.arrayBuffer()).toString('base64'), secondPng)
-  assert.equal(storedImages.size, 2, 'placement reuses imported bytes without a new upload')
+  assert.equal(storedImages.size, ids.length, 'placement reuses imported bytes without a new upload')
+  assert.equal(requests.length, 1, 'placement resolves only the selected image')
+  console.log('Skill store reads', JSON.stringify(Object.fromEntries(
+    Object.entries(measuredReads).map(([operation, reads]) => [operation, reads.length]),
+  )))
+  const definitions = ids.map((id) => `${folder(id)}/SKILL.md`)
+  const definition = `${folder(second)}/SKILL.md`
+  const imageIndex = `${folder(second)}/images.json`
+  assert.deepEqual(measuredReads, {
+    list: definitions,
+    resources: [definition, imageIndex],
+    alias: [...definitions, `${folder(first)}/images.json`],
+    image: [definition, imageIndex],
+    text: [definition, imageIndex, `${folder(second)}/files/${textPath}`],
+    place: [imageIndex],
+  })
+  const unrelatedIndex = `${folder(first)}/images.json`
+  skillFiles.set(unrelatedIndex, 'invalid JSON')
+  assert.deepEqual(await skillTool({ action: 'resources', id: second, limit: 1 }), page)
   const canvasCopy = await place({ ...args, skill_image: undefined, id })
   assert.equal(shapes.get(canvasCopy.id).props.assetId, shape.props.assetId)
   assert.equal(assets.size, 1)
