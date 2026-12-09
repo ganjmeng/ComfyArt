@@ -1,0 +1,95 @@
+{
+  "scope": "Native export verifies explicitly named live artboards and keeps reference modifiers outside the export target list",
+  "run_id": 48262107975,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48262107975/job/148158301472",
+  "workflow_conclusion": "success",
+  "gate_exit": 0,
+  "source": "8742e526dc9da028df2371fb584970928f23df78",
+  "tree": "5ce7aee9c413370905748dc96586df0180ff6881",
+  "dist": "7351364bed6c46eb7be4e45ab30eed365c72a7c1",
+  "parent": "5f26c02deada020f10d3814022f2a40a87a1837e",
+  "workflow_commit": "20e051e5b78550b48a73ce9f79d03606357122b8",
+  "workflow_blob": "3065b65db5826954979dec4cb0cc4c7ff0e4bde2",
+  "unit": {
+    "passed": 6967,
+    "failed": 0,
+    "skipped": 26,
+    "collected": 6993
+  },
+  "e2e": {
+    "passed": 219,
+    "failed": 0,
+    "skipped": 0,
+    "collected": 219
+  },
+  "node_tests": 470,
+  "types_passed": true,
+  "build_passed": true,
+  "unit_selection": {
+    "selector": "not e2e",
+    "marker": "not gate_skip",
+    "file": "tests/test_native_artboard_self_check.py",
+    "nodes": [
+      "test_partially_named_export_requires_the_named_frame_and_the_remaining_count",
+      "test_comma_separated_frames_are_unique_and_do_not_include_reference_clauses",
+      "test_chinese_export_subject_can_include_multiple_full_canvas_ids",
+      "test_frame_id_words_are_not_export_target_modifiers"
+    ],
+    "new_parameter_cases": {
+      "test_named_export_list_requires_each_live_frame_even_without_a_count": [
+        "Chinese list with an ideographic comma",
+        "Chinese repeated artboard noun",
+        "English conjunction with quoted IDs",
+        "English repeated export clauses",
+        "Chinese separate reference plus two export targets",
+        "Chinese repeated export and artboard subject",
+        "Chinese same-clause preserve-reference modifier followed by export subjects"
+      ],
+      "test_format_and_reference_modifiers_do_not_create_an_export_target": [
+        "English formatted export with a reference modifier",
+        "English export with reference modifier and no explicit format",
+        "Chinese formatted export followed by a keep-reference modifier"
+      ]
+    },
+    "parent_collected": 6979,
+    "candidate_collected": 6993,
+    "expected_added_cases": 14,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "e2e_selection": {
+    "selector": "(skill and e2e) or 650 or creator or (e2e and 712)",
+    "marker": "not gate_skip",
+    "nodes": [],
+    "parent_collected": 219,
+    "candidate_collected": 219,
+    "expected_added_cases": 0,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "baseline": {
+    "run_id": 48257069941,
+    "same_dist": true,
+    "unit_passed_delta": 14,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "immediate_parent_comparison": {
+    "run_id": 48261573481,
+    "gate_exit": 0,
+    "same_dist": true,
+    "unit_passed_delta": 5,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "historical_baseline_matched": 0,
+  "new_failures": [],
+  "archive": {
+    "artifact_id": 16263814827,
+    "bytes": 50318,
+    "sha256": "8629b6e85d33ac9da4a48a73ad154a7da43a3b3b4fc97ef12f0bc4846000aa01",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25
+  },
+  "external_provider_replay": "Recorded separately from this offline Gate",
+  "gate_network_scope": "loopback only"
+}
