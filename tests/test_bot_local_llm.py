@@ -140,6 +140,46 @@ class TestWaitLoop:
 
 
 class TestAgentLoop:
+    async def test_parallel_canvas_crops_send_tool_replies_before_images(self, monkeypatch):
+        provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
+        requests = []
+        crops = [{"ids": ["shape:board"], "max_px": width,
+                  "crop": {"x": 10, "y": 10, "width": 400, "height": 100}}
+                 for width in (320, 390)]
+        calls = [
+            {"id": f"crop-{args['max_px']}", "type": "function",
+             "function": {"name": "view_canvas", "arguments": json.dumps(args)}}
+            for args in crops
+        ]
+
+        async def fake_request(session, method, url, *, headers, json_body=None, timeout=120):
+            if not url.endswith("/chat/completions"):
+                return {"result": {"tools": [{"name": "view_canvas"}]}}
+            requests.append(json_body)
+            if len(requests) == 1:
+                return {"choices": [{"message": {"content": "", "tool_calls": calls}}]}
+            return {"choices": [{"message": {"content": "two crops reviewed"}}]}
+
+        async def fake_call(session, endpoint, name, arguments):
+            width = arguments["max_px"]
+            return json.dumps({"width": width}), [f"https://example.com/crop-{width}.jpg"]
+
+        monkeypatch.setattr(provider, "_request_json", fake_request)
+        monkeypatch.setattr(provider, "_mcp_call_tool", fake_call)
+        result = await provider.send(
+            TurnRequest(chat_id="crop-batch", user_text="Review both widths",
+                        mcp_endpoint="http://x/mcp", model="m1"),
+            _collect([]), TurnHandle())
+
+        assert result.error == ""
+        first, second = requests
+        assert [message["role"] for message in first["messages"]] == ["system", "user"]
+        batch = second["messages"][2:]
+        assert [message["role"] for message in batch] == ["assistant", "tool", "tool", "user", "user"]
+        assert [message["tool_call_id"] for message in batch[1:3]] == ["crop-320", "crop-390"]
+        assert [message["content"][1]["image_url"]["url"] for message in batch[3:]] == [
+            "https://example.com/crop-320.jpg", "https://example.com/crop-390.jpg"]
+
     async def test_tool_call_then_answer(self, monkeypatch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
         chat_responses = [
