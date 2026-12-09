@@ -48,7 +48,8 @@ async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encodi
         assert (await handler(args))["sha256"] == sha256(file.read_bytes()).hexdigest()
 
 
-async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, mock_ws, ws_forward):
+@pytest.mark.parametrize("gradient", [False, True], ids=["solid", "linear-gradient"])
+async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, mock_ws, ws_forward, gradient):
     if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file():
         pytest.skip("needs built dist")
     write_settings(**{"enable-mcp": True})
@@ -62,7 +63,8 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await context.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
             await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
             page = await context.new_page()
-            await page.goto(app_url + "?project=artboard-export-png&new=1")
+            project_name = "artboard-export-gradient" if gradient else "artboard-export-png"
+            await page.goto(app_url + f"?project={project_name}&new=1")
             await page.locator(".lm-loader").wait_for(state="hidden")
             project, _ = await _bind_open_project(page)
 
@@ -83,9 +85,12 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             frame = (await call("create_frame", {"name": ".SONA / Receipt", "width": 220, "height": 205}))["id"]
             args = {"id": frame, "width": 220, "height": 205, "background": False}
             await call("export_artboard", args, error="non-empty artboard")
-            child = (await call("add_shape", {
-                "frame": frame, "kind": "rect", "x": 7, "y": 9, "width": 120, "height": 80, "fill": "#1E3445",
-            }))["id"]
+            shape_args = {"frame": frame, "kind": "rect", "x": 7, "y": 9, "width": 120, "height": 80,
+                          "fill": "#1E3445"}
+            stops = [{"offset": 0, "color": "#1E3445FF"}, {"offset": 1, "color": "#1E344500"}]
+            if gradient:
+                shape_args["gradient"] = {"type": "linear", "angle": 0, "stops": stops}
+            child = (await call("add_shape", shape_args))["id"]
             await call("export_artboard", {**args, "height": 206}, error="must match the artboard at 1x")
             result = await call("export_artboard", args)
             assert (result["id"], result["width"], result["height"], result["format"]) == (frame, 220, 205, "png")
@@ -94,6 +99,11 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             data = await media.body()
             with Image.open(BytesIO(data)) as image:
                 assert image.format == "PNG" and image.size == (220, 205)
+                if gradient:
+                    alpha = image.convert("RGBA").getchannel("A")
+                    assert alpha.getpixel((9, 49)) >= 240
+                    assert 80 < alpha.getpixel((67, 49)) < 170
+                    assert alpha.getpixel((124, 49)) <= 16
             assert result["sha256"] == sha256(data).hexdigest()
             for _ in range(40):
                 project_data = await page.request.get(urljoin(page.url, f"/api/comfyart/projects/{project}"))
@@ -103,6 +113,11 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                         break
                 await sleep(0.1)
             assert records[child]["parentId"] == frame
+            props = records[child]["props"]
+            if gradient:
+                assert (props["fillType"], props["angle"], props["stops"]) == ("linear", 0, stops)
+            else:
+                assert (props["fillType"], props["fill"]) == ("solid", "#1E3445")
             assert records[frame]["meta"]["exported"]["url"] == result["url"]
             await page.goto(app_url + f"?project={project}")
             await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=child)

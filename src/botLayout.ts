@@ -158,9 +158,19 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (!kinds.includes(args.kind)) throw new Error(`kind must be one of ${kinds.join(', ')}`)
     const id = createShapeId()
     const center = editor.getViewportPageBounds().center
+    const { gradient } = args
     editor.createShape<VectorShape>({
       id, type: VECTOR, x: Number(args.x ?? center.x), y: Number(args.y ?? center.y),
-      props: { kind: args.kind, w: Number(args.width) || 200, h: Number(args.height) || 200, ...(args.fill ? { fill: String(args.fill) } : {}), stroke: args.stroke ? String(args.stroke) : '', ...(args.sides ? { sides: Number(args.sides) } : {}) },
+      props: {
+        kind: args.kind, w: Number(args.width) || 200, h: Number(args.height) || 200,
+        ...(args.fill ? { fill: String(args.fill) } : {}),
+        ...(gradient ? {
+          fillType: gradient.type, stops: gradient.stops,
+          ...(gradient.angle !== undefined ? { angle: gradient.angle } : {}),
+        } : {}),
+        stroke: args.stroke ? String(args.stroke) : '',
+        ...(args.sides ? { sides: Number(args.sides) } : {}),
+      },
     })
     if (args.frame) {
       editor.reparentShapes([id], shapeOf(editor, args.frame).id)
