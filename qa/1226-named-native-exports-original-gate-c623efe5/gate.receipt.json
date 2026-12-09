@@ -1,0 +1,107 @@
+{
+  "scope": "Native export verifies each explicitly requested artboard while excluding artboards supplied only as references",
+  "run_id": 48262484927,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48262484927/job/148159581097",
+  "workflow_conclusion": "success",
+  "gate_exit": 0,
+  "source": "c623efe5259d14b3224b5fe42a200aea316cf9fb",
+  "tree": "b4815363c195c604b1d40d5087d270e99d2629db",
+  "dist": "7351364bed6c46eb7be4e45ab30eed365c72a7c1",
+  "parent": "8742e526dc9da028df2371fb584970928f23df78",
+  "workflow_commit": "7ed058deac086c80f060041034b7e873574119a4",
+  "workflow_blob": "d965029aac0c2634eba1e01e1b0192559adef450",
+  "unit": {
+    "passed": 6975,
+    "failed": 0,
+    "skipped": 26,
+    "collected": 7001
+  },
+  "e2e": {
+    "passed": 219,
+    "failed": 0,
+    "skipped": 0,
+    "collected": 219
+  },
+  "node_tests": 470,
+  "types_passed": true,
+  "build_passed": true,
+  "unit_selection": {
+    "selector": "not e2e",
+    "marker": "not gate_skip",
+    "file": "tests/test_native_artboard_self_check.py",
+    "nodes": [
+      "test_partially_named_export_requires_the_named_frame_and_the_remaining_count",
+      "test_comma_separated_frames_are_unique_and_do_not_include_reference_clauses",
+      "test_chinese_export_subject_can_include_multiple_full_canvas_ids",
+      "test_frame_id_words_are_not_export_target_modifiers"
+    ],
+    "new_parameter_cases": {
+      "test_named_export_list_requires_each_live_frame_even_without_a_count": [
+        "Chinese list with an ideographic comma",
+        "Chinese repeated artboard noun",
+        "English conjunction with quoted IDs",
+        "English repeated export clauses",
+        "Chinese separate reference plus two export targets",
+        "Chinese repeated export and artboard subject",
+        "Chinese same-clause preserve-reference modifier followed by export subjects",
+        "English export noun with an explicit parenthesized list"
+      ],
+      "test_format_and_reference_modifiers_do_not_create_an_export_target": [
+        "English formatted export with a reference modifier",
+        "English export with reference modifier and no explicit format",
+        "Chinese formatted export followed by a keep-reference modifier",
+        "English reference artboard introduced by based on",
+        "Chinese palette-reference modifier without a separate keep verb"
+      ],
+      "test_partially_named_export_requires_the_named_frame_and_the_remaining_count": [
+        "English required first artboard",
+        "English including a required artboard",
+        "Chinese including a required artboard"
+      ],
+      "test_reference_artboard_still_binds_when_it_is_directly_requested": [
+        "Chinese direct request to export an artboard called a reference",
+        "English direct request to export an artboard called a reference"
+      ]
+    },
+    "parent_collected": 6979,
+    "candidate_collected": 7001,
+    "expected_added_cases": 22,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "e2e_selection": {
+    "selector": "(skill and e2e) or 650 or creator or (e2e and 712)",
+    "marker": "not gate_skip",
+    "nodes": [],
+    "parent_collected": 219,
+    "candidate_collected": 219,
+    "expected_added_cases": 0,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "baseline": {
+    "run_id": 48257069941,
+    "same_dist": true,
+    "unit_passed_delta": 22,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "immediate_parent_comparison": {
+    "run_id": 48262107975,
+    "gate_exit": 0,
+    "same_dist": true,
+    "unit_passed_delta": 8,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "historical_baseline_matched": 0,
+  "new_failures": [],
+  "archive": {
+    "artifact_id": 16264692224,
+    "bytes": 50210,
+    "sha256": "ddd4cad6e9dac27891238c39d1965ea8ebe463a9e253437cd5244ac65ee7b0df",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25
+  },
+  "external_provider_replay": "Recorded separately from this offline Gate",
+  "gate_network_scope": "loopback only"
+}
