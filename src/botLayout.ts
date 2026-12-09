@@ -43,12 +43,14 @@ function describe(editor: Editor, shape: TLShape) {
   const gen = genInfoOf(shape)
   const job = jobOf(shape)
   const media = mediaAsset(editor, shape)
+  const text = shape.type === TEXT ? (shape as TextShape).props : null
   return {
     id: shape.id,
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
     name: nameOf(editor, shape) || undefined,
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
+    ...(text ? { font_size: text.size, font_weight: text.weight, text_color: text.color } : {}),
     ...(media?.props.src ? { url: media.props.src, pixels: `${media.props.w}x${media.props.h}` } : fileSrc(editor, shape) ? { url: fileSrc(editor, shape) } : {}),
     ...(gen?.prompt ? { prompt: gen.prompt.slice(0, 300) } : {}),
     ...(shape.type === GENERATOR ? { prompt: (shape as GeneratorShape).props.prompt.slice(0, 300) } : {}),
@@ -74,15 +76,18 @@ async function blobBase64(blob: Blob): Promise<string> {
   return btoa(s)
 }
 
-function textProps(args: Args): Partial<TextShape['props']> {
-  const weight = args.font_weight
+function textWeightProps(weight: Args[string]): Partial<TextShape['props']> {
   if (weight !== undefined && (!Number.isInteger(weight) || weight < 1 || weight > 1000)) {
     throw new Error('font_weight must be an integer from 1 to 1000')
   }
+  return weight === undefined ? {} : { weight }
+}
+
+function textProps(args: Args): Partial<TextShape['props']> {
   return {
     text: String(args.text ?? ''),
     ...(args.font_size ? { size: Number(args.font_size) } : {}),
-    ...(weight !== undefined ? { weight } : {}),
+    ...textWeightProps(args.font_weight),
     ...(args.color ? { color: String(args.color) } : {}),
     ...(args.font ? { font: String(args.font) } : {}),
     ...(args.align ? { align: String(args.align) } : {}),
@@ -265,6 +270,15 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
         if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
         if (u.color != null && current.type === TEXT) props.color = String(u.color)
+        if (current.type === TEXT) {
+          if (u.font_size !== undefined) {
+            if (!Number.isFinite(u.font_size) || u.font_size <= 0) {
+              throw new Error('font_size must be a finite positive number')
+            }
+            props.size = u.font_size
+          }
+          Object.assign(props, textWeightProps(u.font_weight))
+        }
         if (u.color != null && current.type === VECTOR) props.fill = String(u.color)
         editor.updateShape({
           id: shape.id, type: current.type,
