@@ -89,6 +89,18 @@ class TestToolPlumbing:
         assert tools[1]["function"]["parameters"] == {
             "type": "object", "properties": {}}
 
+    def test_chat_function_keeps_nested_ask_constraints(self):
+        from ComfyArt.api.mcp_tools.bot_tools import TOOLS
+
+        ask = TOOLS["ask_user"]
+        schema = ask["inputSchema"]
+        function, = LocalLlmProvider._build_tools([{"name": "ask_user", **ask}])
+        parameters = function["function"]["parameters"]
+        assert parameters == {key: value for key, value in schema.items() if key != "anyOf"}
+        assert "anyOf" in parameters["properties"]["questions"]["items"]
+        assert "anyOf" in schema
+        assert function["function"]["description"] == ask["description"]
+
     async def test_list_tools_filters_to_core(self, monkeypatch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
 

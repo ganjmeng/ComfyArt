@@ -38,6 +38,7 @@ _log = logging.getLogger(__name__)
 _NET_ERRORS = (aiohttp.ClientError, asyncio.TimeoutError, OSError, RuntimeError, ValueError)
 
 _API_KEY_ENV = "COMFYART_LOCAL_LLM_API_KEY"
+_CHAT_FUNCTION_ROOT_UNSUPPORTED = frozenset({"oneOf", "anyOf", "allOf", "enum", "const", "not"})
 _MAX_ITERATIONS = 300  # #391: hard cap only; budget + progress end a run long before
 _MAX_WAIT_SLICES = 12
 _LLM_TIMEOUT_S = _chat_timeout_s()
@@ -2388,15 +2389,22 @@ class LocalLlmProvider(AgentProvider):
 
     @staticmethod
     def _build_tools(tools: list[dict]) -> list[dict]:
-        return [{
-            "type": "function",
-            "function": {
-                "name": tool["name"],
-                "description": str(tool.get("description") or "").strip(),
-                "parameters": tool.get("inputSchema")
-                or {"type": "object", "properties": {}},
-            },
-        } for tool in tools]
+        functions = []
+        for tool in tools:
+            schema = tool.get("inputSchema") or {"type": "object", "properties": {}}
+            # Chat Completions rejects these keywords at the parameter root.
+            # Keep nested constraints and the original MCP schema for validation.
+            parameters = {key: value for key, value in schema.items()
+                          if key not in _CHAT_FUNCTION_ROOT_UNSUPPORTED}
+            functions.append({
+                "type": "function",
+                "function": {
+                    "name": tool["name"],
+                    "description": str(tool.get("description") or "").strip(),
+                    "parameters": parameters,
+                },
+            })
+        return functions
 
     @staticmethod
     def _history_messages(history: Optional[list[dict]], *,
