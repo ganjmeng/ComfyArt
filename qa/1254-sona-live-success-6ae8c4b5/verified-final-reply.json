@@ -1,0 +1,10 @@
+{
+  "text": "已按批准参数在画板上叠加椭圆径向淡化层和浅雾灰矩形，并导出 1280×720 的 1× PNG；主体、原图位置、主投影和原有图层均未改动。",
+  "text_sha256": "c293d25137bbbfff266c6d7bd64c69ff1d5e561ac99d743586a25b0245a236b4",
+  "last_live_check_ordinal": 13,
+  "visible_delta_ordinals": [
+    14
+  ],
+  "terminal_ordinal": 15,
+  "persisted_final_matches_model": true
+}

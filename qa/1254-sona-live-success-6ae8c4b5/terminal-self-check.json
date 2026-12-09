@@ -1,0 +1,29 @@
+[
+  {
+    "status": "done",
+    "error": "",
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 1,
+      "missing": 0,
+      "placed_ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4"
+      ],
+      "exported_artboards": 1
+    },
+    "run": {
+      "status": "done",
+      "stop": {
+        "reason": "done",
+        "sub": "",
+        "code": "done",
+        "dimension": "",
+        "step": 5,
+        "detail": ""
+      }
+    }
+  }
+]

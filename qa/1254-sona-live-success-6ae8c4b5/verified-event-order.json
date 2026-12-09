@@ -1,0 +1,119 @@
+[
+  {
+    "ordinal": 1,
+    "event": "language_response",
+    "request": 1,
+    "http": 200,
+    "tools": [
+      "skill",
+      "get_canvas"
+    ],
+    "response_id": "chatcmpl-7122975a9e1d4e0fb3a0844650ed0981",
+    "finish_reason": "tool_calls",
+    "content_sha256": "fa984d408c7ffa6b3050306301efff6aa42334561e6b6dad008a2a9bfa45cbad"
+  },
+  {
+    "ordinal": 2,
+    "event": "turn_delta",
+    "text_sha256": "fa984d408c7ffa6b3050306301efff6aa42334561e6b6dad008a2a9bfa45cbad"
+  },
+  {
+    "ordinal": 3,
+    "event": "native_tool_result",
+    "tool": "skill",
+    "ok": true
+  },
+  {
+    "ordinal": 4,
+    "event": "native_tool_result",
+    "tool": "get_canvas",
+    "ok": true
+  },
+  {
+    "ordinal": 5,
+    "event": "language_response",
+    "request": 2,
+    "http": 200,
+    "tools": [
+      "add_gradient_shape"
+    ],
+    "response_id": "chatcmpl-266a908851e34dceb33bb0aa84cbcfdc",
+    "finish_reason": "tool_calls",
+    "content_sha256": null
+  },
+  {
+    "ordinal": 6,
+    "event": "native_tool_result",
+    "tool": "add_gradient_shape",
+    "ok": true
+  },
+  {
+    "ordinal": 7,
+    "event": "language_response",
+    "request": 3,
+    "http": 200,
+    "tools": [
+      "add_shape"
+    ],
+    "response_id": "chatcmpl-bc96d842216d4d77a452fea3e6203b5d",
+    "finish_reason": "tool_calls",
+    "content_sha256": null
+  },
+  {
+    "ordinal": 8,
+    "event": "native_tool_result",
+    "tool": "add_shape",
+    "ok": true
+  },
+  {
+    "ordinal": 9,
+    "event": "language_response",
+    "request": 4,
+    "http": 200,
+    "tools": [
+      "export_artboard"
+    ],
+    "response_id": "chatcmpl-8d5dd12861ec45f9ae08037e143c0e10",
+    "finish_reason": "tool_calls",
+    "content_sha256": null
+  },
+  {
+    "ordinal": 10,
+    "event": "native_tool_result",
+    "tool": "export_artboard",
+    "ok": true
+  },
+  {
+    "ordinal": 11,
+    "event": "language_response",
+    "request": 5,
+    "http": 200,
+    "tools": [],
+    "response_id": "chatcmpl-a34c2ae0dbb14dc0bab99888cc4553cd",
+    "finish_reason": "stop",
+    "content_sha256": "c293d25137bbbfff266c6d7bd64c69ff1d5e561ac99d743586a25b0245a236b4"
+  },
+  {
+    "ordinal": 12,
+    "event": "native_tool_result",
+    "tool": "get_canvas",
+    "ok": true
+  },
+  {
+    "ordinal": 13,
+    "event": "native_tool_result",
+    "tool": "get_canvas",
+    "ok": true
+  },
+  {
+    "ordinal": 14,
+    "event": "turn_delta",
+    "text_sha256": "c293d25137bbbfff266c6d7bd64c69ff1d5e561ac99d743586a25b0245a236b4"
+  },
+  {
+    "ordinal": 15,
+    "event": "turn_done",
+    "status": "done",
+    "self_check": "pass"
+  }
+]
