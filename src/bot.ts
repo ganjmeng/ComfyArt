@@ -144,6 +144,7 @@ export const TOOL_LABELS: Record<string, string> = {
   place_image: t('skillsDialog.addImage'),
   export_artboard: t('frameToolbar.exportArtboard'),
   update_shapes: t('bot.adjustElements'),
+  style_text: t('bot.adjustElements'),
   delete_shapes: t('bot.deleteElements'),
   focus: t('bot.locateElements'),
   memory: t('common.memory'),

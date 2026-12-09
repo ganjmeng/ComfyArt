@@ -1519,6 +1519,12 @@ SPECS: dict[str, dict] = {
             "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
             "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
         ["updates"]),
+    "style_text": _tool(
+        "Set the font_size in px of an existing editable text layer, keeping its id and copy. "
+        "Optionally set font_weight (CSS integer, 1 to 1000). Use the id returned by get_canvas.",
+        {"id": _ID, "font_size": {"type": "number", "exclusiveMinimum": 0},
+         "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000}},
+        ["id", "font_size"]),
     "delete_shapes": _tool("Delete shapes by id.", {"ids": _IDS}, ["ids"]),
     "focus": _tool(
         "Show shapes to the user: switch page if needed, select them and zoom to them.",
@@ -1610,6 +1616,13 @@ async def _export_artboard(args: dict) -> dict:
     return {**result, "sha256": hashlib.sha256(data).hexdigest()}
 
 
+async def _style_text(args: dict) -> dict:
+    if "id" not in args or "font_size" not in args:
+        raise ValueError("style_text requires id and font_size")
+    update = {key: args[key] for key in ("id", "font_size", "font_weight") if key in args}
+    return await TOOLS["update_shapes"]["handler"]({"updates": [update]})
+
+
 TOOLS: dict[str, dict] = {
     name: {"description": spec["description"], "inputSchema": spec["inputSchema"],
            "handler": _relay(name, **spec["relay"])}
@@ -1617,6 +1630,7 @@ TOOLS: dict[str, dict] = {
 }
 TOOLS["list_models"]["handler"] = _list_models
 TOOLS["export_artboard"]["handler"] = _export_artboard
+TOOLS["style_text"]["handler"] = _style_text
 TOOLS["wait_generation"] = {
     "description": (
         "Wait for generations started by generate_image, generate_video and the edit tools. ids are the "
