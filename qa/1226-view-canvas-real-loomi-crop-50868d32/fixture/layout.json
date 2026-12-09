@@ -1,0 +1,86 @@
+{
+  "pins": [
+    "50868d32de17530b821cf2dac807ae9d4c406276",
+    "d64c24f855504a009e6ad3ba62e58860d2ec4cf9",
+    "f83290a95efec776c36164756ddbe56f159d6006"
+  ],
+  "canvas": [
+    2560,
+    1440
+  ],
+  "strict_region": [
+    642,
+    551,
+    1918,
+    889
+  ],
+  "mobile_crop": [
+    507,
+    508,
+    2053,
+    931
+  ],
+  "left_board_sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+  "left_blank_sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+  "right_board_sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+  "baseline_sha256": "f9b57981f4a37c6e2e5f5649c4cf54afb9d96d52898ec1d9d6db66ea57df8615",
+  "lines": [
+    {
+      "text": "Loomi Studio",
+      "x": 664,
+      "y": 551,
+      "width": 940,
+      "font_size": 112,
+      "font_weight": 700,
+      "font": "DejaVu Sans, sans-serif",
+      "color": "#194CA7",
+      "band": [
+        551,
+        670
+      ]
+    },
+    {
+      "text": "AI 绘画教程 · 创意工作流",
+      "x": 674,
+      "y": 665,
+      "width": 900,
+      "font_size": 52,
+      "font_weight": 500,
+      "font": "Noto Sans CJK SC, sans-serif",
+      "color": "#202C3E",
+      "band": [
+        670,
+        738
+      ]
+    },
+    {
+      "text": "每周二 / 周五更新",
+      "x": 674,
+      "y": 744,
+      "width": 750,
+      "font_size": 46,
+      "font_weight": 400,
+      "font": "Noto Sans CJK SC, sans-serif",
+      "color": "#455468",
+      "band": [
+        738,
+        817
+      ]
+    }
+  ],
+  "baseline_bands": [
+    [
+      615,
+      683
+    ],
+    [
+      709,
+      747
+    ],
+    [
+      782,
+      818
+    ]
+  ],
+  "earlier_editable_export_sha256": "b4235dc106a4c03e24e370c2011a94a0600b7f17ed239ccb679572172a7d758c"
+}
