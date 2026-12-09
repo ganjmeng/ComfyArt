@@ -31,12 +31,32 @@ _EXPORT_REQUEST = re.compile(
     r"(?:(?:请|麻烦)?(?:帮我|给我)\s*|(?:请|麻烦)\s*|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
     r"(?:(?:使用|调用)\s*`?export_artboard`?\s*|(?:use|call)\s+`?export_artboard`?\s+(?:to\s+)?)?"
     r"(?:[先只]?导出(?!\s*(?:成功|完成|失败)\s*(?:之后|以后|后|时|再|[，,。.!?！？；;\n]|$))"
-    r"|[把将][^，。；\n]{1,60}导出|export\b)",
+    r"|(?P<subject>[把将][^，。！？；\n]{1,320}?)导出|export\b)",
     re.I,
 )
 _EXPORT_TARGET = re.compile(r"画板|\bartboards?\b|(?<![a-z])png(?![a-z0-9])", re.I)
-_DIRECT_EXPORT_FRAME = re.compile(r"(?:画板|\bartboard\b)\s*[:：]?\s*`?(shape:[A-Za-z0-9_-]+)", re.I)
-_EXPORT_CLAUSE_END = re.compile(r"[，,。.!?！？；;\n]")
+_ARTBOARD_LABEL = r"(?:画板|\bartboards?\b)\s*[:：]?\s*"
+_ARTBOARD_ID = r"`?(shape:[A-Za-z0-9_-]+)`?"
+_EXPORT_ARTBOARD_NOUN = re.compile(_ARTBOARD_LABEL, re.I)
+_FIRST_EXPORT_FRAME = re.compile(
+    r"(?:[（(]\s*)?"
+    r"(?:(?:[,，]\s*)?(?:(?:starting\s+with|including)\s+|(?:包括|其中)\s*"
+    r"|with\s+(?=[^,.。;]{1,100}\sfirst\b))"
+    rf"(?:{_ARTBOARD_LABEL})?)?{_ARTBOARD_ID}",
+    re.I,
+)
+_NEXT_EXPORT_FRAME = re.compile(
+    r"\s*(?:[,，、]\s*(?:and\s+)?|(?:和|与|及|以及|\band\b|&)\s*)"
+    rf"(?:{_ARTBOARD_LABEL})?{_ARTBOARD_ID}",
+    re.I,
+)
+_EXPORT_TARGET_END = re.compile(
+    r"[，,。.!?！？；;\n]|(?<!\S)(?:as|using|based\s+on|while|keeping|leaving|alongside|"
+    r"with\s+(?:(?:an?|the)\s+)?(?:reference|guidance|source))(?=\s|$)"
+    r"|(?:并|同时)\s*(?:保留|使用|参考|参照)|使用(?:参考|原始)(?:画板|图)",
+    re.I,
+)
+_EXPORT_SUBJECT_JOIN = re.compile(r"(?:并且?|然后|最后|接着|随后|再)\s*(?=[把将])")
 _NATIVE_PNG_DELIVERY = re.compile(
     r"(?:交付|\bdeliver\b)[^。.!?！？；;\n]{0,60}?(?:画板|\bartboards?\b)"
     r"[^。.!?！？；;\n]{0,36}?(?<![a-z])png(?![a-z0-9])",
@@ -295,9 +315,35 @@ def _artboard_exports(blocks: list[dict]) -> Optional[dict[str, tuple[int, int]]
     return exported if attempted else None
 
 
+def _named_export_frames(text: str) -> set[str]:
+    """Read explicit frame IDs from the target list of each export instruction."""
+    frames = set()
+    for directive in _EXPORT_REQUEST.finditer(text):
+        subject = directive.group("subject")
+        # A Chinese 把/将 instruction can include an earlier reference action.
+        target = _EXPORT_SUBJECT_JOIN.split(subject)[-1] if subject else text[directive.end():]
+        separator = _EXPORT_TARGET_END.search(target)
+        end = separator.start() if separator else len(target)
+        noun = _EXPORT_ARTBOARD_NOUN.search(target, 0, end)
+        # Start at the target noun. A later source artboard is not a list item.
+        item = _FIRST_EXPORT_FRAME.match(target, noun.end()) if noun else None
+        while item:
+            frames.add(item.group(1))
+            item = _NEXT_EXPORT_FRAME.match(target, item.end())
+    return frames
+
+
+def _delivery_ids(frame_ids: list[str], required: set[str], count: int) -> list[str]:
+    if not required:
+        return frame_ids
+    named = [frame for frame in frame_ids if frame in required]
+    unlisted = [frame for frame in frame_ids if frame not in required]
+    return named + unlisted[:count - len(required)]
+
+
 def _native_exports(
     goal_text: str, goal: Optional[Goal], blocks: list[dict],
-) -> tuple[Optional[Goal], dict[str, tuple[int, int]]]:
+) -> tuple[Optional[Goal], dict[str, tuple[int, int]], set[str]]:
     from .local_llm import _json_obj, _tool_base
 
     # Canvas IDs are opaque. Their incidental digits and letters cannot set dimensions or scale.
@@ -305,37 +351,28 @@ def _native_exports(
     if _quoted_or_generated(blocks) or any(
         not _NO_GENERATION.search(text[:match.start()]) for match in _NEW_IMAGE.finditer(text)
     ):
-        return None, {}
+        return None, {}, set()
     if (_EXPORT_REQUEST.search(text) and _EXPORT_TARGET.search(text)) or _NATIVE_PNG_DELIVERY.search(text):
         request = _EXPORT_DIMENSIONS.sub(" ", text)
         if _OTHER_EXPORT.search(request) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(request)):
-            return None, {}
+            return None, {}, set()
         count = _ARTBOARD_COUNT.search(request)
         requested = _num(count.group(1) or count.group(2)) if count else 1
         if not requested:
-            return None, {}
+            return None, {}, set()
         if request != goal_text:
             goal = parse_goal(request)
-        expected = max(requested, goal.count) if goal and goal.kind == "image" else requested
+        required = _named_export_frames(goal_text or "")
+        expected = max(requested, goal.count if goal and goal.kind == "image" else 0, len(required))
         exports = _artboard_exports(blocks) or {}
-        if expected == 1:
-            # A directly named frame in the export clause binds a single-file
-            # delivery. IDs elsewhere may name inputs or other canvas shapes.
-            raw = goal_text or ""
-            named_frames = set()
-            for directive in _EXPORT_REQUEST.finditer(raw):
-                clause = _EXPORT_CLAUSE_END.split(raw[directive.end():], maxsplit=1)[0]
-                named_frames.update(_DIRECT_EXPORT_FRAME.findall(clause))
-            if len(named_frames) == 1:
-                exports = {frame: size for frame, size in exports.items() if frame in named_frames}
         dimensions = {(int(w), int(h)) for w, h in _EXPORT_DIMENSIONS.findall(text)}
         if len(dimensions) == 1:
             exports = {frame: size for frame, size in exports.items() if size in dimensions}
-        return Goal("image", expected), exports
+        return Goal("image", expected), exports, required
 
     exports = _artboard_exports(blocks) if goal and goal.kind == "image" else None
     if not exports:
-        return None, {}
+        return None, {}, set()
     # An ordinary design request can deliver a board authored in this run. Exporting a pre-existing
     # board by itself only counts when the user requested that export.
     authored = {
@@ -344,7 +381,7 @@ def _native_exports(
         and (data := _json_obj(str(block.get("text") or ""))) and isinstance(data.get("id"), str)
     }
     current = {frame: size for frame, size in exports.items() if frame in authored}
-    return (goal, current) if current else (None, {})
+    return (goal, current, set()) if current else (None, {}, set())
 
 
 def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
@@ -353,10 +390,12 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
     goal = parse_goal(goal_text)
-    native_goal, exports = _native_exports(goal_text, goal, blocks or [])
+    native_goal, exports, required = _native_exports(goal_text, goal, blocks or [])
     if native_goal:
-        sc = SelfCheck(native_goal, exported_artboards=len(exports), canvas_checked=canvas_artboards is not None)
-        sc.placed_ids = [frame for frame, size in exports.items() if (canvas_artboards or {}).get(frame) == size]
+        live_ids = [frame for frame, size in exports.items() if (canvas_artboards or {}).get(frame) == size]
+        exported = _delivery_ids(list(exports), required, native_goal.count)
+        sc = SelfCheck(native_goal, exported_artboards=len(exported), canvas_checked=canvas_artboards is not None)
+        sc.placed_ids = _delivery_ids(live_ids, required, native_goal.count)
         sc.placed = len(sc.placed_ids)
         return sc
     if goal:
