@@ -176,6 +176,36 @@ def test_ordinary_design_can_include_an_export_of_an_artboard_authored_this_run(
     assert asked_for_generation.applies and not asked_for_generation.passed and not asked_for_generation.from_native_export
 
 
+@pytest.mark.parametrize("direction", ["不调用图片生成。", "不得生成图片。", "不重做原图，不生成图片。"])
+async def test_selected_native_hero_does_not_restart_after_a_valid_png(monkeypatch, direction):
+    def mcp(name, args, _index):
+        if name == TOOL:
+            return json.dumps(RECEIPT)
+        if name == "get_canvas":
+            return json.dumps({"shapes": [{**REQUEST, "type": "frame"}]})
+        pytest.fail(f"Unexpected tool call: {name}")
+
+    def script(_messages, index):
+        assert index < 2, "native delivery must finish without a generation retry"
+        return (calls((TOOL, REQUEST)), reply("可编辑首屏已交付。"))[index]
+
+    rig = Rig(monkeypatch, script, mcp=mcp)
+    result, events = await rig.send(f"按选定方向交付一张 2048×1152 可编辑画板和 1× PNG。{direction}")
+    assert rig.n == 2 and not rig.paid_mcp()
+    assert stop_of(result)["code"] == "done"
+    assert card(events)["self_check"]["exported_artboards"] == 1
+
+
+@pytest.mark.parametrize("prompt", [
+    "交付一张 1280×720 可编辑画板和 1× PNG。不调用图片生成。",
+    "Export the editable artboard at 1280x720 as a 1× PNG.",
+])
+def test_wrong_requested_size_is_not_satisfied_by_a_same_size_live_frame_and_receipt(prompt):
+    result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert result.from_native_export and not result.passed
+    assert result.exported_artboards == 0 and result.missing == 1
+
+
 @pytest.mark.parametrize("prompt", ["导出这张画板", "Export this artboard as a 1× PNG."])
 async def test_missing_explicit_export_cannot_nudge_the_model_to_generate(monkeypatch, prompt):
     def script(_messages, index):
