@@ -48,8 +48,9 @@ async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encodi
         assert (await handler(args))["sha256"] == sha256(file.read_bytes()).hexdigest()
 
 
-@pytest.mark.parametrize("gradient", [False, True], ids=["solid", "linear-gradient"])
-async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, mock_ws, ws_forward, gradient):
+@pytest.mark.parametrize("fill_mode", ["solid", "linear-gradient", "required-gradient"])
+async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, mock_ws, ws_forward, fill_mode):
+    gradient = fill_mode != "solid"
     if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file():
         pytest.skip("needs built dist")
     write_settings(**{"enable-mcp": True})
@@ -63,9 +64,10 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await context.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
             await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
             page = await context.new_page()
-            project_name = "artboard-export-gradient" if gradient else "artboard-export-png"
+            project_name = f"artboard-export-{fill_mode}"
             await page.goto(app_url + f"?project={project_name}&new=1")
             await page.locator(".lm-loader").wait_for(state="hidden")
+            await page.wait_for_function("() => Boolean(window.__caEditor)")
             project, _ = await _bind_open_project(page)
 
             async def call(name, arguments, error=None):
@@ -90,9 +92,19 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             stops = [{"offset": 0, "color": "#1E3445FF"}, {"offset": 1, "color": "#1E344500"}]
             if gradient:
                 shape_args["gradient"] = {"type": "linear", "angle": 0, "stops": stops}
-            child = (await call("add_shape", shape_args))["id"]
+            shape_tool = "add_gradient_shape" if fill_mode == "required-gradient" else "add_shape"
+            if fill_mode == "required-gradient":
+                del shape_args["fill"]
+                await call(shape_tool, {**shape_args, "frame": "shape:nonexistent"}, error="destination must be a frame")
+                scene = await call("get_canvas", {})
+                assert {s["id"] for s in scene["shapes"]} == {frame}
+            child = (await call(shape_tool, shape_args))["id"]
             text = (await call("add_text", {"frame": frame, "text": "Edit me", "x": 8, "y": 112,
                                              "font_size": 12, "font_weight": 400}))["id"]
+            if fill_mode == "required-gradient":
+                await call(shape_tool, {**shape_args, "frame": text}, error="destination must be a frame")
+                scene = await call("get_canvas", {})
+                assert {s["id"] for s in scene["shapes"]} == {frame, child, text}
             await call("update_shapes", {"updates": [{"id": text, "font_size": 0}]}, error="finite positive number")
             await call("update_shapes", {"updates": [{"id": text, "font_weight": 1001}]}, error="integer from 1 to 1000")
             await call("update_shapes", {"updates": [{"id": text, "font_size": 24, "font_weight": 650}]})

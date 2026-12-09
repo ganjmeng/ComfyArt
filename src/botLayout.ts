@@ -95,6 +95,32 @@ function textProps(args: Args): Partial<TextShape['props']> {
   }
 }
 
+function addVectorShape(editor: Editor, args: Args) {
+  const kinds = ['rect', 'ellipse', 'polygon', 'star']
+  if (!kinds.includes(args.kind)) throw new Error(`kind must be one of ${kinds.join(', ')}`)
+  const id = createShapeId()
+  const center = editor.getViewportPageBounds().center
+  const { gradient } = args
+  editor.createShape<VectorShape>({
+    id, type: VECTOR, x: Number(args.x ?? center.x), y: Number(args.y ?? center.y),
+    props: {
+      kind: args.kind, w: Number(args.width) || 200, h: Number(args.height) || 200,
+      ...(args.fill ? { fill: String(args.fill) } : {}),
+      ...(gradient ? {
+        fillType: gradient.type, stops: gradient.stops,
+        ...(gradient.angle !== undefined ? { angle: gradient.angle } : {}),
+      } : {}),
+      stroke: args.stroke ? String(args.stroke) : '',
+      ...(args.sides ? { sides: Number(args.sides) } : {}),
+    },
+  })
+  if (args.frame) {
+    editor.reparentShapes([id], shapeOf(editor, args.frame).id)
+    editor.updateShape({ id, type: VECTOR, x: Number(args.x ?? GAP), y: Number(args.y ?? GAP) })
+  }
+  return { id }
+}
+
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
     const page = pageOf(editor, args.page)
@@ -158,30 +184,11 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
     return { id }
   },
-  add_shape: (editor, args) => {
-    const kinds = ['rect', 'ellipse', 'polygon', 'star']
-    if (!kinds.includes(args.kind)) throw new Error(`kind must be one of ${kinds.join(', ')}`)
-    const id = createShapeId()
-    const center = editor.getViewportPageBounds().center
-    const { gradient } = args
-    editor.createShape<VectorShape>({
-      id, type: VECTOR, x: Number(args.x ?? center.x), y: Number(args.y ?? center.y),
-      props: {
-        kind: args.kind, w: Number(args.width) || 200, h: Number(args.height) || 200,
-        ...(args.fill ? { fill: String(args.fill) } : {}),
-        ...(gradient ? {
-          fillType: gradient.type, stops: gradient.stops,
-          ...(gradient.angle !== undefined ? { angle: gradient.angle } : {}),
-        } : {}),
-        stroke: args.stroke ? String(args.stroke) : '',
-        ...(args.sides ? { sides: Number(args.sides) } : {}),
-      },
-    })
-    if (args.frame) {
-      editor.reparentShapes([id], shapeOf(editor, args.frame).id)
-      editor.updateShape({ id, type: VECTOR, x: Number(args.x ?? GAP), y: Number(args.y ?? GAP) })
-    }
-    return { id }
+  add_shape: addVectorShape,
+  add_gradient_shape: (editor, args) => {
+    const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
+    if (frame?.type !== 'frame') throw new Error('destination must be a frame')
+    return addVectorShape(editor, args)
   },
   create_frame: (editor, args) => {
     const id = createShapeId()

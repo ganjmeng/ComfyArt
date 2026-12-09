@@ -140,6 +140,7 @@ export const TOOL_LABELS: Record<string, string> = {
   create_slides: t('bot.createPpt'),
   add_text: t('bot.addText'),
   add_shape: t('bot.addShape'),
+  add_gradient_shape: t('bot.addShape'),
   create_frame: t('bot.createArtboard'),
   place_image: t('skillsDialog.addImage'),
   export_artboard: t('frameToolbar.exportArtboard'),
