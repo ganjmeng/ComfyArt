@@ -1,0 +1,44 @@
+--- a/fixture/run.sh
++++ b/fixture/run.sh
+@@ -6,8 +6,8 @@
+ object_store=$(realpath -e "${2:?Provide an exact Git object store or checkout .git}")
+ archive=$(realpath -e "${3:?Provide the review-assets archive root}")
+ test ! -e "$out"
+-head=71c3a061f1344e4110355b38df0807856865094a
+-pins='71c3a061f1344e4110355b38df0807856865094a 30bdea58385f5dac8c2b9e54072a0bdaa0fb669d 0cb30f9ce364457fe2019ba1dfae84ec100d6083'
++head=3ebc0e9101fc45d6ef566407f94cf4dbdd914d2b
++pins='3ebc0e9101fc45d6ef566407f94cf4dbdd914d2b d630bb24caaace85be3a99b15e8061617b97819b 0cb30f9ce364457fe2019ba1dfae84ec100d6083'
+ export GIT_NO_LAZY_FETCH=1
+ root=$(mktemp -d "${KURO_TMP_ROOT:-/dev/shm}/kurobrew-review.XXXXXX")
+ trap 'rm -r -- "$root"' EXIT
+--- a/fixture/test_kurobrew_review.py
++++ b/fixture/test_kurobrew_review.py
+@@ -249,7 +249,18 @@
+             "explicit_continue_request": CONTINUE in history,
+         }
+         assert all(expected.values()), expected
+-        evidence["actual_language_request_history"] = expected
++        history_prefix = "[Historical user option review; no new action or approval: "
++        reviews = [json.loads(line.strip()[len(history_prefix):-1]) for line in history.splitlines()
++                   if line.strip().startswith(history_prefix) and line.rstrip().endswith("]")]
++        [review] = [row for row in reviews if row.get("question_id") == "burr_detail"]
++        assert review["ask_id"] == history_state["saved"]["ask_id"]
++        choice_map = {choice["id"]: choice for choice in review["choices"]}
++        assert set(choice_map) == {"a", "b"}
++        assert choice_map["b"]["selected"] is True and choice_map["a"]["selected"] is False
++        assert choice_map["b"]["image_shape_id"] == sealed_shapes["b"]
++        assert "image_shape_id" not in choice_map["a"]
++        assert all(choice_map[key]["reason"] == reason for key, reason in REASONS.items())
++        evidence["actual_language_request_history"] = {**expected, "historical_choices": choice_map}
+         return "get_canvas", {}
+ 
+     async def send_native_html(canvas, messages):
+@@ -488,6 +499,8 @@
+                 "reopened_source_matches_selected_shape_and_original": True, "reopened_selected_sha256": selected_digest,
+                 "actual_language_request_history": evidence["actual_language_request_history"],
+                 "planner_supplied_option": rendered_option,
++                "actual_cold_canvas_b_shape": sealed_shapes["b"],
++                "actual_cold_canvas_a_shape": sealed_shapes["a"],
+                 "placed_source_matches_persisted_selection": rendered_option == "b",
+                 "real_place_html_tool_status": html_result["status"],
+                 "real_place_html_tool_result": evidence["real_place_html_tool_result"],
