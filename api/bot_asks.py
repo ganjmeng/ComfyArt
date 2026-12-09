@@ -286,6 +286,14 @@ def _parse_question(raw: dict, index: int) -> dict:
         if not options:
             raise ValueError(f"questions[{index}] needs choices to collect option reasons")
         q["collect_option_reasons"] = True
+    if "reviewed_html_slot" in raw:
+        slot = raw["reviewed_html_slot"]
+        if (not isinstance(slot, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,39}", slot)
+                or not q.get("collect_option_reasons") or len(options) < 2 or max_selections != 1):
+            raise ValueError("reviewed_html_slot needs a slot name and a single-choice image review")
+        q["reviewed_html_slot"] = slot
+        q["preselect"] = False
+        q.pop("defaults", None)
     if raw.get("preselect") is False:
         # The recommended badge stays; nothing is selected until the user picks.
         q["preselect"] = False
@@ -961,6 +969,8 @@ def _validate_spec(args: dict) -> dict:
         ids = [q["id"] for q in questions]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate question ids")
+        if sum(bool(q.get("reviewed_html_slot")) for q in questions) > 1:
+            raise ValueError("a review card can bind one HTML image slot")
         page_count = int(args["page_count"]) if args.get("page_count") is not None else max(
             (q["page"] for q in questions), default=1
         )

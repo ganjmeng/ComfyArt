@@ -183,6 +183,11 @@ def _validate_font_weight(weight) -> None:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "place_html":
+            from .. import reviewed_html
+            result = await reviewed_html.place(BOT_CHAT_ID.get() or "", args, timeout)
+            if result is not None:
+                return result
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text" and "font_weight" in args:
@@ -1476,9 +1481,14 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "model": {"type": "string", "description": "trellis2, pixal3d, custom (assigned model3d workflow), or a WaveSpeed image_to_3d id from list_models; omit for the default. Multiple views use tripo3d/h3.1/multiview-to-3d"}, "views": _IDS}, approval="转 3D"),
     "place_html": _tool(
         "Place a web page on the canvas: html is one complete self-contained HTML document you wrote "
-        "(inline CSS/JS, images by absolute URL). width/height in canvas units.",
+        "(inline CSS/JS, images by absolute URL). width/height in canvas units. "
+        "For an approved reviewed_html_slot, pass its binding and one static "
+        "<img data-comfyart-slot=\"SLOT\" src=\"SELECTED_LOCAL_VIEW_URL\"> without srcset.",
         {"html": {"type": "string"}, "name": {"type": "string"}, "x": _POINT, "y": _POINT,
-         "width": _POINT, "height": _POINT},
+         "width": _POINT, "height": _POINT,
+         "reviewed_html": _schema(
+             {key: {"type": "string"} for key in ("ask_id", "question_id", "slot")},
+             ["ask_id", "question_id", "slot"])},
         ["html"]),
     "create_slides": _tool(
         "Build a slide deck as 1280x720 frames with editable title and bullet text; slides with image "

@@ -2,7 +2,7 @@ import { unzipSync } from 'fflate'
 import { createShapeId, type Editor, type VecLike } from 'tldraw'
 
 import { AUDIO_EXTS, uploadImage, viewUrl } from './comfy'
-import { AUDIO, AUDIO_SIZE, HTML, LOTTIE, MODEL } from './shapes/EmbedShapes'
+import { AUDIO, AUDIO_SIZE, HTML, LOTTIE, MODEL, type HtmlShape } from './shapes/EmbedShapes'
 
 export const MODEL_EXTS = ['glb', 'gltf', 'obj', 'fbx', 'stl', 'ply']
 const LOTTIE_LONG = 480
@@ -37,10 +37,13 @@ function finish(editor: Editor, id: ReturnType<typeof createShapeId>) {
   editor.zoomToSelectionIfOffscreen(64, { animation: { duration: 200 } })
 }
 
-export function placeHtml(editor: Editor, html: string, name: string, at?: VecLike) {
+export function placeHtml(editor: Editor, html: string, name: string, at?: VecLike, reviewedHtml = false) {
   const [w, h] = HTML_SIZE
   const id = createShapeId()
-  editor.createShape({ id, type: HTML, ...spot(editor, w, h, at), props: { w, h, html, name } })
+  editor.createShape<HtmlShape>({
+    id, type: HTML, ...spot(editor, w, h, at),
+    props: { w, h, html, name, ...(reviewedHtml ? { reviewedHtml } : {}) },
+  })
   finish(editor, id)
   return id
 }

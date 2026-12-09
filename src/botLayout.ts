@@ -233,7 +233,20 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
   },
   place_html: (editor, args, _onError, chat) => {
-    const id = placeHtml(editor, String(args.html), String(args.name ?? t('botCommands.webPage')))
+    const proof = args._verified_reviewed_html
+    const reviewedHtml = proof !== undefined
+    if (reviewedHtml) {
+      const source = typeof proof?.image_shape_id === 'string'
+        ? editor.getShape(proof.image_shape_id as TLShapeId)
+        : undefined
+      const asset = mediaAsset(editor, source)
+      if (source?.type !== 'image' || asset?.type !== 'image' || asset.props.src !== proof?.source_url
+        || typeof proof?.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(proof.sha256)) {
+        throw new Error('The reviewed image changed. Nothing was placed.')
+      }
+    }
+    const html = String(args.html)
+    const id = placeHtml(editor, html, String(args.name ?? t('botCommands.webPage')), undefined, reviewedHtml)
     editor.updateShape<HtmlShape>({
       id, type: HTML,
       ...(args.x != null ? { x: Number(args.x) } : {}),
@@ -241,7 +254,12 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       props: { ...(args.width ? { w: Number(args.width) } : {}), ...(args.height ? { h: Number(args.height) } : {}) },
     })
     if (chat && args.x == null && args.y == null) placeInChatFrame(editor, id, chat)
-    return { id }
+    if (!reviewedHtml) return { id }
+    const placed = editor.getShape<HtmlShape>(id)
+    if (placed?.props.reviewedHtml !== true || placed.props.html !== html) {
+      throw new Error('The reviewed page could not be placed.')
+    }
+    return { id, reviewed_html_verified: true }
   },
   create_slides: (editor, args, onError) => {
     if (!Array.isArray(args.slides) || !args.slides.length) throw new Error('slides must be a non-empty array')

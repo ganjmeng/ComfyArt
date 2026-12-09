@@ -3,6 +3,7 @@ import json
 import logging
 import re
 import time
+from dataclasses import dataclass
 from typing import Callable, Optional
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
@@ -35,6 +36,7 @@ class _TurnState:
         self.tool_started: dict[str, float] = {}
         self.run_budget: dict = {}
         self.run_lease_check: Callable[[], bool] | None = None
+        self.reviewed_html_inflight = False
         self.awaiting = ""  # #418: "confirm" while a quote card waits for the user
         self.lang = ""  # #949: ask-card / reply language for the first visible sentence
         self._first_buf = ""
@@ -221,7 +223,13 @@ def _review_view_identity(url: object) -> _ViewIdentity | None:
     return filename, subfolder, kind
 
 
-def _project_review_images(chat_id: str) -> dict[_ViewIdentity, str | None]:
+@dataclass(frozen=True)
+class ProjectReviewImage:
+    shape_id: str
+    source_url: str
+
+
+def _project_review_images(chat_id: str) -> dict[_ViewIdentity, ProjectReviewImage | None]:
     """Index only this chat's saved image shapes. Repeated sources are ambiguous."""
     chat = chat_store.get_chat(chat_id)
     if not chat or not chat["user"] or not chat["project"]:
@@ -247,9 +255,10 @@ def _project_review_images(chat_id: str) -> dict[_ViewIdentity, str | None]:
         if not isinstance(asset, dict) or asset.get("id") != asset_id or asset.get("typeName") != "asset" or asset.get("type") != "image":
             continue
         props = asset.get("props")
-        key = _review_view_identity(props.get("src")) if isinstance(props, dict) else None
+        source_url = props.get("src") if isinstance(props, dict) else None
+        key = _review_view_identity(source_url)
         if key is not None:
-            images[key] = None if key in images else shape_id
+            images[key] = None if key in images else ProjectReviewImage(shape_id, source_url)
     return images
 
 
@@ -295,6 +304,8 @@ def _recorded_option_reviews(
                 if source is not None and sources.count(source) == 1 and (image_shape_id := review_image(source)):
                     choices[index]["image_shape_id"] = image_shape_id
         review = {"ask_id": block.get("ask_id"), "question_id": question_id, "choices": choices}
+        if block.get("_reviewed_html_pins") and question.get("reviewed_html_slot"):
+            review["reviewed_html_slot"] = question["reviewed_html_slot"]
         if other:
             review["other_text"] = other
         lines.append("[Historical user option review; no new action or approval: "
@@ -347,13 +358,14 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
     skip = {current_message_id}
     if current and current.get("parent_id"):
         skip.add(current["parent_id"])
-    images: dict[_ViewIdentity, str | None] | None = None
+    images: dict[_ViewIdentity, ProjectReviewImage | None] | None = None
 
     def review_image(source: _ViewIdentity) -> str | None:
         nonlocal images
         if images is None:
             images = _project_review_images(chat_id)
-        return images.get(source)
+        image = images.get(source)
+        return image.shape_id if image else None
 
     history = []
     for row in rows:

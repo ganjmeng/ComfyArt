@@ -409,6 +409,11 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
         bot_asks.validate_answer(ask.spec, selected, other_text, answers)
     except ValueError as e:
         return error(str(e), 422)
+    from . import reviewed_html
+    try:
+        reviewed_html.verify_answer(chat["id"], ask.spec, answers)
+    except reviewed_html.Refused as e:
+        return error(e.result()["error"], 409)
     # Snapshot before resolve pops PENDING — abandoned/restored asks have no live
     # _await_ask waiter, so this handler must update the message + broadcast.
     needs_persist = ask.abandoned or ask.future_done()

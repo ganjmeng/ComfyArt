@@ -148,12 +148,15 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
         return {"content": [{"type": "text", "text": refused}], "isError": True}
     try:
         payload = await _handler_inner(spec)(arguments)
+        review_refused = (name == "place_html" and isinstance(payload, dict)
+                          and payload.get("kind") == "reviewed_html_refused"
+                          and payload.get("reviewed_html_status") == "unverified")
         if chat_id:
-            paid_guard.after_call(chat_id, name, arguments, payload, True)
+            paid_guard.after_call(chat_id, name, arguments, payload, not review_refused)
         content = _payload_to_content(payload)
         if external and chat_id:
             content = paid_guard.clip_external_screenshots(chat_id, content)
-        return {"content": content, "isError": False}
+        return {"content": content, "isError": review_refused}
     except paid_guard.PaidRefused as e:
         return {"content": [{"type": "text", "text": e.message}], "isError": True}
     except (ValueError, TypeError, KeyError) as e:

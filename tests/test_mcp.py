@@ -6,7 +6,7 @@ import pytest
 from conftest import SENT, write_settings
 from server import PromptServer
 
-from ComfyArt.api import chat_store, mcp_commands, paid_guard, product_packaging
+from ComfyArt.api import chat_store, mcp, mcp_commands, paid_guard, product_packaging
 from ComfyArt.api.mcp_tools import bot_tools, canvas
 from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState
 from ComfyArt.bot.guide import CORE_MCP_TOOLS
@@ -72,6 +72,66 @@ async def test_canvas_tool_is_relayed_to_the_project_page(bot_client):
     assert commands[0]["action"] == "get_canvas" and commands[0]["project"] == "proj-7" and commands[0]["_sid"] == "tab-1"
     assert data["result"]["isError"] is False
     assert '"page": "page:1"' in data["result"]["content"][0]["text"]
+
+
+async def test_owned_canvas_command_and_completion_use_the_same_user(bot_client, monkeypatch):
+    monkeypatch.setattr(mcp_commands, "request_user", lambda request: request.headers["Comfy-User"])
+    for tab, user, project in (("owned", "user-a", "p"), ("other-page", "user-a", "other"), ("other-user", "user-b", "p")):
+        PromptServer.instance.sockets[tab] = object()
+        response = await bot_client.post("/comfyart/mcp_page", headers={"Comfy-User": user},
+                                         json={"client_id": tab, "project": project})
+        assert response.status == 200
+
+    # Another user's newer registration for the same project ID cannot receive reviewed bytes.
+    task = asyncio.create_task(mcp_commands.submit_command("place_html", {}, "p", owner="user-a"))
+    try:
+        for _ in range(200):
+            commands = [payload for event, payload in SENT if event == mcp_commands.COMMAND_EVENT]
+            if commands:
+                break
+            await asyncio.sleep(0.01)
+        command, = commands
+        assert command["_sid"] == "owned"
+        reply = {"command_id": command["id"], "ok": True, "result": {"id": "shape:page"}}
+        wrong = await bot_client.post("/comfyart/mcp_command_result", headers={"Comfy-User": "user-b"}, json=reply)
+        assert wrong.status == 403 and not task.done()
+        right = await bot_client.post("/comfyart/mcp_command_result", headers={"Comfy-User": "user-a"}, json=reply)
+        assert right.status == 200
+        assert await task == {"id": "shape:page"}
+    finally:
+        if not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+    assert not mcp_commands._pending_owners
+
+
+async def test_owned_canvas_command_does_not_fall_back_to_an_unowned_tab(bot_client, monkeypatch):
+    def no_user(_request):
+        raise mcp_commands.web.HTTPForbidden()
+
+    monkeypatch.setattr(mcp_commands, "request_user", no_user)
+    await _open(bot_client)
+    assert mcp_commands.require_project_tab("p") == "p"
+    with pytest.raises(mcp_commands.OwnedBrowserTabUnavailable, match="not open in any browser tab for this user"):
+        await mcp_commands.submit_command("place_html", {}, "p", owner="user-a")
+    assert not [payload for event, payload in SENT if event == mcp_commands.COMMAND_EVENT]
+
+
+async def test_reviewed_html_refusal_is_a_structured_mcp_error(bot_client, monkeypatch):
+    refusal = {"status": "error", "kind": "reviewed_html_refused",
+               "reviewed_html_status": "unverified", "reason": "source"}
+
+    async def reject(_arguments):
+        return refusal
+
+    monkeypatch.setattr(mcp, "_handler_inner", lambda _spec: reject)
+    response = await bot_client.post("/comfyart/mcp", json=_rpc(
+        "tools/call", {"name": "place_html", "arguments": {"html": "<html></html>"}}))
+    result = (await response.json())["result"]
+    assert result["isError"] is True
+    assert 'reviewed_html_refused' in result["content"][0]["text"]
+    assert not [payload for event, payload in SENT if event == mcp_commands.COMMAND_EVENT]
 
 
 async def test_view_canvas_png_becomes_an_image_block(bot_client):

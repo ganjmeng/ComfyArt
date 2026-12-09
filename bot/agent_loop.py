@@ -110,6 +110,37 @@ def _is_wait_tool(name: str) -> bool:
     return re.sub(r"^mcp__\w+__", "", name or "") == "wait_generation"
 
 
+def _reviewed_html_result(blocks: list[dict]) -> dict | None:
+    """The last protected placement result stays in force through ordinary calls."""
+    from .local_llm import _json_obj, _tool_base
+    for block in reversed(blocks):
+        if (not isinstance(block, dict) or block.get("type") != "tool_result"
+                or _tool_base(str(block.get("name") or "")) != "place_html"):
+            continue
+        text = str(block.get("text") or "").removeprefix("[tool error] ")
+        result = _json_obj(text)
+        if not result:
+            continue
+        if (result.get("reviewed_html_status") == "verified" and block.get("status") == "success"
+                and isinstance(result.get("reviewed_html"), dict) and result.get("id")):
+            return result
+        if (result.get("reviewed_html_status") == "unverified"
+                and result.get("kind") == "reviewed_html_refused"):
+            return result
+    return None
+
+
+def _reviewed_html_error(blocks: list[dict], lang: str) -> str:
+    result = _reviewed_html_result(blocks)
+    if not result or result["reviewed_html_status"] == "verified":
+        return ""
+    error = result.get("error")
+    if isinstance(error, str) and error.strip():
+        return error
+    return ("网页还未通过已选图片校验。" if lang == "zh"
+            else "The page has not passed verification of the reviewed image.")
+
+
 def _tool_calls_wait(tool_calls: list) -> bool:
     for tc in tool_calls or []:
         name = str((tc.get("function") or {}).get("name") or tc.get("name") or "")
@@ -795,6 +826,9 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
     cr = float(est.get("credits") or 0) if est else 0.0
     x = ui_credits(cr) if cr > 0 else None                 # no estimate: no credits clause
     kind = goal.kind if goal else ""
+    reviewed = _reviewed_html_result(ctx.blocks)
+    reviewed_failed = bool(reviewed and reviewed["reviewed_html_status"] == "unverified"
+                           and key == "stuck:self_check_failed")
     out: dict = {"key": key, "action": _PRIMARY_ACTION.get(stop.reason.value, "continue"),
                  "tone": ("ok" if stop.reason == StopReason.DONE else "error" if stop.reason == StopReason.ERROR
                           else "neutral" if stop.reason == StopReason.USER_STOP else "warn")}
@@ -808,14 +842,22 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
         plain = (_budget_reason(ctx, stop.dimension, lk) if key == "budget" else
                  _stuck_reason(ctx, stop.sub, lk) if key == "stuck" else (reason[0] if reason else "")[:160])
         body = _card_body(key, lk, n=n, m=m, x=x, kind=kind, step=step, miss=miss, reason=plain)
-        if check.from_native_export and key == "done":
+        if reviewed and reviewed["reviewed_html_status"] == "verified" and key == "done":
+            body = "已放置网页，并核对了已选图片槽。" if lk == "zh" else "Placed the webpage with the verified image."
+        elif reviewed_failed:
+            if reviewed.get("reason") in ("uncertain", "used"):
+                body = "网页放置尚未核实，请查看画布。" if lk == "zh" else "Webpage placement is unverified. Check the canvas."
+            else:
+                body = ("已选图片校验未通过，网页未放置。" if lk == "zh"
+                        else "The reviewed image did not pass verification. No webpage was placed.")
+        elif check.from_native_export and key == "done":
             board = "artboard" if n == 1 else "artboards"
             body = f"已导出 {n} 张画板。" if lk == "zh" else f"Exported {n} {board}."
         elif check.from_native_export and key == "stuck:self_check_failed":
             body = sc_mod.missing_note(check, lk)
         out[lk] = {"title": title, "body": body,
                    "primary": primary, "secondary": secondary}
-        if (stop.reason in (StopReason.BUDGET, StopReason.STUCK) and key not in ("budget", "stuck")
+        if (not reviewed_failed and stop.reason in (StopReason.BUDGET, StopReason.STUCK) and key not in ("budget", "stuck")
                 and key != "stuck:timeout"):
             r = (_budget_reason(ctx, stop.dimension, lk) if stop.reason == StopReason.BUDGET
                  else _stuck_reason(ctx, stop.sub, lk))
@@ -1022,6 +1064,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             stop = Stop(StopReason.ERROR, "paid_unconfirmed", step=ctx.budget.used.steps)
             extra_error = paid_unconfirmed_text(ctx.lang)
         check = await goal_check()
+        reviewed_error = _reviewed_html_error(ctx.blocks, ctx.lang)
+        if stop.reason == StopReason.DONE and reviewed_error:
+            stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step, detail=reviewed_error)
+            extra_error = reviewed_error
         if stop.reason == StopReason.DONE and check.from_native_export and not check.passed:
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
         if export_reply and stop.reason == StopReason.DONE and check.from_native_export and check.passed:
@@ -1196,8 +1242,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             if reasoning.strip():
                 await emit(BotEvent(t="thinking", text=reasoning.strip()))
             export_reply = ""
-            if content:
-                # Publish a native export closing reply only after the final live canvas check.
+            if content and (tool_calls or not _reviewed_html_error(ctx.blocks, ctx.lang)):
+                # Publish closing copy only after applicable native delivery checks.
                 if not tool_calls and sc_mod.check(ctx.goal, ctx.blocks).from_native_export:
                     export_reply = content
                 else:

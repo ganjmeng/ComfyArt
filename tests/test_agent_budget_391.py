@@ -234,6 +234,39 @@ async def test_done_ends_run_with_card(monkeypatch, store):
     assert logs[-1]["stop_code"] == "done" and logs[-1]["project_id"] == "local"
 
 
+@pytest.mark.parametrize("recover,reason", [(False, "slot"), (False, "uncertain"), (True, "slot")])
+async def test_reviewed_html_closing_copy_waits_for_verified_placement(monkeypatch, store, recover, reason):
+    call = calls(("place_html", {"html": "<html></html>"}))
+    success_text = "The reviewed page was placed."
+    failure_text = "Use the reviewed image in the page slot."
+    script = [call, *([call] if recover else []), reply(success_text)]
+
+    def tool(_name, _arguments, index):
+        if index == 1:
+            return "[tool error] " + json.dumps({
+                "status": "error", "kind": "reviewed_html_refused",
+                "reviewed_html_status": "unverified", "reason": reason, "error": failure_text,
+            })
+        return json.dumps({
+            "id": "shape:page", "reviewed_html_status": "verified",
+            "reviewed_html": {"option_id": "b", "html_shape_id": "shape:page"},
+        })
+
+    rig = Rig(monkeypatch, script, store=store, mcp=tool)
+    result, events = await rig.send("继续刚才的网站步骤")
+    output = " ".join(event.text for event in events if event.t == "delta")
+    if recover:
+        assert stop_of(result)["reason"] == "done"
+        assert success_text in output
+        assert card(events)["copy"]["en"]["body"] == "Placed the webpage with the verified image."
+    else:
+        assert stop_of(result)["reason"] == "stuck" and result.error == failure_text
+        assert success_text not in output
+        expected_body = ("Webpage placement is unverified. Check the canvas." if reason == "uncertain"
+                         else "The reviewed image did not pass verification. No webpage was placed.")
+        assert card(events)["copy"]["en"]["body"] == expected_body
+
+
 async def test_hard_cap_stops_and_says_so(monkeypatch, store):
     r = Rig(monkeypatch, lambda m, n: calls(("add_text", {"text": f"x{n}"})), policy={"hard_cap_steps": 5},
             store=store)
