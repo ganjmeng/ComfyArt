@@ -1,0 +1,334 @@
+{
+  "schema": "comfyart-frozen-stage1-continuity-v1",
+  "issue": 1056,
+  "pr": 1058,
+  "skill": "meta-ads-creative-director",
+  "scope": {
+    "product": "AEROBREW Mini",
+    "brief_matches": true,
+    "user_provided_image_references_per_side": 0,
+    "lovart_answers": [
+      "A",
+      "A",
+      "A"
+    ],
+    "answer_semantics": [
+      "Feed 4:5 intent",
+      "generate a product anchor",
+      "inspect creative directions before the master"
+    ],
+    "comfyart_first_answers_raw_payload_recovered": false,
+    "matched_stages": [
+      "1A",
+      "1B"
+    ],
+    "same_anchor_pixels_across_platforms": false,
+    "same_board_geometry_across_platforms": false,
+    "native_anchor_aspect_is_independent_of_final_feed_intent": true,
+    "historical_comfyart_review_scope": [
+      "1A",
+      "1B"
+    ],
+    "historical_lovart_stage2_exists": true,
+    "same_stage_comfyart_stage2_original_available": false,
+    "new_direction_selection": false,
+    "new_formal_signoff": false,
+    "new_provider_requests": 0,
+    "new_provider_spend_usd": 0
+  },
+  "sources": {
+    "lovart_1a": {
+      "path": "comfyart-aerobrew-lovart-stage1a/0PGh26UHyYI15K7l.png",
+      "root": "shared",
+      "dimensions": [
+        2048,
+        2048
+      ],
+      "format": "PNG",
+      "sha256": "3ccee94a3c7e0c90e8facf03b4f89b1e7c793e9acf67595bafeebdbdcb4b8674"
+    },
+    "lovart_1b": {
+      "path": "911/lovart-ai/20261202-meta-ads/stage1-raw-2.png",
+      "root": "archive",
+      "dimensions": [
+        2048,
+        1152
+      ],
+      "format": "PNG",
+      "sha256": "44764ce06baa706a824579d89f8b5a35c7d549ab06d5b9d18eb56e9891aa8c75"
+    },
+    "comfyart_1a": {
+      "path": "qa/pr1058-6a936dd1/raw-1-anchor-bytedance-seedream-v5.0-pro.jpeg",
+      "root": "archive",
+      "dimensions": [
+        1831,
+        2289
+      ],
+      "format": "JPEG",
+      "sha256": "053b8ab65f396373051ce3c8236c30cd066c198c653d9ea6ab3a4f10956c0de0"
+    },
+    "comfyart_1b": {
+      "path": "qa/pr1058-6a936dd1/raw-2-direction-board.png",
+      "root": "archive",
+      "dimensions": [
+        1712,
+        2144
+      ],
+      "format": "PNG",
+      "sha256": "6f28b725256a1192feb941cf527dde2ace32f6670e891703ead476f75cc95d03"
+    }
+  },
+  "anchor_baselines": {
+    "lovart": {
+      "controls": "illuminated top-centre circular control",
+      "usb_c": "lower-right port and open hinged cover",
+      "grip": "wide diagonal-texture band around the neck",
+      "color_silhouette": "cool mist-blue metal, nearly straight cylindrical body, round deep cap",
+      "wordmark": "small dark AEROBREW Mini mark low on the body"
+    },
+    "comfyart": {
+      "controls": "cap-side control in a rounded square surround, with a small circular light",
+      "usb_c": "low port with hinged cover at the right contour",
+      "grip": "no separate diagonally knurled band, smooth cap/neck and metallic body",
+      "color_silhouette": "mist-blue metal, taper towards base, flatter dark cap with visible seam",
+      "wordmark": "very faint mark low on the body; exact lettering uncertain at contact scale"
+    }
+  },
+  "method": {
+    "order": "Lovart left to right, ComfyArt top row then bottom row left to right",
+    "crop_boxes": "Half-open source pixels, complete direction tiles including outer margins. Splits follow the source board dividers. Anchors use their complete originals.",
+    "display_width_px": 390,
+    "scaling": "uniform width and proportional height with Lanczos, no stretching; blanks are comparison-sheet space only",
+    "observations": "manual source-size and 390 px review, without guessing covered parts; within-side anchor continuity is distinct from between-side industrial design parity"
+  },
+  "cells": [
+    {
+      "side": "lovart",
+      "order": 1,
+      "source_label": "OPTION 1",
+      "scene": "通勤手持",
+      "box_xyxy": [
+        0,
+        0,
+        682,
+        1152
+      ],
+      "control": {
+        "status": "retained",
+        "evidence": "Top luminous ring remains visible in the tilted cap."
+      },
+      "usb_c": {
+        "status": "retained",
+        "evidence": "Low port and open flap are visible below the fingertips; connector pinout is not inferred."
+      },
+      "grip": {
+        "status": "retained",
+        "evidence": "Hand overlaps the left edge; the broad diagonal ribs remain visible across the front."
+      },
+      "color_silhouette": {
+        "status": "retained",
+        "evidence": "Mist-blue rounded cylinder, dark cap and slightly brighter metal under warm station light."
+      },
+      "wordmark": {
+        "status": "visible",
+        "evidence": "Small dark, single-line AEROBREW Mini on the cup, separate from the headline."
+      }
+    },
+    {
+      "side": "lovart",
+      "order": 2,
+      "source_label": "OPTION 2",
+      "scene": "理性证明棚拍",
+      "box_xyxy": [
+        682,
+        0,
+        1363,
+        1152
+      ],
+      "control": {
+        "status": "retained",
+        "evidence": "Top ring and control remain, with a callout dot partly over the top."
+      },
+      "usb_c": {
+        "status": "retained",
+        "evidence": "Visible low port and flap; explicit USB-C callout points to them."
+      },
+      "grip": {
+        "status": "retained",
+        "evidence": "Broad continuous diagonal knurl texture wraps around the neck."
+      },
+      "color_silhouette": {
+        "status": "retained",
+        "evidence": "Cool blue steel and a mostly straight cylindrical silhouette against a neutral set."
+      },
+      "wordmark": {
+        "status": "visible",
+        "evidence": "Small dark AEROBREW Mini on the cup remains legible on the original."
+      }
+    },
+    {
+      "side": "lovart",
+      "order": 3,
+      "source_label": "OPTION 3",
+      "scene": "户外岩地",
+      "box_xyxy": [
+        1363,
+        0,
+        2048,
+        1152
+      ],
+      "control": {
+        "status": "retained",
+        "evidence": "Top luminous ring remains distinct on a cap seen obliquely."
+      },
+      "usb_c": {
+        "status": "retained",
+        "evidence": "Low port/flap is visible at the right edge despite the foreground bag."
+      },
+      "grip": {
+        "status": "retained",
+        "evidence": "Broad diagonal knurl beneath cap remains visible."
+      },
+      "color_silhouette": {
+        "status": "retained",
+        "evidence": "Blue-grey cylinder still reads under warm sunset light. Offer artwork overlaps a small part of the lower-left base."
+      },
+      "wordmark": {
+        "status": "visible",
+        "evidence": "Faint dark body mark is visible on the source near the offer, weaker at 390 px."
+      }
+    },
+    {
+      "side": "comfyart",
+      "order": 1,
+      "source_label": "01",
+      "scene": "极简棚拍",
+      "box_xyxy": [
+        0,
+        0,
+        856,
+        1072
+      ],
+      "control": {
+        "status": "retained",
+        "evidence": "Glowing ring remains on the cap-side control; the top disc remains plain."
+      },
+      "usb_c": {
+        "status": "retained",
+        "evidence": "Low open port and flap are visible on the right-hand contour."
+      },
+      "grip": {
+        "status": "absent_as_anchor",
+        "evidence": "Smooth neck seam and body preserve the right anchor design. No separate textured band."
+      },
+      "color_silhouette": {
+        "status": "retained",
+        "evidence": "Full upright tapered mist-blue metal cup with matte dark lid and cool studio shadow."
+      },
+      "wordmark": {
+        "status": "changed_treatment",
+        "evidence": "A light two-line AEROBREW / MINI body mark is clearer than the very faint anchor mark."
+      }
+    },
+    {
+      "side": "comfyart",
+      "order": 2,
+      "source_label": "02",
+      "scene": "晨间桌面",
+      "box_xyxy": [
+        856,
+        0,
+        1712,
+        1072
+      ],
+      "control": {
+        "status": "retained",
+        "evidence": "Same cap-side switch and glowing circular ring centered within its surround."
+      },
+      "usb_c": {
+        "status": "retained",
+        "evidence": "Visible open port and flap above the base."
+      },
+      "grip": {
+        "status": "absent_as_anchor",
+        "evidence": "Smooth cap/neck and tapered shell; no independent grip band."
+      },
+      "color_silhouette": {
+        "status": "retained",
+        "evidence": "Cool blue metallic product preserves its tapered shape against warm window and wood light."
+      },
+      "wordmark": {
+        "status": "changed_treatment",
+        "evidence": "Clear pale AEROBREW / MINI on the cup; shares the board treatment."
+      }
+    },
+    {
+      "side": "comfyart",
+      "order": 3,
+      "source_label": "03",
+      "scene": "深蓝图形",
+      "box_xyxy": [
+        0,
+        1072,
+        856,
+        2144
+      ],
+      "control": {
+        "status": "retained",
+        "evidence": "Same cap-side control and small ring on a diagonally oriented cup."
+      },
+      "usb_c": {
+        "status": "retained",
+        "evidence": "Visible open low port and flap follow the original cup orientation."
+      },
+      "grip": {
+        "status": "absent_as_anchor",
+        "evidence": "No grip band introduced; corresponding neck surface is visible."
+      },
+      "color_silhouette": {
+        "status": "retained",
+        "evidence": "Tilt and graphic background change presentation, preserving taper, cap seam and mist-blue brushed metal."
+      },
+      "wordmark": {
+        "status": "changed_treatment",
+        "evidence": "Pale two-line AEROBREW / MINI on the product follows the cup tilt."
+      }
+    },
+    {
+      "side": "comfyart",
+      "order": 4,
+      "source_label": "04",
+      "scene": "按键与接口微距",
+      "box_xyxy": [
+        856,
+        1072,
+        1712,
+        2144
+      ],
+      "control": {
+        "status": "retained",
+        "evidence": "Close-up clearly shows rounded-square cap-side control and ring."
+      },
+      "usb_c": {
+        "status": "retained",
+        "evidence": "Open port and flap in close-up; both hardware details remain visible in the same tile."
+      },
+      "grip": {
+        "status": "absent_as_anchor",
+        "evidence": "Visible neck is a flat seam with no distinct broad band. Areas outside the macro crop remain unknown."
+      },
+      "color_silhouette": {
+        "status": "partially_visible",
+        "evidence": "Mist-blue grain and dark lid visible; the macro crop prevents judgement of full silhouette and base shape."
+      },
+      "wordmark": {
+        "status": "not_visible_on_product",
+        "evidence": "AEROBREW / MINI at lower left is layout text on the background. Any mark on the cropped cup itself is unknown."
+      }
+    }
+  ],
+  "independent_review": {
+    "comfyart_04": "Side control housing and port cover are redrawn relative to the anchor. Exact part geometry and cup-body wordmark remain unresolved.",
+    "promotional_copy": "Complete promotion is visible across the Lovart direction board. The ComfyArt board is a direction review awaiting selection and final-stage copy."
+  }
+}
