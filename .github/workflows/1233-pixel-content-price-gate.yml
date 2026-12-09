@@ -15,10 +15,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - source: 199f082d898d52fa300bf9e27602625e74fe4850
-            tree: bf24f2ae76532cd4e49de03c5c4667461da47561
+          - source: aaf0d042e1e3bf4aca6222f4c2ee6e4ab40db7f2
+            tree: 7ae8f55f3db36a71d91d707b84643f20eef24d9a
             dist: c7a39b9c4fd499ae46f86c6a9ba21cbec3f531da
-            tag: hosted1233pixel199f
+            tag: hosted1233pixelaaf0
     env:
       GATE_SOURCE: ${{ matrix.source }}
       GATE_TREE: ${{ matrix.tree }}
