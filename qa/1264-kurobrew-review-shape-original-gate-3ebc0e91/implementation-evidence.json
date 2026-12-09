@@ -1,0 +1,32 @@
+{
+  "candidate": {
+    "head": "3ebc0e9101fc45d6ef566407f94cf4dbdd914d2b",
+    "tree": "d630bb24caaace85be3a99b15e8061617b97819b",
+    "dist": "0cb30f9ce364457fe2019ba1dfae84ec100d6083",
+    "parent": "71c3a061f1344e4110355b38df0807856865094a"
+  },
+  "source_store": "/workspace/scratch/comfyart-1263-option-image-history/objects.git",
+  "scope": "Cold ordinary answered single-option review: selected canonical local view identity uniquely resolves to a native saved image shape in chat owner project. Selected choice receives the shape ID only. No media use authorization, byte pin, or attachment.",
+  "pytest": {
+    "exit": 0,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "tests": 152,
+    "suites": {
+      "tests.test_ask_option_reasons": 24,
+      "tests.test_multiturn_image_refs_422": 7,
+      "tests.test_context_window_234": 7,
+      "tests.test_projects": 5,
+      "tests.test_agent_budget_391": 34,
+      "tests.test_product_packaging_flow": 75
+    }
+  },
+  "environment": "Sanitized environment, loopback-only connect/send via LD_PRELOAD, SQLite temp files on explicitly writable /dev/shm.",
+  "native_companion_evidence": "/workspace/scratch/comfyart-1149-cold-review-shape/publish",
+  "artifacts_sha256": {
+    "candidate-pins.txt": "4a6a2633af2ad786e4e7f2f7f63f40c2ef6156602e4971f684dfa98f40f88c73",
+    "option-review-verified.log": "fb49d4de33201eb852b07ed490f254add8524414675e8f86b6dfcdd330a7e3ab",
+    "option-review-verified.xml": "b62f4bf5c6302899cf1607721a71bb991319b8216fc89504f48a1d270591b13d"
+  }
+}

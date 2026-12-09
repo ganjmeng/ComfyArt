@@ -1,0 +1,14 @@
+{
+  "repository": "ganjmeng/ComfyArt",
+  "source": "3ebc0e9101fc45d6ef566407f94cf4dbdd914d2b",
+  "parent": "71c3a061f1344e4110355b38df0807856865094a",
+  "tree": "d630bb24caaace85be3a99b15e8061617b97819b",
+  "dist": "0cb30f9ce364457fe2019ba1dfae84ec100d6083",
+  "wrapper": "bb3d4a1adf3257d1db24dafeef0313664ddccbe7",
+  "wrapper_tree": "7ccbbf5058f8a45770710a12d8906539b8fa880b",
+  "workflow_blob": "49a89e214611d72774c48c8b00be59a0797e7162",
+  "workflow_ref": "codex/1226-review-choice-image-original-gate",
+  "workflow_path": ".github/workflows/1226-review-choice-image-original-gate.yml",
+  "variant": "hosted1226reviewchoiceimage",
+  "baseline_run": 48272182210
+}
