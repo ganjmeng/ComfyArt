@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { writeFile } from 'node:fs/promises'
 import { strToU8, zipSync } from 'fflate'
 import type { Editor } from 'tldraw'
 
@@ -118,4 +119,42 @@ async function main() {
 
 await main()
 console.log('Bundled image discovery, placement, and refusal paths passed.')
+
+if (process.env.SKILL_PAGE_REPORT) {
+  const escaped = JSON.stringify({ path: '\\"'.repeat(560), label: '亮部 🖌️' })
+  const unicode = 'a'.repeat(2999) + '🖌️打开原件。'
+  const instructions = '按确认的参考图配色。保留原件和可编辑文字。'.repeat(200)
+  const files = Object.fromEntries(Array.from({ length: 160 }, (_, i) => [
+    `wire-proof/notes/asset-review-${i}.md`,
+    strToU8('Use the confirmed reference.'),
+  ]))
+  const zipped = zipSync({
+    ...files,
+    'wire-proof/SKILL.md': strToU8(`---\nname: Wire proof\ndescription: Page the external recipe.\n---\n\n${instructions}`),
+    'wire-proof/recipe.json': strToU8(escaped),
+    'wire-proof/reference.md': strToU8(unicode),
+  })
+  const { skill } = await importZip(new File([new Uint8Array(zipped)], 'wire-proof.zip'))
+  const query = { action: 'read', id: skill.id }
+  type Page = { content?: string; instructions?: string; next_offset?: number | null }
+  async function readAll(path?: string) {
+    const args = { ...query, ...(path ? { path } : {}) }
+    const first = await skillTool(args) as Page
+    const pages = [first]
+    let offset = first.next_offset
+    while (offset != null) {
+      const page = await skillTool({ ...args, offset }) as Page
+      assert.ok(page.next_offset == null || page.next_offset > offset, 'page advances')
+      pages.push(page)
+      offset = page.next_offset
+    }
+    return pages
+  }
+  await writeFile(process.env.SKILL_PAGE_REPORT, JSON.stringify({
+    escaped: { original: escaped, pages: await readAll('recipe.json') },
+    unicode: { original: unicode, pages: await readAll('reference.md') },
+    instructions: { original: instructions, pages: await readAll() },
+    one: await skillTool({ ...query, path: 'reference.md', offset: 2999, limit: 1 }),
+  }))
+}
 process.exit(0)

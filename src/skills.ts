@@ -1234,34 +1234,65 @@ export function skillEditToolHint(skill: Pick<Skill, 'id' | 'name'>): string {
 /** #705: marker the agent loop treats as a hard stop (bot/agent_loop.py NON_RETRYABLE_MARK). */
 export const SKILL_NON_RETRYABLE = '[non-retryable]'
 
-/** #960: skill reads are paged so the agent's 4000-char tool-result cap can never drop the tail
- *  (card specs used to land past the cut). A page is the real text from `offset`, never a summary;
- *  `next_offset` is exactly how to continue. 3000 keeps the page plus its envelope under the cap
- *  and keeps the YouTube card 1 spec (ends at ~2900 chars) whole on page 1. */
+/** #960: offsets refer to the original UTF-16 text, including for bundled files. */
 export const SKILL_READ_PAGE = 3000
 export const SKILL_READ_MAX_PAGE = 3000
+// The MCP result has a 4000-character cap. Keep room for the cached-read prefix.
+const SKILL_READ_WIRE_LIMIT = 3650
 const SKILL_READ_PAGE_NOTE = 'This is one page of the real skill text, not a summary. When has_more is true, '
   + 'call skill action="read" again with the same id/name (and the same path for a bundled file) plus '
   + 'offset=next_offset to read the rest. One page is never the whole skill; read until has_more is false.'
 const SKILL_READ_PAST_END = 'offset is at or past the end of the text; total_chars is its full length.'
 
-function skillReadPage(text: string, args: Record<string, unknown>) {
-  const total = text.length
+function skillReadRange(args: Record<string, unknown>) {
   const wantsOffset = Math.floor(Number(args.offset))
   const wantsLimit = Math.floor(Number(args.limit))
-  const explicit = Number.isFinite(wantsOffset) || Number.isFinite(wantsLimit)
-  if (!explicit && total <= SKILL_READ_PAGE) return null
-  const offset = Math.min(total, Math.max(0, Number.isFinite(wantsOffset) ? wantsOffset : 0))
   const limit = Math.max(1, Math.min(SKILL_READ_MAX_PAGE, Number.isFinite(wantsLimit) && wantsLimit > 0 ? wantsLimit : SKILL_READ_PAGE))
-  const end = Math.min(total, offset + limit)
   return {
+    explicit: Number.isFinite(wantsOffset) || Number.isFinite(wantsLimit),
+    offset: Math.max(0, Number.isFinite(wantsOffset) ? wantsOffset : 0),
+    limit,
+  }
+}
+
+function skillReadFits(result: Record<string, unknown>) {
+  // Indented JSON is a conservative bound on the MCP serializer's whitespace.
+  return JSON.stringify(result, null, 1).length <= SKILL_READ_WIRE_LIMIT
+}
+
+function skillReadBoundary(text: string, offset: number) {
+  const here = text.charCodeAt(offset)
+  const previous = text.charCodeAt(offset - 1)
+  return here >= 0xdc00 && here <= 0xdfff && previous >= 0xd800 && previous <= 0xdbff ? offset - 1 : offset
+}
+
+function skillReadPage(text: string, range: ReturnType<typeof skillReadRange>, fields: Record<string, unknown>) {
+  const total = text.length
+  const offset = skillReadBoundary(text, Math.min(total, range.offset))
+  const smallestEnd = Math.min(total, offset + ((text.codePointAt(offset) ?? 0) > 0xffff ? 2 : 1))
+  const largestEnd = Math.max(smallestEnd, skillReadBoundary(text, Math.min(total, offset + range.limit)))
+  const at = (end: number) => ({
+    ...fields,
     content: text.slice(offset, end),
     offset,
     total_chars: total,
     next_offset: end < total ? end : null,
     has_more: end < total,
     note: offset >= total && total > 0 ? SKILL_READ_PAST_END : SKILL_READ_PAGE_NOTE,
+  })
+  const fullPage = at(largestEnd)
+  if (skillReadFits(fullPage)) return fullPage
+  if (!skillReadFits(at(smallestEnd))) {
+    throw new Error('Skill read metadata exceeds the tool result limit. Use the installed id and a shorter resource path.')
   }
+  let low = smallestEnd
+  let high = largestEnd - 1
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2)
+    if (skillReadFits(at(skillReadBoundary(text, mid)))) low = mid
+    else high = mid - 1
+  }
+  return at(skillReadBoundary(text, low))
 }
 
 
@@ -1371,25 +1402,31 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   const files = skill.custom ? skillTextPaths(paths) : Object.keys(skill.files ?? {})
   const images = () => skill.custom ? readSkillImages(skill.id, paths) : Promise.resolve(skill.images ?? {})
   if (args.action === 'resources') return skillResourcePage(skill, files, await images(), args)
+  const range = skillReadRange(args)
+  const identity = { id: skill.id, name: skill.name }
   if (args.path) {
     const path = String(args.path)
     const image = bundledImage(await images(), path)
     if (image) return { id: skill.id, name: skill.name, path, kind: 'image', skill_image: { id: skill.id, path } }
     if (!files.includes(path)) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${files.join(', ') || '(none)'}`)
     const content = skill.custom ? (await read(`${skill.id}/files/${path}`)) ?? '' : skill.files![path]
-    const page = skillReadPage(content, args)
-    if (page) return { id: skill.id, name: skill.name, path: args.path, ...page }
-    return { id: skill.id, name: skill.name, path: args.path, content }
+    const fields = { ...identity, path: args.path }
+    const whole = { ...fields, content }
+    if (!range.explicit && content.length <= SKILL_READ_PAGE && skillReadFits(whole)) return whole
+    return skillReadPage(content, range, fields)
   }
   const preset = typeof args.preset === 'string' ? args.preset.trim() : ''
   const output = agentVisibleSkillOutput(SKILL_OUTPUT[skill.id], preset)
-  const page = skillReadPage(skill.instructions, args)
-  if (page) {
-    // files stay (the agent needs the path names); images are display assets that were already
-    // past the old cut for long skills, and dropping them keeps the page under the result cap.
-    return { id: skill.id, name: skill.name, description: skill.description ?? '', files, ...page, ...(output ? { output } : {}) }
+  const base = { ...identity, ...(output ? { output } : {}) }
+  const metadata = { ...base, description: skill.description ?? '', files }
+  const fields = !skill.custom || skillReadFits({ ...metadata, content: ' '.repeat(1000) })
+    ? metadata
+    : { ...base, resources_note: 'Use skill action="resources" with this installed id to list bundle paths.' }
+  if (!range.explicit && skill.instructions.length <= SKILL_READ_PAGE) {
+    const whole = { ...fields, instructions: skill.instructions, images: Object.values(await images()) }
+    if (skillReadFits(whole)) return whole
   }
-  return { id: skill.id, name: skill.name, description: skill.description ?? '', instructions: skill.instructions, files, images: Object.values(await images()), ...(output ? { output } : {}) }
+  return skillReadPage(skill.instructions, range, fields)
 }
 
 /** #460/#461 — Explore wall + conversational creator (form kept as fallback). */
