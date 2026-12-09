@@ -1,0 +1,45 @@
+{
+  "prior_run": 48282690794,
+  "current_run": 48285717415,
+  "same_dist": true,
+  "prior_source": "0acd0fe040f7c3cb731d0604bac4e43ee8c0fa19",
+  "current_source": "e689cd2641c322644f0eb31b61d08147679c9bc5",
+  "passed": {
+    "UNIT": {
+      "passed": 6982,
+      "failed": 0,
+      "skipped": 26,
+      "collected": 7008
+    },
+    "E2E": {
+      "passed": 220,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 220
+    }
+  },
+  "delta": {
+    "UNIT": {
+      "passed": 1,
+      "failed": -1,
+      "skipped": 0,
+      "collected": 0
+    },
+    "E2E": {
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 0
+    }
+  },
+  "node_delta": 0,
+  "previous_only_failure": {
+    "stage": "UNIT",
+    "bucket": "pure",
+    "category": "FAILURES",
+    "heading": "test_locales_only_add_memory_retrieved_430"
+  },
+  "current_failures": [],
+  "prior_gate_exit": 1,
+  "current_gate_exit": 0
+}

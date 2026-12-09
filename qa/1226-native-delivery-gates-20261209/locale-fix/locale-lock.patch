@@ -1,0 +1,25 @@
+From e689cd2641c322644f0eb31b61d08147679c9bc5 Mon Sep 17 00:00:00 2001
+From: Codex <noreply@openai.com>
+Date: Wed, 9 Dec 2026 10:52:38 +0000
+Subject: [PATCH] Include the editable text message in the memory locale
+ projection
+
+---
+ tests/test_memory_once_423.py | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/tests/test_memory_once_423.py b/tests/test_memory_once_423.py
+index 2b3b73ba..19e53dde 100644
+--- a/tests/test_memory_once_423.py
++++ b/tests/test_memory_once_423.py
+@@ -199,6 +199,7 @@ def test_locales_only_add_memory_retrieved_430():
+         # #712: billed-with-no-image failure copy (not memory copy)
+         "wsErr.noOutput", "wsErr.noOutputNoAmount", "wsErr.noTaskId", "wsErr.noTaskIdNoAmount", "wsErr.unregisteredModel",
+         "wsErr.userRatioUnsupported",  # #994 own validation copy, not memory copy
++        "err.editableTextRequired",  # #1228 exact copy pinned by the packaging locale test
+         "wsErr.timeout", "wsErr.timeoutNoAmount", "wsErr.taskRef",  # #712: 后台 -> 控制台, {0} carries the $
+         # #825/#871: auto-pick pill reason prefix and skill-pin reason (not memory copy)
+         "chatMessage.autoPickedPrefix", "chatMessage.skillPinnedModel",
+-- 
+2.56.1
+

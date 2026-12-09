@@ -1,0 +1,14 @@
+{
+  "repository": "ganjmeng/ComfyArt",
+  "source": "e689cd2641c322644f0eb31b61d08147679c9bc5",
+  "parent": "0acd0fe040f7c3cb731d0604bac4e43ee8c0fa19",
+  "tree": "9c29eba660b37db4fc86d9b58724917386d7d47a",
+  "dist": "654de56285c3c2e002c545ac6ef3687eec26a50c",
+  "wrapper": "2cf2197d3876304efb4fa6a5ac2802528128e246",
+  "wrapper_tree": "f30f2ff987635d556a281a20c38d23926a3e2669",
+  "workflow_blob": "52ed977703c189765867c4d3652cfde5f7c9477b",
+  "workflow_ref": "codex/1226-update-shapes-locale-lock-original-gate",
+  "workflow_path": ".github/workflows/1226-update-shapes-locale-lock-original-gate.yml",
+  "variant": "hosted1226updateshapeslocalelock",
+  "baseline_run": 48272182210
+}

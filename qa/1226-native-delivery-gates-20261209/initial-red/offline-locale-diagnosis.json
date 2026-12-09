@@ -1,0 +1,21 @@
+{
+  "candidate": "0acd0fe040f7c3cb731d0604bac4e43ee8c0fa19",
+  "test": "tests/test_memory_once_423.py::test_locales_only_add_memory_retrieved_430",
+  "single_proposed_allow_key": "err.editableTextRequired",
+  "official_zh_digest_matches_in_memory_red": true,
+  "before_by_locale": {
+    "src/locales/zh.json": "5233f7654283696d430264776ec052a75786f218c4b7e06b0afe7853fa238fa0",
+    "src/locales/en.json": "61f257907500b7bc56ee85f896a0b84f17990d45b4b159ce5ff4a0a95b12d0de"
+  },
+  "existing_pins": {
+    "src/locales/zh.json": "120f1cda67b164e3717473777549a876ff8c9bea8ee6ea93007fce424eeb0f86",
+    "src/locales/en.json": "1881e2ada2514e6d27857c809246a8999fd64930463b2589a521d1c63af16b44"
+  },
+  "after_only_one_allow_entry_by_locale": {
+    "src/locales/zh.json": "120f1cda67b164e3717473777549a876ff8c9bea8ee6ea93007fce424eeb0f86",
+    "src/locales/en.json": "1881e2ada2514e6d27857c809246a8999fd64930463b2589a521d1c63af16b44"
+  },
+  "previous_pins_preserved": true,
+  "repo_code_writes": 0,
+  "workflow_retries": 0
+}

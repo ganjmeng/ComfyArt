@@ -1,0 +1,254 @@
+{
+  "verified_at_utc": "2026-12-09T10:51:16+00:00",
+  "run_id": 48282690794,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48282690794/job/148229135592",
+  "variant": "hosted1226updateshapesatomic",
+  "runtime": {
+    "source": "0acd0fe040f7c3cb731d0604bac4e43ee8c0fa19",
+    "tree": "9a67e74c990b8333e54d23f950c176c66614ca42",
+    "dist": "654de56285c3c2e002c545ac6ef3687eec26a50c",
+    "official_dist_pin_utc": "2026-12-09T10:36:46Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16273057916,
+    "bytes": 58482,
+    "sha256": "26b2d783cb7c93ae12b506e7702c44aa7b7039c4df42e4d3a8551f01d92c3920",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48282690794/artifacts/16273057916",
+    "entries_crc_verified": 25
+  },
+  "gate_exit": 1,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6981,
+      "failed": 1,
+      "skipped": 26,
+      "collected": 7008
+    },
+    "E2E": {
+      "passed": 220,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 220
+    }
+  },
+  "node_tests": 470,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 1,
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "new": [],
+    "matched_identities": [
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      }
+    ]
+  },
+  "comparison_to_48272182210": {
+    "source": "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+    "same_dist": false,
+    "UNIT": {
+      "passed": -1,
+      "failed": 1,
+      "skipped": 0,
+      "collected": 0
+    },
+    "E2E": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 1
+    },
+    "node_delta": 0
+  },
+  "run_attempt": 1,
+  "workflow_conclusion": "failure",
+  "candidate_and_workflow": {
+    "repository": "ganjmeng/ComfyArt",
+    "source": "0acd0fe040f7c3cb731d0604bac4e43ee8c0fa19",
+    "parent": "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+    "tree": "9a67e74c990b8333e54d23f950c176c66614ca42",
+    "dist": "654de56285c3c2e002c545ac6ef3687eec26a50c",
+    "wrapper": "2e0de6a366cf55ea8921886b2ec18a69cc8bf157",
+    "wrapper_tree": "db8da6a115e48eb2bc745482fb3aea60c2f9fa8b",
+    "workflow_blob": "b22230effc90a429ea44eef70ee35066809deab7",
+    "workflow_ref": "codex/1226-update-shapes-original-gate",
+    "workflow_path": ".github/workflows/1226-update-shapes-original-gate.yml",
+    "variant": "hosted1226updateshapesatomic",
+    "baseline_run": 48272182210
+  },
+  "steps": [
+    {
+      "name": "Set up job",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065b",
+      "conclusion": "success"
+    },
+    {
+      "name": "Install Python and Node dependencies",
+      "conclusion": "success"
+    },
+    {
+      "name": "Install rendering system packages",
+      "conclusion": "success"
+    },
+    {
+      "name": "Install browser dependencies and Chromium",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify checkout and run the original gate offline",
+      "conclusion": "failure"
+    },
+    {
+      "name": "Upload gate evidence",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065b",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "conclusion": "success"
+    },
+    {
+      "name": "Complete job",
+      "conclusion": "success"
+    }
+  ]
+}

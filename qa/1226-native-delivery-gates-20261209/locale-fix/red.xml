@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.219" timestamp="2026-12-09T10:51:49.368454+00:00" hostname="4d55aa9dc3e4"><testcase classname="tests.test_memory_once_423" name="test_locales_only_add_memory_retrieved_430" time="0.005"><failure message="AssertionError: ('src/locales/zh.json', '5233f7654283696d430264776ec052a75786f218c4b7e06b0afe7853fa238fa0')&#10;assert '5233f7654283...e7853fa238fa0' == '120f1cda67b1...fce424eeb0f86'&#10;  &#10;  - 120f1cda67b164e3717473777549a876ff8c9bea8ee6ea93007fce424eeb0f86&#10;  + 5233f7654283696d430264776ec052a75786f218c4b7e06b0afe7853fa238fa0">tests/test_memory_once_423.py:281: in test_locales_only_add_memory_retrieved_430
+    assert digest == LOCALE_NORMALIZED_SHA256[p], (p, digest)
+E   AssertionError: ('src/locales/zh.json', '5233f7654283696d430264776ec052a75786f218c4b7e06b0afe7853fa238fa0')
+E   assert '5233f7654283...e7853fa238fa0' == '120f1cda67b1...fce424eeb0f86'
+E     
+E     - 120f1cda67b164e3717473777549a876ff8c9bea8ee6ea93007fce424eeb0f86
+E     + 5233f7654283696d430264776ec052a75786f218c4b7e06b0afe7853fa238fa0</failure></testcase></testsuite></testsuites>
