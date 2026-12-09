@@ -1,0 +1,65 @@
+{
+  "scope": "Shared artboard crop preview and exact source selection before resizing",
+  "run_id": 48244041694,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48244041694/job/148097984474",
+  "workflow_conclusion": "failure",
+  "gate_exit": 1,
+  "source": "50868d32de17530b821cf2dac807ae9d4c406276",
+  "tree": "d64c24f855504a009e6ad3ba62e58860d2ec4cf9",
+  "dist": "f83290a95efec776c36164756ddbe56f159d6006",
+  "parent": "0558963430f43eadc8bac13fcac990f26a4c2257",
+  "workflow_commit": "03d51a997ffb3fe1cb2f1b14d71a9c8cca0271dd",
+  "workflow_blob": "0ba9fa7bfd2bbba01768ec304917ffd57f7c23d3",
+  "unit": {
+    "passed": 6942,
+    "failed": 2,
+    "skipped": 26,
+    "collected": 6970
+  },
+  "e2e": {
+    "passed": 219,
+    "failed": 0,
+    "skipped": 0,
+    "collected": 219
+  },
+  "node_tests": 470,
+  "types_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "run_id": 48239263964,
+    "same_dist": false,
+    "unit_passed_delta": -1,
+    "e2e_passed_delta": 1,
+    "node_unit_delta": 0
+  },
+  "historical_baseline_matched": 0,
+  "new_failures": [
+    {
+      "node_id": "tests/test_ws_errors.py::test_721_wsbody_raw_maps_to_generic",
+      "line": 185,
+      "finding": "Six crop-specific messages were added to the global exact-literal passthrough set, so its existing scope guard failed."
+    },
+    {
+      "node_id": "tests/test_agent_budget_391.py::test_long_runs_never_overflow_the_window",
+      "line": 433,
+      "limit_tokens": 16000,
+      "observed_tokens": 16018,
+      "system_prompt_token_comparison": {
+        "estimator": "bot/local_llm.py count_tokens",
+        "parent": 3219,
+        "candidate": 3250
+      },
+      "finding": "Adding the crop instruction to the shared guide increased the production system prompt by 31 estimated tokens."
+    }
+  ],
+  "archive": {
+    "artifact_id": 16255443565,
+    "bytes": 53348,
+    "sha256": "7c742c13220649eee837af71862c1c3876a59a7433dadaea9a11193dac94a890",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48244041694/artifacts/16255443565"
+  },
+  "gate_network_scope": "loopback only"
+}
