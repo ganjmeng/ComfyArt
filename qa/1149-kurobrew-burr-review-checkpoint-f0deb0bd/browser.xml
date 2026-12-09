@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="12.243" timestamp="2026-12-09T12:00:16.624183+00:00"><testcase classname="" name="test_external_kurobrew_review_restores_selected_paid_source" time="11.446" /></testsuite></testsuites>
