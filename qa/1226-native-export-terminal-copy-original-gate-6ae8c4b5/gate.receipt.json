@@ -1,0 +1,71 @@
+{
+  "scope": "Native export completion text is emitted only after successful verification while progress and tool receipts remain visible",
+  "run_id": 48266009788,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48266009788/job/148171506417",
+  "workflow_conclusion": "success",
+  "gate_exit": 0,
+  "source": "6ae8c4b54d546113f2218e8718a37f1db62b9ce9",
+  "tree": "fd4fa4fe2821ab819bc3bd7a6f7f50051c3374ba",
+  "dist": "7351364bed6c46eb7be4e45ab30eed365c72a7c1",
+  "parent": "c623efe5259d14b3224b5fe42a200aea316cf9fb",
+  "workflow_commit": "4b9c6de1c467fc5e0c237adfd84d6d82bec7f84e",
+  "workflow_blob": "bcab47a0aef96a8f829540f3b1a792662043dda5",
+  "unit": {
+    "passed": 6975,
+    "failed": 0,
+    "skipped": 26,
+    "collected": 7001
+  },
+  "e2e": {
+    "passed": 219,
+    "failed": 0,
+    "skipped": 0,
+    "collected": 219
+  },
+  "node_tests": 470,
+  "types_passed": true,
+  "build_passed": true,
+  "unit_selection": {
+    "selector": "not e2e",
+    "marker": "not gate_skip",
+    "file": "tests/test_native_artboard_self_check.py",
+    "nodes": [],
+    "existing_cases_with_added_assertions": [
+      "test_native_export_verifies_the_live_frame_without_requesting_a_paid_retry",
+      "test_missing_explicit_export_cannot_nudge_the_model_to_generate",
+      "test_removed_frame_between_checks_cannot_emit_a_done_receipt"
+    ],
+    "parent_collected": 7001,
+    "candidate_collected": 7001,
+    "expected_added_cases": 0,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "e2e_selection": {
+    "selector": "(skill and e2e) or 650 or creator or (e2e and 712)",
+    "marker": "not gate_skip",
+    "nodes": [],
+    "parent_collected": 219,
+    "candidate_collected": 219,
+    "expected_added_cases": 0,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "baseline": {
+    "run_id": 48262484927,
+    "same_dist": true,
+    "unit_passed_delta": 0,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "historical_baseline_matched": 0,
+  "new_failures": [],
+  "archive": {
+    "artifact_id": 16265778562,
+    "bytes": 50060,
+    "sha256": "a33a6accd99794763ef2a2e5bc0e3f6fb52f7f8040c51f138d0310e125ae91f9",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25
+  },
+  "real_app_replay": "Recorded separately from this offline Gate",
+  "gate_network_scope": "loopback only"
+}
