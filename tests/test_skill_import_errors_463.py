@@ -52,6 +52,28 @@ def test_limit_is_20mb() -> None:
     assert report()["maxBytes"] == 20 * 1024 * 1024
 
 
+def test_import_publishes_only_after_resources_are_ready() -> None:
+    assert report()["publication"] == {
+        "shownWhilePending": False, "attachment": "hi", "imageCount": 1,
+    }
+
+
+def test_failed_import_cleans_up_and_retry_can_reuse_the_id() -> None:
+    assert report()["failedWrite"] == {
+        "rejected": True, "visibleAfterFailure": False, "remainingAfterFailure": [], "retryId": "poster",
+    }
+
+
+def test_already_committed_import_recovers_from_lost_response() -> None:
+    assert report()["lostAcknowledgment"] == {"id": "poster", "attachment": "hi"}
+
+
+def test_concurrent_imports_keep_both_attachment_sets() -> None:
+    assert report()["concurrentImports"] == {
+        "ids": ["poster", "poster-2"], "contents": ["hi", "Different bytes"],
+    }
+
+
 @pytest.mark.parametrize("lang", ["zh", "en"])
 def test_valid_zip_imports(lang: str) -> None:
     r = report()[lang]

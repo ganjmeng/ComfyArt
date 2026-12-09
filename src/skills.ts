@@ -965,19 +965,57 @@ export async function loadListedSkills(): Promise<Skill[]> {
 export async function saveSkill(skill: Skill) {
   const paths = await listFiles(skill.id)
   const current = paths.includes('SKILL.md') ? await readSkill(skill.id, paths) : null
-  if (current) await write(`${skill.id}/versions/${Date.now()}.json`, JSON.stringify(current))
+  const definition = `${skill.id}/SKILL.md`
+  const markdown = toMarkdown(skill)
   const files = skill.files ?? {}
-  await write(`${skill.id}/SKILL.md`, toMarkdown(skill))
-  await write(`${skill.id}/images.json`, JSON.stringify(skill.images ?? {}))
-  if (skill.learned) await write(`${skill.id}/learned.json`, JSON.stringify(skill.learned))
-  for (const [path, content] of Object.entries(files)) await write(`${skill.id}/files/${path}`, content)
-  for (const p of paths.filter((p) => p.startsWith('files/') && !(p.slice(6) in files))) await remove(`${skill.id}/${p}`)
+  const resources: [string, string][] = [['images.json', JSON.stringify(skill.images ?? {})]]
+  if (skill.learned) resources.push(['learned.json', JSON.stringify(skill.learned)])
+  for (const [path, content] of Object.entries(files)) resources.push([`files/${path}`, content])
+
+  if (current) {
+    await write(`${skill.id}/versions/${Date.now()}.json`, JSON.stringify(current))
+    await write(definition, markdown)
+  }
+  const staged: string[] = []
+  let publishing = false
+  try {
+    for (const [path, content] of resources) {
+      const location = `${skill.id}/${path}`
+      if (!current && !paths.includes(path)) staged.push(location)
+      await write(location, content)
+    }
+    for (const p of paths.filter((p) => p.startsWith('files/') && !(p.slice(6) in files))) await remove(`${skill.id}/${p}`)
+    if (!current) {
+      // The library lists a new skill as soon as its definition exists.
+      publishing = true
+      await write(definition, markdown)
+    }
+  } catch (error) {
+    if (!current) {
+      const stored = publishing ? await read(definition).catch(() => undefined) : null
+      if (stored === markdown) return
+      if (stored === null) await Promise.allSettled(staged.map(remove))
+    }
+    throw error
+  }
 }
 
-export async function createSkill(skill: Skill): Promise<Skill> {
-  const created = { ...skill, id: await freeSkillId(skill.id) }
-  await saveSkill(created)
-  return created
+let pendingSkillCreation = Promise.resolve()
+function withSkillCreation<T>(work: () => Promise<T>): Promise<T> {
+  // Keep ID allocation and publication together, including across tabs on the same origin.
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
+  if (locks) return locks.request('comfyart-personal-skill-creation', work)
+  const result = pendingSkillCreation.then(work)
+  pendingSkillCreation = result.then(() => undefined, () => undefined)
+  return result
+}
+
+export function createSkill(skill: Skill): Promise<Skill> {
+  return withSkillCreation(async () => {
+    const created = { ...skill, id: await freeSkillId(skill.id) }
+    await saveSkill(created)
+    return created
+  })
 }
 
 export async function deleteSkill(id: string) {
@@ -1053,7 +1091,7 @@ export async function importEntries(all: SkillEntry[], fallbackName = '', opts: 
   let parsed: { name: string; description: string; instructions: string }
   try { parsed = parseMarkdown(await md.file.text()) } catch { throw opts.strict ? new SkillImportError('unreadable') : new Error(t('skills.noSkillMdInFolder')) }
   const folder = root.replace(/\/$/, '').split('/').pop() || fallbackName
-  let id = slug(folder || parsed.name)
+  const preferredId = slug(folder || parsed.name)
   const extra: Record<string, string> = {}
   const imageEntries: [string, SkillEntry][] = []
   const skipped: string[] = []
@@ -1065,16 +1103,18 @@ export async function importEntries(all: SkillEntry[], fallbackName = '', opts: 
     else if (IMAGE_FILE.test(path)) imageEntries.push([path, e])
     else skipped.push(path)
   }
-  // Strict imports always allocate a new id. Managed folders can update an existing personal id.
-  if (opts.strict || RESERVED_SKILL_IDS.has(id)) id = await freeSkillId(id)
-  const images: Record<string, string> = {}
-  for (const [path, e] of imageEntries) {
-    const name = path.split('/').pop() ?? path
-    images[path] = await uploadSkillImage(e.file instanceof File ? e.file : new File([e.file], name), id)
-  }
-  const skill: Skill = { id, name: parsed.name || folder, ...(parsed.description ? { description: parsed.description } : {}), instructions: parsed.instructions, files: extra, images, custom: true }
-  await saveSkill(skill)
-  return { skill, skipped }
+  return withSkillCreation(async () => {
+    // Strict imports allocate a new ID. Managed folders may update a personal skill.
+    const id = opts.strict || RESERVED_SKILL_IDS.has(preferredId) ? await freeSkillId(preferredId) : preferredId
+    const images: Record<string, string> = {}
+    for (const [path, e] of imageEntries) {
+      const name = path.split('/').pop() ?? path
+      images[path] = await uploadSkillImage(e.file instanceof File ? e.file : new File([e.file], name), id)
+    }
+    const skill: Skill = { id, name: parsed.name || folder, ...(parsed.description ? { description: parsed.description } : {}), instructions: parsed.instructions, files: extra, images, custom: true }
+    await saveSkill(skill)
+    return { skill, skipped }
+  })
 }
 
 export async function importFolder(list: FileList | File[]): Promise<{ skill: Skill; skipped: string[] }> {
@@ -1214,9 +1254,10 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     const name = args.name ? String(args.name) : existing!.name
     const instructions = args.instructions != null ? String(args.instructions) : existing!.instructions
     const description = args.description != null ? String(args.description).replace(/\s+/g, ' ').trim() : existing?.description
-    const skill: Skill = { ...existing, id: existing?.id ?? await freeSkillId(slug(name)), name, instructions, custom: true }
+    let skill: Skill = { ...existing, id: existing?.id ?? slug(name), name, instructions, custom: true }
     if (description) skill.description = description; else delete skill.description
-    await saveSkill(skill)
+    if (existing) await saveSkill(skill)
+    else skill = await createSkill(skill)
     return { saved: name, id: skill.id, description: description ?? '' }
   }
   if (args.action !== 'read') throw new Error('action must be list, read or save')
