@@ -80,8 +80,6 @@ def test_a_video_deliverable_is_still_missing_when_no_input_was_requested(goal, 
 @pytest.mark.parametrize("prompt", [
     EXTERNAL_PLANNING,
     "Make one poster for the launch. For now, only compare the two directions.",
-    "请做一张海报。等我确认后再制作。",
-    "Create one poster. Please wait for my confirmation before exporting.",
     "这轮仅讨论方向，下轮才做画板，并导出 1280×720 PNG。",
 ])
 def test_explicit_planning_has_no_delivery_requirement(prompt):
@@ -95,6 +93,39 @@ def test_explicit_planning_has_no_delivery_requirement(prompt):
     out, summary = apply_to_blocks(prompt, blocks, "zh")
     assert out == blocks
     assert summary == {"self_check": "skip", "reason": "planning_only"}
+
+
+@pytest.mark.parametrize("prompt", [
+    "请做一张海报。等我确认后再制作。",
+    "Create one poster. Please wait for my confirmation before exporting.",
+])
+@pytest.mark.parametrize("answer", [None, "expired", "skipped", "answered"])
+def test_wait_for_confirmation_waives_delivery_only_until_answered(prompt, answer):
+    blocks = [{"type": "tool_use", "id": "choice", "name": "ask_user"}]
+    if answer:
+        outcome = {"status": "answered" if answer == "skipped" else answer}
+        if answer == "answered":
+            outcome["selected"] = ["B"]
+        elif answer == "skipped":
+            outcome["skipped"] = True
+        blocks.append({"type": "tool_result", "id": "choice", "name": "ask_user", "status": "success",
+                       "text": json.dumps(outcome)})
+    summary = check(prompt, blocks).to_dict()
+    if answer == "answered":
+        assert summary["self_check"] == "fail" and summary["missing"] == 1
+    else:
+        assert summary == {"self_check": "skip", "reason": "awaiting_input"}
+
+
+def test_a_late_earlier_answer_does_not_resolve_the_current_question():
+    blocks = [
+        {"type": "tool_use", "id": "first", "name": "ask_user"},
+        {"type": "tool_use", "id": "latest", "name": "ask_user"},
+        {"type": "tool_result", "id": "first", "name": "ask_user", "status": "success",
+         "text": json.dumps({"status": "answered", "selected": ["B"]})},
+    ]
+    summary = check("请做一张海报。等我确认后再制作。", blocks).to_dict()
+    assert summary == {"self_check": "skip", "reason": "awaiting_input"}
 
 
 def test_ask_answer_does_not_waive_delivery_when_the_turn_requests_it():

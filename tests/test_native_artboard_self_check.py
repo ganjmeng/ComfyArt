@@ -190,11 +190,12 @@ async def test_missing_explicit_export_cannot_nudge_the_model_to_generate(monkey
     assert card(events)["copy"]["en"]["body"] == "Artboard export check incomplete. Verified 0, still missing 1."
 
 
-@pytest.mark.parametrize("deliver", [False, True])
-async def test_ask_answer_can_close_a_planning_turn_or_lead_to_a_native_export(monkeypatch, deliver):
+@pytest.mark.parametrize("stage", ["planning", "native-delivered", "native-missing-after-answer"])
+async def test_ask_answer_preserves_the_requested_stage(monkeypatch, stage):
     ask = {"prompt": "请选择一个设计方向", "options": [{"id": "A", "label": "方向甲"},
                                                      {"id": "B", "label": "方向乙"}]}
     chosen = {"status": "answered", "selected": ["B"]}
+    deliver = stage == "native-delivered"
     steps = [calls(("ask_user", ask))]
     if deliver:
         steps.append(calls((TOOL, REQUEST)))
@@ -219,16 +220,25 @@ async def test_ask_answer_can_close_a_planning_turn_or_lead_to_a_native_export(m
 
     monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL, "ask_user"})
     rig = Rig(monkeypatch, script, mcp=mcp)
-    prompt = ("此轮仅讨论方向。选定后请做一张终稿，并导出 1× PNG。" if deliver else EXTERNAL_PLANNING)
+    prompt = {
+        "planning": EXTERNAL_PLANNING,
+        "native-delivered": "此轮仅讨论方向。选定后请做一张终稿，并导出 1× PNG。",
+        "native-missing-after-answer": "请做一张终稿，并导出 1× PNG。等我选择后再制作。",
+    }[stage]
     result, events = await rig.send(prompt)
     assert rig.n == len(steps) and not rig.paid_mcp()
-    assert stop_of(result)["code"] == "done"
     summary = card(events)["self_check"]
-    if deliver:
+    if stage == "native-missing-after-answer":
+        assert stop_of(result)["code"] == "stuck:self_check_failed"
+        assert summary["self_check"] == "fail" and summary["exported_artboards"] == 0
+        assert [action for action, _ in rig.mcp] == ["ask_user"]
+    elif deliver:
+        assert stop_of(result)["code"] == "done"
         assert summary["self_check"] == "pass"
         assert summary["exported_artboards"] == 1
         assert summary["placed_ids"] == [FRAME]
     else:
+        assert stop_of(result)["code"] == "done"
         assert summary == {"self_check": "skip", "reason": "planning_only"}
         assert [action for action, _ in rig.mcp] == ["ask_user"]
 
