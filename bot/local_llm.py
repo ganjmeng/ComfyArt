@@ -1094,7 +1094,8 @@ def _quoted_native_content_key(quote, explicit: bool, *, require_confirmation: b
     # Placement stages already have their own approved-frame handoff.
     if not require_confirmation or _placement_primary_scope(line.key[0], args):
         return None
-    if len(args.get("refs") or []) != 1 or args.get("ref_modes") != ["content"]:
+    refs = args.get("refs")
+    if not isinstance(refs, list) or not refs or args.get("ref_modes") != ["content"] * len(refs):
         return None
     try:
         primary_frame(args)
