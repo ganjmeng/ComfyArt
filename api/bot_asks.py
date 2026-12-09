@@ -3,6 +3,7 @@ import logging
 import re
 import time
 import uuid
+from collections.abc import Iterable
 from typing import Optional
 
 from ..bot import bot_asks as _kit
@@ -15,6 +16,16 @@ ASK_TIMEOUT_S = _kit.ASK_TIMEOUT_S
 RUN_APPROVAL_WAIT_S = _kit.RUN_APPROVAL_WAIT_S
 RUN_APPROVAL_KIND = _kit.RUN_APPROVAL_KIND
 QUESTION_KIND = "question"
+
+
+def has_pending_question(blocks: Iterable[dict]) -> bool:
+    """Check the ordinary questions recorded on the active turn."""
+    return any(
+        block.get("type") == "ask" and block.get("kind") == QUESTION_KIND
+        and block.get("status") == "pending"
+        for block in blocks
+    )
+
 
 _MAX_OPTIONS = 12
 # After ask_user resolves: default is continue the original task immediately

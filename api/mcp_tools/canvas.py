@@ -127,6 +127,7 @@ def _external_placement(args: dict) -> _PlacementSnapshot | None:
 async def _external_content_handoff(args: dict, stage: dict, placement: _PlacementSnapshot,
                                     model: str) -> str | None:
     from .. import paid_handoff, paid_guard, wavespeed
+    from ..bot_asks import has_pending_question
     from ..bot_turns import ACTIVE_TURNS
 
     if (not placement.placement_required or not placement.ask_id or not placement.ratio
@@ -149,9 +150,13 @@ async def _external_content_handoff(args: dict, stage: dict, placement: _Placeme
     except wavespeed.WaveSpeedError:
         return None
     references = await asyncio.to_thread(paid_handoff.seal_references, refs)
+    refusal = paid_guard.mcp_turn_refusal("generate_image")
+    if refusal:
+        raise paid_guard.PaidRefused(refusal)
 
     def still_current():
-        return _placement_snapshot(stage, state, scope[1].goal_text) == placement
+        return (not has_pending_question(state.blocks)
+                and _placement_snapshot(stage, state, scope[1].goal_text) == placement)
 
     return paid_handoff.issue(chat_id, state.handle, "", model, 0.0, references,
                               frame=paid_handoff.primary_frame(args), ref_modes=tuple(args.get("ref_modes") or ()),

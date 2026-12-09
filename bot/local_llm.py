@@ -3323,16 +3323,11 @@ class LocalLlmProvider(AgentProvider):
         tool_names = {_tool_base(str((call.get("function") or {}).get("name") or "")) for call in tool_calls}
         paid_tools = PAID_TOOLS | {QUOTE_TOOL}
         current_skill = getattr(run_for_plan, "current_skill", "")
-        from ..api.bot_asks import QUESTION_KIND
+        from ..api.bot_asks import has_pending_question
         from ..api.bot_turns import ACTIVE_TURNS
 
         state = ACTIVE_TURNS.get(chat_id)
-        # A pending clarification in this turn still owns the next user decision.
-        defer_paid = state is not None and state.handle is handle and any(
-            block.get("type") == "ask" and block.get("kind") == QUESTION_KIND
-            and block.get("status") == "pending"
-            for block in state.blocks
-        )
+        defer_paid = state is not None and state.handle is handle and has_pending_question(state.blocks)
         if not defer_paid and "ask_user" in tool_names and tool_names & paid_tools:
             row = output_of(_resolve_active_skill(run_for_plan, messages, chat_id)) or {}
             defer_paid = bool(row.get("placement_card_labels"))
@@ -3584,8 +3579,9 @@ class LocalLlmProvider(AgentProvider):
         if defer_paid:
             note = ("请先读取问询的结果，再为本轮重新准备付费操作。" if lang == "zh"
                     else "Read the question result and prepare a fresh paid call in your next response.")
-            content = json.dumps({"status": "deferred", "reason": "awaiting_user_answer", "note": note},
-                                 ensure_ascii=False)
+            content = json.dumps({
+                "status": "deferred", "reason": "awaiting_user_answer", "submitted": False, "note": note,
+            }, ensure_ascii=False)
             for i, it in enumerate(parsed):
                 if it.get("deferred"):
                     chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or it["name"], "content": content}]
