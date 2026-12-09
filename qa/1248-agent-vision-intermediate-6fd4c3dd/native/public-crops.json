@@ -1,0 +1,19 @@
+{
+  "authentication_used": false,
+  "public_http_success": true,
+  "matches_retained_crop_bytes": true,
+  "crops": [
+    {
+      "width": 320,
+      "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/d799fff1211f0e68d15fa0e742a199b5491d2a77/qa/1226-view-canvas-real-loomi-crop-50868d32/mcp-crop-320.png",
+      "sha256": "b3bedb26b551d7389bcae2a519cf711bdbacbe8bc093841853051e0bfa9c16e4",
+      "bytes": 60691
+    },
+    {
+      "width": 390,
+      "url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/d799fff1211f0e68d15fa0e742a199b5491d2a77/qa/1226-view-canvas-real-loomi-crop-50868d32/mcp-crop-390.png",
+      "sha256": "5ceecf9c0f94571d151d9109182e1d7a27a735006572ef8e3ed3a9706f15ee5e",
+      "bytes": 88731
+    }
+  ]
+}

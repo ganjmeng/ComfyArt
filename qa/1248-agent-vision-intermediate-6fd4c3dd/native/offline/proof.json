@@ -1,0 +1,38 @@
+{
+  "status": "pass",
+  "pins": [
+    "6fd4c3dd328242ab28ec387721c5d4cd44c65f39",
+    "e0d28c9e847b2036dd75ad3d2a4a5e558a57c78d",
+    "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+  ],
+  "model": "openai/gpt-4.1-mini",
+  "transport": "loopback-scripted",
+  "source_sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+  "crop": {
+    "x": 507,
+    "y": 508,
+    "width": 1546,
+    "height": 423
+  },
+  "read_only_scene_unchanged": true,
+  "zero_media_supplier_operations": true,
+  "checked_two_exact_agent_previews": true,
+  "answer": "320: Blue from right with yellow and orange.\n390: Blue from right with yellow and orange.",
+  "answer_by_width": {
+    "320": {
+      "side": "right",
+      "dominant_color": "blue",
+      "warm_accent_reported": true
+    },
+    "390": {
+      "side": "right",
+      "dominant_color": "blue",
+      "warm_accent_reported": true
+    }
+  },
+  "application_chat_cap": 32768,
+  "cap_source": "application default",
+  "application_default_chat_cap": 32768,
+  "function_tool_count": 56,
+  "ask_schema_projection_checked": true
+}

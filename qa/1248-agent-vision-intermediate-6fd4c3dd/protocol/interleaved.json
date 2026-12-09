@@ -1,0 +1,40 @@
+{
+  "stage": "interleaved",
+  "model": "openai/gpt-4.1-mini",
+  "endpoint": "/v1/chat/completions",
+  "max_tokens": 128,
+  "request_sha256": "336031b3fef89f03907a6d294f4e1f308d689805ab3c3725586306b254b1be35",
+  "request_bytes": 27515,
+  "message_roles": [
+    "user",
+    "assistant",
+    "tool",
+    "user",
+    "tool",
+    "user"
+  ],
+  "tool_count": 1,
+  "images": [
+    {
+      "mime": "image/jpeg",
+      "width": 320,
+      "height": 88,
+      "bytes": 7916,
+      "public_png_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/d799fff1211f0e68d15fa0e742a199b5491d2a77/qa/1226-view-canvas-real-loomi-crop-50868d32/mcp-crop-320.png",
+      "public_png_sha256": "b3bedb26b551d7389bcae2a519cf711bdbacbe8bc093841853051e0bfa9c16e4",
+      "jpeg_sha256": "4d2bea6734d8ecb0129cc64c911522152b3ba2b2ef9093f66548b04d5b81a8db"
+    },
+    {
+      "mime": "image/jpeg",
+      "width": 390,
+      "height": 107,
+      "bytes": 11030,
+      "public_png_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/d799fff1211f0e68d15fa0e742a199b5491d2a77/qa/1226-view-canvas-real-loomi-crop-50868d32/mcp-crop-390.png",
+      "public_png_sha256": "5ceecf9c0f94571d151d9109182e1d7a27a735006572ef8e3ed3a9706f15ee5e",
+      "jpeg_sha256": "55270bcb81cb217ba421e7808c6a65f15531d5d3f6d421d85c4fdf226f84441b"
+    }
+  ],
+  "network_error": "TimeoutError",
+  "usage": null,
+  "cost_usd": null
+}

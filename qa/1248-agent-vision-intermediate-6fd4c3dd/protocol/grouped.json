@@ -1,0 +1,68 @@
+{
+  "stage": "grouped",
+  "model": "openai/gpt-4.1-mini",
+  "endpoint": "/v1/chat/completions",
+  "max_tokens": 128,
+  "request_sha256": "e2dfbaa9eddca06e63fccaedb7093dffa1b2465ec2d0fd17887ba88d7d5d0689",
+  "request_bytes": 27515,
+  "message_roles": [
+    "user",
+    "assistant",
+    "tool",
+    "tool",
+    "user",
+    "user"
+  ],
+  "tool_count": 1,
+  "images": [
+    {
+      "mime": "image/jpeg",
+      "width": 320,
+      "height": 88,
+      "bytes": 7916,
+      "public_png_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/d799fff1211f0e68d15fa0e742a199b5491d2a77/qa/1226-view-canvas-real-loomi-crop-50868d32/mcp-crop-320.png",
+      "public_png_sha256": "b3bedb26b551d7389bcae2a519cf711bdbacbe8bc093841853051e0bfa9c16e4",
+      "jpeg_sha256": "4d2bea6734d8ecb0129cc64c911522152b3ba2b2ef9093f66548b04d5b81a8db"
+    },
+    {
+      "mime": "image/jpeg",
+      "width": 390,
+      "height": 107,
+      "bytes": 11030,
+      "public_png_url": "https://raw.githubusercontent.com/ganjmeng/ComfyArt/d799fff1211f0e68d15fa0e742a199b5491d2a77/qa/1226-view-canvas-real-loomi-crop-50868d32/mcp-crop-390.png",
+      "public_png_sha256": "5ceecf9c0f94571d151d9109182e1d7a27a735006572ef8e3ed3a9706f15ee5e",
+      "jpeg_sha256": "55270bcb81cb217ba421e7808c6a65f15531d5d3f6d421d85c4fdf226f84441b"
+    }
+  ],
+  "http": 200,
+  "usage": {
+    "prompt_tokens": 552,
+    "completion_tokens": 53,
+    "total_tokens": 605,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "text_tokens": 0,
+      "audio_tokens": 0,
+      "image_tokens": 0
+    },
+    "completion_tokens_details": {
+      "text_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "input_tokens_details": null,
+    "output_tokens_details": null,
+    "claude_cache_creation_5_m_tokens": 0,
+    "claude_cache_creation_1_h_tokens": 0,
+    "cost": 0.0003056
+  },
+  "cost_usd": 0.0003056,
+  "answer": "Image at 320px: Dominant stroke approaches lettering from the right, dominant color is blue, with a warm orange accent.\nImage at 390px: Dominant stroke approaches lettering from the right, dominant color is blue, with a warm orange accent.",
+  "finish_reason": "stop",
+  "reported_model": "openai/gpt-4.1-mini",
+  "provider_request_sha256": "c858616aef15f9d97a4a23fb03ba38234cac68fcc148e174d88cffaf49e009e9"
+}

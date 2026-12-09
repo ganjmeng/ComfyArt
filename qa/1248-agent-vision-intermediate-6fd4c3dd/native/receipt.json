@@ -1,0 +1,115 @@
+{
+  "schema": "comfyart-external-vision-app-replay-v1",
+  "source": "6fd4c3dd328242ab28ec387721c5d4cd44c65f39",
+  "tree": "e0d28c9e847b2036dd75ad3d2a4a5e558a57c78d",
+  "dist": "7351364bed6c46eb7be4e45ab30eed365c72a7c1",
+  "parent": "940e6df2e7a69820cd85f102ce93c4de076650bd",
+  "model": "openai/gpt-4.1-mini",
+  "environment_chat_cap_override_used": false,
+  "default_cap": 32768,
+  "full_function_tool_count": 56,
+  "ask_user_projected_root_keys": [
+    "additionalProperties",
+    "properties",
+    "type"
+  ],
+  "offline_loopback": {
+    "junit": {
+      "tests": 1,
+      "errors": 0,
+      "failures": 0
+    },
+    "exact_crop_control_passed": true
+  },
+  "live_native": {
+    "junit": {
+      "tests": 1,
+      "errors": 0,
+      "failures": 1
+    },
+    "composer_accepted": true,
+    "tool_calls_completed": [
+      "skill",
+      "get_canvas",
+      "view_canvas",
+      "view_canvas"
+    ],
+    "http_post_statuses": [
+      200,
+      200,
+      200,
+      400
+    ],
+    "last_provider_error": {
+      "error": {
+        "code": "bad_response",
+        "message": "Request failed. Please check your input parameters and try again.",
+        "type": "upstream_error",
+        "param": "400"
+      },
+      "requestId": "1796800329491500"
+    },
+    "last_post_images": [
+      {
+        "role": "user",
+        "format": "JPEG",
+        "size": [
+          320,
+          88
+        ],
+        "bytes": 7916,
+        "sha256": "4d2bea6734d8ecb0129cc64c911522152b3ba2b2ef9093f66548b04d5b81a8db"
+      },
+      {
+        "role": "user",
+        "format": "JPEG",
+        "size": [
+          390,
+          107
+        ],
+        "bytes": 11030,
+        "sha256": "55270bcb81cb217ba421e7808c6a65f15531d5d3f6d421d85c4fdf226f84441b"
+      }
+    ],
+    "scene_state_unchanged_asserted_before_terminal_oracle": true,
+    "media_quotes": 0,
+    "media_uploads": 0,
+    "media_submissions": 0,
+    "final_visual_answer": null
+  },
+  "accounting": {
+    "success_request_ids": [
+      "chatcmpl-468eede64bf84024b6b5be235ee615df",
+      "chatcmpl-4be9993e44194db5b2847089a86bf7a6",
+      "chatcmpl-725cf3f2f1b54e2bb865bad20ed53c9a"
+    ],
+    "success_provider_reported_costs_usd": [
+      "0.0052308",
+      "0.0014068",
+      "0.0018232"
+    ],
+    "success_provider_reported_subtotal_usd": "0.0084608",
+    "rejected_request_provider_reported_cost_usd": null,
+    "rejected_request_provider_usage_available": false,
+    "provider_wallet_reconciliation_in_this_replay": false
+  },
+  "manual_expected_artwork": {
+    "320": {
+      "approach_from": "right",
+      "dominant": "blue",
+      "warm_accents": [
+        "yellow",
+        "orange"
+      ]
+    },
+    "390": {
+      "approach_from": "right",
+      "dominant": "blue",
+      "warm_accents": [
+        "yellow",
+        "orange"
+      ]
+    }
+  },
+  "scope": "One credentialed LLM-only app replay after one credential-free loopback. No release or external visual pass."
+}
