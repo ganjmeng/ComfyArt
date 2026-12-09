@@ -1226,8 +1226,14 @@ SPECS: dict[str, dict] = {
         {"page": {"type": "string"}}),
     "view_canvas": _tool(
         "Render real pixels of the current page (default), of some shapes or frames (ids), so you can "
-        "see layout and results. max_px caps the long side (default 1024).",
-        {"ids": _IDS, "max_px": {"type": "integer"}}, timeout=SLOW_S),
+        "see layout and results. max_px caps the long side (default 1024). With crop, pass one upright "
+        "artboard id and an integer-pixel rectangle relative to its top left. The tool crops its 1x "
+        "render before scaling to max_px for a safe-area or mobile preview. It does not save an export.",
+        {"ids": _IDS, "max_px": {"type": "integer"},
+         "crop": _schema({
+             "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
+             "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+         }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
     "list_models": _tool(
         "WaveSpeed cloud models grouped by feature (text_to_image, image_edit, upscale_image, ...): id, "
         "starting price in USD per run and a one-line description. Pass an id as model to the matching tool, "

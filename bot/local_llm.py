@@ -399,10 +399,14 @@ _NON_CANVAS_WRITE_TOOLS = frozenset({
 
 
 def _view_canvas_key(name: str, args: dict) -> str:
-    """#1051: target key for view_canvas ignoring max_px, so re-viewing unchanged shapes is deduped."""
+    """Deduplicate full views by target and cropped reviews by target, region, and size."""
     if _tool_base(name) != "view_canvas":
         return ""
     ids = args.get("ids") if isinstance(args, dict) else None
+    if isinstance(args, dict) and "crop" in args:
+        return "crop:" + json.dumps(
+            [ids, args["crop"], args.get("max_px", 1024)], sort_keys=True, separators=(",", ":"),
+        )
     if isinstance(ids, list):
         norm = sorted({str(i).strip() for i in ids if str(i).strip()})
         if norm:
