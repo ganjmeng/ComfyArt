@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import type { Editor } from 'tldraw'
+import { useValue, type Editor } from 'tldraw'
 
-import { answerAsk, quoteAnswer, continueRun, outputsOf, sendMessage, toolLabel, toolName, type AskAnswer, type AskAnswers, type AskQuestion, type BotBlock, type BotMessage } from '../bot'
+import { answerAsk, chatIdAtom, quoteAnswer, continueRun, outputsOf, reviewedOptionImage, sendMessage, toolLabel, toolName, type AskAnswer, type AskAnswers, type AskOption, type AskQuestion, type BotBlock, type BotMessage } from '../bot'
 import { AngleProgress, type AngleSlot } from './AngleProgress'
 import { openBotSettingsWithLlmMode } from './AgentPicker'
 import { refFromUrl, setAgentPlanConfirmed } from '../comfy'
@@ -590,7 +590,78 @@ function OptionReasonFields({ options, reasons, onChange }: {
   )
 }
 
-function QuestionBlock({ q, st, onChange }: { q: AskQuestion; st: QState; onChange: (next: QState) => void }) {
+type ReviewCard = { chatId: string | null; askId?: string }
+
+function QuestionOptionButton({ option, letter, selected, recommended, review, onPick }: {
+  option: AskOption
+  letter: string
+  selected: boolean
+  recommended: boolean
+  review?: ReviewCard
+  onPick: () => void
+}) {
+  const { id, image_url: imageUrl, label, description } = option
+  const chatId = review?.chatId
+  const askId = review?.askId
+  const [previewUrl, setPreviewUrl] = useState('')
+  const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!chatId || !askId) return
+    const controller = new AbortController()
+    let objectUrl: string | undefined
+    void reviewedOptionImage(chatId, askId, id, controller.signal).then((blob) => {
+      if (controller.signal.aborted) return
+      objectUrl = URL.createObjectURL(blob)
+      setPreviewUrl(objectUrl)
+    }).catch((err) => {
+      if (!controller.signal.aborted) setError(errorText(err))
+    })
+    return () => {
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [chatId, askId, id])
+
+  const src = review ? previewUrl : imageUrl
+  const unavailable = !!review && (!chatId || !askId || !!error)
+  return (
+    <button
+      type="button"
+      className="ca-q__opt"
+      data-thumb={review || imageUrl ? '' : undefined}
+      data-on={selected || undefined}
+      disabled={!!review && (!loaded || unavailable)}
+      onClick={onPick}
+    >
+      {src && !unavailable ? (
+        <img
+          className="ca-q__thumb"
+          data-testid="ask-option-thumb"
+          src={src}
+          alt=""
+          onLoad={review ? () => setLoaded(true) : undefined}
+          onError={review ? () => setError(t('botSettings.unavailable')) : undefined}
+        />
+      ) : review ? <span className="ca-q__thumb" /> : null}
+      <span className="ca-q__letter">{letter}</span>
+      <span className="ca-q__copy">
+        <span className="ca-q__text">{label}</span>
+        {description ? <span className="ca-q__desc" data-testid="ask-option-desc">{description}</span> : null}
+        {review && (!loaded || unavailable) && (
+          <span className="ca-q__desc" role="status">
+            {unavailable ? error || t('botSettings.unavailable') : t('assetPicker.loading')}
+          </span>
+        )}
+      </span>
+      {recommended && <span className="ca-q__rec">{t('chatMessage.recommended')}</span>}
+    </button>
+  )
+}
+
+function QuestionBlock({ q, st, review, onChange }: {
+  q: AskQuestion; st: QState; review?: ReviewCard; onChange: (next: QState) => void
+}) {
   const options = q.options ?? []
   const multi = (q.max_selections ?? 1) > 1
   const allowOther = !!q.allow_other
@@ -653,15 +724,15 @@ function QuestionBlock({ q, st, onChange }: { q: AskQuestion; st: QState; onChan
         ) : (
           <>
             {options.map((o, i) => (
-              <button key={o.id} type="button" className="ca-q__opt" data-thumb={o.image_url ? '' : undefined} data-on={st.selected.includes(o.id) || undefined} onClick={() => toggle(o.id)}>
-                {o.image_url ? <img className="ca-q__thumb" data-testid="ask-option-thumb" src={o.image_url} alt="" /> : null}
-                <span className="ca-q__letter">{LETTERS[i] ?? String(i + 1)}</span>
-                <span className="ca-q__copy">
-                  <span className="ca-q__text">{o.label}</span>
-                  {o.description ? <span className="ca-q__desc" data-testid="ask-option-desc">{o.description}</span> : null}
-                </span>
-                {recommended.has(o.id) && <span className="ca-q__rec">{t('chatMessage.recommended')}</span>}
-              </button>
+              <QuestionOptionButton
+                key={review ? JSON.stringify([review.chatId, review.askId, o.id]) : o.id}
+                option={o}
+                letter={LETTERS[i] ?? String(i + 1)}
+                selected={st.selected.includes(o.id)}
+                recommended={recommended.has(o.id)}
+                review={review}
+                onPick={() => toggle(o.id)}
+              />
             ))}
             {showOtherRow && (
               <div className="ca-q__opt" data-other="" data-text="" data-on={otherOn || undefined} data-off={!allowOther || undefined}>
@@ -690,6 +761,7 @@ function QuestionBlock({ q, st, onChange }: { q: AskQuestion; st: QState; onChan
 
 /** #328/#330: reference-style Question card — multi-q + in-card paging. */
 function QuestionCard({ b }: { b: BotBlock }) {
+  const chatId = useValue(chatIdAtom)
   const questions = askQuestions(b)
   const pageCount = askPageCount(b, questions)
   const allowSkip = b.allow_skip !== false
@@ -770,7 +842,13 @@ function QuestionCard({ b }: { b: BotBlock }) {
       </div>
       <div className="ca-q__body" ref={bodyRef} onScroll={syncEnd} data-testid="question-body">
         {shown.map((q) => (
-          <QuestionBlock key={q.id} q={q} st={states[q.id] ?? { selected: [], other: '' }} onChange={(next) => setQ(q.id, next)} />
+          <QuestionBlock
+            key={q.id}
+            q={q}
+            st={states[q.id] ?? { selected: [], other: '' }}
+            review={q.reviewed_html_slot ? { chatId, askId: b.ask_id } : undefined}
+            onChange={(next) => setQ(q.id, next)}
+          />
         ))}
       </div>
       {error && <div className="ca-chat__hint">{error}</div>}

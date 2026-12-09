@@ -9,6 +9,7 @@ import re
 from types import SimpleNamespace
 
 import folder_paths
+from aiohttp import web
 from PIL import Image
 import pytest
 
@@ -210,6 +211,65 @@ async def test_unbound_html_cannot_forge_native_attestation():
     args = {"html": "ordinary", reviewed_html.BRIDGE: {"image_shape_id": "shape:pretend"}}
     assert await reviewed_html.place("", args, 20) is None
     assert args == {"html": "ordinary"}
+
+
+async def test_pending_review_card_serves_only_its_pinned_original(monkeypatch):
+    chat = chat_store.create_chat(user="local", project="design", provider="local-llm")
+    other_chat = chat_store.create_chat(user="local", project="other", provider="local-llm")
+    files = save_sources(chat)
+    row = chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[])
+    spec = bot_asks.validate_spec({"questions": [{
+        "id": "direction", "prompt": "Choose the image for the preview",
+        "collect_option_reasons": True, "reviewed_html_slot": "detail",
+        "options": [{"id": key, "label": key.upper(), "image_url": url}
+                    for key, url in SOURCES.items()],
+    }]})
+    monkeypatch.setattr(reviewed_html, "_active_turn", lambda _chat_id: None)
+    reviewed_html.pin_review(chat["id"], spec)
+    ask = bot_asks.create_ask(chat["id"], row["id"], spec)
+    ordinary = bot_asks.create_ask(chat["id"], row["id"], bot_asks.validate_spec({
+        "prompt": "Pick a color", "options": [
+            {"id": key, "label": key.upper(), "image_url": url} for key, url in SOURCES.items()
+        ],
+    }))
+    monkeypatch.setattr(bot, "bot_enabled", lambda: True)
+    monkeypatch.setattr(bot, "request_user", lambda request: request.user)
+    original = files["b"].read_bytes()
+
+    def request(*, chat_id=chat["id"], user="local", ask_id=ask.id, option_id="b"):
+        return SimpleNamespace(match_info={"cid": chat_id, "aid": ask_id},
+                               query={"option_id": option_id}, user=user)
+
+    try:
+        first = await bot.bot_review_image(request())
+        assert first.status == 200 and first.content_type == "image/png"
+        assert first.headers["Cache-Control"] == "private, no-store"
+        assert first.headers["X-Content-Type-Options"] == "nosniff"
+        assert first.body == original
+        a = await bot.bot_review_image(request(option_id="a"))
+        assert a.status == 200 and a.body == files["a"].read_bytes() != original
+        with pytest.raises(web.HTTPNotFound):
+            await bot.bot_review_image(request(user="stranger"))
+        assert (await bot.bot_review_image(request(chat_id=other_chat["id"]))).status == 404
+        assert (await bot.bot_review_image(request(option_id=SOURCES["b"]))).status == 404
+        assert (await bot.bot_review_image(request(ask_id=ordinary.id))).status == 404
+
+        Image.new("RGB", (8, 8), "green").save(files["b"])
+        changed = await bot.bot_review_image(request())
+        assert changed.status == 409 and changed.content_type == "application/json"
+        assert changed.headers["Cache-Control"] == "private, no-store"
+        assert first.body == original
+        assert (await bot.bot_review_image(request(option_id="a"))).body == a.body
+
+        files["b"].write_bytes(original)
+        bot_asks.reload_pending_from_store()
+        restored = await bot.bot_review_image(request())
+        assert restored.status == 200 and restored.body == first.body
+        bot_asks.resolve_ask(ask.id, "cancelled")
+        assert (await bot.bot_review_image(request())).status == 404
+    finally:
+        for ask_id in (ask.id, ordinary.id):
+            bot_asks.resolve_ask(ask_id, "cancelled")
 
 
 @pytest.mark.parametrize("extra_question", [False, True])

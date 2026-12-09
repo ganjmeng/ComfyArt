@@ -140,6 +140,18 @@ def _pinned_selection(chat_id: str, question: dict, pins: dict, option_id: str):
     return source, image, pin, data, mime
 
 
+def preview_image(chat_id: str, spec: dict, option_id: str) -> tuple[bytes, str]:
+    """Return the same bytes whose fingerprint was checked, with no second read."""
+    pins = spec.get(PINS)
+    if not pins or spec.get(PIN_CHAT) != chat_id:
+        raise Refused("choice")
+    question = next((q for q in spec.get("questions", []) if q.get("reviewed_html_slot")), None)
+    if question is None:
+        raise Refused("choice")
+    _, _, _, data, mime = _pinned_selection(chat_id, question, pins, option_id)
+    return data, mime
+
+
 def verify_answer(chat_id: str, spec: dict, answers: dict | None) -> None:
     pins = spec.get(PINS)
     if not pins:

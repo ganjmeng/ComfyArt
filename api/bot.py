@@ -345,6 +345,25 @@ async def bot_list_asks(request: web.Request) -> web.Response:
     return web.json_response({"asks": asks})
 
 
+@routes.get("/comfyart/bot/chats/{cid}/asks/{aid}/review-image")
+async def bot_review_image(request: web.Request) -> web.Response:
+    """Serve a pending review option only after verifying the pinned original."""
+    if not bot_enabled():
+        return bot_disabled()
+    chat = _owned_chat(request)
+    ask = bot_asks.PENDING.get(request.match_info["aid"])
+    if ask is None or ask.chat_id != chat["id"]:
+        return error("ask not found or already resolved", 404)
+    from . import reviewed_html
+    headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+    try:
+        data, mime = reviewed_html.preview_image(chat["id"], ask.spec, request.query.get("option_id", ""))
+    except reviewed_html.Refused as e:
+        return web.json_response({"error": e.result()["error"]},
+                                 status=409 if e.reason == "source" else 404, headers=headers)
+    return web.Response(body=data, content_type=mime, headers=headers)
+
+
 @routes.post("/comfyart/bot/chats/{cid}/asks/{aid}/answer")
 async def bot_answer_ask(request: web.Request) -> web.Response:
     if not bot_enabled():
