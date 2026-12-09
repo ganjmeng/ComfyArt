@@ -1,0 +1,38 @@
+{
+  "original": {
+    "parsed_generation_goal": {
+      "kind": "image",
+      "count": 2
+    },
+    "unnegated_generation_matches": [
+      "核对该画板。不使用 view_canvas、截图、媒体报价或生成"
+    ],
+    "native_export_phrase_recognized": true
+  },
+  "only_separate_media_prohibition": {
+    "parsed_generation_goal": {
+      "kind": "image",
+      "count": 2
+    },
+    "unnegated_generation_matches": [],
+    "native_export_phrase_recognized": true
+  },
+  "only_distinguish_sources": {
+    "parsed_generation_goal": {
+      "kind": "image",
+      "count": 1
+    },
+    "unnegated_generation_matches": [
+      "核对该画板。不使用 view_canvas、截图、媒体报价或生成"
+    ],
+    "native_export_phrase_recognized": true
+  },
+  "both_changes": {
+    "parsed_generation_goal": {
+      "kind": "image",
+      "count": 1
+    },
+    "unnegated_generation_matches": [],
+    "native_export_phrase_recognized": true
+  }
+}

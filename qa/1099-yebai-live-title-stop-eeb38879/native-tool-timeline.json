@@ -1,0 +1,141 @@
+[
+  {
+    "tool": "skill",
+    "args": {
+      "action": "read",
+      "id": "editable-local-title-qa"
+    },
+    "ok": true,
+    "result": {
+      "id": "editable-local-title-qa",
+      "file_payload_sha256": "d70629fd478119f4b2ff33ede0295ba6b7347ebaca969823097c34cd16d66d1f"
+    }
+  },
+  {
+    "tool": "skill",
+    "args": {
+      "action": "read",
+      "id": "editable-local-title-qa",
+      "path": "layout.json"
+    },
+    "ok": true,
+    "result": {
+      "id": "editable-local-title-qa",
+      "path": "layout.json",
+      "file_payload_sha256": "b8e91b2ea1c12f8b0497924ff71bd199a50dcdc384c1738ea7381d76138a14a3"
+    }
+  },
+  {
+    "tool": "get_canvas",
+    "args": {},
+    "ok": true,
+    "result": {
+      "shape_metadata": [
+        {
+          "id": "QA-SOURCE",
+          "type": "image",
+          "pixels": "1536x2048"
+        },
+        {
+          "id": "QA-PATCH",
+          "type": "image",
+          "pixels": "1012x94"
+        }
+      ]
+    }
+  },
+  {
+    "tool": "create_frame",
+    "args": {
+      "name": "野白电台 · 双层主标题",
+      "width": 1536,
+      "height": 2048,
+      "x": 400,
+      "y": 0
+    },
+    "ok": true,
+    "result": {
+      "id": "QA-FRAME"
+    }
+  },
+  {
+    "tool": "place_image",
+    "args": {
+      "id": "QA-SOURCE",
+      "frame": "QA-FRAME",
+      "x": 0,
+      "y": 0,
+      "width": 1536,
+      "height": 2048,
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 1,
+        "bottom": 1
+      }
+    },
+    "ok": true,
+    "result": {
+      "id": "QA-LAYER-1"
+    }
+  },
+  {
+    "tool": "place_image",
+    "args": {
+      "crop": {
+        "bottom": 1,
+        "left": 0,
+        "right": 1,
+        "top": 0
+      },
+      "frame": "QA-FRAME",
+      "height": 94,
+      "id": "QA-PATCH",
+      "width": 1012,
+      "x": 128,
+      "y": 572
+    },
+    "ok": true,
+    "result": {
+      "id": "QA-LAYER-2"
+    }
+  },
+  {
+    "tool": "add_text",
+    "args": {
+      "text": "城市微徒步 ·",
+      "frame": "QA-FRAME",
+      "x": 137,
+      "y": 531,
+      "width": 850,
+      "font_size": 110,
+      "font": "Noto Sans CJK SC",
+      "font_weight": 650,
+      "color": "#f2f1ef",
+      "align": "left"
+    },
+    "ok": true,
+    "result": {
+      "id": "QA-LAYER-3"
+    }
+  },
+  {
+    "tool": "add_text",
+    "args": {
+      "align": "left",
+      "color": "#f2f1ef",
+      "font": "Noto Sans CJK SC",
+      "font_size": 110,
+      "font_weight": 650,
+      "frame": "QA-FRAME",
+      "text": "下班后的三公里",
+      "width": 850,
+      "x": 137,
+      "y": 645
+    },
+    "ok": true,
+    "result": {
+      "id": "QA-LAYER-4"
+    }
+  }
+]

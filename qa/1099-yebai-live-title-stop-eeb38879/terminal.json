@@ -1,0 +1,17 @@
+[
+  {
+    "status": "error",
+    "has_error": true,
+    "run_status": null,
+    "stop_code": null,
+    "self_check": {
+      "self_check": "fail",
+      "exported_artboards": null,
+      "placed": 0,
+      "expected": 2,
+      "generated": 0,
+      "missing": 2,
+      "placed_ids": []
+    }
+  }
+]

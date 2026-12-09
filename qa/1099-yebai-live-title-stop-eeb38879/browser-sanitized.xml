@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="33.973" timestamp="2026-12-09T10:37:43.678909+00:00"><testcase classname="" name="test_live_text_planner_imported_title" time="33.185"><failure message="The harness stopped before language request 9 because the local reserve plus known spend exceeded US$0.08.">The harness stopped before language request 9 because the local reserve plus known spend exceeded US$0.08.</failure></testcase></testsuite></testsuites>
