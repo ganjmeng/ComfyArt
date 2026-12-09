@@ -1,0 +1,87 @@
+{
+  "lovart_source_sha256": "179fa49207df01220307e4260ef7dd30a6f2f19fbaa2a4b3a77a298b0b4d7afe",
+  "lovart_board_crop": [
+    640,
+    360,
+    1920,
+    1080
+  ],
+  "baseline_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+  "top_sample_half_open_columns": [
+    730,
+    1130
+  ],
+  "lovart": {
+    "top_y": 140,
+    "cross_top_1x": {
+      "p50": 77.0,
+      "p90": 86.92,
+      "p99": 88.21
+    },
+    "paper_to_first_12_rows": {
+      "p50": 81.28,
+      "p90": 91.92,
+      "p99": 95.75
+    },
+    "max_row_step_per_column_at_390px": {
+      "p50": 52.89,
+      "p90": 59.19,
+      "p99": 60.18
+    }
+  },
+  "comfyart_before": {
+    "top_y": 134,
+    "cross_top_1x": {
+      "p50": 109.06,
+      "p90": 113.64,
+      "p99": 116.0
+    },
+    "paper_to_first_12_rows": {
+      "p50": 115.78,
+      "p90": 121.64,
+      "p99": 123.78
+    },
+    "max_row_step_per_column_at_390px": {
+      "p50": 93.64,
+      "p90": 97.57,
+      "p99": 98.88
+    }
+  },
+  "candidate_sha256": "de949f74f7759fdb1719ecd12a3cbbfd11ac1913b21854eaca86fb153e9c258d",
+  "comfyart_after": {
+    "top_y": 134,
+    "cross_top_1x": {
+      "p50": 76.14,
+      "p90": 78.14,
+      "p99": 79.14
+    },
+    "paper_to_first_12_rows": {
+      "p50": 81.28,
+      "p90": 85.06,
+      "p99": 87.14
+    },
+    "max_row_step_per_column_at_390px": {
+      "p50": 64.14,
+      "p90": 66.12,
+      "p99": 66.98
+    }
+  },
+  "difference": {
+    "approved_rectangle": [
+      616,
+      134,
+      1252,
+      212
+    ],
+    "changed_pixels": 48592,
+    "pixels_changed_outside_rectangle": 0,
+    "product_pixels_changed": 0,
+    "shadow_tail_pixels_changed": 0,
+    "lowest_correction_rows_vertical_step": {
+      "p50": 0.0,
+      "p90": 1.0,
+      "p99": 1.0
+    }
+  },
+  "screen_pass": true
+}

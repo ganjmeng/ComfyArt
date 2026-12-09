@@ -1,0 +1,7 @@
+{
+  "sha256": "179fa49207df01220307e4260ef7dd30a6f2f19fbaa2a4b3a77a298b0b4d7afe",
+  "native_size": [2560, 1440],
+  "inner_board_half_open": [640, 360, 1920, 1080],
+  "stored_locally": true,
+  "comparison_previews": ["../same-stage-390-comparison.jpg", "../native-top-strip-comparison.jpg"]
+}

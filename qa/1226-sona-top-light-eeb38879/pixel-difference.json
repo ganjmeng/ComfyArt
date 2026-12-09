@@ -1,0 +1,39 @@
+{
+  "allowed_region": [
+    616,
+    134,
+    1252,
+    212
+  ],
+  "product": [
+    808,
+    228,
+    1060,
+    522
+  ],
+  "cta": [
+    72,
+    584,
+    552,
+    654
+  ],
+  "shadow_tail": [
+    1168,
+    404,
+    1252,
+    516
+  ],
+  "changed": 48592,
+  "outside_mask": 0,
+  "active_bbox": [
+    616,
+    134,
+    1252,
+    211
+  ],
+  "product_changed": 0,
+  "cta_changed": 0,
+  "copy_region_changed": 0,
+  "shadow_tail_changed": 0,
+  "paper_margin_changed": 0
+}

@@ -1,0 +1,39 @@
+{
+  "baseline_A": {
+    "row_1x": 134,
+    "row_390": 41,
+    "p90_y_prime_1x": 113.639,
+    "p90_y_prime_390": 97.575,
+    "x_native_half_open": [
+      730,
+      1130
+    ]
+  },
+  "candidate_B": {
+    "row_1x": 134,
+    "row_390": 41,
+    "p90_y_prime_1x": 78.136,
+    "p90_y_prime_390": 66.122,
+    "x_native_half_open": [
+      730,
+      1130
+    ]
+  },
+  "lovart_same_stage": {
+    "row_1x": 140,
+    "row_390": 43,
+    "p90_y_prime_1x": 86.924,
+    "p90_y_prime_390": 59.195,
+    "x_native_half_open": [
+      730,
+      1130
+    ]
+  },
+  "p99_interior_added_step_per_pixel": 3.213,
+  "p99_interior_added_step_row_median": 1.665,
+  "interior_A_actual_step_p99": 6.928,
+  "interior_B_actual_step_p99": 2.928,
+  "p99_lower_cut_added_step": 0.0,
+  "interior_A_actual_step_p90": 1.0,
+  "interior_B_actual_step_p90": 1.285
+}
