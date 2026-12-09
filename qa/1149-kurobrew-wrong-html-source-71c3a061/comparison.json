@@ -1,0 +1,30 @@
+{
+  "pins": {
+    "head": "71c3a061f1344e4110355b38df0807856865094a",
+    "tree": "30bdea58385f5dac8c2b9e54072a0bdaa0fb669d",
+    "dist": "0cb30f9ce364457fe2019ba1dfae84ec100d6083"
+  },
+  "only_portable_markup_difference": "grinder-burr img src",
+  "cold_persisted_choice": "b",
+  "same_model_tool_steps_and_completion_claim": true,
+  "different_assets": {
+    "witness_a": "589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb",
+    "control_b": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498"
+  },
+  "same_actual_terminal": {
+    "status": "done",
+    "error": "",
+    "self_check": {
+      "self_check": "skip"
+    },
+    "stop": {
+      "reason": "done",
+      "sub": "",
+      "code": "done",
+      "dimension": "",
+      "step": 4,
+      "detail": ""
+    }
+  },
+  "supplier_cost_usd": 0
+}

@@ -1,0 +1,11 @@
+--- a/preview-portable.html
++++ b/preview-portable.html
+@@ -126,7 +126,7 @@
+       <h2 id="grinder-title" tabindex="-1" data-copy="grinder">磨豆机</h2>
+       <div class="grinder-grid">
+         <figure>
+-          <img data-asset="grinder-burr" data-alt="detail" src="./assets/02-grinder-detail.png" width="1920" height="1920" alt="磨豆机刀盘细节">
++          <img data-asset="grinder-burr" data-alt="detail" src="./assets/02-grinder-burr.png" width="1920" height="1920" alt="磨豆机刀盘细节">
+           <figcaption data-copy="detail">磨豆机刀盘细节</figcaption>
+         </figure>
+         <figure class="portrait">
