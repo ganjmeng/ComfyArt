@@ -1,0 +1,49 @@
+{
+  "new_chromium_process": true,
+  "history_reloaded_persisted_messages": true,
+  "scope": "same real native artboards and exported bytes",
+  "cases": {
+    "wrong-ac": {
+      "stored_blocks_equal": true,
+      "full_claim_visible": false,
+      "verified_artboard_ids": [
+        "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3"
+      ],
+      "reopened_native_tool_receipts": [
+        {
+          "label": "A",
+          "sha256": "6abf9ae54af1affc41bd42870e7d6b1f9d2b53699c687537ef7d5d3660f9a6df"
+        },
+        {
+          "label": "C",
+          "sha256": "3983d07c089a2f494805f7f93837d566cbd68d4049162700f09fc96de37a4a84"
+        }
+      ]
+    },
+    "missing-all": {
+      "stored_blocks_equal": true,
+      "full_claim_visible": false,
+      "verified_artboard_ids": [],
+      "reopened_native_tool_receipts": []
+    },
+    "correct-ab": {
+      "stored_blocks_equal": true,
+      "full_claim_visible": true,
+      "verified_artboard_ids": [
+        "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+        "shape:39493681-8405-5e65-9d90-d5cd3c13ed05"
+      ],
+      "reopened_native_tool_receipts": [
+        {
+          "label": "A",
+          "sha256": "6abf9ae54af1affc41bd42870e7d6b1f9d2b53699c687537ef7d5d3660f9a6df"
+        },
+        {
+          "label": "B",
+          "sha256": "6d08218c2a49f735276131983bbeccdb02ae71964390821d9aefe1276c61d42a"
+        }
+      ]
+    }
+  },
+  "planner_requests_added_by_reopen": 0
+}
