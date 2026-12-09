@@ -1,0 +1,100 @@
+{
+  "scope": "Native export verifies the live editable artboard content revision as well as the saved PNG receipt",
+  "run_id": 48270987132,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48270987132/job/148188509299",
+  "workflow_conclusion": "success",
+  "gate_exit": 0,
+  "source": "4c944162808d5c4616efaa30483625fc325f29fd",
+  "tree": "55c84dea434daa39919763df0a62b160c4a88be3",
+  "dist": "4d4616b8e519c0f72333265e9bae6d7eb0cfb730",
+  "parent": "6ae8c4b54d546113f2218e8718a37f1db62b9ce9",
+  "workflow_commit": "ae92891ded87cded1d12fcd9ba45e7ef7caa4602",
+  "workflow_blob": "7971413b3d82a8682a81f8e2a2cb738c342559c1",
+  "unit": {
+    "passed": 6982,
+    "failed": 0,
+    "skipped": 26,
+    "collected": 7008
+  },
+  "e2e": {
+    "passed": 219,
+    "failed": 0,
+    "skipped": 0,
+    "collected": 219
+  },
+  "node_tests": 470,
+  "types_passed": true,
+  "build_passed": true,
+  "unit_selection": {
+    "selector": "not e2e",
+    "marker": "not gate_skip",
+    "files": [
+      "tests/test_native_artboard_self_check.py",
+      "tests/test_native_artboard_export_1226.py"
+    ],
+    "nodes": [
+      "test_a_version_capable_canvas_requires_a_fresh_export_for_a_legacy_receipt",
+      "test_content_changed_between_checks_requires_a_new_export"
+    ],
+    "new_parameter_cases": {
+      "test_artboard_receipt_checks_saved_bytes": [
+        "Valid saved PNG without a content revision"
+      ],
+      "test_same_dimensions_cannot_replace_the_live_content_revision": [
+        "Same dimensions with matching revision",
+        "Same dimensions with changed revision",
+        "Same dimensions without current revision metadata"
+      ],
+      "test_rejects_unmatched_or_noncanonical_png_receipts": [
+        "Malformed content revision"
+      ]
+    },
+    "parent_collected": 7001,
+    "candidate_collected": 7008,
+    "expected_added_cases": 7,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "e2e_selection": {
+    "selector": "(skill and e2e) or 650 or creator or (e2e and 712)",
+    "marker": "not gate_skip",
+    "nodes": [],
+    "parent_collected": 219,
+    "candidate_collected": 219,
+    "expected_added_cases": 0,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "baseline": {
+    "run_id": 48266009788,
+    "same_dist": false,
+    "unit_passed_delta": 7,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "historical_baseline_matched": 0,
+  "new_failures": [],
+  "archive": {
+    "artifact_id": 16269266168,
+    "bytes": 50164,
+    "sha256": "bb341d69ce01e4e2f20cb7a5c41b8810050cdcd844b51d969914a0d9368f3566",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25
+  },
+  "real_app_replay": "Recorded separately from this offline Gate",
+  "browser_regression": {
+    "file": "tests/test_native_artboard_export_1226.py",
+    "node": "test_mcp_export_saves_exact_png_and_keeps_editable_artboard",
+    "parameters": [
+      "solid",
+      "linear-gradient",
+      "required-gradient"
+    ],
+    "hosted_selection": "UNIT selector not e2e, unchanged existing case"
+  },
+  "dependency_lock": {
+    "package": "@noble/hashes",
+    "version": "2.0.1",
+    "node_minimum": "20.19.0"
+  },
+  "gate_network_scope": "loopback only"
+}
