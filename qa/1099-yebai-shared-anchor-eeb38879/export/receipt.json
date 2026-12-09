@@ -1,0 +1,67 @@
+{
+  "pins": [
+    "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+    "5337dc4ef6b6a72abfe73065805bd2d7d178c17a",
+    "d97f6dc535852a6912faa0757e69d7127f85ca72"
+  ],
+  "task": "240aef4aadfb41e69a5ca79f7064cd85",
+  "source_sha256": "58a2dc667d766d594252c288817ee59a819cc434309ea4fb86b64e92a25a70fa",
+  "source_pixels": [
+    1664,
+    2224
+  ],
+  "reference_sha256": "0b3c4e51f9d93905c2154a27ab7edf0dd0871745733a2d84fa1b42fa0ff32d1e",
+  "crop_pixels": [
+    1,
+    4,
+    1663,
+    2220
+  ],
+  "output_pixels": [
+    1536,
+    2048
+  ],
+  "sampling_ratio": 0.924187725631769,
+  "artboard_sha256": "326fc56e42eeb4c333d7b6a3f1794d90371d65863784c883e3fee1fe9a3e2240",
+  "cold_toolbar_sha256": "326fc56e42eeb4c333d7b6a3f1794d90371d65863784c883e3fee1fe9a3e2240",
+  "content_revision": "566f7157906b4113436913f1be8970cb9f672768fe2a0a688bbcb9afb7b2cab9",
+  "originals_unchanged_after_reopen": true,
+  "actual_spend_usd": "0",
+  "calls": [
+    {
+      "tool": "create_frame",
+      "arguments": {
+        "name": "野白电台 · 城市微徒步",
+        "width": 1536,
+        "height": 2048,
+        "x": 1904,
+        "y": 0
+      }
+    },
+    {
+      "tool": "place_image",
+      "arguments": {
+        "id": "shape:3SQ3ADOHiL4iVV3Wr1aT7",
+        "frame": "shape:hdw7m0EkbUZg4NycziT9H",
+        "x": 0,
+        "y": 0,
+        "width": 1536,
+        "height": 2048,
+        "crop": {
+          "left": 0.0006009615384615385,
+          "top": 0.0017985611510791368,
+          "right": 0.9993990384615384,
+          "bottom": 0.9982014388489209
+        }
+      }
+    },
+    {
+      "tool": "export_artboard",
+      "arguments": {
+        "id": "shape:hdw7m0EkbUZg4NycziT9H",
+        "width": 1536,
+        "height": 2048
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "source_sha256": "0b3c4e51f9d93905c2154a27ab7edf0dd0871745733a2d84fa1b42fa0ff32d1e",
+  "model": "openai/gpt-image-2.6-flare/edit",
+  "ratio": "3:4",
+  "count": 1,
+  "price_usd": 0.1035,
+  "prompt_sha256": "5363f6d342865b768df78628ccdfebe74157dced6dcffca4fdec019d29130844",
+  "task": "240aef4aadfb41e69a5ca79f7064cd85",
+  "http": 200
+}

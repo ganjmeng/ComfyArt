@@ -1,0 +1,211 @@
+{
+  "store": {
+    "shape:Si_PVdssApl_VUqqqz1gR": {
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "isLocked": false,
+      "opacity": 1,
+      "meta": {},
+      "id": "shape:Si_PVdssApl_VUqqqz1gR",
+      "type": "image",
+      "parentId": "shape:hdw7m0EkbUZg4NycziT9H",
+      "props": {
+        "w": 1536,
+        "h": 2048,
+        "assetId": "asset:-950874254",
+        "playing": true,
+        "url": "",
+        "crop": {
+          "topLeft": {
+            "x": 0.0006009615384615385,
+            "y": 0.0017985611510791368
+          },
+          "bottomRight": {
+            "x": 0.9993990384615384,
+            "y": 0.9982014388489209
+          }
+        },
+        "flipX": false,
+        "flipY": false,
+        "altText": ""
+      },
+      "index": "a11wb",
+      "typeName": "shape"
+    },
+    "asset:-498828218": {
+      "id": "asset:-498828218",
+      "type": "image",
+      "typeName": "asset",
+      "props": {
+        "name": "yebai-B-reference.png",
+        "src": "/api/view?filename=yebai-B-reference.png&subfolder=comfyart&type=input",
+        "w": 2048,
+        "h": 1152,
+        "fileSize": 3940853,
+        "mimeType": "image/png",
+        "isAnimated": false
+      },
+      "meta": {}
+    },
+    "asset:-950874254": {
+      "id": "asset:-950874254",
+      "type": "image",
+      "typeName": "asset",
+      "props": {
+        "name": "yebai-paid-original.png",
+        "src": "/api/view?filename=yebai-paid-original.png&subfolder=comfyart&type=input",
+        "w": 1664,
+        "h": 2224,
+        "fileSize": 5639282,
+        "mimeType": "image/png",
+        "isAnimated": false
+      },
+      "meta": {}
+    },
+    "shape:3SQ3ADOHiL4iVV3Wr1aT7": {
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "isLocked": false,
+      "opacity": 1,
+      "meta": {},
+      "id": "shape:3SQ3ADOHiL4iVV3Wr1aT7",
+      "type": "image",
+      "props": {
+        "w": 1664,
+        "h": 2224,
+        "assetId": "asset:-950874254",
+        "playing": true,
+        "url": "",
+        "crop": null,
+        "flipX": false,
+        "flipY": false,
+        "altText": ""
+      },
+      "parentId": "page:page",
+      "index": "a1hIn",
+      "typeName": "shape"
+    },
+    "shape:hdw7m0EkbUZg4NycziT9H": {
+      "x": 1904,
+      "y": 0,
+      "rotation": 0,
+      "isLocked": false,
+      "opacity": 1,
+      "meta": {
+        "exported": {
+          "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E7%94%B5%E5%8F%B0+%C2%B7+%E5%9F%8E%E5%B8%82%E5%BE%AE%E5%BE%92%E6%AD%A5.png&subfolder=comfyart&type=input",
+          "width": 1536,
+          "height": 2048,
+          "format": "png",
+          "content_revision": "566f7157906b4113436913f1be8970cb9f672768fe2a0a688bbcb9afb7b2cab9"
+        }
+      },
+      "id": "shape:hdw7m0EkbUZg4NycziT9H",
+      "type": "frame",
+      "props": {
+        "w": 1536,
+        "h": 2048,
+        "name": "野白电台 · 城市微徒步",
+        "color": "black"
+      },
+      "parentId": "page:page",
+      "index": "a3JN6",
+      "typeName": "shape"
+    },
+    "user:YEsT9crRWavz9Ks9mVQNI": {
+      "name": "",
+      "color": "#9D5BD2",
+      "imageUrl": "",
+      "meta": {},
+      "id": "user:YEsT9crRWavz9Ks9mVQNI",
+      "typeName": "user"
+    },
+    "shape:0KDkgIJQIrYw2F9w1UkYh": {
+      "x": -2320,
+      "y": 0,
+      "rotation": 0,
+      "isLocked": false,
+      "opacity": 1,
+      "meta": {},
+      "id": "shape:0KDkgIJQIrYw2F9w1UkYh",
+      "type": "image",
+      "props": {
+        "w": 2048,
+        "h": 1152,
+        "assetId": "asset:-498828218",
+        "playing": true,
+        "url": "",
+        "crop": null,
+        "flipX": false,
+        "flipY": false,
+        "altText": ""
+      },
+      "parentId": "page:page",
+      "index": "a2z3B",
+      "typeName": "shape"
+    },
+    "page:page": {
+      "meta": {},
+      "id": "page:page",
+      "name": "页面 1",
+      "index": "a1",
+      "typeName": "page"
+    },
+    "document:document": {
+      "gridSize": 10,
+      "name": "",
+      "meta": {
+        "brandKit": null
+      },
+      "id": "document:document",
+      "typeName": "document"
+    }
+  },
+  "schema": {
+    "schemaVersion": 2,
+    "sequences": {
+      "com.tldraw.store": 5,
+      "com.tldraw.asset": 1,
+      "com.tldraw.camera": 1,
+      "com.tldraw.document": 2,
+      "com.tldraw.instance": 26,
+      "com.tldraw.instance_page_state": 5,
+      "com.tldraw.page": 1,
+      "com.tldraw.instance_presence": 6,
+      "com.tldraw.pointer": 1,
+      "com.tldraw.shape": 4,
+      "com.tldraw.user": 1,
+      "com.tldraw.asset.image": 6,
+      "com.tldraw.asset.video": 5,
+      "com.tldraw.asset.bookmark": 2,
+      "com.tldraw.shape.group": 0,
+      "com.tldraw.shape.text": 4,
+      "com.tldraw.shape.bookmark": 2,
+      "com.tldraw.shape.draw": 5,
+      "com.tldraw.shape.geo": 12,
+      "com.tldraw.shape.note": 13,
+      "com.tldraw.shape.line": 5,
+      "com.tldraw.shape.arrow": 8,
+      "com.tldraw.shape.highlight": 4,
+      "com.tldraw.shape.embed": 4,
+      "com.tldraw.shape.image": 5,
+      "com.tldraw.shape.frame": 1,
+      "com.tldraw.shape.generator": 2,
+      "com.tldraw.shape.comment": 0,
+      "com.tldraw.shape.doodle": 0,
+      "com.tldraw.shape.ca-text": 2,
+      "com.tldraw.shape.ca-shape": 3,
+      "com.tldraw.shape.ca-lottie": 0,
+      "com.tldraw.shape.ca-model": 0,
+      "com.tldraw.shape.ca-html": 0,
+      "com.tldraw.shape.ca-audio": 0,
+      "com.tldraw.shape.ca-mockup": 0,
+      "com.tldraw.shape.ca-genblock": 0,
+      "com.tldraw.shape.ca-qr": 0,
+      "com.tldraw.shape.video": 4,
+      "com.tldraw.binding.arrow": 1
+    }
+  }
+}

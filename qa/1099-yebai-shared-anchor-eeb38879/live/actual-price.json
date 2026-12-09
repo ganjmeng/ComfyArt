@@ -1,0 +1,9 @@
+{
+  "kind": "actual",
+  "status": 200,
+  "price_usd": 0.1035,
+  "request_sha256": "beb30e711d4aef40d2e99f257a382a1ea88b2c67e17b45b28f180ccbecb505cb",
+  "model": "openai/gpt-image-2.6-flare/edit",
+  "base_price_usd": 0.115,
+  "provider_discounted_price_usd": 0.1035
+}

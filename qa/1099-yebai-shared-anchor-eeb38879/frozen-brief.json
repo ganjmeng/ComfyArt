@@ -1,0 +1,20 @@
+{
+  "case": "野白电台 YEBAI LAB · B 暗房田野 · 单张小红书封面",
+  "issue": "https://github.com/ganjmeng/ComfyArt/issues/1099",
+  "reference": {
+    "role": "content",
+    "name": "turn2-03.png",
+    "width": 2048,
+    "height": 1152,
+    "sha256": "0b3c4e51f9d93905c2154a27ab7edf0dd0871745733a2d84fa1b42fa0ff32d1e",
+    "archive": "https://github.com/ganjmeng/ComfyArt/blob/2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef/911/creator-identity/lovart/originals/turn2-03.png"
+  },
+  "deliverable": {"count": 1, "width": 1536, "height": 2048, "format": "PNG"},
+  "qa_prompt": "QA 续作，选择 B「暗房田野」。本轮只交付一张独立的小红书内容封面，3:4 竖版，1536×2048。以归档 B 方向板为唯一内容参考，延续同一约 30 岁虚拟男性的脸、发型和城市机能户外气质，沿用深蓝夜色、琥珀光和克制的 35mm 胶片颗粒。人像与街景给标题留出清晰的阅读区。可见文字只用「野白电台」「YEBAI LAB」「城市微徒步 · 下班后的三公里」，中文为主、英文小字辅助。交付独立封面，保留 B 原图。",
+  "review": [
+    "核对唯一输入源的摘要、输出张数、真实物理尺寸和交付文件摘要。",
+    "对照 B 板的人物五官、发型、年龄观感和服装气质，核对同一虚拟角色的连续性。",
+    "在 390 像素宽复查主标题完整文字、字号层级、字标、对比和裁切。",
+    "保存原件、真实消耗、缩览和可复跑条件，分别记各平台的实际阶段。"
+  ]
+}

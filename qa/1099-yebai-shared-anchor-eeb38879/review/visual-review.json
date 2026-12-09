@@ -1,0 +1,51 @@
+{
+  "preview": "export/delivery-390px.png",
+  "preview_dimensions": [
+    390,
+    520
+  ],
+  "visible_rgb_min": 175,
+  "title_target_px": 24,
+  "measurements": {
+    "brand_cn": {
+      "ink_bounds_inclusive": [
+        36,
+        52,
+        234,
+        97
+      ],
+      "ink_height_px": 46
+    },
+    "brand_en": {
+      "ink_bounds_inclusive": [
+        40,
+        113,
+        215,
+        122
+      ],
+      "ink_height_px": 10
+    },
+    "title": {
+      "ink_bounds_inclusive": [
+        36,
+        148,
+        285,
+        165
+      ],
+      "ink_height_px": 18
+    }
+  },
+  "approved_text_readback": [
+    "野白电台",
+    "YEBAI LAB",
+    "城市微徒步 · 下班后的三公里"
+  ],
+  "status": {
+    "identity_yebai_B": "pass",
+    "exact_copy": "pass",
+    "night_treatment": "pass",
+    "exact_output_dimensions": "pass_native_export",
+    "content_title_visual_hierarchy": "hold",
+    "lovart_same_stage": "pending_selection_confirmation"
+  }
+}

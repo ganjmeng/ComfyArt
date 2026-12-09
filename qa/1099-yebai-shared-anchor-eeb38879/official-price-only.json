@@ -1,0 +1,26 @@
+{
+  "at_utc": "2026-12-09T10:01:50.782725+00:00",
+  "request": {
+    "model_id": "openai/gpt-image-2.6-flare/edit",
+    "input": {
+      "resolution": "2k",
+      "aspect_ratio": "3:4",
+      "images": [
+        "ref-1"
+      ]
+    }
+  },
+  "request_path": "/api/v3/model/price",
+  "request_sha256": "2a8d2a87d979fa1c97ce5320a5438473ec4005f9d050d2c07d6af765385ebddd",
+  "attempts": 1,
+  "supplier_uploads": 0,
+  "generation_submits": 0,
+  "actual_spend_usd": "0",
+  "http": 200,
+  "result": {
+    "model_id": "openai/gpt-image-2.6-flare/edit",
+    "price": 0.115,
+    "currency": "USD"
+  },
+  "code": 200
+}

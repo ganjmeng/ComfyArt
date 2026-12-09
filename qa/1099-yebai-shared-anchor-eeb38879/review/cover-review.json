@@ -1,0 +1,21 @@
+{
+  "comfyart": {
+    "name": "provider-original.png",
+    "bytes": 5639282,
+    "sha256": "58a2dc667d766d594252c288817ee59a819cc434309ea4fb86b64e92a25a70fa",
+    "format": "PNG",
+    "dimensions": [
+      1664,
+      2224
+    ],
+    "target_match": false,
+    "preview": {
+      "name": "comfyart-390.png",
+      "dimensions": [
+        390,
+        521
+      ]
+    }
+  },
+  "lovart": null
+}

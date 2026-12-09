@@ -1,0 +1,103 @@
+{
+  "head": "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+  "tree": "5337dc4ef6b6a72abfe73065805bd2d7d178c17a",
+  "dist": "d97f6dc535852a6912faa0757e69d7127f85ca72",
+  "brief": "QA 续作，选择 B「暗房田野」。本轮只交付一张独立的小红书内容封面，3:4 竖版，1536×2048。以归档 B 方向板为唯一内容参考，延续同一约 30 岁虚拟男性的脸、发型和城市机能户外气质，沿用深蓝夜色、琥珀光和克制的 35mm 胶片颗粒。人像与街景给标题留出清晰的阅读区。可见文字只用「野白电台」「YEBAI LAB」「城市微徒步 · 下班后的三公里」，中文为主、英文小字辅助。交付独立封面，保留 B 原图。",
+  "brief_sha256": "5363f6d342865b768df78628ccdfebe74157dced6dcffca4fdec019d29130844",
+  "stage": 2,
+  "anchor_name": "turn2-03.png",
+  "anchor_sha256": "0b3c4e51f9d93905c2154a27ab7edf0dd0871745733a2d84fa1b42fa0ff32d1e",
+  "browser_posts": [
+    {
+      "action": "image",
+      "status": 200
+    },
+    {
+      "action": "send",
+      "status": 200
+    },
+    {
+      "action": "answer",
+      "status": 202
+    }
+  ],
+  "planned_tool_calls": [
+    "skill",
+    "quote_plan"
+  ],
+  "model_fixture_checkpoints": [
+    {
+      "attachment": "loose:0",
+      "name": "turn2-03.png"
+    }
+  ],
+  "loopback_supplier_quotes": [
+    {
+      "model_id": "openai/gpt-image-2.6-flare/edit",
+      "input": {
+        "resolution": "2k",
+        "aspect_ratio": "3:4",
+        "images": [
+          "ref-1"
+        ]
+      }
+    }
+  ],
+  "loopback_supplier_submits": [],
+  "loopback_supplier_refusals": [],
+  "external_provider_requests": 0,
+  "actual_spend_usd": "0",
+  "reference_shelf": {
+    "sha256": "0b3c4e51f9d93905c2154a27ab7edf0dd0871745733a2d84fa1b42fa0ff32d1e",
+    "pixels": [
+      2048,
+      1152
+    ],
+    "bytes": 3940853
+  },
+  "composer_ref": {
+    "id": "loose:0",
+    "name": "turn2-03.png"
+  },
+  "native_quote_text": "确认费用\n\n本次费用为 11 积分。确定开始吗？\n\nB 暗房田野 · 独立小红书竖封 · Auto · GPT Image 2.6 Flare（你指定了 openai/gpt-image-2.6-flare/text-to-image，但带参考图时走图片编辑，用的是它的默认模型）\n11 积分\n总价\n11 积分\n取消\n继续生成",
+  "local_cancel": {
+    "native_answer_status": 202,
+    "selection": "cancel"
+  },
+  "canvas_after_cancel": {
+    "sha256": "0b3c4e51f9d93905c2154a27ab7edf0dd0871745733a2d84fa1b42fa0ff32d1e",
+    "pixels": [
+      2048,
+      1152
+    ],
+    "bytes": 3940853
+  },
+  "quote_plan": {
+    "require_confirmation": true,
+    "steps": [
+      {
+        "tool": "generate_image",
+        "text": "B 暗房田野 · 独立小红书竖封",
+        "arguments": {
+          "skill": "creator-identity",
+          "stage": 2,
+          "count": 1,
+          "refs": [
+            "loose:0"
+          ],
+          "ref_modes": [
+            "content"
+          ],
+          "edit_model": "openai/gpt-image-2.6-flare/edit",
+          "model": "openai/gpt-image-2.6-flare/text-to-image",
+          "prompt": "QA 续作，选择 B「暗房田野」。本轮只交付一张独立的小红书内容封面，3:4 竖版，1536×2048。以归档 B 方向板为唯一内容参考，延续同一约 30 岁虚拟男性的脸、发型和城市机能户外气质，沿用深蓝夜色、琥珀光和克制的 35mm 胶片颗粒。人像与街景给标题留出清晰的阅读区。可见文字只用「野白电台」「YEBAI LAB」「城市微徒步 · 下班后的三公里」，中文为主、英文小字辅助。交付独立封面，保留 B 原图。",
+          "ratio": "3:4",
+          "width": 1536,
+          "height": 2048,
+          "size_lock": true
+        }
+      }
+    ]
+  },
+  "pass": true
+}
