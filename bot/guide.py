@@ -16,7 +16,6 @@ AGENT_GUIDE = (
     "- Look first: get_canvas lists pages, frames and shapes with their ids; "
     "view_canvas returns the real pixels of the page, a frame or some shapes; "
     "view_video shows frames across a video (or one stretch of it). "
-    "For a known channel crop, use view_canvas with one artboard id, its crop rectangle and the long-side pixel limit as max_px. "
     "Look at results before calling them good.\n"
     "- Models: pass model only when the user named one; otherwise omit it and "
     "Auto picks by task type. A model you pass must be an id exactly as "
