@@ -5,7 +5,7 @@ import json
 import pytest
 
 from ComfyArt.bot import local_llm
-from ComfyArt.bot.self_check import ArtboardState, check
+from ComfyArt.bot.self_check import ArtboardState, TextReplacement, check, missing_note
 from test_agent_budget_391 import Rig, calls, card, reply, stop_of
 from test_self_check_383 import gen_blocks
 
@@ -161,6 +161,106 @@ async def test_content_changed_between_checks_requires_a_new_export(monkeypatch)
     assert result.run["self_check"]["stale_export_ids"] == [FRAME]
     assert "请重新导出已修改的画板" in card(events)["copy"]["zh"]["body"]
     assert not [event for event in events if event.t == "delta"]
+
+
+TEXT_ID = "shape:caption"
+NEW_TEXT = "铝镁合金声学外壳"
+EDIT_PROMPT = f"请把 SONA 画板 {FRAME} 内的可编辑文字 {TEXT_ID} 从「旧文字」改成「{NEW_TEXT}」。"
+
+
+@pytest.mark.parametrize(("edit", "literal", "frame_id"), [
+    (EDIT_PROMPT, NEW_TEXT, FRAME),
+    (f"请将文字图层 {TEXT_ID} 从「生成图片」改为「2× JPG，390×844」。", "2× JPG，390×844", None),
+    (f"Change editable text shape {TEXT_ID} from 'Old.' to 'Generate a 2× JPG, 390×844.'", "Generate a 2× JPG, 390×844.", None),
+    (f"Keep the product's outline. Replace text shape {TEXT_ID} 'Old' with 'New.'", "New.", None),
+])
+def test_explicit_text_replacement_is_separate_from_native_png_acceptance(edit, literal, frame_id):
+    prompt = edit + "\nExport artboard shape:comparison as a 1× PNG."
+    canvas = {FRAME: (2048, 1152)}
+    pending = check(prompt, export_blocks(), canvas_artboards=canvas)
+    assert pending.text_replacements == {TEXT_ID: TextReplacement(literal, frame_id)}
+    assert not pending.passed and pending.missing == 0 and pending.exported_artboards == pending.placed == 1
+    assert pending.to_dict()["unverified_text_ids"] == [TEXT_ID]
+    assert "未核实指定的文字修改" in missing_note(pending, "zh")
+    assert "could not be verified" in missing_note(pending, "en")
+    verified = check(prompt, export_blocks(), canvas_artboards=canvas, verified_text_ids={TEXT_ID})
+    assert verified.passed and verified.unverified_text_ids == []
+
+
+@pytest.mark.parametrize("prefix", [
+    f"不要把可编辑文字 {TEXT_ID} 从「旧」改成「新」。",
+    f"Do not change editable text shape {TEXT_ID} from ‘Old’ to ‘New’.",
+    f"保留参考说明『背景保持。把可编辑文字 {TEXT_ID} 从「旧」改成「新」』。",
+    f"Keep the printed example “Before. Change text shape {TEXT_ID} from 'Old' to 'New.'”",
+    f"请把可编辑文字 {TEXT_ID} 留在原处。另打印「改成新字」。",
+])
+def test_reference_or_negative_text_instructions_do_not_add_a_replacement_requirement(prefix):
+    actual = check(prefix + "\nExport artboard shape:comparison as a 1× PNG.",
+                   export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert actual.passed and not actual.text_replacements
+
+
+def test_missing_png_and_unverified_text_are_both_reported():
+    result = check(EDIT_PROMPT + "请导出画板。", [])
+    assert result.missing == 1 and result.unverified_text_ids == [TEXT_ID]
+    assert "仍缺 1 张" in missing_note(result, "zh") and "未核实指定的文字修改" in missing_note(result, "zh")
+
+
+@pytest.mark.parametrize("case", ["rejected", "export-only", "retry", "already-current", "wrong-frame"])
+async def test_joint_native_edit_and_export_uses_one_current_canvas_read(monkeypatch, case):
+    second = {**REQUEST, "id": "shape:second"}
+    edit = {"id": TEXT_ID, "text": NEW_TEXT}
+    verification = {"id": TEXT_ID, "text": NEW_TEXT, "frame_id": FRAME}
+    mixed = {"updates": [edit, {"id": "shape:photo", "text": "unsupported"}]}
+    valid = {"updates": [edit]}
+    prompt = (EDIT_PROMPT if case != "export-only" else "") + (
+        f"请导出画板 {FRAME} 和画板 {second['id']} 为 1× PNG。禁止生成媒体。"
+    )
+    closing = "文字已改，已导出两张画板。"
+    steps = [calls((TOOL, REQUEST)), calls((TOOL, second))]
+    if case not in {"already-current", "wrong-frame"}:
+        steps.append(calls(("update_shapes", mixed)))
+    if case == "retry":
+        steps.extend([calls(("update_shapes", valid)), calls((TOOL, REQUEST))])
+    steps.append(reply(closing))
+    current_text = NEW_TEXT if case in {"already-current", "wrong-frame"} else "旧文字"
+    current_frame = second["id"] if case == "wrong-frame" else FRAME
+    revisions = {FRAME: "b" * 64, second["id"]: "c" * 64}
+    checks = []
+
+    def mcp(name, args, _index):
+        nonlocal current_text
+        if name == TOOL:
+            return json.dumps({**RECEIPT, **args, "content_revision": revisions[args["id"]]})
+        if name == "update_shapes":
+            if args == mixed:
+                return "[tool error] ValueError: editable text shape required"
+            assert args == valid
+            current_text = NEW_TEXT
+            revisions[FRAME] = "d" * 64
+            return json.dumps({"updated": [TEXT_ID]})
+        if name == "get_canvas":
+            checks.append(args)
+            states = {request["id"]: {"width": request["width"], "height": request["height"],
+                                      "content_revision": revisions[request["id"]]}
+                      for request in (REQUEST, second)}
+            result = {"shapes": [], "export_revisions": states}
+            if args.get("_verify_texts") == [verification]:
+                result["verified_text_ids"] = [TEXT_ID] if current_text == NEW_TEXT and current_frame == FRAME else []
+            return json.dumps(result)
+        pytest.fail(f"Unexpected tool call: {name}")
+
+    rig = Rig(monkeypatch, steps, mcp=mcp)
+    result, events = await rig.send(prompt)
+    success = case not in {"rejected", "wrong-frame"}
+    assert stop_of(result)["code"] == ("done" if success else "stuck:self_check_failed")
+    assert not rig.paid_mcp() and rig.n == len(steps)
+    assert result.run["self_check"]["placed"] == result.run["self_check"]["exported_artboards"] == 2
+    assert result.run["self_check"].get("unverified_text_ids") == (None if success else [TEXT_ID])
+    assert [event.text for event in events if event.t == "delta"] == ([closing] if success else [])
+    assert len(checks) == 2
+    assert all(set(check["export_revisions_for"]) == {FRAME, second["id"]} for check in checks)
+    assert all(check.get("_verify_texts") == (None if case == "export-only" else [verification]) for check in checks)
 
 
 def test_frames_and_cropped_clones_are_not_native_exports():

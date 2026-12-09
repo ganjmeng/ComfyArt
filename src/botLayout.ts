@@ -10,6 +10,7 @@ import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
+import { plainOf } from './richText'
 import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
@@ -174,8 +175,10 @@ function addVectorShape(editor: Editor, args: Args) {
 
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
-    if (Array.isArray(args.export_revisions_for)) {
-      const frames = [...new Set(args.export_revisions_for)].slice(0, MAX_SHAPES).flatMap((id) => {
+    const exportIds = Array.isArray(args.export_revisions_for) ? args.export_revisions_for : null
+    const verifyTexts = Array.isArray(args._verify_texts) ? args._verify_texts : null
+    if (exportIds || verifyTexts) {
+      const frames = [...new Set(exportIds ?? [])].slice(0, MAX_SHAPES).flatMap((id) => {
         const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
         return frame?.type === 'frame' ? [frame] : []
       })
@@ -185,6 +188,17 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       return {
         export_revisions: exportRevisions,
         shapes: frames.map((frame) => ({ id: frame.id, type: frame.type, width: frame.props.w, height: frame.props.h })),
+        ...(verifyTexts ? { verified_text_ids: verifyTexts.slice(0, MAX_SHAPES).flatMap((item) => {
+          if (typeof item?.id !== 'string' || typeof item.text !== 'string') return []
+          const shape = editor.getShape(item.id as TLShapeId)
+          if (shape?.type !== TEXT) return []
+          if (item.frame_id !== undefined) {
+            const frame = typeof item.frame_id === 'string' ? editor.getShape(item.frame_id as TLShapeId) : undefined
+            if (frame?.type !== 'frame' || !editor.hasAncestor(shape, frame.id)) return []
+          }
+          const { text, rich } = (shape as TextShape).props
+          return (rich ? plainOf(rich) : text) === item.text ? [shape.id] : []
+        }) } : {}),
       }
     }
     const page = pageOf(editor, args.page)
