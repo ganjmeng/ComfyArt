@@ -1,0 +1,90 @@
+{
+  "case": "SONA Mini 2, same brief and source image",
+  "lovart": {
+    "route": "Agent Plus HTML",
+    "credits_used": 21,
+    "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+    "html_sha256": "18c3d974f3c14d386d644adca5098798aa762444950b0ad59e5082c90f44f7b4",
+    "official_png_size": [
+      2560,
+      1440
+    ],
+    "inner_board_bounds": [
+      640,
+      360,
+      1920,
+      1080
+    ],
+    "official_png_sha256": "179fa49207df01220307e4260ef7dd30a6f2f19fbaa2a4b3a77a298b0b4d7afe",
+    "restored_png_sha256": "179fa49207df01220307e4260ef7dd30a6f2f19fbaa2a4b3a77a298b0b4d7afe",
+    "saved_edit_verified_after_reopening": true
+  },
+  "comfyart": {
+    "pins": {
+      "head": "fec8dac6434bdf1607305ec0dc539ec96534f851",
+      "tree": "702d18575293098113a3431cd3a5c0062abeb9d1",
+      "dist": "a41783faa3bae71e5dcfcd4a735865412c30d4f1"
+    },
+    "skill_id": "editable-hero-layout-qa",
+    "zip_sha256": "6809b7cd490dc547690e7bf5d563ee3b4c127a085874c112395b2f1c4a917d9c",
+    "layout_sha256": "4878c2da7461420b688437220d39fd660d262cb8c53394cd070ffa155abffffb",
+    "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+    "canvas_export_sha256": "36ac6a34b476abdcaf88e9d033c793ab3fc342b5ca3e5b23ed4cc73dce1289d9",
+    "editable_text_layers_after_reopen": 19,
+    "stable_shape_fields_after_reopen": true,
+    "rendered_text_weights": [
+      450,
+      600,
+      650,
+      700,
+      750
+    ],
+    "editable_gradient_shapes_after_reopen": 4,
+    "layout_pages_read": 3,
+    "localized_edit_persisted_and_restored": [
+      289,
+      468,
+      316,
+      495
+    ],
+    "mcp_and_reopened_toolbar_bytes_match": true,
+    "source_bytes_retained": true,
+    "planner_is_scripted": true,
+    "planning_calls": 15,
+    "supplier_quotes": 0,
+    "supplier_uploads": 0,
+    "supplier_submits": 0,
+    "external_cost_usd": 0
+  },
+  "comfyart_edge_measurement": {
+    "artboard": [
+      1280,
+      720
+    ],
+    "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+    "flat_sha256": "baeafef65b16bb8bd71c5a766682473817bf9f313dfd224cbc2bd42d39733004",
+    "feather_sha256": "36ac6a34b476abdcaf88e9d033c793ab3fc342b5ca3e5b23ed4cc73dce1289d9",
+    "edge_mean_channel_step_before": {
+      "left": 65.078,
+      "right": 90.849,
+      "top": 113.141,
+      "bottom": 65.056
+    },
+    "edge_mean_channel_step_after": {
+      "left": 0.009,
+      "right": 0.363,
+      "top": 0.5,
+      "bottom": 0.113
+    },
+    "protected_product_bounds": [
+      773,
+      162,
+      1128,
+      573
+    ],
+    "protected_product_pixels": 145905,
+    "protected_product_pixel_differences": 0,
+    "outside_editable_overlays_pixel_differences": 0,
+    "pixels_changed_in_overlays": 131071
+  }
+}

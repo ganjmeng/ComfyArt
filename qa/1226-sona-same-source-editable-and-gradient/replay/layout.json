@@ -1,0 +1,426 @@
+{
+  "name": "SONA Mini 2 · Editable desktop hero",
+  "size": [
+    1280,
+    720
+  ],
+  "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "crop": [
+    430,
+    176,
+    1805,
+    1486
+  ],
+  "photo": [
+    681,
+    106,
+    550,
+    524
+  ],
+  "colors": {
+    "paper": "#eef1f3",
+    "ink": "#161d24",
+    "subtle": "#364858",
+    "accent": "#1d4c65",
+    "rule": "#acb9c1",
+    "white": "#ffffff"
+  },
+  "shapes": [
+    [
+      [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "paper"
+    ],
+    [
+      [
+        54,
+        82,
+        1176,
+        2
+      ],
+      "rule"
+    ],
+    [
+      [
+        54,
+        384,
+        590,
+        2
+      ],
+      "rule"
+    ],
+    [
+      [
+        54,
+        555,
+        235,
+        62
+      ],
+      "accent"
+    ],
+    [
+      [
+        302,
+        555,
+        257,
+        62
+      ],
+      "rule"
+    ],
+    [
+      [
+        304,
+        557,
+        253,
+        58
+      ],
+      "paper"
+    ]
+  ],
+  "text": {
+    "brand": [
+      "声屿  SONA",
+      54,
+      22,
+      260,
+      27,
+      700,
+      "ink",
+      "paper"
+    ],
+    "overview": [
+      "概览  Overview",
+      688,
+      28,
+      172,
+      22,
+      600,
+      "accent",
+      "paper"
+    ],
+    "acoustics": [
+      "声学  Acoustics",
+      870,
+      28,
+      191,
+      22,
+      600,
+      "ink",
+      "paper"
+    ],
+    "specs": [
+      "规格  Specs",
+      1092,
+      28,
+      138,
+      22,
+      600,
+      "ink",
+      "paper"
+    ],
+    "category": [
+      "桌面蓝牙音箱  /  DESKTOP SPEAKER",
+      54,
+      120,
+      590,
+      22,
+      600,
+      "accent",
+      "paper"
+    ],
+    "headline": [
+      "SONA Mini 2",
+      50,
+      167,
+      596,
+      74,
+      750,
+      "ink",
+      "paper"
+    ],
+    "tagline": [
+      "让声音，环绕桌面。",
+      54,
+      258,
+      590,
+      46,
+      650,
+      "ink",
+      "paper"
+    ],
+    "english": [
+      "Room-filling sound, compact by design.",
+      54,
+      331,
+      599,
+      26,
+      450,
+      "subtle",
+      "paper"
+    ],
+    "claim-alloy": [
+      "铝镁合金",
+      54,
+      410,
+      199,
+      34,
+      750,
+      "accent",
+      "paper"
+    ],
+    "claim-sound": [
+      "360°",
+      262,
+      410,
+      162,
+      39,
+      750,
+      "accent",
+      "paper"
+    ],
+    "claim-battery": [
+      "24 小时",
+      453,
+      410,
+      192,
+      36,
+      750,
+      "accent",
+      "paper"
+    ],
+    "alloy-cn": [
+      "声学腔体",
+      54,
+      463,
+      194,
+      27,
+      650,
+      "ink",
+      "paper"
+    ],
+    "sound-cn": [
+      "全向声场",
+      262,
+      463,
+      174,
+      27,
+      650,
+      "ink",
+      "paper"
+    ],
+    "battery-cn": [
+      "续航时间",
+      453,
+      463,
+      190,
+      27,
+      650,
+      "ink",
+      "paper"
+    ],
+    "alloy-en": [
+      "Al-Mg enclosure",
+      54,
+      503,
+      204,
+      21,
+      450,
+      "subtle",
+      "paper"
+    ],
+    "sound-en": [
+      "Omnidirectional",
+      262,
+      503,
+      191,
+      21,
+      450,
+      "subtle",
+      "paper"
+    ],
+    "battery-en": [
+      "24h battery life",
+      453,
+      503,
+      193,
+      21,
+      450,
+      "subtle",
+      "paper"
+    ],
+    "cta-buy": [
+      "立即购买  Buy",
+      79,
+      568,
+      191,
+      25,
+      700,
+      "white",
+      "accent"
+    ],
+    "cta-specs": [
+      "查看规格  View specs",
+      323,
+      568,
+      230,
+      23,
+      650,
+      "accent",
+      "paper"
+    ]
+  },
+  "overlays": [
+    {
+      "kind": "rect",
+      "x": 681,
+      "y": 106,
+      "width": 84,
+      "height": 524,
+      "gradient": {
+        "type": "linear",
+        "angle": 0,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#eef1f3ff"
+          },
+          {
+            "offset": 0.22,
+            "color": "#eef1f3e6"
+          },
+          {
+            "offset": 0.52,
+            "color": "#eef1f383"
+          },
+          {
+            "offset": 0.79,
+            "color": "#eef1f326"
+          },
+          {
+            "offset": 1,
+            "color": "#eef1f300"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "rect",
+      "x": 1142,
+      "y": 106,
+      "width": 89,
+      "height": 524,
+      "gradient": {
+        "type": "linear",
+        "angle": 180,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#eef1f3ff"
+          },
+          {
+            "offset": 0.22,
+            "color": "#eef1f3e6"
+          },
+          {
+            "offset": 0.52,
+            "color": "#eef1f383"
+          },
+          {
+            "offset": 0.79,
+            "color": "#eef1f326"
+          },
+          {
+            "offset": 1,
+            "color": "#eef1f300"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "rect",
+      "x": 681,
+      "y": 106,
+      "width": 550,
+      "height": 54,
+      "gradient": {
+        "type": "linear",
+        "angle": 90,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#eef1f3ff"
+          },
+          {
+            "offset": 0.22,
+            "color": "#eef1f3e6"
+          },
+          {
+            "offset": 0.52,
+            "color": "#eef1f383"
+          },
+          {
+            "offset": 0.79,
+            "color": "#eef1f326"
+          },
+          {
+            "offset": 1,
+            "color": "#eef1f300"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "rect",
+      "x": 681,
+      "y": 574,
+      "width": 550,
+      "height": 56,
+      "gradient": {
+        "type": "linear",
+        "angle": 270,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#eef1f3ff"
+          },
+          {
+            "offset": 0.22,
+            "color": "#eef1f3e6"
+          },
+          {
+            "offset": 0.52,
+            "color": "#eef1f383"
+          },
+          {
+            "offset": 0.79,
+            "color": "#eef1f326"
+          },
+          {
+            "offset": 1,
+            "color": "#eef1f300"
+          }
+        ]
+      }
+    }
+  ],
+  "protected_product": [
+    773,
+    162,
+    1128,
+    573
+  ],
+  "edit_check": {
+    "field": "sound-cn",
+    "replacement": "全域声场",
+    "bounds": [
+      258,
+      459,
+      444,
+      503
+    ]
+  }
+}
