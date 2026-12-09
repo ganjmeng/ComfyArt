@@ -1,0 +1,78 @@
+{
+  "scope": "Shared design option review reasons and reopening the original directions",
+  "run_id": 48239263964,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48239263964/job/148082002711",
+  "workflow_conclusion": "success",
+  "gate_exit": 0,
+  "source": "0558963430f43eadc8bac13fcac990f26a4c2257",
+  "tree": "c289cd4f17c51a9c5180e9adb242b5d8c82774fa",
+  "dist": "5a9c87a99c6076abf30d4f0e87a4efc14171216a",
+  "parent": "68dcaa350db47e59eaa93ad5ff01d94ff0b55e82",
+  "workflow_commit": "3f1119fe64a1ec13dfb02e6577ac2338e91b4805",
+  "workflow_blob": "b92b9a630ace92ebfa0b37a3545ea5e61d36281f",
+  "unit": {
+    "passed": 6943,
+    "failed": 0,
+    "skipped": 26,
+    "collected": 6969
+  },
+  "e2e": {
+    "passed": 218,
+    "failed": 0,
+    "skipped": 0,
+    "collected": 218
+  },
+  "node_tests": 470,
+  "types_passed": true,
+  "build_passed": true,
+  "unit_selection": {
+    "selector": "not e2e",
+    "marker": "not gate_skip",
+    "file": "tests/test_ask_option_reasons.py",
+    "nodes": [
+      "test_restored_option_reasons_follow_the_question_and_answer",
+      "test_regular_question_still_accepts_legacy_skip"
+    ],
+    "parent_collected": 6967,
+    "candidate_collected": 6969,
+    "expected_added_cases": 2,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "e2e_selection": {
+    "selector": "(skill and e2e) or 650 or creator or (e2e and 712)",
+    "marker": "not gate_skip",
+    "file": "tests/test_skill_option_reasons_e2e_911.py",
+    "nodes": [
+      "test_skill_option_reasons_reopen_with_the_original_directions"
+    ],
+    "parent_collected": 217,
+    "candidate_collected": 218,
+    "expected_added_cases": 1,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "baseline": {
+    "run_id": 48233019697,
+    "same_dist": false,
+    "unit_passed_delta": 2,
+    "e2e_passed_delta": 1,
+    "node_unit_delta": 0
+  },
+  "resolved_regression": {
+    "run_id": 48236857320,
+    "prior_failed_node": "tests/test_question_pixel_337.py::test_open_text_input_no_textarea_clip_334",
+    "unit_collected_unchanged": true,
+    "e2e_collected_unchanged": true,
+    "prior_failed_node_cleared": true
+  },
+  "historical_baseline_matched": 0,
+  "new_failures": [],
+  "archive": {
+    "artifact_id": 16253673205,
+    "bytes": 50034,
+    "sha256": "c1976fcf8e0b461e84c509bbe8c185ae358beb052b74aff797f5049d2822618e",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25
+  },
+  "gate_network_scope": "loopback only"
+}
