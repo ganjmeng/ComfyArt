@@ -1,0 +1,415 @@
+{
+  "document": {
+    "store": {
+      "shape:4XI8JieZQIj75HfBwUU1p": {
+        "x": 753,
+        "y": 151,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:4XI8JieZQIj75HfBwUU1p",
+        "type": "ca-text",
+        "props": {
+          "w": 912,
+          "h": 0,
+          "text": "Turning AI ideas into\nshipped product growth",
+          "font": "DejaVu Sans, sans-serif",
+          "weight": 700,
+          "size": 35,
+          "color": "#f2f8ff",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:fFH3KYodO9BcMlluVBUSS",
+        "index": "a6PzY",
+        "typeName": "shape"
+      },
+      "user:8fxV96e4jDvelUWVmQErr": {
+        "name": "",
+        "color": "#EC5E41",
+        "imageUrl": "",
+        "meta": {},
+        "id": "user:8fxV96e4jDvelUWVmQErr",
+        "typeName": "user"
+      },
+      "shape:Au5Eqb-Y0uXhgxHkaVvKx": {
+        "x": 750,
+        "y": 100,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:Au5Eqb-Y0uXhgxHkaVvKx",
+        "type": "ca-text",
+        "props": {
+          "w": 850,
+          "h": 0,
+          "text": "Product Lead · AI Creative Tools",
+          "font": "DejaVu Sans, sans-serif",
+          "weight": 400,
+          "size": 35,
+          "color": "#a4ddec",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:fFH3KYodO9BcMlluVBUSS",
+        "index": "a5Pt6",
+        "typeName": "shape"
+      },
+      "shape:MkOcVUvW4uiXVKgAU1X0I": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:MkOcVUvW4uiXVKgAU1X0I",
+        "type": "ca-shape",
+        "props": {
+          "w": 1584,
+          "h": 396,
+          "kind": "rect",
+          "fill": "#071b31",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:fFH3KYodO9BcMlluVBUSS",
+        "index": "a1",
+        "typeName": "shape"
+      },
+      "shape:fFH3KYodO9BcMlluVBUSS": {
+        "x": 1040,
+        "y": 280,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {
+          "exported": {
+            "url": "/api/view?filename=Direction+C+%C2%B7+independent+preview.png&subfolder=comfyart&type=input",
+            "width": 1584,
+            "height": 396,
+            "format": "png"
+          }
+        },
+        "id": "shape:fFH3KYodO9BcMlluVBUSS",
+        "type": "frame",
+        "props": {
+          "w": 1584,
+          "h": 396,
+          "name": "Direction C · independent preview",
+          "color": "black"
+        },
+        "parentId": "page:page",
+        "index": "a21bj",
+        "typeName": "shape"
+      },
+      "shape:sBAmHX9s3QA6ceBdI-4mb": {
+        "x": 1034,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:sBAmHX9s3QA6ceBdI-4mb",
+        "type": "image",
+        "parentId": "shape:fFH3KYodO9BcMlluVBUSS",
+        "props": {
+          "w": 550,
+          "h": 396,
+          "assetId": "asset:NTUdl6s_k5ds1IjHSGNup",
+          "playing": true,
+          "url": "",
+          "crop": {
+            "topLeft": {
+              "x": 0.34912109375,
+              "y": 0.6809895833333334
+            },
+            "bottomRight": {
+              "x": 0.54443359375,
+              "y": 0.8684895833333334
+            }
+          },
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "index": "a26xI",
+        "typeName": "shape"
+      },
+      "asset:NTUdl6s_k5ds1IjHSGNup": {
+        "id": "asset:NTUdl6s_k5ds1IjHSGNup",
+        "typeName": "asset",
+        "type": "image",
+        "props": {
+          "name": "archived-paid-board.png",
+          "src": "/api/view?filename=archived-paid-board.png&subfolder=comfyart&type=input",
+          "w": 2048,
+          "h": 1536,
+          "mimeType": "image/png",
+          "isAnimated": false
+        },
+        "meta": {}
+      },
+      "shape:A-MLtplkvr9u7gD13xOv6": {
+        "x": 753,
+        "y": 313,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:A-MLtplkvr9u7gD13xOv6",
+        "type": "ca-shape",
+        "props": {
+          "w": 92,
+          "h": 3,
+          "kind": "rect",
+          "fill": "#3989a4",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "solid",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#CCCCCC"
+            },
+            {
+              "offset": 1,
+              "color": "#FFFFFF"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 90,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:fFH3KYodO9BcMlluVBUSS",
+        "index": "a4wvU",
+        "typeName": "shape"
+      },
+      "page:page": {
+        "meta": {},
+        "id": "page:page",
+        "name": "Page 1",
+        "index": "a1",
+        "typeName": "page"
+      },
+      "document:document": {
+        "gridSize": 10,
+        "name": "",
+        "meta": {
+          "brandKit": null
+        },
+        "id": "document:document",
+        "typeName": "document"
+      },
+      "shape:GzHr0njiyNV-uRBqMuYtH": {
+        "x": 1034,
+        "y": 0,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:GzHr0njiyNV-uRBqMuYtH",
+        "type": "ca-shape",
+        "props": {
+          "w": 550,
+          "h": 396,
+          "kind": "rect",
+          "fill": "#071b31",
+          "radius": 0,
+          "sides": 5,
+          "fillType": "linear",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#071b31ff"
+            },
+            {
+              "offset": 0.23,
+              "color": "#071b31e8"
+            },
+            {
+              "offset": 0.52,
+              "color": "#071b31af"
+            },
+            {
+              "offset": 0.83,
+              "color": "#071b3133"
+            },
+            {
+              "offset": 1,
+              "color": "#071b3100"
+            }
+          ],
+          "image": "",
+          "blend": "normal",
+          "angle": 0,
+          "stroke": "",
+          "strokeWidth": 2,
+          "strokeAlign": "center",
+          "dash": "solid",
+          "d": ""
+        },
+        "parentId": "shape:fFH3KYodO9BcMlluVBUSS",
+        "index": "a3Mif",
+        "typeName": "shape"
+      },
+      "shape:jLArq1vj-4uXq6yZj4hK9": {
+        "x": 752,
+        "y": 251,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:jLArq1vj-4uXq6yZj4hK9",
+        "type": "ca-text",
+        "props": {
+          "w": 850,
+          "h": 0,
+          "text": "Alex Chen",
+          "font": "DejaVu Sans, sans-serif",
+          "weight": 400,
+          "size": 44,
+          "color": "#c2e8f7",
+          "stroke": "",
+          "align": "left",
+          "letter": 0,
+          "line": 1.3,
+          "autoSize": false,
+          "decoration": "none",
+          "transform": "none",
+          "rich": null
+        },
+        "parentId": "shape:fFH3KYodO9BcMlluVBUSS",
+        "index": "a7ovf",
+        "typeName": "shape"
+      },
+      "shape:NP9QG3_4EJhtRBrkrp1pI": {
+        "x": 293.5,
+        "y": 262.5,
+        "rotation": 0,
+        "isLocked": false,
+        "opacity": 1,
+        "meta": {},
+        "id": "shape:NP9QG3_4EJhtRBrkrp1pI",
+        "type": "image",
+        "props": {
+          "w": 512,
+          "h": 384,
+          "assetId": "asset:NTUdl6s_k5ds1IjHSGNup",
+          "playing": true,
+          "url": "",
+          "crop": null,
+          "flipX": false,
+          "flipY": false,
+          "altText": ""
+        },
+        "parentId": "page:page",
+        "index": "a1QXA",
+        "typeName": "shape"
+      }
+    },
+    "schema": {
+      "schemaVersion": 2,
+      "sequences": {
+        "com.tldraw.store": 5,
+        "com.tldraw.asset": 1,
+        "com.tldraw.camera": 1,
+        "com.tldraw.document": 2,
+        "com.tldraw.instance": 26,
+        "com.tldraw.instance_page_state": 5,
+        "com.tldraw.page": 1,
+        "com.tldraw.instance_presence": 6,
+        "com.tldraw.pointer": 1,
+        "com.tldraw.shape": 4,
+        "com.tldraw.user": 1,
+        "com.tldraw.asset.image": 6,
+        "com.tldraw.asset.video": 5,
+        "com.tldraw.asset.bookmark": 2,
+        "com.tldraw.shape.group": 0,
+        "com.tldraw.shape.text": 4,
+        "com.tldraw.shape.bookmark": 2,
+        "com.tldraw.shape.draw": 5,
+        "com.tldraw.shape.geo": 12,
+        "com.tldraw.shape.note": 13,
+        "com.tldraw.shape.line": 5,
+        "com.tldraw.shape.arrow": 8,
+        "com.tldraw.shape.highlight": 4,
+        "com.tldraw.shape.embed": 4,
+        "com.tldraw.shape.image": 5,
+        "com.tldraw.shape.frame": 1,
+        "com.tldraw.shape.generator": 2,
+        "com.tldraw.shape.comment": 0,
+        "com.tldraw.shape.doodle": 0,
+        "com.tldraw.shape.ca-text": 2,
+        "com.tldraw.shape.ca-shape": 3,
+        "com.tldraw.shape.ca-lottie": 0,
+        "com.tldraw.shape.ca-model": 0,
+        "com.tldraw.shape.ca-html": 0,
+        "com.tldraw.shape.ca-audio": 0,
+        "com.tldraw.shape.ca-mockup": 0,
+        "com.tldraw.shape.ca-genblock": 0,
+        "com.tldraw.shape.ca-qr": 0,
+        "com.tldraw.shape.video": 4,
+        "com.tldraw.binding.arrow": 1
+      }
+    }
+  },
+  "session": {
+    "version": 0,
+    "currentPageId": "page:page",
+    "exportBackground": true,
+    "isFocusMode": false,
+    "isDebugMode": false,
+    "isToolLocked": false,
+    "isGridMode": false,
+    "pageStates": [
+      {
+        "pageId": "page:page",
+        "camera": {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        "selectedShapeIds": [],
+        "focusedGroupId": null
+      }
+    ]
+  }
+}
