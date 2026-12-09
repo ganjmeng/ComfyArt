@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests">
+  <testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="15.217" timestamp="2026-12-09T06:46:27.518938+00:00">
+    <testcase classname="" name="test_real_banner_crop_matches_export_before_and_after_reopen" time="14.583" />
+  </testsuite>
+</testsuites>
