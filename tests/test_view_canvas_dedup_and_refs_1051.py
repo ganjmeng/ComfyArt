@@ -32,6 +32,16 @@ def test_view_canvas_key_ignores_max_px_and_order():
     assert k1 != k3
 
 
+def test_view_canvas_crop_key_includes_region_and_preview_size():
+    crop = {"x": 507, "y": 508, "width": 1546, "height": 423}
+    mobile = {"ids": ["shape:banner"], "crop": crop, "max_px": 320}
+    key = _view_canvas_key("view_canvas", mobile)
+    assert key == _view_canvas_key("view_canvas", {**mobile, "crop": dict(reversed(list(crop.items())))})
+    assert key != _view_canvas_key("view_canvas", {**mobile, "max_px": 390})
+    assert key != _view_canvas_key("view_canvas", {**mobile, "crop": {**crop, "x": 508}})
+    assert key != _view_canvas_key("view_canvas", {"ids": mobile["ids"]})
+
+
 @pytest.mark.parametrize("lang", ["zh", "en"])
 async def test_view_canvas_unchanged_skips_image_and_resets_after_mutation(monkeypatch, lang):
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")

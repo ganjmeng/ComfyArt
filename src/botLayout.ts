@@ -1,6 +1,7 @@
 import { createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { settingsAtom } from './bot'
+import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
 import { uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
@@ -23,6 +24,7 @@ export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: str
 
 const MAX_SHAPES = 300
 const VIEW_MAX_PX = 1024
+const CROP_SOURCE_MAX_PIXELS = 4096 * 4096
 const PAGE_TEXT_CAP = 3000
 
 export function shapeOf(editor: Editor, id: unknown): TLShape {
@@ -74,6 +76,53 @@ async function blobBase64(blob: Blob): Promise<string> {
   let s = ''
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(s)
+}
+
+async function viewArtboardCrop(editor: Editor, args: Args) {
+  const { ids } = args
+  const frame = Array.isArray(ids) && ids.length === 1 && typeof ids[0] === 'string'
+    ? editor.getShape(ids[0] as TLShapeId)
+    : undefined
+  if (frame?.type !== 'frame') throw new Error('crop requires exactly one artboard id')
+  const { w, h } = frame.props
+  const { x, y, width, height } = args.crop ?? {}
+  if (![x, y, width, height].every(Number.isSafeInteger) || x < 0 || y < 0 || width <= 0 ||
+      height <= 0 || x + width > w || y + height > h) {
+    throw new Error('crop must be an integer-pixel rectangle inside the artboard')
+  }
+  const { a, b, c, d, e, f } = editor.getShapePageTransform(frame)
+  const epsilon = 1e-6
+  if (Math.abs(a - 1) > epsilon || Math.abs(d - 1) > epsilon || Math.abs(b) > epsilon || Math.abs(c) > epsilon ||
+      !Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {
+    throw new Error('crop requires an upright artboard with an integer export size')
+  }
+  if (w * h > CROP_SOURCE_MAX_PIXELS || Math.max(w, h) > 8192) {
+    throw new Error('1x crop source exceeds the preview limit of 16 megapixels or 8192 pixels on one side')
+  }
+  const limit = args.max_px === undefined ? VIEW_MAX_PX : args.max_px
+  if (!Number.isSafeInteger(limit) || limit <= 0) throw new Error('max_px must be a positive integer')
+  const { blob } = await exportImage(editor, [frame.id], {
+    format: 'png', scale: 1, pixelRatio: 1, background: false,
+  })
+  const image = await createImageBitmap(blob)
+  try {
+    if (image.width !== w || image.height !== h) throw new Error('crop source does not match the artboard at 1x')
+    const scale = Math.min(1, Math.min(2048, limit) / Math.max(width, height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(width * scale))
+    canvas.height = Math.max(1, Math.round(height * scale))
+    const ctx = canvas.getContext('2d')!
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(image, x, y, width, height, 0, 0, canvas.width, canvas.height)
+    return {
+      id: frame.id, width: canvas.width, height: canvas.height,
+      source_width: w, source_height: h, crop: { x, y, width, height },
+      bounds: { x: Math.round(e + x), y: Math.round(f + y), width, height },
+      png: await blobBase64(await canvasBlob(canvas, 'image/png')),
+    }
+  } finally {
+    image.close()
+  }
 }
 
 function textWeightProps(weight: Args[string]): Partial<TextShape['props']> {
@@ -138,6 +187,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
   },
   view_canvas: async (editor, args) => {
+    if (args.crop !== undefined) return viewArtboardCrop(editor, args)
     const ids = Array.isArray(args.ids) && args.ids.length ? args.ids.map((id: string) => shapeOf(editor, id).id) : [...editor.getCurrentPageShapeIds()]
     if (!ids.length) throw new Error('the page is empty')
     const shapes = toPageShapes(editor, ids)

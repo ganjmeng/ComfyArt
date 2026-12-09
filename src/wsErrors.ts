@@ -27,6 +27,12 @@ export const OWN_ERROR_ALLOWLIST = new Set([
   'export width and height must match the artboard at 1x',
   'exported PNG dimensions do not match the artboard',
   'artboard size changed during export',
+  'crop requires exactly one artboard id',
+  'crop must be an integer-pixel rectangle inside the artboard',
+  'crop requires an upright artboard with an integer export size',
+  '1x crop source exceeds the preview limit of 16 megapixels or 8192 pixels on one side',
+  'max_px must be a positive integer',
+  'crop source does not match the artboard at 1x',
 ])
 
 /** Log the raw upstream text for debugging; never show it on the card. */
