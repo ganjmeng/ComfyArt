@@ -54,9 +54,11 @@ async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encodi
         assert (await handler(args))["sha256"] == sha256(file.read_bytes()).hexdigest()
 
 
-@pytest.mark.parametrize("fill_mode", ["solid", "linear-gradient", "required-gradient"])
+@pytest.mark.parametrize("fill_mode", ["solid", "linear-gradient", "required-gradient", "required-radial"])
 async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, mock_ws, ws_forward, fill_mode):
     gradient = fill_mode != "solid"
+    gradient_type = "radial" if fill_mode == "required-radial" else "linear"
+    required_gradient = fill_mode.startswith("required-")
     if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file():
         pytest.skip("needs built dist")
     write_settings(**{"enable-mcp": True})
@@ -97,9 +99,9 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                           "fill": "#1E3445"}
             stops = [{"offset": 0, "color": "#1E3445FF"}, {"offset": 1, "color": "#1E344500"}]
             if gradient:
-                shape_args["gradient"] = {"type": "linear", "angle": 0, "stops": stops}
-            shape_tool = "add_gradient_shape" if fill_mode == "required-gradient" else "add_shape"
-            if fill_mode == "required-gradient":
+                shape_args["gradient"] = {"type": gradient_type, "angle": 0, "stops": stops}
+            shape_tool = "add_gradient_shape" if required_gradient else "add_shape"
+            if required_gradient:
                 del shape_args["fill"]
                 await call(shape_tool, {**shape_args, "frame": "shape:nonexistent"}, error="destination must be a frame")
                 scene = await call("get_canvas", {})
@@ -107,7 +109,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             child = (await call(shape_tool, shape_args))["id"]
             text = (await call("add_text", {"frame": frame, "text": "Edit me", "x": 8, "y": 112,
                                              "font_size": 12, "font_weight": 400}))["id"]
-            if fill_mode == "required-gradient":
+            if required_gradient:
                 await call(shape_tool, {**shape_args, "frame": text}, error="destination must be a frame")
                 scene = await call("get_canvas", {})
                 assert {s["id"] for s in scene["shapes"]} == {frame, child, text}
@@ -130,9 +132,12 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 assert image.format == "PNG" and image.size == (220, 205)
                 if gradient:
                     alpha = image.convert("RGBA").getchannel("A")
-                    assert alpha.getpixel((9, 49)) >= 240
-                    assert 80 < alpha.getpixel((67, 49)) < 170
+                    start, middle = (67, 97) if gradient_type == "radial" else (9, 67)
+                    assert alpha.getpixel((start, 49)) >= 240
+                    assert 80 < alpha.getpixel((middle, 49)) < 170
                     assert alpha.getpixel((124, 49)) <= 16
+                    if gradient_type == "radial":
+                        assert alpha.getpixel((9, 49)) <= 16
             assert result["sha256"] == sha256(data).hexdigest()
             assert re.fullmatch(r"[0-9a-f]{64}", result["content_revision"])
             revision_request = {"export_revisions_for": [frame]}
@@ -150,7 +155,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert records[child]["parentId"] == frame
             props = records[child]["props"]
             if gradient:
-                assert (props["fillType"], props["angle"], props["stops"]) == ("linear", 0, stops)
+                assert (props["fillType"], props["angle"], props["stops"]) == (gradient_type, 0, stops)
             else:
                 assert (props["fillType"], props["fill"]) == ("solid", "#1E3445")
             assert records[frame]["meta"]["exported"]["url"] == result["url"]

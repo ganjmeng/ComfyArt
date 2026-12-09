@@ -119,8 +119,9 @@ export class VectorShapeUtil extends BaseBoxShapeUtil<VectorShape> {
 
   override component(shape: VectorShape) {
     const { w, h, kind, fill, radius, sides, fillType, stops, image, blend, angle, stroke, strokeWidth, strokeAlign, dash, d } = shape.props
-    const gid = `g-${shape.id.replace(/\W/g, '')}`
-    const cid = `c-${shape.id.replace(/\W/g, '')}`
+    const fragment = shape.id.replace(/[^A-Za-z0-9]/g, (character) => `_${character.charCodeAt(0).toString(16)}_`)
+    const gid = `g-${fragment}`
+    const cid = `c-${fragment}`
     const paint = fillType === 'solid' || (fillType === 'image' && !image) ? fill : `url(#${gid})`
     const sw = stroke ? strokeWidth * (strokeAlign === 'center' ? 1 : 2) : 0
     const dashArray = dash === 'dashed' ? `${strokeWidth * 3} ${strokeWidth * 2}` : dash === 'dotted' ? `0 ${strokeWidth * 2}` : undefined
@@ -141,7 +142,11 @@ export class VectorShapeUtil extends BaseBoxShapeUtil<VectorShape> {
                 <Stops stops={stops} />
               </linearGradient>
             )}
-            {fillType === 'radial' && <radialGradient id={gid}><Stops stops={stops} /></radialGradient>}
+            {fillType === 'radial' && (
+              <radialGradient id={gid} cx={0.5} cy={0.5} r={0.5} gradientUnits="objectBoundingBox">
+                <Stops stops={stops} />
+              </radialGradient>
+            )}
             {fillType === 'image' && image && (
               <pattern id={gid} patternUnits="userSpaceOnUse" width={w} height={h}>
                 <image href={image} width={w} height={h} preserveAspectRatio="xMidYMid slice" />

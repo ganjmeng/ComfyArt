@@ -192,7 +192,7 @@ export function TextToolbar({ onError }: { onError: (msg: string) => void }) {
 function fillPreview(p: VectorShape['props']) {
   const stops = [...p.stops].sort((a, b) => a.offset - b.offset).map((s) => `${s.color} ${Math.round(s.offset * 100)}%`).join(', ')
   if (p.fillType === 'linear') return `linear-gradient(${p.angle + 90}deg, ${stops})`
-  if (p.fillType === 'radial') return `radial-gradient(${stops})`
+  if (p.fillType === 'radial') return `radial-gradient(ellipse closest-side, ${stops})`
   if (p.fillType === 'image' && p.image) return `center / cover url("${p.image}")`
   return p.fill
 }
