@@ -1608,13 +1608,11 @@ async def quote_detail(model: str, inputs: dict) -> tuple[float | None, str, str
 def _official_price_amount(payload: object) -> float | None:
     """USD from one price response, or None when it must not be cached as a quote.
 
-    A business code other than 200, a missing or non-object data field, a
+    A missing or unsuccessful business code, a missing or non-object data field, a
     non-numeric amount, a negative amount, or a non-finite amount is not a
     quote. Zero is a real price and is kept. Failure is never rewritten to 0.
     """
-    if not isinstance(payload, dict):
-        return None
-    if payload.get("code", None) not in (None, 200):
+    if not isinstance(payload, dict) or payload.get("code") != 200:
         return None
     data = payload.get("data")
     if not isinstance(data, dict):
@@ -1683,8 +1681,7 @@ async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
             async with aiohttp.ClientSession(headers=_headers()) as session:
                 async with session.post(f"{_base()}/api/v3/model/price", json=body,
                                         timeout=aiohttp.ClientTimeout(total=QUOTE_TIMEOUT_S)) as res:
-                    payload = await _json(res) if res.status < 400 else None
-                    if res.status >= 400:
+                    if res.status != 200:
                         if res.status >= 500 and attempt < QUOTE_RETRIES:
                             # #968: a 5xx can be transient (cold start / upstream blip): retry once.
                             log.warning("WaveSpeed price API %s for %s (attempt %d); retrying once",
@@ -1693,6 +1690,7 @@ async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
                             continue
                         log.warning("WaveSpeed price API %s for %s %s; showing an estimate", res.status, model, priced)
                         break
+                    payload = await _json(res)
             amount = _official_price_amount(payload)
             if amount is None:
                 break
