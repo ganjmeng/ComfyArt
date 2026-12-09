@@ -22,6 +22,7 @@ from . import self_check as sc_mod
 from .guide import PAID_TOOLS
 from .plan_quote import canon_key
 from . import reasoning_boost
+from .assistant_history import _is_ask_user, _parse_json, ask_result_unanswered
 from .assistant_history import assistant_history_message as _assistant_history_message
 from .assistant_history import hide_unanswered_ask_choices as _hide_unanswered_ask_choices
 from .run_budget import ui_credits
@@ -50,6 +51,7 @@ _log = logging.getLogger("ComfyArt.agent_run")
 _SUMMARY_HEAD = "Earlier steps of this run (compressed):"
 _SUMMARY_CAP = 2_000
 _SUMMARY_RESERVE = 160
+_ASK_ANSWER_LINE = "- Recorded user answer: "
 _BLOCK_TEXT_CAP = 4_000
 
 _STOP_TEXT = {
@@ -551,18 +553,71 @@ def _restore_summary_indices(state: dict, messages: list[dict], goal: str) -> li
     return [i for i in indices or () if type(i) is int and 0 <= i < len(messages) and has_summary_format(messages[i])]
 
 
+def _summarize_ask_answers(function: dict, content: str) -> list[str]:
+    answer = _parse_json(content)
+    if not answer or answer.get("status") != "answered" or ask_result_unanswered(answer):
+        return []
+    spec = _parse_json(function.get("arguments")) or {}
+    questions = spec.get("questions") if isinstance(spec.get("questions"), list) else []
+    by_id = {str(q["id"]): q for q in questions if isinstance(q, dict) and "id" in q}
+    rows = answer.get("answers")
+    if not isinstance(rows, dict) or not rows:
+        rows = {next(iter(by_id), "_"): answer}
+    lines = []
+    for key, row in rows.items():
+        if not isinstance(row, dict):
+            continue
+        question = by_id.get(key, spec)
+        options = question.get("options") if isinstance(question.get("options"), list) else []
+        labels = {o["id"]: o["label"] for o in options if isinstance(o, dict)
+                  and isinstance(o.get("id"), str) and isinstance(o.get("label"), str)}
+        ids = row.get("selected") if isinstance(row.get("selected"), list) else []
+        selected = [{"id": value, **({"label": labels[value]} if value in labels else {})}
+                    for value in ids if isinstance(value, str) and value]
+        other = row.get("other_text")
+        other = other if isinstance(other, str) and other.strip() else ""
+        if selected or other:
+            record = {"question_id": key, "selected": selected, "other_text": other}
+            if question.get("prompt"):
+                record["prompt"] = " ".join(str(question["prompt"]).split())[:120]
+            lines.append(_ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":")))
+    return lines
+
+
 def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap: int = _SUMMARY_CAP) -> str:
-    lines = [line for summary in previous for line in summary["content"].partition("\n")[2].splitlines()]
+    previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
+    answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
+    lines = [line for line in previous_lines if not line.startswith(_ASK_ANSWER_LINE)]
     for g in groups:
+        asks = {}
         for m in _hide_unanswered_ask_choices(list(g)):
             if m.get("role") == "assistant":
                 for tc in m.get("tool_calls") or []:
                     fn = tc.get("function") or {}
-                    lines.append(f"- {fn.get('name')}({str(fn.get('arguments') or '')[:120]})")
+                    name = fn.get("name")
+                    if _is_ask_user(name) and tc.get("id"):
+                        asks[tc["id"]] = fn
+                        lines.append("- ask_user")
+                    else:
+                        arguments = " ".join(str(fn.get("arguments") or "").split())
+                        lines.append(f"- {name}({arguments[:120]})")
             elif m.get("role") == "tool":
                 c = str(m.get("content") or "")
+                ask = asks.get(m.get("tool_call_id"))
+                if ask:
+                    answers.extend(_summarize_ask_answers(ask, c))
+                    continue
                 lines.append("  → " + " ".join(c.split())[:160])
     from .local_llm import truncate_to_tokens
+    # Keep recent, complete user answers before spending room on generic tool excerpts.
+    retained = []
+    answer_room = cap // 2
+    for line in dict.fromkeys(reversed(answers)):
+        size = text_tokens(line + "\n")
+        if size <= cap and (not retained or size <= answer_room):
+            retained.append(line)
+            cap -= size
+            answer_room -= size
     kept = []
     # Give newly folded results room even after the previous summary filled its budget.
     for line in reversed(lines):
@@ -573,7 +628,7 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
             break
         kept.append(line)
         cap -= size
-    return "\n".join(reversed(kept))
+    return "\n".join([*reversed(retained), *reversed(kept)])
 
 
 def prune_images(messages: list[dict], keep: int) -> list[dict]:
@@ -596,19 +651,24 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
     head, groups = _groups(pruned)
     previous = tuple(m for i, m in enumerate(head) if i in positions)
     head = [m for i, m in enumerate(head) if i not in positions]
+    prior_answers = any(f"\n{_ASK_ANSWER_LINE}" in m["content"] for m in previous)
     keep = min(policy["verbatim_steps"], len(groups))
     while True:
         old, recent = groups[:-keep] if keep else groups, groups[-keep:] if keep else []
         tail = [m for g in recent for m in g]
         room = limit - messages_tokens(head + tail, img)
-        if room >= 0 or keep <= 1:
+        folded_ask = any(_is_ask_user((call.get("function") or {}).get("name"))
+                         for group in old for message in group for call in message.get("tool_calls") or [])
+        answer_room = min(_SUMMARY_CAP, limit // 10) if prior_answers or folded_ask else 0
+        if room >= answer_room or keep <= 1:
             break
         keep -= 1
     summary = []
     if previous or old:
         row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
         # Even a huge retained tool result should leave room for a record of prior steps.
-        cap = min(_SUMMARY_CAP, max(room, min(_SUMMARY_RESERVE, limit // 10)) - message_tokens(row, img))
+        reserve = max(answer_room, min(_SUMMARY_RESERVE, limit // 10))
+        cap = min(_SUMMARY_CAP, max(room, reserve) - message_tokens(row, img))
         if cap > 0:
             condensed = _summarize(old, previous=previous, cap=cap)
             if condensed:

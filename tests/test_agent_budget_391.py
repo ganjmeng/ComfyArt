@@ -468,6 +468,105 @@ async def test_long_runs_never_overflow_the_window(monkeypatch, store):
         assert res.run["log"]["tokens"] > steps * 1500  # images are charged
 
 
+async def test_answered_direction_survives_compaction_and_blank_continue(monkeypatch, store):
+    direction = "冬夜电台的冷青色方向"
+    title = "保留暖色玻璃边缘，画板标题必须逐字写成《铜河夜航》。"
+    card = {"questions": [
+        {"id": "palette", "prompt": "选哪种配色？", "options": [
+            {"id": "A", "label": "未选：夏日橙色方向", "recommended": True}, {"id": "B", "label": direction},
+        ]},
+        {"id": "copy", "prompt": "画板标题和限制？", "allow_other": True},
+    ]}
+    submitted = {
+        "status": "answered", "selected": [], "other_text": "",
+        "answers": {
+            "palette": {"selected": ["B"], "other_text": ""},
+            "copy": {"selected": [], "other_text": "细节" * 95 + title},
+        },
+    }
+    skipped = {"prompt": "是否换用未选：荧光绿封面？", "options": [
+        {"id": "A", "label": "未选：荧光绿封面"}, {"id": "B", "label": "未选：亮粉封面"},
+    ], "allow_skip": True}
+
+    def mcp(name, args, n):
+        if name == "ask_user":
+            payload = submitted if "questions" in args else {"status": "answered", "skipped": True, "selected": []}
+            return json.dumps(payload, ensure_ascii=False)
+        return json.dumps({"id": f"shape:direction-{n}", "note": "x" * 3440})
+
+    first = Rig(monkeypatch, [calls(("ask_user", card)), calls(("add_text", {"text": "草图"}))],
+                policy={"hard_cap_steps": 2}, store=store, mcp=mcp)
+    prior, _ = await first.send("准备一下排版", goal="")
+    assert stop_of(prior)["reason"] == "hard_cap"
+    run_id = prior.run["run_id"]
+
+    def next_steps(messages, n):
+        if n == 1:
+            return calls(("ask_user", skipped))
+        if n < 25:
+            return calls(("add_text", {"text": f"版本 {n}"}))
+        return reply("好了")
+
+    resumed = Rig(monkeypatch, next_steps, window=16_000, policy={"token_window_multiple": 200}, store=store, mcp=mcp)
+    result, _ = await resumed.send("", resume=run_id)
+    assert stop_of(result)["reason"] == "done", stop_of(result)
+    assert result.run["run_id"] == run_id and result.run["log"]["compressions"] >= 2
+    latest = resumed.requests[-1]
+    notes = [m["content"] for m in latest if m["role"] == "user" and m["content"].startswith(agent_loop._SUMMARY_HEAD)]
+    assert len(notes) == 1
+    assert direction in notes[0] and title in notes[0]
+    assert "未选：" not in notes[0]
+    checkpoint = store.get_run(run_id)["state"]
+    summary, = checkpoint["run_summary_indices"]
+    assert title in checkpoint["messages_compact"][summary]["content"]
+    assert resumed.paid_mcp() == []
+
+
+def test_summary_records_only_paired_answers():
+    card = {"prompt": "选哪种配色？", "options": [{"id": "B", "label": "雾蓝"}]}
+    cases = [
+        ("ask_user", {"status": "answered", "selected": ["B"], "note": "missing approval scope",
+                      "other_text": "确认雾蓝", "image_plan": {"unexpected": "metadata-is-private"}}),
+        ("ask_user", {"status": "timed_out", "selected": ["B"], "other_text": "stale-timeout"}),
+        ("ask_user", {"status": "answered", "skipped": True, "other_text": "skipped-ghost"}),
+        ("ask_user", '{"status":"answered","selected":["B"],"other_text":"truncated'),
+        ("quote_plan", {"status": "answered", "selected": ["B"], "other_text": "quote-only"}),
+    ]
+    groups = [[
+        {"role": "assistant", "tool_calls": [_tc(i, name, card)]},
+        {"role": "tool", "tool_call_id": f"t{i}", "content": data if isinstance(data, str) else json.dumps(data)},
+    ] for i, (name, data) in enumerate(cases)]
+    text = agent_loop._summarize(groups)
+    entries = [line.removeprefix(agent_loop._ASK_ANSWER_LINE) for line in text.splitlines()
+               if line.startswith(agent_loop._ASK_ANSWER_LINE)]
+    assert len(entries) == 1
+    assert json.loads(entries[0]) == {"question_id": "_", "selected": [{"id": "B", "label": "雾蓝"}],
+                                     "other_text": "确认雾蓝", "prompt": "选哪种配色？"}
+    assert not any(word in text for word in ("stale-timeout", "skipped-ghost", "metadata-is-private", "truncated"))
+
+
+def test_compaction_leaves_room_for_long_answer_before_older_tool_results():
+    note = "约束" * 122 + "把标题完整保留为《铜河夜航》。"
+    messages = [
+        {"role": "system", "content": "h" * 140},
+        {"role": "user", "content": "准备下一张排版"},
+        {"role": "assistant", "tool_calls": [_tc(0, "ask_user", {"prompt": "标题？", "allow_other": True})]},
+        {"role": "tool", "tool_call_id": "t0", "content": json.dumps({"status": "answered", "other_text": note},
+                                                                     ensure_ascii=False)},
+    ]
+    for step in range(1, 5):
+        messages.extend([
+            {"role": "assistant", "tool_calls": [_tc(step, "get_canvas", {})]},
+            {"role": "tool", "tool_call_id": f"t{step}", "content": "x" * 3540},
+        ])
+    policy = resolve_policy(user={"verbatim_steps": 3}, env={})
+    summaries = []
+    result, compressed = agent_loop.compress(messages, window=4_000, policy=policy, summary_indices=summaries)
+    assert compressed and messages_tokens(result) <= 2_800
+    assert note in result[summaries[0]]["content"]
+    assert result[-2:] == messages[-2:]
+
+
 def test_rolling_compaction_keeps_the_goal_and_latest_complete_step():
     heading = agent_loop._SUMMARY_HEAD + "\n"
     system = {"role": "system", "content": "Always preserve the reference image."}
