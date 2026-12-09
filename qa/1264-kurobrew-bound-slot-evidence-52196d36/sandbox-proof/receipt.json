@@ -1,0 +1,39 @@
+{
+  "browser": "156.0.8078.79",
+  "protected-srcdoc": {
+    "sandbox": "",
+    "authored_script_ran": false,
+    "fragment_kept_same_document": false,
+    "retained_utf8_target": false,
+    "browser_scrolled_to_target": false,
+    "frame_protocol": "http",
+    "fragment_in_url": true,
+    "frame_became_parent_content": true
+  },
+  "protected-blob": {
+    "sandbox": "",
+    "authored_script_ran": false,
+    "fragment_kept_same_document": true,
+    "retained_utf8_target": true,
+    "browser_scrolled_to_target": false,
+    "frame_protocol": "blob",
+    "fragment_in_url": false,
+    "frame_became_parent_content": false,
+    "blob_revoked": true
+  },
+  "protected-blob-same-origin": {
+    "sandbox": "allow-same-origin",
+    "authored_script_ran": false,
+    "fragment_kept_same_document": true,
+    "retained_utf8_target": true,
+    "browser_scrolled_to_target": true,
+    "frame_protocol": "blob",
+    "fragment_in_url": true,
+    "frame_became_parent_content": false,
+    "blob_revoked": true
+  },
+  "ordinary-srcdoc": {
+    "sandbox": "allow-scripts",
+    "authored_script_ran": true
+  }
+}

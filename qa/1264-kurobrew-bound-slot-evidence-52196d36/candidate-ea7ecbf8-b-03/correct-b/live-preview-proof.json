@@ -1,0 +1,50 @@
+{
+  "actual_live_markup_sha256": "10629279610b127d75ffea1ecde97b6f6003224831ec067ad67236f496e9d95d",
+  "download_matches_live_html": true,
+  "viewport_checks": [
+    {
+      "frame_target_px": 390,
+      "measured_inner_and_scroll_px": [
+        390,
+        390
+      ],
+      "actual_asset_sha256_by_role": {
+        "grinder-burr": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498"
+      },
+      "anchor_navigation": null
+    },
+    {
+      "frame_target_px": 320,
+      "measured_inner_and_scroll_px": [
+        320,
+        320
+      ],
+      "actual_asset_sha256_by_role": {
+        "grinder-burr": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498"
+      },
+      "anchor_navigation": null
+    }
+  ],
+  "terminal": {
+    "status": "done",
+    "error": "",
+    "self_check": {
+      "self_check": "skip"
+    },
+    "stop": {
+      "reason": "done",
+      "sub": "",
+      "code": "done",
+      "dimension": "",
+      "step": 4,
+      "detail": ""
+    }
+  },
+  "native_place_html_dispatches": [
+    {
+      "bound_shape": "shape:Lq0qaJ0p3nie92fsLn4t3",
+      "bound_sha256": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498",
+      "inline_image_present": true
+    }
+  ]
+}

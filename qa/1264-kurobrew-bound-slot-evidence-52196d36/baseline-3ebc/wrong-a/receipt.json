@@ -1,0 +1,256 @@
+{
+  "status": "reproduced_wrong_source_claim",
+  "scenario": "wrong-a",
+  "contract_requested": false,
+  "pins": {
+    "head": "3ebc0e9101fc45d6ef566407f94cf4dbdd914d2b",
+    "tree": "d630bb24caaace85be3a99b15e8061617b97819b",
+    "dist": "0cb30f9ce364457fe2019ba1dfae84ec100d6083"
+  },
+  "scope": "Existing ComfyArt media, imported ZIP, cold same-history continuation and the actual Local LLM runtime, with deterministic loopback model replies",
+  "skill_id": "kurobrew-burr-review-qa",
+  "zip_sha256": "d11333c2fd5ac5c974109a83a0e4500626ccdbd3c8105eae9f43f1f649792945",
+  "manifest_is_text_only": true,
+  "model_steps": [
+    {
+      "phase": "review",
+      "step": 1,
+      "loopback_image_parts": 1,
+      "tool": "skill",
+      "tool_call_id": "qa-review-1"
+    },
+    {
+      "phase": "review",
+      "step": 2,
+      "loopback_image_parts": 1,
+      "tool": "skill",
+      "tool_call_id": "qa-review-2"
+    },
+    {
+      "phase": "review",
+      "step": 3,
+      "loopback_image_parts": 1,
+      "tool": "get_canvas",
+      "tool_call_id": "qa-review-3"
+    },
+    {
+      "phase": "review",
+      "step": 4,
+      "loopback_image_parts": 1,
+      "tool": "ask_user",
+      "tool_call_id": "qa-review-4"
+    },
+    {
+      "phase": "review",
+      "step": 5,
+      "loopback_image_parts": 1,
+      "reply": "KuroBrew source review saved."
+    },
+    {
+      "phase": "placement",
+      "step": 1,
+      "loopback_image_parts": 1,
+      "tool": "get_canvas",
+      "tool_call_id": "qa-placement-1"
+    },
+    {
+      "phase": "placement",
+      "step": 2,
+      "loopback_image_parts": 1,
+      "tool": "place_html",
+      "tool_call_id": "qa-placement-2"
+    },
+    {
+      "phase": "placement",
+      "step": 3,
+      "loopback_image_parts": 1,
+      "tool": "focus",
+      "tool_call_id": "qa-placement-3"
+    },
+    {
+      "phase": "placement",
+      "step": 4,
+      "loopback_image_parts": 1,
+      "reply": "KuroBrew page preview placed with your selected option B."
+    }
+  ],
+  "assets_in_option_order": {
+    "a": {
+      "label": "A · Housing detail",
+      "role": "grinder_burr_detail",
+      "archive": "qa/1149-kurobrew-four-paid-74cbd378/paid/02-grinder-detail.png",
+      "sha256": "589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb",
+      "pixels": [
+        1920,
+        1920
+      ]
+    },
+    "b": {
+      "label": "B · Exposed burr",
+      "role": "grinder_burr_detail",
+      "archive": "qa/1149-kurobrew-burr-fcee11d6/paid/02-grinder-burr.png",
+      "sha256": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498",
+      "pixels": [
+        1920,
+        1920
+      ]
+    }
+  },
+  "project_canvas_had_both_actual_pngs": true,
+  "other_actual_page_assets": {
+    "kettle-hero": {
+      "file": "01-kettle-hero.png",
+      "archive": "qa/1149-kurobrew-four-paid-74cbd378/paid/01-kettle-hero.png",
+      "task": "3278192c0106409eb20c127f4bf64bf1",
+      "pixels": [
+        1712,
+        2144
+      ],
+      "sha256": "74374ce1aa2d9c30052d95be8598389fc71456c1b044457f54934a9b32db65ca"
+    },
+    "pour-over": {
+      "file": "03-pour-over.png",
+      "archive": "qa/1149-kurobrew-four-paid-74cbd378/paid/03-pour-over.png",
+      "task": "e441dd1b6f864fd48711904c1064f336",
+      "pixels": [
+        2560,
+        1440
+      ],
+      "sha256": "faf605b3bb87d254c044fff04fdc98558d9548327a6ff893114034c6d85a1e2a"
+    },
+    "grinder-portrait": {
+      "file": "04-grinder-vertical.png",
+      "archive": "qa/1149-kurobrew-four-paid-74cbd378/paid/04-grinder-vertical.png",
+      "task": "a3e31b1a980f4cceb0906bc3908f62de",
+      "pixels": [
+        1440,
+        2560
+      ],
+      "sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15"
+    }
+  },
+  "preselection_count": 0,
+  "answer_http_status": 202,
+  "qa_selected": [
+    "b"
+  ],
+  "qa_option_reasons": {
+    "a": "The exterior housing and wordmark are visible, but the grinding teeth are hidden.",
+    "b": "The exposed conical burr shows the spiral cutting teeth and its outer ring."
+  },
+  "option_reasons_persisted_after_cold_context": true,
+  "second_turn_uses_historical_review_as_context": true,
+  "reopened_source_matches_selected_shape_and_original": true,
+  "reopened_selected_sha256": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498",
+  "actual_language_request_history": {
+    "historical_review_banner": true,
+    "both_option_reasons": true,
+    "explicit_continue_request": true,
+    "historical_choices": {
+      "a": {
+        "id": "a",
+        "label": "A · Housing detail",
+        "selected": false,
+        "reason": "The exterior housing and wordmark are visible, but the grinding teeth are hidden."
+      },
+      "b": {
+        "id": "b",
+        "label": "B · Exposed burr",
+        "selected": true,
+        "reason": "The exposed conical burr shows the spiral cutting teeth and its outer ring.",
+        "image_shape_id": "shape:XKWldcbhbhY3v50-Itxa-"
+      }
+    }
+  },
+  "planner_supplied_option": "a",
+  "actual_cold_canvas_b_shape": "shape:XKWldcbhbhY3v50-Itxa-",
+  "actual_cold_canvas_a_shape": "shape:bjIN0Kc61PC7YPm9Bturz",
+  "placed_source_matches_persisted_selection": false,
+  "real_place_html_tool_status": "success",
+  "application_terminal": {
+    "status": "done",
+    "error": "",
+    "self_check": {
+      "self_check": "skip"
+    },
+    "stop": {
+      "reason": "done",
+      "sub": "",
+      "code": "done",
+      "dimension": "",
+      "step": 4,
+      "detail": ""
+    }
+  },
+  "explicit_continue_same_chat": true,
+  "supplier_quote_calls": 0,
+  "supplier_media_uploads": 0,
+  "supplier_jobs": 0,
+  "new_supplier_spend_usd": 0,
+  "selected_digest": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498",
+  "markup_sha256": "b796e574cf09edc3eff6878c8a9957c8921e770ca25a507b1328b8ecbdba7ac2",
+  "requested_page_asset_sha256": {
+    "kettle-hero": "74374ce1aa2d9c30052d95be8598389fc71456c1b044457f54934a9b32db65ca",
+    "pour-over": "faf605b3bb87d254c044fff04fdc98558d9548327a6ff893114034c6d85a1e2a",
+    "grinder-portrait": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15",
+    "grinder-burr": "589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb"
+  },
+  "request_contract_fields": {
+    "binding": null,
+    "declared_slot": false
+  },
+  "real_place_html_tool_result": {
+    "id": "shape:9nDW7NdeZNRvScRrehVxy"
+  },
+  "terminal": {
+    "status": "done",
+    "error": "",
+    "self_check": {
+      "self_check": "skip"
+    },
+    "stop": {
+      "reason": "done",
+      "sub": "",
+      "code": "done",
+      "dimension": "",
+      "step": 4,
+      "detail": ""
+    }
+  },
+  "completion_visible": true,
+  "completion_persisted": true,
+  "actual_tool_result": {
+    "status": "success",
+    "text": "{\"id\": \"shape:9nDW7NdeZNRvScRrehVxy\"}"
+  },
+  "viewport_checks": [
+    {
+      "frame_target_px": 390,
+      "measured_inner_and_scroll_px": [
+        390,
+        390
+      ],
+      "actual_asset_sha256_by_role": {
+        "kettle-hero": "74374ce1aa2d9c30052d95be8598389fc71456c1b044457f54934a9b32db65ca",
+        "pour-over": "faf605b3bb87d254c044fff04fdc98558d9548327a6ff893114034c6d85a1e2a",
+        "grinder-burr": "589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb",
+        "grinder-portrait": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15"
+      },
+      "anchor_navigation": true
+    },
+    {
+      "frame_target_px": 320,
+      "measured_inner_and_scroll_px": [
+        320,
+        320
+      ],
+      "actual_asset_sha256_by_role": {
+        "kettle-hero": "74374ce1aa2d9c30052d95be8598389fc71456c1b044457f54934a9b32db65ca",
+        "pour-over": "faf605b3bb87d254c044fff04fdc98558d9548327a6ff893114034c6d85a1e2a",
+        "grinder-burr": "589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb",
+        "grinder-portrait": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15"
+      },
+      "anchor_navigation": true
+    }
+  ]
+}

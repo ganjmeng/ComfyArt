@@ -1,0 +1,21 @@
+{
+  "pins": {
+    "source": "52196d3606c44238b7650645c5bca3287d44de55",
+    "tree": "778a0dd848233429dee9f35b3c889bcbb95a920d",
+    "dist": "9f5322997ba1e1f1740f3cbd1484df12908a0a82",
+    "parent": "3ebc0e9101fc45d6ef566407f94cf4dbdd914d2b"
+  },
+  "test_scope": "Local exact Git archive, loopback-only under elevated socket allowance, tmpfs store.",
+  "focused_passed": 178,
+  "focused_failed": 0,
+  "focused_skipped": 0,
+  "focused_junit_sha256": "8e8ec7ca8f9e7fc1511920781502f8badff20a227adfa8b6507b8d19c63dac5c",
+  "typescript_check_exit": 0,
+  "production_build_exit": 0,
+  "final_custom_browser_executed": false,
+  "custom_browser_blocker": {
+    "action": "Start final exact four-case Chromium replay",
+    "reason": "Automatic approval usage limit; no command executed."
+  },
+  "previous_native": "See ea7 browser records; proof scope distinguished from final code."
+}

@@ -1,0 +1,229 @@
+{
+  "status": "rejected_before_placement",
+  "scenario": "missing-binding",
+  "contract_requested": true,
+  "pins": {
+    "head": "ea7ecbf81e120b03e37a4c225772ccb4c359aae4",
+    "tree": "90588c893c9ca24265ea8442de83e48f70f60f1c",
+    "dist": "7aa54744814ab9832892eefe89d5563264aa651a"
+  },
+  "scope": "Existing ComfyArt media, imported ZIP, cold same-history continuation and the actual Local LLM runtime, with deterministic loopback model replies",
+  "skill_id": "kurobrew-burr-review-qa",
+  "zip_sha256": "d11333c2fd5ac5c974109a83a0e4500626ccdbd3c8105eae9f43f1f649792945",
+  "manifest_is_text_only": true,
+  "model_steps": [
+    {
+      "phase": "review",
+      "step": 1,
+      "loopback_image_parts": 1,
+      "tool": "skill",
+      "tool_call_id": "qa-review-1"
+    },
+    {
+      "phase": "review",
+      "step": 2,
+      "loopback_image_parts": 1,
+      "tool": "skill",
+      "tool_call_id": "qa-review-2"
+    },
+    {
+      "phase": "review",
+      "step": 3,
+      "loopback_image_parts": 1,
+      "tool": "get_canvas",
+      "tool_call_id": "qa-review-3"
+    },
+    {
+      "phase": "review",
+      "step": 4,
+      "loopback_image_parts": 1,
+      "tool": "ask_user",
+      "tool_call_id": "qa-review-4"
+    },
+    {
+      "phase": "review",
+      "step": 5,
+      "loopback_image_parts": 1,
+      "reply": "KuroBrew source review saved."
+    },
+    {
+      "phase": "placement",
+      "step": 1,
+      "loopback_image_parts": 1,
+      "tool": "get_canvas",
+      "tool_call_id": "qa-placement-1"
+    },
+    {
+      "phase": "placement",
+      "step": 2,
+      "loopback_image_parts": 1,
+      "tool": "place_html",
+      "tool_call_id": "qa-placement-2"
+    },
+    {
+      "phase": "placement",
+      "step": 3,
+      "loopback_image_parts": 1,
+      "reply": "KuroBrew page preview placed with your selected option B."
+    }
+  ],
+  "assets_in_option_order": {
+    "a": {
+      "label": "A · Housing detail",
+      "role": "grinder_burr_detail",
+      "archive": "qa/1149-kurobrew-four-paid-74cbd378/paid/02-grinder-detail.png",
+      "sha256": "589b5841d0631b580daf91090eefc44087fcda6012eafb3a3fce1a48c5e354cb",
+      "pixels": [
+        1920,
+        1920
+      ]
+    },
+    "b": {
+      "label": "B · Exposed burr",
+      "role": "grinder_burr_detail",
+      "archive": "qa/1149-kurobrew-burr-fcee11d6/paid/02-grinder-burr.png",
+      "sha256": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498",
+      "pixels": [
+        1920,
+        1920
+      ]
+    }
+  },
+  "project_canvas_had_both_actual_pngs": true,
+  "other_actual_page_assets": {
+    "kettle-hero": {
+      "file": "01-kettle-hero.png",
+      "archive": "qa/1149-kurobrew-four-paid-74cbd378/paid/01-kettle-hero.png",
+      "task": "3278192c0106409eb20c127f4bf64bf1",
+      "pixels": [
+        1712,
+        2144
+      ],
+      "sha256": "74374ce1aa2d9c30052d95be8598389fc71456c1b044457f54934a9b32db65ca"
+    },
+    "pour-over": {
+      "file": "03-pour-over.png",
+      "archive": "qa/1149-kurobrew-four-paid-74cbd378/paid/03-pour-over.png",
+      "task": "e441dd1b6f864fd48711904c1064f336",
+      "pixels": [
+        2560,
+        1440
+      ],
+      "sha256": "faf605b3bb87d254c044fff04fdc98558d9548327a6ff893114034c6d85a1e2a"
+    },
+    "grinder-portrait": {
+      "file": "04-grinder-vertical.png",
+      "archive": "qa/1149-kurobrew-four-paid-74cbd378/paid/04-grinder-vertical.png",
+      "task": "a3e31b1a980f4cceb0906bc3908f62de",
+      "pixels": [
+        1440,
+        2560
+      ],
+      "sha256": "b1f7b78da81ff1eaac44659a77e0259adf87e3b640a52438234ede1b29ccfd15"
+    }
+  },
+  "preselection_count": 0,
+  "answer_http_status": 202,
+  "qa_selected": [
+    "b"
+  ],
+  "qa_option_reasons": {
+    "a": "The exterior housing and wordmark are visible, but the grinding teeth are hidden.",
+    "b": "The exposed conical burr shows the spiral cutting teeth and its outer ring."
+  },
+  "option_reasons_persisted_after_cold_context": true,
+  "second_turn_uses_historical_review_as_context": true,
+  "reopened_source_matches_selected_shape_and_original": true,
+  "reopened_selected_sha256": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498",
+  "actual_language_request_history": {
+    "historical_review_banner": true,
+    "both_option_reasons": true,
+    "explicit_continue_request": true,
+    "historical_choices": {
+      "a": {
+        "id": "a",
+        "label": "A · Housing detail",
+        "selected": false,
+        "reason": "The exterior housing and wordmark are visible, but the grinding teeth are hidden."
+      },
+      "b": {
+        "id": "b",
+        "label": "B · Exposed burr",
+        "selected": true,
+        "reason": "The exposed conical burr shows the spiral cutting teeth and its outer ring.",
+        "image_shape_id": "shape:yYw_e4VgQ8_-HqklJugUE"
+      }
+    }
+  },
+  "planner_supplied_option": "b",
+  "actual_cold_canvas_b_shape": "shape:yYw_e4VgQ8_-HqklJugUE",
+  "actual_cold_canvas_a_shape": "shape:X0U4N19z7JcEJbHOMvB-u",
+  "placed_source_matches_persisted_selection": null,
+  "real_place_html_tool_status": "error",
+  "application_terminal": {
+    "status": "error",
+    "error": "Use the current approved reviewed_html binding and its one named image slot.",
+    "self_check": {
+      "self_check": "skip"
+    },
+    "stop": {
+      "reason": "stuck",
+      "sub": "self_check_failed",
+      "code": "stuck:self_check_failed",
+      "dimension": "",
+      "step": 3,
+      "detail": "Use the current approved reviewed_html binding and its one named image slot."
+    }
+  },
+  "explicit_continue_same_chat": true,
+  "native_place_html_dispatches": [],
+  "supplier_quote_calls": 0,
+  "supplier_media_uploads": 0,
+  "supplier_jobs": 0,
+  "new_supplier_spend_usd": 0,
+  "binding_returned_after_native_answer": {
+    "ask_id": "6213adee3b0141cbb24d6e73cd28fdb8",
+    "question_id": "burr_detail",
+    "slot": "detail"
+  },
+  "actual_history_reviewed_slot": "detail",
+  "selected_digest": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498",
+  "markup_sha256": "ec287041d310ea85138d6f11015b6578b11b8bbe3d4941d2c4aff9486d10935a",
+  "requested_page_asset_sha256": {
+    "grinder-burr": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498"
+  },
+  "request_contract_fields": {
+    "binding": null,
+    "declared_slot": true
+  },
+  "model_saw_place_html_rejection": {
+    "status": "error",
+    "reviewed_html_status": "unverified",
+    "kind": "reviewed_html_refused",
+    "reason": "binding",
+    "error": "Use the current approved reviewed_html binding and its one named image slot."
+  },
+  "terminal": {
+    "status": "error",
+    "error": "Use the current approved reviewed_html binding and its one named image slot.",
+    "self_check": {
+      "self_check": "skip"
+    },
+    "stop": {
+      "reason": "stuck",
+      "sub": "self_check_failed",
+      "code": "stuck:self_check_failed",
+      "dimension": "",
+      "step": 3,
+      "detail": "Use the current approved reviewed_html binding and its one named image slot."
+    }
+  },
+  "completion_visible": false,
+  "completion_persisted": false,
+  "actual_tool_result": {
+    "status": "error",
+    "text": "[tool error] {\"status\": \"error\", \"reviewed_html_status\": \"unverified\", \"kind\": \"reviewed_html_refused\", \"reason\": \"binding\", \"error\": \"Use the current approved reviewed_html binding and its one named image slot.\"}"
+  },
+  "persisted_html_shape_count": 0,
+  "live_html_shape_count": 0
+}
