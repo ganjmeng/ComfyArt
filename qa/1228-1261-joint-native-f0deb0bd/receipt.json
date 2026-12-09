@@ -1,0 +1,473 @@
+{
+  "pins": {
+    "head": "f0deb0bde9b431d0f7d5b7d6b9c0cb4344470679",
+    "tree": "d5e3ace85cdf2da84a95cdda01882d93d053fec1",
+    "dist": "654de56285c3c2e002c545ac6ef3687eec26a50c"
+  },
+  "stage": "candidate",
+  "archived_no_edit_png_sha256": {
+    "shape:cDZ_eZDBMwXQmVrDo2aM4": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+    "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9"
+  },
+  "source_paid_photo_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "edited_native_text_id": "shape:4KFUeBWrgfnHV9Qrh7VB5",
+  "sona_photo_shape_id": "shape:eqkQlCN4DysQ4es4aN8Tx",
+  "cases": {
+    "mixed-rejected": {
+      "prompt": "请导出画板 shape:cDZ_eZDBMwXQmVrDo2aM4 为 1280×720 的 1× PNG。再导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35995 为 1536×2048 的 1× PNG。禁止生成媒体。",
+      "composer_http": 200,
+      "tool_order": [
+        "export_artboard",
+        "export_artboard",
+        "update_shapes"
+      ],
+      "tool_update_status": "error",
+      "tool_update_reply": "[tool error] ValueError: 此图层没有可编辑文字。可通过 get_canvas 找到可编辑文字图层（ca-text）。",
+      "tool_exports": [
+        {
+          "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+          "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+          "width": 1280,
+          "height": 720,
+          "format": "png",
+          "sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+          "content_revision": "b82b41e79367a926d824ee81c493f9084cdb37dfb03ff31ab1b5a9051f733aa8"
+        },
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+          "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E7%94%B5%E5%8F%B0+%C2%B7+B+%E7%AB%96%E5%B0%81.png&subfolder=comfyart&type=input",
+          "width": 1536,
+          "height": 2048,
+          "format": "png",
+          "sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9",
+          "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+        }
+      ],
+      "terminal": {
+        "status": "done",
+        "error": "",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:cDZ_eZDBMwXQmVrDo2aM4",
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+          ],
+          "exported_artboards": 2
+        },
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 4,
+          "detail": ""
+        }
+      },
+      "visible_completion": true,
+      "records_unchanged": true,
+      "revisions_unchanged": true,
+      "before_pngs_still_retrievable": true
+    },
+    "edited-stale": {
+      "prompt": "把 SONA 画板内的可编辑文字 shape:4KFUeBWrgfnHV9Qrh7VB5 改成「铝镁合金声学外壳」。请导出画板 shape:cDZ_eZDBMwXQmVrDo2aM4 为 1280×720 的 1× PNG。再导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35995 为 1536×2048 的 1× PNG。禁止生成媒体。",
+      "composer_http": 200,
+      "tool_order": [
+        "export_artboard",
+        "export_artboard",
+        "update_shapes"
+      ],
+      "tool_update_status": "success",
+      "tool_update_reply": "{\"updated\": [\"shape:4KFUeBWrgfnHV9Qrh7VB5\"]}",
+      "tool_exports": [
+        {
+          "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+          "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+          "width": 1280,
+          "height": 720,
+          "format": "png",
+          "sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+          "content_revision": "b82b41e79367a926d824ee81c493f9084cdb37dfb03ff31ab1b5a9051f733aa8"
+        },
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+          "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E7%94%B5%E5%8F%B0+%C2%B7+B+%E7%AB%96%E5%B0%81.png&subfolder=comfyart&type=input",
+          "width": 1536,
+          "height": 2048,
+          "format": "png",
+          "sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9",
+          "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+        }
+      ],
+      "terminal": {
+        "status": "error",
+        "error": "画板导出核对未通过。已核实 1 张，仍缺 1 张。请重新导出已修改的画板。",
+        "self_check": {
+          "self_check": "fail",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 1,
+          "missing": 1,
+          "placed_ids": [
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+          ],
+          "exported_artboards": 2,
+          "stale_export_ids": [
+            "shape:cDZ_eZDBMwXQmVrDo2aM4"
+          ]
+        },
+        "stop": {
+          "reason": "stuck",
+          "sub": "self_check_failed",
+          "code": "stuck:self_check_failed",
+          "dimension": "",
+          "step": 3,
+          "detail": ""
+        }
+      },
+      "visible_completion": false,
+      "current_revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "34cb71156e16f83029bc7da7b463b9ab4fe650beca78ec7b9f688d6378109fa1"
+        },
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+          "width": 1536,
+          "height": 2048,
+          "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+        }
+      },
+      "changed_records": [
+        "shape:4KFUeBWrgfnHV9Qrh7VB5"
+      ],
+      "unchanged_other_artboard": true
+    },
+    "edited-and-reexported": {
+      "prompt": "把 SONA 画板内的可编辑文字 shape:4KFUeBWrgfnHV9Qrh7VB5 改成「铝镁合金声学外壳」。请导出画板 shape:cDZ_eZDBMwXQmVrDo2aM4 为 1280×720 的 1× PNG。再导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35995 为 1536×2048 的 1× PNG。禁止生成媒体。",
+      "composer_http": 200,
+      "tool_order": [
+        "export_artboard",
+        "export_artboard",
+        "update_shapes",
+        "export_artboard"
+      ],
+      "tool_update_status": "success",
+      "tool_update_reply": "{\"updated\": [\"shape:4KFUeBWrgfnHV9Qrh7VB5\"]}",
+      "tool_exports": [
+        {
+          "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+          "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+          "width": 1280,
+          "height": 720,
+          "format": "png",
+          "sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+          "content_revision": "b82b41e79367a926d824ee81c493f9084cdb37dfb03ff31ab1b5a9051f733aa8"
+        },
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+          "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E7%94%B5%E5%8F%B0+%C2%B7+B+%E7%AB%96%E5%B0%81.png&subfolder=comfyart&type=input",
+          "width": 1536,
+          "height": 2048,
+          "format": "png",
+          "sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9",
+          "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+        },
+        {
+          "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+          "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29+%281%29.png&subfolder=comfyart&type=input",
+          "width": 1280,
+          "height": 720,
+          "format": "png",
+          "sha256": "5028aa4493ee50ece0864b26a649048aa0d5ab19b5210c1eaddac8e1e1571df9",
+          "content_revision": "34cb71156e16f83029bc7da7b463b9ab4fe650beca78ec7b9f688d6378109fa1"
+        }
+      ],
+      "terminal": {
+        "status": "done",
+        "error": "",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+            "shape:cDZ_eZDBMwXQmVrDo2aM4"
+          ],
+          "exported_artboards": 2
+        },
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 5,
+          "detail": ""
+        }
+      },
+      "visible_completion": true,
+      "final_revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "34cb71156e16f83029bc7da7b463b9ab4fe650beca78ec7b9f688d6378109fa1"
+        },
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+          "width": 1536,
+          "height": 2048,
+          "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+        }
+      },
+      "linked_prior_a_preserved": true,
+      "old_a_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+      "edited_a_sha256": "5028aa4493ee50ece0864b26a649048aa0d5ab19b5210c1eaddac8e1e1571df9",
+      "same_b_sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9",
+      "other_artboard_exported_once": true
+    }
+  },
+  "initial_export": {
+    "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+      "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+      "width": 1280,
+      "height": 720,
+      "format": "png",
+      "sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+      "content_revision": "b82b41e79367a926d824ee81c493f9084cdb37dfb03ff31ab1b5a9051f733aa8"
+    },
+    "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+      "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+      "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E7%94%B5%E5%8F%B0+%C2%B7+B+%E7%AB%96%E5%B0%81.png&subfolder=comfyart&type=input",
+      "width": 1536,
+      "height": 2048,
+      "format": "png",
+      "sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9",
+      "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+    }
+  },
+  "initial_revisions": {
+    "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+      "width": 1280,
+      "height": 720,
+      "content_revision": "b82b41e79367a926d824ee81c493f9084cdb37dfb03ff31ab1b5a9051f733aa8"
+    },
+    "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+      "width": 1536,
+      "height": 2048,
+      "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+    }
+  },
+  "loopback_model_calls": [
+    {
+      "case": "mixed-rejected",
+      "ordinal": 1,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "mixed-rejected",
+      "ordinal": 2,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "mixed-rejected",
+      "ordinal": 3,
+      "tool": "update_shapes"
+    },
+    {
+      "case": "mixed-rejected",
+      "ordinal": 4,
+      "tool": null
+    },
+    {
+      "case": "edited-stale",
+      "ordinal": 1,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "edited-stale",
+      "ordinal": 2,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "edited-stale",
+      "ordinal": 3,
+      "tool": "update_shapes"
+    },
+    {
+      "case": "edited-stale",
+      "ordinal": 4,
+      "tool": null
+    },
+    {
+      "case": "edited-and-reexported",
+      "ordinal": 1,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "edited-and-reexported",
+      "ordinal": 2,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "edited-and-reexported",
+      "ordinal": 3,
+      "tool": "update_shapes"
+    },
+    {
+      "case": "edited-and-reexported",
+      "ordinal": 4,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "edited-and-reexported",
+      "ordinal": 5,
+      "tool": null
+    }
+  ],
+  "live_targeted_revision_checks": [
+    {
+      "case": "mixed-rejected",
+      "ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4",
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+      ],
+      "revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "b82b41e79367a926d824ee81c493f9084cdb37dfb03ff31ab1b5a9051f733aa8"
+        },
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+          "width": 1536,
+          "height": 2048,
+          "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+        }
+      }
+    },
+    {
+      "case": "mixed-rejected",
+      "ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4",
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+      ],
+      "revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "b82b41e79367a926d824ee81c493f9084cdb37dfb03ff31ab1b5a9051f733aa8"
+        },
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+          "width": 1536,
+          "height": 2048,
+          "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+        }
+      }
+    },
+    {
+      "case": "edited-stale",
+      "ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4",
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+      ],
+      "revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "34cb71156e16f83029bc7da7b463b9ab4fe650beca78ec7b9f688d6378109fa1"
+        },
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+          "width": 1536,
+          "height": 2048,
+          "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+        }
+      }
+    },
+    {
+      "case": "edited-stale",
+      "ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4",
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+      ],
+      "revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "34cb71156e16f83029bc7da7b463b9ab4fe650beca78ec7b9f688d6378109fa1"
+        },
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+          "width": 1536,
+          "height": 2048,
+          "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+        }
+      }
+    },
+    {
+      "case": "edited-and-reexported",
+      "ids": [
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+        "shape:cDZ_eZDBMwXQmVrDo2aM4"
+      ],
+      "revisions": {
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+          "width": 1536,
+          "height": 2048,
+          "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+        },
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "34cb71156e16f83029bc7da7b463b9ab4fe650beca78ec7b9f688d6378109fa1"
+        }
+      }
+    },
+    {
+      "case": "edited-and-reexported",
+      "ids": [
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+        "shape:cDZ_eZDBMwXQmVrDo2aM4"
+      ],
+      "revisions": {
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+          "width": 1536,
+          "height": 2048,
+          "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+        },
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "34cb71156e16f83029bc7da7b463b9ab4fe650beca78ec7b9f688d6378109fa1"
+        }
+      }
+    }
+  ],
+  "supplier_quotes_uploads_submissions": [
+    0,
+    0,
+    0
+  ],
+  "new_supplier_cost_usd": 0,
+  "cold_reopen": {
+    "both_toolbar_exports_byte_equal": true,
+    "entry": "native top toolbar export with a single selected frame",
+    "both_images_visible_after_loader": true,
+    "frames": {
+      "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+        "png_sha256": "5028aa4493ee50ece0864b26a649048aa0d5ab19b5210c1eaddac8e1e1571df9",
+        "content_revision": "34cb71156e16f83029bc7da7b463b9ab4fe650beca78ec7b9f688d6378109fa1"
+      },
+      "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+        "png_sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9",
+        "content_revision": "c2f342e21128cb8102210cfc358e042dd686b66f6e5756e457b369a6e8f2a329"
+      }
+    },
+    "paid_source_and_yebai_source_unchanged": true
+  }
+}
