@@ -32,6 +32,11 @@ _EXPORT_REQUEST = re.compile(
     re.I,
 )
 _EXPORT_TARGET = re.compile(r"画板|\bartboards?\b|(?<![a-z])png(?![a-z0-9])", re.I)
+_NATIVE_PNG_DELIVERY = re.compile(
+    r"(?:交付|\bdeliver\b)[^。.!?！？；;\n]{0,60}?(?:画板|\bartboards?\b)"
+    r"[^。.!?！？；;\n]{0,36}?(?<![a-z])png(?![a-z0-9])",
+    re.I,
+)
 _ARTBOARD_COUNT = re.compile(
     r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|个)?\s*画板"
     r"|\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+(?:selected\s+)?artboards?\b",
@@ -42,10 +47,14 @@ _OTHER_EXPORT = re.compile(
     r"|整张画布|整个画布|整页|全部画板|所有画板|\b(?:entire|whole)\s+(?:canvas|page)\b|\ball artboards\b",
     re.I,
 )
-_EXPORT_DIMENSIONS = re.compile(r"(?<![\d.])\d+\s*[×x]\s*\d+(?![\d.])", re.I)
+_EXPORT_DIMENSIONS = re.compile(r"(?<![\d.])(\d+)\s*[×x]\s*(\d+)(?![\d.])", re.I)
 _EXPORT_SCALE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?|\.\d+)\s*[×x](?!\s*\d)", re.I)
 _NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|过)|\b(?:re)?generate\b", re.I)
-_NO_GENERATION = re.compile(r"(?:不要|不用|无需|别|不必)(?:再|重新)?\s*$|\b(?:do not|don't|never|without)\s*$", re.I)
+_NO_GENERATION = re.compile(
+    r"(?:不(?:要|用|得|必|需要)?|无需|别|勿)\s*(?:(?:再|重新)\s*)?"
+    r"(?:(?:调用|使用)\s*(?:图片|图像)?\s*)?$|\b(?:do not|don't|never|without)\s*$",
+    re.I,
+)
 _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
 # #1072: STEP 0 / material-gate replies ask the user to provide source media
 # without quoting or generating. That is a $0 waiting turn, not a missed delivery.
@@ -288,7 +297,7 @@ def _native_exports(
         not _NO_GENERATION.search(text[:match.start()]) for match in _NEW_IMAGE.finditer(text)
     ):
         return None, {}
-    if _EXPORT_REQUEST.search(text) and _EXPORT_TARGET.search(text):
+    if (_EXPORT_REQUEST.search(text) and _EXPORT_TARGET.search(text)) or _NATIVE_PNG_DELIVERY.search(text):
         request = _EXPORT_DIMENSIONS.sub(" ", text)
         if _OTHER_EXPORT.search(request) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(request)):
             return None, {}
@@ -299,7 +308,11 @@ def _native_exports(
         if request != text:
             goal = parse_goal(request)
         expected = max(requested, goal.count) if goal and goal.kind == "image" else requested
-        return Goal("image", expected), _artboard_exports(blocks) or {}
+        exports = _artboard_exports(blocks) or {}
+        dimensions = {(int(w), int(h)) for w, h in _EXPORT_DIMENSIONS.findall(text)}
+        if len(dimensions) == 1:
+            exports = {frame: size for frame, size in exports.items() if size in dimensions}
+        return Goal("image", expected), exports
 
     exports = _artboard_exports(blocks) if goal and goal.kind == "image" else None
     if not exports:
