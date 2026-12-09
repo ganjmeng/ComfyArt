@@ -49,6 +49,7 @@ _log = logging.getLogger("ComfyArt.agent_run")
 
 _SUMMARY_HEAD = "Earlier steps of this run (compressed):"
 _SUMMARY_CAP = 2_000
+_SUMMARY_RESERVE = 160
 _BLOCK_TEXT_CAP = 4_000
 
 _STOP_TEXT = {
@@ -314,6 +315,7 @@ class RunContext:
     paid_sent: set = field(default_factory=set)     # #419: keys whose paid request went out (kept even if it fails)
     selfcheck_nudged: bool = False
     messages: list = field(default_factory=list)  # live transcript (same list the loop appends to)
+    summary_indices: list[int] = field(default_factory=list)  # runtime message provenance, kept off the wire
     pricer: Any = None
     confirmer: Any = None
     current_skill: str = ""                         # #705: skill the run was started from (auto-fills empty reads)
@@ -351,7 +353,8 @@ class RunContext:
             gens = int(self.single_image_gens or 0)
         except (TypeError, ValueError):
             gens = 0
-        return {"messages_compact": self.messages if messages is None else messages, "artifacts": self.artifacts, "paid": self.paid,
+        return {"messages_compact": self.messages if messages is None else messages,
+                "run_summary_indices": self.summary_indices, "artifacts": self.artifacts, "paid": self.paid,
                 "blocks": self.blocks[-400:], "done": self.done, "budget": self.budget.snapshot(),
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,
                 "selfcheck_nudged": self.selfcheck_nudged, "window": self.window, "lang": self.lang,
@@ -517,8 +520,39 @@ def _groups(messages: list[dict]) -> tuple[list[dict], list[list[dict]]]:
     return head, groups
 
 
-def _summarize(groups: list[list[dict]]) -> str:
-    lines = []
+def _restore_summary_indices(state: dict, messages: list[dict], goal: str) -> list[int]:
+    if not state.get("messages_compact"):
+        return []
+    indices = state.get("run_summary_indices")
+    prefix = f"{_SUMMARY_HEAD}\n"
+
+    def has_summary_format(message: dict) -> bool:
+        content = message.get("content")
+        return message.get("role") == "user" and isinstance(content, str) and content.startswith(prefix)
+
+    if indices is None and state.get("compressions"):
+        # Old checkpoints have no provenance. Recover only the summary suffix after
+        # the known original goal and before the first retained tool call.
+        head, groups = _groups(messages)
+        goal_index = None
+        for i, message in enumerate(head):
+            if message.get("role") != "user":
+                continue
+            content = message.get("content")
+            text = content[0].get("text") if isinstance(content, list) and content else content
+            if text == goal:
+                goal_index = i
+        if groups and goal_index is not None:
+            start = len(head)
+            while start > goal_index + 1 and has_summary_format(head[start - 1]):
+                start -= 1
+            indices = range(start, len(head))
+
+    return [i for i in indices or () if type(i) is int and 0 <= i < len(messages) and has_summary_format(messages[i])]
+
+
+def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap: int = _SUMMARY_CAP) -> str:
+    lines = [line for summary in previous for line in summary["content"].partition("\n")[2].splitlines()]
     for g in groups:
         for m in _hide_unanswered_ask_choices(list(g)):
             if m.get("role") == "assistant":
@@ -528,10 +562,18 @@ def _summarize(groups: list[list[dict]]) -> str:
             elif m.get("role") == "tool":
                 c = str(m.get("content") or "")
                 lines.append("  → " + " ".join(c.split())[:160])
-            elif m.get("role") == "user" and isinstance(m.get("content"), str) and m["content"].startswith(_SUMMARY_HEAD):
-                lines.append(m["content"][len(_SUMMARY_HEAD):].strip())
     from .local_llm import truncate_to_tokens
-    return truncate_to_tokens("\n".join(lines), _SUMMARY_CAP)
+    kept = []
+    # Give newly folded results room even after the previous summary filled its budget.
+    for line in reversed(lines):
+        size = text_tokens(line + "\n")
+        if size > cap:
+            if not kept:
+                kept.append(truncate_to_tokens(line, cap))
+            break
+        kept.append(line)
+        cap -= size
+    return "\n".join(reversed(kept))
 
 
 def prune_images(messages: list[dict], keep: int) -> list[dict]:
@@ -539,24 +581,42 @@ def prune_images(messages: list[dict], keep: int) -> list[dict]:
     return _prune_screenshots(messages, keep)
 
 
-def compress(messages: list[dict], *, window: int, policy: RunPolicy) -> tuple[list[dict], bool]:
+def compress(messages: list[dict], *, window: int, policy: RunPolicy,
+             summary_indices: Optional[list[int]] = None) -> tuple[list[dict], bool]:
     """Return (messages, compressed). Keeps system/goal/history head, the plan, and the last
     `verbatim_steps` steps verbatim; older steps fold into one summary. Images beyond the newest
-    `keep_screenshots` become placeholders; image tokens are counted with `image_tokens`."""
+    `keep_screenshots` become placeholders; image tokens are counted with `image_tokens`.
+    When supplied, summary_indices identifies the runtime's summaries and is updated in place."""
     img = policy["image_tokens"]
     limit = window * policy["compress_percent"] // 100
     pruned = prune_images(messages, policy["keep_screenshots"])
-    if messages_tokens(pruned, img) <= limit:
+    positions = set(summary_indices or ())
+    if messages_tokens(pruned, img) <= limit and len(positions) <= 1:
         return messages, False
     head, groups = _groups(pruned)
-    keep = policy["verbatim_steps"]
+    previous = tuple(m for i, m in enumerate(head) if i in positions)
+    head = [m for i, m in enumerate(head) if i not in positions]
+    keep = min(policy["verbatim_steps"], len(groups))
     while True:
         old, recent = groups[:-keep] if keep else groups, groups[-keep:] if keep else []
-        summary = [{"role": "user", "content": f"{_SUMMARY_HEAD}\n{_summarize(old)}"}] if old else []
-        out = head + summary + [m for g in recent for m in g]
-        if messages_tokens(out, img) <= limit or keep <= 1:
+        tail = [m for g in recent for m in g]
+        room = limit - messages_tokens(head + tail, img)
+        if room >= 0 or keep <= 1:
             break
         keep -= 1
+    summary = []
+    if previous or old:
+        row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
+        # Even a huge retained tool result should leave room for a record of prior steps.
+        cap = min(_SUMMARY_CAP, max(room, min(_SUMMARY_RESERVE, limit // 10)) - message_tokens(row, img))
+        if cap > 0:
+            condensed = _summarize(old, previous=previous, cap=cap)
+            if condensed:
+                row["content"] += condensed
+                summary.append(row)
+    if summary_indices is not None:
+        summary_indices[:] = [len(head)] if summary else []
+    out = head + summary + tail
     # Still over (huge recent tool results): truncate the largest tool contents.
     from .local_llm import truncate_to_tokens
     guard = 0
@@ -981,6 +1041,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         # the checkpoint or the same confirmed quote is submitted again.
         ctx.load_persisted_counters(st)
         messages = list(st.get("messages_compact") or messages)
+        ctx.summary_indices = _restore_summary_indices(st, messages, resumed["goal"])
         replay = _dangling_tool_calls(messages)
         if turn.user_text.strip():
             messages.append({"role": "user", "content": turn.user_text})
@@ -1018,6 +1079,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     first_step = ctx.budget.used.steps
     paid_before = set(ctx.paid or {})  # #419: paid calls submitted before this turn are not "submitted" by it
     first_tokens = ctx.budget.used.tokens
+
+    def fit_request(messages: list[dict], window: int) -> list[dict]:
+        fitted, _ = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices.copy())
+        return prune_images(fitted, policy["keep_screenshots"])
 
     async def rec_emit(ev: BotEvent) -> None:
         if ev.t == "tool_use":
@@ -1168,7 +1233,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                                  step=ctx.budget.used.steps), remaining=remaining)
                     return await finish(Stop(StopReason.BUDGET, "paused", dimension=dim,
                                              step=ctx.budget.used.steps), remaining=remaining)
-            new_messages, did = compress(messages, window=window, policy=policy)
+            new_messages, did = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)
             if did:
                 ctx.compressions += 1
                 messages[:] = new_messages
@@ -1194,8 +1259,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     try:
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", {**body, **boost}, emit, handle, model=model, window=window,
-                            refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
-                                                            policy["keep_screenshots"]), attempts=attempts)
+                            refit=fit_request, attempts=attempts)
                     except LlmHttpError as e:
                         if not boost or e.status != 400 or not attempts.allow():
                             raise
@@ -1205,8 +1269,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         # Endpoint/model without that reasoning setting: same request, plain.
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", body, emit, handle, model=model, window=window,
-                            refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
-                                                            policy["keep_screenshots"]), attempts=attempts)
+                            refit=fit_request, attempts=attempts)
             except LlmOutputTruncated as e:
                 from .llm_call_guard import truncated_text
                 return await finish(Stop(StopReason.ERROR, "output_truncated", step=ctx.budget.used.steps,
@@ -1224,7 +1287,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 # #493: the model stated a smaller window; later steps compress against it. The failed
                 # request is not charged and adds no step (only this one response is counted below).
                 window = ctx.window = fitted
-                messages[:] = compress(messages, window=window, policy=policy)[0]
+                messages[:] = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)[0]
             usage = merge_usage(usage, data.get("usage"))
             message = (data.get("choices") or [{}])[0].get("message") or {}
             content = provider._extract_text(message.get("content") or "")

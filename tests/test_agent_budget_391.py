@@ -468,6 +468,72 @@ async def test_long_runs_never_overflow_the_window(monkeypatch, store):
         assert res.run["log"]["tokens"] > steps * 1500  # images are charged
 
 
+def test_rolling_compaction_keeps_the_goal_and_latest_complete_step():
+    heading = agent_loop._SUMMARY_HEAD + "\n"
+    system = {"role": "system", "content": "Always preserve the reference image."}
+    goal = {"role": "user", "content": heading + "Use this text verbatim in the artwork."}
+    history = {"role": "assistant", "content": "Use the amber palette for the series."}
+    messages = [system, goal, history]
+    summary_indices = []
+    policy = resolve_policy(user={"verbatim_steps": 3}, env={})
+    for step in range(40):
+        latest = [
+            {"role": "assistant", "reasoning_content": f"reasoning {step}", "tool_calls": [
+                _tc(step * 2, "add_text", {"text": f"step-{step}"}),
+                _tc(step * 2 + 1, "add_text", {"text": f"caption-{step}"}),
+            ]},
+            {"role": "tool", "tool_call_id": f"t{step * 2}", "content": f"result-{step} " + "x" * 400},
+            {"role": "tool", "tool_call_id": f"t{step * 2 + 1}", "content": f"caption-result-{step}"},
+        ]
+        messages, _ = agent_loop.compress(messages + latest, window=1100, policy=policy, summary_indices=summary_indices)
+        assert messages[-3:] == latest
+
+    assert messages[:3] == [system, goal, history]
+    summaries = [m["content"] for m in messages[3:] if m["role"] == "user" and m["content"].startswith(heading)]
+    assert len(summaries) == 1
+    assert "result-36 " in summaries[0]
+    assert messages_tokens(messages) <= 1100 * 7 // 10
+    assert all(type(m) is dict and set(m) == {"role", "content"} for m in messages if m["role"] == "user")
+
+
+@pytest.mark.parametrize("with_attachment", [False, True])
+async def test_legacy_checkpoint_summaries_merge_on_continue(monkeypatch, store, with_attachment):
+    heading = agent_loop._SUMMARY_HEAD + "\n"
+    goal = heading + "Use this text verbatim in the artwork."
+    r = Rig(monkeypatch, lambda m, n: calls(("add_text", {"text": f"x{n}"})),
+            policy={"hard_cap_steps": 2}, store=store)
+    res, _ = await r.send(goal)
+    assert stop_of(res)["reason"] == "hard_cap"
+    run_id = res.run["run_id"]
+    row = store.get_run(run_id)
+    state = row["state"]
+    state.pop("run_summary_indices", None)
+    messages = state["messages_compact"]
+    goal_content = goal
+    if with_attachment:
+        goal_content = [{"type": "text", "text": goal}, {"type": "image_url", "image_url": {"url": IMG}}]
+    goal_row = next(m for m in messages if m.get("role") == "user" and m.get("content") == goal)
+    goal_row["content"] = goal_content
+    first = next(i for i, m in enumerate(messages) if m.get("tool_calls"))
+    messages[first:first] = [{"role": "user", "content": heading + note} for note in ("palette approved", "reference pinned")]
+    state["compressions"] = 2
+    assert store.acquire_lease(run_id, "legacy", 60)
+    assert store.save_checkpoint(run_id, "legacy", status=row["status"], step=row["step"], state=state)
+    store.release_lease(run_id, "legacy")
+
+    resumed = Rig(monkeypatch, [reply("好了")], store=store)
+    res, _ = await resumed.send("继续", resume=run_id)
+    assert stop_of(res)["reason"] == "done"
+    request = resumed.requests[0]
+    assert {"role": "user", "content": goal_content} in request
+    assert {"role": "user", "content": heading + "palette approved\nreference pinned"} in request
+    assert sum(m["role"] == "tool" for m in request) == 2
+    assert resumed.mcp == []
+    saved = store.get_run(run_id)["state"]
+    summary_index, = saved["run_summary_indices"]
+    assert saved["messages_compact"][summary_index]["content"] == heading + "palette approved\nreference pinned"
+
+
 async def test_defaults_pass_single_batch_long(monkeypatch, store):
     single = [calls(("generate_image", {"prompt": "a"})), calls(("wait_generation", {"ids": ["j1"]})), reply("好了")]
     batch = [calls(("generate_image", {"prompt": f"a{i}"})) for i in range(4)] + [reply("好了")]
