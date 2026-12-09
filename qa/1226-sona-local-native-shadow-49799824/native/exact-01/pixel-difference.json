@@ -1,0 +1,30 @@
+{
+  "approved_bbox": [
+    1168,
+    404,
+    1252,
+    516
+  ],
+  "product_bbox": [
+    808,
+    228,
+    1060,
+    522
+  ],
+  "margin_bbox": [
+    1252,
+    404,
+    1280,
+    516
+  ],
+  "changed": 6760,
+  "outside_mask": 0,
+  "active_bbox": [
+    1169,
+    408,
+    1252,
+    513
+  ],
+  "product_changed": 0,
+  "margin_changed": 0
+}

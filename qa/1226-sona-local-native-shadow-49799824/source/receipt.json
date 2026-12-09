@@ -1,0 +1,507 @@
+{
+  "schema": "comfyart-sona-stage-paired-shadow-source-v1",
+  "scope": {
+    "rank": 26,
+    "issue": 1103,
+    "pr": 1109,
+    "source_measurement_only": true,
+    "paired_stages": [
+      "anchor",
+      "Hero"
+    ],
+    "supports_claim_of_full_natural_shadow_falloff": false,
+    "outside_source_pixels_observed": false,
+    "natural_shadow_status": "HOLD",
+    "native_effect_evaluated": false,
+    "release_approval": false,
+    "new_supplier_requests": 0,
+    "new_supplier_spend_usd": 0
+  },
+  "method": {
+    "source_sRGB_code_luma_y_prime": [
+      0.2126,
+      0.7152,
+      0.0722
+    ],
+    "shadow_reference": "Per-column linear interpolation of medians in adjacent upper and lower rows, using relative band midpoints.",
+    "shadow_deficit": "Interpolated reference minus target stripe median. Positive means target stripe darker.",
+    "window_rounding": "Python round(normalized bound times dimension), then half-open slices.",
+    "last_x_fraction": [
+      0.99,
+      1.0
+    ],
+    "chart_x_fraction": [
+      0.9,
+      1.0
+    ],
+    "rows_selected_by_visual_inspection": true,
+    "qualification": "Descriptive RGB-code difference under each scene's local interpolation; material and camera differ. No physical or causal shadow length inferred."
+  },
+  "source_index": [
+    {
+      "stage": "anchor",
+      "side": "Lovart",
+      "source_relative": "911/product-website/lovart/originals/turn2-01.png",
+      "format": "PNG",
+      "source_size": [
+        2048,
+        1536
+      ],
+      "source_sha256": "5f4cc67609850ade30df2bea24ef57e2178cbcc23e9fbe2f69ca80f22ac850e2",
+      "source_url": "https://github.com/ganjmeng/ComfyArt/blob/e11e619274d9a1f4cead27b69474380785af5a72/911/product-website/lovart/originals/turn2-01.png",
+      "shadow_rows_fraction": [
+        0.71,
+        0.75
+      ],
+      "upper_rows_fraction": [
+        0.6,
+        0.63
+      ],
+      "lower_rows_fraction": [
+        0.82,
+        0.85
+      ],
+      "shadow_rows_px_half_open": [
+        1091,
+        1152
+      ],
+      "upper_rows_px_half_open": [
+        922,
+        968
+      ],
+      "lower_rows_px_half_open": [
+        1260,
+        1306
+      ],
+      "lower_reference_weight": 0.522727,
+      "profile_start_x_fraction": 0.75,
+      "profile_start_x_px": 1536,
+      "preview_start_x_fraction": 0.6,
+      "edge_x_px_half_open": [
+        2028,
+        2048
+      ],
+      "edge_columns": 20,
+      "edge_deficit_q10_q50_q90": [
+        11.7,
+        12.2,
+        13.0
+      ],
+      "edge_shadow_median_y_prime": 196.1,
+      "edge_interpolated_ambient_median_y_prime": 208.6,
+      "last_band_deficits": [
+        {
+          "x_fraction": [
+            0.91,
+            0.94
+          ],
+          "x_pixels_half_open": [
+            1864,
+            1925
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            16.0,
+            17.1,
+            18.0
+          ]
+        },
+        {
+          "x_fraction": [
+            0.94,
+            0.97
+          ],
+          "x_pixels_half_open": [
+            1925,
+            1987
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            14.0,
+            15.1,
+            16.2
+          ]
+        },
+        {
+          "x_fraction": [
+            0.97,
+            0.99
+          ],
+          "x_pixels_half_open": [
+            1987,
+            2028
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            12.2,
+            13.1,
+            15.0
+          ]
+        },
+        {
+          "x_fraction": [
+            0.99,
+            1.0
+          ],
+          "x_pixels_half_open": [
+            2028,
+            2048
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            11.7,
+            12.2,
+            13.0
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "anchor",
+      "side": "ComfyArt",
+      "source_relative": "qa/1109-sona-native-b53bd57/paid/supplier-anchor.png",
+      "format": "PNG",
+      "source_size": [
+        2224,
+        1664
+      ],
+      "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+      "source_url": "https://github.com/ganjmeng/ComfyArt/blob/e11e619274d9a1f4cead27b69474380785af5a72/qa/1109-sona-native-b53bd57/paid/supplier-anchor.png",
+      "shadow_rows_fraction": [
+        0.71,
+        0.75
+      ],
+      "upper_rows_fraction": [
+        0.6,
+        0.63
+      ],
+      "lower_rows_fraction": [
+        0.82,
+        0.85
+      ],
+      "shadow_rows_px_half_open": [
+        1181,
+        1248
+      ],
+      "upper_rows_px_half_open": [
+        998,
+        1048
+      ],
+      "lower_rows_px_half_open": [
+        1364,
+        1414
+      ],
+      "lower_reference_weight": 0.522727,
+      "profile_start_x_fraction": 0.7,
+      "profile_start_x_px": 1557,
+      "preview_start_x_fraction": 0.6,
+      "edge_x_px_half_open": [
+        2202,
+        2224
+      ],
+      "edge_columns": 22,
+      "edge_deficit_q10_q50_q90": [
+        15.1,
+        15.5,
+        16.0
+      ],
+      "edge_shadow_median_y_prime": 150.9,
+      "edge_interpolated_ambient_median_y_prime": 166.2,
+      "last_band_deficits": [
+        {
+          "x_fraction": [
+            0.91,
+            0.94
+          ],
+          "x_pixels_half_open": [
+            2024,
+            2091
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            25.3,
+            26.0,
+            27.3
+          ]
+        },
+        {
+          "x_fraction": [
+            0.94,
+            0.97
+          ],
+          "x_pixels_half_open": [
+            2091,
+            2157
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            19.9,
+            22.5,
+            24.2
+          ]
+        },
+        {
+          "x_fraction": [
+            0.97,
+            0.99
+          ],
+          "x_pixels_half_open": [
+            2157,
+            2202
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            17.0,
+            18.2,
+            19.1
+          ]
+        },
+        {
+          "x_fraction": [
+            0.99,
+            1.0
+          ],
+          "x_pixels_half_open": [
+            2202,
+            2224
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            15.1,
+            15.5,
+            16.0
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "Hero",
+      "side": "Lovart",
+      "source_relative": "911/product-website/lovart/originals/turn2-02.png",
+      "format": "PNG",
+      "source_size": [
+        2048,
+        1152
+      ],
+      "source_sha256": "63e2e299432b9d299f192470df04f86674babc3465ea7482d6dc4e70ac3e257e",
+      "source_url": "https://github.com/ganjmeng/ComfyArt/blob/e11e619274d9a1f4cead27b69474380785af5a72/911/product-website/lovart/originals/turn2-02.png",
+      "shadow_rows_fraction": [
+        0.72,
+        0.77
+      ],
+      "upper_rows_fraction": [
+        0.61,
+        0.64
+      ],
+      "lower_rows_fraction": [
+        0.86,
+        0.89
+      ],
+      "shadow_rows_px_half_open": [
+        829,
+        887
+      ],
+      "upper_rows_px_half_open": [
+        703,
+        737
+      ],
+      "lower_rows_px_half_open": [
+        991,
+        1025
+      ],
+      "lower_reference_weight": 0.48,
+      "profile_start_x_fraction": 0.852,
+      "profile_start_x_px": 1745,
+      "preview_start_x_fraction": 0.72,
+      "edge_x_px_half_open": [
+        2028,
+        2048
+      ],
+      "edge_columns": 20,
+      "edge_deficit_q10_q50_q90": [
+        35.5,
+        36.9,
+        38.4
+      ],
+      "edge_shadow_median_y_prime": 152.9,
+      "edge_interpolated_ambient_median_y_prime": 189.8,
+      "last_band_deficits": [
+        {
+          "x_fraction": [
+            0.91,
+            0.94
+          ],
+          "x_pixels_half_open": [
+            1864,
+            1925
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            51.8,
+            58.9,
+            62.4
+          ]
+        },
+        {
+          "x_fraction": [
+            0.94,
+            0.97
+          ],
+          "x_pixels_half_open": [
+            1925,
+            1987
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            39.8,
+            45.3,
+            49.2
+          ]
+        },
+        {
+          "x_fraction": [
+            0.97,
+            0.99
+          ],
+          "x_pixels_half_open": [
+            1987,
+            2028
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            35.1,
+            37.2,
+            41.0
+          ]
+        },
+        {
+          "x_fraction": [
+            0.99,
+            1.0
+          ],
+          "x_pixels_half_open": [
+            2028,
+            2048
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            35.5,
+            36.9,
+            38.4
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "Hero",
+      "side": "ComfyArt",
+      "source_relative": "qa/1109-sona-native-b53bd57/paid/supplier-hero.png",
+      "format": "PNG",
+      "source_size": [
+        2560,
+        1440
+      ],
+      "source_sha256": "b3720f6077a18c3ab0c3a99b990e95837ced7dd59fa9a7cb8ccf90a32a549c6e",
+      "source_url": "https://github.com/ganjmeng/ComfyArt/blob/e11e619274d9a1f4cead27b69474380785af5a72/qa/1109-sona-native-b53bd57/paid/supplier-hero.png",
+      "shadow_rows_fraction": [
+        0.73,
+        0.77
+      ],
+      "upper_rows_fraction": [
+        0.64,
+        0.67
+      ],
+      "lower_rows_fraction": [
+        0.85,
+        0.88
+      ],
+      "shadow_rows_px_half_open": [
+        1051,
+        1109
+      ],
+      "upper_rows_px_half_open": [
+        922,
+        965
+      ],
+      "lower_rows_px_half_open": [
+        1224,
+        1267
+      ],
+      "lower_reference_weight": 0.452381,
+      "profile_start_x_fraction": 0.885,
+      "profile_start_x_px": 2266,
+      "preview_start_x_fraction": 0.74,
+      "edge_x_px_half_open": [
+        2534,
+        2560
+      ],
+      "edge_columns": 26,
+      "edge_deficit_q10_q50_q90": [
+        51.5,
+        53.3,
+        54.7
+      ],
+      "edge_shadow_median_y_prime": 107.9,
+      "edge_interpolated_ambient_median_y_prime": 161.1,
+      "last_band_deficits": [
+        {
+          "x_fraction": [
+            0.91,
+            0.94
+          ],
+          "x_pixels_half_open": [
+            2330,
+            2406
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            73.8,
+            78.0,
+            83.4
+          ]
+        },
+        {
+          "x_fraction": [
+            0.94,
+            0.97
+          ],
+          "x_pixels_half_open": [
+            2406,
+            2483
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            64.5,
+            68.1,
+            72.2
+          ]
+        },
+        {
+          "x_fraction": [
+            0.97,
+            0.99
+          ],
+          "x_pixels_half_open": [
+            2483,
+            2534
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            55.8,
+            59.9,
+            63.6
+          ]
+        },
+        {
+          "x_fraction": [
+            0.99,
+            1.0
+          ],
+          "x_pixels_half_open": [
+            2534,
+            2560
+          ],
+          "shadow_deficit_q10_q50_q90": [
+            51.5,
+            53.3,
+            54.7
+          ]
+        }
+      ]
+    }
+  ],
+  "figure": {
+    "file": "sona-shadow-source-2x2.jpg",
+    "sha256": "0bd232d9397a6e19b5670402799cc244b6a6ebfc6850c95eedfb9d0ba57493b3",
+    "bytes": 196662,
+    "pixels": [
+      1260,
+      1000
+    ]
+  }
+}

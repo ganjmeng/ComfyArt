@@ -1,0 +1,83 @@
+{
+  "approved_edit_bounds": [
+    1168,
+    404,
+    1252,
+    516
+  ],
+  "actual_difference_bounds": [
+    1169,
+    408,
+    1252,
+    513
+  ],
+  "changed_rgba_pixels": 6760,
+  "outside_edit_changed_rgba_pixels": 0,
+  "product_bounds": [
+    808,
+    228,
+    1060,
+    522
+  ],
+  "product_changed_rgba_pixels": 0,
+  "tail_bounds": [
+    1238,
+    448,
+    1252,
+    476
+  ],
+  "ambient_sample_rows": [
+    [
+      386,
+      402
+    ],
+    [
+      518,
+      534
+    ]
+  ],
+  "floor_minus_tail_luma_before": {
+    "p10": 23.22,
+    "p50": 27.07,
+    "p90": 28.98,
+    "p99": 30.8
+  },
+  "floor_minus_tail_luma_after": {
+    "p10": 10.16,
+    "p50": 11.26,
+    "p90": 12.12,
+    "p99": 12.44
+  },
+  "tail_deficit_reduction_p50": 15.81,
+  "positive_luma_lift_in_patch": {
+    "p10": 0.0,
+    "p50": 4.0,
+    "p90": 20.0,
+    "p99": 23.28
+  },
+  "correction_step_x": {
+    "p10": 0.0,
+    "p50": 0.21,
+    "p90": 1.0,
+    "p99": 2.0
+  },
+  "correction_step_y": {
+    "p10": 0.0,
+    "p50": 0.21,
+    "p90": 1.07,
+    "p99": 2.0
+  },
+  "candidate_screen_pass": true,
+  "input_sha256": {
+    "lovart_official_2x": "179fa49207df01220307e4260ef7dd30a6f2f19fbaa2a4b3a77a298b0b4d7afe",
+    "comfyart_before_1x": "daf15e911e4ca89c1691044e6e8122c0ed43e99e5ce7bfa3de5cde9b9a6b1dd8",
+    "comfyart_prior_full_height_fade_1x": "9a82184b917f7b19bfdf7ce022491eaf981e007085551a069baa5373fadc950e",
+    "comfyart_after_1x": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6"
+  },
+  "lovart_official_inner_bounds": [
+    640,
+    360,
+    1920,
+    1080
+  ]
+}
