@@ -1,0 +1,483 @@
+{
+  "scope": "single local editable role design candidate, not a platform or user-direction decision",
+  "pins": [
+    "940e6df2e7a69820cd85f102ce93c4de076650bd",
+    "abcf72a5a319234b97490f47edd2c2960aaba8ff",
+    "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+  ],
+  "prior_artboard_sha256": "827fd93a701de75ebb9b1f30c9e553b80eb62e3bef09482a9917e5fe201d354d",
+  "original_paid_board_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+  "paid_texture_crop_unchanged": true,
+  "candidate_sha256": "d8769d20072f502ee59b99eb6ec70b23d4626de8b80501f502f9756c8c86b853",
+  "role_shape_id": "shape:Au5Eqb-Y0uXhgxHkaVvKx",
+  "same_role_shape_id": true,
+  "edited_role_fields": [
+    "text",
+    "size",
+    "y"
+  ],
+  "exact_role_copy_whitespace_normalized": "Product Lead · AI Creative Tools",
+  "native_role_copy": "Product Lead\n· AI Creative Tools",
+  "role_size_px": 50,
+  "role_local_y_px": 32,
+  "frozen_availability_at_320_390": {
+    "320": {
+      "role": 8,
+      "name": 10
+    },
+    "390": {
+      "role": 11,
+      "name": 13
+    }
+  },
+  "ink_threshold_max_channel": 16,
+  "results": {
+    "mcp_before": {
+      "320": {
+        "0": {
+          "Product": {
+            "ink_height": 8,
+            "box": [
+              180,
+              25,
+              212,
+              33
+            ]
+          },
+          "Lead": {
+            "ink_height": 8,
+            "box": [
+              215,
+              25,
+              235,
+              33
+            ]
+          },
+          "AI": {
+            "ink_height": 7,
+            "box": [
+              243,
+              26,
+              251,
+              33
+            ]
+          },
+          "Creative": {
+            "ink_height": 8,
+            "box": [
+              254,
+              25,
+              289,
+              33
+            ]
+          },
+          "Tools": {
+            "ink_height": 8,
+            "box": [
+              291,
+              25,
+              313,
+              33
+            ]
+          }
+        },
+        "252": {
+          "Product": {
+            "ink_height": 8,
+            "box": [
+              120,
+              25,
+              152,
+              33
+            ]
+          },
+          "Lead": {
+            "ink_height": 8,
+            "box": [
+              154,
+              25,
+              174,
+              33
+            ]
+          },
+          "AI": {
+            "ink_height": 7,
+            "box": [
+              182,
+              26,
+              191,
+              33
+            ]
+          },
+          "Creative": {
+            "ink_height": 8,
+            "box": [
+              193,
+              25,
+              229,
+              33
+            ]
+          },
+          "Tools": {
+            "ink_height": 8,
+            "box": [
+              231,
+              25,
+              252,
+              33
+            ]
+          }
+        }
+      },
+      "390": {
+        "0": {
+          "Product": {
+            "ink_height": 9,
+            "box": [
+              220,
+              31,
+              259,
+              40
+            ]
+          },
+          "Lead": {
+            "ink_height": 9,
+            "box": [
+              262,
+              31,
+              286,
+              40
+            ]
+          },
+          "AI": {
+            "ink_height": 9,
+            "box": [
+              296,
+              31,
+              306,
+              40
+            ]
+          },
+          "Creative": {
+            "ink_height": 9,
+            "box": [
+              310,
+              31,
+              352,
+              40
+            ]
+          },
+          "Tools": {
+            "ink_height": 9,
+            "box": [
+              355,
+              31,
+              381,
+              40
+            ]
+          }
+        },
+        "252": {
+          "Product": {
+            "ink_height": 9,
+            "box": [
+              146,
+              31,
+              185,
+              40
+            ]
+          },
+          "Lead": {
+            "ink_height": 9,
+            "box": [
+              188,
+              31,
+              212,
+              40
+            ]
+          },
+          "AI": {
+            "ink_height": 9,
+            "box": [
+              222,
+              31,
+              232,
+              40
+            ]
+          },
+          "Creative": {
+            "ink_height": 9,
+            "box": [
+              236,
+              31,
+              278,
+              40
+            ]
+          },
+          "Tools": {
+            "ink_height": 9,
+            "box": [
+              281,
+              31,
+              307,
+              40
+            ]
+          }
+        }
+      }
+    },
+    "mcp_after": {
+      "320": {
+        "0": {
+          "Product": {
+            "ink_height": 10,
+            "box": [
+              181,
+              10,
+              226,
+              20
+            ]
+          },
+          "Lead": {
+            "ink_height": 10,
+            "box": [
+              230,
+              10,
+              258,
+              20
+            ]
+          },
+          "AI": {
+            "ink_height": 10,
+            "box": [
+              188,
+              26,
+              199,
+              36
+            ]
+          },
+          "Creative": {
+            "ink_height": 10,
+            "box": [
+              203,
+              26,
+              254,
+              36
+            ]
+          },
+          "Tools": {
+            "ink_height": 10,
+            "box": [
+              257,
+              26,
+              287,
+              36
+            ]
+          }
+        },
+        "252": {
+          "Product": {
+            "ink_height": 10,
+            "box": [
+              120,
+              10,
+              165,
+              20
+            ]
+          },
+          "Lead": {
+            "ink_height": 10,
+            "box": [
+              170,
+              10,
+              197,
+              20
+            ]
+          },
+          "AI": {
+            "ink_height": 10,
+            "box": [
+              127,
+              26,
+              139,
+              36
+            ]
+          },
+          "Creative": {
+            "ink_height": 10,
+            "box": [
+              143,
+              26,
+              193,
+              36
+            ]
+          },
+          "Tools": {
+            "ink_height": 10,
+            "box": [
+              197,
+              26,
+              226,
+              36
+            ]
+          }
+        }
+      },
+      "390": {
+        "0": {
+          "Product": {
+            "ink_height": 12,
+            "box": [
+              221,
+              12,
+              275,
+              24
+            ]
+          },
+          "Lead": {
+            "ink_height": 12,
+            "box": [
+              281,
+              12,
+              314,
+              24
+            ]
+          },
+          "AI": {
+            "ink_height": 11,
+            "box": [
+              229,
+              32,
+              242,
+              43
+            ]
+          },
+          "Creative": {
+            "ink_height": 13,
+            "box": [
+              248,
+              31,
+              309,
+              44
+            ]
+          },
+          "Tools": {
+            "ink_height": 13,
+            "box": [
+              314,
+              31,
+              350,
+              44
+            ]
+          }
+        },
+        "252": {
+          "Product": {
+            "ink_height": 12,
+            "box": [
+              147,
+              12,
+              202,
+              24
+            ]
+          },
+          "Lead": {
+            "ink_height": 12,
+            "box": [
+              207,
+              12,
+              240,
+              24
+            ]
+          },
+          "AI": {
+            "ink_height": 11,
+            "box": [
+              155,
+              32,
+              168,
+              43
+            ]
+          },
+          "Creative": {
+            "ink_height": 13,
+            "box": [
+              174,
+              31,
+              235,
+              44
+            ]
+          },
+          "Tools": {
+            "ink_height": 13,
+            "box": [
+              240,
+              31,
+              276,
+              44
+            ]
+          }
+        }
+      }
+    },
+    "crop_and_mask_min_by_word": {
+      "320": {
+        "Product": 11,
+        "Lead": 11,
+        "AI": 9,
+        "Creative": 11,
+        "Tools": 11
+      },
+      "390": {
+        "Product": 12,
+        "Lead": 12,
+        "AI": 11,
+        "Creative": 12,
+        "Tools": 12
+      }
+    }
+  },
+  "minimum_mcp_word_ink": 10,
+  "minimum_full_envelope_word_ink": 9,
+  "widths": {
+    "320": 95,
+    "390": 116
+  },
+  "source_width": 1332,
+  "avatar_reservation_viewport_local": [
+    1,
+    150,
+    485,
+    395
+  ],
+  "all_ink_visible_and_avatar_safe_windows": 253,
+  "tested_windows": 253,
+  "role_actual_ink_box": [
+    754,
+    43,
+    1193,
+    147
+  ],
+  "changed_box": [
+    753,
+    43,
+    1300,
+    147
+  ],
+  "changed_pixels": 12439,
+  "outside_role_allowed_box_pixels": 0,
+  "hidden_role_background_matches_RGBA": true,
+  "right_direction_answer": null,
+  "platform_verified": false,
+  "final_status": "HOLD",
+  "local_role_readability": "HOLD",
+  "same_reopened_preview_bytes": true,
+  "supplier_calls": 0,
+  "supplier_cost_usd": 0,
+  "shared_tool_calls": {
+    "focus": 1,
+    "view_canvas": 21,
+    "update_shapes": 4,
+    "export_artboard": 1
+  }
+}

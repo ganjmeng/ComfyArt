@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="32.607" timestamp="2026-12-09T07:10:58.097186+00:00"><testcase classname="" name="test_editable_role_at_320_and_390" time="31.928" /></testsuite></testsuites>

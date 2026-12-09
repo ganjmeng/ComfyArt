@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="30.718" timestamp="2026-12-09T07:08:36.456043+00:00"><testcase classname="" name="test_editable_role_at_320_and_390" time="30.041"><failure message="AssertionError: (10, 9)&#10;assert False">../../comfyart-1226-artboard-preflight/linkedin-role-fit/test_linkedin_role_fit.py:323: in test_editable_role_at_320_and_390
+    assert accepted, (minimum_actual,minimum_modeled)
+E   AssertionError: (10, 9)
+E   assert False</failure></testcase></testsuite></testsuites>
