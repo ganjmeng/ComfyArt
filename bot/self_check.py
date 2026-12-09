@@ -50,6 +50,7 @@ _OTHER_EXPORT = re.compile(
     r"|整张画布|整个画布|整页|全部画板|所有画板|\b(?:entire|whole)\s+(?:canvas|page)\b|\ball artboards\b",
     re.I,
 )
+_CANVAS_REFERENCE = re.compile(r"(?<![A-Za-z0-9_])(?:shape|asset|page):[A-Za-z0-9_-]+")
 _EXPORT_DIMENSIONS = re.compile(r"(?<![\d.])(\d+)\s*[×x]\s*(\d+)(?![\d.])", re.I)
 _EXPORT_SCALE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?|\.\d+)\s*[×x](?!\s*\d)", re.I)
 _NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|过)|\b(?:re)?generate\b", re.I)
@@ -295,7 +296,8 @@ def _native_exports(
 ) -> tuple[Optional[Goal], dict[str, tuple[int, int]]]:
     from .local_llm import _json_obj, _tool_base
 
-    text = goal_text or ""
+    # Canvas IDs are opaque. Their incidental digits and letters cannot set dimensions or scale.
+    text = _CANVAS_REFERENCE.sub(" ", goal_text or "")
     if _quoted_or_generated(blocks) or any(
         not _NO_GENERATION.search(text[:match.start()]) for match in _NEW_IMAGE.finditer(text)
     ):
@@ -308,7 +310,7 @@ def _native_exports(
         requested = _num(count.group(1) or count.group(2)) if count else 1
         if not requested:
             return None, {}
-        if request != text:
+        if request != goal_text:
             goal = parse_goal(request)
         expected = max(requested, goal.count) if goal and goal.kind == "image" else requested
         exports = _artboard_exports(blocks) or {}
