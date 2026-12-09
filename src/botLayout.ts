@@ -1,6 +1,6 @@
 import { createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
-import { artboardContentRevision } from './artboardRevision'
+import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { settingsAtom } from './bot'
 import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
@@ -340,31 +340,35 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         frame.props.w !== width || frame.props.h !== height) {
       throw new Error('export width and height must match the artboard at 1x')
     }
-    const revision = artboardContentRevision(editor, frame)
+    const { revision, hasChanged, dispose } = watchArtboardExport(editor, frame)
     const currentFrame = () => {
       const current = editor.getShape(frame.id)
       if (current?.type !== 'frame' || current.props.w !== width || current.props.h !== height) {
         throw new Error('artboard size changed during export')
       }
-      if (artboardContentRevision(editor, current) !== revision) {
+      if (hasChanged() || artboardContentRevision(editor, current) !== revision) {
         throw new Error('artboard content changed during export')
       }
       return current
     }
-    const { blob } = await exportImage(editor, [frame.id], {
-      format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
-    })
-    const image = await createImageBitmap(blob)
-    const matches = image.width === width && image.height === height
-    image.close()
-    if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
-    currentFrame()
-    const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
-    const url = viewUrl(await uploadImage(blob, `${name}.png`))
-    const current = currentFrame()
-    const delivery = { url, width, height, format: 'png', content_revision: revision }
-    editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: delivery } })
-    return { id: frame.id, status: 'done', ...delivery }
+    try {
+      const { blob } = await exportImage(editor, [frame.id], {
+        format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
+      })
+      const image = await createImageBitmap(blob)
+      const matches = image.width === width && image.height === height
+      image.close()
+      if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
+      currentFrame()
+      const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
+      const url = viewUrl(await uploadImage(blob, `${name}.png`))
+      const current = currentFrame()
+      const delivery = { url, width, height, format: 'png', content_revision: revision }
+      editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: delivery } })
+      return { id: frame.id, status: 'done', ...delivery }
+    } finally {
+      dispose()
+    }
   },
   update_shapes: (editor, args) => {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')

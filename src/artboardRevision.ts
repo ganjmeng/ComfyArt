@@ -1,6 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
-import type { Editor, TLAssetId, TLFrameShape, TLShapeId } from 'tldraw'
+import { react, type Editor, type TLAssetId, type TLFrameShape, type TLShapeId } from 'tldraw'
 import { TEXT } from './shapes/TextShape'
 
 export function artboardContentRevision(editor: Editor, frame: TLFrameShape): string {
@@ -36,4 +36,16 @@ export function artboardContentRevision(editor: Editor, frame: TLFrameShape): st
     return Object.fromEntries(Object.keys(value).sort().map((key) => [key, (value as Record<string, unknown>)[key]]))
   })
   return bytesToHex(sha256(new TextEncoder().encode(snapshot)))
+}
+
+export function watchArtboardExport(editor: Editor, frame: TLFrameShape) {
+  const revision = artboardContentRevision(editor, frame)
+  let changed = false
+  // SVG export yields before capturing the artwork. Remember intervening edits even if they are undone.
+  const dispose = react('watch pending artboard export', () => {
+    if (changed) return
+    const current = editor.getShape(frame.id)
+    changed = current?.type !== 'frame' || artboardContentRevision(editor, current) !== revision
+  })
+  return { revision, hasChanged: () => changed, dispose }
 }
