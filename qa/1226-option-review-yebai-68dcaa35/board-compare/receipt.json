@@ -1,0 +1,146 @@
+{
+  "schema": "comfyart-yebai-abc-originals-contact-sheet-v1",
+  "case": {
+    "rank": 25,
+    "issue": 1099,
+    "pr": 1100
+  },
+  "scope": {
+    "stage": "before_direction_selection",
+    "historical_lovart_direction": null,
+    "historical_comfyart_direction": null,
+    "local_qa_replay_direction": "B",
+    "qa_selection_or_reason_claims_historical_user_choice": false,
+    "contact_sheet_calls_suppliers": false,
+    "supplier_spend_usd": 0,
+    "visual_full_skill_accepted": false
+  },
+  "method": "Full original frames resized proportionally; labels live outside image bounds.",
+  "sources": [
+    {
+      "direction": "A 微线档案",
+      "sources": {
+        "lovart": {
+          "relative_path": "911/creator-identity/lovart/originals/turn2-02.png",
+          "sha256": "bbe834eec3d91d3d15c67dba1f6ff50353eec8ae507f3a9a4ba305d0b32aef13",
+          "dimensions": [
+            2048,
+            1152
+          ],
+          "format": "PNG",
+          "public_source_pin": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+          "display_box_xyxy": [
+            22,
+            163,
+            694,
+            541
+          ]
+        },
+        "comfyart": {
+          "relative_path": "qa/1100-yebai-grounded-b0d10906/live/board-01.png",
+          "sha256": "57e37bc50c315e5ea6f834988bd251457821765722c96810743daeccaef0984e",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "format": "PNG",
+          "public_source_pin": "844428551e46d5cfa33f6f615c9f77dee27e8900",
+          "display_box_xyxy": [
+            706,
+            163,
+            1378,
+            541
+          ]
+        }
+      }
+    },
+    {
+      "direction": "B 暗房田野",
+      "sources": {
+        "lovart": {
+          "relative_path": "911/creator-identity/lovart/originals/turn2-03.png",
+          "sha256": "0b3c4e51f9d93905c2154a27ab7edf0dd0871745733a2d84fa1b42fa0ff32d1e",
+          "dimensions": [
+            2048,
+            1152
+          ],
+          "format": "PNG",
+          "public_source_pin": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+          "display_box_xyxy": [
+            22,
+            575,
+            694,
+            953
+          ]
+        },
+        "comfyart": {
+          "relative_path": "qa/1100-yebai-grounded-b0d10906/live/board-02.png",
+          "sha256": "bc78272a636079d388c14b2367b2704fb95e565681f494fa6c1842709b576366",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "format": "PNG",
+          "public_source_pin": "844428551e46d5cfa33f6f615c9f77dee27e8900",
+          "display_box_xyxy": [
+            706,
+            575,
+            1378,
+            953
+          ]
+        }
+      }
+    },
+    {
+      "direction": "C 田野笔记白",
+      "sources": {
+        "lovart": {
+          "relative_path": "911/creator-identity/lovart/originals/turn2-01.png",
+          "sha256": "9936418e7e1335aaedc4e80d59275477478b3ea04193cae02a1311ef60d76696",
+          "dimensions": [
+            2048,
+            1152
+          ],
+          "format": "PNG",
+          "public_source_pin": "2f61ca49a12fbe2ed40e4f2eb34e2b23b043edef",
+          "display_box_xyxy": [
+            22,
+            987,
+            694,
+            1365
+          ]
+        },
+        "comfyart": {
+          "relative_path": "qa/1100-yebai-grounded-b0d10906/live/board-03.png",
+          "sha256": "8d6664cb8425ac08738dec23a77692b4946d539697b608e686bf92798ab336a2",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "format": "PNG",
+          "public_source_pin": "844428551e46d5cfa33f6f615c9f77dee27e8900",
+          "display_box_xyxy": [
+            706,
+            987,
+            1378,
+            1365
+          ]
+        }
+      }
+    }
+  ],
+  "output": {
+    "filename": "yebai-abc-originals.jpg",
+    "sha256": "debf27e22ffab6649871b07712354ca25c328495e553924e4ded3a64f73bfccb",
+    "bytes": 618691,
+    "dimensions": [
+      1400,
+      1393
+    ],
+    "image_display_dimensions": [
+      672,
+      378
+    ],
+    "jpeg_quality": 92
+  }
+}

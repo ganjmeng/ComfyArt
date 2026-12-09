@@ -1,0 +1,55 @@
+{
+  "scope": "Yebai archived direction review replay in ComfyArt",
+  "source": "68dcaa350db47e59eaa93ad5ff01d94ff0b55e82",
+  "tree": "869f6fd9ac888d94746c419faecd33bdef27d466",
+  "dist": "b48fd23af86da438965dcbbb5a9356725394b567",
+  "original_review_states": {
+    "lovart": "awaiting selection",
+    "comfyart": "awaiting selection"
+  },
+  "browser_local_cases": {
+    "real": {
+      "cases": [
+        "test_skill_option_reasons_reopen_with_the_original_directions"
+      ],
+      "passed": 1,
+      "viewport": [
+        1280,
+        800
+      ]
+    },
+    "phone": {
+      "cases": [
+        "test_skill_option_reasons_reopen_with_the_original_directions"
+      ],
+      "passed": 1,
+      "viewport": [
+        390,
+        844
+      ],
+      "touch_emulation": true
+    }
+  },
+  "focused_local_tests": {
+    "passed": 110,
+    "skipped": 0
+  },
+  "test_operator_choice": "b",
+  "historical_choice": null,
+  "recorded_reasons": {
+    "a": "Too many competing details for a small avatar.",
+    "b": "The wordmark is easiest to scan at cover size.",
+    "c": "The high-contrast treatment is better suited to a launch."
+  },
+  "screenshots_sha256": {
+    "review-reopened.png": "85dc71c59aa0f22e3f9961bf62c81371d24423bc504e2c0a80ad7b0e886e12a5",
+    "review-reopen-comparison.png": "6175fc20a6b4940da61c0940e90d49d1859a8e19e2cf2ce9b502306368dc6c2a",
+    "review-before-submit.png": "2c21e2533bf56c0ad9c2354e8703c6c1ff4f9e230096efee1a828b00a7ad0032",
+    "phone/review-reopened.png": "b005720c25e6755579e141a2b572baf08e51d44ad4dacaf9cb8c902a6faa3a44",
+    "phone/review-before-submit.png": "d8a34538c72dbaebe767475217c9a082a3f504878f2734fdb7fa44987ef202f5"
+  },
+  "board_receipt_sha256": "f3749400a93680cc7a4e70c915dd061edc1b3cfd46926f475c808c23eb2782cb",
+  "new_supplier_requests": 0,
+  "new_supplier_spend_usd": 0,
+  "stage_2_final_review": "HOLD"
+}
