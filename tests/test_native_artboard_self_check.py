@@ -378,6 +378,76 @@ def test_separate_named_exports_can_request_two_different_dimensions():
     assert partial.from_native_export and partial.goal.count == 2 and partial.missing == 1
 
 
+@pytest.mark.parametrize("prompt", [
+    "Use the attached JPG photo. Export artboard shape:comparison as a 2048×1152 1× PNG.",
+    "Use the 2× input image. Export artboard shape:comparison as a 2048×1152 1× PNG.",
+    "Use the source photo at 2×. Export artboard shape:comparison as a 2048×1152 1× PNG.",
+    "Export artboard shape:comparison as a 2048×1152 1× PNG using the 2× JPG source at 1012×94.",
+    "原图为 2× JPG。请导出画板 shape:comparison 的 2048×1152 1× PNG。",
+    "使用 2× JPG 原图作为底层，只导出画板 shape:comparison 的 2048×1152 1× PNG。",
+])
+def test_explicit_input_format_and_scale_do_not_block_the_png_delivery(prompt):
+    result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert result.from_native_export and result.passed and result.placed_ids == [FRAME]
+    wrong = {**REQUEST, "width": 1012, "height": 94}
+    mismatch = check(prompt, export_blocks({**RECEIPT, **wrong}, request=wrong),
+                     canvas_artboards={FRAME: (1012, 94)})
+    assert mismatch.from_native_export and not mismatch.passed and mismatch.missing == 1
+
+
+@pytest.mark.parametrize("prompt", [
+    "Use the attached JPG photo. Export artboard shape:comparison as JPG.",
+    "Use the 2× input image. Export artboard shape:comparison as a 2× PNG.",
+    "Use the attached JPG photo. Export artboard shape:comparison as PNG and JPG.",
+    "Use the attached JPG photo. Export artboard shape:comparison as PNG. Also deliver a JPG.",
+    "Export this artboard as PNG and export the original as JPG.",
+    "Export this artboard as a PNG using an attached JPEG. Then also export the original at 2×.",
+    "保留 2× JPG 原图。导出画板的 1× PNG，另外交付 JPG。",
+    "Use the 2× input image. Export this artboard as PNG. Then generate one image.",
+    "Export this artboard as PNG. JPEG is also required.",
+])
+def test_real_additional_format_scale_or_generation_is_not_a_native_only_delivery(prompt):
+    result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert not result.from_native_export
+
+
+@pytest.mark.parametrize("sizes,verified", [
+    ([(2048, 1152), (1536, 2048)], [FRAME, "shape:portrait"]),
+    ([(1536, 2048), (2048, 1152)], []),
+    ([(2048, 1152), (1012, 94)], [FRAME]),
+])
+def test_each_explicitly_named_export_verifies_its_own_dimensions(sizes, verified):
+    prompt = ("Export artboard shape:comparison as a 2048×1152 1× PNG. "
+              "Then export artboard shape:portrait as a 1536×2048 1× PNG.")
+    blocks, current = [], {}
+    for frame, (width, height) in zip((FRAME, "shape:portrait"), sizes, strict=True):
+        request = {"id": frame, "width": width, "height": height}
+        revision = "b" * 64
+        blocks.extend(export_blocks({**RECEIPT, **request, "content_revision": revision}, request=request, call=frame))
+        current[frame] = ArtboardState((width, height), revision)
+    result = check(prompt, blocks, canvas_export_revisions=current)
+    assert result.from_native_export and result.placed_ids == verified
+    assert result.goal.count == 2 and result.missing == 2 - len(verified)
+    assert result.passed is (len(verified) == 2)
+
+
+def test_named_export_sizes_are_not_inferred_positionally_from_a_single_ambiguous_clause():
+    prompt = "Export artboards shape:comparison and shape:portrait as 2048×1152 and 1536×2048 1× PNGs."
+    portrait = {**REQUEST, "id": "shape:portrait"}
+    wide = {**REQUEST, "width": 1536, "height": 2048}
+    files = export_blocks({**RECEIPT, **wide}, request=wide) + export_blocks(
+        {**RECEIPT, **portrait}, request=portrait, call="portrait")
+    result = check(prompt, files, canvas_artboards={FRAME: (1536, 2048), "shape:portrait": (2048, 1152)})
+    assert result.from_native_export and result.passed and result.placed_ids == [FRAME, "shape:portrait"]
+
+
+def test_conflicting_explicit_sizes_for_one_named_artboard_cannot_be_satisfied_by_either_receipt():
+    prompt = ("Export artboard shape:comparison as 2048×1152 1× PNG. "
+              "Then export artboard shape:comparison as 1536×2048 1× PNG.")
+    result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert result.from_native_export and not result.passed and result.placed_ids == []
+
+
 def test_canvas_reference_does_not_hide_a_real_non_native_scale():
     prompt = "Use page:design7xmobile. Export this artboard as a 2× PNG."
     result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
