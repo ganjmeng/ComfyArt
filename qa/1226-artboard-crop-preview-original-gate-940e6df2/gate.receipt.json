@@ -1,0 +1,80 @@
+{
+  "scope": "Shared artboard crop preview and exact source selection before resizing",
+  "run_id": 48246413280,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48246413280/job/148105891895",
+  "workflow_conclusion": "success",
+  "gate_exit": 0,
+  "source": "940e6df2e7a69820cd85f102ce93c4de076650bd",
+  "tree": "abcf72a5a319234b97490f47edd2c2960aaba8ff",
+  "dist": "7351364bed6c46eb7be4e45ab30eed365c72a7c1",
+  "parent": "50868d32de17530b821cf2dac807ae9d4c406276",
+  "workflow_commit": "900136168032e35099d64857c78af8a392bec0d1",
+  "workflow_blob": "fab58f239e9006b3ab7f3f8c8937bc62acfafbab",
+  "unit": {
+    "passed": 6944,
+    "failed": 0,
+    "skipped": 26,
+    "collected": 6970
+  },
+  "e2e": {
+    "passed": 219,
+    "failed": 0,
+    "skipped": 0,
+    "collected": 219
+  },
+  "node_tests": 470,
+  "types_passed": true,
+  "build_passed": true,
+  "unit_selection": {
+    "selector": "not e2e",
+    "marker": "not gate_skip",
+    "file": "tests/test_view_canvas_dedup_and_refs_1051.py",
+    "nodes": [
+      "test_view_canvas_crop_key_includes_region_and_preview_size"
+    ],
+    "parent_collected": 6969,
+    "candidate_collected": 6970,
+    "expected_added_cases": 1,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "e2e_selection": {
+    "selector": "(skill and e2e) or 650 or creator or (e2e and 712)",
+    "marker": "not gate_skip",
+    "file": "tests/test_skill_artboard_crop_e2e_911.py",
+    "nodes": [
+      "test_skill_artboard_crop_uses_exact_full_png_before_resizing"
+    ],
+    "parent_collected": 218,
+    "candidate_collected": 219,
+    "expected_added_cases": 1,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "baseline": {
+    "run_id": 48239263964,
+    "same_dist": false,
+    "unit_passed_delta": 1,
+    "e2e_passed_delta": 1,
+    "node_unit_delta": 0
+  },
+  "resolved_regressions": {
+    "run_id": 48244041694,
+    "prior_failed_nodes": [
+      "tests/test_ws_errors.py::test_721_wsbody_raw_maps_to_generic",
+      "tests/test_agent_budget_391.py::test_long_runs_never_overflow_the_window"
+    ],
+    "unit_collected_unchanged": true,
+    "e2e_collected_unchanged": true,
+    "prior_failed_nodes_cleared": true
+  },
+  "historical_baseline_matched": 0,
+  "new_failures": [],
+  "archive": {
+    "artifact_id": 16257696647,
+    "bytes": 50301,
+    "sha256": "b4f5438edb8df1279a594691c225880f11a87bc44a21e19bc4b4f473f62eae4a",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25
+  },
+  "gate_network_scope": "loopback only"
+}
