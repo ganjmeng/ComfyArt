@@ -1,0 +1,116 @@
+{
+  "name": "野白电台｜城市微徒步 · QA 竖封 B",
+  "width": 1536,
+  "height": 2048,
+  "palette": {
+    "background": "#070E12",
+    "primary": "#0F2232",
+    "secondary": "#423F35",
+    "accent": "#C97714",
+    "text": "#D3B690"
+  },
+  "source_px": [
+    110,
+    581,
+    720,
+    1209
+  ],
+  "source_size": [
+    2560,
+    1440
+  ],
+  "picture": {
+    "x": 113,
+    "y": 244,
+    "width": 1310,
+    "height": 1349
+  },
+  "under_photo": [
+    {
+      "role": "background",
+      "x": 0,
+      "y": 0,
+      "width": 1536,
+      "height": 2048
+    },
+    {
+      "role": "primary",
+      "x": 95,
+      "y": 226,
+      "width": 1346,
+      "height": 1384
+    },
+    {
+      "role": "secondary",
+      "x": 109,
+      "y": 240,
+      "width": 1318,
+      "height": 1357
+    },
+    {
+      "role": "accent",
+      "x": 113,
+      "y": 208,
+      "width": 1310,
+      "height": 5
+    }
+  ],
+  "over_photo": [
+    {
+      "role": "accent",
+      "x": 113,
+      "y": 1643,
+      "width": 83,
+      "height": 7
+    },
+    {
+      "role": "secondary",
+      "x": 113,
+      "y": 1936,
+      "width": 1310,
+      "height": 3
+    }
+  ],
+  "text": [
+    {
+      "text": "野白电台",
+      "x": 113,
+      "y": 98,
+      "width": 560,
+      "font_size": 76,
+      "font_weight": 750,
+      "font": "Noto Sans CJK SC",
+      "align": "left"
+    },
+    {
+      "text": "YEBAI LAB",
+      "x": 1048,
+      "y": 106,
+      "width": 375,
+      "font_size": 62,
+      "font_weight": 650,
+      "font": "Noto Sans CJK SC, sans-serif",
+      "align": "right"
+    },
+    {
+      "text": "城市微徒步",
+      "x": 113,
+      "y": 1681,
+      "width": 1310,
+      "font_size": 72,
+      "font_weight": 550,
+      "font": "Noto Sans CJK SC",
+      "align": "left"
+    },
+    {
+      "text": "下班后的三公里",
+      "x": 113,
+      "y": 1779,
+      "width": 1310,
+      "font_size": 110,
+      "font_weight": 750,
+      "font": "Noto Sans CJK SC",
+      "align": "left"
+    }
+  ]
+}
