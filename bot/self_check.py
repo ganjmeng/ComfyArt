@@ -114,7 +114,8 @@ _INPUT_SPEC_PHRASE = re.compile(
     # particular, "export the source as JPG" specifies an output format.
     r"(?:(?:使用|用|保留|导入|参考|参照)\s*|\b(?:use|using|keep|keeping|preserve|preserving|import)\s+(?:(?:an?|the)\s+)?)"
     rf"(?:{_INPUT_ROLE}\s*(?:(?:为|是|的|at\b|is\b)\s*)?{_INPUT_SPECS}|{_INPUT_SPECS}\s*{_INPUT_ROLE})"
-    rf"|(?:^|[。.!?！？；;\n])\s*{_INPUT_ROLE}\s*(?:为|是|\bis\b)\s*{_INPUT_SPECS}",
+    rf"|(?:^|[。.!?！？；;\n])\s*(?:the\s+)?{_INPUT_ROLE}\s*(?:为|是|\bis\b)\s*"
+    rf"(?:(?:一[张份个]|\b(?:an?|one|the)\b)\s*)?{_INPUT_SPECS}",
     re.I,
 )
 _EXPORT_REFERENCE_TAIL = re.compile(

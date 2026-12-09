@@ -395,6 +395,25 @@ def test_explicit_input_format_and_scale_do_not_block_the_png_delivery(prompt):
     assert mismatch.from_native_export and not mismatch.passed and mismatch.missing == 1
 
 
+@pytest.mark.parametrize("source", [
+    "参考图 shape:source 是一张 2× JPG 输入。",
+    "参考文件为一份 2× JPG 输入。",
+    "输入文件是一个 2× JPG 素材。",
+    "The source photo is a 2× JPG input.",
+    "The attached file is an SVG reference.",
+])
+def test_articles_and_classifiers_describe_the_input_without_masking_the_export(source):
+    canvas = {FRAME: (2048, 1152)}
+    native_png = check(f"{source} Export artboard {FRAME} as a 2048×1152 1× PNG.",
+                       export_blocks(), canvas_artboards=canvas)
+    requested_jpg = check(f"{source} Export artboard {FRAME} as a 2× JPG.",
+                          export_blocks(), canvas_artboards=canvas)
+    additional_jpg = check(f"{source} Export artboard {FRAME} as a 1× PNG. Also export the source as a 2× JPG.",
+                           export_blocks(), canvas_artboards=canvas)
+    assert native_png.from_native_export and native_png.passed
+    assert not requested_jpg.from_native_export and not additional_jpg.from_native_export
+
+
 @pytest.mark.parametrize("prompt", [
     "Use the attached JPG photo. Export artboard shape:comparison as JPG.",
     "Use the 2× input image. Export artboard shape:comparison as a 2× PNG.",
