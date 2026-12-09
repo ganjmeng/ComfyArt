@@ -1,0 +1,157 @@
+{
+  "pins": [
+    "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+    "5337dc4ef6b6a72abfe73065805bd2d7d178c17a",
+    "d97f6dc535852a6912faa0757e69d7127f85ca72"
+  ],
+  "original_photo": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "before_png": "daf15e911e4ca89c1691044e6e8122c0ed43e99e5ce7bfa3de5cde9b9a6b1dd8",
+  "first_after_png": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+  "cold_toolbar_png": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+  "content_revision": "1ac1d64c0bd3591a16738e853794977be2181c81ccf4b2e44a9a1de783a5e5d5",
+  "cold_content_revision": "1ac1d64c0bd3591a16738e853794977be2181c81ccf4b2e44a9a1de783a5e5d5",
+  "toolbar_elapsed_ms": 1322,
+  "skill_id": "editable-photo-shadow-finishing",
+  "skill_zip_sha256": "e269f1457fd608b84c07ff20dc65ef1f16b1dc204cf33432fcf233753a5af853",
+  "layers": [
+    {
+      "x": 1168,
+      "y": 404,
+      "rotation": 0,
+      "isLocked": false,
+      "opacity": 1,
+      "meta": {},
+      "id": "shape:r05LlQcblei5s7zgiymg-",
+      "type": "ca-shape",
+      "props": {
+        "w": 112,
+        "h": 112,
+        "kind": "ellipse",
+        "fill": "#CCCCCC",
+        "radius": 0,
+        "sides": 5,
+        "fillType": "radial",
+        "stops": [
+          {
+            "color": "#A6A8AEB3",
+            "offset": 0
+          },
+          {
+            "color": "#A6A8AE99",
+            "offset": 0.52
+          },
+          {
+            "color": "#A6A8AE26",
+            "offset": 0.82
+          },
+          {
+            "color": "#A6A8AE00",
+            "offset": 1
+          }
+        ],
+        "image": "",
+        "blend": "normal",
+        "angle": 90,
+        "stroke": "",
+        "strokeWidth": 2,
+        "strokeAlign": "center",
+        "dash": "solid",
+        "d": ""
+      },
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "index": "aRxmI",
+      "typeName": "shape"
+    },
+    {
+      "x": 1252,
+      "y": 404,
+      "rotation": 0,
+      "isLocked": false,
+      "opacity": 1,
+      "meta": {},
+      "id": "shape:Hr7qCMl18lbFMT-VR1xQY",
+      "type": "ca-shape",
+      "props": {
+        "w": 28,
+        "h": 112,
+        "kind": "rect",
+        "fill": "#EEF0F1",
+        "radius": 0,
+        "sides": 5,
+        "fillType": "solid",
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#CCCCCC"
+          },
+          {
+            "offset": 1,
+            "color": "#FFFFFF"
+          }
+        ],
+        "image": "",
+        "blend": "normal",
+        "angle": 90,
+        "stroke": "",
+        "strokeWidth": 2,
+        "strokeAlign": "center",
+        "dash": "solid",
+        "d": ""
+      },
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "index": "aS9uv",
+      "typeName": "shape"
+    }
+  ],
+  "kept_text_count": 17,
+  "unchanged_photo_shape_asset_source": true,
+  "geometry": {
+    "changed": 6760,
+    "outside_mask": 0,
+    "active_bbox": [
+      1169,
+      408,
+      1252,
+      513
+    ],
+    "product_changed": 0,
+    "margin_changed": 0
+  },
+  "terminal": {
+    "status": "done",
+    "error": "",
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 1,
+      "missing": 0,
+      "placed_ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4"
+      ],
+      "exported_artboards": 1
+    },
+    "run": {
+      "status": "done",
+      "stop": {
+        "reason": "done",
+        "sub": "",
+        "code": "done",
+        "dimension": "",
+        "step": 5,
+        "detail": ""
+      }
+    }
+  },
+  "verified_live_get_canvas_reads": 2,
+  "media_quotes_uploads_submits": [
+    0,
+    0,
+    0
+  ],
+  "outbound_images": 0,
+  "provider_success_calls": 5,
+  "priced_responses": 5,
+  "reported_language_cost_usd": "0.011577480"
+}

@@ -1,0 +1,75 @@
+{
+  "frame": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+  "dimensions": [
+    1280,
+    720
+  ],
+  "baseline_content_revision": "69ac0a62f91518f5d510faad64a01e1fc78ac92c565e80bc97e4334f65157ef4",
+  "fresh_export_content_revision": "1ac1d64c0bd3591a16738e853794977be2181c81ccf4b2e44a9a1de783a5e5d5",
+  "first_export_receipt": {
+    "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+    "status": "done",
+    "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+    "width": 1280,
+    "height": 720,
+    "format": "png",
+    "content_revision": "1ac1d64c0bd3591a16738e853794977be2181c81ccf4b2e44a9a1de783a5e5d5",
+    "sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6"
+  },
+  "persisted_assistant_receipt_matches": true,
+  "targeted_live_get_canvas": [
+    {
+      "arguments": {
+        "export_revisions_for": [
+          "shape:cDZ_eZDBMwXQmVrDo2aM4"
+        ]
+      },
+      "export_revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "1ac1d64c0bd3591a16738e853794977be2181c81ccf4b2e44a9a1de783a5e5d5"
+        }
+      },
+      "response_characters": 271
+    },
+    {
+      "arguments": {
+        "export_revisions_for": [
+          "shape:cDZ_eZDBMwXQmVrDo2aM4"
+        ]
+      },
+      "export_revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "1ac1d64c0bd3591a16738e853794977be2181c81ccf4b2e44a9a1de783a5e5d5"
+        }
+      },
+      "response_characters": 271
+    }
+  ],
+  "saved_frame_delivery": {
+    "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+    "width": 1280,
+    "height": 720,
+    "format": "png",
+    "content_revision": "1ac1d64c0bd3591a16738e853794977be2181c81ccf4b2e44a9a1de783a5e5d5"
+  },
+  "cold_frame_delivery": {
+    "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+    "width": 1280,
+    "height": 720,
+    "format": "png",
+    "content_revision": "1ac1d64c0bd3591a16738e853794977be2181c81ccf4b2e44a9a1de783a5e5d5"
+  },
+  "cold_targeted_get_canvas": {
+    "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+      "width": 1280,
+      "height": 720,
+      "content_revision": "1ac1d64c0bd3591a16738e853794977be2181c81ccf4b2e44a9a1de783a5e5d5"
+    }
+  },
+  "png_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+  "cold_toolbar_png_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6"
+}

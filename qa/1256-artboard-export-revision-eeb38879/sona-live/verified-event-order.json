@@ -1,0 +1,144 @@
+[
+  {
+    "ordinal": 1,
+    "event": "language_response",
+    "request": 1,
+    "http": 200,
+    "tools": [
+      "skill",
+      "get_canvas"
+    ],
+    "response_id": "chatcmpl-e39f96d5721b4ae5a16f8ce91b1ca4e2",
+    "finish_reason": "tool_calls",
+    "content_sha256": "fa984d408c7ffa6b3050306301efff6aa42334561e6b6dad008a2a9bfa45cbad"
+  },
+  {
+    "ordinal": 2,
+    "event": "turn_delta",
+    "text_sha256": "fa984d408c7ffa6b3050306301efff6aa42334561e6b6dad008a2a9bfa45cbad"
+  },
+  {
+    "ordinal": 3,
+    "event": "native_tool_result",
+    "tool": "skill",
+    "ok": true
+  },
+  {
+    "ordinal": 4,
+    "event": "native_tool_result",
+    "tool": "get_canvas",
+    "ok": true
+  },
+  {
+    "ordinal": 5,
+    "event": "language_response",
+    "request": 2,
+    "http": 200,
+    "tools": [
+      "add_gradient_shape"
+    ],
+    "response_id": "chatcmpl-59dd16b6c81c42b1b5ae128b54ecdd64",
+    "finish_reason": "tool_calls",
+    "content_sha256": null
+  },
+  {
+    "ordinal": 6,
+    "event": "native_tool_result",
+    "tool": "add_gradient_shape",
+    "ok": true
+  },
+  {
+    "ordinal": 7,
+    "event": "language_response",
+    "request": 3,
+    "http": 200,
+    "tools": [
+      "add_shape"
+    ],
+    "response_id": "chatcmpl-68f61ce66eb6444fabbd0d283644ec5b",
+    "finish_reason": "tool_calls",
+    "content_sha256": null
+  },
+  {
+    "ordinal": 8,
+    "event": "native_tool_result",
+    "tool": "add_shape",
+    "ok": true
+  },
+  {
+    "ordinal": 9,
+    "event": "language_response",
+    "request": 4,
+    "http": 200,
+    "tools": [
+      "export_artboard"
+    ],
+    "response_id": "chatcmpl-be1790e0dde0424fb42915a104c6325a",
+    "finish_reason": "tool_calls",
+    "content_sha256": null
+  },
+  {
+    "ordinal": 10,
+    "event": "native_tool_result",
+    "tool": "export_artboard",
+    "ok": true,
+    "frame": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+    "content_revision": "1ac1d64c0bd3591a16738e853794977be2181c81ccf4b2e44a9a1de783a5e5d5",
+    "png_sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6"
+  },
+  {
+    "ordinal": 11,
+    "event": "language_response",
+    "request": 5,
+    "http": 200,
+    "tools": [],
+    "response_id": "chatcmpl-b61541bfba674376b42460317d29e582",
+    "finish_reason": "stop",
+    "content_sha256": "ec39fc23fe1e01ebc599e2791aa2037ffdc2dbefa49e3f443d02847996b18ab4"
+  },
+  {
+    "ordinal": 12,
+    "event": "native_tool_result",
+    "tool": "get_canvas",
+    "ok": true,
+    "revision_query": [
+      "shape:cDZ_eZDBMwXQmVrDo2aM4"
+    ],
+    "export_revisions": {
+      "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+        "width": 1280,
+        "height": 720,
+        "content_revision": "1ac1d64c0bd3591a16738e853794977be2181c81ccf4b2e44a9a1de783a5e5d5"
+      }
+    },
+    "response_characters": 271
+  },
+  {
+    "ordinal": 13,
+    "event": "native_tool_result",
+    "tool": "get_canvas",
+    "ok": true,
+    "revision_query": [
+      "shape:cDZ_eZDBMwXQmVrDo2aM4"
+    ],
+    "export_revisions": {
+      "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+        "width": 1280,
+        "height": 720,
+        "content_revision": "1ac1d64c0bd3591a16738e853794977be2181c81ccf4b2e44a9a1de783a5e5d5"
+      }
+    },
+    "response_characters": 271
+  },
+  {
+    "ordinal": 14,
+    "event": "turn_delta",
+    "text_sha256": "ec39fc23fe1e01ebc599e2791aa2037ffdc2dbefa49e3f443d02847996b18ab4"
+  },
+  {
+    "ordinal": 15,
+    "event": "turn_done",
+    "status": "done",
+    "self_check": "pass"
+  }
+]

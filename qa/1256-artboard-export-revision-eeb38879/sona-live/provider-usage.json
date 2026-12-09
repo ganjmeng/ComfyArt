@@ -1,0 +1,87 @@
+{
+  "endpoint": "WaveSpeed /v1/chat/completions",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "provider_cost_usd": "0.011577480",
+  "cost_source": "usage.cost on each HTTP 200 language response",
+  "language_requests": [
+    {
+      "request": 1,
+      "http": 200,
+      "provider_response_id": "chatcmpl-e39f96d5721b4ae5a16f8ce91b1ca4e2",
+      "finish_reason": "tool_calls",
+      "model_tools": [
+        "skill",
+        "get_canvas"
+      ],
+      "prompt_tokens": 18990,
+      "completion_tokens": 83,
+      "cached_tokens": 3328,
+      "image_tokens": 0,
+      "provider_reported_cost_usd": "0.004818168"
+    },
+    {
+      "request": 2,
+      "http": 200,
+      "provider_response_id": "chatcmpl-59dd16b6c81c42b1b5ae128b54ecdd64",
+      "finish_reason": "tool_calls",
+      "model_tools": [
+        "add_gradient_shape"
+      ],
+      "prompt_tokens": 21206,
+      "completion_tokens": 385,
+      "cached_tokens": 18944,
+      "image_tokens": 0,
+      "provider_reported_cost_usd": "0.001254264"
+    },
+    {
+      "request": 3,
+      "http": 200,
+      "provider_response_id": "chatcmpl-68f61ce66eb6444fabbd0d283644ec5b",
+      "finish_reason": "tool_calls",
+      "model_tools": [
+        "add_shape"
+      ],
+      "prompt_tokens": 21623,
+      "completion_tokens": 157,
+      "cached_tokens": 20992,
+      "image_tokens": 0,
+      "provider_reported_cost_usd": "0.000503652"
+    },
+    {
+      "request": 4,
+      "http": 200,
+      "provider_response_id": "chatcmpl-be1790e0dde0424fb42915a104c6325a",
+      "finish_reason": "tool_calls",
+      "model_tools": [
+        "export_artboard"
+      ],
+      "prompt_tokens": 21813,
+      "completion_tokens": 90,
+      "cached_tokens": 6656,
+      "image_tokens": 0,
+      "provider_reported_cost_usd": "0.004695036"
+    },
+    {
+      "request": 5,
+      "http": 200,
+      "provider_response_id": "chatcmpl-b61541bfba674376b42460317d29e582",
+      "finish_reason": "stop",
+      "model_tools": [],
+      "prompt_tokens": 22110,
+      "completion_tokens": 59,
+      "cached_tokens": 21760,
+      "image_tokens": 0,
+      "provider_reported_cost_usd": "0.00030636"
+    }
+  ],
+  "total_prompt_tokens": 105742,
+  "total_completion_tokens": 774,
+  "total_cached_prompt_tokens": 71680,
+  "total_image_tokens": 0,
+  "media_quotes_uploads_submissions": [
+    0,
+    0,
+    0
+  ],
+  "outbound_images": 0
+}

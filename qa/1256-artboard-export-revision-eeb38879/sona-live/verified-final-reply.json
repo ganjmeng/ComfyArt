@@ -1,0 +1,10 @@
+{
+  "text": "已按批准参数在画板内叠加径向渐变椭圆淡化投影尾部、再加浅雾灰矩形恢复右边距，并导出 1280×720 的 1× PNG（主体、原图位置、主投影、纸底及原有图层均未改动）。",
+  "text_sha256": "ec39fc23fe1e01ebc599e2791aa2037ffdc2dbefa49e3f443d02847996b18ab4",
+  "last_live_check_ordinal": 13,
+  "visible_delta_ordinals": [
+    14
+  ],
+  "terminal_ordinal": 15,
+  "persisted_final_matches_model": true
+}

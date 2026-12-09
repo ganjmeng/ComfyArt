@@ -1,0 +1,222 @@
+{
+  "ordinary_canvas_shapes": 57,
+  "ordinary_canvas_text_chars": 20580,
+  "verification_calls": [
+    {
+      "case": "stale-a",
+      "requested": [
+        "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+        "shape:39493681-8405-5e65-9d90-d5cd3c13ed05"
+      ],
+      "text_chars": 572,
+      "response": {
+        "export_revisions": {
+          "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3": {
+            "width": 2560,
+            "height": 1440,
+            "content_revision": "fd764cec07f2d3c94504bd2278ef876616ef59ca1664ea55e41b1c31c8d51f98"
+          },
+          "shape:39493681-8405-5e65-9d90-d5cd3c13ed05": {
+            "width": 2560,
+            "height": 1440,
+            "content_revision": "e78afc157b6e5e5a5ad13cb729e23bc2fae4a3c31d528f4785c4382350811cbc"
+          }
+        },
+        "shapes": [
+          {
+            "id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+            "type": "frame",
+            "width": 2560,
+            "height": 1440
+          },
+          {
+            "id": "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+            "type": "frame",
+            "width": 2560,
+            "height": 1440
+          }
+        ]
+      }
+    },
+    {
+      "case": "stale-a",
+      "requested": [
+        "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+        "shape:39493681-8405-5e65-9d90-d5cd3c13ed05"
+      ],
+      "text_chars": 572,
+      "response": {
+        "export_revisions": {
+          "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3": {
+            "width": 2560,
+            "height": 1440,
+            "content_revision": "fd764cec07f2d3c94504bd2278ef876616ef59ca1664ea55e41b1c31c8d51f98"
+          },
+          "shape:39493681-8405-5e65-9d90-d5cd3c13ed05": {
+            "width": 2560,
+            "height": 1440,
+            "content_revision": "e78afc157b6e5e5a5ad13cb729e23bc2fae4a3c31d528f4785c4382350811cbc"
+          }
+        },
+        "shapes": [
+          {
+            "id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+            "type": "frame",
+            "width": 2560,
+            "height": 1440
+          },
+          {
+            "id": "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+            "type": "frame",
+            "width": 2560,
+            "height": 1440
+          }
+        ]
+      }
+    },
+    {
+      "case": "refreshed-a",
+      "requested": [
+        "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+        "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3"
+      ],
+      "text_chars": 572,
+      "response": {
+        "export_revisions": {
+          "shape:39493681-8405-5e65-9d90-d5cd3c13ed05": {
+            "width": 2560,
+            "height": 1440,
+            "content_revision": "e78afc157b6e5e5a5ad13cb729e23bc2fae4a3c31d528f4785c4382350811cbc"
+          },
+          "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3": {
+            "width": 2560,
+            "height": 1440,
+            "content_revision": "9a0afda94ba851ac9ea1f9ceb7b80c7ffcc5d3b3ea83c52417c0d7f69fd56819"
+          }
+        },
+        "shapes": [
+          {
+            "id": "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+            "type": "frame",
+            "width": 2560,
+            "height": 1440
+          },
+          {
+            "id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+            "type": "frame",
+            "width": 2560,
+            "height": 1440
+          }
+        ]
+      }
+    },
+    {
+      "case": "refreshed-a",
+      "requested": [
+        "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+        "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3"
+      ],
+      "text_chars": 572,
+      "response": {
+        "export_revisions": {
+          "shape:39493681-8405-5e65-9d90-d5cd3c13ed05": {
+            "width": 2560,
+            "height": 1440,
+            "content_revision": "e78afc157b6e5e5a5ad13cb729e23bc2fae4a3c31d528f4785c4382350811cbc"
+          },
+          "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3": {
+            "width": 2560,
+            "height": 1440,
+            "content_revision": "9a0afda94ba851ac9ea1f9ceb7b80c7ffcc5d3b3ea83c52417c0d7f69fd56819"
+          }
+        },
+        "shapes": [
+          {
+            "id": "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+            "type": "frame",
+            "width": 2560,
+            "height": 1440
+          },
+          {
+            "id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+            "type": "frame",
+            "width": 2560,
+            "height": 1440
+          }
+        ]
+      }
+    },
+    {
+      "case": "outside-edit-c",
+      "requested": [
+        "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+        "shape:39493681-8405-5e65-9d90-d5cd3c13ed05"
+      ],
+      "text_chars": 572,
+      "response": {
+        "export_revisions": {
+          "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3": {
+            "width": 2560,
+            "height": 1440,
+            "content_revision": "bd5ff6ed5c11faa93f73092c632a3f23de5cbb9aca66384acb7b1b1f5660bf93"
+          },
+          "shape:39493681-8405-5e65-9d90-d5cd3c13ed05": {
+            "width": 2560,
+            "height": 1440,
+            "content_revision": "e78afc157b6e5e5a5ad13cb729e23bc2fae4a3c31d528f4785c4382350811cbc"
+          }
+        },
+        "shapes": [
+          {
+            "id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+            "type": "frame",
+            "width": 2560,
+            "height": 1440
+          },
+          {
+            "id": "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+            "type": "frame",
+            "width": 2560,
+            "height": 1440
+          }
+        ]
+      }
+    },
+    {
+      "case": "outside-edit-c",
+      "requested": [
+        "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+        "shape:39493681-8405-5e65-9d90-d5cd3c13ed05"
+      ],
+      "text_chars": 572,
+      "response": {
+        "export_revisions": {
+          "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3": {
+            "width": 2560,
+            "height": 1440,
+            "content_revision": "bd5ff6ed5c11faa93f73092c632a3f23de5cbb9aca66384acb7b1b1f5660bf93"
+          },
+          "shape:39493681-8405-5e65-9d90-d5cd3c13ed05": {
+            "width": 2560,
+            "height": 1440,
+            "content_revision": "e78afc157b6e5e5a5ad13cb729e23bc2fae4a3c31d528f4785c4382350811cbc"
+          }
+        },
+        "shapes": [
+          {
+            "id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+            "type": "frame",
+            "width": 2560,
+            "height": 1440
+          },
+          {
+            "id": "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+            "type": "frame",
+            "width": 2560,
+            "height": 1440
+          }
+        ]
+      }
+    }
+  ]
+}

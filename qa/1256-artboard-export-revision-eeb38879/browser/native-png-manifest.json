@@ -1,0 +1,10 @@
+{
+  "bytes": 7068008,
+  "sha256": "88b7f7a12ef6a891960fc8125465f82390395a75c0e2499ceaf4365e8139c1a3",
+  "dimensions": [
+    2560,
+    1440
+  ],
+  "file_in_run_archive": "candidate-01/refreshed-A-1x.png",
+  "published_native_png": "https://github.com/ganjmeng/ComfyArt/blob/4710ca9271b7270b1fc9d7bb9e4e54542a890ef7/qa/1256-artboard-export-freshness-4c944162/native-1x/A-current.png"
+}
