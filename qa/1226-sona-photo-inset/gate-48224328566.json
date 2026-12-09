@@ -1,0 +1,262 @@
+{
+  "verified_at_utc": "2026-12-09T04:10:14+00:00",
+  "run_id": 48224328566,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48224328566/job/148032112682",
+  "variant": "exact-0496-1226-typed-gradient",
+  "runtime": {
+    "source": "0496c05947528e12dad9388a7e0207c5f5aded4f",
+    "tree": "818aeb4aceea8e631cedded4fcfcf55755a81fc5",
+    "dist": "74eeb0e962791f574403406a42ffd0656e87277d",
+    "official_dist_pin_utc": "2026-12-09T03:55:12.6952141Z",
+    "environment": [
+      "6.8.0-1073-azure",
+      "v24.22.3",
+      "Python 3.12.16",
+      "Version 1.62.0",
+      "Google Chrome 158.0.8127.88 ",
+      "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+    ]
+  },
+  "archive": {
+    "artifact_id": 16248321965,
+    "bytes": 50130,
+    "sha256": "9745ce81e38fbe70c39f3d3fd73c82997f4b81e67470b3bfb922d8011bc24542",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48224328566/artifacts/16248321965"
+  },
+  "gate_exit": 0,
+  "outcomes": {
+    "UNIT": {
+      "passed": 6936,
+      "failed": 0,
+      "skipped": 26,
+      "collected": 6962
+    },
+    "E2E": {
+      "passed": 215,
+      "failed": 0,
+      "skipped": 0,
+      "collected": 215
+    }
+  },
+  "node_tests": 470,
+  "tsc_passed": true,
+  "build_passed": true,
+  "baseline": {
+    "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/47589009523/job/145890716712",
+    "source": "9db927553255a86a232e4efd698da977db7cac9e",
+    "manifest_sha256": "12b222c938fdbc249f42cef2b880e09b17ff055ea2b4c78d2aa94b9638e9e3f9",
+    "comparator": [
+      "stage",
+      "bucket",
+      "category",
+      "heading"
+    ],
+    "expected": 17,
+    "matched": 0,
+    "absent": [
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_cards_chips_bookmark[zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_example_stage_contain_no_crop[yingzao-True]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_fullapp_940_cross_question_ink_and_native_thumb[en]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-en-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_skillrun_748[motion-poster-generator-zh-light]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[en-dark]"
+      },
+      {
+        "stage": "E2E",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_thumbnail_upgrade_skill_regression[zh-light]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "TestLoopGuard.test_identical_call_three_times_stops"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[agent_loop]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_agent_planned_stages_each_confirm_and_all_run[local_llm]"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "pure",
+        "category": "FAILURES",
+        "heading": "test_locales_only_add_memory_retrieved_430"
+      },
+      {
+        "stage": "UNIT",
+        "bucket": "serial",
+        "category": "FAILURES",
+        "heading": "test_three_product_states_are_local_fixtures"
+      }
+    ],
+    "new": [],
+    "matched_identities": []
+  },
+  "workflow_conclusion": "success",
+  "test_process_outcomes": [
+    "hosted1226typedgradient UNIT node-unit: 470 tests (node v24.22.3)",
+    "hosted1226typedgradient UNIT: 6776 passed, 20 skipped in 364.18s (0:06:04)",
+    "hosted1226typedgradient UNIT: 116 passed, 6 skipped in 80.49s (0:01:20)",
+    "hosted1226typedgradient UNIT: 44 passed, 1 deselected in 24.23s",
+    "hosted1226typedgradient E2E: 214 passed in 351.82s (0:05:51)",
+    "hosted1226typedgradient E2E: 1 passed, 44 deselected in 4.31s"
+  ],
+  "candidate_and_workflow": {
+    "repo": "ganjmeng/ComfyArt",
+    "run_id": 48224328566,
+    "job_id": 148032112682,
+    "run_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48224328566",
+    "workflow": {
+      "head": "07a20e35f6c78e700053d6521645d6074a621e32",
+      "blob": "1073c90b113507ce5dca3dc71ff73a8eb83a5819",
+      "path": ".github/workflows/1226-typed-gradient-original-gate.yml",
+      "ref": "codex/1226-typed-gradient-original-gate"
+    },
+    "candidate": {
+      "source": "0496c05947528e12dad9388a7e0207c5f5aded4f",
+      "tree": "818aeb4aceea8e631cedded4fcfcf55755a81fc5",
+      "dist": "74eeb0e962791f574403406a42ffd0656e87277d",
+      "parent": "59242f59a0ff6aaf2f883c71d296df84fc95a3eb"
+    },
+    "isolation": "GitHub loopback-only network with no provider credentials passed",
+    "local_targeted_passed": 132,
+    "local_junit_sha256": "3b28a8ceecff7c915f3de87c5376766407cda7dc50b6a252bd89a46d08b1206e",
+    "local_native_cases": [
+      "test_mcp_export_saves_exact_png_and_keeps_editable_artboard[solid]",
+      "test_mcp_export_saves_exact_png_and_keeps_editable_artboard[linear-gradient]",
+      "test_mcp_export_saves_exact_png_and_keeps_editable_artboard[required-gradient]"
+    ]
+  },
+  "completed_step_conclusions": [
+    [
+      "Set up job",
+      "success"
+    ],
+    [
+      "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "success"
+    ],
+    [
+      "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "success"
+    ],
+    [
+      "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065b",
+      "success"
+    ],
+    [
+      "Install Python and Node dependencies",
+      "success"
+    ],
+    [
+      "Install rendering system packages",
+      "success"
+    ],
+    [
+      "Install browser dependencies and Chromium",
+      "success"
+    ],
+    [
+      "Verify checkout and run the original gate offline",
+      "success"
+    ],
+    [
+      "Upload gate evidence",
+      "success"
+    ],
+    [
+      "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065b",
+      "success"
+    ],
+    [
+      "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "success"
+    ],
+    [
+      "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "success"
+    ],
+    [
+      "Complete job",
+      "success"
+    ]
+  ],
+  "comparison_to_exact_parent": {
+    "run_id": 48222042012,
+    "same_dist": false,
+    "unit_passed_delta": 14,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  }
+}
