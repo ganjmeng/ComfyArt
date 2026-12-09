@@ -1223,7 +1223,8 @@ SPECS: dict[str, dict] = {
         "x/y/width/height, parent, image or video URL and its pixel size, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
         "brand kit and running generations. page selects another page by id or name. "
-        "export_revisions_for returns current content revisions for the specified artboard ids.",
+        "With export_revisions_for, return a compact result containing only those artboards' ids, "
+        "sizes and current content revisions.",
         {"page": {"type": "string"}, "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Render real pixels of the current page (default), of some shapes or frames (ids), so you can "

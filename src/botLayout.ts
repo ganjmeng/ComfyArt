@@ -174,24 +174,28 @@ function addVectorShape(editor: Editor, args: Args) {
 
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
+    if (Array.isArray(args.export_revisions_for)) {
+      const frames = [...new Set(args.export_revisions_for)].slice(0, MAX_SHAPES).flatMap((id) => {
+        const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
+        return frame?.type === 'frame' ? [frame] : []
+      })
+      const exportRevisions = Object.fromEntries(frames.map((frame) => [frame.id, {
+        width: frame.props.w, height: frame.props.h, content_revision: artboardContentRevision(editor, frame),
+      }]))
+      return {
+        export_revisions: exportRevisions,
+        shapes: frames.map((frame) => ({ id: frame.id, type: frame.type, width: frame.props.w, height: frame.props.h })),
+      }
+    }
     const page = pageOf(editor, args.page)
     const ids = [...editor.getPageShapeIds(page.id)]
     const shapes = toPageShapes(editor, ids).filter((s) => s.type !== COMMENT).slice(0, MAX_SHAPES).map((s) => describe(editor, s))
     const kit = linkedKit(editor.getDocumentSettings().meta.brandKit)
-    const exportRevisions = Array.isArray(args.export_revisions_for)
-      ? Object.fromEntries([...new Set(args.export_revisions_for)].slice(0, MAX_SHAPES).flatMap((id) => {
-        const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
-        return frame?.type === 'frame'
-          ? [[frame.id, { width: frame.props.w, height: frame.props.h, content_revision: artboardContentRevision(editor, frame) }]]
-          : []
-      }))
-      : undefined
     return {
       project: editor.getDocumentSettings().name || undefined,
       pages: editor.getPages().map((p) => ({ id: p.id, name: p.name, current: p.id === editor.getCurrentPageId() })),
       page: page.id,
       shapes,
-      export_revisions: exportRevisions,
       truncated: ids.length > MAX_SHAPES || undefined,
       selection: editor.getSelectedShapeIds(),
       brand_kit: kit ? { id: kit.id, name: kit.name } : null,

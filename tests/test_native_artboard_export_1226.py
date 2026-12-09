@@ -139,6 +139,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             expected_revision = {"width": 220, "height": 205, "content_revision": result["content_revision"]}
             live = await call("get_canvas", revision_request)
             assert live["export_revisions"] == {frame: expected_revision}
+            assert live["shapes"] == [{"id": frame, "type": "frame", "width": 220, "height": 205}]
             for _ in range(40):
                 project_data = await page.request.get(urljoin(page.url, f"/api/comfyart/projects/{project}"))
                 if project_data.ok:
