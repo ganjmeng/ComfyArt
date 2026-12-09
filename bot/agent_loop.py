@@ -581,6 +581,15 @@ def _summarize_ask_answers(function: dict, content: str) -> list[str]:
         other = other if isinstance(other, str) and other.strip() else ""
         if selected or other:
             record = {"question_id": key, "selected": selected, "other_text": other}
+            reasons = row.get("option_reasons")
+            if question.get("collect_option_reasons") is True and isinstance(reasons, dict):
+                option_reasons = [
+                    {"id": option_id, "label": label, "selected": option_id in ids, "reason": reason}
+                    for option_id, label in labels.items()
+                    if isinstance(reason := reasons.get(option_id), str) and reason.strip() and len(reason) <= 500
+                ]
+                if option_reasons:
+                    record["option_reasons"] = option_reasons
             if question.get("prompt"):
                 record["prompt"] = " ".join(str(question["prompt"]).split())[:120]
             lines.append(_ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":")))
@@ -616,11 +625,25 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
     retained = []
     answer_room = cap // 2
     for line in dict.fromkeys(reversed(answers)):
-        size = text_tokens(line + "\n")
+        record = _parse_json(line.removeprefix(_ASK_ANSWER_LINE))
+        core = line
+        if record and "option_reasons" in record:
+            del record["option_reasons"]
+            core = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
+        size = text_tokens(core + "\n")
         if size <= cap and (not retained or size <= answer_room):
-            retained.append(line)
+            retained.append((core, line, size))
             cap -= size
             answer_room -= size
+    # Keep the selected labels before spending any remaining space on option reasons.
+    answer_lines = []
+    for core, full, size in retained:
+        extra = text_tokens(full + "\n") - size if full != core else 0
+        if extra <= cap:
+            answer_lines.append(full)
+            cap -= extra
+        else:
+            answer_lines.append(core)
     kept = []
     # Give newly folded results room even after the previous summary filled its budget.
     for line in reversed(lines):
@@ -631,7 +654,7 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
             break
         kept.append(line)
         cap -= size
-    return "\n".join([*reversed(retained), *reversed(kept)])
+    return "\n".join([*reversed(answer_lines), *reversed(kept)])
 
 
 def prune_images(messages: list[dict], keep: int) -> list[dict]:

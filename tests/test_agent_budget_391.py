@@ -59,6 +59,36 @@ class Crash(BaseException):
     """A process death in the middle of a run (not caught by the loop)."""
 
 
+@pytest.mark.parametrize("reason", ["Use the edge light.", "雾" * 500])
+def test_compression_keeps_confirmed_choices_before_option_reasons(reason):
+    spec = {"questions": [
+        {"id": "scene", "prompt": "Which scene?", "options": [{"id": "A", "label": "Morning"}]},
+        {"id": "cues", "prompt": "Which details?", "collect_option_reasons": True,
+         "options": [{"id": "A", "label": "Edge light"}, {"id": "B", "label": "Hard glint"}]},
+    ]}
+    ask = calls(("ask_user", spec))["choices"][0]["message"]
+    response = {"status": "answered", "answers": {
+        "scene": {"selected": ["A"]},
+        "cues": {"selected": ["A"], "option_reasons": {"A": reason, "B": "Too bright."}},
+    }}
+    tool = {"role": "tool", "content": json.dumps(response), "tool_call_id": ask["tool_calls"][0]["id"]}
+    summary = agent_loop._summarize([[{**ask, "role": "assistant"}, tool]], cap=350)
+    rows = {}
+    for line in summary.splitlines():
+        if line.startswith(agent_loop._ASK_ANSWER_LINE):
+            item = json.loads(line.removeprefix(agent_loop._ASK_ANSWER_LINE))
+            rows[item["question_id"]] = item
+    assert rows["scene"]["selected"] == [{"id": "A", "label": "Morning"}]
+    assert rows["cues"]["selected"] == [{"id": "A", "label": "Edge light"}]
+    if len(reason) < 100:
+        assert rows["cues"]["option_reasons"] == [
+            {"id": "A", "label": "Edge light", "selected": True, "reason": reason},
+            {"id": "B", "label": "Hard glint", "selected": False, "reason": "Too bright."},
+        ]
+    else:
+        assert "option_reasons" not in rows["cues"]
+
+
 @pytest.fixture
 def store():
     from ComfyArt.api.run_store_sqlite import SqliteRunStore
