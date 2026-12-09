@@ -203,6 +203,10 @@
 /* R5 multi hint — （多选） muted, not menu key padding */
 .ca-q__hint { margin-left: 4px; font: 400 12px/18px var(--ca-font); color: var(--ca-muted); font-weight: 400; }
 .ca-q__opts { display: flex; flex-direction: column; gap: var(--ca-opt-gap, 2px); }
+.ca-q__reasons { color: var(--ca-text-2); font: 400 12px/18px var(--ca-font); padding: 2px 6px 4px; }
+.ca-q__reasons > summary { color: var(--ca-text); cursor: pointer; }
+.ca-q__reason { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; overflow-wrap: anywhere; }
+.ca-q__reason > textarea { box-sizing: border-box; width: 100%; min-width: 0; resize: vertical; padding: 5px 8px; border: 1px solid var(--ca-border); border-radius: 8px; background: var(--ca-field); color: var(--ca-text); font: inherit; }
 /* Open-text / Other: always letter+input; empty=flat; filled=soft --ca-opt-on (stays input geometry) */
 .ca-q__opt[data-text] { cursor: text; background: transparent; }
 .ca-q__opt[data-text]:hover { background: var(--ca-hover); }

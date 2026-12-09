@@ -21,8 +21,10 @@ export interface AskQuestion {
   defaults?: string[]
   page?: number
   placeholder?: string
+  collect_option_reasons?: boolean
 }
-export type AskAnswers = Record<string, { selected: string[]; other_text?: string }>
+export type AskAnswer = { selected: string[]; other_text?: string; option_reasons?: Record<string, string> }
+export type AskAnswers = Record<string, AskAnswer>
 export interface BotBlock {
   type: string
   text?: string

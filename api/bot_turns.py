@@ -195,8 +195,45 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
     return lines
 
 
+def _recorded_option_reviews(block: dict) -> list[str]:
+    questions, answers = block.get("questions"), block.get("answers")
+    if block.get("status") != "answered" or not isinstance(questions, list) or not isinstance(answers, dict):
+        return []
+    lines = []
+    for question in questions:
+        if not isinstance(question, dict) or question.get("collect_option_reasons") is not True:
+            continue
+        question_id, options = question.get("id"), question.get("options")
+        if not isinstance(question_id, str) or not isinstance(options, list):
+            continue
+        answer = answers.get(question_id)
+        if not isinstance(answer, dict) or not isinstance(answer.get("selected"), list):
+            continue
+        selected = answer["selected"]
+        reasons = answer.get("option_reasons")
+        reasons = reasons if isinstance(reasons, dict) else {}
+        choices = []
+        for option in options:
+            if not isinstance(option, dict) or not isinstance(option.get("id"), str) or not isinstance(option.get("label"), str):
+                continue
+            option_id = option["id"]
+            reason = reasons.get(option_id)
+            choices.append({"id": option_id, "label": option["label"], "selected": option_id in selected,
+                            "reason": reason if isinstance(reason, str) and len(reason) <= 500 else None})
+        other = answer.get("other_text")
+        other = other.strip() if isinstance(other, str) else ""
+        if not other and not any(choice["selected"] for choice in choices):
+            continue
+        review = {"ask_id": block.get("ask_id"), "question_id": question_id, "choices": choices}
+        if other:
+            review["other_text"] = other
+        lines.append("[Historical user option review; no new action or approval: "
+                     + json.dumps(review, ensure_ascii=False) + "]")
+    return lines
+
+
 def blocks_text(blocks: list[dict]) -> str:
-    """Plain text + #422 canonical image-ref lines. Thinking is never included."""
+    """Plain text, recorded option reviews, and canonical image-ref lines."""
     parts = []
     for b in blocks:
         kind = b.get("type")
@@ -208,6 +245,8 @@ def blocks_text(blocks: list[dict]) -> str:
             parts.append(f"[attached document {b.get('name') or ''}: {b.get('url') or ''}]")
         elif kind == "notice" and b.get("text"):
             parts.append(f"[notice: {b.get('text')}]")
+        elif kind == "ask":
+            parts.extend(_recorded_option_reviews(b))
         # thinking / tool_use / tool_result / kit / skill: omitted on purpose
     parts.extend(format_ref_lines(refs_from_blocks(blocks)))
     return "\n".join(p for p in parts if p.strip()).strip()

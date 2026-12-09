@@ -619,6 +619,18 @@ ANGLE_PROGRESS_LOCALE = {
         "bot.angleRetryPreview": "Retry the preview only",
     },
 }
+OPTION_REASONS_LOCALE = {
+    "zh": {
+        "chatMessage.optionReasons": "选案理由（可选）",
+        "chatMessage.selectedOptionReason": "选中 {0} — {1}",
+        "chatMessage.unselectedOptionReason": "未选 {0} — {1}",
+    },
+    "en": {
+        "chatMessage.optionReasons": "Option reasons (optional)",
+        "chatMessage.selectedOptionReason": "Selected {0} — {1}",
+        "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
+    },
+}
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
@@ -626,7 +638,8 @@ LOCALE_EXTRAS = {
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
-           **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang]}
+           **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
+           **OPTION_REASONS_LOCALE[lang]}
     for lang in ("zh", "en")
 }
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924

@@ -367,18 +367,41 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
     if raw_answers is not None:
         if not isinstance(raw_answers, dict):
             return error("answers must be an object", 400)
+        qs = ask.spec.get("questions") or []
+        questions_by_id = {question["id"]: question for question in qs}
+        records_reasons = any(question.get("collect_option_reasons") for question in qs)
+        if records_reasons and len(qs) == 1:
+            other_text = other_text.strip()
         answers = {}
         for qid, ans in raw_answers.items():
             if not isinstance(ans, dict):
                 return error(f"answers[{qid}] must be an object", 400)
             entry = {"selected": [str(s) for s in (ans.get("selected") or [])]}
             oth = str(ans.get("other_text") or "")
+            question = questions_by_id.get(qid, {})
+            if question.get("collect_option_reasons"):
+                oth = oth.strip()
             if oth:
                 entry["other_text"] = oth
+            if "option_reasons" in ans:
+                try:
+                    reasons = bot_asks.normalize_option_reasons(question, ans["option_reasons"])
+                except ValueError as e:
+                    return error(str(e), 422)
+                if reasons:
+                    entry["option_reasons"] = reasons
             answers[str(qid)] = entry
-        qs = ask.spec.get("questions") or []
-        # Flatten single-question answers onto selected/other_text for legacy.
-        if len(qs) == 1 and qs[0]["id"] in answers and not selected and not other_text:
+        # The top-level fields mirror a single question for legacy tool consumers.
+        if records_reasons:
+            flat = answers.get(qs[0]["id"], {}) if len(qs) == 1 else {}
+            expected_selected = flat.get("selected", [])
+            expected_text = flat.get("other_text", "")
+            if ("selected" in body and selected != expected_selected) or (
+                "other_text" in body and other_text != expected_text
+            ):
+                return error("answer choices do not match the submitted review", 422)
+            selected, other_text = expected_selected, expected_text
+        elif len(qs) == 1 and qs[0]["id"] in answers and not selected and not other_text:
             flat = answers[qs[0]["id"]]
             selected = list(flat.get("selected") or [])
             other_text = str(flat.get("other_text") or "")

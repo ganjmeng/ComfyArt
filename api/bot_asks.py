@@ -282,6 +282,10 @@ def _parse_question(raw: dict, index: int) -> dict:
         q["defaults"] = defaults
     if raw.get("placeholder"):
         q["placeholder"] = str(raw["placeholder"])
+    if raw.get("collect_option_reasons") is True:
+        if not options:
+            raise ValueError(f"questions[{index}] needs choices to collect option reasons")
+        q["collect_option_reasons"] = True
     if raw.get("preselect") is False:
         # The recommended badge stays; nothing is selected until the user picks.
         q["preselect"] = False
@@ -1183,6 +1187,24 @@ def _validate_one_answer(q: dict, selected: list[str], other_text: str,
         raise ValueError("text answer required")
 
 
+def normalize_option_reasons(question: dict, raw: object) -> dict[str, str]:
+    """Keep short user notes attached to the option IDs in this question."""
+    if not question.get("collect_option_reasons"):
+        raise ValueError("option reasons were not requested for this question")
+    if not isinstance(raw, dict):
+        raise ValueError("option_reasons must be an object")
+    valid_ids = {option["id"] for option in question["options"]}
+    reasons = {}
+    for option_id, value in raw.items():
+        if option_id not in valid_ids:
+            raise ValueError(f"unknown option id in option_reasons: {option_id!r}")
+        if not isinstance(value, str) or len(value) > 500:
+            raise ValueError("each option reason must be text of at most 500 characters")
+        if value.strip():
+            reasons[option_id] = value.strip()
+    return reasons
+
+
 def validate_answer(spec: dict, selected: list[str],
                     other_text: str,
                     answers: Optional[dict] = None) -> None:
@@ -1211,7 +1233,7 @@ def validate_answer(spec: dict, selected: list[str],
                     raise ValueError(f"unknown question id {qid!r}")
                 if not isinstance(ans, dict):
                     raise ValueError(f"answers[{qid}] must be an object")
-                if (ans.get("selected") or []) or ans.get("other_text"):
+                if (ans.get("selected") or []) or ans.get("other_text") or ans.get("option_reasons"):
                     all_empty = False
                     break
             if all_empty and set(answers) <= set(by_id):
@@ -1226,6 +1248,8 @@ def validate_answer(spec: dict, selected: list[str],
                 raise ValueError(f"answers[{qid}] must be an object")
             sel = [str(s) for s in (ans.get("selected") or [])]
             oth = str(ans.get("other_text") or "")
+            if ans.get("option_reasons") and not (sel or oth.strip()):
+                raise ValueError("answer the question before submitting option reasons")
             _validate_one_answer(by_id[qid], sel, oth, allow_skip_empty=False)
         return
     # Legacy single selected/other_text against top-level fields (validate_spec
