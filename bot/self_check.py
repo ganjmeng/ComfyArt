@@ -37,15 +37,23 @@ _EXPORT_REQUEST = re.compile(
 _EXPORT_TARGET = re.compile(r"画板|\bartboards?\b|(?<![a-z])png(?![a-z0-9])", re.I)
 _ARTBOARD_LABEL = r"(?:画板|\bartboards?\b)\s*[:：]?\s*"
 _ARTBOARD_ID = r"`?(shape:[A-Za-z0-9_-]+)`?"
-_DIRECT_EXPORT_FRAME = re.compile(_ARTBOARD_LABEL + _ARTBOARD_ID, re.I)
+_EXPORT_ARTBOARD_NOUN = re.compile(_ARTBOARD_LABEL, re.I)
+_FIRST_EXPORT_FRAME = re.compile(
+    r"(?:[（(]\s*)?"
+    r"(?:(?:[,，]\s*)?(?:(?:starting\s+with|including)\s+|(?:包括|其中)\s*"
+    r"|with\s+(?=[^,.。;]{1,100}\sfirst\b))"
+    rf"(?:{_ARTBOARD_LABEL})?)?{_ARTBOARD_ID}",
+    re.I,
+)
 _NEXT_EXPORT_FRAME = re.compile(
     r"\s*(?:[,，、]\s*(?:and\s+)?|(?:和|与|及|以及|\band\b|&)\s*)"
     rf"(?:{_ARTBOARD_LABEL})?{_ARTBOARD_ID}",
     re.I,
 )
 _EXPORT_TARGET_END = re.compile(
-    r"[，,。.!?！？；;\n]|(?<!\S)(?:as|using|while|keeping|leaving|alongside|with\s+(?:(?:an?|the)\s+)?"
-    r"(?:reference|guidance|source))(?=\s|$)|(?:并|同时)\s*(?:保留|使用)|使用(?:参考|原始)(?:画板|图)",
+    r"[，,。.!?！？；;\n]|(?<!\S)(?:as|using|based\s+on|while|keeping|leaving|alongside|"
+    r"with\s+(?:(?:an?|the)\s+)?(?:reference|guidance|source))(?=\s|$)"
+    r"|(?:并|同时)\s*(?:保留|使用|参考|参照)|使用(?:参考|原始)(?:画板|图)",
     re.I,
 )
 _EXPORT_SUBJECT_JOIN = re.compile(r"(?:并且?|然后|最后|接着|随后|再)\s*(?=[把将])")
@@ -316,7 +324,9 @@ def _named_export_frames(text: str) -> set[str]:
         target = _EXPORT_SUBJECT_JOIN.split(subject)[-1] if subject else text[directive.end():]
         separator = _EXPORT_TARGET_END.search(target)
         end = separator.start() if separator else len(target)
-        item = _DIRECT_EXPORT_FRAME.search(target, 0, end)
+        noun = _EXPORT_ARTBOARD_NOUN.search(target, 0, end)
+        # Start at the target noun. A later source artboard is not a list item.
+        item = _FIRST_EXPORT_FRAME.match(target, noun.end()) if noun else None
         while item:
             frames.add(item.group(1))
             item = _NEXT_EXPORT_FRAME.match(target, item.end())
