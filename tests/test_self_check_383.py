@@ -8,6 +8,11 @@ import pytest
 from ComfyArt.bot.self_check import apply_to_blocks, check, parse_goal, scrub_done_claims
 
 DONE_WORDS = ("完成", "已完成", "Done")
+EXTERNAL_PLANNING = (
+    "为 SONA Mini 2 设计一张 1280×720 的中英双语桌面首屏。已确认参数为 360° 全向声场和 24 小时续航。"
+    "原商品照片在后续组稿使用。请按外部技能先读取指令，再使用单题选择卡给我两个明显不同的方向。"
+    "使用 ask_user 顶层 prompt 和 options 字段。此轮仅讨论方向，保留同一商品和文案，不得生成图片。"
+)
 
 
 def gen_blocks(n_jobs: int, shapes_per_job: int = 1, fail: bool = False):
@@ -70,6 +75,73 @@ def test_a_video_deliverable_is_still_missing_when_no_input_was_requested(goal, 
     result = check(goal, [{"type": "text", "text": reply}])
     assert result.to_dict()["self_check"] == "fail"
     assert result.missing == 1
+
+
+@pytest.mark.parametrize("prompt", [
+    EXTERNAL_PLANNING,
+    "Make one poster for the launch. For now, only compare the two directions.",
+    "这轮仅讨论方向，下轮才做画板，并导出 1280×720 PNG。",
+])
+def test_explicit_planning_has_no_delivery_requirement(prompt):
+    blocks = [
+        {"type": "tool_use", "name": "skill", "input": {"ref": "two-direction-creative-qa"}},
+        {"type": "tool_use", "name": "ask_user", "input": {"prompt": "请选择一个设计方向"}},
+        {"type": "tool_result", "name": "ask_user", "status": "success",
+         "text": json.dumps({"status": "answered", "selected": ["B"]})},
+        {"type": "text", "text": "已记录方向 B。"},
+    ]
+    out, summary = apply_to_blocks(prompt, blocks, "zh")
+    assert out == blocks
+    assert summary == {"self_check": "skip", "reason": "planning_only"}
+
+
+@pytest.mark.parametrize("prompt", [
+    "请做一张海报。等我确认后再制作。",
+    "Create one poster. Please wait for my confirmation before exporting.",
+])
+@pytest.mark.parametrize("answer", [None, "expired", "skipped", "answered"])
+def test_wait_for_confirmation_waives_delivery_only_until_answered(prompt, answer):
+    blocks = [{"type": "tool_use", "id": "choice", "name": "ask_user"}]
+    if answer:
+        outcome = {"status": "answered" if answer == "skipped" else answer}
+        if answer == "answered":
+            outcome["selected"] = ["B"]
+        elif answer == "skipped":
+            outcome["skipped"] = True
+        blocks.append({"type": "tool_result", "id": "choice", "name": "ask_user", "status": "success",
+                       "text": json.dumps(outcome)})
+    summary = check(prompt, blocks).to_dict()
+    if answer == "answered":
+        assert summary["self_check"] == "fail" and summary["missing"] == 1
+    else:
+        assert summary == {"self_check": "skip", "reason": "awaiting_input"}
+
+
+def test_a_late_earlier_answer_does_not_resolve_the_current_question():
+    blocks = [
+        {"type": "tool_use", "id": "first", "name": "ask_user"},
+        {"type": "tool_use", "id": "latest", "name": "ask_user"},
+        {"type": "tool_result", "id": "first", "name": "ask_user", "status": "success",
+         "text": json.dumps({"status": "answered", "selected": ["B"]})},
+    ]
+    summary = check("请做一张海报。等我确认后再制作。", blocks).to_dict()
+    assert summary == {"self_check": "skip", "reason": "awaiting_input"}
+
+
+def test_ask_answer_does_not_waive_delivery_when_the_turn_requests_it():
+    blocks = [
+        {"type": "tool_result", "name": "ask_user", "status": "success",
+         "text": json.dumps({"status": "answered", "selected": ["B"]})},
+        {"type": "text", "text": "已记录方向 B。"},
+    ]
+    for prompt in ("请先讨论两个方向，选定后做一张海报。", "Compare two directions and make one poster now."):
+        assert check(prompt, blocks).to_dict()["self_check"] == "fail"
+
+
+def test_planning_cannot_override_an_existing_quote_or_generation():
+    prompt = "请做一张海报。本轮只规划。"
+    assert check(prompt, [{"type": "tool_use", "name": "quote_plan"}]).to_dict()["self_check"] == "fail"
+    assert check(prompt, gen_blocks(1), canvas_ids=ids(1)).to_dict()["self_check"] == "pass"
 
 
 @pytest.mark.parametrize("lang,text", [("zh", "画 4 张猫"), ("en", "Make 4 cat images")])
