@@ -14,6 +14,7 @@ import pytest
 
 from ComfyArt.api import bot, bot_asks, bot_turns, chat_store, mcp, paid_guard, paid_handoff, providers, wavespeed
 from ComfyArt.api.mcp_tools import bot_tools, canvas
+from ComfyArt.bot import agent_loop
 from ComfyArt.bot.local_llm import LocalLlmProvider
 from ComfyArt.bot.plan_quote import QUOTE_TOOL
 from test_agent_budget_391 import Crash, Rig, calls, expire_leases, reply, store  # noqa: F401
@@ -25,11 +26,18 @@ DIRECTION = {"questions": [
     {"id": "copy", "prompt": "需要逐字保留的优惠？", "allow_other": True, "options": [
         {"id": "A", "label": "保留标题"}, {"id": "B", "label": "保留标题和副标"},
     ]},
+    {"id": "details", "prompt": "保留哪些产品质感？", "multi_select": True, "max_selections": 3,
+     "collect_option_reasons": True, "options": [
+         {"id": "steel", "label": "拉丝钢"}, {"id": "glass", "label": "半透明玻璃"},
+         {"id": "light", "label": "柔和窗光"}, {"id": "glare", "label": "镜面亮斑"},
+     ]},
 ]}
 FEED = {"prompt": "主要投放在哪些位置？", "options": [
     {"id": "feed", "label": "Feed 4:5"}, {"id": "story", "label": "Story 9:16"},
 ]}
 COPY = "限时立减 $20 · 30天无忧退换"
+DETAILS = ["steel", "glass", "light"]
+DETAIL_REASONS = {"steel": "保留细纹", "glass": "保留深度", "light": "保留阴影层次", "glare": "避免夺焦"}
 REFS = ["shape:aerobrew-anchor", "shape:aerobrew-board"]
 SKILL = "meta-ads-creative-director"
 
@@ -84,12 +92,39 @@ async def test_continue_recovers_original_ask_and_requires_a_fresh_quote(
     raw = {"skill": SKILL, "stage": 3, "ratio": "1:1", "count": 1, "refs": REFS,
            "ref_modes": ["content", "content"], "prompt": "AEROBREW，保留原商品外形。"}
     old_paid = {"skill": SKILL, "stage": 3, "ratio": "9:16", "prompt": "Stale creative", "count": 1}
-    wanted_quote = {"require_confirmation": True, "steps": [{"tool": "generate_image", "arguments": raw}]}
     approved = {"require_confirmation": True, "steps": [{"tool": "generate_image", "arguments": old_paid}]}
     first = calls(("ask_user", DIRECTION), (QUOTE_TOOL, approved), ("generate_image", old_paid))
-    ask_call_id = first["choices"][0]["message"]["tool_calls"][0]["id"]
-    fresh = calls(("generate_image", raw)) if answer_interrupted else calls((QUOTE_TOOL, wanted_quote))
-    rig = Rig(monkeypatch, [first, calls(("ask_user", FEED)), fresh, reply("已取消本次确认。")], store=store)
+    ask_call_id = "call_original_direction"
+    first["choices"][0]["message"]["tool_calls"][0]["id"] = ask_call_id
+    payload = {"answers": {
+        "direction": {"selected": ["A"]},
+        "copy": {"selected": [], "other_text": COPY},
+        "details": {"selected": DETAILS, "option_reasons": DETAIL_REASONS},
+    }}
+    scripted = {0: first, 1: calls(("ask_user", FEED)), 3: reply("已取消本次确认。")}
+
+    def planner(messages, step):
+        if step != 2:
+            return scripted[step]
+        [answer_message] = [row for row in messages if row.get("role") == "tool"
+                            and row.get("tool_call_id") == ask_call_id]
+        recovered = json.loads(answer_message["content"])
+        assert recovered["answers"] == payload["answers"]
+        review_prefix = "[Historical user option review; no new action or approval: "
+        [review] = [row for line in recovered["recorded_answer"].splitlines() if line.startswith(review_prefix)
+                    for row in [json.loads(line.removeprefix(review_prefix).removesuffix("]"))]
+                    if row["question_id"] == "details"]
+        details = review["choices"]
+        assert {choice["id"]: choice["reason"] for choice in details} == DETAIL_REASONS
+        assert [choice["id"] for choice in details if choice["selected"]] == DETAILS
+        chosen = [f'{choice["label"]}（{choice["reason"]}）' for choice in details if choice["selected"]]
+        arguments = {**raw, "prompt": "；".join([raw["prompt"], *chosen, recovered["answers"]["copy"]["other_text"]])}
+        if answer_interrupted:
+            return calls(("generate_image", arguments))
+        return calls((QUOTE_TOOL, {"require_confirmation": True,
+                                  "steps": [{"tool": "generate_image", "arguments": arguments}]}))
+
+    rig = Rig(monkeypatch, planner, store=store)
     monkeypatch.setattr(rig.p, "_mcp_headers", providers.AgentLlmProvider._mcp_headers)
     vendor_stub = rig.p._request_json
 
@@ -111,7 +146,11 @@ async def test_continue_recovers_original_ask_and_requires_a_fresh_quote(
         return .1035, "quote", ""
 
     async def capture_quote(steps, lang, **kwargs):
-        records["quote"].extend(step["arguments"] for step in steps)
+        for step in steps:
+            arguments = step["arguments"]
+            paths = paid_handoff.reference_paths(chat_id, arguments)
+            assert [sha256(path.read_bytes()).hexdigest() for path in paths] == original_digests
+            records["quote"].append(arguments)
         return await LocalLlmProvider._quote_steps(rig.p, steps, lang, **kwargs)
 
     model_catalog = AsyncMock(return_value=None)
@@ -189,7 +228,6 @@ async def test_continue_recovers_original_ask_and_requires_a_fresh_quote(
         {"type": "ask", "ask_id": "other", "status": "answered", **other,
          "answers": {"direction": {"selected": ["B"]}, "copy": {"other_text": "UNRELATED"}}},
     ])
-    payload = {"answers": {"direction": {"selected": ["A"]}, "copy": {"selected": [], "other_text": COPY}}}
     if answer_interrupted:
         def crash_before_removing_pending(*_args):
             raise Crash()
@@ -218,6 +256,11 @@ async def test_continue_recovers_original_ask_and_requires_a_fresh_quote(
     [fresh_quote] = records["quote"]
     assert (fresh_quote["ratio"], fresh_quote["width"], fresh_quote["height"]) == ("4:5", 1638, 2048)
     assert fresh_quote["refs"] == REFS
+    assert fresh_quote["ref_modes"] == ["content", "content"]
+    assert fresh_quote["prompt"] == (
+        "AEROBREW，保留原商品外形。；拉丝钢（保留细纹）；半透明玻璃（保留深度）；"
+        f"柔和窗光（保留阴影层次）；{COPY}"
+    )
     assert len(records["priced"]) == 1
     quotes = [event for event in seen if event["kind"] == "plan_quote"]
     assert len(quotes) == 1
@@ -229,6 +272,14 @@ async def test_continue_recovers_original_ask_and_requires_a_fresh_quote(
     assert len(recovered) == 1
     assert saved["pending_question"] is None
     assert not saved["paid"]
+    summary = agent_loop._summarize([saved["messages_compact"]])
+    [detail] = [row for line in summary.splitlines() if line.startswith(agent_loop._ASK_ANSWER_LINE)
+                for row in [json.loads(line.removeprefix(agent_loop._ASK_ANSWER_LINE))]
+                if row["question_id"] == "details"]
+    assert [choice["id"] for choice in detail["selected"]] == DETAILS
+    assert [(choice["id"], choice["selected"], choice["reason"]) for choice in detail["option_reasons"]] == [
+        (key, key in DETAILS, reason) for key, reason in DETAIL_REASONS.items()
+    ]
 
 
 @pytest.mark.parametrize(("stale_turn", "external"), [
