@@ -1,0 +1,19 @@
+{
+  "transport": "live",
+  "language_posts_started": 1,
+  "language_http_statuses": [
+    400
+  ],
+  "language_cost_usd_from_supplier_usage": null,
+  "reported_usage_count": 0,
+  "prompt_tokens_from_supplier_usage": null,
+  "completion_tokens_from_supplier_usage": null,
+  "final_model_request_images": [],
+  "read_only_tool_path": [],
+  "answer": {
+    "status": "error",
+    "answer": "",
+    "blocks": []
+  },
+  "assertions": null
+}

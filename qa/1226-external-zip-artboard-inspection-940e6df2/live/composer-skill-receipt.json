@@ -1,0 +1,6 @@
+{
+  "skill_id": "mobile-artboard-inspection",
+  "package_sha256": "6ba479d0cd1807dbf5168cbf48ac3f590040df808d9c07458519dd1bdfa73c6c",
+  "http": 200,
+  "user_question": "On each preview, from which side does the most prominent painted stroke approach the text, and what is its dominant color? What warm color accents can you see on that stroke? Give one short line per width. Judge the artwork itself, not the editable text."
+}

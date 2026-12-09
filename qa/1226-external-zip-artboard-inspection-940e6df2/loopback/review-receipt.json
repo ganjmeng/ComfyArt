@@ -1,0 +1,74 @@
+{
+  "transport": "loopback-scripted",
+  "language_posts_started": 5,
+  "language_http_statuses": [
+    200,
+    200,
+    200,
+    200,
+    200
+  ],
+  "language_cost_usd_from_supplier_usage": null,
+  "reported_usage_count": 0,
+  "prompt_tokens_from_supplier_usage": null,
+  "completion_tokens_from_supplier_usage": null,
+  "final_model_request_images": [
+    {
+      "role": "user",
+      "format": "JPEG",
+      "size": [
+        320,
+        88
+      ],
+      "bytes": 7916,
+      "sha256": "4d2bea6734d8ecb0129cc64c911522152b3ba2b2ef9093f66548b04d5b81a8db"
+    },
+    {
+      "role": "user",
+      "format": "JPEG",
+      "size": [
+        390,
+        107
+      ],
+      "bytes": 11030,
+      "sha256": "55270bcb81cb217ba421e7808c6a65f15531d5d3f6d421d85c4fdf226f84441b"
+    }
+  ],
+  "read_only_tool_path": [
+    "skill",
+    "get_canvas",
+    "view_canvas",
+    "view_canvas"
+  ],
+  "answer": {
+    "status": "done",
+    "answer": "320: Blue from right with yellow and orange.\n390: Blue from right with yellow and orange.",
+    "blocks": [
+      {
+        "type": "text",
+        "text": "320: Blue from right with yellow and orange.\n390: Blue from right with yellow and orange."
+      }
+    ]
+  },
+  "assertions": {
+    "status": "pass",
+    "pins": [
+      "940e6df2e7a69820cd85f102ce93c4de076650bd",
+      "abcf72a5a319234b97490f47edd2c2960aaba8ff",
+      "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+    ],
+    "model": "openai/gpt-4.1-mini",
+    "transport": "loopback-scripted",
+    "source_sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+    "crop": {
+      "x": 507,
+      "y": 508,
+      "width": 1546,
+      "height": 423
+    },
+    "read_only_scene_unchanged": true,
+    "zero_media_supplier_operations": true,
+    "checked_two_exact_agent_previews": true,
+    "answer": "320: Blue from right with yellow and orange.\n390: Blue from right with yellow and orange."
+  }
+}

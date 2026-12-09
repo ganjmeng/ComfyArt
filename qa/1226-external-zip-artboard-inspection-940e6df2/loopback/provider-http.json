@@ -1,0 +1,191 @@
+[
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "transport": "loopback-scripted",
+    "http": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "transport": "loopback-scripted",
+    "http": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "transport": "loopback-scripted",
+    "http": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "transport": "loopback-scripted",
+    "http": 200
+  },
+  {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "transport": "loopback-scripted",
+    "images": [],
+    "checked_synthetic_text_bytes": 14274,
+    "request_parameters": [
+      "max_tokens",
+      "messages",
+      "model",
+      "temperature",
+      "tool_choice",
+      "tools"
+    ],
+    "function_tool_count": 56,
+    "max_tokens": 32768,
+    "has_crop_schema": true,
+    "http": 200,
+    "usage": null,
+    "billing_cost": null,
+    "model": "openai/gpt-4.1-mini",
+    "id": "loopback-1",
+    "finish": "tool_calls",
+    "tools": [
+      "skill"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "transport": "loopback-scripted",
+    "images": [],
+    "checked_synthetic_text_bytes": 15256,
+    "request_parameters": [
+      "max_tokens",
+      "messages",
+      "model",
+      "temperature",
+      "tool_choice",
+      "tools"
+    ],
+    "function_tool_count": 56,
+    "max_tokens": 32768,
+    "has_crop_schema": true,
+    "http": 200,
+    "usage": null,
+    "billing_cost": null,
+    "model": "openai/gpt-4.1-mini",
+    "id": "loopback-2",
+    "finish": "tool_calls",
+    "tools": [
+      "get_canvas"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "transport": "loopback-scripted",
+    "images": [],
+    "checked_synthetic_text_bytes": 17243,
+    "request_parameters": [
+      "max_tokens",
+      "messages",
+      "model",
+      "temperature",
+      "tool_choice",
+      "tools"
+    ],
+    "function_tool_count": 56,
+    "max_tokens": 32768,
+    "has_crop_schema": true,
+    "http": 200,
+    "usage": null,
+    "billing_cost": null,
+    "model": "openai/gpt-4.1-mini",
+    "id": "loopback-3",
+    "finish": "tool_calls",
+    "tools": [
+      "view_canvas"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "transport": "loopback-scripted",
+    "images": [
+      {
+        "role": "user",
+        "format": "JPEG",
+        "size": [
+          320,
+          88
+        ],
+        "bytes": 7916,
+        "sha256": "4d2bea6734d8ecb0129cc64c911522152b3ba2b2ef9093f66548b04d5b81a8db"
+      }
+    ],
+    "checked_synthetic_text_bytes": 17938,
+    "request_parameters": [
+      "max_tokens",
+      "messages",
+      "model",
+      "temperature",
+      "tool_choice",
+      "tools"
+    ],
+    "function_tool_count": 56,
+    "max_tokens": 32768,
+    "has_crop_schema": true,
+    "http": 200,
+    "usage": null,
+    "billing_cost": null,
+    "model": "openai/gpt-4.1-mini",
+    "id": "loopback-4",
+    "finish": "tool_calls",
+    "tools": [
+      "view_canvas"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "transport": "loopback-scripted",
+    "images": [
+      {
+        "role": "user",
+        "format": "JPEG",
+        "size": [
+          320,
+          88
+        ],
+        "bytes": 7916,
+        "sha256": "4d2bea6734d8ecb0129cc64c911522152b3ba2b2ef9093f66548b04d5b81a8db"
+      },
+      {
+        "role": "user",
+        "format": "JPEG",
+        "size": [
+          390,
+          107
+        ],
+        "bytes": 11030,
+        "sha256": "55270bcb81cb217ba421e7808c6a65f15531d5d3f6d421d85c4fdf226f84441b"
+      }
+    ],
+    "checked_synthetic_text_bytes": 18634,
+    "request_parameters": [
+      "max_tokens",
+      "messages",
+      "model",
+      "temperature",
+      "tool_choice",
+      "tools"
+    ],
+    "function_tool_count": 56,
+    "max_tokens": 32768,
+    "has_crop_schema": true,
+    "http": 200,
+    "usage": null,
+    "billing_cost": null,
+    "model": "openai/gpt-4.1-mini",
+    "id": "loopback-5",
+    "finish": "stop",
+    "tools": []
+  }
+]

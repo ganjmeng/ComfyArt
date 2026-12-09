@@ -1,0 +1,37 @@
+[
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "transport": "live"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "transport": "live",
+    "http": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "transport": "live",
+    "http": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "transport": "live",
+    "http": 200
+  },
+  {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "transport": "live",
+    "images": [],
+    "checked_synthetic_text_bytes": 14274,
+    "has_crop_schema": true,
+    "http": 400,
+    "error_type": "upstream_error",
+    "error_code": "bad_response",
+    "error_message": "Request failed. Please check your input parameters and try again."
+  }
+]
