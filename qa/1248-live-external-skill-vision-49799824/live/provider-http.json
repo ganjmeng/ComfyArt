@@ -1,0 +1,243 @@
+[
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "transport": "live"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "transport": "live",
+    "http": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "transport": "live",
+    "http": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "transport": "live",
+    "http": 200
+  },
+  {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "transport": "live",
+    "images": [],
+    "view_result_groups": [],
+    "checked_synthetic_text_bytes": 14655,
+    "request_parameters": [
+      "max_tokens",
+      "messages",
+      "model",
+      "temperature",
+      "tool_choice",
+      "tools"
+    ],
+    "function_tool_count": 56,
+    "max_tokens": 32768,
+    "ask_user_root_keywords": [
+      "additionalProperties",
+      "properties",
+      "type"
+    ],
+    "has_crop_schema": true,
+    "http": 200,
+    "usage": {
+      "prompt_tokens": 13102,
+      "completion_tokens": 21,
+      "total_tokens": 13123,
+      "prompt_tokens_details": {
+        "cached_tokens": 12032,
+        "cache_write_tokens": 0,
+        "text_tokens": 0,
+        "audio_tokens": 0,
+        "image_tokens": 0
+      },
+      "completion_tokens_details": {
+        "text_tokens": 0,
+        "image_tokens": 0,
+        "audio_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "input_tokens_details": null,
+      "output_tokens_details": null,
+      "claude_cache_creation_5_m_tokens": 0,
+      "claude_cache_creation_1_h_tokens": 0,
+      "cost": 0.0016648
+    },
+    "billing_cost": null,
+    "model": "openai/gpt-4.1-mini",
+    "id": "chatcmpl-1d9c6a9b78654a5c8dec62e922bd1d31",
+    "finish": "tool_calls",
+    "tools": [
+      "skill"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "transport": "live",
+    "images": [],
+    "view_result_groups": [],
+    "checked_synthetic_text_bytes": 15767,
+    "request_parameters": [
+      "max_tokens",
+      "messages",
+      "model",
+      "temperature",
+      "tool_choice",
+      "tools"
+    ],
+    "function_tool_count": 56,
+    "max_tokens": 32768,
+    "ask_user_root_keywords": [
+      "additionalProperties",
+      "properties",
+      "type"
+    ],
+    "has_crop_schema": true,
+    "http": 200,
+    "usage": {
+      "prompt_tokens": 13297,
+      "completion_tokens": 126,
+      "total_tokens": 13423,
+      "prompt_tokens_details": {
+        "cached_tokens": 13056,
+        "cache_write_tokens": 0,
+        "text_tokens": 0,
+        "audio_tokens": 0,
+        "image_tokens": 0
+      },
+      "completion_tokens_details": {
+        "text_tokens": 0,
+        "image_tokens": 0,
+        "audio_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "input_tokens_details": null,
+      "output_tokens_details": null,
+      "claude_cache_creation_5_m_tokens": 0,
+      "claude_cache_creation_1_h_tokens": 0,
+      "cost": 0.0016036
+    },
+    "billing_cost": null,
+    "model": "openai/gpt-4.1-mini",
+    "id": "chatcmpl-e74cb39b3b424418bad92ee25cd4bd1f",
+    "finish": "tool_calls",
+    "tools": [
+      "view_canvas",
+      "view_canvas"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "transport": "live",
+    "images": [
+      {
+        "role": "user",
+        "format": "JPEG",
+        "size": [
+          320,
+          88
+        ],
+        "bytes": 7916,
+        "sha256": "4d2bea6734d8ecb0129cc64c911522152b3ba2b2ef9093f66548b04d5b81a8db"
+      },
+      {
+        "role": "user",
+        "format": "JPEG",
+        "size": [
+          390,
+          107
+        ],
+        "bytes": 11030,
+        "sha256": "55270bcb81cb217ba421e7808c6a65f15531d5d3f6d421d85c4fdf226f84441b"
+      }
+    ],
+    "view_result_groups": [
+      {
+        "assistant_tool_names": [
+          "view_canvas",
+          "view_canvas"
+        ],
+        "assistant_tool_ids": [
+          "call_6ZCOVfhhL1KDlbhOCzRBKNtV",
+          "call_ASl4o0XD8VgjxhISylUmh4dx"
+        ],
+        "contiguous_tool_result_ids": [
+          "call_6ZCOVfhhL1KDlbhOCzRBKNtV",
+          "call_ASl4o0XD8VgjxhISylUmh4dx"
+        ],
+        "following_jpeg_message_roles": [
+          "user",
+          "user"
+        ],
+        "view_call_count": 2,
+        "ordered_roles": [
+          "assistant",
+          "tool",
+          "tool",
+          "user",
+          "user"
+        ]
+      }
+    ],
+    "checked_synthetic_text_bytes": 17194,
+    "request_parameters": [
+      "max_tokens",
+      "messages",
+      "model",
+      "temperature",
+      "tool_choice",
+      "tools"
+    ],
+    "function_tool_count": 56,
+    "max_tokens": 32768,
+    "ask_user_root_keywords": [
+      "additionalProperties",
+      "properties",
+      "type"
+    ],
+    "has_crop_schema": true,
+    "http": 200,
+    "usage": {
+      "prompt_tokens": 13801,
+      "completion_tokens": 107,
+      "total_tokens": 13908,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "text_tokens": 0,
+        "audio_tokens": 0,
+        "image_tokens": 0
+      },
+      "completion_tokens_details": {
+        "text_tokens": 0,
+        "image_tokens": 0,
+        "audio_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "input_tokens_details": null,
+      "output_tokens_details": null,
+      "claude_cache_creation_5_m_tokens": 0,
+      "claude_cache_creation_1_h_tokens": 0,
+      "cost": 0.0056916
+    },
+    "billing_cost": null,
+    "model": "openai/gpt-4.1-mini",
+    "id": "chatcmpl-dc0271ecedcc4d6b975c4695e2048aa3",
+    "finish": "stop",
+    "tools": []
+  }
+]

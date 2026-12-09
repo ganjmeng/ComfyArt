@@ -1,0 +1,29 @@
+{
+  "recorded_model_answer_verified_without_network": true,
+  "per_width": {
+    "320": {
+      "side": "right",
+      "dominant_color": "blue",
+      "warm_accents_reported": [
+        "orange",
+        "peach"
+      ],
+      "one_nonempty_line": false
+    },
+    "390": {
+      "side": "right",
+      "dominant_color": "blue",
+      "warm_accents_reported": [
+        "orange",
+        "peach"
+      ],
+      "one_nonempty_line": false
+    }
+  },
+  "fixtures": {
+    "positive": 2,
+    "negative": 4
+  },
+  "original_junit": "failed only at the earlier single-line width regex",
+  "orthogonal_format_feedback": "The response used a heading and bullet points for each width instead of one short line."
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="22.035" timestamp="2026-12-09T07:18:01.870395+00:00"><testcase classname="" name="test_imported_skill_inspects_two_real_crops" time="21.241"><failure message="AssertionError: error&#10;assert 'error' == 'done'&#10;  &#10;  - done&#10;  + error">../../comfyart-1226-vision-app-replay/grouped-fixture/test_external_vision.py:420: in test_imported_skill_inspects_two_real_crops
+    assert final["status"] == "done", final["status"]
+E   AssertionError: error
+E   assert 'error' == 'done'
+E     
+E     - done
+E     + error</failure></testcase></testsuite></testsuites>

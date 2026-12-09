@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="46.715" timestamp="2026-12-09T07:21:00.180345+00:00"><testcase classname="" name="test_imported_skill_inspects_two_real_crops" time="45.779"><failure message="AssertionError: assert (None)&#10; +  where None = &lt;function search at 0x7f52a9637ba0&gt;('\\bright\\b', 'for the 320px wide preview:')&#10; +    where &lt;function search at 0x7f52a9637ba0&gt; = re.search">../../comfyart-1226-vision-app-replay/robust-fixture/test_external_vision.py:479: in test_imported_skill_inspects_two_real_crops
+    assert re.search(r"\bright\b", line) and re.search(r"\bblue\b", line)
+E   AssertionError: assert (None)
+E    +  where None = &lt;function search at 0x7f52a9637ba0&gt;('\\bright\\b', 'for the 320px wide preview:')
+E    +    where &lt;function search at 0x7f52a9637ba0&gt; = re.search</failure></testcase></testsuite></testsuites>

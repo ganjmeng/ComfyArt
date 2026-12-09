@@ -1,0 +1,12 @@
+[
+  {
+    "name": "skill",
+    "args": {
+      "action": "read",
+      "id": "mobile-artboard-inspection"
+    },
+    "ok": true,
+    "images": [],
+    "skill_document_matches": true
+  }
+]

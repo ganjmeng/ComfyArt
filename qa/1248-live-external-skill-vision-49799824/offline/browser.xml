@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="11.120" timestamp="2026-12-09T07:22:55.473148+00:00"><testcase classname="" name="test_imported_skill_inspects_two_real_crops" time="10.277" /></testsuite></testsuites>
