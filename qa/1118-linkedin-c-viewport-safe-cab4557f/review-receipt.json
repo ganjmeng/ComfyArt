@@ -1,0 +1,24 @@
+{
+  "schema": "comfyart-1118-viewport-safe-visual-review-v1",
+  "scope": "independent native C comparison preview",
+  "visual_status": "HOLD",
+  "final_delivery_accepted": false,
+  "same_frozen_paid_source": true,
+  "paid_right_direction_selected": false,
+  "actual_linkedin_crop_or_avatar_geometry_tested": false,
+  "desktop_composition_holds": [
+    "The job line and lower copy now begin at separate x positions.",
+    "The unchanged short decorative rule looks isolated beneath the old left-aligned column."
+  ],
+  "mobile_readability_hold": {
+    "viewport_width": 320,
+    "name_ink_projected_from_source_px": 6.73,
+    "name_ink_measured_in_resampled_raster_px_at_channel_delta_16": 9,
+    "observation": "Alex Chen remains small in the 320 px comparison."
+  },
+  "exact_candidate_png_sha256": "ffc0ab18e6d6472b6802fe0e9324c998ea6348c2dd50efbe5badcef8a5359cb1",
+  "exact_right_paid_source_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+  "exact_native_receipt_sha256_for_both_runs": "350fcc7aee17a2aaf7807976acdb29744513ca09b14ae86dc12bcf0595032cc2",
+  "new_supplier_requests": 0,
+  "new_supplier_spend_usd": 0
+}

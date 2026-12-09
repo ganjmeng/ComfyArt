@@ -1,0 +1,704 @@
+{
+  "scope": "independent native C comparison preview with viewport-fixed avatar reservation stress",
+  "right_direction_answer": null,
+  "verified": true,
+  "status": "HOLD",
+  "actual_linkedin_geometry_checked": false,
+  "final_delivery_accepted": false,
+  "left_direction": {
+    "option_id": "A",
+    "label": "方向 C 差异化信号"
+  },
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "new_supplier_cost_usd": "0",
+  "source_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+  "source_crop_pixels": [
+    715,
+    1046,
+    1115,
+    1334
+  ],
+  "published_reflow_sha256": "69d73c81a79343f196b49985181d26d0452d68546c11b557eaed7471026a4314",
+  "candidate_move_x": 753,
+  "baseline_single_line_sha256": "7bea9ef58f7092ec935342ca4c451f407124ac06f32bb8fc154be6548aabb020",
+  "previous_viewport_stress": {
+    "crop_width": 1332,
+    "tested_positions": 253,
+    "passing_positions": 50,
+    "safe_offset_limits": [
+      0,
+      49
+    ],
+    "viewport_reservation_xyxy": [
+      1,
+      150,
+      485,
+      395
+    ],
+    "sample_covered_ink": {
+      "0": {
+        "Product Lead · AI Creative Tools": 0,
+        "Turning AI ideas into": 0,
+        "shipped product growth": 0,
+        "Alex Chen": 0
+      },
+      "126": {
+        "Product Lead · AI Creative Tools": 0,
+        "Turning AI ideas into": 977,
+        "shipped product growth": 1146,
+        "Alex Chen": 776
+      },
+      "252": {
+        "Product Lead · AI Creative Tools": 0,
+        "Turning AI ideas into": 2715,
+        "shipped product growth": 2868,
+        "Alex Chen": 1673
+      }
+    },
+    "resampled_display_ink": {
+      "320": {
+        "126": {
+          "Product Lead · AI Creative Tools": {
+            "box_xyxy": [
+              99,
+              23,
+              261,
+              33
+            ],
+            "height_px": 10,
+            "core_pixels": 794
+          },
+          "Turning AI ideas into": {
+            "box_xyxy": [
+              115,
+              37,
+              196,
+              47
+            ],
+            "height_px": 10,
+            "core_pixels": 427
+          },
+          "shipped product growth": {
+            "box_xyxy": [
+              115,
+              48,
+              213,
+              58
+            ],
+            "height_px": 10,
+            "core_pixels": 517
+          },
+          "Alex Chen": {
+            "box_xyxy": [
+              118,
+              61,
+              140,
+              70
+            ],
+            "height_px": 9,
+            "core_pixels": 119
+          }
+        },
+        "252": {
+          "Product Lead · AI Creative Tools": {
+            "box_xyxy": [
+              68,
+              23,
+              230,
+              33
+            ],
+            "height_px": 10,
+            "core_pixels": 786
+          },
+          "Turning AI ideas into": {
+            "box_xyxy": [
+              119,
+              37,
+              167,
+              46
+            ],
+            "height_px": 9,
+            "core_pixels": 278
+          },
+          "shipped product growth": {
+            "box_xyxy": [
+              115,
+              48,
+              182,
+              58
+            ],
+            "height_px": 10,
+            "core_pixels": 361
+          },
+          "Alex Chen": {
+            "box_xyxy": null,
+            "height_px": 0,
+            "core_pixels": 0
+          }
+        }
+      },
+      "390": {
+        "126": {
+          "Product Lead · AI Creative Tools": {
+            "box_xyxy": [
+              120,
+              28,
+              317,
+              40
+            ],
+            "height_px": 12,
+            "core_pixels": 1096
+          },
+          "Turning AI ideas into": {
+            "box_xyxy": [
+              142,
+              45,
+              239,
+              57
+            ],
+            "height_px": 12,
+            "core_pixels": 566
+          },
+          "shipped product growth": {
+            "box_xyxy": [
+              141,
+              59,
+              258,
+              71
+            ],
+            "height_px": 12,
+            "core_pixels": 684
+          },
+          "Alex Chen": {
+            "box_xyxy": [
+              144,
+              75,
+              172,
+              85
+            ],
+            "height_px": 10,
+            "core_pixels": 153
+          }
+        },
+        "252": {
+          "Product Lead · AI Creative Tools": {
+            "box_xyxy": [
+              83,
+              28,
+              281,
+              40
+            ],
+            "height_px": 12,
+            "core_pixels": 1085
+          },
+          "Turning AI ideas into": {
+            "box_xyxy": [
+              145,
+              46,
+              202,
+              55
+            ],
+            "height_px": 9,
+            "core_pixels": 352
+          },
+          "shipped product growth": {
+            "box_xyxy": [
+              141,
+              59,
+              221,
+              71
+            ],
+            "height_px": 12,
+            "core_pixels": 456
+          },
+          "Alex Chen": {
+            "box_xyxy": null,
+            "height_px": 0,
+            "core_pixels": 0
+          }
+        }
+      }
+    },
+    "resampled_display_mask_threshold": 16
+  },
+  "candidate_viewport_stress": {
+    "crop_width": 1332,
+    "tested_positions": 253,
+    "passing_positions": 253,
+    "safe_offset_limits": [
+      0,
+      252
+    ],
+    "viewport_reservation_xyxy": [
+      1,
+      150,
+      485,
+      395
+    ],
+    "sample_covered_ink": {
+      "0": {
+        "Product Lead · AI Creative Tools": 0,
+        "Turning AI ideas into": 0,
+        "shipped product growth": 0,
+        "Alex Chen": 0
+      },
+      "126": {
+        "Product Lead · AI Creative Tools": 0,
+        "Turning AI ideas into": 0,
+        "shipped product growth": 0,
+        "Alex Chen": 0
+      },
+      "252": {
+        "Product Lead · AI Creative Tools": 0,
+        "Turning AI ideas into": 0,
+        "shipped product growth": 0,
+        "Alex Chen": 0
+      }
+    },
+    "resampled_display_ink": {
+      "320": {
+        "126": {
+          "Product Lead · AI Creative Tools": {
+            "box_xyxy": [
+              99,
+              23,
+              261,
+              33
+            ],
+            "height_px": 10,
+            "core_pixels": 794
+          },
+          "Turning AI ideas into": {
+            "box_xyxy": [
+              150,
+              37,
+              250,
+              47
+            ],
+            "height_px": 10,
+            "core_pixels": 541
+          },
+          "shipped product growth": {
+            "box_xyxy": [
+              151,
+              48,
+              265,
+              58
+            ],
+            "height_px": 10,
+            "core_pixels": 643
+          },
+          "Alex Chen": {
+            "box_xyxy": [
+              150,
+              61,
+              194,
+              70
+            ],
+            "height_px": 9,
+            "core_pixels": 197
+          }
+        },
+        "252": {
+          "Product Lead · AI Creative Tools": {
+            "box_xyxy": [
+              68,
+              23,
+              230,
+              33
+            ],
+            "height_px": 10,
+            "core_pixels": 786
+          },
+          "Turning AI ideas into": {
+            "box_xyxy": [
+              120,
+              37,
+              219,
+              47
+            ],
+            "height_px": 10,
+            "core_pixels": 511
+          },
+          "shipped product growth": {
+            "box_xyxy": [
+              120,
+              48,
+              234,
+              58
+            ],
+            "height_px": 10,
+            "core_pixels": 640
+          },
+          "Alex Chen": {
+            "box_xyxy": [
+              120,
+              61,
+              163,
+              70
+            ],
+            "height_px": 9,
+            "core_pixels": 205
+          }
+        }
+      },
+      "390": {
+        "126": {
+          "Product Lead · AI Creative Tools": {
+            "box_xyxy": [
+              120,
+              28,
+              317,
+              40
+            ],
+            "height_px": 12,
+            "core_pixels": 1096
+          },
+          "Turning AI ideas into": {
+            "box_xyxy": [
+              182,
+              45,
+              303,
+              57
+            ],
+            "height_px": 12,
+            "core_pixels": 727
+          },
+          "shipped product growth": {
+            "box_xyxy": [
+              184,
+              59,
+              322,
+              71
+            ],
+            "height_px": 12,
+            "core_pixels": 847
+          },
+          "Alex Chen": {
+            "box_xyxy": [
+              183,
+              75,
+              236,
+              85
+            ],
+            "height_px": 10,
+            "core_pixels": 283
+          }
+        },
+        "252": {
+          "Product Lead · AI Creative Tools": {
+            "box_xyxy": [
+              83,
+              28,
+              281,
+              40
+            ],
+            "height_px": 12,
+            "core_pixels": 1085
+          },
+          "Turning AI ideas into": {
+            "box_xyxy": [
+              146,
+              45,
+              266,
+              57
+            ],
+            "height_px": 12,
+            "core_pixels": 722
+          },
+          "shipped product growth": {
+            "box_xyxy": [
+              147,
+              59,
+              286,
+              71
+            ],
+            "height_px": 12,
+            "core_pixels": 839
+          },
+          "Alex Chen": {
+            "box_xyxy": [
+              146,
+              75,
+              199,
+              85
+            ],
+            "height_px": 10,
+            "core_pixels": 280
+          }
+        }
+      }
+    },
+    "resampled_display_mask_threshold": 16
+  },
+  "previous_actual_ink": {
+    "bounds": [
+      1,
+      150,
+      485,
+      395
+    ],
+    "pixels": 118580,
+    "solid_rgb": [
+      7,
+      27,
+      49
+    ],
+    "horizontal_crop_stress": [
+      126,
+      1458
+    ],
+    "mobile_preview_widths": [
+      390,
+      320
+    ],
+    "glyphs": [
+      {
+        "copy": "Product Lead · AI Creative Tools",
+        "ink_bbox": [
+          538,
+          98,
+          1209,
+          132
+        ],
+        "visual_line_ink_bboxes": [
+          [
+            538,
+            98,
+            1209,
+            132
+          ]
+        ],
+        "minimum_mobile_ink_height_per_line_px": [
+          9.95,
+          8.17
+        ],
+        "target_ink_vs_brightest_background_ratio": 10.77,
+        "minimum_projected_ink_height_px": 7.5
+      },
+      {
+        "copy": "Turning AI ideas into\nshipped product growth",
+        "ink_bbox": [
+          534,
+          158,
+          1007,
+          238
+        ],
+        "visual_line_ink_bboxes": [
+          [
+            534,
+            158,
+            942,
+            192
+          ],
+          [
+            535,
+            204,
+            1007,
+            238
+          ]
+        ],
+        "minimum_mobile_ink_height_per_line_px": [
+          9.95,
+          8.17
+        ],
+        "target_ink_vs_brightest_background_ratio": 16.23,
+        "minimum_projected_ink_height_px": 4.5
+      },
+      {
+        "copy": "Alex Chen",
+        "ink_bbox": [
+          534,
+          258,
+          708,
+          286
+        ],
+        "visual_line_ink_bboxes": [
+          [
+            534,
+            258,
+            708,
+            286
+          ]
+        ],
+        "minimum_mobile_ink_height_per_line_px": [
+          8.2,
+          6.73
+        ],
+        "target_ink_vs_brightest_background_ratio": 13.37,
+        "minimum_projected_ink_height_px": 4.5
+      }
+    ],
+    "contains_printed_avatar": false
+  },
+  "candidate_actual_ink": {
+    "bounds": [
+      1,
+      150,
+      485,
+      395
+    ],
+    "pixels": 118580,
+    "solid_rgb": [
+      7,
+      27,
+      49
+    ],
+    "horizontal_crop_stress": [
+      126,
+      1458
+    ],
+    "mobile_preview_widths": [
+      390,
+      320
+    ],
+    "glyphs": [
+      {
+        "copy": "Product Lead · AI Creative Tools",
+        "ink_bbox": [
+          538,
+          98,
+          1209,
+          132
+        ],
+        "visual_line_ink_bboxes": [
+          [
+            538,
+            98,
+            1209,
+            132
+          ]
+        ],
+        "minimum_mobile_ink_height_per_line_px": [
+          9.95,
+          8.17
+        ],
+        "target_ink_vs_brightest_background_ratio": 10.77,
+        "minimum_projected_ink_height_px": 7.5
+      },
+      {
+        "copy": "Turning AI ideas into\nshipped product growth",
+        "ink_bbox": [
+          753,
+          158,
+          1226,
+          238
+        ],
+        "visual_line_ink_bboxes": [
+          [
+            753,
+            158,
+            1161,
+            192
+          ],
+          [
+            754,
+            204,
+            1226,
+            238
+          ]
+        ],
+        "minimum_mobile_ink_height_per_line_px": [
+          9.95,
+          8.17
+        ],
+        "target_ink_vs_brightest_background_ratio": 14.31,
+        "minimum_projected_ink_height_px": 4.5
+      },
+      {
+        "copy": "Alex Chen",
+        "ink_bbox": [
+          753,
+          258,
+          927,
+          286
+        ],
+        "visual_line_ink_bboxes": [
+          [
+            753,
+            258,
+            927,
+            286
+          ]
+        ],
+        "minimum_mobile_ink_height_per_line_px": [
+          8.2,
+          6.73
+        ],
+        "target_ink_vs_brightest_background_ratio": 13.37,
+        "minimum_projected_ink_height_px": 4.5
+      }
+    ],
+    "contains_printed_avatar": false
+  },
+  "text_edit_only": {
+    "changed_pixels": 21869,
+    "outside_moved_ink_rectangles_pixels": 0,
+    "allowed_edit_rectangles": [
+      [
+        534,
+        158,
+        942,
+        192
+      ],
+      [
+        535,
+        204,
+        1007,
+        238
+      ],
+      [
+        534,
+        258,
+        708,
+        286
+      ],
+      [
+        753,
+        158,
+        1161,
+        192
+      ],
+      [
+        754,
+        204,
+        1226,
+        238
+      ],
+      [
+        753,
+        258,
+        927,
+        286
+      ]
+    ]
+  },
+  "both_layouts_restored_byte_for_byte": true,
+  "job_line_asset_and_all_background_shapes_unchanged": true,
+  "canvas_asset_alias_matches": true,
+  "preview_sha256": "ffc0ab18e6d6472b6802fe0e9324c998ea6348c2dd50efbe5badcef8a5359cb1",
+  "physical_pixels": [
+    1584,
+    396
+  ],
+  "editable_copy_count": 3,
+  "edited_and_restored": true,
+  "reopened_ui_1x_matches": true,
+  "supplier_quotes": 0,
+  "supplier_submissions": 0,
+  "paid_source_matches_after_reopen": true,
+  "mcp_calls": {
+    "create_frame": 1,
+    "add_shape": 3,
+    "place_image": 1,
+    "export_artboard": 6,
+    "add_text": 3,
+    "update_shapes": 6,
+    "focus": 1
+  },
+  "blocked_generation_attempts": []
+}

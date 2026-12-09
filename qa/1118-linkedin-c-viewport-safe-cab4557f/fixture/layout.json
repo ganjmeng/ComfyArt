@@ -1,0 +1,140 @@
+{
+  "scope": "independent native C comparison preview with viewport-fixed avatar reservation stress",
+  "right_direction_answer": null,
+  "left_direction": {
+    "option_id": "A",
+    "label": "方向 C 差异化信号"
+  },
+  "pins": [
+    "cab4557fec223042f625e2ec28fa5f4b2fe2d815",
+    "83f6015edc36081c3ca34f221c6553316a8434b0",
+    "bfb5aa1fd3ef4ba5900bf351c91148741928fe20"
+  ],
+  "source_png_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+  "source_pixels": [
+    2048,
+    1536
+  ],
+  "left_selected_screenshot_sha256": "9a9ed3096748ddcd6c7064f21fa4cf9ff4d89b35322f55661fe2f328a4e00545",
+  "left_final_jpeg_sha256": "09864ada95a068f99f078902960033a1b975f8b9e68d0c9d6c7d2f8b0c4fc6bb",
+  "left_final_pixels": [
+    4128,
+    1024
+  ],
+  "canvas": [
+    1584,
+    396
+  ],
+  "background": "#071b31",
+  "crop_in_source": [
+    715,
+    1046,
+    1115,
+    1334
+  ],
+  "texture_box": [
+    1034,
+    0,
+    1584,
+    396
+  ],
+  "avatar_safe": [
+    1,
+    150,
+    485,
+    395
+  ],
+  "horizontal_crop_stress": [
+    126,
+    1458
+  ],
+  "mobile_preview_widths": [
+    390,
+    320
+  ],
+  "copy": [
+    {
+      "text": "Product Lead · AI Creative Tools",
+      "x": 534,
+      "y": 89,
+      "width": 850,
+      "size": 43,
+      "color": "#a4ddec",
+      "max_bottom": 146,
+      "min_projected_ink_height_px": 7.5
+    },
+    {
+      "text": "Turning AI ideas into shipped product growth",
+      "x": 534,
+      "y": 151,
+      "width": 912,
+      "size": 35,
+      "color": "#f2f8ff",
+      "max_bottom": 204
+    },
+    {
+      "text": "Alex Chen",
+      "x": 534,
+      "y": 226,
+      "width": 850,
+      "size": 35,
+      "color": "#c2e8f7",
+      "max_bottom": 278
+    }
+  ],
+  "fade": [
+    {
+      "offset": 0,
+      "color": "#071b31ff"
+    },
+    {
+      "offset": 0.23,
+      "color": "#071b31e8"
+    },
+    {
+      "offset": 0.52,
+      "color": "#071b31af"
+    },
+    {
+      "offset": 0.83,
+      "color": "#071b3133"
+    },
+    {
+      "offset": 1,
+      "color": "#071b3100"
+    }
+  ],
+  "baseline_sha256": "7bea9ef58f7092ec935342ca4c451f407124ac06f32bb8fc154be6548aabb020",
+  "mobile_reflow_copy": [
+    {
+      "text": "Product Lead · AI Creative Tools",
+      "x": 534,
+      "y": 89,
+      "width": 850,
+      "size": 43,
+      "color": "#a4ddec",
+      "max_bottom": 146,
+      "min_projected_ink_height_px": 7.5
+    },
+    {
+      "text": "Turning AI ideas into\nshipped product growth",
+      "x": 534,
+      "y": 151,
+      "width": 912,
+      "size": 35,
+      "color": "#f2f8ff",
+      "max_bottom": 247
+    },
+    {
+      "text": "Alex Chen",
+      "x": 534,
+      "y": 251,
+      "width": 850,
+      "size": 35,
+      "color": "#c2e8f7",
+      "max_bottom": 289
+    }
+  ],
+  "published_reflow_export_sha256": "69d73c81a79343f196b49985181d26d0452d68546c11b557eaed7471026a4314",
+  "viewport_move_x": 753
+}
