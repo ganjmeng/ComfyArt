@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { Editor } from 'tldraw'
 
-import { sendToAgent, type RefShape } from '../../src/agent'
+import { attachProjectReference, availableDraftReferences, looseRefsAtom, sendToAgent, type RefShape } from '../../src/agent'
 
 const portrait = '/api/view?filename=portrait.png&type=input'
 const tones = '/api/view?filename=tones.png&type=input'
@@ -18,12 +18,12 @@ const prepared = [{ src: portrait, name: 'Portrait original', notes: 'Use the or
 const sent: Array<{ context: string; refs: Array<{ id: string; src: string; notes?: string; name: string }> }> = []
 Object.assign(globalThis, { collectLinkedReferenceSend: (request: typeof sent[number]) => sent.push(request) })
 
-function editorWith(media: RefShape[]) {
+function editorWith(media: RefShape[], references = prepared) {
   return {
     linkedReferenceFrame: frame,
     linkedReferenceMedia: media,
     linkedReferenceNotes: ['Keep the amber accents.'],
-    getDocumentSettings: () => ({ meta: { references: prepared, projectId: 'project-a' } }),
+    getDocumentSettings: () => ({ meta: { references, projectId: 'project-a' } }),
     getAsset: (id: string) => id ? { type: 'image', props: { src: id, name: id.split('=')[1] } } : undefined,
     getCurrentPageShapeIds: () => [],
     getSelectedShapeIds: () => [],
@@ -55,4 +55,26 @@ await sendToAgent(editorWith([]), 'Continue with the active references', [], nul
   loose: [...draft, { referenceKey: 'deleted', src: palette, name: 'Removed reference' }],
 })
 assert.deepEqual(sent[2].refs.map(({ src }) => src), [portrait])
+
+const oldLink = { src: portrait, name: 'Link filename' }
+const withPurpose = editorWith([image('prepared-portrait-copy', portrait)])
+await sendToAgent(withPurpose, 'Use the prepared reference', [], null, [], [], '', { loose: [oldLink] })
+assert.deepEqual(sent[3].refs, [{
+  id: 'loose:0', src: portrait, kind: 'image', name: 'Portrait original', notes: 'Use the original composition.',
+}], 'the old link should resolve the one matching project purpose without placing or duplicating the original')
+assert.match(sent[3].context, /Already attached reference items from it: 1./)
+assert.equal(availableDraftReferences([oldLink], prepared)[0].referenceKey, 'prepared-portrait')
+
+const alternative = { src: portrait, key: 'prepared-style', name: 'Reference for style', notes: 'Keep only the pencil texture.' }
+const withTwoPurposes = editorWith([], [...prepared, alternative])
+assert.deepEqual(availableDraftReferences([oldLink], [...prepared, alternative]), [oldLink])
+await sendToAgent(withTwoPurposes, 'An old link with two possible purposes', [], null, [], [], '', { loose: [oldLink] })
+assert.equal(sent[4].refs[0].notes, undefined, 'a URL alone must not choose between two user purposes')
+looseRefsAtom.set([oldLink, { src: tones, name: 'Tones' }])
+attachProjectReference(alternative)
+await sendToAgent(withTwoPurposes, 'Use staff-selected style', [], null, [], [], '', { loose: looseRefsAtom.get() })
+assert.deepEqual(sent[5].refs.map(({ id, src, notes }) => [id, src, notes]), [
+  ['loose:0', portrait, 'Keep only the pencil texture.'], ['loose:1', tones, undefined],
+])
+
 process.stdout.write('Linked frame reference order and exact original count verified\n', () => process.exit(0))

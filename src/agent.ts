@@ -31,8 +31,16 @@ export const agentModeAtom = atom<AgentMode>('agent mode', 'agent')
 export const kitsAtom = atom<LibraryItem[]>('agent kits', [])
 
 export function availableDraftReferences(draft: LooseRef[], prepared: ProjectReference[]) {
-  return draft.filter((ref) => !ref.referenceKey
-    || prepared.some((item) => referenceKey(item) === ref.referenceKey && item.src === ref.src))
+  return draft.flatMap((ref) => {
+    const matches = prepared.filter((item) => item.src === ref.src
+      && (!ref.referenceKey || referenceKey(item) === ref.referenceKey))
+    if (ref.referenceKey) return matches.length ? [ref] : []
+    // Old skill links only know the source. A unique card can supply its purpose,
+    // while copies with distinct purposes require an explicit choice.
+    if (matches.length !== 1) return [ref]
+    const [item] = matches
+    return [{ ...ref, name: referenceName(item), referenceKey: referenceKey(item) }]
+  })
 }
 
 export function attachProjectReference(ref: ProjectReference) {

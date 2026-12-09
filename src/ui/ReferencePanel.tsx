@@ -161,7 +161,7 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
         {shown.map((r) => {
           const key = referenceKey(r)
           const name = referenceName(r)
-          const position = attached.findIndex((item) => item.src === r.src && (!item.referenceKey || item.referenceKey === key)) + 1
+          const position = attached.findIndex((item) => item.src === r.src && item.referenceKey === key) + 1
           const inDraft = position > 0
           const action = inDraft ? t('referencePanel.removeFromChat') : t('libraryPanel.addToChat')
           const order = inDraft ? ` · ${t('referencePanel.draftPosition', position)}` : ''

@@ -230,7 +230,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   // #763 @ menu: Assets (参考 kits + this project + 素材) → Model (image model tiers).
   const atQ = (at?.[1] ?? '').toLowerCase()
   const atPrepared = at ? preparedRefs.filter((item) => referenceName(item).toLowerCase().includes(atQ)
-    && !loose.some((r) => r.src === item.src)) : []
+    && !loose.some((r) => r.src === item.src && r.referenceKey === referenceKey(item))) : []
   const atRefs = at ? library.filter((k) => k.name.toLowerCase().includes(atQ) && !kits.some((x) => x.id === k.id)) : []
   const atProject = at ? images.filter((s) => imageName(editor, s).toLowerCase().includes(atQ)) : []
   const atMats = at ? atAssets.filter((a) => a.name.toLowerCase().includes(atQ)) : []
