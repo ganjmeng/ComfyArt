@@ -1,0 +1,105 @@
+{
+  "literal_prompt": "请将两张画板 `shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3` 和画板 `shape:39493681-8405-5e65-9d90-d5cd3c13ed05` 导出。导出规格为 2560×1440 1× PNG。禁止生成媒体。",
+  "same_native_bitmaps_between_versions_and_rgb_exact_to_sources": true,
+  "bitmaps": {
+    "A": {
+      "dimensions": [
+        2560,
+        1440
+      ],
+      "png_sha256": "6abf9ae54af1affc41bd42870e7d6b1f9d2b53699c687537ef7d5d3660f9a6df",
+      "source_sha256": "7e796b96302f76a6877673f79e0830bad15c1dd1916f656bd32e0d237c683994"
+    },
+    "B": {
+      "dimensions": [
+        2560,
+        1440
+      ],
+      "png_sha256": "6d08218c2a49f735276131983bbeccdb02ae71964390821d9aefe1276c61d42a",
+      "source_sha256": "1fce573119be6df81e1065633a4d8d8b84f3b3a9b0783d44ee4b480d9ee25621"
+    },
+    "C": {
+      "dimensions": [
+        2560,
+        1440
+      ],
+      "png_sha256": "3983d07c089a2f494805f7f93837d566cbd68d4049162700f09fc96de37a4a84",
+      "source_sha256": "de801e8d131a439071ccbb3fdb8c6781e5cb0fd0f404b3d564338e59724ee4cc"
+    }
+  },
+  "provider_cost_usd": 0,
+  "model_requests": "loopback scripted only",
+  "cases": {
+    "baseline": {
+      "correct-ab": {
+        "status": "done",
+        "stop": "done",
+        "check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+            "shape:39493681-8405-5e65-9d90-d5cd3c13ed05"
+          ],
+          "exported_artboards": 2
+        }
+      },
+      "wrong-ac": {
+        "status": "done",
+        "stop": "done",
+        "check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+            "shape:5414eb7b-a888-5484-9763-33d8c37ab4c4"
+          ],
+          "exported_artboards": 2
+        }
+      }
+    },
+    "candidate": {
+      "correct-ab": {
+        "status": "done",
+        "stop": "done",
+        "check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+            "shape:39493681-8405-5e65-9d90-d5cd3c13ed05"
+          ],
+          "exported_artboards": 2
+        }
+      },
+      "wrong-ac": {
+        "status": "error",
+        "stop": "stuck:self_check_failed",
+        "check": {
+          "self_check": "fail",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 1,
+          "missing": 1,
+          "placed_ids": [
+            "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3"
+          ],
+          "exported_artboards": 1
+        }
+      }
+    }
+  }
+}
