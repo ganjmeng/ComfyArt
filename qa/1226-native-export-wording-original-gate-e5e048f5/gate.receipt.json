@@ -1,0 +1,88 @@
+{
+  "scope": "Native canvas export intent preserves valid Chinese wording for an already finished artboard without an unnecessary generation nudge",
+  "run_id": 48257069941,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48257069941/job/148141311138",
+  "workflow_conclusion": "success",
+  "gate_exit": 0,
+  "source": "e5e048f5a00d1706808d911a8cd6ef5919e13156",
+  "tree": "3bf6f963ab18d139c43a1a24c3002b0aa46af0f7",
+  "dist": "7351364bed6c46eb7be4e45ab30eed365c72a7c1",
+  "parent": "ab6da06a50644787b1e5e27419661d9d5a36d3b6",
+  "workflow_commit": "520df8aca22bca1349d706d12b909798f402cdbc",
+  "workflow_blob": "a5b31597dd3056d5aafccb6b701afe883e2f964c",
+  "unit": {
+    "passed": 6953,
+    "failed": 0,
+    "skipped": 26,
+    "collected": 6979
+  },
+  "e2e": {
+    "passed": 219,
+    "failed": 0,
+    "skipped": 0,
+    "collected": 219
+  },
+  "node_tests": 470,
+  "types_passed": true,
+  "build_passed": true,
+  "unit_selection": {
+    "selector": "not e2e",
+    "marker": "not gate_skip",
+    "file": "tests/test_native_artboard_self_check.py",
+    "nodes": [
+      "test_another_same_size_frame_does_not_satisfy_a_named_native_export",
+      "test_edit_only_external_export_with_explicit_prohibition_finishes_without_nudge"
+    ],
+    "new_parameter_cases": {
+      "test_explicit_export_uses_its_own_requirement_in_both_languages": [
+        "English explicit generation prohibition",
+        "Chinese explicit generation prohibition",
+        "Valid Chinese wording referring to an already finished artboard"
+      ],
+      "test_a_prior_artboard_cannot_replace_generation_authoring_or_another_format": [
+        "Separate positive generation request remains required",
+        "Non-specific export wording does not replace generation intent"
+      ]
+    },
+    "parent_collected": 6972,
+    "candidate_collected": 6979,
+    "expected_added_cases": 7,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "e2e_selection": {
+    "selector": "(skill and e2e) or 650 or creator or (e2e and 712)",
+    "marker": "not gate_skip",
+    "nodes": [],
+    "parent_collected": 219,
+    "candidate_collected": 219,
+    "expected_added_cases": 0,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "baseline": {
+    "run_id": 48250875764,
+    "same_dist": true,
+    "unit_passed_delta": 7,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "immediate_parent_comparison": {
+    "run_id": 48255547743,
+    "gate_exit": 0,
+    "same_dist": true,
+    "unit_passed_delta": 1,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "historical_baseline_matched": 0,
+  "new_failures": [],
+  "archive": {
+    "artifact_id": 16262537313,
+    "bytes": 50130,
+    "sha256": "2ca7f54b53ecdfa4573dcf655615eecefce4b925a37c468c81e0f7e07af50f54",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25
+  },
+  "external_provider_replay": "Recorded separately from this offline Gate",
+  "gate_network_scope": "loopback only"
+}
