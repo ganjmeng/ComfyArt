@@ -1,0 +1,109 @@
+{
+  "scope": "Shared native text editing and native export intent",
+  "run_id": 48295347680,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48295347680/job/148273164028",
+  "workflow_ref": "codex/1226-native-edit-export-combined-original-gate",
+  "workflow_commit": "a18e672ebe7d12f245c2bd60e574bb46098c1e26",
+  "workflow_blob": "e2868597d6d1474049fefe51023aa483590de42d",
+  "workflow_conclusion": "success",
+  "source": "f0deb0bde9b431d0f7d5b7d6b9c0cb4344470679",
+  "parent": "b914a5b535eccaa132b384fedd002f9d54c89dba",
+  "tree": "d5e3ace85cdf2da84a95cdda01882d93d053fec1",
+  "dist": "654de56285c3c2e002c545ac6ef3687eec26a50c",
+  "runner_dist_pin_verified": true,
+  "official_dist_pin_utc": "2026-12-09T11:51:09.2698912Z",
+  "runtime_environment": [
+    "6.8.0-1073-azure",
+    "v24.22.3",
+    "Python 3.12.16",
+    "Version 1.62.0",
+    "Google Chrome 158.0.8127.88 ",
+    "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021 the FFmpeg developers"
+  ],
+  "gate_exit": 0,
+  "gate_network_scope": "loopback only, clean environment, no default routes",
+  "unit": {
+    "passed": 7028,
+    "failed": 0,
+    "skipped": 26,
+    "collected": 7054
+  },
+  "e2e": {
+    "passed": 220,
+    "failed": 0,
+    "skipped": 0,
+    "collected": 220
+  },
+  "node_tests": 470,
+  "types_passed": true,
+  "build_passed": true,
+  "bucket_receipts": {
+    "UNIT": {
+      "pure": {
+        "passed": 6866,
+        "failed": 0,
+        "skipped": 20,
+        "collected": 6886,
+        "node_tests": 373,
+        "xdist_worker_receipts": 4
+      },
+      "pw": {
+        "passed": 118,
+        "failed": 0,
+        "skipped": 6,
+        "collected": 124,
+        "node_tests": 97,
+        "xdist_worker_receipts": 2
+      },
+      "serial": {
+        "passed": 44,
+        "failed": 0,
+        "skipped": 0,
+        "collected": 44,
+        "node_tests": 0,
+        "xdist_worker_receipts": 0
+      }
+    },
+    "E2E": {
+      "pure": {
+        "passed": 219,
+        "failed": 0,
+        "skipped": 0,
+        "collected": 219,
+        "node_tests": 24,
+        "xdist_worker_receipts": 2
+      },
+      "serial": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "collected": 1,
+        "node_tests": 0,
+        "xdist_worker_receipts": 0
+      }
+    }
+  },
+  "local_e2e_selection": {
+    "node": "tests/test_e2e_update_shapes_text.py::test_skill_native_text_update_preflights_the_whole_batch",
+    "hosted_bucket_report_lists_node": false,
+    "hosted_e2e_passed_delta_from_baseline": 1
+  },
+  "baseline": {
+    "run_id": 48272182210,
+    "source": "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+    "unit_passed_delta": 46,
+    "e2e_passed_delta": 1,
+    "node_unit_delta": 0
+  },
+  "historical_baseline_matched": 0,
+  "new_failures": [],
+  "archive": {
+    "artifact_id": 16281651075,
+    "bytes": 50660,
+    "sha256": "513def2dda0ce2f8f96b32800f7f09f5f9237d2fced584d1e45955d9ee910e98",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25,
+    "url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48295347680/artifacts/16281651075"
+  }
+}

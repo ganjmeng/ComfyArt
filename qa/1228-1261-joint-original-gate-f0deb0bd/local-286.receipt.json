@@ -1,0 +1,47 @@
+{
+  "pins": {
+    "base": "b914a5b535eccaa132b384fedd002f9d54c89dba",
+    "ported": "e689cd2641c322644f0eb31b61d08147679c9bc5",
+    "merge_base": "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+    "source": "f0deb0bde9b431d0f7d5b7d6b9c0cb4344470679",
+    "tree": "d5e3ace85cdf2da84a95cdda01882d93d053fec1",
+    "dist": "654de56285c3c2e002c545ac6ef3687eec26a50c"
+  },
+  "path_scope": {
+    "overlap": [
+      "tests/test_product_packaging_flow.py"
+    ],
+    "ported_paths_match": true
+  },
+  "base_self_check_sha256": "5576ed66d2bb1b2b3c22c94e7b0cb7a0997b12477243dfaf9d7577359052c833",
+  "base_packaging_module_pins_preserved": true,
+  "ported_exact_localized_copy_preserved": true,
+  "normalized_locale_digests_preserved": true,
+  "focused_tests": {
+    "passed": 286,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "files": [
+      "tests/test_product_packaging_flow.py",
+      "tests/test_memory_once_423.py",
+      "tests/test_native_artboard_self_check.py",
+      "tests/test_agent_budget_391.py",
+      "tests/test_ws_errors.py"
+    ]
+  },
+  "original_gate_e2e_selection": {
+    "selector": "(skill and e2e) or 650 or creator or (e2e and 712)",
+    "marker": "not gate_skip",
+    "collected": [
+      "tests/test_e2e_update_shapes_text.py::test_skill_native_text_update_preflights_the_whole_batch"
+    ],
+    "collection_only": true
+  },
+  "evidence_sha256": {
+    "focused.log": "2133152b881b2186cdec4577163102a0f02ab2668dac287e951cf65b150668a2",
+    "focused.xml": "d74d56ceede6ecab526e4acb9f3a21a7e303320f15a3d8628382e8b9813d6a98",
+    "e2e-selection.log": "b0f0840f20eae54ddcd90e6f5530575d494d7f3341c72acb7dda66f82e52cce8"
+  },
+  "checkout_materialization": "/dev/shm"
+}
