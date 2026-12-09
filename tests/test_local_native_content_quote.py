@@ -24,7 +24,7 @@ SEEDREAM = "bytedance/seedream-v5.0-pro/edit"
 
 @pytest.mark.parametrize("scenario", [
     "stable", "higher-price", "higher-price-start", "changed-reference", "changed-model", "mapped-tier-drift",
-    "unowned", "implicit", "multiple-rows",
+    "unowned", "implicit", "ordinary-quote", "multiple-rows",
 ])
 @pytest.mark.parametrize("frame", [{"ratio": "3:4", "resolution": "2k"}, {"width": 1536, "height": 2048}],
                          ids=["aspect-and-tier", "pixel-dimensions"])
@@ -111,7 +111,7 @@ async def test_local_native_content_quote(monkeypatch, ws, approved, owned_refs,
     monkeypatch.setattr(canvas, "submit_command", relay)
     monkeypatch.setattr(provider, "_confirm_plan", confirm)
     monkeypatch.setattr(provider, "_mcp_call_tool", call)
-    monkeypatch.setattr(provider, "_threshold", lambda: 10.0)
+    monkeypatch.setattr(provider, "_threshold", lambda: .05 if scenario == "ordinary-quote" else 10.0)
     options = dict(session=None, turn=turn, emit=emit, handle=handle, messages=[], done=[], lang="en",
                    skill_cache={}, loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
                    gate=_PlanGate(turn.chat_id), usage=None, llm_model="fixture")
@@ -126,7 +126,7 @@ async def test_local_native_content_quote(monkeypatch, ws, approved, owned_refs,
             steps = [{"tool": "generate_image", "arguments": plan}]
             if scenario == "multiple-rows":
                 steps.append({"tool": "generate_image", "arguments": {**plan, "prompt": "Show an alternative."}})
-            await dispatch("quote_plan", {"require_confirmation": True, "steps": steps})
+            await dispatch("quote_plan", {"require_confirmation": scenario != "ordinary-quote", "steps": steps})
         if scenario != "unowned":
             await dispatch("generate_image", plan)
         if scenario == "stable":
@@ -138,14 +138,14 @@ async def test_local_native_content_quote(monkeypatch, ws, approved, owned_refs,
     assert ws["quotes"][0]["input"]["resolution"] == "2k"
     if scenario == "multiple-rows" and "ratio" in frame:
         assert confirms and not relay_rows and not ws["submits"]
-    elif scenario in {"implicit", "multiple-rows"}:
+    elif scenario in {"implicit", "multiple-rows"} or (scenario == "ordinary-quote" and "width" in frame):
         [(model, _)] = ws["submits"]
-        assert bool(confirms) == (scenario == "multiple-rows")
+        assert bool(confirms) == (scenario != "implicit")
         assert model == SEEDREAM and not relay_rows[0].get(paid_handoff.KEY)
-    elif scenario in {"stable", "higher-price-start"}:
+    elif scenario in {"stable", "higher-price-start", "ordinary-quote"}:
         [(model, payload)] = ws["submits"]
-        assert browser_status == ([200] if scenario == "stable" else [400, 200])
-        assert model == FLARE and run.budget.used.credits == (.1035 if scenario == "stable" else .17)
+        assert browser_status == ([400, 200] if scenario == "higher-price-start" else [200])
+        assert model == FLARE and run.budget.used.credits == (.17 if scenario == "higher-price-start" else .1035)
         assert payload["aspect_ratio"] == "3:4" and payload["resolution"] == "2k"
         assert ws["quotes"][-1]["input"] == payload
         assert uploads == [sha256(originals[1]).hexdigest()] * len(browser_status)
