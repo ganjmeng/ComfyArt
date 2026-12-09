@@ -45,7 +45,9 @@ async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_r
         pytest.fail(f"Unexpected tool call: {name}")
 
     def script(_messages, index):
-        steps = (calls((TOOL, REQUEST)), reply("终稿已导出。"))
+        export_step = calls((TOOL, REQUEST))
+        export_step["choices"][0]["message"]["content"] = "正在导出终稿。"
+        steps = (export_step, reply("终稿已导出。"))
         assert index < len(steps), "native export check must not request another LLM step"
         return steps[index]
 
@@ -63,6 +65,10 @@ async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_r
     assert summary["placed"] == int(live)
     assert summary["placed_ids"] == ([FRAME] if live else [])
     assert stop_of(result)["code"] == ("done" if live else "stuck:self_check_failed")
+    expected_copy = ["正在导出终稿。", "终稿已导出。"] if live else ["正在导出终稿。"]
+    assert [event.text for event in events if event.t == "delta"] == expected_copy
+    export, = (event for event in events if event.t == "tool_result" and event.name == TOOL)
+    assert json.loads(export.text) == RECEIPT
     if live:
         assert card(events)["copy"]["zh"]["body"] == "已导出 1 张画板。"
         assert card(events)["copy"]["en"]["body"] == "Exported 1 artboard."
@@ -376,13 +382,14 @@ async def test_edit_only_external_export_with_explicit_prohibition_finishes_with
 async def test_missing_explicit_export_cannot_nudge_the_model_to_generate(monkeypatch, prompt):
     def script(_messages, index):
         assert index == 0, "a missing native export must not trigger another model step"
-        return reply("Done.")
+        return reply("已按要求导出。" if prompt.startswith("导出") else "Exported as requested.")
 
     rig = Rig(monkeypatch, script)
     result, events = await rig.send(prompt)
     assert rig.n == 1 and not rig.paid_mcp()
     assert stop_of(result)["code"] == "stuck:self_check_failed"
     assert result.run["self_check"]["exported_artboards"] == 0
+    assert not [event for event in events if event.t == "delta"]
     assert card(events)["copy"]["en"]["body"] == "Artboard export check incomplete. Verified 0, still missing 1."
 
 
@@ -409,3 +416,4 @@ async def test_removed_frame_between_checks_cannot_emit_a_done_receipt(monkeypat
     assert reads == 2 and not rig.paid_mcp()
     assert stop_of(result)["code"] == "stuck:self_check_failed"
     assert card(events)["self_check"]["placed"] == 0
+    assert not [event for event in events if event.t == "delta"]

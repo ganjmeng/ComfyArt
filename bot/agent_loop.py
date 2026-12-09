@@ -1005,13 +1005,16 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                      and type(s.get("width")) is int and type(s.get("height")) is int}
         return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes}, canvas_artboards=artboards)
 
-    async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
+    async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
+                     export_reply: str = "") -> TurnResult:
         if has_unresolved_paid_handoff(ctx.paid):
             stop = Stop(StopReason.ERROR, "paid_unconfirmed", step=ctx.budget.used.steps)
             extra_error = paid_unconfirmed_text(ctx.lang)
         check = await goal_check()
         if stop.reason == StopReason.DONE and check.from_native_export and not check.passed:
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
+        if export_reply and stop.reason == StopReason.DONE and check.from_native_export and check.passed:
+            await rec_emit(BotEvent(t="delta", text=export_reply))
         # A paused checkpoint with an unresolved handoff must not be continued.
         status = "done" if stop.reason == StopReason.DONE else "paused"
         detail = stop.sub or stop.reason.value
@@ -1181,8 +1184,13 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                       request_tokens=billed_input)
             if reasoning.strip():
                 await emit(BotEvent(t="thinking", text=reasoning.strip()))
+            export_reply = ""
             if content:
-                await rec_emit(BotEvent(t="delta", text=content))
+                # Publish a native export closing reply only after the final live canvas check.
+                if not tool_calls and sc_mod.check(ctx.goal, ctx.blocks).from_native_export:
+                    export_reply = content
+                else:
+                    await rec_emit(BotEvent(t="delta", text=content))
             if not tool_calls:
                 check = await goal_check()
                 if check.applies and not check.passed:
@@ -1205,7 +1213,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         continue
                     return await finish(Stop(StopReason.STUCK, "self_check_failed", step=ctx.budget.used.steps))
                 ctx.budget.end_step()
-                return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps))
+                return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps), export_reply=export_reply)
 
             messages.append(_assistant_history_message(message, content, tool_calls))
             n_before = len(messages)
