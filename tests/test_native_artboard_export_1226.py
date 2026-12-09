@@ -5,6 +5,7 @@ from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import Path
+from random import Random
 import re
 from shutil import which
 from urllib.parse import urljoin
@@ -12,6 +13,7 @@ from urllib.parse import urljoin
 from PIL import Image
 import pytest
 
+from ComfyArt.api import mcp_commands
 from ComfyArt.api.mcp_tools import canvas
 from conftest import write_settings
 from test_a_class_fullapp_e2e_911 import _bind_open_project
@@ -150,5 +152,93 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child, text])
             assert reopened == [records[frame], records[child], records[text]]
             assert not mock_ws["quotes"] and not mock_ws["submits"]
+        finally:
+            await browser.close()
+
+
+async def test_shared_artboard_photo_export_does_not_depend_on_export_order(app_url, mock_ws, ws_forward):
+    if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file() or not which("chromium"):
+        pytest.skip("needs built dist and Chromium")
+    write_settings(**{"enable-mcp": True})
+    pixels = BytesIO()
+    Image.frombytes("L", (1024, 512), Random(4371).randbytes(1024 * 512)).convert("RGB").save(pixels, "PNG")
+
+    async with pw.async_playwright() as playwright:
+        browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        try:
+            context = await browser.new_context(device_scale_factor=1, service_workers="block")
+            await context.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
+            await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
+            page = await context.new_page()
+            await page.goto(app_url + "?project=artboard-shared-photo-order&new=1")
+            await page.wait_for_function("() => Boolean(window.__caEditor)")
+            project, _ = await _bind_open_project(page)
+            endpoint = urljoin(page.url, f"/api/comfyart/mcp?project={project}")
+
+            async def tool(name, args):
+                response = await page.request.post(endpoint, data={
+                    "jsonrpc": "2.0", "id": name, "method": "tools/call",
+                    "params": {"name": name, "arguments": args},
+                })
+                assert response.ok
+                reply = (await response.json())["result"]
+                assert not reply["isError"], reply
+                return json.loads(reply["content"][0]["text"])
+
+            async def exported(frame, width, height):
+                receipt = await tool("export_artboard", {"id": frame, "width": width, "height": height})
+                response = await page.request.get(urljoin(page.url, receipt["url"]), max_redirects=0)
+                assert response.ok
+                png = await response.body()
+                assert sha256(png).hexdigest() == receipt["sha256"]
+                with Image.open(BytesIO(png)) as output:
+                    assert output.format == "PNG" and output.size == (width, height)
+                return png
+
+            await page.locator(".ca-dock input[type=file][accept*=image]").set_input_files({
+                "name": "shared-order-photo.png", "mimeType": "image/png", "buffer": pixels.getvalue(),
+            })
+            source = await page.wait_for_function(r"""() => {
+              const e = window.__caEditor
+              return e.getCurrentPageShapes().find(s => s.type === 'image' &&
+                /\/view[?]/.test(e.getAsset(s.props.assetId)?.props.src || ''))?.id
+            }""")
+            image_id = await source.json_value()
+            desktop = (await tool("create_frame", {"name": "Large", "x": 1000, "y": 0,
+                                                     "width": 680, "height": 360}))["id"]
+            mobile = (await tool("create_frame", {"name": "Small", "x": 1800, "y": 0,
+                                                    "width": 280, "height": 140}))["id"]
+            large_image = (await tool("place_image", {"id": image_id, "frame": desktop, "x": 20, "y": 20,
+                                                      "width": 640, "height": 320,
+                                                      "crop": {"left": 0, "top": 0, "right": 1, "bottom": 1}}))["id"]
+            cropped = (await tool("place_image", {"id": image_id, "frame": mobile, "x": 20, "y": 20, "width": 240,
+                                                   "height": 90, "crop": {"left": 0, "top": .125, "right": 1, "bottom": .875}}))["id"]
+            assets = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id).props.assetId)",
+                                         [image_id, large_image, cropped])
+            assert assets[0] and assets == [assets[0]] * 3
+            large_first = await exported(desktop, 680, 360)
+            small_second = await exported(mobile, 280, 140)
+            for _ in range(40):
+                saved = await page.request.get(urljoin(page.url, f"/api/comfyart/projects/{project}"))
+                if saved.ok:
+                    records = (await saved.json())["document"]["store"]
+                    if records.get(mobile, {}).get("meta", {}).get("exported"):
+                        break
+                await sleep(.1)
+            assert records[mobile]["meta"]["exported"] and cropped in records
+            ws_forward.clear()
+            mcp_commands._pages.clear()
+            await page.goto(app_url + f"?project={project}")
+            await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=cropped)
+            await _bind_open_project(page)
+            small_first = await exported(mobile, 280, 140)
+            large_second = await exported(desktop, 680, 360)
+            assert small_first == small_second
+            assert large_first == large_second
+            with Image.open(BytesIO(small_first)) as output:
+                photo = output.convert("RGBA").crop((24, 24, 256, 106))
+                assert photo.getchannel("A").getextrema() == (255, 255)
+                darkest, lightest = photo.convert("L").getextrema()
+                assert lightest - darkest > 30
         finally:
             await browser.close()

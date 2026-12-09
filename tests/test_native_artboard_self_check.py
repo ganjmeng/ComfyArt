@@ -146,6 +146,8 @@ def test_png_export_cannot_satisfy_a_separate_paid_stage():
     "Export this 2048 x 1152 artboard as a 1.0× PNG.",
     "Please export this artboard without regenerating it.",
     "Move the existing label down two artboard pixels, then export this artboard as a 1× PNG.",
+    '用 {"id":"shape:tUnghV5EJrjIHEI7xn-Nu"} 引用原图。完成后导出画板的 1× PNG。',
+    "Keep asset:product2xPNG unchanged, then export this 2048×1152 artboard as a 1× PNG.",
 ])
 def test_explicit_export_uses_its_own_requirement_in_both_languages(prompt):
     sc = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
@@ -213,11 +215,18 @@ async def test_selected_native_hero_does_not_restart_after_a_valid_png(monkeypat
 @pytest.mark.parametrize("prompt", [
     "交付一张 1280×720 可编辑画板和 1× PNG。不调用图片生成。",
     "Export the editable artboard at 1280x720 as a 1× PNG.",
+    "Use shape:reference7x93b in the design. Export the editable artboard at 1280x720 as a 1× PNG.",
 ])
 def test_wrong_requested_size_is_not_satisfied_by_a_same_size_live_frame_and_receipt(prompt):
     result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
     assert result.from_native_export and not result.passed
     assert result.exported_artboards == 0 and result.missing == 1
+
+
+def test_canvas_reference_does_not_hide_a_real_non_native_scale():
+    prompt = "Use page:design7xmobile. Export this artboard as a 2× PNG."
+    result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert not result.from_native_export
 
 
 @pytest.mark.parametrize("prompt", ["导出这张画板", "Export this artboard as a 1× PNG."])
