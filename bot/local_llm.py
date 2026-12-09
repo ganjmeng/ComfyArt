@@ -363,23 +363,12 @@ def _call_key(name: str, args: dict) -> str:
 
 
 def _skill_read_key(name: str, args: dict) -> str:
-    """#960: one cache entry per skill ref + path + page, so reading page 2 (or a bundled
-    file) is a new read instead of a replay of page 1."""
+    """Cache the request sent to the skill reader, including its selectors and page."""
     if name != "skill" or str(args.get("action") or "").lower() != "read":
         return ""
-    ref = args.get("name") or args.get("id") or ""
-    ref = str(ref).strip().lower()
-    if not ref:
+    if not (args.get("id") or args.get("name")):
         return ""
-    path = str(args.get("path") or "").strip()
-
-    def _int(key: str) -> int:
-        try:
-            return max(0, int(args.get(key) or 0))
-        except (TypeError, ValueError):
-            return 0
-
-    return f"{ref}\x00{path}\x00{_int('offset')}\x00{_int('limit')}"
+    return _call_key(name, args)
 
 
 _CACHED_SKILL_NOTE = {
@@ -475,12 +464,13 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     zh = lang == "zh"
     base = _tool_base(name)
     if base == "skill" and str((args or {}).get("action") or "").lower() == "read":
-        ref = str((args or {}).get("name") or (args or {}).get("id") or "").strip()
+        selectors = " ".join(f"{key}={json.dumps(args[key], ensure_ascii=False)}"
+                             for key in ("id", "name", "path") if args.get(key))
         hint = (f"…[truncated {dropped} chars: 这不是完整结果，尾部没有返回，不能当作全文。"
-                f"用 skill action=\"read\"、id 或 name=\"{ref}\"，加 offset=<已读到的字符数> 和 limit=2500 分段继续读。]"
+                f"用 skill action=\"read\" {selectors}，加 offset=<已读到的字符数> 和 limit=2500 分段继续读。]"
                 if zh else
                 f"…[truncated {dropped} chars: this is NOT the complete result; the tail was dropped, so do not "
-                f"treat it as the full text. Continue in pages with skill action=\"read\", id or name=\"{ref}\", "
+                f"treat it as the full text. Continue in pages with skill action=\"read\" {selectors}, "
                 f"offset=<chars already read> and limit=2500.]")
     else:
         hint = (f"…[truncated {dropped} chars: 这不是完整结果，尾部没有返回；不要把它当成全文。"
@@ -3081,7 +3071,8 @@ class LocalLlmProvider(AgentProvider):
                         viewed_canvas: Optional[set] = None, reprice=None) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
-        skill_key, cached = item["skill_key"], item["cached"]
+        skill_key = item["skill_key"]
+        cached = item["cached"] = item["cached"] and skill_key in skill_cache
         view_key = _view_canvas_key(name, args)
         view_unchanged = bool(view_key) and viewed_canvas is not None and view_key in viewed_canvas
         price = 0.0
@@ -3165,6 +3156,9 @@ class LocalLlmProvider(AgentProvider):
         handoff = None
         increased_quote = None
         from .agent_loop import lease_heartbeat
+        if name == "skill" and args.get("action") == "save":
+            # A save can change a name alias or update storage before its reply arrives.
+            skill_cache.clear()
         try:
             async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
                 if cached:
@@ -3242,9 +3236,10 @@ class LocalLlmProvider(AgentProvider):
         if explained:
             result_text, user_notice = explained
             tool_failed = True
-        if skill_key and not tool_failed:
+        successful_tool = not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]"))
+        if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
-        if viewed_canvas is not None and not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]")):
+        if viewed_canvas is not None and successful_tool:
             if view_key:
                 viewed_canvas.add(view_key)
             elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:

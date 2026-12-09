@@ -107,6 +107,13 @@ def test_truncation_marker_on_a_skill_read_names_offset_and_limit() -> None:
     assert "truncated 321 chars" in out
 
 
+@pytest.mark.parametrize("lang", ["en", "zh"])
+def test_truncation_continues_with_the_same_package_id_and_relative_path(lang) -> None:
+    args = {"action": "read", "id": "print-proof-2", "name": "Print proof", "path": "references/ink.txt"}
+    out = cap_tool_result("x" * (TOOL_RESULT_CAP + 1), "skill", args, lang)
+    assert 'id="print-proof-2" name="Print proof" path="references/ink.txt"' in out
+
+
 def test_truncation_marker_leaves_short_results_untouched() -> None:
     assert cap_tool_result("short", "skill", {"action": "read", "id": "x"}, "zh") == "short"
 
@@ -129,7 +136,9 @@ def test_agent_guide_documents_paging() -> None:
 def test_skill_read_cache_key_separates_pages_paths_and_limits() -> None:
     base = {"action": "read", "id": "YouTube-Channel-Banner"}
     first = _skill_read_key("skill", base)
-    assert first == _skill_read_key("skill", {"action": "read", "id": "youtube-channel-banner"})
+    assert first == _skill_read_key("skill", {"id": "YouTube-Channel-Banner", "action": "read"})
+    assert first != _skill_read_key("skill", {"action": "read", "name": "YouTube-Channel-Banner"})
+    assert first != _skill_read_key("skill", {**base, "offset": 0})
     assert first != _skill_read_key("skill", {**base, "offset": 3000})
     assert first != _skill_read_key("skill", {**base, "path": "reference.md"})
     assert first != _skill_read_key("skill", {**base, "limit": 100})
@@ -177,6 +186,42 @@ ANSWERED = {"status": "answered", "selected": ["A"], "other_text": "",
 def _tool_messages(rig) -> list[str]:
     return [m["content"] for req in rig.requests for m in req
             if m.get("role") == "tool" and isinstance(m.get("content"), str)]
+
+
+@needs_node
+async def test_same_name_zip_resources_do_not_share_run_cache(monkeypatch, store) -> None:
+    from tests.test_agent_budget_391 import Rig, calls, reply
+
+    first, second = report()["imported"]
+    assert [item["result"]["id"] for item in (first, second)] == ["print-proof", "print-proof-2"]
+    assert [item["result"]["content"] for item in (first, second)] == ["Cobalt ink", "Vermilion ink"]
+    results = {item["args"]["id"]: item["result"] for item in (first, second)}
+    rig = Rig(monkeypatch, [calls(("skill", first["args"])), calls(("skill", second["args"])), reply("Done")],
+              store=store, mcp=lambda name, args, _: json.dumps(results[args["id"]]))
+    await rig.send("Compare the inks in the two imported print proof skills.")
+    assert [args["id"] for name, args in rig.mcp if name == "skill"] == ["print-proof", "print-proof-2"]
+    assert any("Vermilion ink" in msg for msg in _tool_messages(rig))
+
+
+async def test_read_after_skill_save_in_same_batch_uses_new_body(monkeypatch, store) -> None:
+    from tests.test_agent_budget_391 import Rig, calls, reply
+
+    read = {"action": "read", "id": "print-proof"}
+    save = {"action": "save", "id": "print-proof", "instructions": "UPDATED-BODY"}
+    body = "OLD-BODY"
+
+    def mcp(name, args, _):
+        nonlocal body
+        if args["action"] == "save":
+            body = args["instructions"]
+            return json.dumps({"saved": "Print proof", "id": args["id"]})
+        return json.dumps({"id": args["id"], "instructions": body})
+
+    rig = Rig(monkeypatch, [calls(("skill", read)), calls(("skill", save), ("skill", read)), reply("Done")],
+              store=store, mcp=mcp)
+    await rig.send("Update my print proof skill and verify its new instructions.")
+    assert [args["action"] for name, args in rig.mcp if name == "skill"] == ["read", "save", "read"]
+    assert any('"instructions": "UPDATED-BODY"' in msg for msg in _tool_messages(rig))
 
 
 async def test_reading_the_next_page_is_not_a_cached_replay(monkeypatch, store) -> None:
