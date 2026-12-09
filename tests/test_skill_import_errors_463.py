@@ -74,6 +74,18 @@ def test_concurrent_imports_keep_both_attachment_sets() -> None:
     }
 
 
+def test_zip_reports_expanded_size_limit_before_materializing_entries() -> None:
+    result = report()["zipPreflight"]
+    assert result["compressedBelowCap"]
+    assert result["rejected"] == {"ok": False, "message": ERR["en"]["tooLarge"], "writes": 0}
+    assert result["extractedEntries"] == 0
+
+
+def test_zip_can_import_with_exactly_twenty_mebibytes_of_members() -> None:
+    result = report()["zipAtLimit"]
+    assert result == {"id": "poster", "skipped": ["first.bin", "second.bin"]}
+
+
 @pytest.mark.parametrize("lang", ["zh", "en"])
 def test_valid_zip_imports(lang: str) -> None:
     r = report()[lang]

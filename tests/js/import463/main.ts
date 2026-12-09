@@ -241,6 +241,40 @@ async function main() {
       contents: [first, second].map(({ skill }) => reopened.find((item) => item.id === skill.id)?.files?.['files/ref.md']),
     }
   })
+  const sizeArchive = (expandedBytes: number) => {
+    const markdown = strToU8(GOOD['poster/SKILL.md'])
+    const first = new Uint8Array(12 * 1024 * 1024)
+    const second = new Uint8Array(expandedBytes - first.length - markdown.length)
+    const bytes = zipSync({
+      'poster/': new Uint8Array(),
+      'poster/SKILL.md': markdown,
+      'poster/first.bin': first,
+      'poster/second.bin': second,
+    })
+    return new File([bytes], 'poster.zip', { type: 'application/zip' })
+  }
+  out.zipPreflight = await safe(async () => {
+    const zip = sizeArchive(S.SKILL_IMPORT_MAX_BYTES + 1)
+    const NativeBlob = globalThis.Blob
+    let extractedEntries = 0
+    globalThis.Blob = class extends NativeBlob {
+      constructor(parts?: BlobPart[], options?: BlobPropertyBag) {
+        super(parts, options)
+        extractedEntries++
+      }
+    }
+    try {
+      const rejected = await attempt(() => S.importZip(zip))
+      return { rejected, extractedEntries, compressedBelowCap: zip.size < S.SKILL_IMPORT_MAX_BYTES }
+    } finally {
+      globalThis.Blob = NativeBlob
+    }
+  })
+  out.zipAtLimit = await safe(async () => {
+    reset()
+    const { skill, skipped } = await S.importZip(sizeArchive(S.SKILL_IMPORT_MAX_BYTES))
+    return { id: skill.id, skipped }
+  })
   out.maxBytes = S.SKILL_IMPORT_MAX_BYTES
   console.log(JSON.stringify(out))
 }

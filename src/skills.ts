@@ -1123,8 +1123,23 @@ export async function importFolder(list: FileList | File[]): Promise<{ skill: Sk
 
 /** #463 — list the files of a skill ZIP (directories dropped). Pure: used by tests too. */
 export function zipEntries(bytes: Uint8Array): SkillEntry[] {
-  const out = unzipSync(bytes)
-  return Object.entries(out).filter(([path]) => !path.endsWith('/')).map(([path, data]) => ({ path, file: new Blob([data as BlobPart]) }))
+  let expandedBytes = 0
+  // The filter sees the ZIP directory before fflate allocates an output buffer.
+  unzipSync(bytes, {
+    filter: ({ name, size, originalSize, compression }) => {
+      if (name.endsWith('/')) return false
+      if (unsafeEntryPath(name) || !Number.isSafeInteger(originalSize) || originalSize < 0 ||
+        (compression === 0 && size !== originalSize)) {
+        throw new SkillImportError('unreadable')
+      }
+      expandedBytes += originalSize
+      return false
+    },
+  })
+  if (expandedBytes > SKILL_IMPORT_MAX_BYTES) throw new SkillImportError('tooLarge')
+
+  const out = unzipSync(bytes, { filter: ({ name }) => !name.endsWith('/') })
+  return Object.entries(out).map(([path, data]) => ({ path, file: new Blob([data as BlobPart]) }))
 }
 
 export const isZip = (f: File) => /\.zip$/i.test(f.name) || /zip/.test(f.type)
@@ -1154,7 +1169,12 @@ export async function importZip(file: File, onProgress?: (p: ImportProgress) => 
   let entries: SkillEntry[]
   const bytes = await readWithProgress(file, onProgress).catch(() => { throw new SkillImportError('unreadable') })
   onProgress?.({ phase: 'extract' })
-  try { entries = zipEntries(bytes) } catch { throw new SkillImportError('unreadable') }
+  try {
+    entries = zipEntries(bytes)
+  } catch (error) {
+    if (error instanceof SkillImportError) throw error
+    throw new SkillImportError('unreadable')
+  }
   return importEntries(entries, file.name.replace(/\.zip$/i, ''), { strict: true })
 }
 
