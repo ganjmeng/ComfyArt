@@ -1,0 +1,133 @@
+{
+  "scope": "editable ComfyArt review on archived Lovart A/A blank artwork",
+  "source_pins": [
+    "0558963430f43eadc8bac13fcac990f26a4c2257",
+    "c289cd4f17c51a9c5180e9adb242b5d8c82774fa",
+    "5a9c87a99c6076abf30d4f0e87a4efc14171216a"
+  ],
+  "size": [
+    2560,
+    1440
+  ],
+  "archive_sha256": {
+    "left_board_sha256": "fe40c2ac372c4a83c48068350c51f04846544d1507ddacadb20d647fb5ea9c5f",
+    "left_blank_sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+    "right_board_sha256": "d8854004c294c8d37ffb1e18ab3fe8b0553bbf2161210feb539ca6097643f2d5",
+    "baseline_sha256": "f9b57981f4a37c6e2e5f5649c4cf54afb9d96d52898ec1d9d6db66ea57df8615"
+  },
+  "left_historical_answer": [
+    "A",
+    "A"
+  ],
+  "right_historical_answer": null,
+  "right_final_review": "HOLD",
+  "editable_text_layers": 3,
+  "updated_and_restored": true,
+  "source_matches_after_reopen": true,
+  "schedule_edit_changed_pixels": 4411,
+  "schedule_edit_outside_its_band_pixels": 0,
+  "reopened_ui_1x_sha256": "b4235dc106a4c03e24e370c2011a94a0600b7f17ed239ccb679572172a7d758c",
+  "supplier_quotes": 0,
+  "supplier_submissions": 0,
+  "supplier_spend_usd": 0,
+  "shared_tool_calls": {
+    "create_frame": 1,
+    "place_image": 1,
+    "export_artboard": 4,
+    "add_text": 3,
+    "update_shapes": 2,
+    "focus": 1
+  },
+  "native": [
+    {
+      "copy": "Loomi Studio",
+      "bounds": [
+        674,
+        577,
+        1488,
+        664
+      ],
+      "physical_ink_height_px": 87,
+      "visible_ink_pixels": 30522,
+      "visible_ink_on_graphic_pixels": 0,
+      "minimum_color_contrast": 6.826,
+      "mobile_320_ink_height_px": 19,
+      "mobile_390_ink_height_px": 23
+    },
+    {
+      "copy": "AI 绘画教程 · 创意工作流",
+      "bounds": [
+        674,
+        676,
+        1274,
+        726
+      ],
+      "physical_ink_height_px": 50,
+      "visible_ink_pixels": 9437,
+      "visible_ink_on_graphic_pixels": 0,
+      "minimum_color_contrast": 12.162,
+      "mobile_320_ink_height_px": 11,
+      "mobile_390_ink_height_px": 14
+    },
+    {
+      "copy": "每周二 / 周五更新",
+      "bounds": [
+        676,
+        754,
+        1033,
+        801
+      ],
+      "physical_ink_height_px": 47,
+      "visible_ink_pixels": 5161,
+      "visible_ink_on_graphic_pixels": 0,
+      "minimum_color_contrast": 6.652,
+      "mobile_320_ink_height_px": 10,
+      "mobile_390_ink_height_px": 12
+    }
+  ],
+  "baseline": [
+    {
+      "copy": "Loomi Studio",
+      "bounds": [
+        827,
+        615,
+        1347,
+        683
+      ],
+      "physical_ink_height_px": 68,
+      "visible_ink_pixels": 13831,
+      "visible_ink_on_graphic_pixels": 0,
+      "mobile_320_ink_height_px": 15,
+      "mobile_390_ink_height_px": 18
+    },
+    {
+      "copy": "AI 绘画教程 · 创意工作流",
+      "bounds": [
+        820,
+        710,
+        1270,
+        747
+      ],
+      "physical_ink_height_px": 37,
+      "visible_ink_pixels": 5801,
+      "visible_ink_on_graphic_pixels": 75,
+      "mobile_320_ink_height_px": 8,
+      "mobile_390_ink_height_px": 10
+    },
+    {
+      "copy": "每周二 / 周五更新",
+      "bounds": [
+        821,
+        782,
+        1086,
+        818
+      ],
+      "physical_ink_height_px": 36,
+      "visible_ink_pixels": 3163,
+      "visible_ink_on_graphic_pixels": 0,
+      "mobile_320_ink_height_px": 8,
+      "mobile_390_ink_height_px": 9
+    }
+  ],
+  "all_differences_inside_strict_region": true
+}
