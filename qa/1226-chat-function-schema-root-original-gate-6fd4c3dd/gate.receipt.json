@@ -1,0 +1,68 @@
+{
+  "scope": "Chat function parameter schema compatibility retains nested ask_user constraints",
+  "run_id": 48249874908,
+  "job_url": "https://github.com/ganjmeng/ComfyArt/actions/runs/48249874908/job/148117331416",
+  "workflow_conclusion": "success",
+  "gate_exit": 0,
+  "source": "6fd4c3dd328242ab28ec387721c5d4cd44c65f39",
+  "tree": "e0d28c9e847b2036dd75ad3d2a4a5e558a57c78d",
+  "dist": "7351364bed6c46eb7be4e45ab30eed365c72a7c1",
+  "parent": "940e6df2e7a69820cd85f102ce93c4de076650bd",
+  "workflow_commit": "145e19ad483e6a5c912e724ab03d965efec56eeb",
+  "workflow_blob": "b40aad0666bffc2eec1456c437a3a91de142b002",
+  "unit": {
+    "passed": 6945,
+    "failed": 0,
+    "skipped": 26,
+    "collected": 6971
+  },
+  "e2e": {
+    "passed": 219,
+    "failed": 0,
+    "skipped": 0,
+    "collected": 219
+  },
+  "node_tests": 470,
+  "types_passed": true,
+  "build_passed": true,
+  "unit_selection": {
+    "selector": "not e2e",
+    "marker": "not gate_skip",
+    "file": "tests/test_bot_local_llm.py",
+    "nodes": [
+      "TestToolPlumbing::test_chat_function_keeps_nested_ask_constraints"
+    ],
+    "parent_collected": 6970,
+    "candidate_collected": 6971,
+    "expected_added_cases": 1,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "e2e_selection": {
+    "selector": "(skill and e2e) or 650 or creator or (e2e and 712)",
+    "marker": "not gate_skip",
+    "nodes": [],
+    "parent_collected": 219,
+    "candidate_collected": 219,
+    "expected_added_cases": 0,
+    "aggregate_matches_expected_full_execution": true
+  },
+  "baseline": {
+    "run_id": 48246413280,
+    "same_dist": true,
+    "unit_passed_delta": 1,
+    "e2e_passed_delta": 0,
+    "node_unit_delta": 0
+  },
+  "historical_baseline_matched": 0,
+  "new_failures": [],
+  "archive": {
+    "artifact_id": 16258876602,
+    "bytes": 50160,
+    "sha256": "36d37a322810aa9679f10968a7215790baaeb0f98fe71bbaed31f05e73e6c754",
+    "sha256_verified": true,
+    "zip_crc_verified": true,
+    "entries_crc_verified": 25
+  },
+  "external_provider_replay": "Recorded separately from this offline Gate",
+  "gate_network_scope": "loopback only"
+}
