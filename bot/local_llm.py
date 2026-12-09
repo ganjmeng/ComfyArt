@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import time
+from itertools import groupby
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -38,6 +39,7 @@ _log = logging.getLogger(__name__)
 _NET_ERRORS = (aiohttp.ClientError, asyncio.TimeoutError, OSError, RuntimeError, ValueError)
 
 _API_KEY_ENV = "COMFYART_LOCAL_LLM_API_KEY"
+_CHAT_FUNCTION_ROOT_UNSUPPORTED = frozenset({"oneOf", "anyOf", "allOf", "enum", "const", "not"})
 _MAX_ITERATIONS = 300  # #391: hard cap only; budget + progress end a run long before
 _MAX_WAIT_SLICES = 12
 _LLM_TIMEOUT_S = _chat_timeout_s()
@@ -1988,6 +1990,31 @@ KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM e
 _TOOL_IMAGES_PREFIX = "Images returned by "
 
 
+def _tool_image_parts(message: dict) -> list[dict] | None:
+    content = message.get("content")
+    if (message.get("role") == "user" and isinstance(content, list) and content and isinstance(content[0], dict)
+            and str(content[0].get("text", "")).startswith(_TOOL_IMAGES_PREFIX)):
+        return content
+    return None
+
+
+def _group_tool_replies(messages: list[dict]) -> list[dict]:
+    """On the wire, complete each tool-call batch before its image follow-ups."""
+    ordered = []
+    for replies, group in groupby(messages, lambda m: m.get("role") == "tool" or _tool_image_parts(m) is not None):
+        if not replies:
+            ordered.extend(group)
+            continue
+        followups = []
+        for message in group:
+            if message.get("role") == "tool":
+                ordered.append(message)
+            else:
+                followups.append(message)
+        ordered.extend(followups)
+    return ordered
+
+
 def _prune_screenshots(messages: list[dict], keep: int = KEEP_SCREENSHOTS) -> list[dict]:
     """Return a copy of `messages` where only the newest `keep` tool-returned images stay; each older
     one becomes a one-line text placeholder. The user's own attachments are never touched, and the
@@ -1996,9 +2023,8 @@ def _prune_screenshots(messages: list[dict], keep: int = KEEP_SCREENSHOTS) -> li
     out: list[dict] = [None] * len(messages)  # type: ignore[list-item]
     for i in range(len(messages) - 1, -1, -1):
         m = messages[i]
-        c = m.get("content")
-        if (m.get("role") != "user" or not isinstance(c, list) or not c
-                or not str(c[0].get("text", "")).startswith(_TOOL_IMAGES_PREFIX)):
+        c = _tool_image_parts(m)
+        if c is None:
             out[i] = m
             continue
         parts = []
@@ -2388,15 +2414,22 @@ class LocalLlmProvider(AgentProvider):
 
     @staticmethod
     def _build_tools(tools: list[dict]) -> list[dict]:
-        return [{
-            "type": "function",
-            "function": {
-                "name": tool["name"],
-                "description": str(tool.get("description") or "").strip(),
-                "parameters": tool.get("inputSchema")
-                or {"type": "object", "properties": {}},
-            },
-        } for tool in tools]
+        functions = []
+        for tool in tools:
+            schema = tool.get("inputSchema") or {"type": "object", "properties": {}}
+            # Chat Completions rejects these keywords at the parameter root.
+            # Keep nested constraints and the original MCP schema for validation.
+            parameters = {key: value for key, value in schema.items()
+                          if key not in _CHAT_FUNCTION_ROOT_UNSUPPORTED}
+            functions.append({
+                "type": "function",
+                "function": {
+                    "name": tool["name"],
+                    "description": str(tool.get("description") or "").strip(),
+                    "parameters": parameters,
+                },
+            })
+        return functions
 
     @staticmethod
     def _history_messages(history: Optional[list[dict]], *,
@@ -2620,6 +2653,8 @@ class LocalLlmProvider(AgentProvider):
 
         self._refuse_blocked_model_post(handle)
         body = prepare_chat_body(url, body, tier="chat")
+        if isinstance(body.get("messages"), list):
+            body = {**body, "messages": _group_tool_replies(body["messages"])}
         if attempts is None:
             attempts = AttemptBudget()
         retry_ordinal = 0
