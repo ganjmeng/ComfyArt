@@ -1,0 +1,286 @@
+[
+  {
+    "tool": "skill",
+    "args": {
+      "action": "read",
+      "id": "sona-native-top-light"
+    },
+    "ok": true,
+    "result": {
+      "id": "sona-native-top-light",
+      "file_payload_sha256": "b20c32e09702e2765278cf2ed7fe7c2cd2f56e1f7763cbbfea0efec1e7c6052f"
+    }
+  },
+  {
+    "tool": "skill",
+    "args": {
+      "action": "read",
+      "id": "sona-native-top-light",
+      "path": "lighting.json"
+    },
+    "ok": true,
+    "result": {
+      "id": "sona-native-top-light",
+      "path": "lighting.json",
+      "file_payload_sha256": "046b2caff49fa823de024208671727265ce3951dc9d2f97939995b6a93a7a71f"
+    }
+  },
+  {
+    "tool": "get_canvas",
+    "args": {},
+    "ok": true,
+    "result": {
+      "shape_metadata": [
+        {
+          "id": "shape:_ojjpCUUNw2r7c2GFSAoJ",
+          "type": "image",
+          "pixels": "2224x1664"
+        },
+        {
+          "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+          "type": "frame"
+        },
+        {
+          "id": "shape:zmv0iwiYMHG-7QYedo_b-",
+          "type": "ca-shape"
+        },
+        {
+          "id": "shape:eqkQlCN4DysQ4es4aN8Tx",
+          "type": "image",
+          "pixels": "2224x1664"
+        },
+        {
+          "id": "shape:SjPl1Zwb3Ovc0GWXzf95U",
+          "type": "ca-shape"
+        },
+        {
+          "id": "shape:dQOQ-4QrSqWTQhnulijxq",
+          "type": "ca-shape"
+        },
+        {
+          "id": "shape:8C6DwcNdLk0D2UQr94rwA",
+          "type": "ca-shape"
+        },
+        {
+          "id": "shape:ddvvrBXdgQHt6T_iM4etR",
+          "type": "ca-shape"
+        },
+        {
+          "id": "shape:NzClF2NdAv3OBQaHjM-2G",
+          "type": "ca-shape"
+        },
+        {
+          "id": "shape:zWWNVYbDj8rpFhg5shKW8",
+          "type": "ca-shape"
+        },
+        {
+          "id": "shape:9D-P8tu4NXYeSPxyW4PcB",
+          "type": "ca-shape"
+        },
+        {
+          "id": "shape:80lwEfsrFyUA5wk28NftB",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:SpvCsGkc9KED0E67n3Sb8",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:rYn_yOcJWnlo2Mgu_e_KS",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:qy6Ry4AddhcpJnRT7sT2k",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:j2-9wwqYMAn6je2x4PUhr",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:9_MIyvCBpP5VdO0V_EKvS",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:2W_ixlFckaousec_ydwrm",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:NJ5LHyK20E1pmWrw4mLSq",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:WKYwQEpiFP5MybkpvMaEB",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:4KFUeBWrgfnHV9Qrh7VB5",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:UrORn6S9IUl_OVvHDQ2xB",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:LLBiI8AyFWES82ks7m8dO",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:0G6hUKFRtHB8TuVNmBq9J",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:rs_mK5p8YW_xVMhIePPg2",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:z4E9sHHhz88eauz_aNurG",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:Q1GocftnyaaZ63MKaK-cp",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:mkh_XCpxhINSYYYwjk4X8",
+          "type": "ca-text"
+        },
+        {
+          "id": "shape:aj-yizYrU-tIuLjVB26qT",
+          "type": "ca-shape"
+        },
+        {
+          "id": "shape:4w9mBSkxpAZL9pQuB9qGy",
+          "type": "ca-shape"
+        }
+      ]
+    }
+  },
+  {
+    "tool": "add_gradient_shape",
+    "args": {
+      "frame": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "gradient": {
+        "angle": 90,
+        "stops": [
+          {
+            "color": "#B5BABF99",
+            "offset": 0
+          },
+          {
+            "color": "#B5BABF73",
+            "offset": 0.25
+          },
+          {
+            "color": "#B5BABF2E",
+            "offset": 0.6
+          },
+          {
+            "color": "#B5BABF00",
+            "offset": 1
+          }
+        ],
+        "type": "linear"
+      },
+      "height": 78,
+      "kind": "rect",
+      "width": 636,
+      "x": 616,
+      "y": 134
+    },
+    "ok": true,
+    "result": {
+      "id": "shape:2CmyacTmGGr0M53UwgPUJ"
+    }
+  },
+  {
+    "tool": "export_artboard",
+    "args": {
+      "height": 720,
+      "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "width": 1280
+    },
+    "ok": true,
+    "result": {
+      "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "status": "done",
+      "sha256": "de949f74f7759fdb1719ecd12a3cbbfd11ac1913b21854eaca86fb153e9c258d",
+      "content_revision": "613c4f91133dc571607d8eab8cf7a264de8631a41c06d3a752c47b36fc875f35",
+      "width": 1280,
+      "height": 720,
+      "format": "png"
+    }
+  },
+  {
+    "tool": "get_canvas",
+    "args": {
+      "export_revisions_for": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4"
+      ]
+    },
+    "ok": true,
+    "result": {
+      "export_revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "613c4f91133dc571607d8eab8cf7a264de8631a41c06d3a752c47b36fc875f35"
+        }
+      },
+      "shape_metadata": [
+        {
+          "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+          "type": "frame"
+        }
+      ]
+    }
+  },
+  {
+    "tool": "get_canvas",
+    "args": {
+      "export_revisions_for": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4"
+      ]
+    },
+    "ok": true,
+    "result": {
+      "export_revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "613c4f91133dc571607d8eab8cf7a264de8631a41c06d3a752c47b36fc875f35"
+        }
+      },
+      "shape_metadata": [
+        {
+          "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+          "type": "frame"
+        }
+      ]
+    }
+  },
+  {
+    "tool": "get_canvas",
+    "args": {
+      "export_revisions_for": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4"
+      ]
+    },
+    "ok": true,
+    "result": {
+      "export_revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "613c4f91133dc571607d8eab8cf7a264de8631a41c06d3a752c47b36fc875f35"
+        }
+      },
+      "shape_metadata": [
+        {
+          "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+          "type": "frame"
+        }
+      ]
+    }
+  }
+]

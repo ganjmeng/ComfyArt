@@ -1,0 +1,16 @@
+{
+  "slug": "sona-native-top-light",
+  "title": "SONA 可编辑上缘补光",
+  "frame": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+  "user_prompt": "精修现有 SONA Mini 2 首屏画板 shape:cDZ_eZDBMwXQmVrDo2aM4。保留原始产品、原已有尾影、双语文字和 CTA。先用 skill(action=read,id=sona-native-top-light) 读取选中的外部技能，再使用同一工具读取附件 lighting.json。使用 get_canvas 核对目标画板，只读元数据。将附件中的工具名与参数原样传入，在该画板上只加一层可编辑的照片顶部补光。请导出画板 shape:cDZ_eZDBMwXQmVrDo2aM4 的 1280×720 1× PNG。使用 export_artboard，之后用 get_canvas 的 export_revisions_for 核对该画板的内容版本。不调用 view_canvas 或截图。禁止生成媒体。导出和核对成功后用一句中文汇报并结束。",
+  "user_prompt_sha256": "c19288873ced8de21fa92f5eab9a4e762e4f8a14fbbeed7625c343e37d592fa0",
+  "zip_sha256": "acfe0ed7db6c406d11ce8e8c2a46374d056c812434164757e22a93b6766eece5",
+  "pins": [
+    "b914a5b535eccaa132b384fedd002f9d54c89dba",
+    "ffc772e000fb85ff9cb6bfaa0ad305186376007b",
+    "d97f6dc535852a6912faa0757e69d7127f85ca72"
+  ],
+  "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "expected_A": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+  "expected_B": "de949f74f7759fdb1719ecd12a3cbbfd11ac1913b21854eaca86fb153e9c258d"
+}

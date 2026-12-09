@@ -1,0 +1,58 @@
+{
+  "record_count": 22,
+  "changes": [
+    {
+      "shape_type": "ca-text",
+      "role": "protected",
+      "changed_fields": [
+        "props"
+      ],
+      "changed_props": [
+        "h",
+        "w"
+      ]
+    },
+    {
+      "shape_type": "ca-text",
+      "role": "protected",
+      "changed_fields": [
+        "props"
+      ],
+      "changed_props": [
+        "h",
+        "w"
+      ]
+    },
+    {
+      "shape_type": "ca-text",
+      "role": "protected",
+      "changed_fields": [
+        "props"
+      ],
+      "changed_props": [
+        "h",
+        "w"
+      ]
+    },
+    {
+      "shape_type": "ca-text",
+      "role": "protected",
+      "changed_fields": [
+        "props"
+      ],
+      "changed_props": [
+        "h"
+      ]
+    },
+    {
+      "shape_type": "ca-text",
+      "role": "protected",
+      "changed_fields": [
+        "props"
+      ],
+      "changed_props": [
+        "h"
+      ]
+    }
+  ]
+}

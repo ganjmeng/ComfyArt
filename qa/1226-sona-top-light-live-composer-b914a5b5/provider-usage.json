@@ -1,0 +1,164 @@
+{
+  "provider": "llm.wavespeed.ai",
+  "path": "/v1/chat/completions",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "posted": 7,
+  "max_posts": 12,
+  "offline_simulated_requests": [],
+  "catalog_gets": 0,
+  "catalog_option_source": "local pinned model option, previously verified in #1256",
+  "model_tools": 6,
+  "max_tools": 16,
+  "usage_reported_usd": "0.013974516",
+  "budget_usd": "0.15",
+  "outbound_media": 0,
+  "outbound_images": 0,
+  "blocked": [],
+  "requests": [
+    {
+      "n": 1,
+      "request_digest": "705f22be73d1e381a9e00536a20b4b5009ee86235323688371a1a5cb9566de10",
+      "request_bytes": 70989,
+      "inlined_images": 0,
+      "output_cap": 1536,
+      "dispatch": "confirmed",
+      "http": 200,
+      "usd": "0.0057342",
+      "tokens": {
+        "input": 18858,
+        "output": 64,
+        "cached": 0,
+        "image": 0
+      },
+      "finish_reason": "tool_calls",
+      "chosen_tools": [
+        "skill"
+      ],
+      "response_id_sha256": "00acf94b2bb094a7365c277e1dc214cee8d8de0a87fb079ea7cd8d127219634b"
+    },
+    {
+      "n": 2,
+      "request_digest": "7090e66d2fd1f8b76faf9d3cab0c0b81886bdf63260eb6c3ea9d07aa41b45171",
+      "request_bytes": 72146,
+      "inlined_images": 0,
+      "output_cap": 1536,
+      "dispatch": "confirmed",
+      "http": 200,
+      "usd": "0.000335628",
+      "tokens": {
+        "input": 19101,
+        "output": 83,
+        "cached": 18688,
+        "image": 0
+      },
+      "finish_reason": "tool_calls",
+      "chosen_tools": [
+        "skill"
+      ],
+      "response_id_sha256": "08e438093b66f8c4ff5dcb836007b28c92b9f3d850f61467716f65333410091f"
+    },
+    {
+      "n": 3,
+      "request_digest": "0e9753b56d57c04f611adc3cbf04d04e1a2114b516f5a29e659d7d683e506aaa",
+      "request_bytes": 73581,
+      "inlined_images": 0,
+      "output_cap": 1536,
+      "dispatch": "confirmed",
+      "http": 200,
+      "usd": "0.000311964",
+      "tokens": {
+        "input": 19505,
+        "output": 25,
+        "cached": 18944,
+        "image": 0
+      },
+      "finish_reason": "tool_calls",
+      "chosen_tools": [
+        "get_canvas"
+      ],
+      "response_id_sha256": "5eae1377c19cc14efe6b77efafe6608a431bd35f0f2583f5468761ca6a3131cf"
+    },
+    {
+      "n": 4,
+      "request_digest": "6b6d58b70327a0b3a8aef895d15c7f22847d3648af41816f0764c5d388d2db63",
+      "request_bytes": 78622,
+      "inlined_images": 0,
+      "output_cap": 1536,
+      "dispatch": "confirmed",
+      "http": 200,
+      "usd": "0.001139136",
+      "tokens": {
+        "input": 21496,
+        "output": 342,
+        "cached": 19456,
+        "image": 0
+      },
+      "finish_reason": "tool_calls",
+      "chosen_tools": [
+        "add_gradient_shape"
+      ],
+      "response_id_sha256": "04934a9727283725dcd2b59f3d957dc68ba07459c930014fd727a89fca709251"
+    },
+    {
+      "n": 5,
+      "request_digest": "58b8e3fd07a85f6eaa8644597299a2083fa5a0e09db180c023f0168303cd1bc2",
+      "request_bytes": 79585,
+      "inlined_images": 0,
+      "output_cap": 1536,
+      "dispatch": "confirmed",
+      "http": 200,
+      "usd": "0.005765832",
+      "tokens": {
+        "input": 21870,
+        "output": 90,
+        "cached": 3072,
+        "image": 0
+      },
+      "finish_reason": "tool_calls",
+      "chosen_tools": [
+        "export_artboard"
+      ],
+      "response_id_sha256": "7ff736db22c1e548381bc7c68f4e7a818ee6b7144dd95003ece4f2f34af13bbc"
+    },
+    {
+      "n": 6,
+      "request_digest": "80c4ec9390df2f6a925edf79bb9ffbda7dbb346d734039bc3226d349dd3f6f39",
+      "request_bytes": 80357,
+      "inlined_images": 0,
+      "output_cap": 1536,
+      "dispatch": "confirmed",
+      "http": 200,
+      "usd": "0.00032616",
+      "tokens": {
+        "input": 22164,
+        "output": 62,
+        "cached": 21760,
+        "image": 0
+      },
+      "finish_reason": "tool_calls",
+      "chosen_tools": [
+        "get_canvas"
+      ],
+      "response_id_sha256": "374050d3aae0acf1fdee5c7f8c3df6d978a0487552304d9d9c6bd04f964b1c3d"
+    },
+    {
+      "n": 7,
+      "request_digest": "76fd50ed1cb385f6515129e6cd1caf520607f8f78933edd1a6928bc9b13c06db",
+      "request_bytes": 80985,
+      "inlined_images": 0,
+      "output_cap": 1536,
+      "dispatch": "confirmed",
+      "http": 200,
+      "usd": "0.000361596",
+      "tokens": {
+        "input": 22365,
+        "output": 104,
+        "cached": 22016,
+        "image": 0
+      },
+      "finish_reason": "stop",
+      "chosen_tools": [],
+      "response_id_sha256": "de1b2020dfe36847d5f54f8fb78622b55bcfb92fb5cdb99c070c6fb00790fb03"
+    }
+  ]
+}

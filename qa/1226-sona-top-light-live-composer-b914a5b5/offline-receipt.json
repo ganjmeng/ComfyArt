@@ -1,0 +1,54 @@
+{
+  "pins": [
+    "b914a5b535eccaa132b384fedd002f9d54c89dba",
+    "ffc772e000fb85ff9cb6bfaa0ad305186376007b",
+    "d97f6dc535852a6912faa0757e69d7127f85ca72"
+  ],
+  "mode": "offline",
+  "zip_sha256": "acfe0ed7db6c406d11ce8e8c2a46374d056c812434164757e22a93b6766eece5",
+  "prompt_sha256": "c19288873ced8de21fa92f5eab9a4e762e4f8a14fbbeed7625c343e37d592fa0",
+  "photo_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "baseline_A": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+  "candidate_B": "de949f74f7759fdb1719ecd12a3cbbfd11ac1913b21854eaca86fb153e9c258d",
+  "cold_toolbar_sha256": "de949f74f7759fdb1719ecd12a3cbbfd11ac1913b21854eaca86fb153e9c258d",
+  "content_revision": "cfbf8211af5ba144d4043e690530b4fec2741b58d9ead766f31caa123e57f75b",
+  "self_check": "pass",
+  "terminal": {
+    "status": "done",
+    "error": false,
+    "run_status": "done",
+    "stop_code": "done",
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 1,
+      "missing": 0,
+      "placed_ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4"
+      ],
+      "exported_artboards": 1
+    }
+  },
+  "changed_pixels": 48592,
+  "outside_region_pixels_changed": 0,
+  "source_photo_text_cta_and_old_shadow_preserved": true,
+  "retained_editable_text_count": 17,
+  "native_setup_tools": [
+    "export_artboard",
+    "add_gradient_shape",
+    "add_shape",
+    "export_artboard"
+  ],
+  "external_text_posts": 0,
+  "offline_stub_posts": 7,
+  "language_cost_usd": "0",
+  "outbound_images": 0,
+  "media_quotes_upload_submits": [
+    0,
+    0,
+    0
+  ],
+  "cold_toolbar_ms": 981
+}

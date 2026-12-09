@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="16.412" timestamp="2026-12-09T11:36:17.241678+00:00"><testcase classname="" name="test_sona_top_light_through_imported_skill" time="15.563" /></testsuite></testsuites>
