@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import time
+import uuid
 from itertools import groupby
 from pathlib import Path
 from typing import Callable, Optional
@@ -3155,6 +3156,7 @@ class LocalLlmProvider(AgentProvider):
         images: list[str] = []
         handoff = None
         increased_quote = None
+        question_turn = None
         from .agent_loop import lease_heartbeat
         if name == "skill" and args.get("action") == "save":
             # A save can change a name alias or update storage before its reply arrives.
@@ -3184,6 +3186,22 @@ class LocalLlmProvider(AgentProvider):
                         if state is not None and state.handle is handle:
                             state.run_lease_check = run.has_live_lease
                     tool_args = args
+                    if name == "ask_user":
+                        from ..api import bot_asks
+                        from ..api.bot_turns import ACTIVE_TURNS
+
+                        tool_args = dict(args)
+                        tool_args.pop(bot_asks.RUN_ASK_ID_KEY, None)
+                        state = ACTIVE_TURNS.get(turn.chat_id)
+                        if (run is not None and run.store is not None and tc_id
+                                and getattr(state, "handle", None) is handle):
+                            ask_id = uuid.uuid4().hex
+                            run.pending_question = {"ask_id": ask_id, "message_id": state.message_id,
+                                                    "tool_call_id": tc_id}
+                            run.checkpoint()
+                            question_turn = state
+                            state.run_ask_id = ask_id
+                            tool_args[bot_asks.RUN_ASK_ID_KEY] = ask_id
                     if protected_primary:
                         handoff = paid_handoff.issue(turn.chat_id, handle, "", model, cap, references,
                                                       frame=frame, ref_modes=modes, reprice=offer,
@@ -3191,6 +3209,8 @@ class LocalLlmProvider(AgentProvider):
                         tool_args = {**args, paid_handoff.KEY: handoff}
                     result_text, images = await self._mcp_call_tool(
                         session, turn.mcp_endpoint, name, tool_args)
+                    if question_turn is not None:
+                        run.pending_question = None
         except paid_handoff.HandoffRefused as exc:
             result_text = json.dumps({"status": "failed", "submitted": False, "kind": exc.kind,
                                       "fallback_blocked": True, "error": str(exc)}, ensure_ascii=False)
@@ -3202,6 +3222,8 @@ class LocalLlmProvider(AgentProvider):
                                           "fallback_blocked": True, "error": result_text})
             tool_failed = True
         finally:
+            if question_turn is not None:
+                question_turn.run_ask_id = ""
             if handoff is not None:
                 receipt = paid_handoff.receipt(handoff)
                 increased_quote = paid_handoff.reprice_offer(handoff)

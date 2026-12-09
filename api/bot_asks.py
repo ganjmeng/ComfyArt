@@ -16,6 +16,8 @@ ASK_TIMEOUT_S = _kit.ASK_TIMEOUT_S
 RUN_APPROVAL_WAIT_S = _kit.RUN_APPROVAL_WAIT_S
 RUN_APPROVAL_KIND = _kit.RUN_APPROVAL_KIND
 QUESTION_KIND = "question"
+RUN_ASK_ID_KEY = "_run_ask_id"
+RUN_ASK_MARKER = "_run_bound_question"
 
 
 def has_pending_question(blocks: Iterable[dict]) -> bool:
@@ -1076,12 +1078,16 @@ def is_run_approval(spec: dict) -> bool:
     return (spec or {}).get("kind") == RUN_APPROVAL_KIND
 
 
-def create_ask(chat_id: str, message_id: str, spec: dict) -> PendingAsk:
+def create_ask(chat_id: str, message_id: str, spec: dict, *, ask_id: str | None = None) -> PendingAsk:
     if is_run_approval(spec):
         for stale in [a for a in PENDING.values()
                       if a.chat_id == chat_id and is_run_approval(a.spec)]:
             resolve_ask(stale.id, "cancelled")
-    ask = PendingAsk(chat_id, message_id, spec)
+    if ask_id is not None:
+        if spec.get("kind") != QUESTION_KIND or ask_id in PENDING:
+            raise ValueError("invalid durable question identity")
+        spec = {**spec, RUN_ASK_MARKER: True}
+    ask = PendingAsk(chat_id, message_id, spec, ask_id=ask_id)
     PENDING[ask.id] = ask
     _store_put(ask)
     return ask
@@ -1182,9 +1188,11 @@ def resolve_ask(ask_id: str, status: str,
     return ask
 
 
-def cancel_chat_asks(chat_id: str) -> list[PendingAsk]:
+def cancel_chat_asks(chat_id: str, *, current_message_id: str | None = None) -> list[PendingAsk]:
     stale = [a for a in PENDING.values()
-             if a.chat_id == chat_id and not is_run_approval(a.spec)]
+             if a.chat_id == chat_id and not is_run_approval(a.spec)
+             and (current_message_id is None or a.message_id == current_message_id
+                  or a.spec.get(RUN_ASK_MARKER) is not True)]
     return [ask for a in stale
             if (ask := resolve_ask(a.id, "cancelled")) is not None]
 
@@ -1317,6 +1325,31 @@ def pending_ask_to_block(ask: PendingAsk) -> dict:
     }
 
 
+def run_question(chat_id: str, binding: object) -> dict | None:
+    """Find only the ordinary question named by a durable run checkpoint."""
+    if not isinstance(binding, dict):
+        return None
+    ask_id, message_id = binding.get("ask_id"), binding.get("message_id")
+    if not isinstance(ask_id, str) or not ask_id or not isinstance(message_id, str) or not message_id:
+        return None
+    from . import chat_store
+
+    for message in chat_store.list_messages(chat_id):
+        if message["id"] != message_id or message["role"] != "assistant":
+            continue
+        for block in message.get("blocks") or []:
+            if (block.get("type") == "ask" and block.get("ask_id") == ask_id
+                    and block.get("kind") == QUESTION_KIND and block.get(RUN_ASK_MARKER) is True
+                    and block.get("status") == "answered"):
+                return block
+        break
+    pending = PENDING.get(ask_id)
+    if (pending and pending.chat_id == chat_id and pending.message_id == message_id
+            and pending.spec.get("kind") == QUESTION_KIND and pending.spec.get(RUN_ASK_MARKER) is True):
+        return pending_ask_to_block(pending)
+    return None
+
+
 def reload_pending_from_store() -> int:
     """Rehydrate PENDING from disk. Restored rows are abandoned (no live agent waiter).
 
@@ -1331,6 +1364,11 @@ def reload_pending_from_store() -> int:
         except (KeyError, TypeError, ValueError) as e:
             log.warning("skip corrupt ask record: %s", e)
             continue
+        if ask.spec.get(RUN_ASK_MARKER) is True:
+            saved = run_question(ask.chat_id, {"ask_id": ask.id, "message_id": ask.message_id})
+            if saved and saved["status"] == "answered":
+                _store_delete(ask.id)
+                continue
         PENDING[ask.id] = ask
         n += 1
     return n

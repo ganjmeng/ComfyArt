@@ -316,6 +316,7 @@ class RunContext:
     paid_calls: int = 0
     paid_sent: set = field(default_factory=set)     # #419: keys whose paid request went out (kept even if it fails)
     selfcheck_nudged: bool = False
+    pending_question: dict | None = None
     messages: list = field(default_factory=list)  # live transcript (same list the loop appends to)
     summary_indices: list[int] = field(default_factory=list)  # runtime message provenance, kept off the wire
     pricer: Any = None
@@ -364,7 +365,7 @@ class RunContext:
                 "quote_submit_charge": json.loads(json.dumps(charge, default=str)),
                 "confirmed_image_quote": self.confirmed_image_quote,
                 "confirmed_image_rows": self.confirmed_image_rows,
-                "confirmed_plan_scope": self.confirmed_plan_scope}
+                "confirmed_plan_scope": self.confirmed_plan_scope, "pending_question": self.pending_question}
 
     def load_persisted_counters(self, state: Optional[dict]) -> None:
         """Restore quote-attempt counters from a checkpoint. A missing key stays 0.
@@ -899,6 +900,45 @@ def _dangling_tool_calls(messages: list) -> Optional[dict]:
     return None
 
 
+def _resume_answered_question(ctx: RunContext, messages, replay, binding, question, skill: str) -> bool:
+    if replay is None or not question or question["status"] != "answered":
+        return False
+    call_id = binding.get("tool_call_id")
+    if not isinstance(call_id, str) or not call_id:
+        return False
+    calls = replay["tool_calls"]
+    if any(not isinstance(call.get("id"), str) or not call.get("id") for call in calls):
+        return False
+    match = [call for call in calls if call.get("id") == call_id]
+    if len(match) != 1 or not _is_ask_user((match[0].get("function") or {}).get("name")):
+        return False
+
+    from ..api.bot_turns import blocks_text
+    from ..api.mcp_tools.bot_tools import question_result
+
+    reply = question_result(question, question, skill)
+    history = blocks_text([question])
+    if history:
+        reply["recorded_answer"] = history
+    deferred = {"status": "deferred", "reason": "resume_after_user_answer", "submitted": False,
+                "note": "Read the recovered answer and review prior results before preparing a fresh tool call."}
+    messages.append(replay)
+    for call in calls:
+        sibling_id = call["id"]
+        if sibling_id == call_id:
+            content = json.dumps(reply, ensure_ascii=False)
+        else:
+            receipt = ctx.paid.get(paid_key(ctx, "", {}, sibling_id), {})
+            if receipt.get("status") == "pending":
+                content = _PAID_PENDING_NOTE["zh" if ctx.lang == "zh" else "en"]
+            elif isinstance(receipt.get("result"), str):
+                content = receipt["result"]
+            else:
+                content = json.dumps(deferred, ensure_ascii=False)
+        messages.append({"role": "tool", "tool_call_id": sibling_id, "content": content})
+    return True
+
+
 def card_details(ctx: RunContext) -> dict:
     """「详情」: actual usage only, one plain line each. Never a limit / cap ("/300") and no bars."""
     ctx.budget.tick()
@@ -1067,12 +1107,20 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     usage: Optional[dict] = None
     lease_owner = turn.lease_owner or f"lease-{uuid.uuid4().hex}"
     resumed = None
+    question = None
     if turn.resume_run_id and store:
         resumed = store.get_run(turn.resume_run_id, owner_id=turn.owner_id)
         if resumed is None:
             return TurnResult(error="run not found")
         if has_unresolved_paid_handoff(resumed["state"].get("paid")):
             return TurnResult(error=paid_unconfirmed_text(lang))
+        from ..api import bot_asks
+
+        if resumed["chat_id"] != turn.chat_id:
+            return TurnResult(error="run not found")
+        question = bot_asks.run_question(turn.chat_id, resumed["state"].get("pending_question"))
+        if question and question["status"] == "pending":
+            return TurnResult(error="Answer the pending question before continuing.")
         if not store.acquire_lease(resumed["id"], lease_owner, policy["lease_s"]):
             return TurnResult(error="this run is already being continued")
     k = policy["projection_window"]
@@ -1103,6 +1151,14 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         messages = list(st.get("messages_compact") or messages)
         ctx.summary_indices = _restore_summary_indices(st, messages, resumed["goal"])
         replay = _dangling_tool_calls(messages)
+        if question:
+            skill = current_skill_from_messages(messages) or current_skill_from_chat(turn.chat_id)
+            if _resume_answered_question(ctx, messages, replay, st.get("pending_question"), question, skill):
+                replay = None
+                ctx.confirmed_image_quote = None
+                ctx.confirmed_image_rows = None
+                ctx.confirmed_plan_scope = None
+                ctx.checkpoint(messages)
         if turn.user_text.strip():
             messages.append({"role": "user", "content": turn.user_text})
     else:

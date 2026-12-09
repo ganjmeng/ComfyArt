@@ -36,6 +36,7 @@ class _TurnState:
         self.tool_started: dict[str, float] = {}
         self.run_budget: dict = {}
         self.run_lease_check: Callable[[], bool] | None = None
+        self.run_ask_id = ""
         self.reviewed_html_inflight = False
         self.awaiting = ""  # #418: "confirm" while a quote card waits for the user
         self.lang = ""  # #949: ask-card / reply language for the first visible sentence
@@ -659,7 +660,7 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
     from . import multi_angle
     multi_angle.sync_progress(chat_id, live=False)
     ACTIVE_TURNS.pop(chat_id, None)
-    bot_asks.cancel_chat_asks(chat_id)
+    bot_asks.cancel_chat_asks(chat_id, current_message_id=state.message_id)
     token = result.resume_token if result else None
     usage = result.usage if result else None
     run = result.run if result else None

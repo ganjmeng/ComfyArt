@@ -18,9 +18,10 @@ def bot_turn_state():
 
 async def _await_ask(chat_id: str, state, spec: dict, *,
                      timeout: float | None = None,
-                     keep_pending_on_timeout: bool = False, wait_forever: bool = False) -> dict:
-    ask = bot_asks.create_ask(chat_id, state.message_id, spec)
-    block = {"type": "ask", "ask_id": ask.id, "status": "pending", **spec}
+                     keep_pending_on_timeout: bool = False, wait_forever: bool = False,
+                     ask_id: str | None = None) -> dict:
+    ask = bot_asks.create_ask(chat_id, state.message_id, spec, ask_id=ask_id)
+    block = {"type": "ask", "ask_id": ask.id, "status": "pending", **ask.spec}
     state.blocks.append(block)
     chat_store.update_message(chat_id, state.message_id, blocks=state.blocks)
     broadcast("turn_ask", {
@@ -76,6 +77,17 @@ async def ask_user(args: dict) -> dict:
         raise ValueError("ask_user is only available inside ComfyArt Agent chats")
     if state is None:
         raise ValueError("no active Agent turn for this chat")
+    args = dict(args)
+    ask_id = args.pop(bot_asks.RUN_ASK_ID_KEY, None)
+    if ask_id is not None:
+        from .. import paid_guard
+
+        scope = paid_guard.MCP_TURN.get()
+        if (not isinstance(ask_id, str) or not ask_id or ask_id != state.run_ask_id
+                or scope is None or scope[0] != chat_id or not paid_guard.mcp_turn_is_current()
+                or scope[1].message_id != state.message_id):
+            raise ValueError("invalid durable question identity")
+        state.run_ask_id = ""
     skill = _active_skill(chat_id)
     if skill:
         # #1067: same card rules on every provider path (allow_other, no preselect / （推荐）).
@@ -91,7 +103,14 @@ async def ask_user(args: dict) -> dict:
         raise
     from .. import reviewed_html
     reviewed_html.pin_review(chat_id, spec)
-    outcome = await _await_ask(chat_id, state, spec)
+    outcome = (await _await_ask(chat_id, state, spec, ask_id=ask_id) if ask_id
+               else await _await_ask(chat_id, state, spec))
+    return question_result(spec, outcome, skill)
+
+
+def question_result(spec: dict, outcome: dict, skill: str) -> dict:
+    from .. import reviewed_html
+
     if outcome["status"] != "answered":
         return {"status": outcome["status"],
                 "note": "the user did not answer; proceed conservatively or "

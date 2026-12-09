@@ -364,6 +364,33 @@ async def bot_review_image(request: web.Request) -> web.Response:
     return web.Response(body=data, content_type=mime, headers=headers)
 
 
+def _persist_ask_result(chat_id: str, ask, status: str, selected: list[str],
+                        other_text: str, answers: dict | None) -> bool:
+    target = next((m for m in chat_store.list_messages(chat_id) if m["id"] == ask.message_id), None)
+    if target is None:
+        return False
+    blocks = list(target.get("blocks") or [])
+    for i, block in enumerate(blocks):
+        if isinstance(block, dict) and block.get("type") == "ask" and block.get("ask_id") == ask.id:
+            if ask.spec.get(bot_asks.RUN_ASK_MARKER) and block.get("status") == "answered":
+                return False
+            break
+    else:
+        if status != "answered" or ask.spec.get("kind") != bot_asks.QUESTION_KIND:
+            return False
+        i = len(blocks)
+        blocks.append(bot_asks.pending_ask_to_block(ask))
+    updated = {**blocks[i], "status": status}
+    if status == "answered":
+        updated["selected"] = selected
+        if other_text:
+            updated["other_text"] = other_text
+        if answers is not None:
+            updated["answers"] = answers
+    blocks[i] = updated
+    return chat_store.update_message(chat_id, ask.message_id, blocks=blocks) is not None
+
+
 @routes.post("/comfyart/bot/chats/{cid}/asks/{aid}/answer")
 async def bot_answer_ask(request: web.Request) -> web.Response:
     if not bot_enabled():
@@ -446,44 +473,25 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
     needs_persist = ask.abandoned or ask.future_done()
     msg_id = ask.message_id
     ask_id = ask.id
+    durable = ask.spec.get(bot_asks.RUN_ASK_MARKER) is True
+    if durable and not _persist_ask_result(chat["id"], ask, "answered", selected, other_text, answers):
+        return error("question is already resolved or could not be saved", 409)
     outcome = bot_asks.resolve_confirm_answer(ask, selected, other_text or None, answers)
     if outcome == "lost":
         return error("ask not found or already resolved", 409)
     status = "expired" if outcome == "expired" else "answered"
-    if needs_persist and msg_id:
-        msgs = chat_store.list_messages(chat["id"])
-        target = next((m for m in msgs if m["id"] == msg_id), None)
-        if target is not None:
-            original_blocks = list(target.get("blocks") or [])
-            if status == "answered" and ask.spec.get("kind") == bot_asks.QUESTION_KIND and not any(
-                isinstance(b, dict) and b.get("type") == "ask" and b.get("ask_id") == ask_id
-                for b in original_blocks
-            ):
-                # The pending ask may have reached the store before its message block.
-                original_blocks.append(bot_asks.pending_ask_to_block(ask))
-            blocks = []
-            for b in original_blocks:
-                if isinstance(b, dict) and b.get("type") == "ask" and b.get("ask_id") == ask_id:
-                    nb = {**b, "status": status}
-                    if status == "answered":
-                        nb["selected"] = selected
-                        if other_text:
-                            nb["other_text"] = other_text
-                        if answers is not None:
-                            nb["answers"] = answers
-                    blocks.append(nb)
-                else:
-                    blocks.append(b)
-            chat_store.update_message(chat["id"], msg_id, blocks=blocks)
-            payload = {
-                "chat_id": chat["id"], "message_id": msg_id,
-                "ask_id": ask_id, "status": status,
-                "selected": selected if status == "answered" else None,
-                "other_text": other_text or None,
-            }
-            if answers is not None and status == "answered":
-                payload["answers"] = answers
-            broadcast("turn_ask_resolved", payload)
+    if needs_persist and msg_id and (
+        durable or _persist_ask_result(chat["id"], ask, status, selected, other_text, answers)
+    ):
+        payload = {
+            "chat_id": chat["id"], "message_id": msg_id,
+            "ask_id": ask_id, "status": status,
+            "selected": selected if status == "answered" else None,
+            "other_text": other_text or None,
+        }
+        if answers is not None and status == "answered":
+            payload["answers"] = answers
+        broadcast("turn_ask_resolved", payload)
     if outcome == "expired":
         from ..bot.plan_quote import EXPIRED_TEXT
         lang = "en" if str((ask.spec or {}).get("lang") or "zh") == "en" else "zh"
@@ -581,6 +589,12 @@ async def bot_run_continue(request: web.Request) -> web.Response:
         return error("chat not found", 404)
     if chat["id"] in ACTIVE_TURNS:
         return error("this chat is busy", 409)
+    question = bot_asks.run_question(chat["id"], run["state"].get("pending_question"))
+    if question and question["status"] == "pending":
+        pending_text = {"en": "Answer the pending question before continuing.",
+                        "zh": "请先回答原问卡，再继续这个运行。"}
+        return web.json_response({"error": pending_text[lang], "code": "awaiting_user_answer",
+                                  "ask_id": question["ask_id"]}, status=409)
     lease_owner = f"lease-{uuid.uuid4().hex}"
     ttl = resolve_policy(user=user_policy_layer())["lease_s"]
     if not store.acquire_lease(run["id"], lease_owner, ttl):
