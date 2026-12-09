@@ -4,7 +4,7 @@ import logging
 import re
 import time
 from typing import Callable, Optional
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from server import PromptServer
 
@@ -15,7 +15,7 @@ from ..bot.local_llm import (
 )
 from ..bot._cli_common import resolve_comfy_mcp_argv
 from ..bot.agent_host import COMFY_MCP_ALLOWED_TOOLS
-from . import bot_asks, chat_store, paid_guard
+from . import bot_asks, chat_store, paid_guard, project_store
 from .settings import SETTINGS_SPEC, get_setting
 
 _log = logging.getLogger(__name__)
@@ -195,7 +195,67 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
     return lines
 
 
-def _recorded_option_reviews(block: dict) -> list[str]:
+_ViewIdentity = tuple[str, str, str]
+_INVALID_VIEW_URL = re.compile(r"[\x00-\x20\x7f#]|%(?![0-9a-fA-F]{2})")
+_INVALID_VIEW_COMPONENT = re.compile(r"[\x00-\x1f\x7f\\:]")
+_REVIEW_SHAPE_ID = re.compile(r"shape:[A-Za-z0-9_-]+")
+
+
+def _review_view_identity(url: object) -> _ViewIdentity | None:
+    if not isinstance(url, str) or not url.startswith(("/api/view?", "/view?")) or _INVALID_VIEW_URL.search(url):
+        return None
+    try:
+        params = parse_qsl(urlsplit(url).query, keep_blank_values=True, strict_parsing=True,
+                           max_num_fields=4, errors="strict")
+    except ValueError:
+        return None
+    query = dict(params)
+    if len(query) != len(params) or query.keys() - {"filename", "subfolder", "type", "rand"}:
+        return None
+    filename, subfolder, kind = query.get("filename", ""), query.get("subfolder", ""), query.get("type", "output")
+    if kind not in ("input", "output", "temp") or "/" in filename or filename.endswith((" [input]", " [output]", " [temp]")):
+        return None
+    parts = [filename, *subfolder.split("/")] if subfolder else [filename]
+    if any(not part or part in (".", "..") or _INVALID_VIEW_COMPONENT.search(part) for part in parts):
+        return None
+    return filename, subfolder, kind
+
+
+def _project_review_images(chat_id: str) -> dict[_ViewIdentity, str | None]:
+    """Index only this chat's saved image shapes. Repeated sources are ambiguous."""
+    chat = chat_store.get_chat(chat_id)
+    if not chat or not chat["user"] or not chat["project"]:
+        return {}
+    snapshot = project_store.get_snapshot(chat["user"], chat["project"])
+    try:
+        data = json.loads(snapshot) if snapshot else None
+    except (ValueError, RecursionError):
+        return {}
+    document = data.get("document") if isinstance(data, dict) else None
+    store = document.get("store") if isinstance(document, dict) else None
+    if not isinstance(store, dict):
+        return {}
+    images = {}
+    for shape_id, shape in store.items():
+        if not isinstance(shape, dict) or shape.get("typeName") != "shape" or shape.get("type") != "image":
+            continue
+        if shape.get("id") != shape_id or not _REVIEW_SHAPE_ID.fullmatch(shape_id):
+            continue
+        props = shape.get("props")
+        asset_id = props.get("assetId") if isinstance(props, dict) else None
+        asset = store.get(asset_id) if isinstance(asset_id, str) and asset_id.startswith("asset:") else None
+        if not isinstance(asset, dict) or asset.get("id") != asset_id or asset.get("typeName") != "asset" or asset.get("type") != "image":
+            continue
+        props = asset.get("props")
+        key = _review_view_identity(props.get("src")) if isinstance(props, dict) else None
+        if key is not None:
+            images[key] = None if key in images else shape_id
+    return images
+
+
+def _recorded_option_reviews(
+    block: dict, review_image: Callable[[_ViewIdentity], str | None] | None = None,
+) -> list[str]:
     questions, answers = block.get("questions"), block.get("answers")
     if block.get("status") != "answered" or not isinstance(questions, list) or not isinstance(answers, dict):
         return []
@@ -224,6 +284,16 @@ def _recorded_option_reviews(block: dict) -> list[str]:
         other = other.strip() if isinstance(other, str) else ""
         if not other and not any(choice["selected"] for choice in choices):
             continue
+        ask_id = block.get("ask_id")
+        if (review_image is not None and block.get("kind") == bot_asks.QUESTION_KIND
+                and isinstance(ask_id, str) and ask_id and len(selected) == 1 and len(choices) == len(options)):
+            selected_indexes = [index for index, choice in enumerate(choices) if choice["selected"]]
+            if len(selected_indexes) == 1:
+                index = selected_indexes[0]
+                sources = [_review_view_identity(option.get("image_url")) for option in options]
+                source = sources[index]
+                if source is not None and sources.count(source) == 1 and (image_shape_id := review_image(source)):
+                    choices[index]["image_shape_id"] = image_shape_id
         review = {"ask_id": block.get("ask_id"), "question_id": question_id, "choices": choices}
         if other:
             review["other_text"] = other
@@ -232,7 +302,9 @@ def _recorded_option_reviews(block: dict) -> list[str]:
     return lines
 
 
-def blocks_text(blocks: list[dict]) -> str:
+def blocks_text(
+    blocks: list[dict], *, review_image: Callable[[_ViewIdentity], str | None] | None = None,
+) -> str:
     """Plain text, recorded option reviews, and canonical image-ref lines."""
     parts = []
     for b in blocks:
@@ -246,7 +318,7 @@ def blocks_text(blocks: list[dict]) -> str:
         elif kind == "notice" and b.get("text"):
             parts.append(f"[notice: {b.get('text')}]")
         elif kind == "ask":
-            parts.extend(_recorded_option_reviews(b))
+            parts.extend(_recorded_option_reviews(b, review_image))
         # thinking / tool_use / tool_result / kit / skill: omitted on purpose
     parts.extend(format_ref_lines(refs_from_blocks(blocks)))
     return "\n".join(p for p in parts if p.strip()).strip()
@@ -275,11 +347,19 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
     skip = {current_message_id}
     if current and current.get("parent_id"):
         skip.add(current["parent_id"])
+    images: dict[_ViewIdentity, str | None] | None = None
+
+    def review_image(source: _ViewIdentity) -> str | None:
+        nonlocal images
+        if images is None:
+            images = _project_review_images(chat_id)
+        return images.get(source)
+
     history = []
     for row in rows:
         if row["id"] in skip or row["role"] not in ("user", "assistant") or row["status"] == "queued":
             continue
-        text = blocks_text(row["blocks"])
+        text = blocks_text(row["blocks"], review_image=review_image if row["role"] == "assistant" else None)
         refs = refs_from_blocks(row["blocks"])
         item = {"role": row["role"], "text": text}
         if refs:
