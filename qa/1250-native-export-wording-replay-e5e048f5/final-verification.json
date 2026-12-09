@@ -1,0 +1,64 @@
+{
+  "pins": [
+    "e5e048f5a00d1706808d911a8cd6ef5919e13156",
+    "3bf6f963ab18d139c43a1a24c3002b0aa46af0f7",
+    "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+  ],
+  "recorded_live_pins": [
+    "ab6da06a50644787b1e5e27419661d9d5a36d3b6",
+    "e69c406ae9934865f3b4efdd5d29a2d10b02ae94",
+    "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+  ],
+  "recorded_png": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+  "accepted": {
+    "saved_sona_prompt": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 1,
+      "missing": 0,
+      "placed_ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4"
+      ],
+      "exported_artboards": 1
+    },
+    "completed_artboard_wording": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 1,
+      "missing": 0,
+      "placed_ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4"
+      ],
+      "exported_artboards": 1
+    }
+  },
+  "rejected": {
+    "acknowledgement_alone": {
+      "self_check": "skip"
+    },
+    "another_named_frame": {
+      "self_check": "fail",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 0,
+      "missing": 1,
+      "placed_ids": [],
+      "exported_artboards": 0
+    },
+    "positive_generation_in_separate_clause": {
+      "self_check": "fail",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 0,
+      "missing": 1,
+      "placed_ids": []
+    }
+  },
+  "provider_posts": 0
+}
