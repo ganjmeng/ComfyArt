@@ -3,6 +3,7 @@ import hashlib
 import io
 import logging
 from pathlib import Path
+import re
 from typing import NamedTuple
 
 from PIL import Image
@@ -39,6 +40,44 @@ _MODEL_AUTO = {"type": "string", "description": "Only when the user named a mode
 
 def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
+
+
+_GRADIENT_TYPES = ("linear", "radial")
+_GRADIENT_HEX = r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+_MAX_GRADIENT_STOPS = 16
+_GRADIENT = _schema({
+    "type": {"type": "string", "enum": list(_GRADIENT_TYPES)},
+    "angle": {"type": "number", "minimum": -360, "maximum": 360,
+              "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."},
+    "stops": {"type": "array", "minItems": 2, "maxItems": _MAX_GRADIENT_STOPS,
+              "items": _schema({
+                  "offset": {"type": "number", "minimum": 0, "maximum": 1},
+                  "color": {"type": "string", "pattern": _GRADIENT_HEX,
+                            "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."},
+              }, ["offset", "color"])},
+}, ["type", "stops"])
+
+
+def _validate_gradient(gradient: object) -> None:
+    if not isinstance(gradient, dict) or gradient.keys() - {"type", "angle", "stops"}:
+        raise ValueError("gradient must be an object with type, stops and optional angle")
+    if gradient.get("type") not in _GRADIENT_TYPES:
+        raise ValueError("gradient.type must be linear or radial")
+    if "angle" in gradient:
+        angle = gradient["angle"]
+        if type(angle) not in (int, float) or not -360 <= angle <= 360:
+            raise ValueError("gradient.angle must be a number from -360 to 360")
+    stops = gradient.get("stops")
+    if not isinstance(stops, list) or not 2 <= len(stops) <= _MAX_GRADIENT_STOPS:
+        raise ValueError(f"gradient.stops must contain 2 to {_MAX_GRADIENT_STOPS} stops")
+    for stop in stops:
+        if not isinstance(stop, dict) or stop.keys() != {"offset", "color"}:
+            raise ValueError("each gradient stop must have an offset and color")
+        offset, color = stop["offset"], stop["color"]
+        if type(offset) not in (int, float) or not 0 <= offset <= 1:
+            raise ValueError("gradient stop offset must be a number from 0 to 1")
+        if not isinstance(color, str) or not re.fullmatch(_GRADIENT_HEX, color):
+            raise ValueError("gradient stop color must be a hex color such as #11223300")
 
 
 class _PlacementSnapshot(NamedTuple):
@@ -141,6 +180,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             weight = args["font_weight"]
             if type(weight) not in (int, float) or not 1 <= weight <= 1000 or weight % 1 != 0:
                 raise ValueError("font_weight must be an integer from 1 to 1000")
+        if action == "add_shape" and "gradient" in args:
+            _validate_gradient(args["gradient"])
         from .. import paid_handoff, reference_video
 
         handoff = args.pop(paid_handoff.KEY, None)
@@ -1422,11 +1463,12 @@ SPECS: dict[str, dict] = {
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
         ["text"]),
     "add_shape": _tool(
-        "Add a vector shape: kind rect, ellipse, polygon (sides) or star (sides = points). fill and "
-        "stroke as hex. x/y are page coordinates, or relative to frame when frame is given.",
+        "Add a vector shape: kind rect, ellipse, polygon (sides) or star (sides = points). "
+        "Use fill for a solid hex color or gradient for an editable fill with color stops. "
+        "Stroke is hex. x/y are page coordinates, or relative to frame when frame is given.",
         {"kind": {"type": "string", "enum": ["rect", "ellipse", "polygon", "star"]}, "x": _POINT, "y": _POINT,
          "width": _POINT, "height": _POINT, "sides": {"type": "integer"}, "fill": {"type": "string"},
-         "stroke": {"type": "string"}, "frame": _PLACE["frame"]},
+         "stroke": {"type": "string"}, "gradient": _GRADIENT, "frame": _PLACE["frame"]},
         ["kind"]),
     "create_frame": _tool(
         "Create an artboard frame (name, width, height). children: shape ids to move inside it.",

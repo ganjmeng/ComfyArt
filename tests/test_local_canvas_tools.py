@@ -12,6 +12,8 @@ from __future__ import annotations
 import asyncio
 import json
 
+import pytest
+
 from conftest import SENT
 from server import PromptServer
 
@@ -223,6 +225,49 @@ async def test_add_shape_happy(bot_client):
     assert commands[0]["args"]["kind"] == "rect"
     assert data["result"]["isError"] is False
     assert _payload(data) == {"id": "shape:v1"}
+
+
+@pytest.mark.parametrize("gradient_type", ["linear", "radial"])
+async def test_add_shape_forwards_editable_gradient(bot_client, gradient_type):
+    await _open(bot_client)
+    gradient = {"type": gradient_type, "stops": [
+        {"offset": 0, "color": "#123F"},
+        {"offset": 0.6, "color": "#11223380"},
+        {"offset": 1, "color": "#11223300"},
+    ]}
+    if gradient_type == "linear":
+        gradient["angle"] = -90
+    args = {"kind": "rect", "width": 200, "height": 40, "gradient": gradient}
+    call = await _call(bot_client, "add_shape", args)
+    [command] = await _answer_commands(
+        bot_client, lambda _: {"ok": True, "result": {"id": "shape:fade"}}
+    )
+    assert command["action"] == "add_shape" and command["args"] == args
+    assert _payload(await (await call).json()) == {"id": "shape:fade"}
+
+
+_VALID_FADE = [{"offset": 0, "color": "#112233"}, {"offset": 1, "color": "#11223300"}]
+
+
+@pytest.mark.parametrize("gradient, error", [
+    (None, "gradient must be an object"),
+    ({"type": "image", "stops": _VALID_FADE}, "gradient.type"),
+    ({"type": "linear", "angle": True, "stops": _VALID_FADE}, "gradient.angle"),
+    ({"type": "linear", "angle": float("inf"), "stops": _VALID_FADE}, "gradient.angle"),
+    ({"type": "linear", "angle": 361, "stops": _VALID_FADE}, "gradient.angle"),
+    ({"type": "linear", "stops": _VALID_FADE[:1]}, "gradient.stops"),
+    ({"type": "linear", "stops": _VALID_FADE * 9}, "gradient.stops"),
+    ({"type": "linear", "stops": [_VALID_FADE[0], {"offset": 1.1, "color": "#1234"}]}, "offset"),
+    ({"type": "linear", "stops": [_VALID_FADE[0], {"offset": float("nan"), "color": "#1234"}]}, "offset"),
+    ({"type": "linear", "stops": [_VALID_FADE[0], {"offset": 1, "color": "url(example.png)"}]}, "hex color"),
+])
+async def test_add_shape_rejects_invalid_gradient_before_browser(bot_client, gradient, error):
+    await _open(bot_client)
+    call = await _call(bot_client, "add_shape", {"kind": "rect", "gradient": gradient})
+    data = await (await call).json()
+    assert data["result"]["isError"] is True
+    assert error in _text(data)
+    assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
 
 
 async def test_add_shape_error_bad_kind(bot_client):
