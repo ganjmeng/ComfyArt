@@ -29,12 +29,12 @@ _EXPORT_REQUEST = re.compile(
     r"(?:^|[，,。.!?；;\n]|并|然后|最后|\b(?:and|then)\s+)\s*"
     r"(?:(?:完成|调整|修改|编辑|处理)后\s*)?"
     r"(?:(?:请|麻烦)?(?:帮我|给我)\s*|(?:请|麻烦)\s*|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
-    r"(?:(?:使用|调用)\s*`?export_artboard`?\s*|(?:use|call)\s+`?export_artboard`?\s+(?:to\s+)?)?"
-    r"(?:[先只]?导出(?!\s*(?:成功|完成|失败)\s*(?:之后|以后|后|时|再|[，,。.!?！？；;\n]|$))"
+    r"(?:(?:使用|调用|用)\s*`?export_artboard`?\s*|(?:use|call)\s+`?export_artboard`?\s+(?:to\s+)?)?"
+    r"(?:(?:再\s*)?[先只]?导出(?!\s*(?:成功|完成|失败)\s*(?:之后|以后|后|时|再|[，,。.!?！？；;\n]|$))"
     r"|(?P<subject>[把将][^，。！？；\n]{1,320}?)导出|export\b)",
     re.I,
 )
-_EXPORT_TARGET = re.compile(r"画板|\bartboards?\b|(?<![a-z])png(?![a-z0-9])", re.I)
+_EXPORT_TARGET = re.compile(r"画板|\bartboards?\b|(?<![a-z])pngs?(?![a-z0-9])", re.I)
 _ARTBOARD_LABEL = r"(?:画板|\bartboards?\b)\s*[:：]?\s*"
 _ARTBOARD_ID = r"`?(shape:[A-Za-z0-9_-]+)`?"
 _EXPORT_ARTBOARD_NOUN = re.compile(_ARTBOARD_LABEL, re.I)
@@ -59,14 +59,44 @@ _EXPORT_TARGET_END = re.compile(
 _EXPORT_SUBJECT_JOIN = re.compile(r"(?:并且?|然后|最后|接着|随后|再)\s*(?=[把将])")
 _NATIVE_PNG_DELIVERY = re.compile(
     r"(?:交付|\bdeliver\b)[^。.!?！？；;\n]{0,60}?(?:画板|\bartboards?\b)"
-    r"[^。.!?！？；;\n]{0,36}?(?<![a-z])png(?![a-z0-9])",
+    r"[^。.!?！？；;\n]{0,36}?(?<![a-z])pngs?(?![a-z0-9])",
     re.I,
 )
 _ARTBOARD_COUNT = re.compile(
     # Measurements such as “2 个画板像素” and “two artboard pixels” do not count boards.
-    r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|个)?\s*画板(?!\s*(?:像素|坐标))"
-    r"|\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+(?:selected\s+)?"
+    r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|个)?\s*(?:可编辑\s*)?画板(?!\s*(?:像素|坐标))"
+    r"|\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+(?:(?:selected|editable|new)\s+)*"
     r"artboards?\b(?![\s-]+(?:pixels?|coordinates?)\b)",
+    re.I,
+)
+_PNG_COUNT = re.compile(
+    r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|份|个|幅)\s*(?:的\s*)?"
+    r"(?:\d+(?:\.\d+)?\s*[×x]\s*)?png(?![a-z0-9])"
+    r"|\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+"
+    r"(?:\d+(?:\.\d+)?\s*[×x]\s*)?pngs?\b",
+    re.I,
+)
+_SENTENCE_END = re.compile(r"[。!?！？；;\n]|(?<!\d)\.|\.(?!\d)")
+_EXPORT_REFERENCE_TAIL = re.compile(
+    r"(?:[，,]\s*|(?:并|同时)\s*)(?:保留|参考|参照|使用)\s*(?:原|参考|输入|源|素材)"
+    r"|\b(?:using|preserving|keeping|based on)\s+(?:(?:an?|the)\s+)?(?:source|reference|input)\b",
+    re.I,
+)
+_DESIGN_ACTION = re.compile(
+    r"^\s*(?:(?:请|帮我)\s*)?(?:设计|制作|创作|做|完成)"
+    r"|^\s*(?:please\s+)?(?:design|create|make|draw|render|produce|finish)\b",
+    re.I,
+)
+_DESIGN_OUTPUT_COUNT = re.compile(
+    r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|幅|个|份)?\s*(?:(?:独立|新的?|可编辑)\s*)*"
+    r"(?:海报|封面|缩略图|插画|终稿|成品|图像|图片)(?!\s*(?:图层|层|引用|参考|摆放|位置))"
+    r"|(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+"
+    r"(?:(?:new|separate|editable|finished|final)\s+)*(?:images?|posters?|covers?|thumbnails?|illustrations?|renders?)\b"
+    r"(?![\s-]+(?:placements?|layers?|references?|sources?|positions?)\b)",
+    re.I,
+)
+_SELECT_ARTBOARDS = re.compile(
+    r"^\s*(?:(?:请|帮我)\s*)?(?:选择|选中)|^\s*(?:please\s+)?(?:select|choose)\b",
     re.I,
 )
 _OTHER_EXPORT = re.compile(
@@ -81,6 +111,17 @@ _NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|过)|\b(?:re)?generate\b", re.I)
 _NO_GENERATION = re.compile(
     r"(?:不(?:要|用|得|必|需要)?|无需|别|勿|禁止|严禁)\s*(?:(?:再|重新)\s*)?"
     r"(?:(?:调用|使用)\s*(?:图片|图像)?\s*)?$|\b(?:do not|don't|never|without)\s*$",
+    re.I,
+)
+_MEDIA_LIST_ITEM = (
+    r"(?:`?[a-z][a-z0-9]*(?:_[a-z0-9]+)+`?|截图|媒体(?:报价|上传|提交)"
+    r"|screenshots?|media (?:quotes?|uploads?|submissions?))"
+)
+_MEDIA_LIST_JOIN = r"(?:或(?:者)?|以及|和|\band\b|\bor\b)"
+_NO_GENERATION_LIST = re.compile(
+    r"(?:(?:不(?:要|得)?|禁止|严禁)(?:调用|使用|执行)|\b(?:do not|don't|never|without)\s+(?:using|use|calling|call))"
+    rf"(?:\s*{_MEDIA_LIST_ITEM}\s*(?:[、，,]|{_MEDIA_LIST_JOIN})){{0,5}}"
+    rf"\s*{_MEDIA_LIST_ITEM}\s*(?:、|[，,]?\s*{_MEDIA_LIST_JOIN})\s*$",
     re.I,
 )
 _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
@@ -357,6 +398,25 @@ def _delivery_ids(frame_ids: list[str], required: set[str], count: int) -> list[
     return named + unlisted[:count - len(required)]
 
 
+def _export_clauses(text: str) -> list[str]:
+    """Keep delivery wording separate from the source and edit instructions."""
+    clauses = []
+    for sentence in _SENTENCE_END.split(text):
+        directives = list(_EXPORT_REQUEST.finditer(sentence))
+        for index, directive in enumerate(directives):
+            subject = _EXPORT_SUBJECT_JOIN.split(directive.group("subject") or "")[-1]
+            end = directives[index + 1].start() if index + 1 < len(directives) else len(sentence)
+            suffix = _EXPORT_REFERENCE_TAIL.split(sentence[directive.end():end], maxsplit=1)[0]
+            clauses.append(f"{subject} {suffix}")
+        clauses.extend(_EXPORT_REFERENCE_TAIL.split(match.group(), maxsplit=1)[0]
+                       for match in _NATIVE_PNG_DELIVERY.finditer(sentence))
+    return clauses
+
+
+def _export_counts(clause: str, *patterns: re.Pattern) -> list[int]:
+    return [_num(match.group(1) or match.group(2)) for pattern in patterns for match in pattern.finditer(clause)]
+
+
 def _native_exports(
     goal_text: str, goal: Optional[Goal], blocks: list[dict],
 ) -> tuple[Optional[Goal], dict[str, ArtboardState], set[str]]:
@@ -365,23 +425,36 @@ def _native_exports(
     # Canvas IDs are opaque. Their incidental digits and letters cannot set dimensions or scale.
     text = _CANVAS_REFERENCE.sub(" ", goal_text or "")
     if _quoted_or_generated(blocks) or any(
-        not _NO_GENERATION.search(text[:match.start()]) for match in _NEW_IMAGE.finditer(text)
+        not (_NO_GENERATION.search(prefix) or _NO_GENERATION_LIST.search(prefix))
+        for prefix in (text[:match.start()] for match in _NEW_IMAGE.finditer(text))
     ):
         return None, {}, set()
-    if (_EXPORT_REQUEST.search(text) and _EXPORT_TARGET.search(text)) or _NATIVE_PNG_DELIVERY.search(text):
+    clauses = [clause for clause in _export_clauses(text) if _EXPORT_TARGET.search(clause)]
+    if clauses:
         request = _EXPORT_DIMENSIONS.sub(" ", text)
         if _OTHER_EXPORT.search(request) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(request)):
             return None, {}, set()
-        count = _ARTBOARD_COUNT.search(request)
-        requested = _num(count.group(1) or count.group(2)) if count else 1
-        if not requested:
+        counts = [count for clause in clauses
+                  for count in _export_counts(_EXPORT_DIMENSIONS.sub(" ", clause), _ARTBOARD_COUNT, _PNG_COUNT)]
+        if 0 in counts:
             return None, {}, set()
-        if request != goal_text:
-            goal = parse_goal(request)
+        # A separately requested design still needs its own outputs. Source and
+        # editing clauses cannot impose an image count on an export-only turn.
+        designs = []
+        for sentence in _SENTENCE_END.split(request):
+            for clause in re.split(r"[，,]", sentence):
+                if action := _DESIGN_ACTION.match(clause):
+                    target = clause[action.end():].lstrip()
+                    for pattern in (_ARTBOARD_COUNT, _DESIGN_OUTPUT_COUNT):
+                        if item := pattern.match(target):
+                            designs.append(_num(item.group(1) or item.group(2)))
+                elif not counts and (action := _SELECT_ARTBOARDS.match(clause)):
+                    if item := _ARTBOARD_COUNT.match(clause[action.end():].lstrip()):
+                        designs.append(_num(item.group(1) or item.group(2)))
         required = _named_export_frames(goal_text or "")
-        expected = max(requested, goal.count if goal and goal.kind == "image" else 0, len(required))
+        expected = max(1, len(required), *counts, *designs)
         exports = _artboard_exports(blocks) or {}
-        dimensions = {(int(w), int(h)) for w, h in _EXPORT_DIMENSIONS.findall(text)}
+        dimensions = {(int(w), int(h)) for clause in clauses for w, h in _EXPORT_DIMENSIONS.findall(clause)}
         if len(dimensions) == 1:
             exports = {frame: state for frame, state in exports.items() if state.size in dimensions}
         return Goal("image", expected), exports, required
