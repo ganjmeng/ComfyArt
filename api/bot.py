@@ -405,11 +405,19 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
             flat = answers[qs[0]["id"]]
             selected = list(flat.get("selected") or [])
             other_text = str(flat.get("other_text") or "")
+    from . import reviewed_html
+    if answers is None and ask.spec.get(reviewed_html.PINS) and (selected or other_text):
+        questions = ask.spec["questions"]
+        if len(questions) != 1:
+            return error("submit answers by question for this image review", 422)
+        other_text = other_text.strip()
+        answers = {questions[0]["id"]: {"selected": selected}}
+        if other_text:
+            answers[questions[0]["id"]]["other_text"] = other_text
     try:
         bot_asks.validate_answer(ask.spec, selected, other_text, answers)
     except ValueError as e:
         return error(str(e), 422)
-    from . import reviewed_html
     try:
         reviewed_html.verify_answer(chat["id"], ask.spec, answers)
     except reviewed_html.Refused as e:

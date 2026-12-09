@@ -271,6 +271,11 @@ async def place(chat_id: str, args: dict, timeout: float) -> dict | None:
     if used and used[1] == RECEIPT and (state is None or used[0] != state.message_id):
         return Refused("used").result() if supplied else None
     question = next(q for q in block["questions"] if q.get("reviewed_html_slot"))
+    # Older flat answers were not checked against the pinned bytes. They must
+    # not be counted as approval or mistaken for an explicit skip.
+    if (block.get("status") == "answered" and block.get("answers") is None
+            and (block.get("selected") or block.get("other_text"))):
+        return Refused("choice").result()
     answer = (block.get("answers") or {}).get(question["id"], {})
     selected = answer.get("selected")
     if block.get("status") not in ("pending", "answered") or (block.get("status") == "answered" and not selected):

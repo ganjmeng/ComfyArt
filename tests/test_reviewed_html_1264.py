@@ -6,12 +6,13 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+from types import SimpleNamespace
 
 import folder_paths
 from PIL import Image
 import pytest
 
-from ComfyArt.api import bot_asks, bot_turns, chat_store, mcp, paid_guard, project_store, reviewed_html
+from ComfyArt.api import bot, bot_asks, bot_turns, chat_store, mcp, paid_guard, project_store, reviewed_html
 from ComfyArt.bot import TurnHandle
 
 SOURCES = {key: f"/api/view?filename={key}.png&subfolder=reviews&type=input" for key in ("a", "b")}
@@ -209,3 +210,66 @@ async def test_unbound_html_cannot_forge_native_attestation():
     args = {"html": "ordinary", reviewed_html.BRIDGE: {"image_shape_id": "shape:pretend"}}
     assert await reviewed_html.place("", args, 20) is None
     assert args == {"html": "ordinary"}
+
+
+@pytest.mark.parametrize("extra_question", [False, True])
+async def test_flat_review_answer_is_verified_and_persisted_by_question(monkeypatch, extra_question):
+    """Invoke the answer route without a network listener."""
+    chat = chat_store.create_chat(user="local", project="design", provider="local-llm")
+    files = save_sources(chat)
+    first = chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[])
+    questions = [{
+        "id": "direction", "prompt": "Choose the image for the preview",
+        "collect_option_reasons": True, "reviewed_html_slot": "detail",
+        "options": [{"id": key, "label": key.upper(), "image_url": url}
+                    for key, url in SOURCES.items()],
+    }]
+    if extra_question:
+        questions.append({"id": "language", "prompt": "Choose the language",
+                          "options": [{"id": "en", "label": "English"}, {"id": "zh", "label": "Chinese"}]})
+    spec = bot_asks.validate_spec({"questions": questions})
+    monkeypatch.setattr(reviewed_html, "_active_turn", lambda _chat_id: SimpleNamespace(reviewed_html_inflight=False))
+    reviewed_html.pin_review(chat["id"], spec)
+    ask = bot_asks.create_ask(chat["id"], first["id"], spec)
+    ask.abandoned = True  # cold ask: the answer route itself persists the response
+    chat_store.update_message(chat["id"], first["id"], blocks=[bot_asks.pending_ask_to_block(ask)])
+    monkeypatch.setattr(bot, "bot_enabled", lambda: True)
+    monkeypatch.setattr(bot, "_owned_chat", lambda _request: chat)
+
+    async def answer():
+        return {"selected": ["b"]}
+
+    request = SimpleNamespace(match_info={"aid": ask.id}, json=answer)
+    try:
+        original = files["b"].read_bytes()
+        Image.new("RGB", (8, 8), "green").save(files["b"])
+        response = await bot.bot_answer_ask(request)
+        assert response.status == (422 if extra_question else 409)
+        assert ask.id in bot_asks.PENDING
+        [row] = chat_store.list_messages(chat["id"])
+        assert row["blocks"][0]["status"] == "pending"
+        if not extra_question:
+            files["b"].write_bytes(original)
+            response = await bot.bot_answer_ask(request)
+            assert response.status == 202
+            [row] = chat_store.list_messages(chat["id"])
+            [block] = row["blocks"]
+            assert block["status"] == "answered" and block["selected"] == ["b"]
+            assert block["answers"] == {"direction": {"selected": ["b"]}}
+            followup = await reviewed_html.place(chat["id"], {"html": document()}, 20)
+            assert followup["reason"] == "binding"
+    finally:
+        bot_asks.resolve_ask(ask.id, "cancelled")
+
+
+async def test_preexisting_flat_selection_requires_a_new_review():
+    chat = chat_store.create_chat(user="local", project="design", provider="local-llm")
+    chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[{
+        "type": "ask", "kind": bot_asks.QUESTION_KIND, "status": "answered", "ask_id": "old",
+        "questions": [{"id": "direction", "reviewed_html_slot": "detail"}],
+        "selected": ["b"],
+        reviewed_html.PINS: {"b": {"image_shape_id": "shape:b", "sha256": "b" * 64}},
+        reviewed_html.PIN_CHAT: chat["id"],
+    }])
+    result = await reviewed_html.place(chat["id"], {"html": document()}, 20)
+    assert result is not None and result["reason"] == "choice"
