@@ -55,10 +55,13 @@ async function placeBundledImage(editor: Editor, args: Args) {
   }
   const frameBefore = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
   if (frameBefore?.type !== 'frame') throw new Error('destination must be a frame')
+  const revision = artboardContentRevision(editor, frameBefore)
   const ref = await skillImageSource(id, path)
   const media = await toMedia(ref, 'image')
   const placed = imagePlacement(editor, args, media)
-  if (placed.frame !== frameBefore) throw new Error('destination frame changed while reading the skill image')
+  if (placed.frame !== frameBefore || artboardContentRevision(editor, placed.frame) !== revision) {
+    throw new Error('destination frame changed while reading the skill image')
+  }
   let shapeId!: TLShapeId
   editor.run(() => {
     shapeId = placeMedia(editor, media, path.split('/').pop() || ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)

@@ -73,6 +73,11 @@ async function main() {
   const editor = {
     getShape: (id: string) => shapes.get(id),
     getAsset: (id: string) => assets.get(id),
+    getShapeAndDescendantIds: (ids: string[]) =>
+      new Set([...ids, ...[...shapes.values()].filter((shape) => ids.includes(shape.parentId)).map((shape) => shape.id)]),
+    getBindingsFromShape: () => [],
+    getShapeAncestors: () => [],
+    getColorMode: () => 'light',
     createAssets: (entries: any[]) => entries.forEach((entry) => assets.set(entry.id, entry)),
     createShape: (shape: any) => shapes.set(shape.id, shape),
     updateShape: (update: any) => Object.assign(shapes.get(update.id).props, update.props),
@@ -114,7 +119,40 @@ async function main() {
   assert.equal(shapes.get(canvasCopy.id).props.assetId, shape.props.assetId)
   assert.equal(assets.size, 1)
 
+  const shapeCount = shapes.size
+  observeRead(() => { shapes.set(id, { ...shape, x: shape.x + 5 }) })
+  await assert.rejects(place(args), /destination frame changed/, 'must detect a moved child with an unchanged frame')
+  assert.equal(shapes.size, shapeCount)
+  assert.equal(assets.size, 1)
+
+  const updatedSource = '/api/view?filename=changed.png&type=input&subfolder=comfyart'
+  observeRead(() => {
+    assets.set(asset.id, { ...asset, props: { ...asset.props, src: updatedSource } })
+  })
+  await assert.rejects(place(args), /destination frame changed/, 'must detect a replaced child asset with an unchanged frame')
+  assert.equal(shapes.size, shapeCount)
+  assert.equal(assets.size, 1)
+
+  observeRead(() => { shapes.set('shape:outside', { id: 'shape:outside', parentId: 'page:page' }) })
+  const unrelated = await place(args)
+  assert.ok(shapes.has(unrelated.id), 'an unrelated edit should allow placement')
+  assert.equal(shapes.size, shapeCount + 2)
+  assert.equal(assets.size, 2)
+  observeRead(() => {})
+
+  const sequential = await place(args)
+  assert.ok(shapes.has(sequential.id), 'a new call can use the updated frame revision')
+  const raceShapes = shapes.size
+  const raceAssets = assets.size
+  const outcomes = await Promise.allSettled([place(args), place(args)])
+  assert.equal(outcomes.filter((result) => result.status === 'fulfilled').length, 1)
+  const stale = outcomes.find((result) => result.status === 'rejected')
+  assert.match(stale?.reason.message, /destination frame changed/)
+  assert.equal(shapes.size, raceShapes + 1)
+  assert.equal(assets.size, raceAssets + 1)
+
   const writes = shapes.size
+  const assetCount = assets.size
   const reads = requests.length
   await assert.rejects(place({ ...args, id }), /either a canvas id or a skill_image/)
   await assert.rejects(place({ ...args, skill_image: { id: second, path: 'references/missing.png' } }), /installed local image/)
@@ -128,7 +166,7 @@ async function main() {
   observeRead(() => { shapes.delete(frame.id) })
   await assert.rejects(place(args), /destination must be a frame/)
   assert.equal(shapes.size, writes - 1)
-  assert.equal(assets.size, 1)
+  assert.equal(assets.size, assetCount)
   return ids
 }
 
