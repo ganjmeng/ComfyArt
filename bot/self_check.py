@@ -43,7 +43,12 @@ _NEXT_EXPORT_FRAME = re.compile(
     rf"(?:{_ARTBOARD_LABEL})?{_ARTBOARD_ID}",
     re.I,
 )
-_EXPORT_CLAUSE_END = re.compile(r"[，,。.!?！？；;\n]")
+_EXPORT_TARGET_END = re.compile(
+    r"[，,。.!?！？；;\n]|(?<!\S)(?:as|using|while|keeping|leaving|alongside|with\s+(?:(?:an?|the)\s+)?"
+    r"(?:reference|guidance|source))(?=\s|$)|(?:并|同时)\s*(?:保留|使用)|使用(?:参考|原始)(?:画板|图)",
+    re.I,
+)
+_EXPORT_SUBJECT_JOIN = re.compile(r"(?:并且?|然后|最后|接着|随后|再)\s*(?=[把将])")
 _NATIVE_PNG_DELIVERY = re.compile(
     r"(?:交付|\bdeliver\b)[^。.!?！？；;\n]{0,60}?(?:画板|\bartboards?\b)"
     r"[^。.!?！？；;\n]{0,36}?(?<![a-z])png(?![a-z0-9])",
@@ -306,8 +311,10 @@ def _named_export_frames(text: str) -> set[str]:
     """Read explicit frame IDs from the target list of each export instruction."""
     frames = set()
     for directive in _EXPORT_REQUEST.finditer(text):
-        target = directive.group("subject") or text[directive.end():]
-        separator = _EXPORT_CLAUSE_END.search(target)
+        subject = directive.group("subject")
+        # A Chinese 把/将 instruction can include an earlier reference action.
+        target = _EXPORT_SUBJECT_JOIN.split(subject)[-1] if subject else text[directive.end():]
+        separator = _EXPORT_TARGET_END.search(target)
         end = separator.start() if separator else len(target)
         item = _DIRECT_EXPORT_FRAME.search(target, 0, end)
         while item:

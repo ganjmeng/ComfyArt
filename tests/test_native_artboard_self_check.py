@@ -248,6 +248,7 @@ def test_another_same_size_frame_does_not_satisfy_a_named_native_export():
     "Export artboards `shape:comparison` and `shape:mobile` as 1× PNGs.",
     "Export artboard shape:comparison, then export artboard shape:mobile as a 1× PNG.",
     "保留参考图 shape:other。请导出两张画板 shape:comparison 和 shape:mobile 的 1× PNG。",
+    "请把参考画板 shape:other 保留并将画板 shape:comparison 和画板 shape:mobile 导出为 1× PNG。",
 ])
 def test_named_export_list_requires_each_live_frame_even_without_a_count(prompt):
     mobile, other = "shape:mobile", "shape:other"
@@ -284,6 +285,20 @@ def test_partially_named_export_requires_the_named_frame_and_the_remaining_count
     assert done.passed and done.placed_ids == [required["id"], FRAME]
 
 
+@pytest.mark.parametrize("prompt", [
+    "Export two artboards as 1× PNGs using reference artboard shape:reference for visual guidance.",
+    "Export two artboards using reference artboard shape:reference as a guide.",
+    "导出两张画板为 1× PNG 并保留参考画板 shape:reference。",
+])
+def test_format_and_reference_modifiers_do_not_create_an_export_target(prompt):
+    other = {**REQUEST, "id": "shape:other"}
+    canvas = {frame["id"]: (2048, 1152) for frame in (REQUEST, other)}
+    canvas["shape:reference"] = (2048, 1152)
+    sc = check(prompt, export_blocks() + export_blocks({**RECEIPT, **other}, request=other, call="other"),
+               canvas_artboards=canvas)
+    assert sc.passed and sc.placed_ids == [FRAME, other["id"]]
+
+
 def test_comma_separated_frames_are_unique_and_do_not_include_reference_clauses():
     prompt = ("Export artboards shape:comparison, shape:mobile, and shape:comparison as 1× PNGs. "
               "Keep reference artboard shape:other untouched.")
@@ -294,6 +309,12 @@ def test_comma_separated_frames_are_unique_and_do_not_include_reference_clauses(
 def test_chinese_export_subject_can_include_multiple_full_canvas_ids():
     prompt = ("请将画板 shape:0feaca32-32f3-4331-90a1-e5273abb58ab 和画板 "
               "shape:1b703c63-de4d-4f87-a086-4d926d1f4e08 导出为 1× PNG。")
+    sc = check(prompt, [])
+    assert sc.from_native_export and sc.goal.count == 2 and sc.missing == 2
+
+
+def test_frame_id_words_are_not_export_target_modifiers():
+    prompt = "Export artboards shape:blue-as-ink and shape:source as 1× PNGs."
     sc = check(prompt, [])
     assert sc.from_native_export and sc.goal.count == 2 and sc.missing == 2
 
