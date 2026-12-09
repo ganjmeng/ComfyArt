@@ -1,0 +1,215 @@
+{
+  "same_composer_inputs": true,
+  "same_ordered_mcp_actions": true,
+  "same_observed_update_feedback": true,
+  "same_png_bytes_at_each_export": true,
+  "revision_checks_scoped_to_each_browser_run": true,
+  "baseline": {
+    "head": "f0deb0bde9b431d0f7d5b7d6b9c0cb4344470679",
+    "tree": "d5e3ace85cdf2da84a95cdda01882d93d053fec1",
+    "dist": "654de56285c3c2e002c545ac6ef3687eec26a50c"
+  },
+  "intermediate": {
+    "head": "be6eb0376da2295dac4580aba2d184e3c3985668",
+    "tree": "7a38cc9f49ad16c62e808dcee1d1a93f9ecde14f",
+    "dist": "6381bbabd9f3e17478ebd922e1fc06f8645dae67"
+  },
+  "candidate": {
+    "head": "71c3a061f1344e4110355b38df0807856865094a",
+    "tree": "30bdea58385f5dac8c2b9e54072a0bdaa0fb669d",
+    "dist": "0cb30f9ce364457fe2019ba1dfae84ec100d6083"
+  },
+  "cases": {
+    "rejected-explicit-edit": {
+      "baseline": {
+        "status": "done",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:cDZ_eZDBMwXQmVrDo2aM4",
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+          ],
+          "exported_artboards": 2
+        },
+        "completion_visible_and_persisted": true
+      },
+      "candidate": {
+        "status": "error",
+        "self_check": {
+          "self_check": "fail",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:cDZ_eZDBMwXQmVrDo2aM4",
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+          ],
+          "exported_artboards": 2,
+          "unverified_text_ids": [
+            "shape:4KFUeBWrgfnHV9Qrh7VB5"
+          ]
+        },
+        "completion_visible_and_persisted": false
+      }
+    },
+    "export-only-with-incidental-error": {
+      "baseline": {
+        "status": "done",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:cDZ_eZDBMwXQmVrDo2aM4",
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+          ],
+          "exported_artboards": 2
+        },
+        "completion_visible_and_persisted": true
+      },
+      "candidate": {
+        "status": "done",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:cDZ_eZDBMwXQmVrDo2aM4",
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+          ],
+          "exported_artboards": 2
+        },
+        "completion_visible_and_persisted": true
+      }
+    },
+    "retry-edit-and-export": {
+      "baseline": {
+        "status": "done",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+            "shape:cDZ_eZDBMwXQmVrDo2aM4"
+          ],
+          "exported_artboards": 2
+        },
+        "completion_visible_and_persisted": true
+      },
+      "candidate": {
+        "status": "done",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+            "shape:cDZ_eZDBMwXQmVrDo2aM4"
+          ],
+          "exported_artboards": 2
+        },
+        "completion_visible_and_persisted": true
+      }
+    },
+    "already-matching-literal": {
+      "baseline": {
+        "status": "done",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:cDZ_eZDBMwXQmVrDo2aM4",
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+          ],
+          "exported_artboards": 2
+        },
+        "completion_visible_and_persisted": true
+      },
+      "candidate": {
+        "status": "done",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:cDZ_eZDBMwXQmVrDo2aM4",
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+          ],
+          "exported_artboards": 2
+        },
+        "completion_visible_and_persisted": true
+      }
+    },
+    "matching-literal-in-wrong-frame": {
+      "intermediate": {
+        "status": "done",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:cDZ_eZDBMwXQmVrDo2aM4",
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+          ],
+          "exported_artboards": 2
+        },
+        "completion_visible_and_persisted": true
+      },
+      "candidate": {
+        "status": "error",
+        "self_check": {
+          "self_check": "fail",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:cDZ_eZDBMwXQmVrDo2aM4",
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+          ],
+          "exported_artboards": 2,
+          "unverified_text_ids": [
+            "shape:4KFUeBWrgfnHV9Qrh7VB5"
+          ]
+        },
+        "completion_visible_and_persisted": false
+      }
+    }
+  },
+  "browser_seconds": {
+    "baseline": "20.217",
+    "intermediate": "13.716",
+    "candidate": "21.387"
+  }
+}

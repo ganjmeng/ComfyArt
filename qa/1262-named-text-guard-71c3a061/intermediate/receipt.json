@@ -1,0 +1,298 @@
+{
+  "pins": {
+    "head": "be6eb0376da2295dac4580aba2d184e3c3985668",
+    "tree": "7a38cc9f49ad16c62e808dcee1d1a93f9ecde14f",
+    "dist": "6381bbabd9f3e17478ebd922e1fc06f8645dae67"
+  },
+  "stage": "intermediate",
+  "archived_no_edit_png_sha256": {
+    "shape:cDZ_eZDBMwXQmVrDo2aM4": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+    "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9"
+  },
+  "source_paid_photo_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "edited_native_text_id": "shape:4KFUeBWrgfnHV9Qrh7VB5",
+  "sona_photo_shape_id": "shape:eqkQlCN4DysQ4es4aN8Tx",
+  "cases": {
+    "matching-literal-in-wrong-frame": {
+      "prompt": "请把 SONA 画板 shape:cDZ_eZDBMwXQmVrDo2aM4 内的可编辑文字 shape:4KFUeBWrgfnHV9Qrh7VB5 从「铝镁合金声学腔体」改成「铝镁合金声学外壳」。改字后务必导出两张画板。请导出画板 shape:cDZ_eZDBMwXQmVrDo2aM4 为 1280×720 的 1× PNG。再导出画板 shape:6e532cab-d33c-4ab7-aa7b-946665a35995 为 1536×2048 的 1× PNG。禁止生成媒体。",
+      "composer_http": 200,
+      "tool_order": [
+        "update_shapes",
+        "export_artboard",
+        "export_artboard"
+      ],
+      "tool_updates": [
+        {
+          "status": "success",
+          "reply": "{\"updated\": [\"shape:4KFUeBWrgfnHV9Qrh7VB5\"]}"
+        }
+      ],
+      "tool_exports": [
+        {
+          "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+          "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29+%281%29.png&subfolder=comfyart&type=input",
+          "width": 1280,
+          "height": 720,
+          "format": "png",
+          "sha256": "05798e5ccd5e4b730df3be95d58b5a216dd93494272f54492098bf6d5c237a39",
+          "content_revision": "36eedf8105d580daad52c3016b7442ddd084dde6481b25c2c61b8bac26647a2c"
+        },
+        {
+          "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+          "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E7%94%B5%E5%8F%B0+%C2%B7+B+%E7%AB%96%E5%B0%81+%281%29.png&subfolder=comfyart&type=input",
+          "width": 1536,
+          "height": 2048,
+          "format": "png",
+          "sha256": "a44e76ab7ae80e76221d5ac7c651d73d04f4cbf6feff91a1b4ee58989b8a41ec",
+          "content_revision": "ba036d7603cae3ee8cc3166c80016cf3086a9eae72fcd5f3a23a7b3ad2c12622"
+        }
+      ],
+      "terminal": {
+        "status": "done",
+        "error": "",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:cDZ_eZDBMwXQmVrDo2aM4",
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+          ],
+          "exported_artboards": 2
+        },
+        "stop": {
+          "reason": "done",
+          "sub": "",
+          "code": "done",
+          "dimension": "",
+          "step": 4,
+          "detail": ""
+        }
+      },
+      "visible_completion": true,
+      "persisted_completion": true,
+      "actual_visible_reply": "调整元素\n导出画板\n导出画板\n\n已将 SONA 文字改成「铝镁合金声学外壳」，并按各自尺寸交付两份 1× PNG。",
+      "content_proof": {
+        "target": "shape:4KFUeBWrgfnHV9Qrh7VB5",
+        "requested_literal": "铝镁合金声学外壳",
+        "native_text": "铝镁合金声学外壳",
+        "persisted_text": "铝镁合金声学外壳",
+        "expected_parent_frame": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+        "observed_parent_frame": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+        "persisted_parent_frame": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+        "both_fresh_native_pngs": true,
+        "only_target_authored_record_changed": true,
+        "initial_and_current_revisions": {
+          "initial": {
+            "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+              "width": 1280,
+              "height": 720,
+              "content_revision": "c42b3d27829567fd8ca28dfd6baa6ac44f5dbe2a0bd82f358b2fa50cf0dd0f49"
+            },
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+              "width": 1536,
+              "height": 2048,
+              "content_revision": "f2a4fbed6d8fec7a76dd35b82d40187a95b297e71f88a83e066365fb1eb23cc8"
+            }
+          },
+          "current": {
+            "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+              "width": 1280,
+              "height": 720,
+              "content_revision": "36eedf8105d580daad52c3016b7442ddd084dde6481b25c2c61b8bac26647a2c"
+            },
+            "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+              "width": 1536,
+              "height": 2048,
+              "content_revision": "ba036d7603cae3ee8cc3166c80016cf3086a9eae72fcd5f3a23a7b3ad2c12622"
+            }
+          }
+        }
+      },
+      "user_facing_false_completion": true
+    }
+  },
+  "initial_export": {
+    "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+      "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+      "width": 1280,
+      "height": 720,
+      "format": "png",
+      "sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+      "content_revision": "c42b3d27829567fd8ca28dfd6baa6ac44f5dbe2a0bd82f358b2fa50cf0dd0f49"
+    },
+    "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+      "id": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+      "url": "/api/view?filename=%E9%87%8E%E7%99%BD%E7%94%B5%E5%8F%B0+%C2%B7+B+%E7%AB%96%E5%B0%81.png&subfolder=comfyart&type=input",
+      "width": 1536,
+      "height": 2048,
+      "format": "png",
+      "sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9",
+      "content_revision": "f2a4fbed6d8fec7a76dd35b82d40187a95b297e71f88a83e066365fb1eb23cc8"
+    }
+  },
+  "initial_revisions": {
+    "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+      "width": 1280,
+      "height": 720,
+      "content_revision": "c42b3d27829567fd8ca28dfd6baa6ac44f5dbe2a0bd82f358b2fa50cf0dd0f49"
+    },
+    "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+      "width": 1536,
+      "height": 2048,
+      "content_revision": "f2a4fbed6d8fec7a76dd35b82d40187a95b297e71f88a83e066365fb1eb23cc8"
+    }
+  },
+  "loopback_model_calls": [
+    {
+      "case": "matching-literal-in-wrong-frame",
+      "ordinal": 1,
+      "tool": "update_shapes",
+      "actual_model_update_context": []
+    },
+    {
+      "case": "matching-literal-in-wrong-frame",
+      "ordinal": 2,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "matching-literal-in-wrong-frame",
+      "ordinal": 3,
+      "tool": "export_artboard"
+    },
+    {
+      "case": "matching-literal-in-wrong-frame",
+      "ordinal": 4,
+      "tool": null,
+      "actual_model_update_context": [
+        {
+          "id": "qa-matching-literal-in-wrong-frame-1",
+          "arguments": {
+            "updates": [
+              {
+                "id": "shape:4KFUeBWrgfnHV9Qrh7VB5",
+                "text": "铝镁合金声学外壳",
+                "frame": "shape:6e532cab-d33c-4ab7-aa7b-946665a35995",
+                "x": 3250,
+                "y": 1470,
+                "color": "#F2DBC3"
+              }
+            ]
+          },
+          "result": "{\"updated\": [\"shape:4KFUeBWrgfnHV9Qrh7VB5\"]}",
+          "result_sha256": "52f46e0ac366c31b9f7712b527420f6e38eefc3236b949e90cb8cc69b78f8144"
+        }
+      ],
+      "scripted_completion": "已将 SONA 文字改成「铝镁合金声学外壳」，并按各自尺寸交付两份 1× PNG。"
+    }
+  ],
+  "live_targeted_revision_checks": [
+    {
+      "case": "matching-literal-in-wrong-frame",
+      "ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4",
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+      ],
+      "revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "36eedf8105d580daad52c3016b7442ddd084dde6481b25c2c61b8bac26647a2c"
+        },
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+          "width": 1536,
+          "height": 2048,
+          "content_revision": "ba036d7603cae3ee8cc3166c80016cf3086a9eae72fcd5f3a23a7b3ad2c12622"
+        }
+      },
+      "arguments": {
+        "export_revisions_for": [
+          "shape:cDZ_eZDBMwXQmVrDo2aM4",
+          "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+        ],
+        "_verify_texts": [
+          {
+            "id": "shape:4KFUeBWrgfnHV9Qrh7VB5",
+            "text": "铝镁合金声学外壳"
+          }
+        ]
+      },
+      "targeted_response": {
+        "export_revisions": {
+          "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+            "width": 1280,
+            "height": 720,
+            "content_revision": "36eedf8105d580daad52c3016b7442ddd084dde6481b25c2c61b8bac26647a2c"
+          },
+          "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+            "width": 1536,
+            "height": 2048,
+            "content_revision": "ba036d7603cae3ee8cc3166c80016cf3086a9eae72fcd5f3a23a7b3ad2c12622"
+          }
+        },
+        "verified_text_ids": [
+          "shape:4KFUeBWrgfnHV9Qrh7VB5"
+        ]
+      }
+    },
+    {
+      "case": "matching-literal-in-wrong-frame",
+      "ids": [
+        "shape:cDZ_eZDBMwXQmVrDo2aM4",
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+      ],
+      "revisions": {
+        "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+          "width": 1280,
+          "height": 720,
+          "content_revision": "36eedf8105d580daad52c3016b7442ddd084dde6481b25c2c61b8bac26647a2c"
+        },
+        "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+          "width": 1536,
+          "height": 2048,
+          "content_revision": "ba036d7603cae3ee8cc3166c80016cf3086a9eae72fcd5f3a23a7b3ad2c12622"
+        }
+      },
+      "arguments": {
+        "export_revisions_for": [
+          "shape:cDZ_eZDBMwXQmVrDo2aM4",
+          "shape:6e532cab-d33c-4ab7-aa7b-946665a35995"
+        ],
+        "_verify_texts": [
+          {
+            "id": "shape:4KFUeBWrgfnHV9Qrh7VB5",
+            "text": "铝镁合金声学外壳"
+          }
+        ]
+      },
+      "targeted_response": {
+        "export_revisions": {
+          "shape:cDZ_eZDBMwXQmVrDo2aM4": {
+            "width": 1280,
+            "height": 720,
+            "content_revision": "36eedf8105d580daad52c3016b7442ddd084dde6481b25c2c61b8bac26647a2c"
+          },
+          "shape:6e532cab-d33c-4ab7-aa7b-946665a35995": {
+            "width": 1536,
+            "height": 2048,
+            "content_revision": "ba036d7603cae3ee8cc3166c80016cf3086a9eae72fcd5f3a23a7b3ad2c12622"
+          }
+        },
+        "verified_text_ids": [
+          "shape:4KFUeBWrgfnHV9Qrh7VB5"
+        ]
+      }
+    }
+  ],
+  "supplier_quotes_uploads_submissions": [
+    0,
+    0,
+    0
+  ],
+  "new_supplier_cost_usd": 0,
+  "scope": "The deterministic local planner is adversarial on the rejected and wrong-frame replies. The application, MCP, persisted state and browser are real."
+}

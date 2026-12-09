@@ -1,0 +1,46 @@
+[
+  {
+    "name": "add_gradient_shape",
+    "arguments": {
+      "frame": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "kind": "ellipse",
+      "x": 1168,
+      "y": 404,
+      "width": 112,
+      "height": 112,
+      "gradient": {
+        "type": "radial",
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#A6A8AEB3"
+          },
+          {
+            "offset": 0.52,
+            "color": "#A6A8AE99"
+          },
+          {
+            "offset": 0.82,
+            "color": "#A6A8AE26"
+          },
+          {
+            "offset": 1,
+            "color": "#A6A8AE00"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "kind": "rect",
+      "x": 1252,
+      "y": 404,
+      "width": 28,
+      "height": 112,
+      "fill": "#EEF0F1"
+    }
+  }
+]

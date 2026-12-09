@@ -1,0 +1,22 @@
+[
+  {
+    "name": "SONA paid anchor PNG",
+    "sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+    "url": "https://github.com/ganjmeng/ComfyArt/blob/e11e619274d9a1f4cead27b69474380785af5a72/qa/1109-sona-native-b53bd57/paid/supplier-anchor.png"
+  },
+  {
+    "name": "SONA native editable neutral proof JSON",
+    "sha256": "f2c69bbb7012fda7b9b5afd6fddad39a0ced337e9d55a9208131d13763584fec",
+    "url": "https://github.com/ganjmeng/ComfyArt/blob/1c7918546ab1beec82b5070ed3dad47f2af781ee/qa/1226-sona-photo-inset/replay/neutral/delivery-proof.json"
+  },
+  {
+    "name": "SONA approved radial late-shadow native archive",
+    "sha256": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+    "url": "https://github.com/ganjmeng/ComfyArt/blob/780b15912ff452773762a3ba1f510a34162302ce/qa/1226-sona-local-native-shadow-49799824/native/exact-01/after-1x.png"
+  },
+  {
+    "name": "YeBai archived 1x PNG",
+    "sha256": "ca482af292805fd57f5305959a0730b2c44e9092ea227a33042fee896d2c32b9",
+    "url": "https://github.com/ganjmeng/ComfyArt/blob/2ce4145a8284b667bd4775bad9b54431a48cb6bd/qa/1226-yebai-editable-cover-e5e048f5/refined/cover-1x.png"
+  }
+]
