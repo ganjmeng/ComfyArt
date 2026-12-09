@@ -3236,30 +3236,30 @@ class LocalLlmProvider(AgentProvider):
         if explained:
             result_text, user_notice = explained
             tool_failed = True
-        successful_tool = not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]"))
-        if skill_key and successful_tool:
-            skill_cache.setdefault(skill_key, result_text)
-        if viewed_canvas is not None and successful_tool:
-            if view_key:
-                viewed_canvas.add(view_key)
-            elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
-                viewed_canvas.clear()
-        if not cached and increased_quote is None and not placement_refused and not (
-                name == "generate_video" and args.get("_reference_video") and tool_failed):
+        capped_text = cap_tool_result(result_text, name, args, lang)
+        model_failed = bool(model_call_failed(name, args, capped_text))
+        rejected = capped_text.lstrip().startswith(("[tool error]", "[error]"))
+        is_error = tool_failed or model_failed or rejected
+        if not (tool_failed or rejected):
+            if skill_key:
+                skill_cache.setdefault(skill_key, result_text)
+            if viewed_canvas is not None:
+                if view_key:
+                    viewed_canvas.add(view_key)
+                elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
+                    viewed_canvas.clear()
+        if not (cached or is_error or increased_quote is not None or placement_refused):
             done.append(_step_label(name, args, lang))
-        result_text = cap_tool_result(result_text, name, args, lang)
-        model_failed = bool(model_call_failed(name, args, result_text))
-        rejected = result_text.lstrip().startswith(("[tool error]", "[error]"))
+        result_text = capped_text
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
-            agent_loop.paid_done(run, name, args, result_text, price,
-                                 tool_failed or model_failed or rejected, call_id=tc_id or "",
+            agent_loop.paid_done(run, name, args, result_text, price, is_error, call_id=tc_id or "",
                                  billing_unknown=submit_charge == "possibly_billed")
         # #421: model/payload failures (not only transport) must be is_error so the UI
         # shows a failed step instead of the success/done generation row.
         await emit(BotEvent(
             t="tool_result", name=name, text=user_notice or result_text, id=tc_id,
-            is_error=tool_failed or model_failed or rejected,
+            is_error=is_error,
             detail="cancelled" if _CANCEL_RE.search(result_text) else ""))
         if user_notice:
             await emit(BotEvent(t="notify", text=user_notice))
@@ -4029,12 +4029,13 @@ class LocalLlmProvider(AgentProvider):
         if len(result_text) > TOOL_RESULT_CAP:
             result_text = cap_tool_result(result_text, base, args, lang)
         detail = "cancelled" if _CANCEL_RE.search(result_text) else ""
+        is_error = (result_text.lstrip().startswith(("[tool error]", "[error]"))
+                    or bool(model_call_failed(base, args, result_text)))
         messages.append({"role": "tool", "tool_call_id": tc_id, "content": result_text})
         await emit(BotEvent(t="tool_result", name=base, text=result_text, id=tc_id,
-                            is_error=(result_text.startswith(("[tool error]", "[error]"))
-                                      or bool(model_call_failed(base, args, result_text))),
-                            detail=detail))
-        done.append(_step_label(base, args, lang))
+                            is_error=is_error, detail=detail))
+        if not is_error:
+            done.append(_step_label(base, args, lang))
         if images:
             messages.append({"role": "user", "content": [
                 {"type": "text", "text": f"Images returned by {base}:"},

@@ -307,3 +307,65 @@ async def test_tool_error_result_is_marked_as_a_failed_step(monkeypatch, store) 
     _res, events = await rig.send("问用户")
     tr = next(e for e in events if e.t == "tool_result" and e.name == "ask_user")
     assert tr.is_error is True and "prompt is required" in tr.text
+
+
+async def test_external_skill_missing_image_pauses_with_completed_steps_and_keeps_frame(monkeypatch, store) -> None:
+    from ComfyArt.bot.local_llm import _step_label
+    from tests.test_agent_budget_391 import Rig, calls, card, reply, stop_of
+
+    read = {"action": "read", "id": "riverfront-poster", "path": "layout.json"}
+    frame = {"name": "北岸一号", "width": 1200, "height": 1600}
+    place = {
+        "skill_image": {"id": "riverfront-poster", "path": "references/riverfront.png"},
+        "frame": "shape:poster", "x": 0, "y": 0, "width": 600, "height": 1600,
+        "crop": {"left": 0.15, "top": 0, "right": 0.8166666666666667, "bottom": 1},
+    }
+    failure = "[tool error] [non-retryable] The installed image is unavailable."
+    results = {"skill": '{"content":"Use the selected riverfront image."}',
+               "create_frame": '{"id":"shape:poster"}', "place_image": failure}
+    first = Rig(monkeypatch, [
+        calls(("skill", read)),
+        calls(("create_frame", frame)),
+        calls(("place_image", place)),
+    ], store=store, mcp=lambda name, _args, _i: results[name])
+    paused, events = await first.send("继续编辑北岸一号", goal="准备可编辑画板")
+    run_id = paused.run["run_id"]
+    assert stop_of(paused)["sub"] == "non_retryable"
+    assert any(e.t == "tool_result" and e.name == "place_image" and e.is_error and e.text == failure
+               for e in events)
+    completed = [_step_label("skill", read, "zh"), _step_label("create_frame", frame, "zh")]
+    assert store.get_run(run_id)["state"]["done"] == completed
+    image_step = _step_label("place_image", place, "zh")
+    assert image_step not in card(events)["done"]
+
+    title = {"text": "北岸一号", "frame": "shape:poster", "x": 668, "y": 1003}
+    continued = Rig(monkeypatch, [
+        calls(("place_image", place)),
+        calls(("add_text", title)),
+        reply("已放置原图，标题可编辑。"),
+    ], store=store)
+    resumed, resumed_events = await continued.send("原图可用了，请接着编辑。", resume=run_id)
+    assert resumed.run["run_id"] == run_id and stop_of(resumed)["reason"] == "done"
+    assert continued.mcp == [("place_image", place), ("add_text", title)]
+    assert store.get_run(run_id)["state"]["done"] == completed + [image_step, "添加文字"]
+    assert f"{image_step} ×2" not in card(resumed_events)["done"]
+
+
+async def test_rejected_artboard_export_does_not_count_as_a_completed_step(monkeypatch, store) -> None:
+    from ComfyArt.bot.local_llm import _step_label
+    from tests.test_agent_budget_391 import Rig, calls, card, stop_of
+
+    frame = {"width": 1200, "height": 1600}
+    export = {"id": "shape:poster", "width": 2400, "height": 3200}
+    failure = "[tool error] [non-retryable] Export width and height must match the artboard at 1×."
+    results = {"create_frame": '{"id":"shape:poster"}', "export_artboard": failure}
+    rig = Rig(monkeypatch, [
+        calls(("create_frame", frame)),
+        calls(("export_artboard", export)),
+    ], store=store, mcp=lambda name, _args, _i: results[name])
+    paused, events = await rig.send("检查画板", goal="准备可编辑画板")
+    assert stop_of(paused)["sub"] == "non_retryable"
+    assert any(e.t == "tool_result" and e.name == "export_artboard" and e.is_error and e.text == failure
+               for e in events)
+    assert store.get_run(paused.run["run_id"])["state"]["done"] == [_step_label("create_frame", frame, "zh")]
+    assert "导出画板" not in card(events)["done"]
