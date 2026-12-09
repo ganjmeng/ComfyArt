@@ -1,0 +1,29 @@
+{
+  "right_paid_board": {
+    "stage": "initial three directions; direction stayed unanswered",
+    "pixels": [
+      2048,
+      1536
+    ],
+    "sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73"
+  },
+  "left_initial_direction_board": {
+    "stage": "three directions before selection",
+    "pixels": [
+      2048,
+      1536
+    ],
+    "sha256": "78faeb4bb001ec53ae618367b5c134ddf27dc2206533fe730091fb7551a48f01"
+  },
+  "left_historical_chosen_C": {
+    "stage": "historical later official export after selection",
+    "pixels": [
+      4128,
+      1024
+    ],
+    "sha256": "09864ada95a068f99f078902960033a1b975f8b9e68d0c9d6c7d2f8b0c4fc6bb"
+  },
+  "test_loaded_or_uploaded_left_asset": false,
+  "released_right_local_artboard_status": "unselected local editable C preview",
+  "exact_reopened_1x_sha256": "54aff8f95b05ab97ecd3e7072c4c0a0a473821e1c08fdc0708c7d6163a55a78c"
+}

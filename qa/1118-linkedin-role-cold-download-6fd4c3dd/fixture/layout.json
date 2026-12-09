@@ -1,0 +1,25 @@
+{
+  "pins": [
+    "940e6df2e7a69820cd85f102ce93c4de076650bd",
+    "abcf72a5a319234b97490f47edd2c2960aaba8ff",
+    "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+  ],
+  "publication": "be92db9d",
+  "snapshot_sha256": "fad949820da302998db01e4fd4f783c9f9988262c1fcdbd3dd2d4b5de069cf08",
+  "historical_receipt_sha256": "442d17798a6f4a80f73f888f1d196171f445417330cf7074cf9c0f0c3cdce9bf",
+  "artboard_sha256": "827fd93a701de75ebb9b1f30c9e553b80eb62e3bef09482a9917e5fe201d354d",
+  "paid_direction_board_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+  "lovart_final_sha256": "09864ada95a068f99f078902960033a1b975f8b9e68d0c9d6c7d2f8b0c4fc6bb",
+  "canvas": [1584, 396],
+  "canvas_origin": [1040, 280],
+  "texture_crop": [715, 1046, 1115, 1334],
+  "crop_offsets": [0, 252],
+  "crop_size": [1332, 396],
+  "viewport_avatar_reservation": [1, 150, 485, 395],
+  "lovart_normalization_crop": [16, 0, 4112, 1024],
+  "copy": [
+    "Product Lead · AI Creative Tools",
+    "Turning AI ideas into\nshipped product growth",
+    "Alex Chen"
+  ]
+}

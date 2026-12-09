@@ -1,0 +1,18 @@
+{
+  "phase32": {
+    "pins": [
+      "940e6df2e7a69820cd85f102ce93c4de076650bd",
+      "abcf72a5a319234b97490f47edd2c2960aaba8ff",
+      "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+    ],
+    "role_top": 32
+  },
+  "phase29": {
+    "pins": [
+      "6fd4c3dd328242ab28ec387721c5d4cd44c65f39",
+      "e0d28c9e847b2036dd75ad3d2a4a5e558a57c78d",
+      "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+    ],
+    "role_top": 29
+  }
+}

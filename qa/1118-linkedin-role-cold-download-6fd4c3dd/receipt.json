@@ -1,0 +1,594 @@
+{
+  "scope": "single local editable role design candidate, not a platform or user-direction decision",
+  "pins": [
+    "6fd4c3dd328242ab28ec387721c5d4cd44c65f39",
+    "e0d28c9e847b2036dd75ad3d2a4a5e558a57c78d",
+    "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+  ],
+  "prior_artboard_sha256": "827fd93a701de75ebb9b1f30c9e553b80eb62e3bef09482a9917e5fe201d354d",
+  "original_paid_board_sha256": "f1095f429fe8cb6c50491c74c309b4c79dc2cc3a1be609391caeb77b129e5c73",
+  "paid_texture_crop_unchanged": true,
+  "candidate_sha256": "54aff8f95b05ab97ecd3e7072c4c0a0a473821e1c08fdc0708c7d6163a55a78c",
+  "role_shape_id": "shape:Au5Eqb-Y0uXhgxHkaVvKx",
+  "same_role_shape_id": true,
+  "edited_role_fields": [
+    "text",
+    "size",
+    "y"
+  ],
+  "exact_role_copy_whitespace_normalized": "Product Lead · AI Creative Tools",
+  "native_role_copy": "Product Lead\n· AI Creative Tools",
+  "role_size_px": 50,
+  "role_local_y_px": 29,
+  "frozen_availability_at_320_390": {
+    "320": {
+      "role": 8,
+      "name": 10
+    },
+    "390": {
+      "role": 11,
+      "name": 13
+    }
+  },
+  "ink_threshold_max_channel": 16,
+  "results": {
+    "mcp_before": {
+      "320": {
+        "0": {
+          "Product": {
+            "ink_height": 8,
+            "box": [
+              180,
+              25,
+              212,
+              33
+            ]
+          },
+          "Lead": {
+            "ink_height": 8,
+            "box": [
+              215,
+              25,
+              235,
+              33
+            ]
+          },
+          "AI": {
+            "ink_height": 7,
+            "box": [
+              243,
+              26,
+              251,
+              33
+            ]
+          },
+          "Creative": {
+            "ink_height": 8,
+            "box": [
+              254,
+              25,
+              289,
+              33
+            ]
+          },
+          "Tools": {
+            "ink_height": 8,
+            "box": [
+              291,
+              25,
+              313,
+              33
+            ]
+          }
+        },
+        "252": {
+          "Product": {
+            "ink_height": 8,
+            "box": [
+              120,
+              25,
+              152,
+              33
+            ]
+          },
+          "Lead": {
+            "ink_height": 8,
+            "box": [
+              154,
+              25,
+              174,
+              33
+            ]
+          },
+          "AI": {
+            "ink_height": 7,
+            "box": [
+              182,
+              26,
+              191,
+              33
+            ]
+          },
+          "Creative": {
+            "ink_height": 8,
+            "box": [
+              193,
+              25,
+              229,
+              33
+            ]
+          },
+          "Tools": {
+            "ink_height": 8,
+            "box": [
+              231,
+              25,
+              252,
+              33
+            ]
+          }
+        }
+      },
+      "390": {
+        "0": {
+          "Product": {
+            "ink_height": 9,
+            "box": [
+              220,
+              31,
+              259,
+              40
+            ]
+          },
+          "Lead": {
+            "ink_height": 9,
+            "box": [
+              262,
+              31,
+              286,
+              40
+            ]
+          },
+          "AI": {
+            "ink_height": 9,
+            "box": [
+              296,
+              31,
+              306,
+              40
+            ]
+          },
+          "Creative": {
+            "ink_height": 9,
+            "box": [
+              310,
+              31,
+              352,
+              40
+            ]
+          },
+          "Tools": {
+            "ink_height": 9,
+            "box": [
+              355,
+              31,
+              381,
+              40
+            ]
+          }
+        },
+        "252": {
+          "Product": {
+            "ink_height": 9,
+            "box": [
+              146,
+              31,
+              185,
+              40
+            ]
+          },
+          "Lead": {
+            "ink_height": 9,
+            "box": [
+              188,
+              31,
+              212,
+              40
+            ]
+          },
+          "AI": {
+            "ink_height": 9,
+            "box": [
+              222,
+              31,
+              232,
+              40
+            ]
+          },
+          "Creative": {
+            "ink_height": 9,
+            "box": [
+              236,
+              31,
+              278,
+              40
+            ]
+          },
+          "Tools": {
+            "ink_height": 9,
+            "box": [
+              281,
+              31,
+              307,
+              40
+            ]
+          }
+        }
+      }
+    },
+    "mcp_after": {
+      "320": {
+        "0": {
+          "Product": {
+            "ink_height": 10,
+            "box": [
+              181,
+              9,
+              226,
+              19
+            ]
+          },
+          "Lead": {
+            "ink_height": 10,
+            "box": [
+              230,
+              9,
+              258,
+              19
+            ]
+          },
+          "AI": {
+            "ink_height": 10,
+            "box": [
+              188,
+              25,
+              199,
+              35
+            ]
+          },
+          "Creative": {
+            "ink_height": 10,
+            "box": [
+              203,
+              25,
+              254,
+              35
+            ]
+          },
+          "Tools": {
+            "ink_height": 10,
+            "box": [
+              257,
+              25,
+              287,
+              35
+            ]
+          }
+        },
+        "252": {
+          "Product": {
+            "ink_height": 10,
+            "box": [
+              120,
+              9,
+              165,
+              19
+            ]
+          },
+          "Lead": {
+            "ink_height": 10,
+            "box": [
+              170,
+              9,
+              197,
+              19
+            ]
+          },
+          "AI": {
+            "ink_height": 10,
+            "box": [
+              127,
+              25,
+              139,
+              35
+            ]
+          },
+          "Creative": {
+            "ink_height": 10,
+            "box": [
+              143,
+              25,
+              193,
+              35
+            ]
+          },
+          "Tools": {
+            "ink_height": 10,
+            "box": [
+              197,
+              25,
+              226,
+              35
+            ]
+          }
+        }
+      },
+      "390": {
+        "0": {
+          "Product": {
+            "ink_height": 13,
+            "box": [
+              221,
+              11,
+              275,
+              24
+            ]
+          },
+          "Lead": {
+            "ink_height": 13,
+            "box": [
+              281,
+              11,
+              314,
+              24
+            ]
+          },
+          "AI": {
+            "ink_height": 11,
+            "box": [
+              229,
+              31,
+              242,
+              42
+            ]
+          },
+          "Creative": {
+            "ink_height": 12,
+            "box": [
+              248,
+              30,
+              309,
+              42
+            ]
+          },
+          "Tools": {
+            "ink_height": 12,
+            "box": [
+              314,
+              30,
+              350,
+              42
+            ]
+          }
+        },
+        "252": {
+          "Product": {
+            "ink_height": 13,
+            "box": [
+              147,
+              11,
+              202,
+              24
+            ]
+          },
+          "Lead": {
+            "ink_height": 13,
+            "box": [
+              207,
+              11,
+              240,
+              24
+            ]
+          },
+          "AI": {
+            "ink_height": 11,
+            "box": [
+              155,
+              31,
+              168,
+              42
+            ]
+          },
+          "Creative": {
+            "ink_height": 12,
+            "box": [
+              174,
+              30,
+              235,
+              42
+            ]
+          },
+          "Tools": {
+            "ink_height": 12,
+            "box": [
+              240,
+              30,
+              276,
+              42
+            ]
+          }
+        }
+      }
+    },
+    "crop_and_mask_min_by_word": {
+      "320": {
+        "Product": 10,
+        "Lead": 10,
+        "AI": 10,
+        "Creative": 12,
+        "Tools": 11
+      },
+      "390": {
+        "Product": 12,
+        "Lead": 12,
+        "AI": 11,
+        "Creative": 13,
+        "Tools": 13
+      }
+    },
+    "crop_below_10_offsets_by_word": {
+      "320": {
+        "Product": [],
+        "Lead": [],
+        "AI": [],
+        "Creative": [],
+        "Tools": []
+      },
+      "390": {
+        "Product": [],
+        "Lead": [],
+        "AI": [],
+        "Creative": [],
+        "Tools": []
+      }
+    }
+  },
+  "minimum_mcp_word_ink": 10,
+  "minimum_full_envelope_word_ink": 10,
+  "widths": {
+    "320": 95,
+    "390": 116
+  },
+  "source_width": 1332,
+  "avatar_reservation_viewport_local": [
+    1,
+    150,
+    485,
+    395
+  ],
+  "all_ink_visible_and_avatar_safe_windows": 253,
+  "tested_windows": 253,
+  "role_actual_ink_box": [
+    754,
+    40,
+    1193,
+    144
+  ],
+  "changed_box": [
+    753,
+    40,
+    1300,
+    144
+  ],
+  "changed_pixels": 12335,
+  "role_to_tagline_source_gap_px": 14,
+  "outside_role_allowed_box_pixels": 0,
+  "hidden_role_background_matches_RGBA": true,
+  "right_direction_answer": null,
+  "platform_verified": false,
+  "final_status": "HOLD",
+  "local_role_readability": "PASS",
+  "same_reopened_preview_bytes": true,
+  "supplier_calls": 0,
+  "supplier_cost_usd": 0,
+  "shared_tool_calls": {
+    "focus": 1,
+    "view_canvas": 33,
+    "update_shapes": 8,
+    "export_artboard": 1
+  },
+  "fresh_browser_context": true,
+  "cold_toolbar_sha256": "54aff8f95b05ab97ecd3e7072c4c0a0a473821e1c08fdc0708c7d6163a55a78c",
+  "cold_toolbar_pixel_difference_box": null,
+  "no_lovart_bytes_loaded_or_uploaded": true,
+  "other_editable_text_320": {
+    "Turning AI ideas into\nshipped product growth": {
+      "native_font_size": 35,
+      "font_weight": 700,
+      "actual_320": {
+        "0": [
+          {
+            "ink_height": 9,
+            "ink_bbox": [
+              180,
+              37,
+              279,
+              46
+            ]
+          },
+          {
+            "ink_height": 9,
+            "ink_bbox": [
+              181,
+              49,
+              295,
+              58
+            ]
+          }
+        ],
+        "252": [
+          {
+            "ink_height": 9,
+            "ink_bbox": [
+              120,
+              37,
+              219,
+              46
+            ]
+          },
+          {
+            "ink_height": 9,
+            "ink_bbox": [
+              120,
+              49,
+              235,
+              58
+            ]
+          }
+        ]
+      }
+    },
+    "Alex Chen": {
+      "native_font_size": 44,
+      "font_weight": 400,
+      "actual_320": {
+        "0": [
+          {
+            "ink_height": 9,
+            "ink_bbox": [
+              180,
+              62,
+              234,
+              71
+            ]
+          }
+        ],
+        "252": [
+          {
+            "ink_height": 9,
+            "ink_bbox": [
+              120,
+              62,
+              173,
+              71
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "actual_320_gaps": {
+    "0": {
+      "between_role_lines_px": 6,
+      "role_to_tagline_px": 2,
+      "tagline_to_name_px": 4
+    },
+    "252": {
+      "between_role_lines_px": 6,
+      "role_to_tagline_px": 2,
+      "tagline_to_name_px": 4
+    }
+  },
+  "cta_layer_present": false,
+  "native_text_layers": 3
+}
