@@ -104,6 +104,12 @@ class Goal:
     count: int
 
 
+@dataclass(frozen=True)
+class ArtboardState:
+    size: tuple[int, int]
+    content_revision: Optional[str] = None
+
+
 @dataclass
 class SelfCheck:
     goal: Optional[Goal]
@@ -124,6 +130,8 @@ class SelfCheck:
     pending_ids: list = field(default_factory=list)
     # None denotes a generation check. Zero denotes an attempted export with no valid receipt.
     exported_artboards: Optional[int] = None
+    export_frame_ids: list[str] = field(default_factory=list)
+    stale_export_ids: list[str] = field(default_factory=list)
 
     @property
     def from_native_export(self) -> bool:
@@ -167,6 +175,8 @@ class SelfCheck:
                "missing": self.missing, "placed_ids": list(self.placed_ids)}
         if self.exported_artboards is not None:
             out["exported_artboards"] = self.exported_artboards
+        if self.stale_export_ids:
+            out["stale_export_ids"] = list(self.stale_export_ids)
         if self.pending:
             out["pending"] = self.pending
             out["pending_ids"] = list(self.pending_ids)
@@ -275,14 +285,18 @@ def _local_export_url(url: object) -> bool:
     )
 
 
-def _artboard_exports(blocks: list[dict]) -> Optional[dict[str, tuple[int, int]]]:
+def valid_content_revision(value: object) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def _artboard_exports(blocks: list[dict]) -> Optional[dict[str, ArtboardState]]:
     """Match verified PNG receipts to the latest explicit export for each frame."""
     from .local_llm import _json_obj, _tool_base
 
     attempted = False
     requests: dict[str, tuple[str, int, int]] = {}
     latest: dict[str, str] = {}
-    exported: dict[str, tuple[int, int]] = {}
+    exported: dict[str, ArtboardState] = {}
     for b in blocks:
         if not isinstance(b, dict) or _tool_base(str(b.get("name") or "")) != "export_artboard":
             continue
@@ -306,12 +320,14 @@ def _artboard_exports(blocks: list[dict]) -> Optional[dict[str, tuple[int, int]]
         if b.get("status") != "success":
             continue
         data = _json_obj(str(b.get("text") or "")) or {}
+        revision = data.get("content_revision")
         if (latest.get(frame) == cid and data.get("id") == frame and data.get("status") == "done"
                 and data.get("format") == "png" and type(data.get("width")) is int and type(data.get("height")) is int
                 and (data["width"], data["height"]) == (w, h)
+                and ("content_revision" not in data or valid_content_revision(revision))
                 and isinstance(data.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", data["sha256"])
                 and _local_export_url(data.get("url"))):
-            exported[frame] = w, h
+            exported[frame] = ArtboardState((w, h), revision)
     return exported if attempted else None
 
 
@@ -343,7 +359,7 @@ def _delivery_ids(frame_ids: list[str], required: set[str], count: int) -> list[
 
 def _native_exports(
     goal_text: str, goal: Optional[Goal], blocks: list[dict],
-) -> tuple[Optional[Goal], dict[str, tuple[int, int]], set[str]]:
+) -> tuple[Optional[Goal], dict[str, ArtboardState], set[str]]:
     from .local_llm import _json_obj, _tool_base
 
     # Canvas IDs are opaque. Their incidental digits and letters cannot set dimensions or scale.
@@ -367,7 +383,7 @@ def _native_exports(
         exports = _artboard_exports(blocks) or {}
         dimensions = {(int(w), int(h)) for w, h in _EXPORT_DIMENSIONS.findall(text)}
         if len(dimensions) == 1:
-            exports = {frame: size for frame, size in exports.items() if size in dimensions}
+            exports = {frame: state for frame, state in exports.items() if state.size in dimensions}
         return Goal("image", expected), exports, required
 
     exports = _artboard_exports(blocks) if goal and goal.kind == "image" else None
@@ -385,16 +401,34 @@ def _native_exports(
 
 
 def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
-          canvas_artboards: Optional[dict[str, tuple[int, int]]] = None) -> SelfCheck:
+          canvas_artboards: Optional[dict[str, tuple[int, int]]] = None,
+          canvas_export_revisions: Optional[dict[str, ArtboardState]] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
     goal = parse_goal(goal_text)
     native_goal, exports, required = _native_exports(goal_text, goal, blocks or [])
     if native_goal:
-        live_ids = [frame for frame, size in exports.items() if (canvas_artboards or {}).get(frame) == size]
+        live_sizes = canvas_artboards or {}
+        live_revisions = canvas_export_revisions or {}
+        live_ids = []
+        stale_ids = []
+        for frame, exported_state in exports.items():
+            if exported_state.content_revision is None:
+                # Old clients and saved runs carry only a dimension receipt.
+                if canvas_export_revisions is None and live_sizes.get(frame) == exported_state.size:
+                    live_ids.append(frame)
+                continue
+            current = live_revisions.get(frame)
+            if current == exported_state:
+                live_ids.append(frame)
+            elif current and current.size == exported_state.size:
+                stale_ids.append(frame)
         exported = _delivery_ids(list(exports), required, native_goal.count)
-        sc = SelfCheck(native_goal, exported_artboards=len(exported), canvas_checked=canvas_artboards is not None)
+        sc = SelfCheck(native_goal, exported_artboards=len(exported),
+                       canvas_checked=canvas_artboards is not None or canvas_export_revisions is not None,
+                       export_frame_ids=list(exports),
+                       stale_export_ids=_delivery_ids(stale_ids, required, native_goal.count))
         sc.placed_ids = _delivery_ids(live_ids, required, native_goal.count)
         sc.placed = len(sc.placed_ids)
         return sc
@@ -545,8 +579,10 @@ def missing_note(sc: SelfCheck, lang: str) -> str:
     assert sc.goal
     if sc.from_native_export:
         if lk == "zh":
-            return f"画板导出核对未通过。已核实 {sc.placed} 张，仍缺 {sc.missing} 张。"
-        return f"Artboard export check incomplete. Verified {sc.placed}, still missing {sc.missing}."
+            note = f"画板导出核对未通过。已核实 {sc.placed} 张，仍缺 {sc.missing} 张。"
+            return note + ("请重新导出已修改的画板。" if sc.stale_export_ids else "")
+        note = f"Artboard export check incomplete. Verified {sc.placed}, still missing {sc.missing}."
+        return note + (" Export the changed artboards again." if sc.stale_export_ids else "")
     unit = {"image": "张", "video": "段", "text": "条"}[sc.goal.kind]
     if sc.in_flight:
         return _PENDING_TEXT[lk].format(exp=sc.goal.count, kind=_KIND_LABEL[lk][sc.goal.kind], unit=unit,

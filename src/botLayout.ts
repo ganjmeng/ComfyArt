@@ -1,5 +1,6 @@
 import { createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
+import { artboardContentRevision } from './artboardRevision'
 import { settingsAtom } from './bot'
 import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
@@ -177,11 +178,20 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     const ids = [...editor.getPageShapeIds(page.id)]
     const shapes = toPageShapes(editor, ids).filter((s) => s.type !== COMMENT).slice(0, MAX_SHAPES).map((s) => describe(editor, s))
     const kit = linkedKit(editor.getDocumentSettings().meta.brandKit)
+    const exportRevisions = Array.isArray(args.export_revisions_for)
+      ? Object.fromEntries([...new Set(args.export_revisions_for)].slice(0, MAX_SHAPES).flatMap((id) => {
+        const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
+        return frame?.type === 'frame'
+          ? [[frame.id, { width: frame.props.w, height: frame.props.h, content_revision: artboardContentRevision(editor, frame) }]]
+          : []
+      }))
+      : undefined
     return {
       project: editor.getDocumentSettings().name || undefined,
       pages: editor.getPages().map((p) => ({ id: p.id, name: p.name, current: p.id === editor.getCurrentPageId() })),
       page: page.id,
       shapes,
+      export_revisions: exportRevisions,
       truncated: ids.length > MAX_SHAPES || undefined,
       selection: editor.getSelectedShapeIds(),
       brand_kit: kit ? { id: kit.id, name: kit.name } : null,
@@ -294,6 +304,17 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         frame.props.w !== width || frame.props.h !== height) {
       throw new Error('export width and height must match the artboard at 1x')
     }
+    const revision = artboardContentRevision(editor, frame)
+    const currentFrame = () => {
+      const current = editor.getShape(frame.id)
+      if (current?.type !== 'frame' || current.props.w !== width || current.props.h !== height) {
+        throw new Error('artboard size changed during export')
+      }
+      if (artboardContentRevision(editor, current) !== revision) {
+        throw new Error('artboard content changed during export')
+      }
+      return current
+    }
     const { blob } = await exportImage(editor, [frame.id], {
       format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
     })
@@ -301,13 +322,11 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     const matches = image.width === width && image.height === height
     image.close()
     if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
+    currentFrame()
     const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
     const url = viewUrl(await uploadImage(blob, `${name}.png`))
-    const current = editor.getShape<TLFrameShape>(frame.id)
-    if (!current || current.props.w !== width || current.props.h !== height) {
-      throw new Error('artboard size changed during export')
-    }
-    const delivery = { url, width, height, format: 'png' }
+    const current = currentFrame()
+    const delivery = { url, width, height, format: 'png', content_revision: revision }
     editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: delivery } })
     return { id: frame.id, status: 'done', ...delivery }
   },

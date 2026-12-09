@@ -981,29 +981,32 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def emit_budget() -> None:
         await emit(BotEvent(t="run_budget", input={"run_id": ctx.run_id, **ctx.budget.ui()}))
 
-    async def canvas_shapes() -> Optional[list[dict]]:
-        """#383: read the live canvas (free, read-only, no block) so a shape that was reported
-        but is no longer on the canvas does not count. None when the read is unavailable."""
+    async def goal_check() -> sc_mod.SelfCheck:
+        """Verify tool receipts against the live canvas without adding a chat block."""
         pre = sc_mod.check(ctx.goal, ctx.blocks)
         if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
-            return None
+            return pre
+        args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
         try:
-            raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
+            raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", args)
             data = json.loads(raw)
         except Exception:  # noqa: BLE001 - fall back to the tool-reported shapes
-            return None
+            return pre
         shapes = data.get("shapes") if isinstance(data, dict) else None
         if not isinstance(shapes, list):
-            return None
-        return [s for s in shapes if isinstance(s, dict) and s.get("id")]
-
-    async def goal_check() -> sc_mod.SelfCheck:
-        shapes = await canvas_shapes()
-        if shapes is None:
-            return sc_mod.check(ctx.goal, ctx.blocks)
+            return pre
+        shapes = [s for s in shapes if isinstance(s, dict) and s.get("id")]
         artboards = {str(s["id"]): (s["width"], s["height"]) for s in shapes if s.get("type") == "frame"
                      and type(s.get("width")) is int and type(s.get("height")) is int}
-        return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes}, canvas_artboards=artboards)
+        revisions = data.get("export_revisions")
+        states = {
+            frame: sc_mod.ArtboardState((item["width"], item["height"]), item["content_revision"])
+            for frame, item in revisions.items()
+            if isinstance(item, dict) and type(item.get("width")) is int and type(item.get("height")) is int
+            and sc_mod.valid_content_revision(item.get("content_revision"))
+        } if isinstance(revisions, dict) else None
+        return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes}, canvas_artboards=artboards,
+                            canvas_export_revisions=states)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
                      export_reply: str = "") -> TurnResult:
