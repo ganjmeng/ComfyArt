@@ -251,6 +251,10 @@ ASK_USER_SCHEMA = {
                     "multi_select": {"type": "boolean",
                                      "description": "true when the user may pick several options; the card then allows all of them."},
                     "allow_other": {"type": "boolean"},
+                    "collect_option_reasons": {
+                        "type": "boolean",
+                        "description": "Offer optional user notes for individual choices on a comparison card.",
+                    },
                     "defaults": {
                         "type": "array",
                         "items": {"type": "string"},
@@ -292,7 +296,10 @@ TOOLS: dict[str, dict] = {
             "a few minutes pass. Use when a required parameter or creative "
             "choice is missing. options are choices (A–E); min/max_selections "
             "for multi-select; allow_other for free text; allow_skip (default "
-            "true). Returns {status, selected, other_text, answers?, note}. "
+            "true). For a comparison of concrete alternatives, set collect_option_reasons "
+            "on that question to let the user record why each option was selected or passed over. "
+            "Submitted notes appear in answers[question_id].option_reasons keyed by option ID. "
+            "Returns {status, selected, other_text, answers?, note}. "
             "After the user answers or skips: do NOT emit a separate "
             "pre-generate confirmation sentence; immediately continue the "
             "original task (generation expected when they did not ask to "

@@ -243,6 +243,7 @@ def test_locales_only_add_memory_retrieved_430():
         "bot.angleRetry", "bot.angleRetryFinal", "bot.angleRetryPreview",
         # #1144: Usage labels for an uncertain provider submission.
         "settings.usageUnknownCost",
+        "chatMessage.optionReasons", "chatMessage.selectedOptionReason", "chatMessage.unselectedOptionReason",
     }
     quote_changed_copy = {
         "src/locales/zh.json": "报价已更新，请确认当前费用。尚未提交。",

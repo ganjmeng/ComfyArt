@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Editor } from 'tldraw'
 
-import { answerAsk, quoteAnswer, continueRun, outputsOf, sendMessage, toolLabel, toolName, type AskAnswers, type AskQuestion, type BotBlock, type BotMessage } from '../bot'
+import { answerAsk, quoteAnswer, continueRun, outputsOf, sendMessage, toolLabel, toolName, type AskAnswer, type AskAnswers, type AskQuestion, type BotBlock, type BotMessage } from '../bot'
 import { AngleProgress, type AngleSlot } from './AngleProgress'
 import { openBotSettingsWithLlmMode } from './AgentPicker'
 import { refFromUrl, setAgentPlanConfirmed } from '../comfy'
@@ -393,7 +393,7 @@ function planAnswerText(b: BotBlock): string {
   return `${letter}: ${label}`
 }
 
-type QState = { selected: string[]; other: string }
+type QState = { selected: string[]; other: string; reasons?: Record<string, string> }
 
 function askQuestions(b: BotBlock): AskQuestion[] {
   if (b.questions?.length) return b.questions
@@ -436,6 +436,20 @@ function qAnswerLabels(q: AskQuestion, selected: string[], other?: string): stri
   return [...labels, other].filter(Boolean).join(t('common.listSep'))
 }
 
+function optionReasonLines(q: AskQuestion | undefined, a: AskAnswer | undefined): string[] {
+  if (!q?.collect_option_reasons || !a?.option_reasons) return []
+  const reasons = new Map(Object.entries(a.option_reasons))
+  return (q.options ?? []).flatMap((option) => {
+    const reason = reasons.get(option.id)
+    if (!reason) return []
+    return [t(
+      a.selected.includes(option.id) ? 'chatMessage.selectedOptionReason' : 'chatMessage.unselectedOptionReason',
+      option.label,
+      reason,
+    )]
+  })
+}
+
 function askAnswerLabels(b: BotBlock): string {
   const questions = askQuestions(b)
   if (b.answers && questions.length) {
@@ -461,9 +475,13 @@ function toAnswers(questions: AskQuestion[], states: Record<string, QState>): As
   const answers: AskAnswers = {}
   for (const q of questions) {
     const st = states[q.id] ?? { selected: [], other: '' }
-    const entry: { selected: string[]; other_text?: string } = { selected: st.selected }
+    const entry: AskAnswer = { selected: st.selected }
     if (q.allow_other && st.other.trim()) {
       entry.other_text = st.other.trim()
+    }
+    if (q.collect_option_reasons && st.reasons) {
+      const reasons = Object.entries(st.reasons).map(([id, text]) => [id, text.trim()]).filter(([, text]) => text)
+      if (reasons.length) entry.option_reasons = Object.fromEntries(reasons)
     }
     answers[q.id] = entry
   }
@@ -503,9 +521,11 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
       </div>
     )
   }
-  const plan = planPromptParts(askQuestions(b)[0]?.prompt || b.prompt || '')
+  const questions = askQuestions(b)
+  const first = questions[0]
+  const plan = planPromptParts(first?.prompt || b.prompt || '')
   if (plan) {
-    const text = [...plan.lines, plan.question, planAnswerText(b)].join('\n')
+    const text = [...plan.lines, plan.question, planAnswerText(b), ...optionReasonLines(first, b.answers?.[first.id])].join('\n')
     return (
       <div className="ca-chat__user" data-testid="ask-answer-bubble" data-ask={isAskSkipped(b) ? 'skip' : 'answer'}>
         <div className="ca-chat__bubble ca-chat__bubble--ask ca-chat__bubble--plan">{text}
@@ -521,7 +541,6 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
       </div>
     )
   }
-  const questions = askQuestions(b)
   const lines: string[] = []
   const multi = questions.length > 1 || !!(b.answers && Object.keys(b.answers).length > 1)
   if (multi) {
@@ -531,12 +550,14 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
       if (!answer) continue
       lines.push(`${t('chatMessage.qaAsk')}: ${q.prompt}`)
       lines.push(`${t('chatMessage.qaAnswer')}: ${answer}`)
+      lines.push(...optionReasonLines(q, a))
     }
   } else {
     const prompt = questions[0]?.prompt || b.prompt || ''
     const answer = askAnswerLabels(b)
     lines.push(`${t('chatMessage.qaAsk')}: ${prompt}`)
     lines.push(`${t('chatMessage.qaAnswer')}: ${answer}`)
+    lines.push(...optionReasonLines(first, b.answers?.[first.id]))
   }
   return (
     <div className="ca-chat__user" data-testid="ask-answer-bubble" data-ask="answer">
@@ -636,6 +657,23 @@ function QuestionBlock({ q, st, onChange }: { q: AskQuestion; st: QState; onChan
           </>
         )}
       </div>
+      {q.collect_option_reasons && (
+        <details className="ca-q__reasons">
+          <summary>{t('chatMessage.optionReasons')}</summary>
+          {options.map((option) => (
+            <label key={option.id} className="ca-q__reason">
+              <span>{option.label}</span>
+              <textarea
+                rows={2}
+                maxLength={500}
+                value={st.reasons && Object.hasOwn(st.reasons, option.id) ? st.reasons[option.id] : ''}
+                onChange={(e) => onChange({ ...st, reasons: { ...st.reasons, [option.id]: e.target.value } })}
+                onKeyDown={(e) => e.stopPropagation()}
+              />
+            </label>
+          ))}
+        </details>
+      )}
     </div>
   )
 }
