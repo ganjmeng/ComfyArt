@@ -29,10 +29,13 @@ _EXPORT_REQUEST = re.compile(
     r"(?:^|[，,。.!?；;\n]|并|然后|最后|\b(?:and|then)\s+)\s*"
     r"(?:(?:完成|调整|修改|编辑|处理)后\s*)?"
     r"(?:(?:请|麻烦)?(?:帮我|给我)\s*|(?:请|麻烦)\s*|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
-    r"(?:[先只]?导出|[把将][^，。；\n]{1,60}导出|export\b)",
+    r"(?:(?:使用|调用)\s*`?export_artboard`?\s*|(?:use|call)\s+`?export_artboard`?\s+(?:to\s+)?)?"
+    r"(?:[先只]?导出(?!\s*(?:成功|完成|失败))|[把将][^，。；\n]{1,60}导出|export\b)",
     re.I,
 )
 _EXPORT_TARGET = re.compile(r"画板|\bartboards?\b|(?<![a-z])png(?![a-z0-9])", re.I)
+_DIRECT_EXPORT_FRAME = re.compile(r"(?:画板|\bartboard\b)\s*[:：]?\s*`?(shape:[A-Za-z0-9_-]+)", re.I)
+_EXPORT_CLAUSE_END = re.compile(r"[，,。.!?！？；;\n]")
 _NATIVE_PNG_DELIVERY = re.compile(
     r"(?:交付|\bdeliver\b)[^。.!?！？；;\n]{0,60}?(?:画板|\bartboards?\b)"
     r"[^。.!?！？；;\n]{0,36}?(?<![a-z])png(?![a-z0-9])",
@@ -55,7 +58,7 @@ _EXPORT_DIMENSIONS = re.compile(r"(?<![\d.])(\d+)\s*[×x]\s*(\d+)(?![\d.])", re.
 _EXPORT_SCALE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?|\.\d+)\s*[×x](?!\s*\d)", re.I)
 _NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|过)|\b(?:re)?generate\b", re.I)
 _NO_GENERATION = re.compile(
-    r"(?:不(?:要|用|得|必|需要)?|无需|别|勿)\s*(?:(?:再|重新)\s*)?"
+    r"(?:不(?:要|用|得|必|需要)?|无需|别|勿|禁止|严禁)\s*(?:(?:再|重新)\s*)?"
     r"(?:(?:调用|使用)\s*(?:图片|图像)?\s*)?$|\b(?:do not|don't|never|without)\s*$",
     re.I,
 )
@@ -314,6 +317,16 @@ def _native_exports(
             goal = parse_goal(request)
         expected = max(requested, goal.count) if goal and goal.kind == "image" else requested
         exports = _artboard_exports(blocks) or {}
+        if expected == 1:
+            # A directly named frame in the export clause binds a single-file
+            # delivery. IDs elsewhere may name inputs or other canvas shapes.
+            raw = goal_text or ""
+            named_frames = set()
+            for directive in _EXPORT_REQUEST.finditer(raw):
+                clause = _EXPORT_CLAUSE_END.split(raw[directive.end():], maxsplit=1)[0]
+                named_frames.update(_DIRECT_EXPORT_FRAME.findall(clause))
+            if len(named_frames) == 1:
+                exports = {frame: size for frame, size in exports.items() if frame in named_frames}
         dimensions = {(int(w), int(h)) for w, h in _EXPORT_DIMENSIONS.findall(text)}
         if len(dimensions) == 1:
             exports = {frame: size for frame, size in exports.items() if size in dimensions}

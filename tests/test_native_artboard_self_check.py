@@ -145,6 +145,8 @@ def test_png_export_cannot_satisfy_a_separate_paid_stage():
     "Export this artboard as a 1× PNG.",
     "Export this 2048 x 1152 artboard as a 1.0× PNG.",
     "Please export this artboard without regenerating it.",
+    "Use export_artboard to export this artboard as a 1× PNG. Never generate media.",
+    "使用 export_artboard 导出此画板 shape:comparison 的 2048×1152 1× PNG。禁止生成媒体。",
     "Move the existing label down two artboard pixels, then export this artboard as a 1× PNG.",
     '用 {"id":"shape:tUnghV5EJrjIHEI7xn-Nu"} 引用原图。完成后导出画板的 1× PNG。',
     "Keep asset:product2xPNG unchanged, then export this 2048×1152 artboard as a 1× PNG.",
@@ -170,6 +172,8 @@ def test_measured_offset_does_not_hide_an_explicit_multi_board_export(prompt):
     "Generate one image.",
     "请生成一张新图片，再导出PNG。",
     "Generate one image and export the artboard as a PNG.",
+    "禁止生成参考图。使用 export_artboard 导出此画板 shape:comparison 的 1× PNG。然后生成一张新图片。",
+    "禁止生成媒体。导出成功后用一句话汇报。",
     "请做一张静态左右等分翻新对照终稿。",
     "Export this artboard as a 2× PNG.",
     "Export this artboard as a 1.5× PNG.",
@@ -227,6 +231,45 @@ def test_canvas_reference_does_not_hide_a_real_non_native_scale():
     prompt = "Use page:design7xmobile. Export this artboard as a 2× PNG."
     result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
     assert not result.from_native_export
+
+
+def test_another_same_size_frame_does_not_satisfy_a_named_native_export():
+    prompt = ("保留参考 shape:comparison。使用 export_artboard 导出此画板 shape:hero-final 的 "
+              "2048×1152 1× PNG。禁止生成媒体。")
+    actual = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152), "shape:hero-final": (2048, 1152)})
+    assert actual.from_native_export and not actual.passed and actual.missing == 1
+
+
+async def test_edit_only_external_export_with_explicit_prohibition_finishes_without_nudge(monkeypatch):
+    prompt = (
+        "精修已有 SONA 中性灰画板 shape:comparison。只减淡照片右侧投影尾部，主体和原图保留。"
+        "先读取已选外部技能，然后用共享工具添加局部径向渐变。\n"
+        "使用 export_artboard 导出此画板 shape:comparison 的 2048×1152 1× PNG。"
+        "禁止执行截图或 view_canvas，禁止生成媒体。导出成功后用一句话汇报并结束。"
+    )
+
+    def mcp(name, args, _index):
+        if name == "add_gradient_shape":
+            return json.dumps({"id": "shape:shade"})
+        if name == TOOL:
+            assert args == REQUEST
+            return json.dumps(RECEIPT)
+        if name == "get_canvas":
+            return json.dumps({"shapes": [{**REQUEST, "type": "frame"}]})
+        pytest.fail(f"Unexpected tool call: {name}")
+
+    def script(_messages, index):
+        steps = (calls(("add_gradient_shape", {})), calls((TOOL, REQUEST)), reply("画板已导出。"))
+        assert index < len(steps), "a validated native export must not trigger a generation nudge"
+        return steps[index]
+
+    rig = Rig(monkeypatch, script, mcp=mcp)
+    result, _events = await rig.send(prompt)
+    assert rig.n == 3 and not rig.paid_mcp()
+    assert stop_of(result)["code"] == "done"
+    summary = result.run["self_check"]
+    assert summary["exported_artboards"] == 1 and summary["generated"] == 0
+    assert summary["placed_ids"] == [FRAME]
 
 
 @pytest.mark.parametrize("prompt", ["导出这张画板", "Export this artboard as a 1× PNG."])
