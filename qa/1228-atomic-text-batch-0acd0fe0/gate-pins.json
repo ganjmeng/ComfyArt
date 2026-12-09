@@ -1,0 +1,14 @@
+{
+  "repository": "ganjmeng/ComfyArt",
+  "source": "0acd0fe040f7c3cb731d0604bac4e43ee8c0fa19",
+  "parent": "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+  "tree": "9a67e74c990b8333e54d23f950c176c66614ca42",
+  "dist": "654de56285c3c2e002c545ac6ef3687eec26a50c",
+  "wrapper": "2e0de6a366cf55ea8921886b2ec18a69cc8bf157",
+  "wrapper_tree": "db8da6a115e48eb2bc745482fb3aea60c2f9fa8b",
+  "workflow_blob": "b22230effc90a429ea44eef70ee35066809deab7",
+  "workflow_ref": "codex/1226-update-shapes-original-gate",
+  "workflow_path": ".github/workflows/1226-update-shapes-original-gate.yml",
+  "variant": "hosted1226updateshapesatomic",
+  "baseline_run": 48272182210
+}

@@ -1,0 +1,97 @@
+{
+  "repository": "ganjmeng/ComfyArt",
+  "issue": 1228,
+  "candidate": {
+    "base": "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+    "source": "0acd0fe040f7c3cb731d0604bac4e43ee8c0fa19",
+    "tree": "9a67e74c990b8333e54d23f950c176c66614ca42",
+    "dist": "654de56285c3c2e002c545ac6ef3687eec26a50c",
+    "source_url": "https://github.com/ganjmeng/ComfyArt/commit/0acd0fe040f7c3cb731d0604bac4e43ee8c0fa19",
+    "repeated_build_byte_identical": true
+  },
+  "baseline": {
+    "source": "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+    "tree": "5337dc4ef6b6a72abfe73065805bd2d7d178c17a",
+    "dist": "d97f6dc535852a6912faa0757e69d7127f85ca72"
+  },
+  "prior_implementation_reused": [
+    "0ee5b13b07f4afeebd08fe84bedf789c9468bea1",
+    "5178e869fc620eb9f942f740948d11fd8b87a9cc"
+  ],
+  "tests": {
+    "adjacent_unit_passed": 190,
+    "adjacent_passed_including_native_export_chromium": 199,
+    "original_gate_selection": {
+      "selector": "(skill and e2e) or 650 or creator or (e2e and 712)",
+      "marker": "not gate_skip",
+      "exact_collected_node": "tests/test_e2e_update_shapes_text.py::test_skill_native_text_update_preflights_the_whole_batch",
+      "collected": 1
+    },
+    "replays": {
+      "baseline-en": {
+        "outcome": "expected regression failure",
+        "test": {
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "guard_and_scene": "baseline-en/invalid.json",
+        "source_sha256": "081bcb9b85c3018660538e83d1dfa2b4be0244e3928bf431a1dfa625bd7345c7"
+      },
+      "baseline-zh": {
+        "outcome": "expected regression failure",
+        "test": {
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "guard_and_scene": "baseline-zh/invalid.json",
+        "source_sha256": "081bcb9b85c3018660538e83d1dfa2b4be0244e3928bf431a1dfa625bd7345c7"
+      },
+      "candidate-en": {
+        "outcome": "passed",
+        "test": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "guard_and_scene": "candidate-en/invalid.json",
+        "source_sha256": "081bcb9b85c3018660538e83d1dfa2b4be0244e3928bf431a1dfa625bd7345c7",
+        "reopen_and_cost": "candidate-en/receipt.json"
+      },
+      "candidate-zh": {
+        "outcome": "passed",
+        "test": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "guard_and_scene": "candidate-zh/invalid.json",
+        "source_sha256": "081bcb9b85c3018660538e83d1dfa2b4be0244e3928bf431a1dfa625bd7345c7",
+        "reopen_and_cost": "candidate-zh/receipt.json"
+      },
+      "candidate-sona-en": {
+        "outcome": "passed",
+        "test": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "guard_and_scene": "candidate-sona-en/invalid.json",
+        "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+        "reopen_and_cost": "candidate-sona-en/receipt.json"
+      }
+    }
+  },
+  "fixture_sha256": "dc3a9792ca6740797a5ebff41f219fa613af5c526d9966aa7783cb33a4175ad1",
+  "historical_sona_media": {
+    "archive": "qa/1109-sona-native-b53bd57/paid/supplier-anchor.png",
+    "sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+    "included_files": "Canvas evidence screenshots and comparison receipts"
+  }
+}

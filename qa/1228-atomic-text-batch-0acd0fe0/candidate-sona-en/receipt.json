@@ -1,0 +1,20 @@
+{
+  "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "source_verified_after_reopen": true,
+  "original_copy": "Compact form. Room-filling sound.",
+  "reopened_copy": "Compact form. Clear, room-filling sound.",
+  "same_editable_id": true,
+  "other_scene_items_unchanged": true,
+  "invalid_font_batch_left_all_records_unchanged": true,
+  "invalid_batch_screenshot_byte_match": false,
+  "diagnostic_language": "en",
+  "tool_calls": {
+    "get_canvas": 6,
+    "create_frame": 1,
+    "update_shapes": 5,
+    "add_text": 1,
+    "focus": 2
+  },
+  "supplier_tasks": 0,
+  "new_cost_usd": 0
+}

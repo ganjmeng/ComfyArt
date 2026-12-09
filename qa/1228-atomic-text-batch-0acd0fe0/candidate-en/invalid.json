@@ -1,0 +1,7 @@
+{
+  "wrong_image_target_reported_error": true,
+  "mixed_batch_reported_error": true,
+  "copy_changed_after_invalid_batch": false,
+  "image_signature_changed_after_invalid_batch": false,
+  "source_sha256": "081bcb9b85c3018660538e83d1dfa2b4be0244e3928bf431a1dfa625bd7345c7"
+}
