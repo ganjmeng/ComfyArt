@@ -124,19 +124,22 @@ def _external_placement(args: dict) -> _PlacementSnapshot | None:
     return _placement_snapshot(args, state, scope[1].goal_text)
 
 
-async def _external_content_handoff(args: dict, stage: dict, placement: _PlacementSnapshot,
-                                    model: str) -> str | None:
+async def _external_content_handoff(args: dict, stage: dict | None,
+                                    placement: _PlacementSnapshot | None, model: str) -> str | None:
     from .. import paid_handoff, paid_guard, wavespeed
     from ..bot_asks import has_pending_question
     from ..bot_turns import ACTIVE_TURNS
 
-    if (not placement.placement_required or not placement.ask_id or not placement.ratio
-            or not args.get("refs") or not paid_handoff.primary_supported(args)):
+    if (placement is not None
+            and (not placement.placement_required or not placement.ask_id or not placement.ratio)):
+        return None
+    if not args.get("refs") or not paid_handoff.primary_supported(args):
         return None
     chat_id = BOT_CHAT_ID.get()
     state = ACTIVE_TURNS.get(chat_id)
     scope = paid_guard.MCP_TURN.get()
-    if state is None or scope is None:
+    if (state is None or not scope or scope[0] != chat_id or not paid_guard.mcp_turn_is_current()
+            or state.message_id != scope[1].message_id):
         raise paid_handoff.HandoffRefused(primary=True)
     # An external canvas shape can refer to an asset the chat never delivered.
     # Keep those controls and legacy canvas edit inputs on their current route.
@@ -156,7 +159,7 @@ async def _external_content_handoff(args: dict, stage: dict, placement: _Placeme
 
     def still_current():
         return (not has_pending_question(state.blocks)
-                and _placement_snapshot(stage, state, scope[1].goal_text) == placement)
+                and (placement is None or _placement_snapshot(stage, state, scope[1].goal_text) == placement))
 
     return paid_handoff.issue(chat_id, state.handle, "", model, 0.0, references,
                               frame=paid_handoff.primary_frame(args), ref_modes=tuple(args.get("ref_modes") or ()),
@@ -221,6 +224,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             _validate_gradient(args["gradient"])
         from .. import paid_handoff, reference_video
 
+        require_confirmation = action == "generate_image" and args.pop("require_confirmation", False) is True
         handoff = args.pop(paid_handoff.KEY, None)
         if handoff is not None and MCP_EXTERNAL.get():
             return {"status": "failed", "error": paid_handoff.ERROR, "submitted": False}
@@ -313,7 +317,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if placement is not None and _external_placement(args) != placement:
             return _placement_refusal("placementChanged")
         try:
-            if placement is None and handoff is None:
+            if require_confirmation and handoff is None:
+                if not MCP_EXTERNAL.get():
+                    raise paid_handoff.HandoffRefused(primary=True)
+                result = await _relay_run(action, args, fallback_for, timeout,
+                                          placement=placement, require_confirmation=True)
+            elif placement is None and handoff is None:
                 result = await _relay_run(action, args, fallback_for, timeout)
             else:
                 result = await _relay_run(action, args, fallback_for, timeout, placement=placement, handoff=handoff)
@@ -354,9 +363,16 @@ def _unregistered_copy() -> str:
 
 
 async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float, *,
-                     placement: _PlacementSnapshot | None = None, handoff: object = None) -> dict:
-    from .. import product_packaging
+                     placement: _PlacementSnapshot | None = None, handoff: object = None,
+                     require_confirmation: bool = False) -> dict:
+    from .. import paid_handoff, product_packaging
     from .. import multi_angle
+    if require_confirmation:
+        refs = args.get("refs")
+        if (fallback_for or not isinstance(refs, list) or not refs
+                or args.get("ref_modes") != ["content"] * len(refs)
+                or not paid_handoff.primary_supported(args)):
+            raise paid_handoff.HandoffRefused(primary=True)
     multi_meta = None
     placement_stage = {"skill": args.get("skill"), "stage": args.get("stage")} if placement is not None else None
     if action == "generate_image":
@@ -555,17 +571,21 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
     external_handoff = None
     external_amount = None
     try:
-        if placement_stage is not None and handoff is None and multi_meta is None and not fallback_for:
+        if ((placement_stage is not None or require_confirmation)
+                and handoff is None and multi_meta is None and not fallback_for):
             picked = choice or {}
             model = str(picked.get("edit_model") or args.get("edit_model") or picked.get("model") or "")
             external_handoff = await _external_content_handoff(args, placement_stage, placement, model)
             if external_handoff is not None:
-                from .. import paid_handoff
-
-                args[paid_handoff.KEY] = paid_handoff.forward(
+                ticket = paid_handoff.forward(
                     external_handoff, BOT_CHAT_ID.get() or "", action, "", model, args)
+                args[paid_handoff.KEY] = ticket
                 args["edit_model"] = model
+                if "resolution" in ticket:
+                    args["edit_resolution"] = ticket["resolution"]
                 handoff = external_handoff
+        if require_confirmation and external_handoff is None:
+            raise paid_handoff.HandoffRefused(primary=True)
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
     except BrowserReplyUncertain as exc:
         if action != "generate_image" and not (action == "edit_region" and handoff is not None):
@@ -1289,6 +1309,7 @@ SPECS: dict[str, dict] = {
         {"prompt": {"type": "string"}, "model": _MODEL_AUTO, "ratio": {"type": "string"},
          "width": {"type": "integer"}, "height": {"type": "integer"},
          "count": {"type": "integer"}, "refs": _IDS, "ref_modes": {"type": "array", "items": {"type": "string"}}, "base": {"type": "string"},
+         "require_confirmation": {"type": "boolean", "description": "External agent: request a priced confirmation bound to the ordered originals for one still image. Use only when every ref was attached to this conversation and is explicitly content. Internal agents use quote_plan."},
          "base_strength": {"type": "integer"}, "skill": {"type": "string"},
          "preset": {"type": "string",
                     "description": "template id the skill run selected (e.g. packaging-design-director's eco/gold/"
