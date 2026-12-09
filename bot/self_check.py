@@ -39,8 +39,10 @@ _NATIVE_PNG_DELIVERY = re.compile(
     re.I,
 )
 _ARTBOARD_COUNT = re.compile(
-    r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|个)?\s*画板"
-    r"|\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+(?:selected\s+)?artboards?\b",
+    # Measurements such as “2 个画板像素” and “two artboard pixels” do not count boards.
+    r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|个)?\s*画板(?!\s*(?:像素|坐标))"
+    r"|\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+(?:selected\s+)?"
+    r"artboards?\b(?![\s-]+(?:pixels?|coordinates?)\b)",
     re.I,
 )
 _OTHER_EXPORT = re.compile(

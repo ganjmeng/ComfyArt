@@ -140,15 +140,28 @@ def test_png_export_cannot_satisfy_a_separate_paid_stage():
     "请把这张画板导出PNG",
     "请导出这张画板，不要重新生成。",
     "修改现有文字。完成后导出此画板 1× PNG。不调用图片生成。",
+    "把现有文字下移 2 个画板像素。完成后导出当前画板 2048×1152 的 1× PNG。",
+    "保持 3 个画板坐标不变。完成后导出此画板 1× PNG。",
     "Export this artboard as a 1× PNG.",
     "Export this 2048 x 1152 artboard as a 1.0× PNG.",
     "Please export this artboard without regenerating it.",
+    "Move the existing label down two artboard pixels, then export this artboard as a 1× PNG.",
 ])
 def test_explicit_export_uses_its_own_requirement_in_both_languages(prompt):
     sc = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
     assert sc.applies and sc.passed and sc.exported_artboards == 1 and sc.generated == 0
     missing = check(prompt, [])
     assert missing.applies and not missing.passed and missing.from_native_export and missing.missing == 1
+
+
+@pytest.mark.parametrize("prompt", [
+    "把现有文字下移 2 个画板像素。完成后导出三张画板的 1× PNG。",
+    "Move the label down two artboard pixels, then export three artboards as 1× PNGs.",
+])
+def test_measured_offset_does_not_hide_an_explicit_multi_board_export(prompt):
+    sc = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert sc.from_native_export and not sc.passed
+    assert sc.goal.count == 3 and sc.placed == 1 and sc.missing == 2
 
 
 @pytest.mark.parametrize("prompt", [
