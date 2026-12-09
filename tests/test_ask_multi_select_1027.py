@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from ComfyArt.api import bot_asks
-from ComfyArt.api.mcp_tools.bot_tools import ASK_USER_SCHEMA  # noqa: F401  (schema import must stay valid)
+from ComfyArt.api.mcp_tools.bot_tools import ASK_USER_SCHEMA
 
 OPTS = [{"id": k, "label": k} for k in "ABCDE"]
 
@@ -53,3 +53,20 @@ def test_legacy_single_question_form_too():
 def test_pick_one_of_many_is_not_multi():
     # 多选一 means "pick one of several"
     assert bot_asks.validate_spec(_q("风格多选一："))["questions"][0]["max_selections"] == 1
+
+
+def test_choice_tool_declares_required_options_and_allows_open_text():
+    flat, grouped = ASK_USER_SCHEMA["anyOf"]
+    assert set(flat["required"]) == {"prompt", "options"}
+    assert flat["properties"]["options"]["minItems"] == 2
+    assert grouped["required"] == ["questions"]
+    questions = ASK_USER_SCHEMA["properties"]["questions"]
+    assert questions["minItems"] == 1
+    choice, open_text = questions["items"]["anyOf"]
+    assert choice["required"] == ["options"]
+    assert choice["properties"]["options"]["minItems"] == 2
+    assert open_text["required"] == ["allow_other"]
+    assert open_text["properties"]["allow_other"]["const"] is True
+
+    spec = bot_asks.validate_spec({"questions": [{"id": "notes", "prompt": "补充意见？", "allow_other": True}]})
+    assert spec["questions"][0]["options"] == []

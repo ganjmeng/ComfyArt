@@ -196,25 +196,31 @@ PLAN_SCHEMA = {
     "additionalProperties": False,
 }
 
+_ASK_OPTIONS_SCHEMA = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "id": {"type": "string"},
+            "label": {"type": "string"},
+            "description": {"type": "string"},
+            "recommended": {"type": "boolean"},
+            "image_url": {"type": "string",
+                          "description": "Thumbnail for this option, e.g. the result URL of an image it names."},
+        },
+        "required": ["id", "label"],
+        "additionalProperties": False,
+    },
+}
+
 ASK_USER_SCHEMA = {
     "type": "object",
     "properties": {
         "prompt": {"type": "string"},
         "options": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "id": {"type": "string"},
-                    "label": {"type": "string"},
-                    "description": {"type": "string"},
-                    "recommended": {"type": "boolean"},
-                    "image_url": {"type": "string",
-                                  "description": "Thumbnail for this option, e.g. the result URL of an image it names."},
-                },
-                "required": ["id", "label"],
-                "additionalProperties": False,
-            },
+            **_ASK_OPTIONS_SCHEMA,
+            "maxItems": 12,
+            "description": "Selectable choices for a single question. Put each choice here, separate from the prompt.",
         },
         "min_selections": {"type": "integer"},
         "max_selections": {"type": "integer"},
@@ -230,26 +236,15 @@ ASK_USER_SCHEMA = {
         "page_count": {"type": "integer"},
         "questions": {
             "type": "array",
+            "minItems": 1,
             "items": {
                 "type": "object",
                 "properties": {
                     "id": {"type": "string"},
                     "prompt": {"type": "string"},
                     "options": {
-                        "type": "array",
-                        "items": {
-                "type": "object",
-                "properties": {
-                    "id": {"type": "string"},
-                    "label": {"type": "string"},
-                    "description": {"type": "string"},
-                    "recommended": {"type": "boolean"},
-                    "image_url": {"type": "string",
-                                  "description": "Thumbnail for this option, e.g. the result URL of an image it names."},
-                },
-                "required": ["id", "label"],
-                "additionalProperties": False,
-            },
+                        **_ASK_OPTIONS_SCHEMA,
+                        "maxItems": 12,
                     },
                     "min_selections": {"type": "integer"},
                     "max_selections": {"type": "integer"},
@@ -266,18 +261,29 @@ ASK_USER_SCHEMA = {
                                   "description": "false keeps the recommended badge but selects nothing."},
                 },
                 "required": ["id", "prompt"],
+                "anyOf": [
+                    {"required": ["options"], "properties": {"options": {"minItems": 2}}},
+                    {"required": ["allow_other"], "properties": {
+                        "allow_other": {"const": True}, "options": {"maxItems": 0},
+                    }},
+                ],
                 "additionalProperties": False,
             },
         },
     },
+    "anyOf": [
+        {"required": ["prompt", "options"], "properties": {"options": {"minItems": 2}}},
+        {"required": ["questions"]},
+    ],
     "additionalProperties": False,
 }
 
 TOOLS: dict[str, dict] = {
     "ask_user": {
         "description": (
-            "Pause and ask the user in the chat panel. Pass either a single "
-            "prompt+options (legacy) or questions[] for one card with several "
+            "Pause and ask the user in the chat panel. For a single choice question, use "
+            "top-level prompt and options; put each choice in options with its own id and label. "
+            "Use questions[] for an open text question or one card with several "
             "questions (text / single-select / multi-select can mix) and "
             "optional page/page_count for in-card paging (Next advances the "
             "local page; Submit resolves). Required: non-empty questions[] or "
