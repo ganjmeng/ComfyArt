@@ -91,6 +91,14 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             if gradient:
                 shape_args["gradient"] = {"type": "linear", "angle": 0, "stops": stops}
             child = (await call("add_shape", shape_args))["id"]
+            text = (await call("add_text", {"frame": frame, "text": "Edit me", "x": 8, "y": 112,
+                                             "font_size": 12, "font_weight": 400}))["id"]
+            await call("update_shapes", {"updates": [{"id": text, "font_size": 0}]}, error="finite positive number")
+            await call("update_shapes", {"updates": [{"id": text, "font_weight": 1001}]}, error="integer from 1 to 1000")
+            await call("update_shapes", {"updates": [{"id": text, "font_size": 24, "font_weight": 650}]})
+            scene = await call("get_canvas", {})
+            editable = next(item for item in scene["shapes"] if item["id"] == text)
+            assert (editable["font_size"], editable["font_weight"], editable["name"]) == (24, 650, "Edit me")
             await call("export_artboard", {**args, "height": 206}, error="must match the artboard at 1x")
             result = await call("export_artboard", args)
             assert (result["id"], result["width"], result["height"], result["format"]) == (frame, 220, 205, "png")
@@ -119,10 +127,13 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             else:
                 assert (props["fillType"], props["fill"]) == ("solid", "#1E3445")
             assert records[frame]["meta"]["exported"]["url"] == result["url"]
+            assert (records[text]["props"]["text"], records[text]["props"]["size"], records[text]["props"]["weight"]) == (
+                "Edit me", 24, 650,
+            )
             await page.goto(app_url + f"?project={project}")
             await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=child)
-            reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child])
-            assert reopened == [records[frame], records[child]]
+            reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child, text])
+            assert reopened == [records[frame], records[child], records[text]]
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()
