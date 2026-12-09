@@ -1,3 +1,5 @@
+import { sha256 } from '@noble/hashes/sha2.js'
+import { bytesToHex } from '@noble/hashes/utils.js'
 import { createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
@@ -383,11 +385,12 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       const matches = image.width === width && image.height === height
       image.close()
       if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
+      const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
       currentFrame()
       const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
       const url = viewUrl(await uploadImage(blob, `${name}.png`))
       const current = currentFrame()
-      const delivery = { url, width, height, format: 'png', content_revision: revision }
+      const delivery = { url, width, height, format: 'png', content_revision: revision, sha256: digest }
       editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: delivery } })
       return { id: frame.id, status: 'done', ...delivery }
     } finally {

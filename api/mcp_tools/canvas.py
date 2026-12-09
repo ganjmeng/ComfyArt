@@ -1689,7 +1689,10 @@ async def _export_artboard(args: dict) -> dict:
         raise ValueError("exported artboard PNG could not be read") from e
     if not matches:
         raise ValueError("saved PNG dimensions do not match the artboard")
-    return {**result, "sha256": hashlib.sha256(data).hexdigest()}
+    digest = hashlib.sha256(data).hexdigest()
+    if "sha256" in result and result["sha256"] != digest:
+        raise ValueError("saved PNG bytes do not match the rendered artboard")
+    return {**result, "sha256": digest}
 
 
 async def _style_text(args: dict) -> dict:
