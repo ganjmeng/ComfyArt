@@ -68,6 +68,7 @@ assert.equal(first.results[0].fallback_blocked, true)
 assert.equal(first.results[0].charged, undefined)
 assert.equal(shape.meta.job.id, promptId)
 assert.equal(shape.meta.job.deliveryUnavailable, true)
+assert.deepEqual(shape.meta.job, JSON.parse(JSON.stringify(shape.meta.job)))
 assert.equal(placed, 0)
 
 shape = JSON.parse(JSON.stringify(shape))

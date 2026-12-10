@@ -348,11 +348,13 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
     const stopped = !!(live?.stopping || job.stopping)
     if (e instanceof LocalDeliveryUnavailableError) {
       if (holder) {
+        const unavailable: Job = { ...(live ?? job), uncertain: false, stopping: false, deliveryUnavailable: true }
+        // The editor validates shape metadata as JSON before it can be saved.
+        delete unavailable.phase
         editor.updateShape({
           id: holderId,
           type: holder.type,
-          meta: { ...holder.meta, quiet: false,
-            job: { ...(live ?? job), phase: undefined, uncertain: false, stopping: false, deliveryUnavailable: true } as any },
+          meta: { ...holder.meta, quiet: false, job: unavailable as any },
         })
       }
       report(holderId, { srcs: [], error: e.message, unavailableTaskId: e.taskId })
