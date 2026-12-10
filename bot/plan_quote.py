@@ -709,6 +709,7 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
     (unknown price, threshold 0, or spend >= threshold); otherwise None (no card, run as before).
     #904: a known 0-credit plan never asks, and a blocked step makes no paid call."""
     lang = _lang(lang)
+    from ..api.reference_video import IMAGE_FORMAT_REFUSED
     from .run_budget import ui_credits
     prepared = normalize_steps(steps)
     if not prepared:
@@ -731,11 +732,14 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         show, routed_choice, blocked, units = priced.show, priced.choice, priced.blocked, priced.units
         if blocked:
             # #956 / #957: required params are missing; name the real refusal and price nothing.
+            format_refused = blocked.get("kind") == IMAGE_FORMAT_REFUSED
+            message = (blocked["user_message"][lang] if format_refused
+                       else str(blocked.get("error") or blocked.get("user_message") or ""))
             lines.append(Line(
-                text=str(blocked.get("error") or blocked.get("user_message") or ""),
+                text=message,
                 price="", amount=0.0, approx=True, unpriced=True,
                 key=canon_key(step["tool"], step["arguments"], "", plan=True, plan_position=position),
-                units=0, source=SOURCE_UNPRICED, reason="param_blocked",
+                units=0, source=SOURCE_UNPRICED, reason=IMAGE_FORMAT_REFUSED if format_refused else "param_blocked",
             ))
             continue
         amount, approx, source, reason = priced.amount, priced.approx, priced.source, priced.reason
@@ -851,7 +855,7 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         lines=lines, total=total, n=len(lines), ask=ask, lang=lang,
         prompt=prompt,
         total_label=TOTAL_LABEL[lang], total_text=total_text,
-        keys=[ln.key for ln in lines], cancel_text=CANCEL_TEXT[lang],
+        keys=[ln.key for ln in lines if ln.reason != IMAGE_FORMAT_REFUSED], cancel_text=CANCEL_TEXT[lang],
         units=sum(ln.units for ln in lines), total_credits=total_credits,
         composition_plan=quoted_plan,
         currency=priced_currency or "USD",

@@ -3414,6 +3414,12 @@ class LocalLlmProvider(AgentProvider):
                         args = reference_video.prepare(args, video_catalog, chat_id)
                     except reference_video.ReferenceVideoRefused as exc:
                         video_refusal = json.dumps(exc.result(), ensure_ascii=False)
+                    else:
+                        refusal = reference_video.image_format_refusal(args[reference_video.CONTRACT])
+                        if refusal:
+                            message = refusal["user_message"]["zh" if lang == "zh" else "en"]
+                            video_refusal = json.dumps(
+                                {**refusal, "error": message, "user_message": message}, ensure_ascii=False)
             run = run_for_plan
             current_skill = getattr(run, "current_skill", "") if run is not None else ""
             if run is not None:  # #705: empty skill read in a skill run -> the run's skill
@@ -3706,8 +3712,15 @@ class LocalLlmProvider(AgentProvider):
                 quote_error = f"[error] {type(e).__name__}: {e}"
                 decision = "error"
             else:
+                format_error = ""
+                if quote is not None and not quote.units:
+                    format_error = next((line.text for line in quote.lines
+                                         if line.reason == reference_video.IMAGE_FORMAT_REFUSED), "")
                 if not placement_admits(quoted_placements):
                     quote_error, decision = placement_changed, "error"
+                elif format_error:
+                    quote_error, decision = format_error, "error"
+                    await emit(BotEvent(t="notify", text=format_error))
                 elif missing_video_source and quote is not None and not quote.units:
                     decision = "needs_source"
                 elif real_card_required and (quote is None or not quote.ask):
@@ -3942,6 +3955,9 @@ class LocalLlmProvider(AgentProvider):
             if name in PAID_TOOLS and handle.stop_requested:
                 continue  # #419: stopped before this step was submitted: skip it, no row, no charge, no placeholder
             if name == "generate_video" and it.get("refuse"):
+                refusal = _payload_of(it["refuse"])
+                if refusal and refusal.get("kind") == reference_video.IMAGE_FORMAT_REFUSED:
+                    await emit(BotEvent(t="notify", text=refusal["error"]))
                 chunks[i] = await self._emit_result(
                     it, it["refuse"], emit=emit, done=done, lang=lang, is_error=True)
                 continue

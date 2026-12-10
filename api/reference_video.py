@@ -14,6 +14,7 @@ from . import wavespeed
 FEATURE = "reference_to_video"
 CONTRACT = "_reference_video"
 REFUSAL = "_reference_video_refused"
+IMAGE_FORMAT_REFUSED = "referenceVideoImageFormat"
 REFS = ("reference_videos", "reference_images", "reference_audios")
 PUBLISHED_DURATION_PROFILE = "reference_duration_plus_output"
 _RELAY_LIFETIME = 180
@@ -226,10 +227,8 @@ def pricing_profile(model: str) -> dict:
     return wavespeed.load_config().get("reference_video_pricing", {}).get(model, {})
 
 
-def _qualified_image_sources(plan: dict, profile: dict) -> bool:
+def _mixed_image_requirements(plan: dict, profile: dict) -> tuple[str, list[str]] | None:
     image_refs = plan["references"]["reference_images"]
-    if not image_refs:
-        return True
     mixed = profile.get("mixed_images") or {}
     sources = (plan.get("sources") or {}).get("reference_images") or []
     if (
@@ -238,7 +237,17 @@ def _qualified_image_sources(plan: dict, profile: dict) -> bool:
         or len(plan["references"]["reference_videos"]) != mixed["reference_video_count"]
         or any(plan[field] != mixed[field] for field in ("resolution", "ratio", "duration"))
     ):
+        return None
+    return mixed["image_format"], sources
+
+
+def _qualified_image_sources(plan: dict, profile: dict) -> bool:
+    if not plan["references"]["reference_images"]:
+        return True
+    requirements = _mixed_image_requirements(plan, profile)
+    if requirements is None:
         return False
+    image_format, sources = requirements
 
     from PIL import Image
 
@@ -247,11 +256,52 @@ def _qualified_image_sources(plan: dict, profile: dict) -> bool:
         if not path:
             return False
         try:
-            with Image.open(path, formats=(mixed["image_format"],)) as image:
+            with Image.open(path, formats=(image_format,)) as image:
                 image.verify()
         except (OSError, SyntaxError, Image.DecompressionBombError):
             return False
     return True
+
+
+def image_format_refusal(plan: dict) -> dict | None:
+    """Explain a readable format mismatch within the published mixed-reference scope."""
+    if plan.get("price_profile") != PUBLISHED_DURATION_PROFILE or plan.get("price_cap_usd") is not None:
+        return None
+    requirements = _mixed_image_requirements(plan, pricing_profile(plan["model"]))
+    if requirements is None:
+        return None
+    expected_format, sources = requirements
+    from PIL import Image
+
+    mismatches = []
+    for index, source in enumerate(sources, 1):
+        path = wavespeed._local_path(source)
+        if not path:
+            return None
+        try:
+            with Image.open(path) as image:
+                actual_format = image.format
+                image.verify()
+        except (OSError, SyntaxError, Image.DecompressionBombError):
+            return None
+        if actual_format != expected_format:
+            mismatches.append((index, actual_format))
+    if not mismatches:
+        return None
+
+    zh_refs = "、".join(f"第 {index} 张（{actual}）" for index, actual in mismatches)
+    en_refs = ", ".join(f"#{index} ({actual})" for index, actual in mismatches)
+    messages = {
+        "zh": f"视频参考图中，{zh_refs} 的格式与报价要求不同。请使用 {expected_format} 参考图后重新报价。未提交，未扣费。",
+        "en": (f"Video reference images {en_refs} do not match the required format. "
+               f"Use {expected_format} images and request a new quote. Nothing was submitted or charged."),
+    }
+    return {
+        **ReferenceVideoRefused().result(), "kind": IMAGE_FORMAT_REFUSED,
+        "error": messages["zh"] + " / " + messages["en"], "user_message": messages,
+        "expected_format": expected_format,
+        "image_positions": [index for index, _ in mismatches],
+    }
 
 
 def published_cap(plan: dict, profile: dict) -> float | None:
