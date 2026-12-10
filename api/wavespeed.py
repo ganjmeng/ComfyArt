@@ -18,10 +18,12 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.request
 import uuid
+from contextlib import suppress
 from contextvars import ContextVar
 
 import aiohttp
@@ -2801,7 +2803,17 @@ def output_ext(url: str, data: bytes = b"", content_type: str = "") -> str:
     return _ext(url, ".png")
 
 
-async def _download(session: aiohttp.ClientSession, task: str, index: int, url: str) -> dict:
+def _persist_downloaded_file(path: str, data: bytes, hashes: dict[str, str] | None) -> None:
+    if hashes is None and os.path.isfile(path):
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    _write(path, data)
+    if hashes is not None:
+        hashes[os.path.basename(path)] = hashlib.sha256(data).hexdigest()
+
+
+async def _download(session: aiohttp.ClientSession, task: str, index: int, url: str,
+                    *, hashes: dict[str, str] | None = None) -> dict:
     root = os.path.abspath(folder_paths.get_output_directory())
     async with session.get(url) as res:
         if res.status >= 500 or res.status == 429:
@@ -2818,10 +2830,8 @@ async def _download(session: aiohttp.ClientSession, task: str, index: int, url: 
         filename = f"ws_{task[:12]}_{index}.svg"
         path = os.path.join(root, SUBFOLDER, filename)
         preview = f"ws_{task[:12]}_{index}.preview.png"
-        if not os.path.isfile(path):
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            _write(path, verdict.download)
-            _write(os.path.join(root, SUBFOLDER, preview), verdict.preview_png)
+        _persist_downloaded_file(path, verdict.download, hashes)
+        _persist_downloaded_file(os.path.join(root, SUBFOLDER, preview), verdict.preview_png, hashes)
         return {"filename": filename, "subfolder": SUBFOLDER, "type": "output",
                 "svg_preview": preview, "svg_state": verdict.status, "svg_message": verdict.message}
     if (_jobs.get(task) or {}).get("opaque_output"):
@@ -2833,9 +2843,7 @@ async def _download(session: aiohttp.ClientSession, task: str, index: int, url: 
             url = url.split("?", 1)[0] + ".png"
     filename = f"ws_{task[:12]}_{index}{output_ext(url, data, ctype)}"
     path = os.path.join(root, SUBFOLDER, filename)
-    if not os.path.isfile(path):
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        _write(path, data)
+    _persist_downloaded_file(path, data, hashes)
     return {"filename": filename, "subfolder": SUBFOLDER, "type": "output"}
 
 
@@ -2997,8 +3005,7 @@ def _ref_bytes(ref: dict) -> bytes:
         return b""
 
 
-def _local_delivery_hashes(task: str, entry: dict) -> dict[str, str] | None:
-    refs = ((entry.get("outputs") or {}).get("ws") or {}).get("images") or []
+def _local_delivery_hashes(task: str, refs: list[dict]) -> dict[str, str] | None:
     output = os.path.realpath(os.path.join(folder_paths.get_output_directory(), SUBFOLDER))
     hashes = {}
     for ref in refs:
@@ -3024,17 +3031,72 @@ def _delivery_receipt_path(task: str) -> str:
     return os.path.join(folder_paths.get_output_directory(), SUBFOLDER, ".deliveries", name)
 
 
-def _record_local_delivery(task: str, result: dict, count: int) -> None:
+def _partial_delivery_path(task: str, provider: str, index: int) -> str:
+    return f"{_delivery_receipt_path(task).removesuffix('.json')}.{provider}.{index}.partial.json"
+
+
+def _write_delivery_receipt(task: str, path: str, receipt: dict) -> bool:
+    try:
+        parent = os.path.dirname(path)
+        os.makedirs(parent, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=parent) as directory:
+            temporary = os.path.join(directory, "receipt.json")
+            _write(temporary, json.dumps(receipt, ensure_ascii=False).encode())
+            os.replace(temporary, path)
+    except OSError:
+        log.warning("Could not save the local delivery receipt for task %s", task)
+        return False
+    return True
+
+
+async def _download_outputs(session: aiohttp.ClientSession, task: str, urls: list[str],
+                            provider: str | None) -> list[dict]:
+    """Resume an interrupted batch using only files verified for their original positions."""
+    if not provider or len(urls) < 2:
+        return [await _download(session, task, index, url) for index, url in enumerate(urls)]
+
+    job = _jobs.get(task) or {}
+    modes = {"svg": bool(job.get("svg")), "opaque_output": bool(job.get("opaque_output"))}
+    refs = []
+    expected_hashes = {}
+    for index, url in enumerate(urls):
+        path = _partial_delivery_path(task, provider, index)
+        identity = {
+            "provider": provider, "task_id": task, "index": index,
+            "url_sha256": hashlib.sha256(url.encode()).hexdigest(), "modes": modes,
+        }
+        try:
+            staged = json.loads(_read(path))
+            ref = staged["ref"]
+            hashes = staged["sha256_by_filename"]
+            if staged["identity"] == identity and hashes and _local_delivery_hashes(task, [ref]) == hashes:
+                refs.append(ref)
+                expected_hashes.update(hashes)
+                continue
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+
+        # A bare file or a mismatched receipt is not proof of the current provider output.
+        hashes = {}
+        ref = await _download(session, task, index, url, hashes=hashes)
+        _write_delivery_receipt(task, path, {"identity": identity, "ref": ref, "sha256_by_filename": hashes})
+        refs.append(ref)
+        expected_hashes.update(hashes)
+    if _local_delivery_hashes(task, refs) != expected_hashes:
+        raise _Transient("local provider output changed during download")
+    return refs
+
+
+def _record_local_delivery(task: str, result: dict, count: int, provider: str = "wavespeed") -> None:
     entry = result[f"ws:{task}"]
-    hashes = _local_delivery_hashes(task, entry)
+    hashes = _local_delivery_hashes(task, entry["outputs"]["ws"]["images"])
     if hashes:
         path = _delivery_receipt_path(task)
         delivery = {"task_id": task, "history": entry, "sha256_by_filename": hashes}
-        try:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            _write(path, json.dumps(delivery, ensure_ascii=False).encode())
-        except OSError:
-            log.warning("Could not save the local delivery receipt for task %s", task)
+        if _write_delivery_receipt(task, path, delivery):
+            for index in range(count):
+                with suppress(OSError):
+                    os.unlink(_partial_delivery_path(task, provider, index))
     gen_ledger.mark_succeeded(task, count)
 
 
@@ -3044,7 +3106,7 @@ def _restore_local_delivery(task: str) -> dict | None:
         delivery = json.loads(_read(_delivery_receipt_path(task)))
         entry = delivery["history"]
         hashes = delivery["sha256_by_filename"]
-        if delivery["task_id"] == task and hashes and _local_delivery_hashes(task, entry) == hashes:
+        if delivery["task_id"] == task and hashes and _local_delivery_hashes(task, entry["outputs"]["ws"]["images"]) == hashes:
             return {f"ws:{task}": entry}
     except FileNotFoundError:
         return None
@@ -3124,7 +3186,7 @@ async def _poll_once(task: str, job: dict, now: float) -> dict:
             return _fail(task, WaveSpeedError(NO_OUTPUT + (f", charged about (quoted price) ${cost:g}" if cost is not None else ""),
                                               502, kind="noOutput", charged=cost))
         # CDN URLs expire after 7 days: keep a local copy right away
-        refs = [await _download(session, task, i, url) for i, url in enumerate(outputs) if isinstance(url, str)]
+        refs = await _download_outputs(session, task, outputs, "wavespeed" if job.get("model") else None)
     # An opaque-output image that is full-frame noise is not a deliverable. The job already
     # completed, so the quoted charge stands and the caller must quote again.
     # A reviewable file is left untouched and is placed as usual.

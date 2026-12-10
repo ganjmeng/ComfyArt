@@ -1721,7 +1721,7 @@ async def _poll_replicate(task: str, job: dict) -> dict:
     refill history ``outputs`` (empty completed was the GIF acceptance defect).
     """
     import aiohttp
-    from .wavespeed import WaveSpeedError, _download, _history, _record_local_delivery
+    from .wavespeed import WaveSpeedError, _Transient, _download_outputs, _history, _record_local_delivery
     if job.get("result"):
         return job["result"]
     token = os.environ.get("REPLICATE_API_TOKEN", "").strip()
@@ -1751,12 +1751,15 @@ async def _poll_replicate(task: str, job: dict) -> dict:
             job["done"] = True
             job["result"] = result
             return result
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as session:
-            refs = [await _download(session, task, i, url) for i, url in enumerate(urls)]
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as session:
+                refs = await _download_outputs(session, task, urls, "replicate")
+        except _Transient:
+            return _history(task, "processing", [], {})
         result = _history(task, "completed", [], {"ws": {"images": refs}})
         job["done"] = True
         job["result"] = result
-        _record_local_delivery(task, result, len(refs))
+        _record_local_delivery(task, result, len(refs), "replicate")
         log.info("replicate task %s completed (%d output%s)", task, len(refs), "" if len(refs) == 1 else "s")
         return result
     if status in {"failed", "canceled"}:
