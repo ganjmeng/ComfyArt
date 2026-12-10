@@ -31,7 +31,7 @@ _EXPORT_REQUEST = re.compile(
     r"(?:(?:请|麻烦)?(?:帮我|给我)\s*|(?:请|麻烦)\s*|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
     r"(?:(?:使用|调用|用)\s*`?export_artboard`?\s*|(?:use|call)\s+`?export_artboard`?\s+(?:to\s+)?)?"
     r"(?:(?:再\s*)?[先只]?导出(?!\s*(?:成功|完成|失败)\s*(?:之后|以后|后|时|再|[，,。.!?！？；;\n]|$))"
-    r"|(?P<subject>[把将][^，。！？；\n]{1,320}?)导出|export\b)",
+    r"|(?P<subject>[把将][^，。！？；\n]{1,320}?)导出|(?:only\s+)?export\b)",
     re.I,
 )
 _EXPORT_TARGET = re.compile(r"画板|\bartboards?\b|(?<![a-z])pngs?(?![a-z0-9])", re.I)
@@ -61,6 +61,22 @@ _EXPORT_SUBJECT_JOIN = re.compile(r"(?:并且?|然后|最后|接着|随后|再)\
 _NATIVE_PNG_DELIVERY = re.compile(
     r"(?:交付|\bdeliver\b)[^。.!?！？；;\n]{0,60}?(?:画板|\bartboards?\b)"
     r"[^。.!?！？；;\n]{0,36}?(?<![a-z])pngs?(?![a-z0-9])",
+    re.I,
+)
+_APPROVED_ARTBOARD = (
+    r"(?:已?获批|已批准|已通过审核|审核通过|审图通过|获选)(?:的)?\s*(?:原生|可编辑)?\s*画板"
+    r"|\b(?:approved|reviewed)\s+(?:[a-z][\w-]*\s+){0,2}artboards?\b"
+)
+_APPROVED_ARTBOARD_TARGET = re.compile(_APPROVED_ARTBOARD, re.I)
+_APPROVED_ARTBOARD_DELIVERY = re.compile(
+    r"^\s*(?:(?:请\s*)?只?交付|(?:please\s+)?(?:only\s+)?deliver\b)"
+    rf"[^，,]{{0,60}}?(?:{_APPROVED_ARTBOARD})[^，,]*",
+    re.I,
+)
+_APPROVED_ARTBOARD_COUNT = re.compile(
+    r"(?:(\d+|[一两二三四五六七八九十]{1,2})\s*(?:个|张)?\s*(?:的)?\s*"
+    r"|\b(one|two|three|four|five|six|seven|eight|nine|ten|several)\s+)"
+    rf"(?=(?:{_APPROVED_ARTBOARD}))",
     re.I,
 )
 _ARTBOARD_COUNT = re.compile(
@@ -431,7 +447,7 @@ def valid_content_revision(value: object) -> bool:
     return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
 
 
-def _artboard_exports(blocks: list[dict]) -> Optional[dict[str, ArtboardState]]:
+def _artboard_exports(blocks: list[dict], *, approved_only: bool = False) -> Optional[dict[str, ArtboardState]]:
     """Match verified PNG receipts to the latest explicit export for each frame."""
     from .local_llm import _json_obj, _tool_base
 
@@ -449,6 +465,13 @@ def _artboard_exports(blocks: list[dict]) -> Optional[dict[str, ArtboardState]]:
         cid = b.get("id") if isinstance(b.get("id"), str) else ""
         if kind == "tool_use":
             args = b.get("input") if isinstance(b.get("input"), dict) else {}
+            if approved_only:
+                # The protected MCP route validates the answered binding, frame and saved bytes.
+                # A result for a normal export, including a preview of the chosen frame, cannot attest to that.
+                binding = args.get("reviewed_artboard")
+                if (not isinstance(binding, dict) or binding.keys() != {"ask_id", "question_id"}
+                        or not all(isinstance(value, str) and value for value in binding.values())):
+                    continue
             frame, w, h = args.get("id"), args.get("width"), args.get("height")
             if isinstance(frame, str) and frame.startswith("shape:") and len(frame) > len("shape:"):
                 latest[frame] = cid
@@ -466,7 +489,7 @@ def _artboard_exports(blocks: list[dict]) -> Optional[dict[str, ArtboardState]]:
         if (latest.get(frame) == cid and data.get("id") == frame and data.get("status") == "done"
                 and data.get("format") == "png" and type(data.get("width")) is int and type(data.get("height")) is int
                 and (data["width"], data["height"]) == (w, h)
-                and ("content_revision" not in data or valid_content_revision(revision))
+                and (valid_content_revision(revision) or not approved_only and "content_revision" not in data)
                 and isinstance(data.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", data["sha256"])
                 and _local_export_url(data.get("url"))):
             exported[frame] = ArtboardState((w, h), revision, (data["url"], data["sha256"]))
@@ -515,8 +538,12 @@ def _export_clauses(text: str) -> list[str]:
             end = directives[index + 1].start() if index + 1 < len(directives) else len(sentence)
             suffix = _EXPORT_REFERENCE_TAIL.split(sentence[directive.end():end], maxsplit=1)[0]
             clauses.append(f"{subject} {suffix}")
-        clauses.extend(_EXPORT_REFERENCE_TAIL.split(match.group(), maxsplit=1)[0]
-                       for match in _NATIVE_PNG_DELIVERY.finditer(sentence))
+        if approved_delivery := _APPROVED_ARTBOARD_DELIVERY.match(sentence):
+            clauses.append(_EXPORT_REFERENCE_TAIL.split(approved_delivery.group(), maxsplit=1)[0])
+        else:
+            clauses.extend(_EXPORT_REFERENCE_TAIL.split(match.group(), maxsplit=1)[0]
+                           for match in _NATIVE_PNG_DELIVERY.finditer(sentence)
+                           if not _APPROVED_ARTBOARD_TARGET.search(match.group()))
     return clauses
 
 
@@ -557,12 +584,14 @@ def _native_exports(
     clauses = [(raw_clause, clause) for raw_clause in raw_clauses
                if _EXPORT_TARGET.search(clause := _CANVAS_REFERENCE.sub(" ", raw_clause))]
     if clauses:
+        approved_only = any(_APPROVED_ARTBOARD_TARGET.search(clause) for _, clause in clauses)
         request = _EXPORT_DIMENSIONS.sub(" ", text)
         output_specs = _INPUT_SPEC_PHRASE.sub(" ", request)
         if _OTHER_EXPORT.search(output_specs) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(output_specs)):
             return None, {}, set()
         counts = [count for _, clause in clauses
-                  for count in _export_counts(_EXPORT_DIMENSIONS.sub(" ", clause), _ARTBOARD_COUNT, _PNG_COUNT)]
+                  for count in _export_counts(_EXPORT_DIMENSIONS.sub(" ", clause), _ARTBOARD_COUNT, _PNG_COUNT,
+                                              _APPROVED_ARTBOARD_COUNT)]
         if 0 in counts:
             return None, {}, set()
         # A separately requested design still needs its own outputs. Source and
@@ -580,7 +609,7 @@ def _native_exports(
                         designs.append(_num(item.group(1) or item.group(2)))
         required = _named_export_frames(raw)
         expected = max(1, len(required), *counts, *designs)
-        exports = _artboard_exports(blocks) or {}
+        exports = _artboard_exports(blocks, approved_only=approved_only) or {}
         dimensions: set[tuple[int, int]] = set()
         named_sizes: dict[str, set[tuple[int, int]]] = {}
         for raw_clause, clause in clauses:

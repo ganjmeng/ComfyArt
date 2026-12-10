@@ -27,6 +27,7 @@ RECEIPT = {
 
 CURRENT_REVISION = "b" * 64
 CURRENT_RECEIPT = {**RECEIPT, "content_revision": CURRENT_REVISION}
+REVIEW_BINDING = {"ask_id": "confirmed-review", "question_id": "direction"}
 
 
 @pytest.fixture
@@ -141,6 +142,80 @@ def test_requires_a_matching_use_and_deduplicates_each_frame():
     assert sc.exported_artboards == sc.placed == sc.missing == 1
     assert sc.generated == 0
     assert sc.placed_ids == [FRAME]
+
+
+@pytest.mark.parametrize("prompt", [
+    "Export only the approved artboard as PNG.",
+    "Deliver only the approved artboard as PNG.",
+    "Deliver only the approved artboard.",
+    "Only export the approved artboard as PNG.",
+    "请只导出审核通过的画板。",
+    "只交付获选画板。",
+])
+def test_approved_artboard_requires_a_successful_bound_export(prompt):
+    live = {FRAME: ArtboardState((2048, 1152), CURRENT_REVISION)}
+    request = {**REQUEST, "reviewed_artboard": REVIEW_BINDING}
+    ordinary = export_blocks(CURRENT_RECEIPT, call="ordinary")
+    denied = export_blocks(CURRENT_RECEIPT, request=request, call="denied", result_status="error")
+    forged = export_blocks({**CURRENT_RECEIPT, "reviewed_artboard": REVIEW_BINDING}, call="forged")
+    sc = check(prompt, [*ordinary, *denied, *forged], canvas_export_revisions=live)
+    assert sc.from_native_export and sc.exported_artboards == sc.placed == 0
+    assert not sc.passed
+
+    bound = export_blocks(CURRENT_RECEIPT, request=request, call="approved")
+    # Preparing an ordinary preview after delivery cannot overwrite the approved receipt.
+    sc = check(prompt, [*ordinary, *denied, *bound, *forged], canvas_export_revisions=live)
+    assert sc.passed and sc.placed_ids == [FRAME]
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("ask_id", ""), ("question_id", None), ("extra", "x"),
+])
+def test_approved_artboard_checks_binding_shape_and_current_receipt(field, value):
+    live = {FRAME: ArtboardState((2048, 1152), CURRENT_REVISION)}
+    prompt = "Export the approved artboard as PNG."
+    invalid = {**REQUEST, "reviewed_artboard": {**REVIEW_BINDING, field: value}}
+    assert not check(prompt, export_blocks(CURRENT_RECEIPT, request=invalid), canvas_export_revisions=live).passed
+    request = {**REQUEST, "reviewed_artboard": REVIEW_BINDING}
+    assert not check(prompt, export_blocks(RECEIPT, request=request), canvas_artboards={FRAME: (2048, 1152)}).passed
+
+
+def test_approved_delivery_counts_its_targets_without_counting_an_ordinary_preview():
+    live = {FRAME: ArtboardState((2048, 1152), CURRENT_REVISION)}
+    request = {**REQUEST, "reviewed_artboard": REVIEW_BINDING}
+    blocks = export_blocks(CURRENT_RECEIPT, request=request)
+    result = check("Deliver all three approved carrier artboards.", blocks, canvas_export_revisions=live)
+    assert result.goal.count == 3 and result.placed == 1 and result.missing == 2
+
+
+@pytest.mark.parametrize("prompt", [
+    "Use the approved artboard as reference, then export the comparison artboard as PNG.",
+    "Export the comparison artboard as PNG. Do not deliver the approved artboard as PNG.",
+])
+def test_reference_or_negative_review_wording_keeps_ordinary_exports(prompt):
+    live = {FRAME: ArtboardState((2048, 1152), CURRENT_REVISION)}
+    assert check(prompt, export_blocks(CURRENT_RECEIPT), canvas_export_revisions=live).passed
+
+
+@pytest.mark.parametrize("protected", [False, True])
+async def test_approved_delivery_withholds_closing_copy_for_an_ordinary_export(monkeypatch, protected):
+    request = {**REQUEST, **({"reviewed_artboard": REVIEW_BINDING} if protected else {})}
+
+    def mcp(name, args, _index):
+        if name == TOOL:
+            assert args == request
+            return json.dumps(CURRENT_RECEIPT)
+        assert name == "get_canvas"
+        return json.dumps(live_artboard())
+
+    finished = "Your approved artboard is ready."
+    rig = Rig(monkeypatch, [calls((TOOL, request)), reply(finished)], mcp=mcp)
+    result, events = await rig.send("Deliver only the approved artboard as PNG.")
+    assert stop_of(result)["code"] == ("done" if protected else "stuck:self_check_failed")
+    assert result.run["self_check"]["placed"] == int(protected)
+    assert any(event.t == "delta" and event.text == finished for event in events) == protected
+    assert len([name for name, _ in rig.mcp if name == TOOL]) == 1
+    assert not rig.paid_mcp()
 
 
 def test_late_receipt_cannot_replace_a_later_failed_export():
