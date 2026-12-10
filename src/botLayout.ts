@@ -342,16 +342,23 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
   },
   place_html: (editor, args, _onError, chat) => {
-    const proof = args._verified_reviewed_html
-    const reviewedHtml = proof !== undefined
+    const review = args._verified_reviewed_html
+    const reviewedHtml = review !== undefined
     if (reviewedHtml) {
-      const source = typeof proof?.image_shape_id === 'string'
-        ? editor.getShape(proof.image_shape_id as TLShapeId)
-        : undefined
-      const asset = mediaAsset(editor, source)
-      if (source?.type !== 'image' || asset?.type !== 'image' || asset.props.src !== proof?.source_url
-        || typeof proof?.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(proof.sha256)) {
-        throw new Error('The reviewed image changed. Nothing was placed.')
+      const proofs = Array.isArray(review) ? review : [review]
+      const refusal = 'The reviewed image changed. Nothing was placed.'
+      if (!proofs.length) throw new Error(refusal)
+      for (const proof of proofs) {
+        if (!proof || typeof proof !== 'object' || Array.isArray(proof)
+          || typeof proof.image_shape_id !== 'string' || typeof proof.source_url !== 'string'
+          || typeof proof.sha256 !== 'string' || proof.sha256.length !== 64 || !/^[a-f0-9]{64}$/.test(proof.sha256)) {
+          throw new Error(refusal)
+        }
+        const source = editor.getShape(proof.image_shape_id as TLShapeId)
+        const asset = mediaAsset(editor, source)
+        if (source?.type !== 'image' || asset?.type !== 'image' || asset.props.src !== proof.source_url) {
+          throw new Error(refusal)
+        }
       }
     }
     const html = String(args.html)

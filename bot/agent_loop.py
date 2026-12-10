@@ -1095,7 +1095,14 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
                  _stuck_reason(ctx, stop.sub, lk) if key == "stuck" else (reason[0] if reason else "")[:160])
         body = _card_body(key, lk, n=n, m=m, x=x, kind=kind, step=step, miss=miss, reason=plain)
         if reviewed and reviewed["reviewed_html_status"] == "verified" and key == "done":
-            body = "已放置网页，并核对了已选图片槽。" if lk == "zh" else "Placed the webpage with the verified image."
+            receipt = reviewed["reviewed_html"]
+            slots = receipt.get("slots")
+            count = len(slots) if isinstance(slots, dict) else receipt.get("slot_count", 1)
+            if type(count) is int and count > 1:
+                body = (f"已放置网页，并核对了 {count} 个已选图片槽。" if lk == "zh"
+                        else f"Placed the webpage with {count} verified images.")
+            else:
+                body = "已放置网页，并核对了已选图片槽。" if lk == "zh" else "Placed the webpage with the verified image."
         elif reviewed_failed:
             if reviewed.get("reason") in ("uncertain", "used"):
                 body = "网页放置尚未核实，请查看画布。" if lk == "zh" else "Webpage placement is unverified. Check the canvas."

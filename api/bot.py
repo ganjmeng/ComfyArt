@@ -365,7 +365,9 @@ async def bot_review_image(request: web.Request) -> web.Response:
             return web.json_response({"error": str(exc)}, status=409, headers=headers)
         return web.Response(body=data, content_type="image/png", headers=headers)
     try:
-        data, mime = reviewed_html.preview_image(chat["id"], ask.spec, request.query.get("option_id", ""))
+        data, mime = reviewed_html.preview_image(
+            chat["id"], ask.spec, request.query.get("option_id", ""), request.query.get("question_id"),
+        )
     except reviewed_html.Refused as e:
         return web.json_response({"error": e.result()["error"]},
                                  status=409 if e.reason == "source" else 404, headers=headers)

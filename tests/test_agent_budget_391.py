@@ -344,6 +344,30 @@ async def test_reviewed_html_closing_copy_waits_for_verified_placement(monkeypat
         assert card(events)["copy"]["en"]["body"] == expected_body
 
 
+@pytest.mark.parametrize("count", [2, 30])
+async def test_reviewed_html_keeps_multi_slot_completion_after_a_long_receipt(monkeypatch, store, count):
+    call = calls(("place_html", {"html": "<html></html>"}))
+    slots = {f"slot-{index}": {"ask_id": "ask-review", "question_id": f"question-{index}", "slot": f"slot-{index}",
+                              "image_shape_id": f"shape:source-{index}", "sha256": "a" * 64, "option_id": "b",
+                              "html_shape_id": "shape:page"}
+             for index in range(count)}
+    success = json.dumps({"id": "shape:page", "reviewed_html_status": "verified",
+                          "reviewed_html": {"ask_id": "ask-review", "html_shape_id": "shape:page", "slots": slots}})
+    assert (len(success) > agent_loop._BLOCK_TEXT_CAP) == (count == 30)
+
+    def tool(_name, _arguments, index):
+        if index == 1:
+            return "[tool error] " + json.dumps({"reviewed_html_status": "unverified", "kind": "reviewed_html_refused",
+                                                "reason": "slot", "error": "The sources were swapped."})
+        return success
+
+    rig = Rig(monkeypatch, [call, call, reply("The reviewed page was placed.")], store=store, mcp=tool)
+    result, events = await rig.send("继续刚才的网站步骤")
+    assert stop_of(result)["reason"] == "done"
+    assert any(event.t == "delta" and event.text == "The reviewed page was placed." for event in events)
+    assert card(events)["copy"]["en"]["body"] == f"Placed the webpage with {count} verified images."
+
+
 async def test_hard_cap_stops_and_says_so(monkeypatch, store):
     r = Rig(monkeypatch, lambda m, n: calls(("add_text", {"text": f"x{n}"})), policy={"hard_cap_steps": 5},
             store=store)

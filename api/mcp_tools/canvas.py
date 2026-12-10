@@ -42,6 +42,10 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+_REVIEWED_HTML_FIELDS = ("ask_id", "question_id", "slot")
+_REVIEWED_HTML_BINDING = _schema({key: {"type": "string"} for key in _REVIEWED_HTML_FIELDS}, _REVIEWED_HTML_FIELDS)
+
+
 _GRADIENT_TYPES = ("linear", "radial")
 _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
 _GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
@@ -1502,13 +1506,13 @@ SPECS: dict[str, dict] = {
     "place_html": _tool(
         "Place a web page on the canvas: html is one complete self-contained HTML document you wrote "
         "(inline CSS/JS, images by absolute URL). width/height in canvas units. "
-        "For an approved reviewed_html_slot, pass its binding and one static "
-        "<img data-comfyart-slot=\"SLOT\" src=\"SELECTED_LOCAL_VIEW_URL\"> without srcset.",
+        "Pass reviewed_html for a single approved HTML image slot or the complete reviewed_html_slots "
+        "array for several. Include one static <img data-comfyart-slot=\"SLOT\" src=\"SELECTED_LOCAL_VIEW_URL\"> "
+        "without srcset per approved slot.",
         {"html": {"type": "string"}, "name": {"type": "string"}, "x": _POINT, "y": _POINT,
          "width": _POINT, "height": _POINT,
-         "reviewed_html": _schema(
-             {key: {"type": "string"} for key in ("ask_id", "question_id", "slot")},
-             ["ask_id", "question_id", "slot"])},
+         "reviewed_html": _REVIEWED_HTML_BINDING,
+         "reviewed_html_slots": {"type": "array", "minItems": 2, "items": _REVIEWED_HTML_BINDING}},
         ["html"]),
     "create_slides": _tool(
         "Build a slide deck as 1280x720 frames with editable title and bullet text; slides with image "

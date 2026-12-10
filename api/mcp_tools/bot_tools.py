@@ -122,12 +122,7 @@ def question_result(spec: dict, outcome: dict, skill: str) -> dict:
     result = {"status": "answered",
               "selected": selected,
               "other_text": other_text}
-    if spec.get(reviewed_html.PINS):
-        question = next(q for q in spec["questions"] if q.get("reviewed_html_slot"))
-        chosen = (answers or {}).get(question["id"], {}).get("selected") or []
-        if len(chosen) == 1 and chosen[0] in spec[reviewed_html.PINS]:
-            result["reviewed_html"] = {"ask_id": outcome["ask_id"], "question_id": question["id"],
-                                       "slot": question["reviewed_html_slot"]}
+    result.update(reviewed_html.result_fields(spec, outcome))
     result.update(reviewed_artboard.result_fields(spec, outcome))
     if answers is not None:
         result["answers"] = answers
@@ -286,7 +281,9 @@ ASK_USER_SCHEMA = {
                     },
                     "reviewed_html_slot": {
                         "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,39}$",
-                        "description": "Opt into a verified HTML image slot. Each choice needs a distinct saved project image.",
+                        "description": "Name a verified HTML image slot. Choices need distinct saved project images. "
+                                       "Use a unique slot name per question. When the user approves every HTML slot, "
+                                       "the answer returns reviewed_html for one slot or reviewed_html_slots for several.",
                     },
                     "reviewed_artboards": {
                         "type": "boolean",

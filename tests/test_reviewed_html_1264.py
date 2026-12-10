@@ -333,3 +333,184 @@ async def test_preexisting_flat_selection_requires_a_new_review():
     }])
     result = await reviewed_html.place(chat["id"], {"html": document()}, 20)
     assert result is not None and result["reason"] == "choice"
+
+
+def slot_question(question_id, slot, selected_source, alternate_source):
+    return {
+        "id": question_id, "prompt": f"Choose the {slot} image",
+        "collect_option_reasons": True, "reviewed_html_slot": slot,
+        "options": [
+            {"id": "pick", "label": "Preferred", "image_url": SOURCES[selected_source]},
+            {"id": "alt", "label": "Alternate", "image_url": SOURCES[alternate_source]},
+        ],
+    }
+
+
+def multi_slot_questions():
+    # Option IDs only need to be unique within a question, so each `pick`
+    # deliberately points to different bytes even on the same review card.
+    return [slot_question("header", "hero", "a", "b"),
+            slot_question("zoom", "detail", "b", "a")]
+
+
+def multi_slot_document(*, hero=SOURCES["a"], detail=SOURCES["b"], extra=""):
+    return ('<!doctype html><html><head><title>Review</title></head><body>'
+            f'<img data-comfyart-slot="hero" src="{hero}">'
+            f'<img data-comfyart-slot="detail" src="{detail}">{extra}</body></html>')
+
+
+@pytest.mark.parametrize("other_review", ["same-slot", "artboard"])
+def test_same_card_refuses_duplicate_html_slots_or_mixed_native_reviews(other_review):
+    first, second = multi_slot_questions()
+    if other_review == "same-slot":
+        second["reviewed_html_slot"] = first["reviewed_html_slot"]
+    else:
+        second.pop("reviewed_html_slot")
+        second["reviewed_artboards"] = True
+    with pytest.raises(ValueError):
+        bot_asks.validate_spec({"questions": [first, second]})
+
+
+async def test_multi_slot_preview_requires_question_id_and_checks_each_owned_pin(monkeypatch):
+    chat = chat_store.create_chat(user="local", project="design", provider="local-llm")
+    other_chat = chat_store.create_chat(user="local", project="other", provider="local-llm")
+    files = save_sources(chat)
+    row = chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[])
+    spec = bot_asks.validate_spec({"questions": multi_slot_questions()})
+    monkeypatch.setattr(reviewed_html, "_active_turn", lambda _chat_id: None)
+    reviewed_html.pin_review(chat["id"], spec)
+    pending = bot_asks.create_ask(chat["id"], row["id"], spec)
+    monkeypatch.setattr(bot, "bot_enabled", lambda: True)
+    monkeypatch.setattr(bot, "request_user", lambda request: request.user)
+
+    def request(question_id=None, *, chat_id=chat["id"], user="local"):
+        query = {"option_id": "pick"}
+        if question_id is not None:
+            query["question_id"] = question_id
+        return SimpleNamespace(match_info={"cid": chat_id, "aid": pending.id}, query=query, user=user)
+
+    try:
+        assert (await bot.bot_review_image(request())).status == 404
+        assert (await bot.bot_review_image(request("unknown"))).status == 404
+        header = await bot.bot_review_image(request("header"))
+        zoom = await bot.bot_review_image(request("zoom"))
+        assert header.status == zoom.status == 200
+        assert header.content_type == zoom.content_type == "image/png"
+        assert header.headers["Cache-Control"] == zoom.headers["Cache-Control"] == "private, no-store"
+        assert header.body == files["a"].read_bytes()
+        assert zoom.body == files["b"].read_bytes() != header.body
+        with pytest.raises(web.HTTPNotFound):
+            await bot.bot_review_image(request("header", user="stranger"))
+        assert (await bot.bot_review_image(request("header", chat_id=other_chat["id"]))).status == 404
+        Image.new("RGB", (8, 8), "green").save(files["b"])
+        assert (await bot.bot_review_image(request("zoom"))).status == 409
+        assert (await bot.bot_review_image(request("header"))).body == header.body
+    finally:
+        bot_asks.resolve_ask(pending.id, "cancelled")
+
+
+async def test_multi_slot_approval_binds_each_chosen_source_to_one_native_dispatch(bot_client, fake_provider, monkeypatch):
+    chat = chat_store.create_chat(user="default", project="design", provider=fake_provider.id)
+    files = save_sources(chat)
+    original = {key: path.read_bytes() for key, path in files.items()}
+    total_bytes = sum(map(len, original.values()))
+    first = begin(chat)
+    questions = multi_slot_questions()
+    ask_task = asyncio.create_task(tool(bot_client, chat, first, "ask_user", {"questions": questions}))
+    try:
+        for _ in range(100):
+            if bot_asks.PENDING:
+                break
+            if ask_task.done():
+                pytest.fail(f"ask_user returned before painting both review questions: {ask_task.result()}")
+            await asyncio.sleep(0.01)
+        [pending] = bot_asks.PENDING.values()
+        answer_url = f"/comfyart/bot/chats/{chat['id']}/asks/{pending.id}/answer"
+        selection = {"answers": {
+            question["id"]: {"selected": ["pick"]} for question in questions
+        }}
+        Image.new("RGB", (8, 8), "green").save(files["b"])
+        response = await bot_client.post(answer_url, json=selection)
+        assert response.status == 409 and pending.id in bot_asks.PENDING
+        files["b"].write_bytes(original["b"])
+        with monkeypatch.context() as limits:
+            limits.setattr(reviewed_html, "_MAX_REVIEWED_ASSET_BYTES", total_bytes - 1)
+            response = await bot_client.post(answer_url, json=selection)
+            assert response.status == 409 and pending.id in bot_asks.PENDING
+        response = await bot_client.post(answer_url, json=selection)
+        assert response.status == 202
+        outcome = await ask_task
+    finally:
+        if not ask_task.done():
+            ask_task.cancel()
+    expected_bindings = [{"ask_id": pending.id, "question_id": q["id"], "slot": q["reviewed_html_slot"]}
+                         for q in questions]
+    assert "reviewed_html" not in outcome
+    bindings = outcome["reviewed_html_slots"]
+    assert sorted(bindings, key=lambda b: b["question_id"]) == expected_bindings
+    assert all(set(binding) == {"ask_id", "question_id", "slot"} for binding in bindings)
+    chat_store.update_message(chat["id"], first.message_id, status="done")
+    second = begin(chat)
+    commands = []
+
+    async def relay(action, data, project, _timeout, *, chat, owner):
+        assert (action, project, owner) == ("place_html", "design", "default")
+        assert chat and "reviewed_html_slots" not in data and reviewed_html.BINDING not in data
+        proofs = data[reviewed_html.BRIDGE]
+        assert len(proofs) == 2 and sorted(proofs, key=lambda p: p["image_shape_id"]) == [
+            {"image_shape_id": f"shape:{key}", "source_url": SOURCES[key], "sha256": sha256(raw).hexdigest()}
+            for key, raw in original.items()
+        ]
+        html = data["html"]
+        assert html.index("Content-Security-Policy") < html.index("<title>")
+        assert all(source not in html for source in SOURCES.values())
+        encoded_images = dict(re.findall(
+            r'<img\b[^>]*data-comfyart-slot="([^"]+)"[^>]*src="data:image/png;base64,([A-Za-z0-9+/=]+)"', html,
+        ))
+        assert {slot: base64.b64decode(encoded) for slot, encoded in encoded_images.items()} == {
+            "hero": original["a"], "detail": original["b"],
+        }
+        commands.append(data)
+        return {"id": "shape:preview", "reviewed_html_verified": True}
+
+    monkeypatch.setattr(reviewed_html, "submit_command", relay)
+    hero, detail = expected_bindings
+    args = {"html": multi_slot_document(), "reviewed_html_slots": [detail, hero]}
+    bad_args = [
+        {"html": args["html"]},
+        {"html": args["html"], "reviewed_html": hero},
+        {**args, "reviewed_html": hero},
+        {**args, "reviewed_html_slots": [detail]},
+        {**args, "reviewed_html_slots": [hero, hero]},
+        {**args, "reviewed_html_slots": [hero, detail, {**detail, "slot": "footer"}]},
+        {**args, "reviewed_html_slots": [hero, {**detail, "ask_id": "stale"}]},
+        {**args, "html": multi_slot_document(hero=SOURCES["b"], detail=SOURCES["a"])},
+        {**args, "html": multi_slot_document(extra=f'<img data-comfyart-slot="hero" src="{SOURCES["a"]}">')},
+    ]
+    for payload in bad_args:
+        result = await tool(bot_client, chat, second, "place_html", payload)
+        assert result["status"] == "error" and result["reviewed_html_status"] == "unverified", payload
+    external = await tool(bot_client, chat, second, "place_html", args, native=False)
+    assert external["reason"] == "scope" and not commands
+    Image.new("RGB", (8, 8), "green").save(files["b"])
+    stale = await tool(bot_client, chat, second, "place_html", args)
+    assert stale["reason"] == "source" and not commands
+    files["b"].write_bytes(original["b"])
+
+    with monkeypatch.context() as limits:
+        limits.setattr(reviewed_html, "_MAX_REVIEWED_ASSET_BYTES", total_bytes - 1)
+        too_large = await tool(bot_client, chat, second, "place_html", args)
+        assert too_large["reason"] == "payload" and too_large["reviewed_html_status"] == "unverified"
+        assert not commands
+        limits.setattr(reviewed_html, "_MAX_REVIEWED_ASSET_BYTES", total_bytes)
+        good = await tool(bot_client, chat, second, "place_html", args)
+    expected_receipt = {"ask_id": pending.id, "html_shape_id": "shape:preview", "slots": {
+        binding["slot"]: {**binding, "option_id": "pick", "image_shape_id": f"shape:{key}",
+                          "html_shape_id": "shape:preview", "sha256": sha256(original[key]).hexdigest()}
+        for binding, key in zip(expected_bindings, ("a", "b"))
+    }}
+    assert good == {"id": "shape:preview", "reviewed_html_status": "verified", "reviewed_html": expected_receipt}
+    row = next(message for message in chat_store.list_messages(chat["id"]) if message["id"] == second.message_id)
+    assert row["blocks"] == [{"type": reviewed_html.RECEIPT, **expected_receipt}]
+    assert (await tool(bot_client, chat, second, "place_html", args))["reason"] == "used"
+    assert len(commands) == 1

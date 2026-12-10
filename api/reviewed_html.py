@@ -1,4 +1,4 @@
-"""Bind one explicitly reviewed HTML image slot to a saved local original."""
+"""Bind reviewed HTML image slots to their saved local originals."""
 
 import asyncio
 import base64
@@ -22,11 +22,13 @@ from .mcp_tools._context import MCP_EXTERNAL
 PINS = "_reviewed_html_pins"
 PIN_CHAT = "_reviewed_html_chat"
 BINDING = "reviewed_html"
+BINDINGS = "reviewed_html_slots"
 BRIDGE = "_verified_reviewed_html"
 RECEIPT = "reviewed_html_receipt"
 UNCERTAIN = "reviewed_html_uncertain"
 REFUSAL = "reviewed_html_refused"
 _MAX_IMAGE_BYTES = 8 * 1024 * 1024
+_MAX_REVIEWED_ASSET_BYTES = 2 * _MAX_IMAGE_BYTES
 _MAX_IMAGE_PIXELS = 32 * 1024 * 1024
 _MIME = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}
 _CSP = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; '
@@ -34,10 +36,11 @@ _CSP = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\
 _ACTIVE_TAGS = {"script", "iframe", "frame", "frameset", "object", "embed", "base", "template",
                 "noscript", "picture", "select", "textarea", "xmp", "plaintext", "svg", "math"}
 _REASONS = {
-    "binding": "Use the current approved reviewed_html binding and its one named image slot.",
+    "binding": "Use the current approved HTML review bindings and their named image slots.",
     "choice": "The reviewed image choice is pending or no longer available. Ask for a new image review.",
     "source": "The reviewed original is missing, changed, or ambiguous. Ask for a new image review.",
-    "slot": "Use one static img with data-comfyart-slot and the selected original src, without srcset.",
+    "slot": "Use one static img per reviewed slot with data-comfyart-slot and its selected original src, without srcset.",
+    "payload": "The selected HTML review images together exceed 16 MiB. Choose smaller originals.",
     "markup": "The reviewed preview needs static HTML with a head and body and no executable or embedded documents.",
     "geometry": "Use finite canvas coordinates and positive finite width and height.",
     "scope": "Use the active native ComfyArt review chat and an open browser tab for its owner project.",
@@ -48,7 +51,8 @@ _REASONS_ZH = {
     "binding": "请使用当前已确认的网页图片绑定，并填写指定的图片槽位。",
     "choice": "网页图片选择仍在等待或已失效，请重新发起图片审查。",
     "source": "已审查的原图缺失、已变化或无法唯一定位，请重新审查图片。",
-    "slot": "请使用一个静态 img，通过 data-comfyart-slot 指定槽位，并使用选中的原图地址。",
+    "slot": "请为每个审查槽位使用一个静态 img，通过 data-comfyart-slot 指定槽位，并使用对应的选中原图地址。",
+    "payload": "所选网页审查图片总计超过 16 MiB，请选择较小的原图。",
     "markup": "网页预览需要带 head 和 body 的静态 HTML，且不能包含可执行内容或嵌入文档。",
     "geometry": "请使用有限的画布坐标，以及大于零的有限宽高。",
     "scope": "请在当前原生审查会话和该用户项目的浏览器标签页中继续。",
@@ -104,12 +108,11 @@ def _image_bytes(source_url: str) -> tuple[bytes, str]:
         raise Refused("source") from None
 
 
-def pin_review(chat_id: str, spec: dict) -> None:
-    question = next((q for q in spec.get("questions", []) if q.get("reviewed_html_slot")), None)
-    if question is None:
-        return
-    _active_turn(chat_id)
-    images = _project_review_images(chat_id)
+def _questions(spec: dict) -> list[dict]:
+    return [question for question in spec.get("questions", []) if question.get("reviewed_html_slot")]
+
+
+def _pin_question(question: dict, images: dict) -> dict:
     options = question["options"]
     sources = [_review_view_identity(option.get("image_url")) for option in options]
     if None in sources or len(set(sources)) != len(sources):
@@ -121,17 +124,36 @@ def pin_review(chat_id: str, spec: dict) -> None:
             raise Refused("source")
         data, _mime = _image_bytes(image.source_url)
         pins[option["id"]] = {"image_shape_id": image.shape_id, "sha256": sha256(data).hexdigest()}
-    spec[PINS] = pins
+    return pins
+
+
+def pin_review(chat_id: str, spec: dict) -> None:
+    questions = _questions(spec)
+    if not questions:
+        return
+    _active_turn(chat_id)
+    images = _project_review_images(chat_id)
+    if len(questions) == 1:
+        spec[PINS] = _pin_question(questions[0], images)
+    else:
+        spec[PINS] = {question["id"]: _pin_question(question, images) for question in questions}
     spec[PIN_CHAT] = chat_id
 
 
-def _pinned_selection(chat_id: str, question: dict, pins: dict, option_id: str):
+def _question_pins(spec: dict, question: dict, *, multi: bool) -> dict:
+    pins = spec.get(PINS) or {}
+    return pins.get(question["id"], {}) if multi else pins
+
+
+def _pinned_selection(images: dict, question: dict, pins: dict, option_id: str):
+    if not isinstance(option_id, str):
+        raise Refused("choice")
     option = next((o for o in question["options"] if o["id"] == option_id), None)
     pin = pins.get(option_id)
     if not option or not pin:
         raise Refused("choice")
     source = _review_view_identity(option.get("image_url"))
-    image = _project_review_images(chat_id).get(source)
+    image = images.get(source)
     if not image or image.shape_id != pin["image_shape_id"]:
         raise Refused("source")
     data, mime = _image_bytes(image.source_url)
@@ -140,30 +162,72 @@ def _pinned_selection(chat_id: str, question: dict, pins: dict, option_id: str):
     return source, image, pin, data, mime
 
 
-def preview_image(chat_id: str, spec: dict, option_id: str) -> tuple[bytes, str]:
+def preview_image(chat_id: str, spec: dict, option_id: str,
+                  question_id: str | None = None) -> tuple[bytes, str]:
     """Return the same bytes whose fingerprint was checked, with no second read."""
-    pins = spec.get(PINS)
-    if not pins or spec.get(PIN_CHAT) != chat_id:
+    if not spec.get(PINS) or spec.get(PIN_CHAT) != chat_id:
         raise Refused("choice")
-    question = next((q for q in spec.get("questions", []) if q.get("reviewed_html_slot")), None)
+    questions = _questions(spec)
+    multi = len(questions) > 1
+    if question_id is None and len(questions) == 1:
+        question = questions[0]
+    else:
+        question = next((q for q in questions if q["id"] == question_id), None)
     if question is None:
         raise Refused("choice")
-    _, _, _, data, mime = _pinned_selection(chat_id, question, pins, option_id)
+    pins = _question_pins(spec, question, multi=multi)
+    _, _, _, data, mime = _pinned_selection(_project_review_images(chat_id), question, pins, option_id)
     return data, mime
 
 
+def _picked(answers: dict | None, question: dict) -> list[str]:
+    return (answers or {}).get(question["id"], {}).get("selected") or []
+
+
 def verify_answer(chat_id: str, spec: dict, answers: dict | None) -> None:
-    pins = spec.get(PINS)
-    if not pins:
+    if not spec.get(PINS):
         return
     if spec.get(PIN_CHAT) != chat_id:
         raise Refused("choice")
-    question = next(q for q in spec["questions"] if q.get("reviewed_html_slot"))
-    picked = (answers or {}).get(question["id"], {}).get("selected") or []
-    if picked:
-        if len(picked) != 1:
+    questions = _questions(spec)
+    multi = len(questions) > 1
+    picked = [(question, _picked(answers, question)) for question in questions]
+    if not any(selected for _, selected in picked):
+        return
+    images = _project_review_images(chat_id)
+    selected_bytes = 0
+    for question, selected in picked:
+        if not selected:
+            continue
+        if not isinstance(selected, list) or len(selected) != 1:
             raise Refused("choice")
-        _pinned_selection(chat_id, question, pins, picked[0])
+        pins = _question_pins(spec, question, multi=multi)
+        _, _, _, data, _ = _pinned_selection(images, question, pins, selected[0])
+        selected_bytes += len(data)
+        if selected_bytes > _MAX_REVIEWED_ASSET_BYTES:
+            raise Refused("payload")
+
+
+def _binding(ask_id: str, question: dict) -> dict:
+    return {"ask_id": ask_id, "question_id": question["id"], "slot": question["reviewed_html_slot"]}
+
+
+def result_fields(spec: dict, outcome: dict) -> dict:
+    if not spec.get(PINS) or outcome["status"] != "answered":
+        return {}
+    questions = _questions(spec)
+    if not questions:
+        return {}
+    multi = len(questions) > 1
+    bindings = []
+    for question in questions:
+        selected = _picked(outcome.get("answers"), question)
+        if not isinstance(selected, list) or len(selected) != 1:
+            return {}
+        if not isinstance(selected[0], str) or selected[0] not in _question_pins(spec, question, multi=multi):
+            return {}
+        bindings.append(_binding(outcome["ask_id"], question))
+    return {BINDINGS: bindings} if multi else {BINDING: bindings[0]}
 
 
 def _latest_review(chat_id: str, state):
@@ -185,17 +249,16 @@ def _latest_review(chat_id: str, state):
 
 
 class _Markup(HTMLParser):
-    def __init__(self, markup: str, slot: str, source):
+    def __init__(self, markup: str, sources: dict):
         super().__init__(convert_charrefs=True)
         self.markup = markup
-        self.slot = slot
-        self.source = source
+        self.sources = sources
         self.lines = [0, *(m.end() for m in re.finditer("\n", markup))]
         self.head_end = None
         self.in_head = False
         self.in_title = False
         self.in_body = False
-        self.image = None
+        self.images = {}
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
@@ -220,12 +283,13 @@ class _Markup(HTMLParser):
             self.in_title = True
         if "data-comfyart-slot" not in values:
             return
-        if (tag != "img" or not self.in_body or self.image is not None or len(values) != len(attrs)
-                or values["data-comfyart-slot"] != self.slot or "srcset" in values or "hidden" in values
-                or _review_view_identity(values.get("src")) != self.source
+        slot = values["data-comfyart-slot"]
+        if (tag != "img" or not self.in_body or slot not in self.sources or slot in self.images
+                or len(values) != len(attrs) or "srcset" in values or "hidden" in values
+                or _review_view_identity(values.get("src")) != self.sources[slot]
                 or any(not re.fullmatch(r"[A-Za-z_:][A-Za-z0-9_:.\-]*", key) for key in values)):
             raise Refused("slot")
-        self.image = start, end, attrs
+        self.images[slot] = start, end, attrs
 
     def handle_endtag(self, tag):
         if tag == "head":
@@ -239,16 +303,23 @@ class _Markup(HTMLParser):
         if self.head_end is None and data.strip():
             raise Refused("markup")
 
-    def inject(self, data_uri: str) -> str:
+    def inject(self, data_uris: dict[str, str]) -> str:
         self.feed(self.markup)
         self.close()
-        if self.head_end is None or self.image is None:
+        if self.head_end is None or self.images.keys() != self.sources.keys():
             raise Refused("slot")
-        start, end, attrs = self.image
-        html = "<img" + "".join(
-            f' {key}="{escape(data_uri if key == "src" else (value or ""), quote=True)}"' for key, value in attrs
-        ) + ">"
-        return self.markup[:self.head_end] + _CSP + self.markup[self.head_end:start] + html + self.markup[end:]
+        parts = [self.markup[:self.head_end], _CSP]
+        cursor = self.head_end
+        for slot, (start, end, attrs) in self.images.items():
+            parts.extend((self.markup[cursor:start], "<img"))
+            parts.extend(
+                f' {key}="{escape(data_uris[slot] if key == "src" else (value or ""), quote=True)}"'
+                for key, value in attrs
+            )
+            parts.append(">")
+            cursor = end
+        parts.append(self.markup[cursor:])
+        return "".join(parts)
 
 
 def _check_geometry(args: dict) -> None:
@@ -269,11 +340,26 @@ def _record(chat_id: str, state, kind: str, details: dict) -> None:
     chat_store.update_message(chat_id, state.message_id, blocks=state.blocks)
 
 
+def _match_bindings(bindings, required: list[dict]) -> bool:
+    if not isinstance(bindings, list) or len(bindings) != len(required):
+        return False
+    remaining = {item["question_id"]: item for item in required}
+    for item in bindings:
+        question_id = item.get("question_id") if isinstance(item, dict) else None
+        if not isinstance(question_id, str) or item != remaining.pop(question_id, None):
+            return False
+    return True
+
+
 async def place(chat_id: str, args: dict, timeout: float) -> dict | None:
     """Own the native dispatch for a pending reviewed placement; ordinary HTML falls through."""
     args.pop(BRIDGE, None)
-    supplied = BINDING in args
+    single_supplied, multi_supplied = BINDING in args, BINDINGS in args
+    supplied = single_supplied or multi_supplied
     binding = args.pop(BINDING, None)
+    bindings = args.pop(BINDINGS, None)
+    if single_supplied and multi_supplied:
+        return Refused("binding").result()
     state = ACTIVE_TURNS.get(chat_id)
     block, origin_message, used = _latest_review(chat_id, state) if chat_id else (None, None, None)
     if not block:
@@ -282,37 +368,52 @@ async def place(chat_id: str, args: dict, timeout: float) -> dict | None:
         return Refused("choice").result()
     if used and used[1] == RECEIPT and (state is None or used[0] != state.message_id):
         return Refused("used").result() if supplied else None
-    question = next(q for q in block["questions"] if q.get("reviewed_html_slot"))
+    questions = _questions(block)
+    if not questions:
+        return Refused("choice").result()
+    multi = len(questions) > 1
     # Older flat answers were not checked against the pinned bytes. They must
     # not be counted as approval or mistaken for an explicit skip.
     if (block.get("status") == "answered" and block.get("answers") is None
             and (block.get("selected") or block.get("other_text"))):
         return Refused("choice").result()
-    answer = (block.get("answers") or {}).get(question["id"], {})
-    selected = answer.get("selected")
-    if block.get("status") not in ("pending", "answered") or (block.get("status") == "answered" and not selected):
+    chosen = [_picked(block.get("answers"), question) for question in questions]
+    if block.get("status") not in ("pending", "answered") or (block.get("status") == "answered" and not any(chosen)):
         return Refused("choice").result() if supplied or (state and state.message_id == origin_message) else None
     try:
         state = _active_turn(chat_id)
         if used or state.reviewed_html_inflight:
             raise Refused("uncertain" if used and used[1] == UNCERTAIN else "used")
-        required = {"ask_id": block["ask_id"], "question_id": question["id"], "slot": question["reviewed_html_slot"]}
-        if block.get("status") != "answered" or not isinstance(selected, list) or len(selected) != 1:
+        if block.get("status") != "answered" or any(not isinstance(pick, list) or len(pick) != 1 for pick in chosen):
             raise Refused("choice")
-        if binding != required:
+        required = [_binding(block["ask_id"], question) for question in questions]
+        if not (_match_bindings(bindings, required) if multi else binding == required[0]):
             raise Refused("binding")
         _check_geometry(args)
         markup = args.get("html")
         if not isinstance(markup, str):
             raise Refused("markup")
-        source, image, pin, data, mime = _pinned_selection(chat_id, question, block[PINS], selected[0])
-        data_uri = f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
-        sanitized = _Markup(markup, required["slot"], source).inject(data_uri)
+        images = _project_review_images(chat_id)
+        receipts, sources, data_uris, proofs = {}, {}, {}, []
+        selected_bytes = 0
+        for question, selected, item in zip(questions, chosen, required, strict=True):
+            pins = _question_pins(block, question, multi=multi)
+            source, image, pin, data, mime = _pinned_selection(images, question, pins, selected[0])
+            selected_bytes += len(data)
+            if selected_bytes > _MAX_REVIEWED_ASSET_BYTES:
+                raise Refused("payload")
+            slot = item["slot"]
+            sources[slot] = source
+            data_uris[slot] = f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
+            proofs.append({**pin, "source_url": image.source_url})
+            receipts[slot] = {**item, **pin, "option_id": selected[0]}
+        sanitized = _Markup(markup, sources).inject(data_uris)
         chat = chat_store.get_chat(chat_id)
         if not chat or not chat["user"] or not chat["project"]:
             raise Refused("scope")
-        proof = {**pin, "source_url": image.source_url}
-        params = {**args, "html": sanitized, BRIDGE: proof}
+        params = {**args, "html": sanitized, BRIDGE: proofs if multi else proofs[0]}
+        attempt = ({"ask_id": block["ask_id"], "slots": {item["slot"]: item for item in required}}
+                   if multi else required[0])
         state.reviewed_html_inflight = True
         try:
             result = await submit_command("place_html", params, chat["project"], timeout,
@@ -320,19 +421,22 @@ async def place(chat_id: str, args: dict, timeout: float) -> dict | None:
         except OwnedBrowserTabUnavailable:
             raise Refused("scope") from None
         except asyncio.CancelledError:
-            _record(chat_id, state, UNCERTAIN, required)
+            _record(chat_id, state, UNCERTAIN, attempt)
             raise
         except ValueError:
-            _record(chat_id, state, UNCERTAIN, required)
+            _record(chat_id, state, UNCERTAIN, attempt)
             raise Refused("uncertain") from None
         finally:
             state.reviewed_html_inflight = False
         output_id = result.get("id")
         if (result.get("reviewed_html_verified") is not True or not isinstance(output_id, str)
                 or not output_id.startswith("shape:")):
-            _record(chat_id, state, UNCERTAIN, required)
+            _record(chat_id, state, UNCERTAIN, attempt)
             raise Refused("uncertain")
-        receipt = {**required, **pin, "option_id": selected[0], "html_shape_id": output_id}
+        for item in receipts.values():
+            item["html_shape_id"] = output_id
+        receipt = ({"ask_id": block["ask_id"], "html_shape_id": output_id, "slots": receipts}
+                   if multi else receipts[required[0]["slot"]])
         _record(chat_id, state, RECEIPT, receipt)
         return {"id": output_id, "reviewed_html_status": "verified", BINDING: receipt}
     except Refused as error:

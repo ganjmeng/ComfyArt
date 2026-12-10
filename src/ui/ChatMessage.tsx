@@ -803,6 +803,7 @@ function QuestionBlock({ q, st, review, onChange }: {
 function QuestionCard({ b }: { b: BotBlock }) {
   const chatId = useValue(chatIdAtom)
   const questions = askQuestions(b)
+  const multipleHtmlReviews = questions.filter((q) => q.reviewed_html_slot).length > 1
   const pageCount = askPageCount(b, questions)
   const allowSkip = b.allow_skip !== false
   const [page, setPage] = useState(1)
@@ -883,11 +884,11 @@ function QuestionCard({ b }: { b: BotBlock }) {
       <div className="ca-q__body" ref={bodyRef} onScroll={syncEnd} data-testid="question-body">
         {shown.map((q) => (
           <QuestionBlock
-            key={q.reviewed_artboards ? JSON.stringify([chatId, b.ask_id, q.id]) : q.id}
+            key={q.reviewed_html_slot || q.reviewed_artboards ? JSON.stringify([chatId, b.ask_id, q.id]) : q.id}
             q={q}
             st={states[q.id] ?? { selected: [], other: '' }}
             review={q.reviewed_html_slot || q.reviewed_artboards
-              ? { chatId, askId: b.ask_id, questionId: q.reviewed_artboards ? q.id : undefined }
+              ? { chatId, askId: b.ask_id, questionId: q.reviewed_artboards || multipleHtmlReviews ? q.id : undefined }
               : undefined}
             onChange={(next) => setQ(q.id, next)}
           />

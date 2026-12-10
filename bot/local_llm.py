@@ -464,6 +464,15 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     dropped = len(text) - TOOL_RESULT_CAP
     zh = lang == "zh"
     base = _tool_base(name)
+    if base == "place_html":
+        result = _json_obj(text) or {}
+        receipt = result.get("reviewed_html")
+        if result.get("reviewed_html_status") == "verified" and result.get("id") and isinstance(receipt, dict):
+            slots = receipt.get("slots")
+            if isinstance(slots, dict):
+                # The page stores the full per-slot receipt. Keep a valid outcome for the run.
+                return json.dumps({"id": result["id"], "reviewed_html_status": "verified",
+                                   "reviewed_html": {"slot_count": len(slots)}})
     if base == "skill" and str((args or {}).get("action") or "").lower() == "read":
         selectors = " ".join(f"{key}={json.dumps(args[key], ensure_ascii=False)}"
                              for key in ("id", "name", "path") if args.get(key))
