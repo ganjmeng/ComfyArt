@@ -87,3 +87,11 @@ attachProjectReference(alternative)
 assert.equal(looseRefsAtom.get()[0].referenceKey, 'prepared-style', 'a reference card can explicitly switch purpose')
 
 process.stdout.write('Linked frame reference order and exact original count verified\n', () => process.exit(0))
+
+const placedPortrait = { ...image('placed-prepared-portrait', portrait), meta: { projectReferenceKey: 'prepared-portrait' } }
+await sendToAgent(editorWith([]), 'Use the reference from the canvas', [placedPortrait], null)
+assert.equal(sent.at(-1)?.refs[0].notes, 'Use the original composition.')
+
+const replacedPortrait = { ...image('replaced-prepared-portrait', contrast), meta: placedPortrait.meta }
+await sendToAgent(editorWith([]), 'Use the edited reference', [replacedPortrait], null)
+assert.equal(sent.at(-1)?.refs[0].notes, undefined, 'a different original must never inherit the old purpose')

@@ -49,7 +49,9 @@ async function moodboard(editor: Editor, refs: ProjectReference[]) {
   const h = Math.max(...cols)
   editor.run(() => {
     editor.createShape({ id: frameId, type: 'frame', x: center.x - w / 2, y: center.y - h / 2, props: { w, h, name: t('referencePanel.moodBoard') } })
-    media.forEach((m, i) => placeMedia(editor, m, t('common.reference'), spots[i].x, spots[i].y, MOOD_W, frameId))
+    media.forEach((m, i) => placeMedia(editor, m, t('common.reference'), spots[i].x, spots[i].y, MOOD_W, frameId, {
+      projectReferenceKey: referenceKey(refs[i]),
+    }))
   })
   editor.select(frameId)
   editor.zoomToSelection({ animation: { duration: 200 } })
@@ -106,7 +108,7 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
     const m = await toMedia(refFromUrl(r.src), 'image')
     const w = Math.min(400, m.w)
     const [x, y] = freeSpot(editor, w, w * m.h / m.w)
-    placeMedia(editor, m, referenceName(r), x, y, w)
+    placeMedia(editor, m, referenceName(r), x, y, w, undefined, { projectReferenceKey: referenceKey(r) })
   }
 
   return (

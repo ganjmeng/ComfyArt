@@ -42,7 +42,6 @@ _SNAPSHOT = """() => {
         return {
             id: shape.id, asset: asset.id, src: asset.props.src, hit: hit?.id,
             bounds: [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY],
-            center: editor.pageToScreen(bounds.center).toJson(),
         };
     });
 }"""
@@ -140,7 +139,11 @@ async def test_equal_references_can_be_explicitly_placed_and_selected(app_url, m
             assert gap >= 40
             for shape in ordered:
                 assert shape["hit"] == shape["id"]
-                await page.mouse.click(shape["center"]["x"], shape["center"]["y"])
+                target = images.and_(page.locator(f'[data-shape-id="{shape["id"]}"]'))
+                await pw.expect(target).to_be_in_viewport()
+                box = await target.bounding_box()
+                assert box is not None
+                await page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
                 await page.wait_for_function(
                     "id => window.__caEditor.getSelectedShapeIds().length === 1 && window.__caEditor.getSelectedShapeIds()[0] === id",
                     arg=shape["id"],
