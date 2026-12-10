@@ -1,7 +1,8 @@
 """Bind an optional artboard review to native export receipts in the owner's chat."""
 from . import bot_asks, chat_store, reviewed_html
+from .bot_turns import ACTIVE_TURNS
 from .mcp_commands import submit_command
-from ..bot.self_check import _artboard_exports, _local_export_url
+from ..bot.self_check import ReviewFrames, _artboard_exports, _local_export_url
 
 
 FIELD = "reviewed_artboards"
@@ -169,6 +170,22 @@ def _latest_review(chat_id: str, state) -> dict | None:
     return next((block for block in reversed(list(_blocks(chat_id, state)))
                  if block.get("type") == "ask" and block.get("kind") == bot_asks.QUESTION_KIND
                  and PINS in block), None)
+
+
+def current_frames(chat_id: str) -> ReviewFrames | None:
+    """Read the current native review for the owning chat's terminal delivery check."""
+    state = ACTIVE_TURNS.get(chat_id)
+    if state is None:
+        return None
+    ask = _latest_review(chat_id, state)
+    if not ask or ask.get("status") != "answered" or not ask.get("ask_id"):
+        return {}
+    try:
+        _check_owner(chat_id, ask)
+    except ValueError:
+        return {}
+    return {(ask["ask_id"], question_id): pin["id"]
+            for question_id, pin in _selected_pins(ask, ask.get("answers")).items()}
 
 
 async def export(chat_id: str, args: dict, supplied: object, timeout: float) -> tuple[dict, dict]:

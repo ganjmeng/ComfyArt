@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Callable, Optional
 from urllib.parse import parse_qs, urlsplit
 
 _CN_NUM = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
@@ -221,6 +221,9 @@ class ArtboardState:
     size: tuple[int, int]
     content_revision: Optional[str] = None
     saved_png: Optional[tuple[str, str]] = field(default=None, compare=False)
+
+
+ReviewFrames = dict[tuple[str, str], str]
 
 
 @dataclass(frozen=True)
@@ -466,7 +469,9 @@ def valid_content_revision(value: object) -> bool:
     return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
 
 
-def _artboard_exports(blocks: list[dict], *, approved_only: bool = False) -> Optional[dict[str, ArtboardState]]:
+def _artboard_exports(
+    blocks: list[dict], *, approved_only: bool = False, current_review: Optional[ReviewFrames] = None,
+) -> Optional[dict[str, ArtboardState]]:
     """Match verified PNG receipts to the latest explicit export for each frame."""
     from .local_llm import _json_obj, _tool_base
 
@@ -484,6 +489,7 @@ def _artboard_exports(blocks: list[dict], *, approved_only: bool = False) -> Opt
         cid = b.get("id") if isinstance(b.get("id"), str) else ""
         if kind == "tool_use":
             args = b.get("input") if isinstance(b.get("input"), dict) else {}
+            frame, w, h = args.get("id"), args.get("width"), args.get("height")
             if approved_only:
                 # The protected MCP route validates the answered binding, frame and saved bytes.
                 # A result for a normal export, including a preview of the chosen frame, cannot attest to that.
@@ -491,7 +497,9 @@ def _artboard_exports(blocks: list[dict], *, approved_only: bool = False) -> Opt
                 if (not isinstance(binding, dict) or binding.keys() != {"ask_id", "question_id"}
                         or not all(isinstance(value, str) and value for value in binding.values())):
                     continue
-            frame, w, h = args.get("id"), args.get("width"), args.get("height")
+                if (current_review is not None
+                        and current_review.get((binding["ask_id"], binding["question_id"])) != frame):
+                    continue
             if isinstance(frame, str) and frame.startswith("shape:") and len(frame) > len("shape:"):
                 latest[frame] = cid
                 exported.pop(frame, None)
@@ -588,6 +596,7 @@ def _requested_text_replacements(text: str) -> tuple[dict[str, TextReplacement],
 
 def _specified_native_exports(
     raw: str, clauses: list[tuple[str, str]], required: set[str], blocks: list[dict],
+    review_frames: Optional[Callable[[], Optional[ReviewFrames]]] = None,
 ) -> tuple[Optional[Goal], dict[str, ArtboardState], set[str]]:
     approved_only = any(_APPROVED_ARTBOARD_TARGET.search(clause) for _, clause in clauses)
     request = _EXPORT_DIMENSIONS.sub(" ", _CANVAS_REFERENCE.sub(" ", raw))
@@ -613,7 +622,8 @@ def _specified_native_exports(
                 if item := _ARTBOARD_COUNT.match(clause[action.end():].lstrip()):
                     designs.append(_num(item.group(1) or item.group(2)))
     expected = max(1, len(required), *counts, *designs)
-    exports = _artboard_exports(blocks, approved_only=approved_only) or {}
+    current_review = review_frames() if approved_only and review_frames else None
+    exports = _artboard_exports(blocks, approved_only=approved_only, current_review=current_review) or {}
     dimensions: set[tuple[int, int]] = set()
     named_sizes: dict[str, set[tuple[int, int]]] = {}
     for raw_clause, clause in clauses:
@@ -653,6 +663,7 @@ def _mixed_delivery_scopes(raw: str) -> tuple[Optional[Goal], list[tuple[str, st
 
 def _native_exports(
     goal_text: str, goal: Optional[Goal], blocks: list[dict],
+    review_frames: Optional[Callable[[], Optional[ReviewFrames]]] = None,
 ) -> tuple[Optional[Goal], dict[str, ArtboardState], set[str]]:
     from .local_llm import _json_obj, _tool_base
 
@@ -668,7 +679,7 @@ def _native_exports(
     clauses = [(raw_clause, clause) for raw_clause in raw_clauses
                if _EXPORT_TARGET.search(clause := _CANVAS_REFERENCE.sub(" ", raw_clause))]
     if clauses:
-        return _specified_native_exports(raw, clauses, _named_export_frames(raw), blocks)
+        return _specified_native_exports(raw, clauses, _named_export_frames(raw), blocks, review_frames)
 
     exports = _artboard_exports(blocks) if goal and goal.kind == "image" else None
     if not exports:
@@ -725,7 +736,8 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
           canvas_artboards: Optional[dict[str, tuple[int, int]]] = None,
           canvas_export_revisions: Optional[dict[str, ArtboardState]] = None,
           verified_text_ids: Optional[set[str]] = None,
-          unavailable_export_ids: Optional[set[str]] = None) -> SelfCheck:
+          unavailable_export_ids: Optional[set[str]] = None,
+          review_frames: Optional[Callable[[], Optional[ReviewFrames]]] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
@@ -744,9 +756,10 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     if mixed_goal:
         approved_text = " ".join(clause for clause, _ in mixed_clauses)
         named = set().union(*(_named_frames_in_target(clause) for clause, _ in mixed_clauses))
-        native_goal, exports, required = _specified_native_exports(approved_text, mixed_clauses, named, blocks)
+        native_goal, exports, required = _specified_native_exports(approved_text, mixed_clauses, named,
+                                                                   blocks, review_frames)
     else:
-        native_goal, exports, required = _native_exports(export_intent, export_goal, blocks or [])
+        native_goal, exports, required = _native_exports(export_intent, export_goal, blocks or [], review_frames)
     if native_goal:
         approved_export = _check_native_exports(native_goal, exports, required, text_replacements, canvas_artboards,
                                                canvas_export_revisions, verified_text_ids, unavailable_export_ids)
