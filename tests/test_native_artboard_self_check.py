@@ -1097,3 +1097,71 @@ async def test_ask_answer_preserves_the_requested_stage(monkeypatch, stage):
         assert stop_of(result)["code"] == "done"
         assert summary == {"self_check": "skip", "reason": "planning_only"}
         assert [action for action, _ in rig.mcp] == ["ask_user"]
+
+
+@pytest.mark.parametrize("prompt", [
+    "Export approved artboard shape:comparison as a 2048×1152 PNG. Export artboard shape:contact as a 1280×720 PNG.",
+    "导出获选画板 shape:comparison 为 2048×1152 PNG。导出画板 shape:contact 为 1280×720 PNG。",
+])
+@pytest.mark.parametrize("mode", ["both", "unapproved", "outdated", "missing", "wrong-size"])
+def test_mixed_named_exports_keep_review_bound_to_its_own_frame(prompt, mode):
+    ordinary = {"id": "shape:contact", "width": 1280 if mode != "wrong-size" else 1366, "height": 720}
+    live = {
+        FRAME: ArtboardState((2048, 1152), CURRENT_REVISION),
+        ordinary["id"]: ArtboardState((ordinary["width"], ordinary["height"]), CURRENT_REVISION),
+    }
+    request = REQUEST if mode == "unapproved" else {**REQUEST, "reviewed_artboard": REVIEW_BINDING}
+    blocks = export_blocks(CURRENT_RECEIPT, request=request)
+    if mode != "missing":
+        blocks += export_blocks({**CURRENT_RECEIPT, **ordinary}, request=ordinary, call="ordinary")
+
+    def review():
+        return {("new-review" if mode == "outdated" else "confirmed-review", "direction"): FRAME}
+
+    result = check(prompt, blocks, canvas_export_revisions=live, review_frames=review)
+    assert result.from_native_export and result.goal.count == 2
+    assert result.passed is (mode == "both")
+    assert (FRAME in result.placed_ids) is (mode not in {"unapproved", "outdated"})
+    assert (ordinary["id"] in result.placed_ids) is (mode not in {"missing", "wrong-size"})
+
+
+def test_explicit_review_stays_required_when_ordinary_export_mentions_same_artboard():
+    prompt = ("Export approved artboard shape:comparison as a PNG. "
+              "Export artboard shape:comparison as a PNG.")
+    live = {FRAME: ArtboardState((2048, 1152), CURRENT_REVISION)}
+    result = check(prompt, export_blocks(CURRENT_RECEIPT), canvas_export_revisions=live)
+    assert not result.passed and not result.placed_ids
+
+
+@pytest.mark.parametrize("prompt", [
+    "Deliver approved artboard shape:comparison as PNG. Export artboard shape:contact as PNG.",
+    "交付获选画板 shape:comparison PNG。导出画板 shape:contact 为 PNG。",
+    "Export approved artboard shape:comparison as PNG. Deliver artboard shape:contact as PNG.",
+    "导出获选画板 shape:comparison PNG。交付画板 shape:contact 的 PNG。",
+])
+def test_named_delivery_verb_keeps_approved_frame_required(prompt):
+    ordinary = {**REQUEST, "id": "shape:contact"}
+    live = {frame: ArtboardState((2048, 1152), CURRENT_REVISION) for frame in (FRAME, ordinary["id"])}
+    plain = export_blocks({**CURRENT_RECEIPT, **ordinary}, request=ordinary, call="ordinary")
+    approved = export_blocks(CURRENT_RECEIPT, request={**REQUEST, "reviewed_artboard": REVIEW_BINDING})
+    partial = check(prompt, plain, canvas_export_revisions=live)
+    approved_only = check(prompt, approved, canvas_export_revisions=live)
+    complete = check(prompt, plain + approved, canvas_export_revisions=live)
+    assert not partial.passed and partial.goal.count == 2
+    assert partial.placed_ids == ["shape:contact"]
+    assert not approved_only.passed and approved_only.placed_ids == [FRAME]
+    assert complete.passed and set(complete.placed_ids) == {FRAME, "shape:contact"}
+
+
+def test_coordinated_targets_cannot_put_ordinary_export_in_place_of_required_approval():
+    ordinary = {**REQUEST, "id": "shape:contact"}
+    live = {frame: ArtboardState((2048, 1152), CURRENT_REVISION) for frame in (FRAME, ordinary["id"])}
+    prompt = ("Export artboard shape:contact and approved artboard shape:comparison as PNGs. "
+              "Export artboard shape:comparison as a 2048×1152 PNG.")
+    blocks = [
+        *export_blocks({**CURRENT_RECEIPT, **ordinary},
+                       request={**ordinary, "reviewed_artboard": REVIEW_BINDING}, call="contact"),
+        *export_blocks(CURRENT_RECEIPT),
+    ]
+    result = check(prompt, blocks, canvas_export_revisions=live)
+    assert not result.passed and FRAME not in result.placed_ids

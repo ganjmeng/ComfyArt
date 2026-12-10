@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Callable, Optional
+from typing import AbstractSet, Callable, Optional
 from urllib.parse import parse_qs, urlsplit
 
 _CN_NUM = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
@@ -475,12 +475,13 @@ def valid_content_revision(value: object) -> bool:
 
 def _artboard_exports(
     blocks: list[dict], *, approved_only: bool = False, current_review: Optional[ReviewFrames] = None,
+    ordinary_frames: AbstractSet[str] = frozenset(),
 ) -> Optional[dict[str, ArtboardState]]:
     """Match verified PNG receipts to the latest explicit export for each frame."""
     from .local_llm import _json_obj, _tool_base
 
     attempted = False
-    requests: dict[str, tuple[str, int, int]] = {}
+    requests: dict[str, tuple[str, int, int, bool]] = {}
     latest: dict[str, str] = {}
     exported: dict[str, ArtboardState] = {}
     for b in blocks:
@@ -494,7 +495,10 @@ def _artboard_exports(
         if kind == "tool_use":
             args = b.get("input") if isinstance(b.get("input"), dict) else {}
             frame, w, h = args.get("id"), args.get("width"), args.get("height")
-            if approved_only:
+            if not isinstance(frame, str) or not frame.startswith("shape:") or len(frame) <= len("shape:"):
+                continue
+            needs_review = approved_only and frame not in ordinary_frames
+            if needs_review:
                 # The protected MCP route validates the answered binding, frame and saved bytes.
                 # A result for a normal export, including a preview of the chosen frame, cannot attest to that.
                 binding = args.get("reviewed_artboard")
@@ -504,15 +508,14 @@ def _artboard_exports(
                 if (current_review is not None
                         and current_review.get((binding["ask_id"], binding["question_id"])) != frame):
                     continue
-            if isinstance(frame, str) and frame.startswith("shape:") and len(frame) > len("shape:"):
-                latest[frame] = cid
-                exported.pop(frame, None)
-                if cid and type(w) is int and type(h) is int and w > 0 and h > 0:
-                    requests[cid] = (frame, w, h)
+            latest[frame] = cid
+            exported.pop(frame, None)
+            if cid and type(w) is int and type(h) is int and w > 0 and h > 0:
+                requests[cid] = (frame, w, h, needs_review)
             continue
         if cid not in requests:
             continue
-        frame, w, h = requests.pop(cid)
+        frame, w, h, needs_review = requests.pop(cid)
         if b.get("status") != "success":
             continue
         data = _json_obj(str(b.get("text") or "")) or {}
@@ -520,7 +523,7 @@ def _artboard_exports(
         if (latest.get(frame) == cid and data.get("id") == frame and data.get("status") == "done"
                 and data.get("format") == "png" and type(data.get("width")) is int and type(data.get("height")) is int
                 and (data["width"], data["height"]) == (w, h)
-                and (valid_content_revision(revision) or not approved_only and "content_revision" not in data)
+                and (valid_content_revision(revision) or not needs_review and "content_revision" not in data)
                 and isinstance(data.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", data["sha256"])
                 and _local_export_url(data.get("url"))):
             exported[frame] = ArtboardState((w, h), revision, (data["url"], data["sha256"]))
@@ -602,7 +605,8 @@ def _specified_native_exports(
     raw: str, clauses: list[tuple[str, str]], required: set[str], blocks: list[dict],
     review_frames: Optional[Callable[[], Optional[ReviewFrames]]] = None,
 ) -> tuple[Optional[Goal], dict[str, ArtboardState], set[str]]:
-    approved_only = any(_APPROVED_ARTBOARD_TARGET.search(clause) for _, clause in clauses)
+    approved_clauses = [raw_clause for raw_clause, clause in clauses if _APPROVED_ARTBOARD_TARGET.search(clause)]
+    approved_only = bool(approved_clauses)
     request = _EXPORT_DIMENSIONS.sub(" ", _CANVAS_REFERENCE.sub(" ", raw))
     output_specs = _INPUT_SPEC_PHRASE.sub(" ", request)
     if _OTHER_EXPORT.search(output_specs) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(output_specs)):
@@ -625,9 +629,25 @@ def _specified_native_exports(
             elif not counts and (action := _SELECT_ARTBOARDS.match(clause)):
                 if item := _ARTBOARD_COUNT.match(clause[action.end():].lstrip()):
                     designs.append(_num(item.group(1) or item.group(2)))
+    reviewed_frames = set()
+    ordinary_frames_allowed = approved_only
+    for clause in approved_clauses:
+        reviews = list(_APPROVED_ARTBOARD_TARGET.finditer(clause))
+        noun = _EXPORT_ARTBOARD_NOUN.search(clause)
+        targets = [_named_frames_in_target(clause[review.start():]) for review in reviews]
+        reviewed_frames.update(*targets)
+        # Do not relax approval for coordinated targets or an anonymous review.
+        ordinary_frames_allowed &= (len(reviews) == 1 and noun is not None
+                                    and reviews[0].start() <= noun.start() < reviews[0].end()
+                                    and bool(targets[0]))
+    required = required | reviewed_frames
+    if ordinary_frames_allowed:
+        required.update(*(_named_frames_in_target(clause) for clause, _ in clauses))
+    ordinary_frames = required - reviewed_frames if ordinary_frames_allowed else frozenset()
     expected = max(1, len(required), *counts, *designs)
     current_review = review_frames() if approved_only and review_frames else None
-    exports = _artboard_exports(blocks, approved_only=approved_only, current_review=current_review) or {}
+    exports = _artboard_exports(blocks, approved_only=approved_only, current_review=current_review,
+                                ordinary_frames=ordinary_frames) or {}
     dimensions: set[tuple[int, int]] = set()
     named_sizes: dict[str, set[tuple[int, int]]] = {}
     for raw_clause, clause in clauses:
