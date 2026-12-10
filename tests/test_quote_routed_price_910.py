@@ -153,6 +153,7 @@ async def test_studio_model_skill_quotes_the_pinned_edit_model_price():
     model, inputs = canvas.quote_route("generate_image", args)
     assert model == pinned
     assert inputs["images"] == ["ref-1"] and inputs["ratio"] == "3:4"
+    assert inputs["resolution"] == "2k"
     assert "refs" not in inputs
     expected = _mock_price(inputs, pinned)
 
@@ -165,7 +166,27 @@ async def test_studio_model_skill_quotes_the_pinned_edit_model_price():
     assert quote is not None and not quote.lines[0].approx
     assert quote.lines[0].amount == expected
     if pinned in (FLARE_EDIT, SUNBURST_EDIT):
-        assert expected == 0.065
+        assert expected == _live(pinned, resolution="2k", images=1)["price"]
+
+
+@pytest.mark.parametrize(("skill", "ratio"), [
+    ("studio-model", "4:3"), ("youtube-channel-banner", "16:9"),
+])
+def test_ratio_only_skill_pin_prices_the_same_tier_as_the_canvas(skill, ratio):
+    args = {"skill": skill, "ratio": ratio, "prompt": "p"}
+    model, inputs = canvas.quote_route("generate_image", args)
+    assert model == skill_pin(skill)["model"]
+    assert (inputs["ratio"], inputs["resolution"]) == (ratio, "2k")
+
+
+def test_pinned_quote_uses_the_resolved_ratio_override():
+    args = {
+        "skill": "portrait-studio", "ratio": "3:4", "prompt": "p", "refs": ["shape:a"],
+        "shot": "half", "_ratio_override": "4:3",
+    }
+    model, inputs = canvas.quote_route("generate_image", args)
+    assert model == skill_pin("portrait-studio")["model"]
+    assert (inputs["ratio"], inputs["resolution"]) == ("4:3", "2k")
 
 
 async def test_no_skill_quotes_the_feature_default_flare_edit_price():
@@ -211,9 +232,10 @@ async def test_auto_card_names_and_prices_the_routed_edit_model_not_the_dearest(
     assert [m for m, _ in seen] == routed
     assert seen[0][1]["images"] == ["ref-1"] and seen[1][1]["images"] == ["ref-1", "ref-2"]
     assert "Nano Banana Pro" not in quote.lines[0].text and "nano-banana-pro" not in quote.lines[0].text
-    assert not quote.lines[0].approx and quote.lines[0].amount == _mock_price({"images": ["ref-1"]}, routed[0])
+    assert not quote.lines[0].approx and quote.lines[0].amount == _mock_price(seen[0][1], routed[0])
+    assert seen[0][1]["resolution"] == "2k"
     if routed[0] in (FLARE_EDIT, SUNBURST_EDIT):
-        assert quote.lines[0].amount == 0.065
+        assert quote.lines[0].amount == _live(routed[0], resolution="2k", images=1)["price"]
 
 
 async def test_without_router_the_old_behaviour_is_unchanged():

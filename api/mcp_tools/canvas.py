@@ -914,13 +914,6 @@ _RATIO_ONLY_2K_SKILLS = frozenset({
     "youtube-channel-banner", "portrait-studio",
 })
 
-# #959: the quote must run the same _pin_args post-processing as the submit for these
-# skills, because their per-image plan supplies the ratio the ratio-only 2k fill needs.
-# Scope is product-to-packaging in this card; other pinned skills keep their previous
-# quote inputs (portrait-studio already matched: its pin names resolution itself).
-_QUOTE_PIN_POSTPROCESS_SKILLS = frozenset({"product-to-packaging"})
-
-
 def _pin_args(args: dict, choice: dict) -> dict:
     # Always drop Auto model keys. Drop size_lock / exact pixels unless the pin is
     # in _PIN_KEEPS_SIZE and names no resolution/ratio itself (pose-fission 2k 3:4
@@ -1160,11 +1153,9 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
     if choice.get("block") or choice.get("svg_error"):
         return None
-    if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
-            and str(clean.get("skill") or "") in _QUOTE_PIN_POSTPROCESS_SKILLS):
-        # #959: the submit runs _pin_args after the image lock; the quote prices the same args.
-        # product-to-packaging's lock sets ratio 3:4/4:3 and the pin then fills the 2k tier;
-        # skipping this priced every image at the 1k default.
+    pinned = choice.get("category") in ("skill", "skill_fallback")
+    if pinned:
+        # Price the same provider parameters the canvas relay sends.
         clean = _pin_args(clean, choice)
     model = str(choice.get("edit_model") or choice.get("model") or "")
     if not model:
@@ -1175,13 +1166,13 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         if size_block is not None:
             return "", {"param_blocked": size_block}
     inputs = {k: v for k, v in clean.items() if k not in ("refs", "base", "ref_modes", "model", "auto_model", "edit_model")}
-    if clean.get("edit_resolution") and not clean.get("resolution"):
+    if clean.get("edit_resolution") and (pinned or not clean.get("resolution")):
         # #959: src/generate.ts sends a pinned edit tier as `resolution` (shape.meta.editResolution),
         # which is the field the price table reads. Map it exactly like the submit does.
         inputs["resolution"] = clean["edit_resolution"]
-    if choice.get("resolution"):
+    if not pinned and choice.get("resolution"):
         inputs["resolution"] = choice["resolution"]
-    if choice.get("ratio"):
+    if not pinned and choice.get("ratio"):
         inputs["ratio"] = choice["ratio"]
     # Clothing-swap (and studio-model) keep canvas width/height (e.g. 1536x2048).
     # build_payload snaps that long edge via resolution_from_inputs (same as main);
