@@ -54,13 +54,8 @@ URL.revokeObjectURL = (url) => { revoked++; revoke(url) }
 async function attempt() {
   decodes = writes = revoked = 0
   copied = null
-  const timer = Promise.withResolvers<string>()
-  const timeout = setTimeout(() => timer.resolve('timeout'), 100)
-  const outcome = await Promise.race([
-    copyImage('/api/view?filename=fixture').then(() => 'copied', () => 'error'),
-    timer.promise,
-  ])
-  clearTimeout(timeout)
+  // The harness has a subprocess deadline. A timed-out write must not leak into the next case.
+  const outcome = await copyImage('/api/view?filename=fixture').then(() => 'copied', () => 'error')
   const output = copied as Blob | null
   const exactPng = output !== null && Buffer.from(await output.arrayBuffer()).equals(Buffer.from(await png.arrayBuffer()))
   return { outcome, decodes, writes, revoked, exactPng }

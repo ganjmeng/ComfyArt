@@ -19,6 +19,7 @@ import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { blockHiddenSkill, selectedPresetPrompt, type Skill } from './skills'
 import { t } from './i18n'
 import { addProjectReferences, projectReferences, referenceKey, referenceName, type ProjectReference } from './projectReferences'
+import { referenceSourceKey } from './refDedupe'
 
 export type AgentMode = 'agent' | 'image' | 'video'
 
@@ -43,13 +44,19 @@ export function availableDraftReferences(draft: LooseRef[], prepared: ProjectRef
   })
 }
 
-export function attachProjectReference(ref: ProjectReference) {
+export function attachProjectReference(ref: ProjectReference, { keepExistingPurposeFrom }: {
+  keepExistingPurposeFrom?: ProjectReference[]
+} = {}) {
   const item = {
     src: ref.src, name: referenceName(ref), referenceKey: referenceKey(ref),
   }
-  looseRefsAtom.update((refs) => refs.some((entry) => entry.src === ref.src)
-    ? refs.map((entry) => entry.src === ref.src ? item : entry)
-    : [...refs, item])
+  const source = referenceSourceKey(ref.src)
+  looseRefsAtom.update((refs) => {
+    const index = refs.findIndex((entry) => referenceSourceKey(entry.src) === source)
+    if (index < 0) return [...refs, item]
+    if (keepExistingPurposeFrom && availableDraftReferences([refs[index]], keepExistingPurposeFrom).length) return refs
+    return refs.map((entry, position) => position === index ? item : entry)
+  })
 }
 
 export type RefShape = TLImageShape | TLVideoShape | AudioShape
@@ -145,22 +152,25 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   if (frame) {
     const { media, notes } = refFrameContents(editor, frame)
     const attached = looseDraft.length + canvas.length
-    const originalPositions = new Map(looseDraft.map((ref, index) => [ref.src, index + 1]))
+    const originalPositions = new Map(looseDraft.map((ref, index) => [referenceSourceKey(ref.src), index + 1]))
     const chosenPositions = new Map(canvas.map(({ shape }, index) => [shape.id, looseDraft.length + index + 1]))
     for (const [index, { src, kind }] of canvas.entries()) {
-      if (kind === 'image' && !originalPositions.has(src)) originalPositions.set(src, looseDraft.length + index + 1)
+      if (kind !== 'image') continue
+      const source = referenceSourceKey(src)
+      if (!originalPositions.has(source)) originalPositions.set(source, looseDraft.length + index + 1)
     }
     const reused = new Set<number>()
     for (const item of media.filter(isRefShape).flatMap(resolveCanvasRef)) {
       // Chosen items keep their order. Only images added by the linked frame are deduplicated.
       const { shape, src, kind } = item
-      const position = chosenPositions.get(shape.id) ?? (kind === 'image' ? originalPositions.get(src) : undefined)
+      const source = kind === 'image' ? referenceSourceKey(src) : null
+      const position = chosenPositions.get(shape.id) ?? (source !== null ? originalPositions.get(source) : undefined)
       if (position !== undefined) {
         if (position <= attached) reused.add(position)
         continue
       }
       canvas.push(item)
-      if (kind === 'image') originalPositions.set(src, looseDraft.length + canvas.length)
+      if (source !== null) originalPositions.set(source, looseDraft.length + canvas.length)
     }
     const first = attached + 1
     const last = looseDraft.length + canvas.length

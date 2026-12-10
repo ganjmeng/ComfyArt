@@ -29,7 +29,7 @@ import { SkillForm, skillsOpenAtom } from './SkillsDialog'
 import { MODE_OPTIONS, modeOf } from './modeOptions'
 import { Popover } from './Popover'
 import { t } from '../i18n'
-import { mergeRefIds, removeRefId } from '../refDedupe'
+import { mergeRefIds, referenceSourceKey, removeRefId } from '../refDedupe'
 import { uuid } from '../id'
 import { isEnter } from './keys'
 import { IMAGE_MODELS } from '../models'
@@ -125,10 +125,14 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const foot = useFootFit(`${mode}|${draft.length > 0}`)
 
   // #389: selected + @-mentioned → one chip per shape id
-  const looseSources = new Set(loose.map((item) => item.src))
+  const looseSources = new Set(loose.map((item) => referenceSourceKey(item.src)))
+  const hasLooseSource = (shape: RefShape) => {
+    const src = srcOf(editor, shape)
+    return src !== null && looseSources.has(referenceSourceKey(src))
+  }
   const refs = mergeRefIds(selected.map((s) => s.id), hidden, extra)
     .map((id) => selected.find((s) => s.id === id) ?? editor.getShape(id))
-    .filter((s): s is RefShape => !!s && isRefShape(s) && !looseSources.has(srcOf(editor, s) ?? ''))
+    .filter((s): s is RefShape => !!s && isRefShape(s) && !hasLooseSource(s))
   // #710: selected reference images use the same image-N chip text as the user bubble.
   const refChipLabel = (r: RefShape) => {
     if (refKindOf(r) !== 'image') return truncateLabel(imageName(editor, r))
@@ -180,7 +184,8 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const upload = (files: File[]) => uploadRefs(editor, files).then(revealPreparedReferences).catch(fail)
   const pickAsset = async (item: AssetItem) => {
     if (mode === 'agent' && item.kind === 'image') {
-      attachProjectReference(prepareLibraryReference(editor, item))
+      const original = prepareLibraryReference(editor, item)
+      attachProjectReference(original, { keepExistingPurposeFrom: projectReferences(editor) })
       revealPreparedReferences(true)
       return
     }
@@ -246,7 +251,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const atPrepared = at ? preparedRefs.filter((item) => referenceName(item).toLowerCase().includes(atQ)
     && !loose.some((r) => r.src === item.src && r.referenceKey === referenceKey(item))) : []
   const atRefs = at ? library.filter((k) => k.name.toLowerCase().includes(atQ) && !kits.some((x) => x.id === k.id)) : []
-  const atProject = at ? images.filter((s) => imageName(editor, s).toLowerCase().includes(atQ)) : []
+  const atProject = at ? images.filter((s) => !hasLooseSource(s) && imageName(editor, s).toLowerCase().includes(atQ)) : []
   const atMats = at ? atAssets.filter((a) => a.name.toLowerCase().includes(atQ)) : []
   const atModels = at ? IMAGE_MODELS.filter((m) => m.label.toLowerCase().includes(atQ)) : []
   const atOpen = !!at

@@ -76,5 +76,14 @@ await sendToAgent(withTwoPurposes, 'Use staff-selected style', [], null, [], [],
 assert.deepEqual(sent[5].refs.map(({ id, src, notes }) => [id, src, notes]), [
   ['loose:0', portrait, 'Keep only the pencil texture.'], ['loose:1', tones, undefined],
 ])
+attachProjectReference(prepared[0], { keepExistingPurposeFrom: [...prepared, alternative] })
+await sendToAgent(withTwoPurposes, 'Reselect the same asset from the library', [], null, [], [], '', {
+  loose: looseRefsAtom.get(),
+})
+assert.deepEqual(sent[6].refs, sent[5].refs, 'the library original must keep the explicitly selected purpose')
+attachProjectReference(prepared[0], { keepExistingPurposeFrom: prepared })
+assert.equal(looseRefsAtom.get()[0].referenceKey, 'prepared-portrait', 'a removed purpose must not block reattaching')
+attachProjectReference(alternative)
+assert.equal(looseRefsAtom.get()[0].referenceKey, 'prepared-style', 'a reference card can explicitly switch purpose')
 
 process.stdout.write('Linked frame reference order and exact original count verified\n', () => process.exit(0))
