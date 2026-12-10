@@ -255,6 +255,10 @@ def test_locales_only_add_memory_retrieved_430():
         "src/locales/zh.json": "已确认的备用型号或价格已失效，未提交、未扣费。请重新报价。",
         "src/locales/en.json": "The approved fallback model or price is no longer valid. Nothing was submitted or charged. Request a new quote.",
     }
+    delivery_unavailable_copy = {
+        "src/locales/zh.json": "生成已完成，但保存的媒体文件缺失或内容已变更。",
+        "src/locales/en.json": "Generation finished, but the saved media is missing or has changed.",
+    }
     for p, v, draft_position, billing_unknown in (
         ("src/locales/zh.json", "记忆已读取", "草稿附件第 {0} 项", "扣费情况未知"),
         ("src/locales/en.json", "Memory retrieved", "Draft attachment {0}", "Billing unknown"),
@@ -266,6 +270,7 @@ def test_locales_only_add_memory_retrieved_430():
         assert cur.pop("settings.usageUnknownCost") == billing_unknown
         assert cur.pop("jobs.confirmPriceChanged") == quote_changed_copy[p]
         assert cur.pop("wsErr.fallbackQuoteChanged") == fallback_refusal[p]
+        assert cur.pop("wsErr.localDeliveryUnavailable") == delivery_unavailable_copy[p]
         cur.pop("chatMessage.memoryUpdated")  # #441: › moved to an svg
         cur.pop("chatMessage.memoryUpdating", None)
         for k in allow:

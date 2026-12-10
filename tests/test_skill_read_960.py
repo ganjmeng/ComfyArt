@@ -147,6 +147,21 @@ def test_skill_read_cache_key_separates_pages_paths_and_limits() -> None:
     assert _skill_read_key("ask_user", base) == ""
 
 
+@needs_node
+def test_case_distinct_imports_keep_their_file_pages_and_cache_entries() -> None:
+    page = {"action": "read", "path": "reference.md", "offset": 0, "limit": 9}
+    names = ["Case Study", "case study"]
+    ids = ["case-960", "case-960-2"]
+    for result, name, skill_id, text in zip(
+        report()["caseDistinctPacks"], names, ids, ["Uppercase", "Lowercase"], strict=True,
+    ):
+        expected = {"id": skill_id, "name": name, "path": page["path"], "content": text}
+        assert {key: result["byName"][key] for key in expected} == expected
+        assert result["byName"] == result["byId"]
+    assert _skill_read_key("skill", {**page, "name": names[0]}) != _skill_read_key("skill", {**page, "name": names[1]})
+    assert _skill_read_key("skill", {**page, "id": ids[0]}) != _skill_read_key("skill", {**page, "id": ids[1]})
+
+
 @pytest.fixture
 def store():
     from ComfyArt.api.run_store_sqlite import SqliteRunStore

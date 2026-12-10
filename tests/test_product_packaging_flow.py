@@ -637,6 +637,10 @@ OPTION_REASONS_LOCALE = {
         "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
     },
 }
+DELIVERY_UNAVAILABLE_LOCALE = {
+    "zh": "生成已完成，但保存的媒体文件缺失或内容已变更。",
+    "en": "Generation finished, but the saved media is missing or has changed.",
+}
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
@@ -645,6 +649,7 @@ LOCALE_EXTRAS = {
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
            "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],
+           "wsErr.localDeliveryUnavailable": DELIVERY_UNAVAILABLE_LOCALE[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
            **OPTION_REASONS_LOCALE[lang]}
     for lang in ("zh", "en")

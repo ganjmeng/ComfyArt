@@ -90,6 +90,20 @@ async function main() {
   }
   out.imported = imported
 
+  const caseDistinctPacks = []
+  for (const [name, body] of [['Case Study', 'Uppercase package reference'], ['case study', 'Lowercase package reference']]) {
+    const zip = zipSync({
+      'case-960/SKILL.md': strToU8(`---\nname: ${name}\n---\nSkill instructions`),
+      'case-960/reference.md': strToU8(body),
+    })
+    const { skill } = await S.importZip(new File([zip], 'case-960.zip'))
+    const page = { action: 'read', path: 'reference.md', offset: 0, limit: 9 }
+    const byName = await S.skillTool({ ...page, name })
+    const byId = await S.skillTool({ ...page, id: skill.id })
+    caseDistinctPacks.push({ byName, byId })
+  }
+  out.caseDistinctPacks = caseDistinctPacks
+
   console.log(JSON.stringify(out))
 }
 main()
