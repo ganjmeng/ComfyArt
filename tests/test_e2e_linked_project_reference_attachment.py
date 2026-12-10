@@ -11,7 +11,7 @@ from urllib.parse import urljoin, urlsplit
 from PIL import Image, ImageDraw
 import pytest
 
-from conftest import write_settings
+from test_a_class_fullapp_e2e_911 import local_agent  # noqa: F401
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401
 
 pw = pytest.importorskip("playwright.async_api")
@@ -31,8 +31,7 @@ def _image(name, base, accent):
     return {"name": name, "mimeType": "image/png", "buffer": buffer.getvalue()}
 
 
-async def test_project_reference_and_linked_frame_keep_one_copy_of_original(app_url, mock_ws, fake_provider):
-    write_settings(**{"bot-provider": fake_provider.id, "enable-bot": True, "enable-mcp": True})
+async def test_project_reference_and_linked_frame_keep_one_copy_of_original(app_url, mock_ws, local_agent):
     originals = [_image(FILES[0], "#132b43", "#dbcbb2"), _image(FILES[1], "#f0e0bd", "#a84f2d")]
     sha = [hashlib.sha256(item["buffer"]).hexdigest() for item in originals]
     shots = os.environ.get("COMFYART_MARKETPLACE_REFERENCE_SHOTS")

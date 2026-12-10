@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { createShapeId, useValue, type Editor, type TLImageShape } from 'tldraw'
 
 import { attachProjectReference, availableDraftReferences, looseRefsAtom, srcOf } from '../agent'
+import { prepareLibraryReference } from '../assets'
 import { copyImage } from '../clipboard'
 import { imageUrl, refFromUrl, uploadImage, viewUrl } from '../comfy'
 import { createGenerator, generate } from '../generate'
@@ -155,7 +156,11 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
                 <span className="ca-icon">{Icons.select}</span><span className="ca-menu__grow">{t('referencePanel.addSelected', selected.length)}</span>
               </button>
             )}
-            <AssetGrid only="image" onPick={(i) => { setPick(false); add([{ src: i.src, name: i.name, source: 'assets' }]) }} />
+            <AssetGrid only="image" onPick={(item) => {
+              setPick(false)
+              try { prepareLibraryReference(editor, item); setSource('all') }
+              catch (e) { onError(errorText(e)) }
+            }} />
           </div>
         </Popover>
         {shown.map((r) => {

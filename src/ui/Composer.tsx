@@ -6,7 +6,7 @@ import { agentModeAtom, attachProjectReference, availableDraftReferences, DOC_AC
 import { keyMissing, keySettingsOpenAtom, keyStatusAtom, refreshKeyStatus } from '../wavespeedKey'
 import { EachButton, EachRole, useEach } from './EachToggle'
 import { RefFrameButton } from './RefFrameButton'
-import { listAssets, placeAsset, type AssetItem } from '../assets'
+import { listAssets, placeAsset, prepareLibraryReference, type AssetItem } from '../assets'
 import { imageUrl } from '../comfy'
 import { BUILTIN_AGENT, botEnabledAtom, llmSourceAtom, loadProviders, loadSettings, messagesAtom, providerLabel, providersStateAtom, settingsAtom, stopTurn } from '../bot'
 import { errorText } from '../jobs'
@@ -112,6 +112,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const [menu, setMenu] = useState<'plus' | 'skills' | 'assets' | 'mode' | 'create' | null>(null)
   const [skills, setSkills] = useState<Skill[]>([])
   const [atAssets, setAtAssets] = useState<AssetItem[]>([])
+  const [atAllProject, setAtAllProject] = useState(false)
   const [atAllModels, setAtAllModels] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const [hidden, setHidden] = useState<TLShapeId[]>([])
@@ -141,9 +142,14 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
     if (menu === 'skills' || slash) void loadListedSkills().then(setSkills)
   }, [menu, !!slash])
 
-  // #362: load 素材 for @ menu (no model group). Fail soft → empty 素材 group.
+  // Load library results for @. The prepared references and canvas do not depend on this request.
   useEffect(() => {
-    if (!at) { setAtAssets([]); setAtAllModels(false); return }
+    if (!at) {
+      setAtAssets([])
+      setAtAllProject(false)
+      setAtAllModels(false)
+      return
+    }
     let alive = true
     void listAssets('input,output', at[1] || '')
       .then((page) => { if (alive) setAtAssets(page.items) })
@@ -172,6 +178,14 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
 
   const fail = (e: unknown) => onError(errorText(e))
   const upload = (files: File[]) => uploadRefs(editor, files).then(revealPreparedReferences).catch(fail)
+  const pickAsset = async (item: AssetItem) => {
+    if (mode === 'agent' && item.kind === 'image') {
+      attachProjectReference(prepareLibraryReference(editor, item))
+      revealPreparedReferences(true)
+      return
+    }
+    addRef(await placeAsset(editor, item))
+  }
   const openReferences = () => { setMenu(null); sideAtom.set('references') }
   const imageFiles = (list: DataTransfer) => Array.from(list.files)
   const { showSend, setVoice } = useSlot(content || refs.length > 0 || loose.length > 0, composing)
@@ -227,7 +241,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   }
 
   const filtered = slash ? skills.filter((s) => s.name.toLowerCase().includes(slash[1].toLowerCase())) : skills  // #673: '/ppt' finds PPT
-  // #763 @ menu: Assets (参考 kits + this project + 素材) → Model (image model tiers).
+  // Project references and canvas items have separate limits in the @ menu.
   const atQ = (at?.[1] ?? '').toLowerCase()
   const atPrepared = at ? preparedRefs.filter((item) => referenceName(item).toLowerCase().includes(atQ)
     && !loose.some((r) => r.src === item.src && r.referenceKey === referenceKey(item))) : []
@@ -277,7 +291,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
           ))}
         </div>
       )}
-      {/* #362: @ capsule menu; #763: @ popup — Assets (project refs + 素材) → Model (model tiers); each group ends with More */}
+      {/* #362: @ capsule menu. Each source has its own results and expansion. */}
       {atOpen && (
         <div className="ca-menu ca-composer__suggest ca-at-menu" data-testid="at-menu" data-at-capsule="362">
           {atPrepared.length > 0 && (
@@ -294,6 +308,28 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
                 onClick={() => { clearAt(); openReferences() }}><span className="ca-menu__grow">{t('composer.atMore')}</span></button>}
             </div>
           )}
+          {atProject.length > 0 && (
+            <div className="ca-at-menu__group" data-at-group="project">
+              <div className="ca-at-menu__title">{t('composer.atGroupProject')}</div>
+              {atProject.slice(0, atAllProject ? undefined : AT_GROUP_LIMIT).map((s) => (
+                <button key={`s-${s.id}`} type="button" className="ca-menu__item ca-at-menu__row" onClick={() => { addRef(s.id); clearAt() }}>
+                  <span className="ca-at-menu__thumb">
+                    {refKindOf(s) === 'audio'
+                      ? <span className="ca-icon">{Icons.music}</span>
+                      : refKindOf(s) === 'video'
+                        ? <><video src={srcOf(editor, s) ?? ''} muted preload="metadata" /><span className="ca-at-menu__play">{Icons.play}</span></>
+                        : <img src={imageUrl(srcOf(editor, s) ?? '')} alt="" />}
+                  </span>
+                  <span className="ca-menu__grow">{imageName(editor, s)}</span>
+                </button>
+              ))}
+              {!atAllProject && atProject.length > AT_GROUP_LIMIT && (
+                <button type="button" className="ca-menu__item ca-at-menu__more" onClick={() => setAtAllProject(true)}>
+                  <span className="ca-at-menu__more-mark" aria-hidden="true">…</span><span className="ca-menu__grow">{t('composer.atMore')}</span>
+                </button>
+              )}
+            </div>
+          )}
           <div className="ca-at-menu__group" data-at-group="assets">
             <div className="ca-at-menu__title">{t('composer.atGroupAssets')}</div>
             {[
@@ -305,22 +341,10 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
                   <span className="ca-menu__grow">{k.name}</span>
                 </button>
               )),
-              ...atProject.map((s) => (
-                <button key={`s-${s.id}`} type="button" className="ca-menu__item ca-at-menu__row" onClick={() => { addRef(s.id); clearAt() }}>
-                  <span className="ca-at-menu__thumb">
-                    {refKindOf(s) === 'audio'
-                      ? <span className="ca-icon">{Icons.music}</span>
-                      : refKindOf(s) === 'video'
-                        ? <><video src={srcOf(editor, s) ?? ''} muted preload="metadata" /><span className="ca-at-menu__play">{Icons.play}</span></>
-                        : <img src={imageUrl(srcOf(editor, s) ?? '')} alt="" />}
-                  </span>
-                  <span className="ca-menu__grow">{imageName(editor, s)}</span>
-                </button>
-              )),
               ...atMats.map((a) => (
                 <button key={`a-${a.id}`} type="button" className="ca-menu__item ca-at-menu__row" onClick={() => {
                   clearAt()
-                  void placeAsset(editor, a).then((id) => id && addRef(id)).catch(fail)
+                  void pickAsset(a).catch(fail)
                 }}>
                   <span className="ca-at-menu__thumb">
                     {a.kind === 'video'
@@ -493,7 +517,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
           )}
           {menu === 'assets' && (
             <div className="ca-menu ca-assets-pop">
-              <AssetGrid only="image" onPick={(item) => { setMenu(null); void placeAsset(editor, item).then((id) => id && addRef(id)) }} />
+              <AssetGrid only="image" onPick={(item) => { setMenu(null); void pickAsset(item).catch(fail) }} />
             </div>
           )}
           {menu === 'create' && (

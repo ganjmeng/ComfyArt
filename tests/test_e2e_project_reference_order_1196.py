@@ -93,3 +93,64 @@ async def test_reference_shelf_follows_draft_order(app_url, mock_ws, lang, add, 
             assert mock_ws["submits"] == []
         finally:
             await browser.close()
+
+
+@pytest.mark.parametrize("lang,titles,place_label", [
+    ("en", ["Reference", "This project", "Assets", "Model"], "Place on canvas"),
+    ("zh", ["参考", "本项目", "素材", "模型"], "放到画布"),
+])
+async def test_at_picker_separates_prepared_reference_and_canvas_media(app_url, mock_ws, lang, titles, place_label):
+    prepared = "portrait-reference.png"
+    canvas_files = [f"canvas-{i}.png" for i in range(1, 5)]
+    files = [_image(prepared, "#465fae")] + [
+        _image(name, color) for name, color in zip(canvas_files, ("#de8457", "#469fae", "#b16fae", "#46bf71"))
+    ]
+    async with pw.async_playwright() as p:
+        browser = await p.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 1440, "height": 900})
+            await context.route("**/*", lambda route: route.continue_()
+                                if route.request.url.startswith(app_url.removesuffix("/comfyart/") + "/")
+                                else route.abort())
+            page = await context.new_page()
+            await page.add_init_script(f"localStorage.setItem('comfyart.lang', '{lang}')")
+            await page.goto(app_url)
+            await page.get_by_test_id("rail-new").click()
+            await page.locator(".tl-canvas").wait_for()
+            await page.get_by_test_id("project-reference-toggle").click()
+            shelf = page.get_by_test_id("project-references")
+            await shelf.get_by_test_id("project-reference-file").set_input_files(files)
+            cards = shelf.get_by_test_id("project-reference-card")
+            await pw.expect(cards).to_have_count(len(files))
+            for name in canvas_files:
+                await cards.filter(has_text=name).get_by_test_id("project-reference-menu").click()
+                await page.get_by_role("button", name=place_label, exact=True).click()
+            canvases = page.locator('.tl-shape[data-shape-type="image"]')
+            await pw.expect(canvases).to_have_count(len(canvas_files))
+            await page.evaluate("() => { window.__caEditor.setSelectedShapes([]) }")
+
+            draft = page.locator(".ca-composer__input")
+            menu = page.get_by_test_id("at-menu")
+            project = menu.locator('[data-at-group="project"]')
+            await draft.fill("@portrait")
+            await menu.locator('[data-at-group="references"]').get_by_role("button", name=prepared, exact=True).click()
+            await pw.expect(page.locator('[data-testid="composer-capsule"][data-loose]')).to_have_attribute("title", prepared)
+            await pw.expect(canvases).to_have_count(len(canvas_files))
+
+            await draft.fill("@")
+            await pw.expect(menu.locator("[data-at-group] .ca-at-menu__title")).to_have_text(titles)
+            await pw.expect(project.locator(".ca-at-menu__row")).to_have_count(3)
+            await project.get_by_role("button", name="More", exact=True).click()
+            await pw.expect(draft).to_have_value("@")
+            await pw.expect(project.locator(".ca-at-menu__row")).to_have_count(4)
+            if shot_dir := os.environ.get("COMFYART_REFERENCE_ORDER_SHOTS"):
+                await menu.screenshot(path=str(Path(shot_dir) / f"reference-at-groups-{lang}.png"))
+            await project.get_by_role("button", name=canvas_files[-1], exact=True).click()
+            await pw.expect(menu).to_have_count(0)
+            await pw.expect(page.locator('[data-testid="composer-capsule"]:not([data-loose])')).to_have_attribute(
+                "title", canvas_files[-1]
+            )
+            await pw.expect(canvases).to_have_count(len(canvas_files))
+            assert mock_ws["submits"] == []
+        finally:
+            await browser.close()

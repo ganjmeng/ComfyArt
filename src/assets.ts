@@ -1,8 +1,9 @@
 import type { Editor, TLShapeId } from 'tldraw'
 
-import { api, refFromUrl } from './comfy'
+import { api, refFromUrl, viewUrl } from './comfy'
 import { t } from './i18n'
 import { placeMedia, toMedia, type MediaKind } from './jobs'
+import { addProjectReferences, projectReferences } from './projectReferences'
 
 interface ApiAsset { id: string; name: string; mime_type?: string; preview_url?: string; metadata?: { width?: number; height?: number } }
 export interface AssetItem { id: string; name: string; src: string; w: number; h: number; kind: MediaKind }
@@ -32,4 +33,14 @@ export async function placeAsset(editor: Editor, item: AssetItem): Promise<TLSha
   const id = placeMedia(editor, m, item.name, center.x - w / 2, center.y - w * m.h / m.w / 2, w)
   editor.select(id)
   return id
+}
+
+/** Library URLs can request a preview. A new project reference uses the saved original. */
+export function prepareLibraryReference(editor: Editor, asset: AssetItem) {
+  const original = refFromUrl(asset.src)
+  if (!original.filename) throw new Error('The library image has no saved original')
+  const src = viewUrl(original)
+  const prepared = projectReferences(editor)
+  return prepared.find((item) => item.src === src) ?? prepared.find((item) => item.src === asset.src)
+    ?? addProjectReferences(editor, [{ src, name: asset.name, source: 'assets' }])[0]
 }

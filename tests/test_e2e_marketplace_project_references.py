@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 from PIL import Image
 import pytest
 
-from conftest import write_settings
+from test_a_class_fullapp_e2e_911 import local_agent  # noqa: F401
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401
 
 pw = pytest.importorskip("playwright.async_api")
@@ -25,8 +25,7 @@ FIELDS = (
 UPDATED = "Use this exact image as the held final frame."
 
 
-async def test_marketplace_role_order_survives_project_and_draft_restore(app_url, mock_ws, fake_provider):
-    write_settings(**{"bot-provider": fake_provider.id, "enable-bot": True, "enable-mcp": True})
+async def test_marketplace_role_order_survives_project_and_draft_restore(app_url, mock_ws, local_agent):
     raw = {}
     for key, name, _role, color in FIELDS:
         buffer = io.BytesIO()
