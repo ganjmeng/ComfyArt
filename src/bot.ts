@@ -372,9 +372,11 @@ export function quoteAnswer(askId: string) {
   return createQuoteAnswer(currentChat()?.id ?? null, askId, (path, body) => json(path, send(body)))
 }
 
-export async function reviewedOptionImage(chatId: string, askId: string, optionId: string, signal: AbortSignal) {
+export async function reviewedOptionImage(chatId: string, askId: string, optionId: string, signal: AbortSignal, questionId?: string) {
   const path = `/comfyart/bot/chats/${encodeURIComponent(chatId)}/asks/${encodeURIComponent(askId)}/review-image`
-  const res = await api(`${path}?option_id=${encodeURIComponent(optionId)}`, { signal, cache: 'no-store' })
+  const query = new URLSearchParams({ option_id: optionId })
+  if (questionId !== undefined) query.set('question_id', questionId)
+  const res = await api(`${path}?${query}`, { signal, cache: 'no-store' })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
     throw new Error(wsBodyError(body, t('err.requestFailed', res.status)))

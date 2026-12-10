@@ -358,7 +358,9 @@ async def bot_review_image(request: web.Request) -> web.Response:
     headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
     if reviewed_artboard.PINS in ask.spec:
         try:
-            data = reviewed_artboard.preview_image(chat["id"], ask.spec, request.query.get("option_id", ""))
+            data = reviewed_artboard.preview_image(
+                chat["id"], ask.spec, request.query.get("option_id", ""), request.query.get("question_id"),
+            )
         except ValueError as exc:
             return web.json_response({"error": str(exc)}, status=409, headers=headers)
         return web.Response(body=data, content_type="image/png", headers=headers)

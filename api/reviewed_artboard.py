@@ -28,8 +28,8 @@ def _blocks(chat_id: str, state):
             yield from state.blocks if state and row["id"] == state.message_id else row["blocks"]
 
 
-def _question(spec: dict) -> dict | None:
-    return next((question for question in spec.get("questions", []) if question.get(FIELD)), None)
+def _review_questions(spec: dict) -> list[dict]:
+    return [question for question in spec.get("questions", []) if question.get(FIELD)]
 
 
 def _read_pin(pin: dict) -> bytes:
@@ -43,8 +43,8 @@ def _read_pin(pin: dict) -> bytes:
 
 
 async def pin_review(chat_id: str, spec: dict) -> None:
-    question = _question(spec)
-    if question is None:
+    questions = _review_questions(spec)
+    if not questions:
         return
     state, chat = _owned_turn(chat_id)
     exports = _artboard_exports(list(_blocks(chat_id, state))) or {}
@@ -56,67 +56,113 @@ async def pin_review(chat_id: str, spec: dict) -> None:
                 "id": frame_id, "url": url, "size": list(receipt.size),
                 "revision": receipt.content_revision, "sha256": digest,
             }
-    pins = {option["id"]: by_url.get(option.get("image_url")) for option in question["options"]}
-    if None in pins.values() or len({pin["id"] for pin in pins.values()}) != len(pins):
-        raise ValueError("Review distinct 1x artboard exports from this chat")
-    command = {"export_revisions_for": [pin["id"] for pin in pins.values()]}
+    by_question = {}
+    pins_by_frame = {}
+    for question in questions:
+        pins = {option["id"]: by_url.get(option.get("image_url")) for option in question["options"]}
+        if None in pins.values() or len({pin["id"] for pin in pins.values()}) != len(pins):
+            raise ValueError("Review distinct 1x artboard exports from this chat")
+        by_question[question["id"]] = pins
+        pins_by_frame.update((pin["id"], pin) for pin in pins.values())
+
+    command = {"export_revisions_for": list(pins_by_frame)}
     result = await submit_command("get_canvas", command, chat["project"], chat=chat_id, owner=chat["user"])
     current, owner = _owned_turn(chat_id)
     if current is not state or (owner["user"], owner["project"]) != (chat["user"], chat["project"]):
         raise ValueError("The artboard review turn changed")
     live = result.get("export_revisions") or {}
-    for pin in pins.values():
+    for pin in pins_by_frame.values():
         width, height = pin["size"]
         if live.get(pin["id"]) != {"width": width, "height": height, "content_revision": pin["revision"]}:
             raise ValueError("An artboard changed since export; refresh its preview before review")
         _read_pin(pin)
-    spec[PINS] = {"chat_id": chat_id, "owner": chat["user"], "project": chat["project"], "options": pins}
+    scope = {"chat_id": chat_id, "owner": chat["user"], "project": chat["project"]}
+    if len(by_question) == 1:
+        scope["options"] = next(iter(by_question.values()))
+    else:
+        scope["questions"] = by_question
+    spec[PINS] = scope
 
 
-def _pin_options(chat_id: str, spec: dict) -> dict:
+def _question_options(spec: dict) -> dict:
+    scope = spec.get(PINS) or {}
+    if "questions" in scope:
+        return scope["questions"]
+    questions = _review_questions(spec)
+    if "options" in scope and len(questions) == 1:
+        return {questions[0]["id"]: scope["options"]}
+    return {}
+
+
+def _check_owner(chat_id: str, spec: dict) -> None:
     scope = spec.get(PINS) or {}
     chat = chat_store.get_chat(chat_id)
     if (not chat or (scope.get("chat_id"), scope.get("owner"), scope.get("project"))
             != (chat_id, chat["user"], chat["project"])):
         raise ValueError("The reviewed artboard is not bound to this chat and project")
-    return scope["options"]
 
 
-def preview_image(chat_id: str, spec: dict, option_id: str) -> bytes:
-    pin = _pin_options(chat_id, spec).get(option_id)
+def preview_image(chat_id: str, spec: dict, option_id: str, question_id: str | None = None) -> bytes:
+    _check_owner(chat_id, spec)
+    questions = _question_options(spec)
+    if question_id is None and len(questions) == 1:
+        question_id = next(iter(questions))
+    options = questions.get(question_id)
+    if options is None:
+        raise ValueError("The reviewed artboard question was not found")
+    pin = options.get(option_id)
     if pin is None:
         raise ValueError("The reviewed artboard option was not found")
     return _read_pin(pin)
 
 
-def _selected_pin(spec: dict, answers: object) -> tuple[str, dict] | None:
-    question = _question(spec)
-    if question and isinstance(answers, dict):
-        selected = (answers.get(question["id"]) or {}).get("selected") or []
-        if len(selected) == 1:
-            pin = spec[PINS]["options"].get(selected[0])
-            if pin:
-                return question["id"], pin
-    return None
+def _selected_pins(spec: dict, answers: object) -> dict:
+    if not isinstance(answers, dict):
+        return {}
+    pins = {}
+    for question_id, options in _question_options(spec).items():
+        selected = (answers.get(question_id) or {}).get("selected") or []
+        if len(selected) == 1 and (pin := options.get(selected[0])):
+            pins[question_id] = pin
+    return pins
 
 
 def verify_answer(chat_id: str, spec: dict, answers: dict | None) -> None:
     if PINS not in spec:
         return
-    _pin_options(chat_id, spec)
-    if answers:
-        selected = _selected_pin(spec, answers)
-        if selected:
-            _read_pin(selected[1])
+    _check_owner(chat_id, spec)
+    for pin in _selected_pins(spec, answers).values():
+        _read_pin(pin)
 
 
-def binding(spec: dict, outcome: dict) -> tuple[dict, str] | None:
-    if PINS in spec and outcome.get("ask_id"):
-        selected = _selected_pin(spec, outcome.get("answers"))
-        if selected:
-            question_id, pin = selected
-            return {"ask_id": outcome["ask_id"], "question_id": question_id}, pin["id"]
+def binding(spec: dict, outcome: dict, question_id: str | None = None) -> tuple[dict, str] | None:
+    if question_id is None:
+        questions = _review_questions(spec)
+        if len(questions) != 1:
+            return None
+        question_id = questions[0]["id"]
+    pin = _selected_pins(spec, outcome.get("answers")).get(question_id)
+    if pin and outcome.get("ask_id"):
+        return {"ask_id": outcome["ask_id"], "question_id": question_id}, pin["id"]
     return None
+
+
+def result_fields(spec: dict, outcome: dict) -> dict:
+    ask_id = outcome.get("ask_id")
+    if not ask_id:
+        return {}
+    fields = {
+        question_id: {
+            "reviewed_artboard": {"ask_id": ask_id, "question_id": question_id},
+            "reviewed_artboard_frame_id": pin["id"],
+        }
+        for question_id, pin in _selected_pins(spec, outcome.get("answers")).items()
+    }
+    if not fields:
+        return {}
+    if len(_review_questions(spec)) == 1:
+        return next(iter(fields.values()))
+    return {"reviewed_artboards": fields}
 
 
 def _latest_review(chat_id: str, state) -> dict | None:
@@ -130,11 +176,14 @@ async def export(chat_id: str, args: dict, supplied: object, timeout: float) -> 
     ask = _latest_review(chat_id, state)
     if not ask or ask.get("status") != "answered":
         raise ValueError("The artboard review is pending or missing")
-    _pin_options(chat_id, ask)
-    authorization = binding(ask, ask)
-    if not authorization or supplied != authorization[0]:
+    _check_owner(chat_id, ask)
+    ask_id = ask.get("ask_id")
+    question_id = supplied.get("question_id") if isinstance(supplied, dict) else None
+    if not ask_id or not isinstance(question_id, str) or supplied != {"ask_id": ask_id, "question_id": question_id}:
         raise ValueError("Use the answered binding from the current artboard review")
-    _, pin = _selected_pin(ask, ask["answers"])
+    pin = _selected_pins(ask, ask.get("answers")).get(question_id)
+    if pin is None:
+        raise ValueError("Use the answered binding from the current artboard review")
     if (args.get("id") != pin["id"] or [args.get("width"), args.get("height")] != pin["size"]
             or not _local_export_url(pin["url"])):
         raise ValueError("Export only the selected artboard at its reviewed size")
@@ -151,9 +200,9 @@ async def export(chat_id: str, args: dict, supplied: object, timeout: float) -> 
     if current is not state or (owner["user"], owner["project"]) != (chat["user"], chat["project"]):
         raise ValueError("The artboard review turn changed")
     latest = _latest_review(chat_id, current)
-    if not latest or latest.get("status") != "answered" or binding(latest, latest) != authorization:
+    if not latest or latest.get("status") != "answered" or latest.get("ask_id") != ask_id:
         raise ValueError("The artboard review changed during delivery")
-    _pin_options(chat_id, latest)
-    if _selected_pin(latest, latest["answers"])[1] != pin:
+    _check_owner(chat_id, latest)
+    if _selected_pins(latest, latest.get("answers")).get(question_id) != pin:
         raise ValueError("The artboard review changed during delivery")
     return result, pin

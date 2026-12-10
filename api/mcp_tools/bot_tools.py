@@ -128,9 +128,7 @@ def question_result(spec: dict, outcome: dict, skill: str) -> dict:
         if len(chosen) == 1 and chosen[0] in spec[reviewed_html.PINS]:
             result["reviewed_html"] = {"ask_id": outcome["ask_id"], "question_id": question["id"],
                                        "slot": question["reviewed_html_slot"]}
-    delivery = reviewed_artboard.binding(spec, outcome)
-    if delivery:
-        result["reviewed_artboard"], result["reviewed_artboard_frame_id"] = delivery
+    result.update(reviewed_artboard.result_fields(spec, outcome))
     if answers is not None:
         result["answers"] = answers
     skipped = (
@@ -292,7 +290,9 @@ ASK_USER_SCHEMA = {
                     },
                     "reviewed_artboards": {
                         "type": "boolean",
-                        "description": "Bind the choices to distinct native 1x export URLs from this chat for verified delivery.",
+                        "description": "Bind this question’s choices to distinct native 1x export URLs from this chat. "
+                                       "For multiple native review questions, the answer includes reviewed_artboards keyed by question id. "
+                                       "Use each question’s reviewed_artboard and reviewed_artboard_frame_id for its approved export.",
                     },
                     "defaults": {
                         "type": "array",

@@ -991,8 +991,9 @@ def _validate_spec(args: dict) -> dict:
         ids = [q["id"] for q in questions]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate question ids")
-        if sum(bool(q.get("reviewed_html_slot") or q.get("reviewed_artboards")) for q in questions) > 1:
-            raise ValueError("a card can contain one protected review question")
+        html_reviews = sum(bool(q.get("reviewed_html_slot")) for q in questions)
+        if html_reviews and (html_reviews > 1 or any(q.get("reviewed_artboards") for q in questions)):
+            raise ValueError("a card can contain one protected HTML review without native artboard reviews")
         page_count = int(args["page_count"]) if args.get("page_count") is not None else max(
             (q["page"] for q in questions), default=1
         )

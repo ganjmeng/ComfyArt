@@ -524,7 +524,8 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
   }
   const questions = askQuestions(b)
   const first = questions[0]
-  const plan = planPromptParts(first?.prompt || b.prompt || '')
+  const multipleArtboardReviews = questions.filter((q) => q.reviewed_artboards).length > 1
+  const plan = multipleArtboardReviews ? null : planPromptParts(first?.prompt || b.prompt || '')
   if (plan) {
     const text = [...plan.lines, plan.question, planAnswerText(b), ...optionReasonLines(first, b.answers?.[first.id])].join('\n')
     return (
@@ -591,7 +592,7 @@ function OptionReasonFields({ options, reasons, onChange }: {
   )
 }
 
-type ReviewCard = { chatId: string | null; askId?: string }
+type ReviewCard = { chatId: string | null; askId?: string; questionId?: string }
 
 function QuestionOptionButton({ option, letter, selected, recommended, review, inspect, onPick }: {
   option: AskOption
@@ -605,6 +606,7 @@ function QuestionOptionButton({ option, letter, selected, recommended, review, i
   const { id, image_url: imageUrl, label, description } = option
   const chatId = review?.chatId
   const askId = review?.askId
+  const questionId = review?.questionId
   const [previewUrl, setPreviewUrl] = useState('')
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
@@ -612,7 +614,7 @@ function QuestionOptionButton({ option, letter, selected, recommended, review, i
     if (!chatId || !askId) return
     const controller = new AbortController()
     let objectUrl: string | undefined
-    void reviewedOptionImage(chatId, askId, id, controller.signal).then((blob) => {
+    void reviewedOptionImage(chatId, askId, id, controller.signal, questionId).then((blob) => {
       if (controller.signal.aborted) return
       objectUrl = URL.createObjectURL(blob)
       setPreviewUrl(objectUrl)
@@ -623,7 +625,7 @@ function QuestionOptionButton({ option, letter, selected, recommended, review, i
       controller.abort()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [chatId, askId, id])
+  }, [chatId, askId, id, questionId])
 
   const src = review ? previewUrl : imageUrl
   const unavailable = !!review && (!chatId || !askId || !!error)
@@ -884,7 +886,9 @@ function QuestionCard({ b }: { b: BotBlock }) {
             key={q.reviewed_artboards ? JSON.stringify([chatId, b.ask_id, q.id]) : q.id}
             q={q}
             st={states[q.id] ?? { selected: [], other: '' }}
-            review={q.reviewed_html_slot || q.reviewed_artboards ? { chatId, askId: b.ask_id } : undefined}
+            review={q.reviewed_html_slot || q.reviewed_artboards
+              ? { chatId, askId: b.ask_id, questionId: q.reviewed_artboards ? q.id : undefined }
+              : undefined}
             onChange={(next) => setQ(q.id, next)}
           />
         ))}

@@ -308,7 +308,7 @@ def _recorded_option_reviews(
         if question.get("reviewed_artboards"):
             from .reviewed_artboard import binding
 
-            delivery = binding(block, block)
+            delivery = binding(block, block, question_id)
             if delivery:
                 review["reviewed_artboard"], review["reviewed_artboard_frame_id"] = delivery
         if block.get("_reviewed_html_pins") and question.get("reviewed_html_slot"):

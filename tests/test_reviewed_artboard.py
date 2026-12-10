@@ -254,3 +254,75 @@ async def test_reviewed_delivery_asks_old_frontend_to_reopen_without_fallback(re
         })
     assert send.await_count == 2
     ordinary.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_review_card_routes_duplicate_option_ids_by_question_and_preserves_legacy_shape(review_exports):
+    import json
+
+    from ComfyArt.api.bot_turns import _recorded_option_reviews
+    from ComfyArt.api.mcp_tools.bot_tools import question_result
+
+    review, state, files, exports, send = review_exports
+    first = review_card()["questions"][0]
+    second = review_card(id="detail")["questions"][0]
+    for option, reversed_option in zip(second["options"], reversed(first["options"]), strict=True):
+        option["image_url"] = reversed_option["image_url"]
+    mixed = review_card(id="html", collect_option_reasons=True, reviewed_artboards=False,
+                        reviewed_html_slot="layout")["questions"][0]
+    with pytest.raises(ValueError, match="protected HTML"):
+        bot_asks.validate_spec({"questions": [first, mixed]})
+    spec = bot_asks.validate_spec({"questions": [first, second], "allow_skip": False})
+
+    await review.pin_review("chat", spec)
+    send.assert_awaited_once()
+    assert review.preview_image("chat", spec, "b", "direction") == files["b"].read_bytes()
+    assert review.preview_image("chat", spec, "b", "detail") == files["a"].read_bytes()
+    for question_id in (None, "unknown"):
+        with pytest.raises(ValueError, match="question"):
+            review.preview_image("chat", spec, "b", question_id)
+
+    answers = {"direction": {"selected": ["b"]}, "detail": {"selected": ["b"]}}
+    original = files["a"].read_bytes()
+    files["a"].write_bytes(files["b"].read_bytes())
+    with pytest.raises(ValueError, match="preview is missing or changed"):
+        review.verify_answer("chat", spec, answers)
+    files["a"].write_bytes(original)
+    review.verify_answer("chat", spec, answers)
+    saved = {**spec, "type": "ask", "status": "answered", "ask_id": "two-reviews", "answers": answers}
+    state.blocks.append(saved)
+    fields = question_result(spec, saved, "")
+    assert "reviewed_artboard" not in fields
+    approvals = fields["reviewed_artboards"]
+    assert approvals == {
+        question_id: {
+            "reviewed_artboard": {"ask_id": "two-reviews", "question_id": question_id},
+            "reviewed_artboard_frame_id": exports[option]["id"],
+        }
+        for question_id, option in (("direction", "b"), ("detail", "a"))
+    }
+    for line, answer in zip(_recorded_option_reviews(saved), approvals.values(), strict=True):
+        history = json.loads(line[line.index("{"):-1])
+        assert {key: history[key] for key in answer} == answer
+    assert not review.result_fields(spec, {**saved, "answers": {}})
+
+    def export_args(question_id, frame):
+        return {"id": frame, "width": 100, "height": 150,
+                "reviewed_artboard": approvals[question_id]["reviewed_artboard"]}
+
+    with pytest.raises(ValueError, match="selected artboard"):
+        await canvas._export_artboard(export_args("detail", exports["b"]["id"]))
+    assert await canvas._export_artboard(export_args("direction", exports["b"]["id"])) == exports["b"]
+
+    async def deliver(action, args, *_context, **_owner):
+        assert action == review.DELIVER
+        assert args[review.BRIDGE]["url"] == exports["a"]["url"]
+        return exports["a"]
+
+    send.side_effect = deliver
+    args = export_args("detail", exports["a"]["id"])
+    assert await canvas._export_artboard(args) == exports["a"]
+    state.blocks.append({**saved, "ask_id": "superseding", "status": "pending"})
+    for question_id, value in approvals.items():
+        with pytest.raises(ValueError, match="pending or missing"):
+            await canvas._export_artboard(export_args(question_id, value["reviewed_artboard_frame_id"]))
