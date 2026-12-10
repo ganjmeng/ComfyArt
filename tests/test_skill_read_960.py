@@ -133,6 +133,28 @@ def test_agent_guide_documents_paging() -> None:
 
 # --- repeat reads: one cache entry per path/page, and an explicit recovery note -----------
 
+@pytest.mark.parametrize("ordered", [True, False], ids=["continuous", "skipped-page"])
+async def test_agent_does_not_stop_on_a_verified_skill_page_sequence(monkeypatch, store, ordered) -> None:
+    from tests.test_agent_budget_391 import Rig, calls, reply, stop_of
+
+    resource = {"id": "website-pack", "path": "page.html"}
+    offsets = [0, 3, 6, 9, 12] if ordered else [0, 6, 9, 12, 15]
+    total = offsets[-1] + 3
+
+    def read_page(name, args, _):
+        assert name == "skill" and args["action"] == "read"
+        offset = args["offset"]
+        end = offset + 3
+        return json.dumps({**resource, "content": "A🌿", "offset": offset, "total_chars": total,
+                           "has_more": end < total, "next_offset": end if end < total else None})
+
+    script = [calls(("skill", {**resource, "action": "read", "offset": offset})) for offset in offsets]
+    rig = Rig(monkeypatch, [*script, reply("Read the whole template")], store=store, mcp=read_page)
+    result, _ = await rig.send("Read the installed website template.")
+    assert [args["offset"] for _, args in rig.mcp] == offsets
+    assert stop_of(result)["reason" if ordered else "sub"] == ("done" if ordered else "same_tool")
+
+
 def test_skill_read_cache_key_separates_pages_paths_and_limits() -> None:
     base = {"action": "read", "id": "YouTube-Channel-Banner"}
     first = _skill_read_key("skill", base)

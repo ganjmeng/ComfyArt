@@ -713,6 +713,45 @@ class ProgressTracker:
     nudged: bool = False
     seen_artifacts: list = field(default_factory=list)
     stuck_at: int = 0
+    skill_read_cursors: dict[str, list[int]] = field(default_factory=dict)
+
+    def _skill_read_advances(self, observation: StepObservation) -> bool:
+        """Recognize the next verified page of one installed skill resource."""
+        if observation.failed or observation.tool != "skill":
+            return False
+        args = _call_args(observation)
+        if args.get("action") != "read":
+            return False
+        try:
+            page = json.loads(observation.result)
+        except ValueError:
+            return False
+        if not isinstance(page, dict):
+            return False
+        skill_id, path = page.get("id"), page.get("path", "")
+        offset, total = page.get("offset"), page.get("total_chars")
+        content = page.get("content")
+        requested_offset = args.get("offset", 0)
+        if (not isinstance(skill_id, str) or not skill_id
+                or not isinstance(path, str) or path != args.get("path", "")
+                or type(offset) is not int or type(total) is not int or type(requested_offset) is not int
+                or offset != requested_offset or not 0 <= offset < total
+                or not isinstance(content, str) or not content):
+            return False
+        end = offset + len(content.encode("utf-16-le", errors="surrogatepass")) // 2
+        more, next_offset = page.get("has_more"), page.get("next_offset")
+        if (end > total or more is not (end < total)
+                or (more and (type(next_offset) is not int or next_offset != end))
+                or (not more and next_offset is not None)):
+            return False
+        key = _h(skill_id, path, str(args.get("preset") or ""))
+        previous = self.skill_read_cursors.get(key)
+        if previous is None and offset == 0 and more:
+            self.skill_read_cursors[key] = [end, total]
+        elif previous == [offset, total]:
+            self.skill_read_cursors[key] = [end, total]
+            return True
+        return False
 
     def observe(self, step: int, obs: list[StepObservation], canvas_fp: str = "") -> Optional[str]:
         """Feed one loop step (one assistant message worth of tool calls). Returns a stuck
@@ -761,7 +800,8 @@ class ProgressTracker:
         # a step that lands a new artifact (shape / job id) is progress and resets the run.
         tools = {o.tool for o in obs if o.tool not in READ_ONLY_TOOLS}
         step_tool = next(iter(tools)) if len(tools) == 1 else ""
-        if new_ids or not step_tool:
+        skill_page_progress = len(obs) == 1 and self._skill_read_advances(obs[0])
+        if new_ids or skill_page_progress or not step_tool:
             self.same_tool_run = 0
         else:
             self.same_tool_run = self.same_tool_run + 1 if step_tool == self.last_tool else 1
