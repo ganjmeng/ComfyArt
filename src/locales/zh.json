@@ -1481,6 +1481,7 @@
   "wsErr.fallbackQuoteChanged": "已确认的备用型号或价格已失效，未提交、未扣费。请重新报价。",
   "wsErr.generic": "这次生成没有完成，请稍后再试。",
   "wsErr.failed": "任务没能完成，请检查输入后再试。",
+  "wsErr.localDeliveryUnavailable": "生成已完成，但保存的媒体文件缺失或内容已变更。",
   "wsErr.insufficientCredit": "余额不足，本次未扣费。请到 {0} 充值后再试。",
   "wsErr.invalidKey": "WaveSpeed 拒绝了这个 API key，请在 设置 > WaveSpeed API key 里检查。",
   "wsErr.loraTooMany": "当前模型能用的 LoRA 数量有上限，请移除几个再试。",

@@ -4,7 +4,7 @@ import { setLang } from './i18n_stub'
 import { agentError, agentErrorText, fmtUsd, mapUnknownError, OWN_ERROR_ALLOWLIST, wsBodyError, wsErrorText } from '../../src/wsErrors'
 import { t } from './i18n_stub'
 
-const kinds = ['insufficientCredit', 'moderation', 'rateLimit', 'invalidKey', 'network', 'failed']
+const kinds = ['insufficientCredit', 'moderation', 'rateLimit', 'invalidKey', 'network', 'failed', 'localDeliveryUnavailable']
 const raw = { error: { message: 'WaveSpeed request failed (500) Internal Error xyz', kind: 'failed' } }
 const RAW_MULTILINE = 'KSampler #3: Exception — see console at https://wavespeed.ai/dashboard/history\n  at run (backend.py:12)\nInternal Error xyz'
 const ownValidation = [...OWN_ERROR_ALLOWLIST].sort()

@@ -34,6 +34,11 @@ def test_other_kinds_readable(js, kind):
     assert not any(c in zh + en for c in ("{", "(", "1200", "429", "500"))
 
 
+def test_completed_task_can_have_unavailable_local_media(js):
+    assert "生成已完成" in js["zh"]["kinds"]["localDeliveryUnavailable"]
+    assert "saved media is missing or has changed" in js["en"]["kinds"]["localDeliveryUnavailable"]
+
+
 def test_raw_text_never_shown(js):
     for lang in ("zh", "en"):
         assert "Internal Error xyz" not in js[lang]["raw"] and js[lang]["raw"] == js[lang]["kinds"]["failed"]

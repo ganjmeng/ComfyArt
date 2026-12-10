@@ -1594,6 +1594,9 @@ def install() -> None:
             from . import gen_ledger
             saved = gen_ledger.run(task) or {}
             if saved.get("provider") == "replicate":
+                restored = wavespeed._restore_local_delivery(task)
+                if restored is not None:
+                    return restored
                 # Resume a paid Replicate id after restart; never resubmit.
                 job = _replicate_jobs[task] = {
                     "provider": "replicate",
@@ -1718,7 +1721,7 @@ async def _poll_replicate(task: str, job: dict) -> dict:
     refill history ``outputs`` (empty completed was the GIF acceptance defect).
     """
     import aiohttp
-    from .wavespeed import WaveSpeedError, _download, _history
+    from .wavespeed import WaveSpeedError, _download, _history, _record_local_delivery
     if job.get("result"):
         return job["result"]
     token = os.environ.get("REPLICATE_API_TOKEN", "").strip()
@@ -1753,8 +1756,7 @@ async def _poll_replicate(task: str, job: dict) -> dict:
         result = _history(task, "completed", [], {"ws": {"images": refs}})
         job["done"] = True
         job["result"] = result
-        from . import gen_ledger
-        gen_ledger.mark_succeeded(task, len(refs))
+        _record_local_delivery(task, result, len(refs))
         log.info("replicate task %s completed (%d output%s)", task, len(refs), "" if len(refs) == 1 else "s")
         return result
     if status in {"failed", "canceled"}:

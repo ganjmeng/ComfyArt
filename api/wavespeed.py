@@ -2922,6 +2922,9 @@ def _fail(task: str, message: "str | WaveSpeedError") -> dict:
 async def poll(task: str) -> dict:
     job = _jobs.get(task)
     if job is None:
+        restored = _restore_local_delivery(task)
+        if restored is not None:
+            return restored
         saved = gen_ledger.run(task) or {}
         job = _jobs[task] = {"started": time.time(), "next_poll": 0.0}
         if saved.get("status") == "submitted" and saved.get("provider") == "wavespeed":
@@ -2992,6 +2995,68 @@ def _ref_bytes(ref: dict) -> bytes:
         return _read(path)
     except OSError:
         return b""
+
+
+def _local_delivery_hashes(task: str, entry: dict) -> dict[str, str] | None:
+    refs = ((entry.get("outputs") or {}).get("ws") or {}).get("images") or []
+    output = os.path.realpath(os.path.join(folder_paths.get_output_directory(), SUBFOLDER))
+    hashes = {}
+    for ref in refs:
+        if ref.get("type") != "output" or ref.get("subfolder") != SUBFOLDER:
+            return None
+        names = (ref.get("filename"), ref.get("svg_preview")) if "svg_preview" in ref else (ref.get("filename"),)
+        for name in names:
+            if not isinstance(name, str) or not name.startswith(f"ws_{task[:12]}_") or os.path.basename(name) != name:
+                return None
+            path = os.path.realpath(os.path.join(output, name))
+            if os.path.dirname(path) != output:
+                return None
+            try:
+                with open(path, "rb") as f:
+                    hashes[name] = hashlib.file_digest(f, "sha256").hexdigest()
+            except OSError:
+                return None
+    return hashes or None
+
+
+def _delivery_receipt_path(task: str) -> str:
+    name = hashlib.sha256(task.encode()).hexdigest() + ".json"
+    return os.path.join(folder_paths.get_output_directory(), SUBFOLDER, ".deliveries", name)
+
+
+def _record_local_delivery(task: str, result: dict, count: int) -> None:
+    entry = result[f"ws:{task}"]
+    hashes = _local_delivery_hashes(task, entry)
+    if hashes:
+        path = _delivery_receipt_path(task)
+        delivery = {"task_id": task, "history": entry, "sha256_by_filename": hashes}
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            _write(path, json.dumps(delivery, ensure_ascii=False).encode())
+        except OSError:
+            log.warning("Could not save the local delivery receipt for task %s", task)
+    gen_ledger.mark_succeeded(task, count)
+
+
+def _restore_local_delivery(task: str) -> dict | None:
+    """Replay a verified local result even after the billing ledger rolls over."""
+    try:
+        delivery = json.loads(_read(_delivery_receipt_path(task)))
+        entry = delivery["history"]
+        hashes = delivery["sha256_by_filename"]
+        if delivery["task_id"] == task and hashes and _local_delivery_hashes(task, entry) == hashes:
+            return {f"ws:{task}": entry}
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        log.warning("Could not read the local delivery receipt for task %s", task)
+    result = _history(task, "failed", [["execution_error", {
+        "exception_message": "Saved media is missing or its bytes have changed",
+        "ws_kind": "localDeliveryUnavailable",
+    }]], {})
+    # The provider completed successfully. Only the local delivery is unavailable.
+    result[f"ws:{task}"]["generation_succeeded"] = True
+    return result
 
 
 def _audit_locked_files(job: dict, refs: list) -> dict | None:
@@ -3087,7 +3152,7 @@ async def _poll_once(task: str, job: dict, now: float) -> dict:
                         "delivered as returned: %s", task, job.get("model"), audit.get("requested"),
                         audit.get("provider_output"), audit.get("mode") or "exact", audit.get("error"))
     if job.get("model"):
-        gen_ledger.mark_succeeded(task, len(refs))
+        _record_local_delivery(task, job["result"], len(refs))
     log.info("WaveSpeed task %s completed (%d output%s)", task, len(refs), "" if len(refs) == 1 else "s")
     return job["result"]
 

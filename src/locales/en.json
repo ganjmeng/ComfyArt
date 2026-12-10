@@ -1481,6 +1481,7 @@
   "wsErr.fallbackQuoteChanged": "The approved fallback model or price is no longer valid. Nothing was submitted or charged. Request a new quote.",
   "wsErr.generic": "This generation didn't finish. Please try again.",
   "wsErr.failed": "This job could not finish. Check the inputs and try again.",
+  "wsErr.localDeliveryUnavailable": "Generation finished, but the saved media is missing or has changed.",
   "wsErr.insufficientCredit": "Your balance is too low. Nothing was charged this time. Top up at {0} and try again.",
   "wsErr.invalidKey": "WaveSpeed rejected the API key. Check it in Settings > WaveSpeed API key.",
   "wsErr.loraTooMany": "This model takes fewer LoRAs. Remove some and try again.",
