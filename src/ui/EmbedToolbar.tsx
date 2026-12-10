@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { atom, useEditor, useValue, type TLShape } from 'tldraw'
 
-import { uploadImage } from '../comfy'
+import { api, uploadImage } from '../comfy'
 import { errorText, placeMedia, toMedia } from '../jobs'
 import { download, downloadUrl } from '../psd'
 import { AUDIO, HTML, LOTTIE, MODEL, HtmlFrame, snapshots, type HtmlShape, type ModelShape } from '../shapes/EmbedShapes'
@@ -15,6 +15,27 @@ const EDGE = 8
 const EMBEDS = [LOTTIE, MODEL, HTML, AUDIO]
 
 const htmlPreviewAtom = atom<Pick<HtmlShape['props'], 'html' | 'reviewedHtml'> | null>('html preview', null)
+
+async function downloadHtml({ html, name, reviewedHtml }: HtmlShape['props']) {
+  const file = name.endsWith('.html') ? name : `${name}.html`
+  const type = 'text/html'
+  const original = new Blob([html], { type })
+  if (!reviewedHtml || html.startsWith('\uFEFF')) {
+    download(original, file)
+    return
+  }
+  // Only the encoding prescan window is needed. Keep canvas and history bytes intact.
+  const probe = new AbortController()
+  const timeout = window.setTimeout(() => probe.abort(), 3_000)
+  const utf8 = await api('/comfyart/html-download-encoding', {
+    method: 'POST',
+    body: original.slice(0, 1024, 'application/octet-stream'),
+    signal: probe.signal,
+  }).then(async (reply) => reply.ok && (await reply.json()).utf8 === true)
+    .catch(() => false)
+    .finally(() => window.clearTimeout(timeout))
+  download(utf8 ? original : new Blob(['\uFEFF', original], { type }), file)
+}
 
 export function HtmlPreview() {
   const preview = useValue(htmlPreviewAtom)
@@ -84,7 +105,7 @@ export function EmbedToolbar({ onError }: { onError: (msg: string) => void }) {
         className="ca-bar__btn ca-bar__btn--icon"
         title={t('common.download')}
         onClick={() => (html
-          ? download(new Blob([html.html], { type: 'text/html' }), p.name.endsWith('.html') ? p.name : `${p.name}.html`)
+          ? void downloadHtml(html).catch(fail)
           : void downloadUrl(p.src!, p.name).catch(fail))}
       >
         <span className="ca-icon">{Icons.download}</span>

@@ -16,6 +16,7 @@ from PIL import Image
 from . import bot_asks, chat_store, paid_guard
 from ._common import view_path
 from .bot_turns import ACTIVE_TURNS, _project_review_images, _review_view_identity
+from .html_encoding import ensure_utf8_html
 from .mcp_commands import OwnedBrowserTabUnavailable, submit_command
 from .mcp_tools._context import MCP_EXTERNAL
 
@@ -33,8 +34,6 @@ _MAX_IMAGE_PIXELS = 32 * 1024 * 1024
 _MIME = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}
 _CSP = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; '
         'style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">')
-_UTF8_META = '<meta charset="utf-8">'
-_ENCODING_SCAN_BYTES = 1024
 _ACTIVE_TAGS = {"script", "iframe", "frame", "frameset", "object", "embed", "base", "template",
                 "noscript", "picture", "select", "textarea", "xmp", "plaintext", "svg", "math"}
 _REASONS = {
@@ -282,7 +281,6 @@ class _Markup(HTMLParser):
         self.sources = sources
         self.lines = [0, *(m.end() for m in re.finditer("\n", markup))]
         self.head_end = None
-        self.first_charset = None
         self.in_head = False
         self.in_title = False
         self.in_body = False
@@ -309,10 +307,6 @@ class _Markup(HTMLParser):
             self.in_body = True
         if tag == "title":
             self.in_title = True
-        if tag == "meta" and self.in_head and "charset" in values and self.first_charset is None:
-            charset = (values["charset"] or "").strip(" \t\n\f\r").lower()
-            unambiguous = sum(key == "charset" for key, _ in attrs) == 1 and "&" not in self.get_starttag_text()
-            self.first_charset = end, charset == "utf-8" and unambiguous
         if "data-comfyart-slot" not in values:
             return
         slot = values["data-comfyart-slot"]
@@ -340,15 +334,7 @@ class _Markup(HTMLParser):
         self.close()
         if self.head_end is None or self.images.keys() != self.sources.keys():
             raise Refused("slot")
-        head = self.markup[:self.head_end]
-        parts = [head, _CSP]
-        charset_end, utf8 = self.first_charset or (0, False)
-        if not utf8 or len(self.markup[:charset_end].encode("utf-8")) + len(_CSP) > _ENCODING_SCAN_BYTES:
-            # Standalone downloads lack the preview iframe's UTF-8 MIME parameter.
-            if len(head.encode("utf-8")) + len(_UTF8_META) <= _ENCODING_SCAN_BYTES:
-                parts.insert(1, _UTF8_META)
-            else:
-                parts.insert(0, "\ufeff")
+        parts = [self.markup[:self.head_end], _CSP]
         cursor = self.head_end
         for slot, (start, end, attrs) in self.images.items():
             parts.extend((self.markup[cursor:start], "<img"))
@@ -359,7 +345,7 @@ class _Markup(HTMLParser):
             parts.append(">")
             cursor = end
         parts.append(self.markup[cursor:])
-        return "".join(parts)
+        return ensure_utf8_html("".join(parts))
 
 
 def _check_geometry(args: dict) -> None:

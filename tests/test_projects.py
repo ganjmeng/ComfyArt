@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from ComfyArt.api import chat_store, project_store
 
 ALICE = {"comfy-user": "alice"}
@@ -89,6 +91,26 @@ async def test_versions_keep_the_latest_thirty(bot_client, monkeypatch):
     assert len(versions) == project_store.KEEP_VERSIONS
     assert versions[0]["count"] == project_store.KEEP_VERSIONS + 2 and versions[-1]["count"] == 3
     assert (await bot_client.post("/comfyart/projects/nope/versions", json={"snapshot": _snapshot("x")})).status == 404
+
+
+@pytest.mark.parametrize(("prefix", "utf8"), [
+    (b'<html><head><title>Review</title>', False),
+    (b'<html><head><meta charset="utf-8" data-copy="A&amp;B">', True),
+    (b'<html><head><meta charset="utf&#45;8">', False),
+    (b'<html><head><meta charset="utf8">', True),
+    (b'<html><head><!-- <meta charset="utf-8"> -->', False),
+    (b'<html><head><meta charset="windows-1252"><meta charset="utf-8">', False),
+    (b'\xef\xbb\xbf<!doctype html><html>', True),
+    (b'<html><head><!--' + b'a' * 994 + b'--><meta char', False),
+])
+async def test_download_encoding_checks_only_the_literal_utf8_prefix(bot_client, prefix, utf8):
+    reply = await bot_client.post("/comfyart/html-download-encoding", data=prefix)
+    assert reply.ok and await reply.json() == {"utf8": utf8}
+
+
+async def test_download_encoding_rejects_more_than_the_prescan_window(bot_client):
+    reply = await bot_client.post("/comfyart/html-download-encoding", data=b"a" * 1025)
+    assert reply.status == 400
 
 
 async def test_deleting_a_project_deletes_its_chats(bot_client):
