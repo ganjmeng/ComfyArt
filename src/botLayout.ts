@@ -22,6 +22,7 @@ import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 import { skillImageSource, skillTool } from './skills'
 import { t } from './i18n'
+import { MAX_PATH_COORDINATE, segmentsToPath } from './vectorPath'
 
 export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
@@ -197,25 +198,43 @@ function textProps(args: Args): Partial<TextShape['props']> {
 }
 
 function addVectorShape(editor: Editor, args: Args) {
-  const kinds = ['rect', 'ellipse', 'polygon', 'star']
+  const kinds = ['rect', 'ellipse', 'polygon', 'star', 'path']
   if (!kinds.includes(args.kind)) throw new Error(`kind must be one of ${kinds.join(', ')}`)
+  const path = args.kind === 'path' ? segmentsToPath(args.segments) : undefined
+  const frame = path && args.frame !== undefined ? shapeOf(editor, args.frame) : undefined
+  if (frame && frame.type !== 'frame') throw new Error('destination must be a frame')
+  if (path) {
+    const cap = MAX_PATH_COORDINATE
+    const valid = (value: unknown, low: number, high: number) => value === undefined ||
+      (typeof value === 'number' && value >= low && value <= high)
+    if (!valid(args.x, -cap, cap) || !valid(args.y, -cap, cap)
+      || !valid(args.width, 0, 2 * cap) || !valid(args.height, 0, 2 * cap)
+      || args.width === 0 || args.height === 0 || !valid(args.stroke_width, 0, cap)) {
+      throw new Error('path geometry must be finite and within the coordinate bounds')
+    }
+  } else if (args.segments !== undefined || args.stroke_width !== undefined) {
+    throw new Error('segments and stroke_width require kind path')
+  }
   const id = createShapeId()
   const center = editor.getViewportPageBounds().center
   const { gradient } = args
+  const stroke = args.stroke ? String(args.stroke) : path && args.stroke === undefined && !args.fill && !gradient ? '#333333' : ''
   editor.createShape<VectorShape>({
-    id, type: VECTOR, x: Number(args.x ?? center.x), y: Number(args.y ?? center.y),
+    id, type: VECTOR, ...(frame ? { parentId: frame.id } : {}),
+    x: Number(args.x ?? path?.x ?? center.x), y: Number(args.y ?? path?.y ?? center.y),
     props: {
-      kind: args.kind, w: Number(args.width) || 200, h: Number(args.height) || 200,
-      ...(args.fill ? { fill: String(args.fill) } : {}),
+      kind: args.kind, w: Number(args.width) || path?.w || 200, h: Number(args.height) || path?.h || 200,
+      ...(args.fill ? { fill: String(args.fill) } : path ? { fill: '#00000000' } : {}),
       ...(gradient ? {
         fillType: gradient.type, stops: gradient.stops,
         ...(gradient.angle !== undefined ? { angle: gradient.angle } : {}),
       } : {}),
-      stroke: args.stroke ? String(args.stroke) : '',
+      stroke, ...(path ? { d: path.d } : {}),
+      ...(path && args.stroke_width !== undefined ? { strokeWidth: args.stroke_width } : {}),
       ...(args.sides ? { sides: Number(args.sides) } : {}),
     },
   })
-  if (args.frame) {
+  if (!path && args.frame) {
     editor.reparentShapes([id], shapeOf(editor, args.frame).id)
     editor.updateShape({ id, type: VECTOR, x: Number(args.x ?? GAP), y: Number(args.y ?? GAP) })
   }
@@ -399,6 +418,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   },
   add_shape: addVectorShape,
   add_gradient_shape: (editor, args) => {
+    if (args.kind === 'path') throw new Error('use add_shape for paths')
     const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
     if (frame?.type !== 'frame') throw new Error('destination must be a frame')
     return addVectorShape(editor, args)

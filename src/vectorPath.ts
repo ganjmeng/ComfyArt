@@ -33,6 +33,47 @@ export function nodesToPath(nodes: PenNode[], closed: boolean) {
   return { x, y, w, h, d: parts.join(' ') }
 }
 
+const SEGMENT_ARITY = new Map([['M', 2], ['L', 2], ['C', 6], ['Q', 4], ['Z', 0]])
+const MAX_SEGMENTS = 128
+export const MAX_PATH_COORDINATE = 1_000_000
+
+export function segmentsToPath(segments: unknown) {
+  if (!Array.isArray(segments) || segments.length < 2 || segments.length > MAX_SEGMENTS || segments[0]?.op !== 'M') {
+    throw new Error('Path requires 2 to 128 segments beginning with M')
+  }
+  const xs: number[] = []
+  const ys: number[] = []
+  const commands = Array.from(segments, (segment) => {
+    const op = segment?.op
+    const coords = Array.isArray(segment?.coords) ? Array.from(segment.coords) : null
+    const arity = SEGMENT_ARITY.get(op)
+    if (arity === undefined || coords === null || coords.length !== arity
+      || Object.keys(segment).some((key) => key !== 'op' && key !== 'coords')
+      || !coords.every((value) => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= MAX_PATH_COORDINATE)) {
+      throw new Error('Path segments must be M/L/C/Q/Z with the required finite coordinates')
+    }
+    const points = coords as number[]
+    for (let i = 0; i < points.length; i += 2) {
+      xs.push(points[i])
+      ys.push(points[i + 1])
+    }
+    return { op, points }
+  })
+  if (!commands.some(({ op }) => op === 'L' || op === 'C' || op === 'Q')) {
+    throw new Error('Path requires at least one line or curve')
+  }
+
+  const x = Math.min(...xs)
+  const y = Math.min(...ys)
+  const w = Math.max(1, Math.max(...xs) - x)
+  const h = Math.max(1, Math.max(...ys) - y)
+  const d = commands.map(({ op, points }) => [op, ...points.map((value, index) => {
+    const normalized = index % 2 ? (value - y) / h : (value - x) / w
+    return Number(normalized.toFixed(6))
+  })].join(' ')).join(' ')
+  return { x, y, w, h, d }
+}
+
 type Paper = typeof import('paper/dist/paper-core')
 let loaded: Promise<Paper> | null = null
 

@@ -48,6 +48,18 @@ _REVIEWED_HTML_BINDING = _schema({key: {"type": "string"} for key in _REVIEWED_H
 
 _GRADIENT_TYPES = ("linear", "radial")
 _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
+_PATH_ARITY = {"M": 2, "L": 2, "C": 6, "Q": 4, "Z": 0}
+_MAX_PATH_SEGMENTS = 128
+_MAX_PATH_COORDINATE = 1_000_000
+_PATH_SEGMENTS = {
+    "type": "array", "minItems": 2, "maxItems": _MAX_PATH_SEGMENTS,
+    "items": _schema({
+        "op": {"type": "string", "enum": list(_PATH_ARITY)},
+        "coords": {"type": "array", "maxItems": 6, "items": {
+            "type": "number", "minimum": -_MAX_PATH_COORDINATE, "maximum": _MAX_PATH_COORDINATE,
+        }},
+    }, ["op", "coords"]),
+}
 _GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
 _GRADIENT_HEX = r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
 _MAX_GRADIENT_STOPS = 16
@@ -84,6 +96,40 @@ def _validate_gradient(gradient: object) -> None:
             raise ValueError("gradient stop offset must be a number from 0 to 1")
         if not isinstance(color, str) or not re.fullmatch(_GRADIENT_HEX, color):
             raise ValueError("gradient stop color must be a hex color such as #11223300")
+
+
+def _validate_vector_path(args: dict) -> None:
+    segments = args.get("segments")
+    if not isinstance(segments, list) or not 2 <= len(segments) <= _MAX_PATH_SEGMENTS:
+        raise ValueError("path requires 2 to 128 segments beginning with M")
+    drawn = False
+    for index, segment in enumerate(segments):
+        if not isinstance(segment, dict) or segment.keys() != {"op", "coords"}:
+            raise ValueError("each path segment requires an op and coords")
+        op, coords = segment["op"], segment["coords"]
+        if not isinstance(op, str) or op not in _PATH_ARITY or not isinstance(coords, list) or len(coords) != _PATH_ARITY[op]:
+            raise ValueError("path segments must be M/L/C/Q/Z with the required coordinates")
+        if index == 0 and op != "M":
+            raise ValueError("path must begin with M")
+        if any(type(value) not in (int, float) or not -_MAX_PATH_COORDINATE <= value <= _MAX_PATH_COORDINATE
+               for value in coords):
+            raise ValueError("path coordinates must be finite numbers from -1000000 to 1000000")
+        drawn |= op in ("L", "C", "Q")
+    if not drawn:
+        raise ValueError("path requires at least one line or curve")
+    for name, low, high in (
+        ("x", -_MAX_PATH_COORDINATE, _MAX_PATH_COORDINATE),
+        ("y", -_MAX_PATH_COORDINATE, _MAX_PATH_COORDINATE),
+        ("width", 0, 2 * _MAX_PATH_COORDINATE), ("height", 0, 2 * _MAX_PATH_COORDINATE),
+        ("stroke_width", 0, _MAX_PATH_COORDINATE),
+    ):
+        if name in args:
+            value = args[name]
+            if (type(value) not in (int, float) or not low <= value <= high
+                    or (name in ("width", "height") and value == 0)):
+                raise ValueError(f"invalid path {name}")
+    if "frame" in args and (not isinstance(args["frame"], str) or not re.fullmatch(r"shape:[^\s]+", args["frame"])):
+        raise ValueError("frame must be an artboard id from get_canvas")
 
 
 class _PlacementSnapshot(NamedTuple):
@@ -224,6 +270,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if any(type(args[key]) not in (int, float) or not -float("inf") < args[key] < float("inf")
                    for key in ("x", "y", "width", "height")) or min(args["width"], args["height"]) <= 0:
                 raise ValueError("gradient shape geometry must be finite with positive width and height")
+        if action == "add_shape":
+            if args.get("kind") == "path":
+                _validate_vector_path(args)
+            elif "segments" in args or "stroke_width" in args:
+                raise ValueError("segments and stroke_width require kind path")
         if action == "add_gradient_shape" or (action == "add_shape" and "gradient" in args):
             _validate_gradient(args["gradient"])
         from .. import paid_handoff, reference_video
@@ -1534,12 +1585,17 @@ SPECS: dict[str, dict] = {
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
         ["text"]),
     "add_shape": _tool(
-        "Add a vector shape: kind rect, ellipse, polygon (sides) or star (sides = points). "
+        "Add an editable vector shape: rect, ellipse, polygon (sides), star (sides = points), or path. "
         "Use fill for a solid hex color or gradient for an editable fill with color stops. "
-        "Stroke is hex. x/y are page coordinates, or relative to frame when frame is given.",
-        {"kind": {"type": "string", "enum": list(_VECTOR_KINDS)}, "x": _POINT, "y": _POINT,
+        "Stroke is hex. x/y are page coordinates, or relative to frame when frame is given. "
+        "For a path, segments use absolute coordinates in that space. M/L take x,y; C takes "
+        "two controls and an end point; Q one control and an end point; Z has no coordinates. "
+        "The path's control-point bounds provide default position and size. stroke_width is in px.",
+        {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "path"]}, "x": _POINT, "y": _POINT,
          "width": _POINT, "height": _POINT, "sides": {"type": "integer"}, "fill": {"type": "string"},
-         "stroke": {"type": "string"}, "gradient": _GRADIENT, "frame": _PLACE["frame"]},
+         "stroke": {"type": "string"}, "gradient": _GRADIENT, "frame": _PLACE["frame"],
+         "stroke_width": {"type": "number", "minimum": 0, "maximum": _MAX_PATH_COORDINATE},
+         "segments": _PATH_SEGMENTS},
         ["kind"]),
     "add_gradient_shape": _tool(
         "Add an editable vector gradient inside an existing artboard. Use this for photo edge fades, "
