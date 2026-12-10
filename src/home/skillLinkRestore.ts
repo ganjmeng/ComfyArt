@@ -73,10 +73,9 @@ export function readSkillLinkRestore(storage: Storage, project: string): SkillLi
 export function writeSkillLinkRestore(storage: Storage, project: string, state: SkillLinkRestore): void {
   if (!project) return
   try {
-    const key = skillLinkStoreKey(project)
     const encoded = encodeSkillLinkRestore(state)
-    if (!encoded) storage.removeItem(key)
-    else storage.setItem(key, encoded)
+    if (!encoded) clearSkillLinkRestore(storage, project)
+    else storage.setItem(skillLinkStoreKey(project), encoded)
   } catch { /* private mode */ }
 }
 

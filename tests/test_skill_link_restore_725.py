@@ -76,7 +76,9 @@ def test_non_skill_paths_still_place_on_canvas() -> None:
 
 def test_refresh_rehydrates_from_session_not_url() -> None:
     """AC4: after params are stripped, a refresh re-applies the persisted restore (replace, no append)."""
-    early = HANDOFF[HANDOFF.index("if (!text && !refs.length && !skillId"):HANDOFF.index("for (const k of KEYS)")]
+    take = HANDOFF[HANDOFF.index("export async function takeHandoff"):]
+    early = take[take.index("if (!handoff)"):take.index("for (const k of KEYS)")]
+    assert "const handoff = readComposerHandoff(url)" in take
     assert "await applyPersistedSkillLinkRestore()" in early
     assert "applyPersistedSkillLinkRestore" in SESSION
     assert "if (!persistReady) return" in SESSION
@@ -149,7 +151,7 @@ def test_last_opened_link_clears_prior_restore_in_handoff_and_home() -> None:
     handoff = (ROOT / "src/home/handoff.ts").read_text()
     take = handoff[handoff.index("export async function takeHandoff"):]
     # refresh path still rehydrates only when there is no new link
-    early = take[take.index("if (!text && !refs.length && !skillId"):take.index("for (const k of KEYS)")]
+    early = take[take.index("if (!handoff)"):take.index("for (const k of KEYS)")]
     assert "await applyPersistedSkillLinkRestore()" in early
     assert "endSkillLinkRestore()" not in early
     # any new handoff without skill= clears first (ask+ref, tool, createSkill, editSkill)

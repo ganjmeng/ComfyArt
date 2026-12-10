@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useValue, type Editor, type TLShapeId } from 'tldraw'
+import { transact, useValue, type Editor, type TLShapeId } from 'tldraw'
 
 import { agentModeAtom, attachProjectReference, availableDraftReferences, DOC_ACCEPT, docsAtom, draftAtom, eachLine, eachRuns, extraRefsAtom, looseRefsAtom, generateDirect, isRefShape, kitsAtom, refKindOf, sendToAgent, srcOf, uploadRefs, type RefShape } from '../agent'
 
@@ -14,6 +14,7 @@ import { KIND_LABELS, libraryAtom } from '../library'
 import type { AudioShape } from '../shapes/EmbedShapes'
 import { createSkill, loadListedSkills, skillAtom, skillCreatorAtom, skillNoticeAtom, type Skill } from '../skills'
 import { endSkillLinkRestore, persistSkillLinkRestore } from '../home/skillLinkSession'
+import { captureReferenceDraftRecovery } from '../projectReferenceDraft'
 import { AssetGrid } from './AssetPicker'
 import { schedulesOpenAtom } from '../schedules'
 import { AgentExtras, AgentItems, shortLabel, useCurrentAgent } from './AgentPicker'
@@ -204,9 +205,11 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
       return
     }
     // #305: guide once without wiping the draft when Key is missing
+    const referenceRecovery = captureReferenceDraftRecovery(editor, draft, loose)
     const go = async () => {
       let key = keyStatusAtom.get()
       if (!key) key = await refreshKeyStatus()
+      if (referenceRecovery && !referenceRecovery.isCurrent()) return
       if (keyMissing(key)) {
         keySettingsOpenAtom.set(true)
         return
@@ -220,10 +223,13 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
       // #491 A3: the user's words go in the bubble; the creator instruction rides in the hidden context
       const creatorContext = creating && text ? t('composer.skillCreatorPrefill', text) : ''
       const creatorChip = creating ? t(skillCreatorAtom.get().chip ?? 'composer.skillCreator') : ''
-      draftAtom.set('')
-      extraRefsAtom.set([])
-      looseRefsAtom.set([])
-      endSkillLinkRestore()
+      transact(() => {
+        referenceRecovery?.start()
+        draftAtom.set('')
+        extraRefsAtom.set([])
+        looseRefsAtom.set([])
+        endSkillLinkRestore()
+      })
       kitsAtom.set([])
       if (creating) skillCreatorAtom.set({ on: false })
       if (mode === 'agent') {
@@ -235,10 +241,14 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
       try {
         if (mode === 'agent') await sendToAgent(editor, text, keptRefs, creating ? null : keptSkill, keptKits, keptDocs, [targets.length ? eachLine(keptRefs, targets) : '', creatorContext].filter(Boolean).join('\n'), { ...(creatorChip ? { chip: creatorChip } : undefined), loose: keptLoose })
         else await generateDirect(editor, text, eachRuns(keptRefs, targets, () => text).map((run) => ({ ...run, loose: keptLoose.map((l) => l.src) })), mode === 'video', onError)
+        referenceRecovery?.sent()
       } catch (e) {
         // restore composer content if the send never reached the chat / job
-        draftAtom.set(text || draftAtom.get())
-        if (keptLoose.length) looseRefsAtom.set(keptLoose)
+        if (referenceRecovery) referenceRecovery.restore()
+        else {
+          draftAtom.set(text || draftAtom.get())
+          if (keptLoose.length) looseRefsAtom.set(keptLoose)
+        }
         fail(e)
       }
     }

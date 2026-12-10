@@ -20,6 +20,7 @@ import { AUDIO, AUDIO_SIZE } from '../shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from '../shapes/GeneratorShape'
 
 const KEYS = ['ask', 'mode', 'ref', 'refRole', 'skill', 'tool', 'createSkill', 'editSkill', 'preset']
+
 const REF_LONG = 512
 const GAP = 20
 
@@ -128,8 +129,7 @@ async function openHomeTool(editor: Editor, tool: HomeToolId, refs: string[]) {
   homeToolAtom.set(tool)
 }
 
-export async function takeHandoff(editor: Editor, onError: ErrorSink) {
-  const url = new URL(location.href)
+function readComposerHandoff(url: URL) {
   const text = url.searchParams.get('ask')?.trim() ?? ''
   const mode = (url.searchParams.get('mode') ?? 'agent') as AgentMode
   const refs = url.searchParams.getAll('ref')
@@ -140,10 +140,22 @@ export async function takeHandoff(editor: Editor, onError: ErrorSink) {
   const tool = url.searchParams.get('tool')
   const createSkill = url.searchParams.get('createSkill') === '1'
   const editSkill = url.searchParams.get(EDIT_SKILL_PARAM)
-  if (!text && !refs.length && !skillId && !createSkill && !editSkill && !isHomeTool(tool) && tool !== 'elements') {
+  if (!text && !refs.length && !skillId && !createSkill && !editSkill && !isHomeTool(tool) && tool !== 'elements') return null
+  return { text, mode, refs, refRoles, skillId, presetId, tool, createSkill, editSkill }
+}
+
+export function hasComposerHandoff(url: URL) {
+  return readComposerHandoff(url) !== null
+}
+
+export async function takeHandoff(editor: Editor, onError: ErrorSink) {
+  const url = new URL(location.href)
+  const handoff = readComposerHandoff(url)
+  if (!handoff) {
     await applyPersistedSkillLinkRestore()  // #725: after refresh, URL params are gone
     return
   }
+  const { text, mode, refs, refRoles, skillId, presetId, tool, createSkill, editSkill } = handoff
   for (const k of KEYS) url.searchParams.delete(k)
   history.replaceState(null, '', url)
   // #725 last-opened-link-wins: any new non-skill link (ask+ref, tool, createSkill, editSkill)
