@@ -24,6 +24,38 @@ def document(source=SOURCES["b"], *, extra="", attributes=""):
             f'<img data-comfyart-slot="detail" src="{source}" {attributes}>{extra}</body></html>')
 
 
+@pytest.mark.parametrize("head_content", [
+    "",
+    '<!-- <meta charset="utf-8"> -->',
+    '<meta charset="windows-1252">',
+    '<meta charset="utf&#45;8">',
+    '<!-- ' + '磨' * 320 + ' --><meta charset="utf-8">',
+], ids=["missing", "comment-only", "wrong", "escaped", "late-after-csp"])
+def test_protected_html_declares_utf8_early_for_standalone_download(head_content):
+    markup = document(extra='<h1 id="grinder">刀盘细节</h1>').replace("<head>", "<head>" + head_content)
+    source = bot_turns._review_view_identity(SOURCES["b"])
+    output = reviewed_html._Markup(markup, {"detail": source}).inject({"detail": "data:image/png;base64,AAAA"})
+    assert '<head><meta charset="utf-8">' in output
+    assert output.encode("utf-8").index(b'<meta charset="utf-8">') < 1024
+    assert output.count('Content-Security-Policy') == 1
+    assert '刀盘细节' in output and 'data:image/png;base64,AAAA' in output
+
+
+def test_protected_html_preserves_an_early_utf8_declaration_and_handles_a_late_head():
+    source = bot_turns._review_view_identity(SOURCES["b"])
+    images = {"detail": "data:image/png;base64,AAAA"}
+    declared = document().replace("<head>", '<head><META CHARSET="UTF-8">')
+    output = reviewed_html._Markup(declared, {"detail": source}).inject(images)
+    assert output == declared.replace("<head>", "<head>" + reviewed_html._CSP).replace(
+        SOURCES["b"], images["detail"],
+    ).replace('" ></body>', '"></body>')
+
+    late_head = document().replace("<html>", "<html><!-- " + "磨" * 360 + " -->")
+    output = reviewed_html._Markup(late_head, {"detail": source}).inject(images)
+    assert output.encode("utf-8").startswith(b"\xef\xbb\xbf<!doctype html>")
+    assert output.count('Content-Security-Policy') == 1
+
+
 def save_sources(chat):
     store = {}
     folder = Path(folder_paths.get_input_directory()) / "reviews"
