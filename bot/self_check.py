@@ -12,7 +12,7 @@ _CN_NUM = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6,
 _EN_NUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
            "seven": 7, "eight": 8, "nine": 9, "ten": 10, "a couple of": 2, "several": 3}
 _KINDS = {
-    "image": (r"张|幅|封面图|封面|缩略图|图|图片|图像|海报|插画|照片",
+    "image": (r"张|幅|封面图|封面|缩略图|图(?!层)|图片|图像|海报|插画|照片",
               r"images?|pictures?|photos?|posters?|illustrations?|renders?|covers?|thumbnails?"),
     "video": (r"个视频|段视频|条视频|视频", r"videos?|clips?|animations?"),
     "text": (r"条文案|段文案|个文案|文案|标语", r"captions?|slogans?|copies|copy|headlines?"),
@@ -24,7 +24,11 @@ _VIDEO_ACTION = re.compile(
     r"(?:an?\s+)?(?:[\w-]+\s+){0,2}(?:videos?|clips?|animations?)\b",
     re.I,
 )
-_GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
+# 画 in an artboard, canvas, scene or picture frame is part of a noun.
+_GEN_VERB = re.compile(
+    r"生成|画(?!板|布|面|框)|做|出图|出一|出两|出几|制作|创作|设计"
+    r"|generate|create|make|draw|render|design|produce|写", re.I,
+)
 _EXPORT_REQUEST = re.compile(
     r"(?:^|[，,。.!?；;\n]|并|然后|最后|\b(?:and|then)\s+)\s*"
     r"(?:(?:完成|调整|修改|编辑|处理)后\s*)?"

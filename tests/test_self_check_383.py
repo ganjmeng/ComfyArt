@@ -33,10 +33,26 @@ def ids(n):
 
 
 @pytest.mark.parametrize("text,kind,count", [("画 4 张猫", "image", 4), ("Make 4 cat images", "image", 4),
-                                             ("生成两段视频", "video", 2), ("让选中的图动起来做成视频", "video", 1)])
+                                             ("生成两段视频", "video", 2), ("让选中的图动起来做成视频", "video", 1),
+                                             ("画板上生成两张商品图，保留原图层", "image", 2),
+                                             ("在画布里画两幅插画", "image", 2)])
 def test_parse_goal(text, kind, count):
     g = parse_goal(text)
     assert (g.kind, g.count) == (kind, count)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "在当前换装画板试用导入的细节层，保留原照和旧图层以便对照。",
+        "把画布中的旧图隐藏。",
+        "保留画面和图层。",
+        "制作一组图层供排版使用。",
+    ],
+)
+def test_local_canvas_edit_does_not_request_paid_generation(text):
+    assert parse_goal(text) is None
+    assert check(text, []).to_dict() == {"self_check": "skip"}
 
 
 @pytest.mark.parametrize("text", ["什么是 LoRA？", "What is a seed?"])
