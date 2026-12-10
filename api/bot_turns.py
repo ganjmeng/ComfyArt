@@ -265,22 +265,27 @@ def _project_review_images(chat_id: str) -> dict[_ViewIdentity, ProjectReviewIma
 
 def _recorded_option_reviews(
     block: dict, review_image: Callable[[_ViewIdentity], str | None] | None = None,
+    html_selections: dict[str, tuple[str, str]] | None = None,
 ) -> list[str]:
     questions, answers = block.get("questions"), block.get("answers")
     if block.get("status") != "answered" or not isinstance(questions, list) or not isinstance(answers, dict):
         return []
     lines = []
     for question in questions:
-        if not isinstance(question, dict) or question.get("collect_option_reasons") is not True:
+        if not isinstance(question, dict):
             continue
         question_id, options = question.get("id"), question.get("options")
         if not isinstance(question_id, str) or not isinstance(options, list):
+            continue
+        collect_reasons = question.get("collect_option_reasons") is True
+        html_selection = (html_selections or {}).get(question_id)
+        if not collect_reasons and not html_selection:
             continue
         answer = answers.get(question_id)
         if not isinstance(answer, dict) or not isinstance(answer.get("selected"), list):
             continue
         selected = answer["selected"]
-        reasons = answer.get("option_reasons")
+        reasons = answer.get("option_reasons") if collect_reasons else None
         reasons = reasons if isinstance(reasons, dict) else {}
         choices = []
         for option in options:
@@ -303,7 +308,9 @@ def _recorded_option_reviews(
                 sources = [_review_view_identity(option.get("image_url")) for option in options]
                 source = sources[index]
                 if source is not None and sources.count(source) == 1 and (image_shape_id := review_image(source)):
-                    choices[index]["image_shape_id"] = image_shape_id
+                    if (not question.get("reviewed_html_slot")
+                            or (html_selection and image_shape_id == html_selection[1])):
+                        choices[index]["image_shape_id"] = image_shape_id
         review = {"ask_id": block.get("ask_id"), "question_id": question_id, "choices": choices}
         if question.get("reviewed_artboards"):
             from .reviewed_artboard import binding
@@ -311,8 +318,8 @@ def _recorded_option_reviews(
             delivery = binding(block, block, question_id)
             if delivery:
                 review["reviewed_artboard"], review["reviewed_artboard_frame_id"] = delivery
-        if block.get("_reviewed_html_pins") and question.get("reviewed_html_slot"):
-            review["reviewed_html_slot"] = question["reviewed_html_slot"]
+        if html_selection:
+            review["reviewed_html_slot"] = html_selection[0]
         if other:
             review["other_text"] = other
         lines.append("[Historical user option review; no new action or approval: "
@@ -321,7 +328,7 @@ def _recorded_option_reviews(
 
 
 
-def _recorded_question_answers(block: dict) -> list[str]:
+def _recorded_question_answers(block: dict, html_selections: dict[str, tuple[str, str]]) -> list[str]:
     """Project ordinary saved answers into a fresh provider's chat history."""
     if block.get("kind") != bot_asks.QUESTION_KIND or block.get("status") != "answered":
         return []
@@ -338,6 +345,8 @@ def _recorded_question_answers(block: dict) -> list[str]:
         if not isinstance(prompt, str) or not prompt.strip() or not isinstance(options, list):
             continue
         question_id = question.get("id")
+        if isinstance(question_id, str) and question_id in html_selections:
+            continue
         answer = answers.get(question_id) if isinstance(answers, dict) and isinstance(question_id, str) else None
         if answer is None and len(questions) == 1:
             answer = block
@@ -379,8 +388,10 @@ def blocks_text(
         elif kind == "notice" and b.get("text"):
             parts.append(f"[notice: {b.get('text')}]")
         elif kind == "ask":
-            parts.extend(_recorded_option_reviews(b, review_image))
-            parts.extend(_recorded_question_answers(b))
+            from .reviewed_html import history_selections
+            html_selections = history_selections(b)
+            parts.extend(_recorded_option_reviews(b, review_image, html_selections))
+            parts.extend(_recorded_question_answers(b, html_selections))
         # thinking / tool_use / tool_result / kit / skill: omitted on purpose
     parts.extend(format_ref_lines(refs_from_blocks(blocks)))
     return "\n".join(p for p in parts if p.strip()).strip()

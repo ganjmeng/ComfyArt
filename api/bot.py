@@ -418,6 +418,9 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
     ask = bot_asks.PENDING.get(request.match_info["aid"])
     if ask is None or ask.chat_id != chat["id"]:
         return error("ask not found or already resolved", 409)
+    from . import reviewed_artboard, reviewed_html
+
+    has_html_review = bool(ask.spec.get(reviewed_html.PINS))
     raw_answers = body.get("answers")
     answers = None
     if raw_answers is not None:
@@ -426,7 +429,8 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
         qs = ask.spec.get("questions") or []
         questions_by_id = {question["id"]: question for question in qs}
         records_reasons = any(question.get("collect_option_reasons") for question in qs)
-        if records_reasons and len(qs) == 1:
+        mirror_review = records_reasons or has_html_review
+        if mirror_review and len(qs) == 1:
             other_text = other_text.strip()
         answers = {}
         for qid, ans in raw_answers.items():
@@ -435,7 +439,7 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
             entry = {"selected": [str(s) for s in (ans.get("selected") or [])]}
             oth = str(ans.get("other_text") or "")
             question = questions_by_id.get(qid, {})
-            if question.get("collect_option_reasons"):
+            if question.get("collect_option_reasons") or question.get("reviewed_html_slot"):
                 oth = oth.strip()
             if oth:
                 entry["other_text"] = oth
@@ -448,7 +452,7 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
                     entry["option_reasons"] = reasons
             answers[str(qid)] = entry
         # The top-level fields mirror a single question for legacy tool consumers.
-        if records_reasons:
+        if mirror_review:
             flat = answers.get(qs[0]["id"], {}) if len(qs) == 1 else {}
             expected_selected = flat.get("selected", [])
             expected_text = flat.get("other_text", "")
@@ -461,8 +465,7 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
             flat = answers[qs[0]["id"]]
             selected = list(flat.get("selected") or [])
             other_text = str(flat.get("other_text") or "")
-    from . import reviewed_artboard, reviewed_html
-    if answers is None and (ask.spec.get(reviewed_html.PINS) or ask.spec.get(reviewed_artboard.PINS)) and (selected or other_text):
+    if answers is None and (has_html_review or ask.spec.get(reviewed_artboard.PINS)) and (selected or other_text):
         questions = ask.spec["questions"]
         if len(questions) != 1:
             return error("submit answers by question for this image review", 422)

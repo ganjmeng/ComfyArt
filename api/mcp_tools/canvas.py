@@ -1508,7 +1508,9 @@ SPECS: dict[str, dict] = {
         "(inline CSS/JS, images by absolute URL). width/height in canvas units. "
         "Pass reviewed_html for a single approved HTML image slot or the complete reviewed_html_slots "
         "array for several. Include one static <img data-comfyart-slot=\"SLOT\" src=\"SELECTED_LOCAL_VIEW_URL\"> "
-        "without srcset per approved slot.",
+        "without srcset per approved slot. On a later turn, recover ask_id, question_id and "
+        "reviewed_html_slot from the saved option reviews for the same card. Resolve the selected "
+        "image_shape_id with get_canvas to get its source URL.",
         {"html": {"type": "string"}, "name": {"type": "string"}, "x": _POINT, "y": _POINT,
          "width": _POINT, "height": _POINT,
          "reviewed_html": _REVIEWED_HTML_BINDING,

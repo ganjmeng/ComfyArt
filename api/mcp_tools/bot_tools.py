@@ -282,7 +282,7 @@ ASK_USER_SCHEMA = {
                     "reviewed_html_slot": {
                         "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,39}$",
                         "description": "Name a verified HTML image slot. Choices need distinct saved project images. "
-                                       "Use a unique slot name per question. When the user approves every HTML slot, "
+                                       "Use a unique slot name per question. Choice notes are optional. When the user approves every HTML slot, "
                                        "the answer returns reviewed_html for one slot or reviewed_html_slots for several.",
                     },
                     "reviewed_artboards": {

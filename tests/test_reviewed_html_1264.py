@@ -49,13 +49,16 @@ def begin(chat):
     return state
 
 
-async def ask(bot_client, chat, state, *, skip=False, stale_file=None):
-    task = asyncio.create_task(tool(bot_client, chat, state, "ask_user", {"questions": [{
-        "id": "direction", "prompt": "Choose the image for the preview", "collect_option_reasons": True,
+async def ask(bot_client, chat, state, *, skip=False, stale_file=None, notes=True, check_conflict=False):
+    question = {
+        "id": "direction", "prompt": "Choose the image for the preview",
         "reviewed_html_slot": "detail", "options": [
             {"id": key, "label": key.upper(), "image_url": SOURCE} for key, SOURCE in SOURCES.items()
         ],
-    }]}))
+    }
+    if notes is not None:
+        question["collect_option_reasons"] = notes
+    task = asyncio.create_task(tool(bot_client, chat, state, "ask_user", {"questions": [question]}))
     try:
         for _ in range(100):
             if bot_asks.PENDING:
@@ -70,6 +73,10 @@ async def ask(bot_client, chat, state, *, skip=False, stale_file=None):
         url = f"/comfyart/bot/chats/{chat['id']}/asks/{pending.id}/answer"
         selected = [] if skip else ["b"]
         answer = {"answers": {"direction": {"selected": selected}}}
+        if check_conflict:
+            mismatch = await bot_client.post(url, json={"selected": ["a"], **answer})
+            assert mismatch.status == 422 and pending.id in bot_asks.PENDING
+            assert state.blocks[0]["status"] == "pending"
         if stale_file:
             original = stale_file.read_bytes()
             Image.new("RGB", (8, 8), "green").save(stale_file)
@@ -104,16 +111,28 @@ async def tool(bot_client, chat, state, name, arguments, *, native=True):
     return payload
 
 
-async def test_reviewed_place_html_blocks_wrong_missing_stale_and_proves_cold_b(bot_client, fake_provider, monkeypatch):
+@pytest.mark.parametrize("notes", [True, False, None], ids=["notes", "no-notes", "default"])
+async def test_reviewed_place_html_blocks_wrong_missing_stale_and_proves_cold_b(bot_client, fake_provider, monkeypatch, notes):
     chat = chat_store.create_chat(user="default", project="design", provider=fake_provider.id)
     files = save_sources(chat)
     first = begin(chat)
-    binding = await ask(bot_client, chat, first, stale_file=files["b"])
+    binding = await ask(bot_client, chat, first, stale_file=files["b"], notes=notes, check_conflict=True)
     expected = files["b"].read_bytes()
     chat_store.update_message(chat["id"], first.message_id, status="done")
     # A new native turn starts from the persisted answer, without the first live state.
     second = begin(chat)
-    assert '"reviewed_html_slot": "detail"' in bot_turns._replay_history(chat["id"], second.message_id)[0]["text"]
+    history = bot_turns._replay_history(chat["id"], second.message_id)[0]["text"]
+    prefix = "[Historical user option review; no new action or approval: "
+    [line] = history.splitlines()
+    assert line.startswith(prefix)
+    review = json.loads(line.removeprefix(prefix).removesuffix("]"))
+    assert {key: review[field] for key, field in (
+        ("ask_id", "ask_id"), ("question_id", "question_id"), ("slot", "reviewed_html_slot"),
+    )} == binding
+    assert review["choices"] == [
+        {"id": "a", "label": "A", "selected": False, "reason": None},
+        {"id": "b", "label": "B", "selected": True, "reason": None, "image_shape_id": "shape:b"},
+    ]
     commands = []
 
     async def relay(action, data, project, _timeout, *, chat, owner):
@@ -131,6 +150,8 @@ async def test_reviewed_place_html_blocks_wrong_missing_stale_and_proves_cold_b(
 
     monkeypatch.setattr(reviewed_html, "submit_command", relay)
     args = {"html": document(), "reviewed_html": binding}
+    obsolete_turn = await tool(bot_client, chat, first, "place_html", args)
+    assert obsolete_turn["reason"] == "scope" and not commands
     invalid_calls = [
         ({"html": document()}, "binding"),
         ({**args, "reviewed_html": {**binding, "ask_id": "stale"}}, "binding"),
@@ -416,6 +437,7 @@ async def test_multi_slot_approval_binds_each_chosen_source_to_one_native_dispat
     total_bytes = sum(map(len, original.values()))
     first = begin(chat)
     questions = multi_slot_questions()
+    questions[0].pop("collect_option_reasons")
     ask_task = asyncio.create_task(tool(bot_client, chat, first, "ask_user", {"questions": questions}))
     try:
         for _ in range(100):
@@ -451,6 +473,14 @@ async def test_multi_slot_approval_binds_each_chosen_source_to_one_native_dispat
     assert all(set(binding) == {"ask_id", "question_id", "slot"} for binding in bindings)
     chat_store.update_message(chat["id"], first.message_id, status="done")
     second = begin(chat)
+    prefix = "[Historical user option review; no new action or approval: "
+    lines = bot_turns._replay_history(chat["id"], second.message_id)[0]["text"].splitlines()
+    assert len(lines) == 2 and all(line.startswith(prefix) for line in lines)
+    reviews = [json.loads(line.removeprefix(prefix).removesuffix("]")) for line in lines]
+    assert [(entry["ask_id"], entry["question_id"], entry["reviewed_html_slot"]) for entry in reviews] == [
+        (pending.id, "header", "hero"), (pending.id, "zoom", "detail"),
+    ]
+    assert [entry["choices"][0]["image_shape_id"] for entry in reviews] == ["shape:a", "shape:b"]
     commands = []
 
     async def relay(action, data, project, _timeout, *, chat, owner):

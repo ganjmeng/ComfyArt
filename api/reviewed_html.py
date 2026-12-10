@@ -230,6 +230,31 @@ def result_fields(spec: dict, outcome: dict) -> dict:
     return {BINDINGS: bindings} if multi else {BINDING: bindings[0]}
 
 
+
+def history_selections(block: dict) -> dict[str, tuple[str, str]]:
+    """Recover the slot and pinned shape for each selection in a complete saved review."""
+    ask_id = block.get("ask_id")
+    questions = block.get("questions")
+    if (block.get("kind") != bot_asks.QUESTION_KIND or not block.get(PINS)
+            or not isinstance(ask_id, str) or not ask_id or not isinstance(block.get("answers"), dict)
+            or not isinstance(questions, list) or not all(isinstance(q, dict) for q in questions)):
+        return {}
+    fields = result_fields(block, block)
+    selected = fields.get(BINDINGS) or ([fields[BINDING]] if BINDING in fields else [])
+    if not selected:
+        return {}
+    by_question = {item["question_id"]: item["slot"] for item in selected}
+    snapshots = {}
+    for question in _questions(block):
+        question_id = question["id"]
+        pin = _question_pins(block, question, multi=len(selected) > 1)[_picked(block["answers"], question)[0]]
+        shape_id = pin.get("image_shape_id")
+        if not isinstance(shape_id, str) or not shape_id:
+            return {}
+        snapshots[question_id] = by_question[question_id], shape_id
+    return snapshots
+
+
 def _latest_review(chat_id: str, state):
     latest = None
     origin_message = None

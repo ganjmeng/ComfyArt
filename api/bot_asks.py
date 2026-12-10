@@ -302,7 +302,7 @@ def _parse_question(raw: dict, index: int) -> dict:
     if "reviewed_html_slot" in raw:
         slot = raw["reviewed_html_slot"]
         if (not isinstance(slot, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,39}", slot)
-                or not q.get("collect_option_reasons") or len(options) < 2 or max_selections != 1):
+                or len(options) < 2 or max_selections != 1):
             raise ValueError("reviewed_html_slot needs a slot name and a single-choice image review")
         q["reviewed_html_slot"] = slot
         q["preselect"] = False
