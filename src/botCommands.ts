@@ -396,6 +396,10 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
     return ids.map((id) => {
       const r = results[id]
       if (!r) return { id, status: unknown.has(id) ? 'unknown id' : 'running' }
+      if (r.unavailableTaskId && r.error) return {
+        id, status: 'delivery_unavailable', ...agentError(r.error), provider_task_id: r.unavailableTaskId,
+        generation_succeeded: true, submitted: true, placed: false, delivered: 0, fallback_blocked: true,
+      }
       // P1 #911: a delivered result is a success. A size note is info only; it never turns this into a failure.
       if (!r.error) return {
         id, status: 'done', placed: r.srcs.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,

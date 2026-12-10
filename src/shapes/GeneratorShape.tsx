@@ -118,7 +118,8 @@ export class GeneratorShapeUtil extends BaseBoxShapeUtil<GeneratorShape> {
   override getIndicatorPath(shape: GeneratorShape) {
     // Empty path while generating so no selection stroke either
     const path = new Path2D()
-    if ((shape.meta as { job?: unknown }).job) return path
+    const job = shape.meta.job as { deliveryUnavailable?: boolean } | undefined
+    if (job && !job.deliveryUnavailable) return path
     path.rect(0, 0, shape.props.w, shape.props.h)
     return path
   }
@@ -126,7 +127,8 @@ export class GeneratorShapeUtil extends BaseBoxShapeUtil<GeneratorShape> {
 
 function GeneratorCard({ shape }: { shape: GeneratorShape }) {
   const editor = useEditor()
-  const job = shape.meta.job as { id: string; stopping?: boolean; phase?: 'querying' | 'running'; uncertain?: boolean } | undefined
+  const job = shape.meta.job as { id: string; stopping?: boolean; phase?: 'querying' | 'running'; uncertain?: boolean; deliveryUnavailable?: boolean } | undefined
+  const activeJob = job && !job.deliveryUnavailable ? job : undefined
   const result = useValue('generator result', () => resultsAtom.get()[shape.id], [shape.id])
   const pending = !!(job?.uncertain || result?.pending)
   const querying = job?.phase === 'querying' && !pending
@@ -135,13 +137,13 @@ function GeneratorCard({ shape }: { shape: GeneratorShape }) {
   const pendingCopy = pending ? (result?.error || `${t('jobs.resultPendingShort')}\n${t('jobs.resultPendingHint')}`) : undefined
   const statusPill = querying ? t('jobs.queryingStatus')
     : pending ? t('jobs.resultPendingShort')
-    : job ? t('taskDetails.generating')
+    : activeJob ? t('taskDetails.generating')
     : null
   // #870 design: Auto · <model> lives only in SelectionLabel (header), never inside the frame.
   return (
     <HTMLContainer
-      className={job || pending ? 'ca-gen-card ca-gen-frame' : 'ca-gen-card'}
-      data-running={job && !pending ? true : undefined}
+      className={activeJob || pending ? 'ca-gen-card ca-gen-frame' : 'ca-gen-card'}
+      data-running={activeJob && !pending ? true : undefined}
       data-querying={querying ? true : undefined}
       data-pending={pending ? true : undefined}
       style={{ width: '100%', height: '100%' }}
@@ -149,13 +151,13 @@ function GeneratorCard({ shape }: { shape: GeneratorShape }) {
       <span className="ca-gen-card__icon">{isVideo(shape.props.workflow) ? Icons.video : Icons.image}</span>
       {error && <div className="ca-gen-card__error" role="alert">{withTopUpLink(error)}</div>}
       {pendingCopy && <div className="ca-gen-card__status" role="status" aria-live="polite">{pendingCopy}</div>}
-      {job && !pending && (
+      {activeJob && !pending && (
         <button
           type="button"
           className="ca-gen-card__stop"
           title={t('jobs.stop')}
           aria-label={t('jobs.stop')}
-          disabled={job.stopping}
+          disabled={activeJob.stopping}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => void stopJob(editor, shape.id).catch((e) => {
             // stop failure only — success settles via finish without a toast

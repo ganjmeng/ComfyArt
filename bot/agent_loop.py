@@ -115,6 +115,23 @@ def _is_wait_tool(name: str) -> bool:
     return re.sub(r"^mcp__\w+__", "", name or "") == "wait_generation"
 
 
+def unavailable_delivery_task(tool: str, result: str) -> str | None:
+    if not _is_wait_tool(tool):
+        return None
+    payload = _parse_json(result) or {}
+    rows = payload.get("results")
+    if not isinstance(rows, list):
+        return None
+    for row in rows:
+        if not isinstance(row, dict) or row.get("status") != "delivery_unavailable":
+            continue
+        task = row.get("provider_task_id")
+        if (row.get("generation_succeeded") is True and row.get("fallback_blocked") is True
+                and isinstance(task, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", task)):
+            return task
+    return None
+
+
 def _reviewed_html_result(blocks: list[dict]) -> dict | None:
     """The last protected placement result stays in force through ordinary calls."""
     from .local_llm import _json_obj, _tool_base
@@ -1110,6 +1127,8 @@ def stop_text(stop: Stop, lang: str, done: list[str], hard_cap: int = 0, check: 
         # Product HOLD 6840583182: exact still-generating copy, not the stuck template.
         text = ("图片还在生成，生成好后会自动出现在画布上，不会重复扣费。" if lk == "zh"
                 else "The image is still generating. It will appear on the canvas when it's ready, with no extra charge.")
+    elif stop.code == "stuck:local_delivery_unavailable":
+        text = _with_done(stop.detail, done, lang)
     elif stop.reason == StopReason.STUCK:
         # #706: an identical-call stop carries the tool name in detail; other stuck stops keep the template.
         head = stop.detail if stop.sub == "repeat" and stop.detail else _STOP_TEXT["stuck"][lk].format(
@@ -1569,6 +1588,13 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 provider._model_blocked = blocked
                 return await finish(Stop(StopReason.ERROR, "browser_tab", step=ctx.budget.used.steps,
                                          detail=blocked), extra_error=blocked)
+            unavailable_task = next((task for o in obs if (task := unavailable_delivery_task(o.tool, o.result))), None)
+            if unavailable_task:
+                detail = (f"任务 `{unavailable_task}` 已完成生成，保存的媒体文件缺失或内容已变更。"
+                          if ctx.lang == "zh" else
+                          f"Generation for task `{unavailable_task}` finished. Its saved media is missing or has changed.")
+                return await finish(Stop(StopReason.STUCK, "local_delivery_unavailable",
+                                         step=ctx.budget.used.steps, detail=detail))
             fatal = next((o for o in obs if o.failed and NON_RETRYABLE_MARK in o.result), None)
             if fatal is not None:  # #705: never let the model retry a call the tool says cannot succeed
                 _log.warning("[ComfyArt/agent] run %s non-retryable %s error, stopping", ctx.run_id, fatal.tool)

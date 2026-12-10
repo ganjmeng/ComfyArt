@@ -3599,6 +3599,24 @@ class LocalLlmProvider(AgentProvider):
             if it["name"] not in PAID_TOOLS and it["name"] != QUOTE_TOOL:
                 await run_mcp(i)
 
+        if run_for_plan is not None:
+            from .agent_loop import unavailable_delivery_task
+
+            task = next((task for i in ran if chunks[i]
+                         and (task := unavailable_delivery_task(parsed[i]["name"], chunks[i][0]["content"]))), None)
+            if task:
+                # Keep every result already returned by a free tool. Close outstanding tool IDs
+                # so neither the quote nor fallback path can send another paid job.
+                blocked = json.dumps({
+                    "status": "deferred", "reason": "local_delivery_unavailable",
+                    "provider_task_id": task, "submitted": False, "fallback_blocked": True,
+                })
+                for it, chunk in zip(parsed, chunks):
+                    messages.extend(chunk or [{
+                        "role": "tool", "tool_call_id": it["id"] or it["name"], "content": blocked,
+                    }])
+                return None
+
         # The planner must see the actual answer before it prepares a paid call.
         # These results close its original tool IDs without making a quote or spending a gate.
         if defer_paid:

@@ -34,6 +34,13 @@ export class UncertainResultError extends Error {
   }
 }
 
+export class LocalDeliveryUnavailableError extends Error {
+  constructor(readonly taskId: string) {
+    super(t('wsErr.localDeliveryUnavailable'))
+    this.name = 'LocalDeliveryUnavailableError'
+  }
+}
+
 export type PromptGraph = Record<string, { class_type: string; inputs: Record<string, unknown>; _meta?: { title?: string } }>
 
 export interface ImageRef { filename: string; subfolder: string; type: string; metadata?: { width?: number; height?: number }; svg_preview?: string; svg_state?: string; svg_message?: string }
@@ -371,6 +378,9 @@ async function waitForOutput<T>(
       const messages: [string, any][] = hist.status?.messages ?? []
       const err = messages.find((m) => m[0] === 'execution_error')
       if (err) {
+        if (err[1]?.ws_kind === 'localDeliveryUnavailable' && hist.generation_succeeded === true && promptId.startsWith(WS_ID)) {
+          throw new LocalDeliveryUnavailableError(promptId.slice(WS_ID.length))
+        }
         const tagged = wsErrorText(err[1]?.ws_kind, err[1]?.ws_charged, err[1]?.ws_task_id)
         if (tagged) throw new Error(tagged)
         const raw = String(err[1]?.exception_message ?? 'execution failed')
