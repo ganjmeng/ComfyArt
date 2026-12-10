@@ -79,6 +79,12 @@ _APPROVED_ARTBOARD_COUNT = re.compile(
     rf"(?=(?:{_APPROVED_ARTBOARD}))",
     re.I,
 )
+_DELIVERY_JOIN = re.compile(
+    r"(?:[，,]|并(?:且)?|然后|随后|再|\b(?:and|then)\s+)\s*"
+    r"(?=(?:(?:请|please|only)\s*)?(?:"
+    r"(?:另外?|重新|只)?(?:生成|导出|交付)|(?:re)?generate\b|export\b|deliver\b))",
+    re.I,
+)
 _ARTBOARD_COUNT = re.compile(
     # Measurements such as “2 个画板像素” and “two artboard pixels” do not count boards.
     r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|个)?\s*(?:可编辑\s*)?画板(?!\s*(?:像素|坐标))"
@@ -249,14 +255,20 @@ class SelfCheck:
     text_replacements: dict[str, TextReplacement] = field(default_factory=dict, repr=False)
     unverified_text_ids: list[str] = field(default_factory=list)
     planning_only: bool = False  # the user explicitly limited this turn to planning
+    approved_export: Optional[SelfCheck] = field(default=None, repr=False)
 
     @property
     def from_native_export(self) -> bool:
         return self.exported_artboards is not None
 
     @property
+    def has_native_export(self) -> bool:
+        return self.from_native_export or self.approved_export is not None
+
+    @property
     def export_frame_ids(self) -> list[str]:
-        return list(self.artboard_exports)
+        export = self.approved_export or self
+        return list(export.artboard_exports)
 
     @property
     def deliverable_count(self) -> int:
@@ -267,11 +279,15 @@ class SelfCheck:
         return self.goal is not None and not self.cancelled and not self.awaiting_input
 
     @property
-    def passed(self) -> bool:
+    def primary_passed(self) -> bool:
         if not self.goal:
             return True
         return (self.deliverable_count >= self.goal.count and self.placed >= self.goal.count
                 and not self.unverified_text_ids)
+
+    @property
+    def passed(self) -> bool:
+        return self.primary_passed and (self.approved_export is None or self.approved_export.passed)
 
     @property
     def missing(self) -> int:
@@ -282,7 +298,8 @@ class SelfCheck:
     @property
     def in_flight(self) -> bool:
         """Not passed yet, but every outstanding deliverable is already submitted and generating."""
-        return bool(self.goal) and not self.passed and self.pending > 0 and self.missing == 0
+        return (bool(self.goal) and not self.passed and self.pending > 0 and self.missing == 0
+                and (self.approved_export is None or self.approved_export.passed))
 
     def to_dict(self) -> dict:
         if self.planning_only:
@@ -299,6 +316,8 @@ class SelfCheck:
                "missing": self.missing, "placed_ids": list(self.placed_ids)}
         if self.exported_artboards is not None:
             out["exported_artboards"] = self.exported_artboards
+        if self.approved_export is not None:
+            out["approved_export"] = self.approved_export.to_dict()
         if self.stale_export_ids:
             out["stale_export_ids"] = list(self.stale_export_ids)
         if self.unavailable_export_ids:
@@ -567,6 +586,71 @@ def _requested_text_replacements(text: str) -> tuple[dict[str, TextReplacement],
     return replacements, "".join(clauses)
 
 
+def _specified_native_exports(
+    raw: str, clauses: list[tuple[str, str]], required: set[str], blocks: list[dict],
+) -> tuple[Optional[Goal], dict[str, ArtboardState], set[str]]:
+    approved_only = any(_APPROVED_ARTBOARD_TARGET.search(clause) for _, clause in clauses)
+    request = _EXPORT_DIMENSIONS.sub(" ", _CANVAS_REFERENCE.sub(" ", raw))
+    output_specs = _INPUT_SPEC_PHRASE.sub(" ", request)
+    if _OTHER_EXPORT.search(output_specs) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(output_specs)):
+        return None, {}, set()
+    counts = [count for _, clause in clauses
+              for count in _export_counts(_EXPORT_DIMENSIONS.sub(" ", clause), _ARTBOARD_COUNT, _PNG_COUNT,
+                                          _APPROVED_ARTBOARD_COUNT)]
+    if 0 in counts:
+        return None, {}, set()
+    # A separately requested design still needs its own outputs. Source and
+    # editing clauses cannot impose an image count on an export-only turn.
+    designs = []
+    for sentence in _SENTENCE_END.split(request):
+        for clause in re.split(r"[，,]", sentence):
+            if action := _DESIGN_ACTION.match(clause):
+                target = clause[action.end():].lstrip()
+                for pattern in (_ARTBOARD_COUNT, _DESIGN_OUTPUT_COUNT):
+                    if item := pattern.match(target):
+                        designs.append(_num(item.group(1) or item.group(2)))
+            elif not counts and (action := _SELECT_ARTBOARDS.match(clause)):
+                if item := _ARTBOARD_COUNT.match(clause[action.end():].lstrip()):
+                    designs.append(_num(item.group(1) or item.group(2)))
+    expected = max(1, len(required), *counts, *designs)
+    exports = _artboard_exports(blocks, approved_only=approved_only) or {}
+    dimensions: set[tuple[int, int]] = set()
+    named_sizes: dict[str, set[tuple[int, int]]] = {}
+    for raw_clause, clause in clauses:
+        sizes = {(int(w), int(h)) for w, h in _EXPORT_DIMENSIONS.findall(clause)}
+        dimensions.update(sizes)
+        # One explicit size can apply to the named targets in its own
+        # instruction. Multiple sizes in one clause are not positional.
+        if len(sizes) == 1:
+            for frame in _named_frames_in_target(raw_clause) & required:
+                named_sizes.setdefault(frame, set()).update(sizes)
+    shared_size = dimensions if len(dimensions) == 1 else set()
+    exports = {frame: state for frame, state in exports.items()
+               if not (sizes := named_sizes.get(frame, shared_size)) or sizes == {state.size}}
+    return Goal("image", expected), exports, required
+
+
+def _mixed_delivery_scopes(raw: str) -> tuple[Optional[Goal], list[tuple[str, str]]]:
+    """Find an affirmative generation instruction and its separate approved export clauses."""
+    phrases = [phrase for sentence in _SENTENCE_END.split(_TEXT_LITERALS.sub(" ", raw))
+               for phrase in _DELIVERY_JOIN.split(sentence)]
+    approved = [(clause, target) for phrase in phrases for clause in _export_clauses(phrase)
+                if _APPROVED_ARTBOARD_TARGET.search(target := _CANVAS_REFERENCE.sub(" ", clause))]
+    if not approved:
+        return None, []
+    for phrase in phrases:
+        if _EXPORT_REQUEST.match(phrase) or _APPROVED_ARTBOARD_DELIVERY.match(phrase):
+            continue
+        source = _CANVAS_REFERENCE.sub(" ", phrase)
+        for match in _NEW_IMAGE.finditer(source):
+            prefix = source[:match.start()]
+            if _NO_GENERATION.search(prefix) or _NO_GENERATION_LIST.search(prefix):
+                continue
+            if goal := parse_goal(source[match.start():]):
+                return goal, approved
+    return None, []
+
+
 def _native_exports(
     goal_text: str, goal: Optional[Goal], blocks: list[dict],
 ) -> tuple[Optional[Goal], dict[str, ArtboardState], set[str]]:
@@ -584,46 +668,7 @@ def _native_exports(
     clauses = [(raw_clause, clause) for raw_clause in raw_clauses
                if _EXPORT_TARGET.search(clause := _CANVAS_REFERENCE.sub(" ", raw_clause))]
     if clauses:
-        approved_only = any(_APPROVED_ARTBOARD_TARGET.search(clause) for _, clause in clauses)
-        request = _EXPORT_DIMENSIONS.sub(" ", text)
-        output_specs = _INPUT_SPEC_PHRASE.sub(" ", request)
-        if _OTHER_EXPORT.search(output_specs) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(output_specs)):
-            return None, {}, set()
-        counts = [count for _, clause in clauses
-                  for count in _export_counts(_EXPORT_DIMENSIONS.sub(" ", clause), _ARTBOARD_COUNT, _PNG_COUNT,
-                                              _APPROVED_ARTBOARD_COUNT)]
-        if 0 in counts:
-            return None, {}, set()
-        # A separately requested design still needs its own outputs. Source and
-        # editing clauses cannot impose an image count on an export-only turn.
-        designs = []
-        for sentence in _SENTENCE_END.split(request):
-            for clause in re.split(r"[，,]", sentence):
-                if action := _DESIGN_ACTION.match(clause):
-                    target = clause[action.end():].lstrip()
-                    for pattern in (_ARTBOARD_COUNT, _DESIGN_OUTPUT_COUNT):
-                        if item := pattern.match(target):
-                            designs.append(_num(item.group(1) or item.group(2)))
-                elif not counts and (action := _SELECT_ARTBOARDS.match(clause)):
-                    if item := _ARTBOARD_COUNT.match(clause[action.end():].lstrip()):
-                        designs.append(_num(item.group(1) or item.group(2)))
-        required = _named_export_frames(raw)
-        expected = max(1, len(required), *counts, *designs)
-        exports = _artboard_exports(blocks, approved_only=approved_only) or {}
-        dimensions: set[tuple[int, int]] = set()
-        named_sizes: dict[str, set[tuple[int, int]]] = {}
-        for raw_clause, clause in clauses:
-            sizes = {(int(w), int(h)) for w, h in _EXPORT_DIMENSIONS.findall(clause)}
-            dimensions.update(sizes)
-            # One explicit size can apply to the named targets in its own
-            # instruction. Multiple sizes in one clause are not positional.
-            if len(sizes) == 1:
-                for frame in _named_frames_in_target(raw_clause) & required:
-                    named_sizes.setdefault(frame, set()).update(sizes)
-        shared_size = dimensions if len(dimensions) == 1 else set()
-        exports = {frame: state for frame, state in exports.items()
-                   if not (sizes := named_sizes.get(frame, shared_size)) or sizes == {state.size}}
-        return Goal("image", expected), exports, required
+        return _specified_native_exports(raw, clauses, _named_export_frames(raw), blocks)
 
     exports = _artboard_exports(blocks) if goal and goal.kind == "image" else None
     if not exports:
@@ -637,6 +682,43 @@ def _native_exports(
     }
     current = {frame: size for frame, size in exports.items() if frame in authored}
     return (goal, current, set()) if current else (None, {}, set())
+
+
+def _check_native_exports(
+    native_goal: Goal, exports: dict[str, ArtboardState], required: set[str],
+    text_replacements: dict[str, TextReplacement], canvas_artboards: Optional[dict[str, tuple[int, int]]],
+    canvas_export_revisions: Optional[dict[str, ArtboardState]], verified_text_ids: Optional[set[str]],
+    unavailable_export_ids: Optional[set[str]],
+) -> SelfCheck:
+    live_sizes = canvas_artboards or {}
+    live_revisions = canvas_export_revisions or {}
+    live_ids = []
+    stale_ids = []
+    unavailable_ids = []
+    missing_files = unavailable_export_ids or set()
+    for frame, exported_state in exports.items():
+        if exported_state.content_revision is None:
+            # Old clients and saved runs carry only a dimension receipt.
+            if canvas_export_revisions is None and live_sizes.get(frame) == exported_state.size:
+                live_ids.append(frame)
+            continue
+        current = live_revisions.get(frame)
+        if current == exported_state:
+            (unavailable_ids if frame in missing_files else live_ids).append(frame)
+        elif current and current.size == exported_state.size:
+            stale_ids.append(frame)
+    exported = _delivery_ids(list(exports), required, native_goal.count)
+    verified = verified_text_ids or set()
+    sc = SelfCheck(native_goal, exported_artboards=len(exported),
+                   canvas_checked=canvas_artboards is not None or canvas_export_revisions is not None,
+                   artboard_exports=exports,
+                   stale_export_ids=_delivery_ids(stale_ids, required, native_goal.count),
+                   unavailable_export_ids=_delivery_ids(unavailable_ids, required, native_goal.count),
+                   text_replacements=text_replacements,
+                   unverified_text_ids=[sid for sid in text_replacements if sid not in verified])
+    sc.placed_ids = _delivery_ids(live_ids, required, native_goal.count)
+    sc.placed = len(sc.placed_ids)
+    return sc
 
 
 def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
@@ -657,44 +739,27 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     goal = parse_goal(goal_text)
     text_replacements, export_intent = _requested_text_replacements(goal_text or "")
     export_goal = parse_goal(export_intent) if text_replacements else goal
-    native_goal, exports, required = _native_exports(export_intent, export_goal, blocks or [])
+    mixed_goal, mixed_clauses = _mixed_delivery_scopes(export_intent)
+    approved_export = None
+    if mixed_goal:
+        approved_text = " ".join(clause for clause, _ in mixed_clauses)
+        named = set().union(*(_named_frames_in_target(clause) for clause, _ in mixed_clauses))
+        native_goal, exports, required = _specified_native_exports(approved_text, mixed_clauses, named, blocks)
+    else:
+        native_goal, exports, required = _native_exports(export_intent, export_goal, blocks or [])
     if native_goal:
-        live_sizes = canvas_artboards or {}
-        live_revisions = canvas_export_revisions or {}
-        live_ids = []
-        stale_ids = []
-        unavailable_ids = []
-        missing_files = unavailable_export_ids or set()
-        for frame, exported_state in exports.items():
-            if exported_state.content_revision is None:
-                # Old clients and saved runs carry only a dimension receipt.
-                if canvas_export_revisions is None and live_sizes.get(frame) == exported_state.size:
-                    live_ids.append(frame)
-                continue
-            current = live_revisions.get(frame)
-            if current == exported_state:
-                (unavailable_ids if frame in missing_files else live_ids).append(frame)
-            elif current and current.size == exported_state.size:
-                stale_ids.append(frame)
-        exported = _delivery_ids(list(exports), required, native_goal.count)
-        verified = verified_text_ids or set()
-        sc = SelfCheck(native_goal, exported_artboards=len(exported),
-                       canvas_checked=canvas_artboards is not None or canvas_export_revisions is not None,
-                       artboard_exports=exports,
-                       stale_export_ids=_delivery_ids(stale_ids, required, native_goal.count),
-                       unavailable_export_ids=_delivery_ids(unavailable_ids, required, native_goal.count),
-                       text_replacements=text_replacements,
-                       unverified_text_ids=[sid for sid in text_replacements if sid not in verified])
-        sc.placed_ids = _delivery_ids(live_ids, required, native_goal.count)
-        sc.placed = len(sc.placed_ids)
-        return sc
+        approved_export = _check_native_exports(native_goal, exports, required, text_replacements, canvas_artboards,
+                                               canvas_export_revisions, verified_text_ids, unavailable_export_ids)
+        if mixed_goal is None:
+            return approved_export
+        goal = mixed_goal
     if goal:
         planned = confirmed_plan_count(blocks, goal.kind)
         if planned > goal.count:
             # #1067: a confirmed quote_plan is the turn's deliverable list (agent_plan skills ask
             # "设计一套…" with no number; the plan then fixes 3 boards).
             goal = Goal(goal.kind, planned)
-    sc = SelfCheck(goal)
+    sc = SelfCheck(goal, approved_export=approved_export)
     if not goal:
         return sc
     generated = 0
@@ -831,6 +896,13 @@ _PENDING_SUFFIX = {"zh": "另有 {pending} {unit}已提交仍在生成。", "en"
 
 
 def missing_note(sc: SelfCheck, lang: str) -> str:
+    notes = [] if sc.primary_passed else [_primary_missing_note(sc, lang)]
+    if sc.approved_export is not None and not sc.approved_export.passed:
+        notes.append(_primary_missing_note(sc.approved_export, lang))
+    return " ".join(notes) if notes else _primary_missing_note(sc, lang)
+
+
+def _primary_missing_note(sc: SelfCheck, lang: str) -> str:
     lk = "zh" if lang == "zh" else "en"
     assert sc.goal
     if sc.from_native_export:

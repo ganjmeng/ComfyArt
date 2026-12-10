@@ -197,6 +197,87 @@ def test_reference_or_negative_review_wording_keeps_ordinary_exports(prompt):
     assert check(prompt, export_blocks(CURRENT_RECEIPT), canvas_export_revisions=live).passed
 
 
+@pytest.mark.parametrize("prompt", [
+    "Generate one new image. Export the approved artboard as a 2048×1152 1× PNG.",
+    "Export the approved artboard as a 2048×1152 1× PNG. Generate one new image.",
+    "Generate one new image and export the approved artboard as a 2048×1152 1× PNG.",
+    "请生成一张新图，并导出获选画板的 2048×1152 1× PNG。",
+])
+@pytest.mark.parametrize("approved", [False, True])
+def test_generation_and_approved_delivery_require_distinct_evidence(prompt, approved):
+    live = {FRAME: ArtboardState((2048, 1152), CURRENT_REVISION)}
+    request = {**REQUEST, **({"reviewed_artboard": REVIEW_BINDING} if approved else {})}
+    blocks = gen_blocks(1) + export_blocks(CURRENT_RECEIPT, request=request)
+    result = check(prompt, blocks, canvas_export_revisions=live)
+    assert not result.from_native_export and result.goal.count == result.generated == result.placed == 1
+    assert result.passed is approved
+    assert result.to_dict()["approved_export"]["placed_ids"] == ([FRAME] if approved else [])
+
+
+@pytest.mark.parametrize("prompt", [
+    "Deliver two approved artboards as 2048×1152 1× PNGs. Generate one separate hero image.",
+    "交付两张获批画板 2048×1152 1× PNG。另生成一张独立封面图。",
+])
+@pytest.mark.parametrize("generated", [0, 1])
+def test_mixed_delivery_keeps_export_and_generation_quantities_separate(prompt, generated):
+    second = {**REQUEST, "id": "shape:second"}
+    live = {frame: ArtboardState((2048, 1152), CURRENT_REVISION) for frame in (FRAME, second["id"])}
+    approved = export_blocks(CURRENT_RECEIPT, request={**REQUEST, "reviewed_artboard": REVIEW_BINDING})
+    second_binding = {**REVIEW_BINDING, "question_id": "second"}
+    both = [*approved, *export_blocks({**CURRENT_RECEIPT, **second},
+                                      request={**second, "reviewed_artboard": second_binding}, call="second")]
+    generation = gen_blocks(generated) if generated else []
+    partial = check(prompt, generation + approved, canvas_export_revisions=live)
+    result = check(prompt, generation + both, canvas_export_revisions=live)
+    assert not partial.passed and partial.to_dict()["approved_export"]["missing"] == 1
+    assert result.goal.count == 1 and result.placed == generated
+    assert result.to_dict()["approved_export"]["expected"] == result.to_dict()["approved_export"]["placed"] == 2
+    assert result.passed is bool(generated)
+
+
+@pytest.mark.parametrize("prompt", [
+    "Generate one new image using the approved artboard as reference.",
+    "Generate one new image. Use the text “Export the approved artboard” as the title.",
+])
+def test_approved_reference_or_quoted_instruction_does_not_add_a_delivery(prompt):
+    result = check(prompt, gen_blocks(1))
+    assert result.passed and "approved_export" not in result.to_dict()
+
+
+@pytest.mark.parametrize("approved", [False, True])
+async def test_mixed_delivery_checks_generated_canvas_and_approved_revision_separately(monkeypatch, approved):
+    generated = "shape:generated"
+    request = {**REQUEST, **({"reviewed_artboard": REVIEW_BINDING} if approved else {})}
+
+    def mcp(name, args, _index):
+        if name == "generate_image":
+            return json.dumps({"status": "submitted", "ids": ["job"]})
+        if name == "wait_generation":
+            return json.dumps({"results": [{"id": "job", "status": "done", "shapes": [{"id": generated}]}]})
+        if name == TOOL:
+            assert args == request
+            return json.dumps(CURRENT_RECEIPT)
+        assert name == "get_canvas"
+        if args:
+            assert args == {"export_revisions_for": [FRAME]}
+            return json.dumps(live_artboard())
+        return json.dumps({"shapes": [{"id": generated, "type": "image"}]})
+
+    closing = "Both deliveries are ready."
+    rig = Rig(monkeypatch, [
+        calls(("generate_image", {"prompt": "product portrait", "model": "m"})),
+        calls(("wait_generation", {"ids": ["job"]})),
+        calls((TOOL, request)), reply(closing),
+    ], mcp=mcp, prices={"generate_image": 0.01})
+    result, events = await rig.send("Generate one new image. Export the approved artboard as a PNG.")
+    assert stop_of(result)["code"] == ("done" if approved else "stuck:self_check_failed")
+    assert result.run["self_check"]["placed_ids"] == [generated]
+    assert result.run["self_check"]["approved_export"]["placed_ids"] == ([FRAME] if approved else [])
+    assert any(event.t == "delta" and event.text == closing for event in events) is approved
+    assert [name for name, _ in rig.mcp].count("generate_image") == 1
+    assert [name for name, _ in rig.mcp].count(TOOL) == 1
+
+
 @pytest.mark.parametrize("protected", [False, True])
 async def test_approved_delivery_withholds_closing_copy_for_an_ordinary_export(monkeypatch, protected):
     request = {**REQUEST, **({"reviewed_artboard": REVIEW_BINDING} if protected else {})}

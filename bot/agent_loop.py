@@ -1107,6 +1107,8 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
             body = f"已导出 {n} 张画板。" if lk == "zh" else f"Exported {n} {board}."
         elif check.from_native_export and key == "stuck:self_check_failed":
             body = _native_export_pause_note(check, lk)
+        elif check.approved_export is not None and key == "stuck:self_check_failed":
+            body = sc_mod.missing_note(check, lk)
         out[lk] = {"title": title, "body": body,
                    "primary": primary, "secondary": secondary}
         if (not reviewed_failed and stop.reason in (StopReason.BUDGET, StopReason.STUCK) and key not in ("budget", "stuck")
@@ -1302,18 +1304,24 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def goal_check() -> sc_mod.SelfCheck:
         """Verify tool receipts against the live canvas without adding a chat block."""
         pre = sc_mod.check(ctx.goal, ctx.blocks)
-        if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
+        export = pre.approved_export or pre
+        if not pre.applies or not (pre.placed_ids or export.exported_artboards):
             return pre
         args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
-        if pre.text_replacements:
+        if export.text_replacements:
             args["_verify_texts"] = [
                 {"id": sid, "text": replacement.text,
                  **({"frame_id": replacement.frame_id} if replacement.frame_id else {})}
-                for sid, replacement in pre.text_replacements.items()
+                for sid, replacement in export.text_replacements.items()
             ]
         try:
             raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", args)
             data = json.loads(raw)
+            export_data = data
+            if pre.approved_export is not None and args and pre.placed_ids:
+                # A targeted export check only returns frames. Generated shapes need the ordinary canvas read.
+                raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
+                data = json.loads(raw)
         except Exception:  # noqa: BLE001 - fall back to the tool-reported shapes
             return pre
         shapes = data.get("shapes") if isinstance(data, dict) else None
@@ -1321,7 +1329,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             return pre
         shapes = [s for s in shapes if isinstance(s, dict) and s.get("id")]
         # A size-only canvas reply cannot attest to the contents of a saved PNG.
-        revisions = data.get("export_revisions")
+        revisions = export_data.get("export_revisions") if isinstance(export_data, dict) else None
         states = {
             frame: sc_mod.ArtboardState((item["width"], item["height"]), item["content_revision"])
             for frame, item in revisions.items()
@@ -1330,11 +1338,11 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         } if isinstance(revisions, dict) else None
         unavailable = None
         if continued and states:
-            saved = {frame: export.saved_png for frame, export in pre.artboard_exports.items()
-                     if export.saved_png is not None and states.get(frame) == export}
+            saved = {frame: receipt.saved_png for frame, receipt in export.artboard_exports.items()
+                     if receipt.saved_png is not None and states.get(frame) == receipt}
             if saved:
                 unavailable = await to_thread(_unavailable_saved_exports, saved)
-        verified = data.get("verified_text_ids")
+        verified = export_data.get("verified_text_ids") if isinstance(export_data, dict) else None
         verified_ids = {sid for sid in verified if isinstance(sid, str)} if isinstance(verified, list) else None
         return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes},
                             canvas_export_revisions=states, verified_text_ids=verified_ids,
@@ -1350,9 +1358,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         if stop.reason == StopReason.DONE and reviewed_error:
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step, detail=reviewed_error)
             extra_error = reviewed_error
-        if stop.reason == StopReason.DONE and check.from_native_export and not check.passed:
+        if stop.reason == StopReason.DONE and check.has_native_export and check.applies and not check.passed:
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
-        if export_reply and stop.reason == StopReason.DONE and check.from_native_export and check.passed:
+        if export_reply and stop.reason == StopReason.DONE and check.has_native_export and check.passed:
             await rec_emit(BotEvent(t="delta", text=export_reply))
         # A paused checkpoint with an unresolved handoff must not be continued.
         status = "done" if stop.reason == StopReason.DONE else "paused"
@@ -1524,14 +1532,14 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             export_reply = ""
             if content and (tool_calls or not _reviewed_html_error(ctx.blocks, ctx.lang)):
                 # Publish closing copy only after applicable native delivery checks.
-                if not tool_calls and sc_mod.check(ctx.goal, ctx.blocks).from_native_export:
+                if not tool_calls and (pre := sc_mod.check(ctx.goal, ctx.blocks)).has_native_export and pre.applies:
                     export_reply = content
                 else:
                     await rec_emit(BotEvent(t="delta", text=content))
             if not tool_calls:
                 check = await goal_check()
                 if check.applies and not check.passed:
-                    if not check.from_native_export and not ctx.selfcheck_nudged:
+                    if not check.from_native_export and not check.primary_passed and not ctx.selfcheck_nudged:
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
                         messages.append(_assistant_history_message(message, content or ""))
