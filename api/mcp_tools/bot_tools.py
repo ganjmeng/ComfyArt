@@ -101,15 +101,16 @@ async def ask_user(args: dict) -> dict:
         log.warning("[ComfyArt/ask] ask_user rejected, no card rendered: args=%s error=%s",
                     json.dumps(args, ensure_ascii=False, default=str)[:800], e)
         raise
-    from .. import reviewed_html
+    from .. import reviewed_artboard, reviewed_html
     reviewed_html.pin_review(chat_id, spec)
+    await reviewed_artboard.pin_review(chat_id, spec)
     outcome = (await _await_ask(chat_id, state, spec, ask_id=ask_id) if ask_id
                else await _await_ask(chat_id, state, spec))
     return question_result(spec, outcome, skill)
 
 
 def question_result(spec: dict, outcome: dict, skill: str) -> dict:
-    from .. import reviewed_html
+    from .. import reviewed_artboard, reviewed_html
 
     if outcome["status"] != "answered":
         return {"status": outcome["status"],
@@ -127,6 +128,9 @@ def question_result(spec: dict, outcome: dict, skill: str) -> dict:
         if len(chosen) == 1 and chosen[0] in spec[reviewed_html.PINS]:
             result["reviewed_html"] = {"ask_id": outcome["ask_id"], "question_id": question["id"],
                                        "slot": question["reviewed_html_slot"]}
+    delivery = reviewed_artboard.binding(spec, outcome)
+    if delivery:
+        result["reviewed_artboard"], result["reviewed_artboard_frame_id"] = delivery
     if answers is not None:
         result["answers"] = answers
     skipped = (
@@ -285,6 +289,10 @@ ASK_USER_SCHEMA = {
                     "reviewed_html_slot": {
                         "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,39}$",
                         "description": "Opt into a verified HTML image slot. Each choice needs a distinct saved project image.",
+                    },
+                    "reviewed_artboards": {
+                        "type": "boolean",
+                        "description": "Bind the choices to distinct native 1x export URLs from this chat for verified delivery.",
                     },
                     "defaults": {
                         "type": "array",

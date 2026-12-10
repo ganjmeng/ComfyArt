@@ -354,8 +354,14 @@ async def bot_review_image(request: web.Request) -> web.Response:
     ask = bot_asks.PENDING.get(request.match_info["aid"])
     if ask is None or ask.chat_id != chat["id"]:
         return error("ask not found or already resolved", 404)
-    from . import reviewed_html
+    from . import reviewed_artboard, reviewed_html
     headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+    if reviewed_artboard.PINS in ask.spec:
+        try:
+            data = reviewed_artboard.preview_image(chat["id"], ask.spec, request.query.get("option_id", ""))
+        except ValueError as exc:
+            return web.json_response({"error": str(exc)}, status=409, headers=headers)
+        return web.Response(body=data, content_type="image/png", headers=headers)
     try:
         data, mime = reviewed_html.preview_image(chat["id"], ask.spec, request.query.get("option_id", ""))
     except reviewed_html.Refused as e:
@@ -451,8 +457,8 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
             flat = answers[qs[0]["id"]]
             selected = list(flat.get("selected") or [])
             other_text = str(flat.get("other_text") or "")
-    from . import reviewed_html
-    if answers is None and ask.spec.get(reviewed_html.PINS) and (selected or other_text):
+    from . import reviewed_artboard, reviewed_html
+    if answers is None and (ask.spec.get(reviewed_html.PINS) or ask.spec.get(reviewed_artboard.PINS)) and (selected or other_text):
         questions = ask.spec["questions"]
         if len(questions) != 1:
             return error("submit answers by question for this image review", 422)
@@ -468,6 +474,10 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
         reviewed_html.verify_answer(chat["id"], ask.spec, answers)
     except reviewed_html.Refused as e:
         return error(e.result()["error"], 409)
+    try:
+        reviewed_artboard.verify_answer(chat["id"], ask.spec, answers)
+    except ValueError as e:
+        return error(str(e), 409)
     # Snapshot before resolve pops PENDING — abandoned/restored asks have no live
     # _await_ask waiter, so this handler must update the message + broadcast.
     needs_persist = ask.abandoned or ask.future_done()

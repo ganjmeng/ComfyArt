@@ -23,6 +23,7 @@ export interface AskQuestion {
   placeholder?: string
   collect_option_reasons?: boolean
   reviewed_html_slot?: string
+  reviewed_artboards?: boolean
 }
 export type AskAnswer = { selected: string[]; other_text?: string; option_reasons?: Record<string, string> }
 export type AskAnswers = Record<string, AskAnswer>

@@ -307,6 +307,15 @@ def _parse_question(raw: dict, index: int) -> dict:
         q["reviewed_html_slot"] = slot
         q["preselect"] = False
         q.pop("defaults", None)
+    if raw.get("reviewed_artboards") is True:
+        if len(options) < 2 or max_selections != 1 or q.get("reviewed_html_slot"):
+            raise ValueError("an artboard review needs at least two exports and one selectable option")
+        q["reviewed_artboards"] = True
+        q["allow_other"] = False
+        q.pop("placeholder", None)
+        q["collect_option_reasons"] = True
+        q["preselect"] = False
+        q.pop("defaults", None)
     if raw.get("preselect") is False:
         # The recommended badge stays; nothing is selected until the user picks.
         q["preselect"] = False
@@ -982,8 +991,8 @@ def _validate_spec(args: dict) -> dict:
         ids = [q["id"] for q in questions]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate question ids")
-        if sum(bool(q.get("reviewed_html_slot")) for q in questions) > 1:
-            raise ValueError("a review card can bind one HTML image slot")
+        if sum(bool(q.get("reviewed_html_slot") or q.get("reviewed_artboards")) for q in questions) > 1:
+            raise ValueError("a card can contain one protected review question")
         page_count = int(args["page_count"]) if args.get("page_count") is not None else max(
             (q["page"] for q in questions), default=1
         )

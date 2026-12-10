@@ -637,6 +637,18 @@ OPTION_REASONS_LOCALE = {
         "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
     },
 }
+ARTBOARD_REVIEW_LOCALE = {
+    "zh": {
+        "chatMessage.reviewArtboards": "查看候选画板",
+        "chatMessage.inspectArtboard": "放大查看 {0}",
+        "chatMessage.fitArtboard": "适应窗口",
+    },
+    "en": {
+        "chatMessage.reviewArtboards": "Review artboards",
+        "chatMessage.inspectArtboard": "Inspect {0}",
+        "chatMessage.fitArtboard": "Fit",
+    },
+}
 DELIVERY_UNAVAILABLE_LOCALE = {
     "zh": "生成已完成，但保存的媒体文件缺失或内容已变更。",
     "en": "Generation finished, but the saved media is missing or has changed.",
@@ -651,7 +663,7 @@ LOCALE_EXTRAS = {
            "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],
            "wsErr.localDeliveryUnavailable": DELIVERY_UNAVAILABLE_LOCALE[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
-           **OPTION_REASONS_LOCALE[lang]}
+           **OPTION_REASONS_LOCALE[lang], **ARTBOARD_REVIEW_LOCALE[lang]}
     for lang in ("zh", "en")
 }
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924

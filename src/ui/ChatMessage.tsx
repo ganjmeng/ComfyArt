@@ -25,6 +25,7 @@ import { Tip } from './Tip'
 import { autoPillLabel, autoPillTooltip, inputIsAuto, modelChoiceOfResult, skillPinReason } from '../autoPill'
 import { visibleToolError } from './toolErrorLine'
 import { chatGenerationOutputs } from '../chatGenerationOutputs'
+import { ReviewedArtboardPreview, type ReviewedArtboardImage } from './ReviewedArtboardPreview'
 
 function CustomLlmFailNotice({ text, action }: { text?: string; action?: string }) {
   return (
@@ -592,12 +593,13 @@ function OptionReasonFields({ options, reasons, onChange }: {
 
 type ReviewCard = { chatId: string | null; askId?: string }
 
-function QuestionOptionButton({ option, letter, selected, recommended, review, onPick }: {
+function QuestionOptionButton({ option, letter, selected, recommended, review, inspect, onPick }: {
   option: AskOption
   letter: string
   selected: boolean
   recommended: boolean
   review?: ReviewCard
+  inspect?: { onLoad: (image: ReviewedArtboardImage) => void; onOpen: (button: HTMLButtonElement) => void }
   onPick: () => void
 }) {
   const { id, image_url: imageUrl, label, description } = option
@@ -625,12 +627,13 @@ function QuestionOptionButton({ option, letter, selected, recommended, review, o
 
   const src = review ? previewUrl : imageUrl
   const unavailable = !!review && (!chatId || !askId || !!error)
-  return (
+  const choice = (
     <button
       type="button"
       className="ca-q__opt"
       data-thumb={review || imageUrl ? '' : undefined}
       data-on={selected || undefined}
+      aria-pressed={inspect ? selected : undefined}
       disabled={!!review && (!loaded || unavailable)}
       onClick={onPick}
     >
@@ -640,7 +643,10 @@ function QuestionOptionButton({ option, letter, selected, recommended, review, o
           data-testid="ask-option-thumb"
           src={src}
           alt=""
-          onLoad={review ? () => setLoaded(true) : undefined}
+          onLoad={review ? ({ currentTarget }) => {
+            setLoaded(true)
+            inspect?.onLoad({ src: currentTarget.src, width: currentTarget.naturalWidth, height: currentTarget.naturalHeight })
+          } : undefined}
           onError={review ? () => setError(t('botSettings.unavailable')) : undefined}
         />
       ) : review ? <span className="ca-q__thumb" /> : null}
@@ -657,12 +663,32 @@ function QuestionOptionButton({ option, letter, selected, recommended, review, o
       {recommended && <span className="ca-q__rec">{t('chatMessage.recommended')}</span>}
     </button>
   )
+  if (!inspect) return choice
+  return (
+    <div className="ca-q__review-option">
+      {choice}
+      {loaded && !unavailable && (
+        <button type="button" className="ca-q__inspect" data-testid="inspect-reviewed-artboard"
+          aria-label={t('chatMessage.inspectArtboard', label)} title={t('canvasMenu.viewLarger')}
+          onClick={(event) => inspect.onOpen(event.currentTarget)}>
+          <span className="ca-icon">{Icons.expand}</span>
+        </button>
+      )}
+    </div>
+  )
 }
 
 function QuestionBlock({ q, st, review, onChange }: {
   q: AskQuestion; st: QState; review?: ReviewCard; onChange: (next: QState) => void
 }) {
   const options = q.options ?? []
+  const inspectable = !!(review && q.reviewed_artboards)
+  const [reviewImages, setReviewImages] = useState(() => new Map<string, ReviewedArtboardImage>())
+  const [preview, setPreview] = useState<{ id: string; trigger: HTMLButtonElement }>()
+  const previewOptions = options.map((option, index) => ({
+    id: option.id, label: option.label, image: reviewImages.get(option.id), letter: LETTERS[index] ?? String(index + 1),
+  }))
+  const active = previewOptions.find((option) => option.id === preview?.id)
   const multi = (q.max_selections ?? 1) > 1
   const allowOther = !!q.allow_other
   const textOnly = !options.length && allowOther
@@ -731,6 +757,10 @@ function QuestionBlock({ q, st, review, onChange }: {
                 selected={st.selected.includes(o.id)}
                 recommended={recommended.has(o.id)}
                 review={review}
+                inspect={inspectable ? {
+                  onLoad: (image) => setReviewImages((images) => new Map(images).set(o.id, image)),
+                  onOpen: (trigger) => setPreview({ id: o.id, trigger }),
+                } : undefined}
                 onPick={() => toggle(o.id)}
               />
             ))}
@@ -754,6 +784,14 @@ function QuestionBlock({ q, st, review, onChange }: {
       </div>
       {q.collect_option_reasons && (
         <OptionReasonFields options={options} reasons={st.reasons} onChange={(reasons) => onChange({ ...st, reasons })} />
+      )}
+      {preview && active?.image && (
+        <ReviewedArtboardPreview options={previewOptions} active={{ ...active, image: active.image }}
+          onPreview={(id) => setPreview({ ...preview, id })}
+          onClose={() => {
+            setPreview(undefined)
+            if (preview.trigger.isConnected) preview.trigger.focus()
+          }} />
       )}
     </div>
   )
@@ -843,10 +881,10 @@ function QuestionCard({ b }: { b: BotBlock }) {
       <div className="ca-q__body" ref={bodyRef} onScroll={syncEnd} data-testid="question-body">
         {shown.map((q) => (
           <QuestionBlock
-            key={q.id}
+            key={q.reviewed_artboards ? JSON.stringify([chatId, b.ask_id, q.id]) : q.id}
             q={q}
             st={states[q.id] ?? { selected: [], other: '' }}
-            review={q.reviewed_html_slot ? { chatId, askId: b.ask_id } : undefined}
+            review={q.reviewed_html_slot || q.reviewed_artboards ? { chatId, askId: b.ask_id } : undefined}
             onChange={(next) => setQ(q.id, next)}
           />
         ))}

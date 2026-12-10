@@ -1572,10 +1572,12 @@ SPECS: dict[str, dict] = {
     "export_artboard": _tool(
         "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
         "The required integer width and height must match the existing artboard and the physical PNG pixels. "
-        "Optional background=true includes the canvas background. Returns the saved PNG URL, its SHA-256, "
-        "the exported content revision and the same editable artboard id.",
+        "Optional background=true includes the canvas background. For a protected artboard review, pass "
+        "its reviewed_artboard binding. Returns the PNG URL, SHA-256, content revision and editable artboard id.",
         {"id": _ID, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
-         "background": {"type": "boolean"}},
+         "background": {"type": "boolean"},
+         "reviewed_artboard": _schema({"ask_id": {"type": "string"}, "question_id": {"type": "string"}},
+                                     ["ask_id", "question_id"])},
         ["id", "width", "height"], timeout=SLOW_S),
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
@@ -1668,19 +1670,9 @@ async def _list_models(args: dict) -> dict:
     return out
 
 
-async def _export_artboard(args: dict) -> dict:
-    from ...bot.self_check import _local_export_url, valid_content_revision
-
-    result = await _relay_run("export_artboard", args, "", SLOW_S)
-    size = (args.get("width"), args.get("height"))
-    if (not isinstance(result, dict) or result.get("status") != "done" or result.get("format") != "png" or
-            result.get("id") != args.get("id") or (result.get("width"), result.get("height")) != size or
-            not _local_export_url(result.get("url"))):
-        raise ValueError("artboard export returned no verified PNG")
-    if not valid_content_revision(result.get("content_revision")):
-        raise ValueError("artboard export returned no valid content revision; reopen the canvas and export again")
+def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None = None) -> tuple[bytes, str]:
     try:
-        data = Path(view_path(result["url"])).read_bytes()
+        data = Path(view_path(url)).read_bytes()
         with Image.open(io.BytesIO(data)) as png:
             matches = png.format == "PNG" and png.size == size
             if matches:
@@ -1690,8 +1682,36 @@ async def _export_artboard(args: dict) -> dict:
     if not matches:
         raise ValueError("saved PNG dimensions do not match the artboard")
     digest = hashlib.sha256(data).hexdigest()
-    if "sha256" in result and result["sha256"] != digest:
+    if expected is not None and expected != digest:
         raise ValueError("saved PNG bytes do not match the rendered artboard")
+    return data, digest
+
+
+async def _export_artboard(args: dict) -> dict:
+    from .. import reviewed_artboard
+    from ...bot.self_check import _local_export_url, valid_content_revision
+
+    args = dict(args)
+    args.pop(reviewed_artboard.BRIDGE, None)
+    pin = None
+    if reviewed_artboard.BINDING in args:
+        authorization = args.pop(reviewed_artboard.BINDING)
+        result, pin = await reviewed_artboard.export(BOT_CHAT_ID.get() or "", args, authorization, SLOW_S)
+    else:
+        result = await _relay_run("export_artboard", args, "", SLOW_S)
+    size = (args.get("width"), args.get("height"))
+    if (not isinstance(result, dict) or result.get("status") != "done" or result.get("format") != "png" or
+            result.get("id") != args.get("id") or (result.get("width"), result.get("height")) != size or
+            not _local_export_url(result.get("url"))):
+        raise ValueError("artboard export returned no verified PNG")
+    if not valid_content_revision(result.get("content_revision")):
+        raise ValueError("artboard export returned no valid content revision; reopen the canvas and export again")
+    if pin and (result["url"] != pin["url"] or result["content_revision"] != pin["revision"]
+                or result.get("sha256") != pin["sha256"]):
+        raise ValueError("The artboard export no longer matches the approved review")
+    if "sha256" in result and not valid_content_revision(result["sha256"]):
+        raise ValueError("saved PNG bytes do not match the rendered artboard")
+    _, digest = verified_artboard_png(result["url"], size, result.get("sha256"))
     return {**result, "sha256": digest}
 
 

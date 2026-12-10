@@ -305,6 +305,12 @@ def _recorded_option_reviews(
                 if source is not None and sources.count(source) == 1 and (image_shape_id := review_image(source)):
                     choices[index]["image_shape_id"] = image_shape_id
         review = {"ask_id": block.get("ask_id"), "question_id": question_id, "choices": choices}
+        if question.get("reviewed_artboards"):
+            from .reviewed_artboard import binding
+
+            delivery = binding(block, block)
+            if delivery:
+                review["reviewed_artboard"], review["reviewed_artboard_frame_id"] = delivery
         if block.get("_reviewed_html_pins") and question.get("reviewed_html_slot"):
             review["reviewed_html_slot"] = question["reviewed_html_slot"]
         if other:
