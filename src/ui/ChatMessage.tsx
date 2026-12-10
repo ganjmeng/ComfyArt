@@ -273,7 +273,7 @@ function Step({ editor, use, result, thumbs = true }: { editor: Editor; use: Bot
   const state = kind === 'running' ? t('chatMessage.inProgress') : kind === 'cancelled' ? t('chatMessage.cancelled') : kind === 'error' ? t('chatMessage.failed') : result?.duration_ms != null ? `${(result.duration_ms / 1000).toFixed(1)}s` : ''
   return (
     <div className="ca-chat__tool" data-error={kind === 'error' || undefined} data-cancelled={kind === 'cancelled' || undefined}>
-      <button type="button" className="ca-chat__step" onClick={() => setOpen(!open)}>
+      <button type="button" className="ca-chat__step" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="ca-icon">{GEN_TOOLS.has(toolName(use.name)) ? Icons.genImage : kind === 'error' ? Icons.close : kind === 'done' ? Icons.check : Icons.agent}</span>
         <span>{toolLabel(use.name)}</span>
         <span className="ca-chat__arg">{summary(use)}</span>
@@ -1056,6 +1056,18 @@ function toolErrorLine(result?: BotBlock): string {
   return visibleToolError(result?.text)
 }
 
+type LayoutTrace = Pair & { order: number }
+
+function completedLayoutStep(use: BotBlock, result: BotBlock | undefined, i: number, order: number): LayoutTrace | undefined {
+  const name = toolName(use.name)
+  if ((name !== 'add_shape' && name !== 'add_text') || result?.status !== 'success'
+      || (result.name && toolName(result.name) !== name) || stepState(result) !== 'done') return
+  try {
+    const payload = JSON.parse(result.text ?? '') as { id?: unknown; error?: unknown } | null
+    if (typeof payload?.id === 'string' && payload.id.startsWith('shape:') && !payload.error) return { use, result, i, order }
+  } catch { /* Older tool replies can contain plain text. */ }
+}
+
 type ProcessStep = {
   key: string
   kind: ProcessKind
@@ -1077,6 +1089,7 @@ type ProcessStep = {
   memoryIds?: string[]
   /** #423: texts written this turn — shown as 「已保存 N 条」 detail under the row. */
   memoryTexts?: string[]
+  layout?: LayoutTrace
 }
 
 /** #437: canonical visual order for consecutive memory rows (retrieved → updating → updated). */
@@ -1102,8 +1115,20 @@ function orderMemorySteps(steps: ProcessStep[]): ProcessStep[] {
 }
 
 /** #326/#420: multi-step process rail (solid spine · status card outside; canvas tools stay on rail). */
-function ProcessTimeline({ steps: rawSteps, preview }: { steps: ProcessStep[]; preview?: (index: number) => ReactNode }) {
+function ProcessTimeline({ editor, steps: rawSteps, preview }: { editor: Editor; steps: ProcessStep[]; preview?: (index: number) => ReactNode }) {
   const steps = orderMemorySteps(rawSteps)
+  const rows: { step: ProcessStep; group?: LayoutTrace[] }[] = []
+  for (const step of steps) {
+    const adjacent = rows.at(-1)
+    const previous = adjacent?.group?.at(-1) ?? adjacent?.step.layout
+    if (adjacent && previous && step.layout && step.layout.order === previous.order + 1
+        && toolName(step.layout.use.name) === toolName(previous.use.name)) {
+      const group = adjacent.group ??= [previous]
+      group.push(step.layout)
+    } else {
+      rows.push({ step })
+    }
+  }
   const [openKey, setOpenKey] = useState<string | null>(null)
   const live = steps.find((s) => s.live)
   // #356/#358: flat grey media hero under live image/video only (sibling — not a new kind);
@@ -1112,14 +1137,14 @@ function ProcessTimeline({ steps: rawSteps, preview }: { steps: ProcessStep[]; p
   return (
     <div className="ca-process" data-live={live ? true : undefined}>
       <div className="ca-process__steps">
-        {steps.map((s) => {
+        {rows.map(({ step: s, group }) => {
           const isMemory = s.kind === 'memory_updated'
           const isRefAnalysis = s.kind === 'ref_analysis'
           const memKind = s.kind === 'memory_retrieved' || s.kind === 'memory_updating' || s.kind === 'memory_updated'
           const shine = s.live && !memKind
           // #382 fix: memory row uses the same row structure as the thought row (one rowbtn, same classes)
           // #627: ref_analysis expands like thought; chevron on the label matches live CN step-rail
-          const canOpen = ((s.kind === 'thought' || isRefAnalysis) && !!s.text?.trim()) || isMemory
+          const canOpen = !!group || ((s.kind === 'thought' || isRefAnalysis) && !!s.text?.trim()) || isMemory
           const open = openKey === s.key
           const row = (
             <>
@@ -1141,7 +1166,8 @@ function ProcessTimeline({ steps: rawSteps, preview }: { steps: ProcessStep[]; p
                       aria-label={s.title || undefined}
                     >
                       {s.favicon && <Favicon src={s.favicon} />}
-                      <span className="ca-process__labeltext">{s.label}</span>
+                      <span className="ca-process__labeltext">{group ? `${s.label} ×${group.length}` : s.label}</span>
+                      {group && <span className="ca-process__layout-chevron ca-icon" aria-hidden="true">{Icons.chevron}</span>}
                       {isMemory && <span className="ca-process__memchev ca-icon" data-testid="memory-updated-chev">{Icons.memoryChev}</span>}
                       {isRefAnalysis && <span className="ca-process__memchev ca-icon" data-testid="ref-analysis-chev">{Icons.memoryChev}</span>}
                     </span>
@@ -1181,10 +1207,10 @@ function ProcessTimeline({ steps: rawSteps, preview }: { steps: ProcessStep[]; p
               {canOpen ? (
                 <button
                   type="button"
-                  className="ca-process__rowbtn"
+                  className={group ? 'ca-process__rowbtn ca-process__layout-toggle' : 'ca-process__rowbtn'}
                   onClick={isMemory ? onMemory : () => setOpenKey(open ? null : s.key)}
                   aria-expanded={isMemory ? undefined : open}
-                  data-testid={isMemory ? 'memory-updated-open' : undefined}
+                  data-testid={group ? 'layout-tool-group' : isMemory ? 'memory-updated-open' : undefined}
                 >
                   {row}
                 </button>
@@ -1194,6 +1220,11 @@ function ProcessTimeline({ steps: rawSteps, preview }: { steps: ProcessStep[]; p
             </div>
             {card}
             {memDetail}
+            {group && open && (
+              <div className="ca-process__detail ca-process__layout-detail" data-testid="layout-tool-group-details">
+                {group.map((entry) => <Step key={entry.i} editor={editor} use={entry.use} result={entry.result} thumbs={false} />)}
+              </div>
+            )}
             {s.errorText ? <div className="ca-process__errtext" data-testid="process-row-error">{s.errorText}</div> : null}
             {preview && s.blockIndex !== undefined ? preview(s.blockIndex) : null}
             </div>
@@ -1329,6 +1360,12 @@ function retryAngleSlot(slot: AngleSlot) {
 
 export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor: Editor; m: BotMessage; dockAsks?: boolean; suppressPlan?: boolean }) {
   const results = new Map(m.blocks.filter((b) => b.type === 'tool_result' && b.id).map((b) => [b.id, b]))
+  const toolIdCounts = new Map<string, number>()
+  for (const block of m.blocks) {
+    if (block.id && (block.type === 'tool_use' || block.type === 'tool_result')) {
+      toolIdCounts.set(block.id, (toolIdCounts.get(block.id) ?? 0) + 1)
+    }
+  }
   const resultOf = (b: BotBlock, i: number) => (b.id ? results.get(b.id) : m.blocks[i + 1]?.type === 'tool_result' ? m.blocks[i + 1] : undefined)
   const isPlan = (b: BotBlock) => b.type === 'tool_use' && toolName(b.name) === 'update_plan'
   const plan = m.blocks.filter(isPlan).at(-1)
@@ -1390,7 +1427,9 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
   let planShown = false
     // #627: thinking after an image/video gen row → ref_analysis (参考素材分析结束), not a second 思考完成
   let sawMediaGen = false
+  let layoutOrder = 0
   m.blocks.forEach((b, i) => {
+    if (b.type !== 'tool_result') layoutOrder += 1
     // #763: ask_user never paints its own 向你提问 timeline row (the docked card is the status)
     if ((b.type === 'tool_use' || b.type === 'tool_result') && toolName(b.name) === 'ask_user') return
     // #926: a call that only asked the user for input (nothing submitted) has no 生成图像 / tool row
@@ -1552,6 +1591,9 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
               pages,
             }),
           live: stepLive,
+          layout: b.type === 'tool_use' && b.id && !stepLive && toolIdCounts.get(b.id) === 2
+            ? completedLayoutStep(b, result, i, layoutOrder)
+            : undefined,
           error: genFailed || undefined,
           errorText: errorText || undefined,
           text: b.type === 'thinking' ? b.text : undefined,
@@ -1621,7 +1663,7 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
     const mediaRows = steps.filter((s) => s.blockIndex !== undefined)
     const inline = mediaRows.length > 1
     return [
-      <ProcessTimeline key={`pt${steps[0].key}`} steps={steps} preview={inline ? preview : undefined} />,
+      <ProcessTimeline key={`pt${steps[0].key}`} editor={editor} steps={steps} preview={inline ? preview : undefined} />,
       // A saved rail with one model keeps the previews at its old position.
       !inline && mediaRows.length ? preview(mediaRows[0].blockIndex) : null,
     ]

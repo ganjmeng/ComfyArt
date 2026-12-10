@@ -11,6 +11,7 @@ if (q.get('theme') === 'dark') document.documentElement.dataset.theme = 'dark'
 TOOL_LABELS.get_canvas = t('bot.viewCanvas')
 TOOL_LABELS.create_frame = t('bot.createArtboard')
 TOOL_LABELS.add_text = t('bot.addText')
+TOOL_LABELS.add_shape = t('bot.addShape')
 
 const use = (id: string, name: string, input: any = {}) => ({ type: 'tool_use', id, name, input })
 const res = (id: string, name: string, text: string, status: string) => (
@@ -81,7 +82,37 @@ const oursMsg: any = {
   id: 'o', role: 'assistant', status: 'done', blocks: canvasBlocks('o'),
 }
 
-createRoot(document.getElementById('root')!).render(
+const shape = 'mcp__comfyart__add_shape'
+const text = 'mcp__comfyart__add_text'
+const successful = (id: string, name: string, content?: object) => [
+  use(id, name, content), res(id, name, JSON.stringify({ id: `shape:${id}` }), 'success'),
+]
+const layoutMessage: any = {
+  id: 'layout', role: 'assistant', status: q.has('history') ? 'done' : 'streaming',
+  blocks: [
+    use('first', shape, { name: 'First box', x: 31 }),
+    use('second', shape, { name: 'Second box', x: 83 }),
+    res('second', shape, '{"id":"shape:second"}', 'success'),
+    res('first', shape, '{"id":"shape:first"}', 'success'),
+    use('failed', shape), res('failed', shape, 'layout validation failed', 'error'),
+    ...successful('solo-a', shape),
+    { type: 'thinking', text: '' },
+    ...successful('solo-b', shape),
+    use('cancelled', shape), res('cancelled', shape, 'cancelled', 'cancelled'),
+    ...successful('duplicate', shape), ...successful('duplicate', shape),
+    use('legacy', shape), res('legacy', shape, '{"id":"shape:legacy"}', ''),
+    use('wrong-tool', shape), res('wrong-tool', text, '{"id":"shape:wrong-tool"}', 'success'),
+    ...successful('label-a', text, { text: 'A' }),
+    ...successful('label-b', text, { text: 'B' }),
+    use('pending', shape),
+  ],
+}
+
+createRoot(document.getElementById('root')!).render(q.has('layout') ? (
+  <div className="ca-root" style={{ width: 360, padding: 20, background: 'var(--ca-bg)' }}>
+    <div className="ca-chat__bot" id="layout"><AssistantBlocks editor={null as any} m={layoutMessage} /></div>
+  </div>
+) : (
   <div className="ca-root" style={{ width: 900, padding: 16, display: 'flex', gap: 24, background: 'var(--ca-bg)' }}>
     <div style={{ flex: 1, minWidth: 0 }}>
       <div style={{ font: '12px/16px system-ui', opacity: .55, marginBottom: 8 }}>main</div>
@@ -91,5 +122,5 @@ createRoot(document.getElementById('root')!).render(
       <div style={{ font: '12px/16px system-ui', opacity: .55, marginBottom: 8 }}>ours</div>
       <div className="ca-chat"><div className="ca-chat__bot" id="ours"><AssistantBlocks editor={null as any} m={oursMsg} /></div></div>
     </div>
-  </div>)
+  </div>))
 ;(globalThis as any).__ready = true

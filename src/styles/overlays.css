@@ -669,6 +669,15 @@
   font: 400 13px/1.6 var(--ca-font); /* #765 expanded thinking */
   white-space: pre-wrap;
 }
+.ca-process__layout-toggle {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: var(--ca-process-col) var(--ca-process-gutter) minmax(0, 1fr);
+}
+.ca-process__layout-toggle:focus-visible { outline: 1px solid var(--ca-text); outline-offset: 3px; border-radius: 4px; }
+.ca-process__layout-chevron { flex: none; width: 14px; height: 14px; margin-left: 5px; }
+.ca-process__layout-toggle[aria-expanded="true"] .ca-process__layout-chevron { transform: rotate(180deg); }
+.ca-process__layout-detail { display: flex; flex-direction: column; gap: 8px; white-space: normal; }
 
 /* #358 chat media hero — flat grey under live image/video; left = icon column (reference), not label column */
 .ca-media-hero {
