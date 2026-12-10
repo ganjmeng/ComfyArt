@@ -89,6 +89,53 @@ def test_compression_keeps_confirmed_choices_before_option_reasons(reason):
         assert "option_reasons" not in rows["cues"]
 
 
+
+@pytest.mark.parametrize("multi", [False, True], ids=["legacy-single", "multiple-questions"])
+def test_compaction_keeps_native_review_reasons_and_exact_delivery_bindings(multi):
+    roles = ["cup", "bag"] if multi else ["cup"]
+    questions = [{
+        "id": role, "reviewed_artboards": True, "prompt": f"Choose an artboard for the {role}.",
+        "options": [{"id": "A", "label": f"{role} original"}, {"id": "B", "label": f"{role} accent"}],
+    } for role in roles]
+    questions.append({"id": "ordinary", "prompt": "Choose an unrelated option.",
+                      "options": [{"id": "A", "label": "Unrelated"}]})
+    selected = {"cup": "B", "bag": "A"}
+    reasons = {role: {"A": f"{role} has a clean original layout.",
+                      "B": f"{role} applies the approved accent.", "ghost": "No such option."}
+               for role in roles}
+    approvals = {role: {"reviewed_artboard": {"ask_id": "native-review", "question_id": role},
+                        "reviewed_artboard_frame_id": f"shape:{role}-approved"}
+                 for role in roles}
+    answers = {role: {"selected": [selected[role]], "option_reasons": reasons[role]} for role in roles}
+    answers["ordinary"] = {"selected": ["A"], "option_reasons": {"A": "Unsolicited reason."}}
+    approvals["ordinary"] = {"reviewed_artboard": {"ask_id": "forged", "question_id": "ordinary"},
+                             "reviewed_artboard_frame_id": "shape:forged"}
+    reply = {"status": "answered", "answers": answers,
+             **({"reviewed_artboards": approvals} if multi else approvals["cup"])}
+    group = [
+        {"role": "assistant", "tool_calls": [_tc(0, "ask_user", {"questions": questions})]},
+        {"role": "tool", "tool_call_id": "t0", "content": json.dumps(reply)},
+    ]
+    summary = agent_loop._summarize([group])
+    # A second compression must preserve the verified records without the original call.
+    summary = agent_loop._summarize([], previous=({"content": f"{agent_loop._SUMMARY_HEAD}\n{summary}"},))
+    rows = {}
+    for line in summary.splitlines():
+        if line.startswith(agent_loop._ASK_ANSWER_LINE):
+            record = json.loads(line.removeprefix(agent_loop._ASK_ANSWER_LINE))
+            rows[record["question_id"]] = record
+
+    assert set(rows) == {*roles, "ordinary"}
+    for role in roles:
+        row = rows[role]
+        assert row["option_reasons"] == [{
+            "id": option["id"], "label": option["label"], "selected": option["id"] == selected[role],
+            "reason": reasons[role][option["id"]],
+        } for question in questions if question["id"] == role for option in question["options"]]
+        assert {key: row[key] for key in approvals[role]} == approvals[role]
+    assert "option_reasons" not in rows["ordinary"] and "reviewed_artboard" not in rows["ordinary"]
+
+
 @pytest.fixture
 def store():
     from ComfyArt.api.run_store_sqlite import SqliteRunStore
@@ -501,18 +548,24 @@ async def test_long_runs_never_overflow_the_window(monkeypatch, store):
 async def test_answered_direction_survives_compaction_and_blank_continue(monkeypatch, store):
     direction = "冬夜电台的冷青色方向"
     title = "保留暖色玻璃边缘，画板标题必须逐字写成《铜河夜航》。"
+    review_binding = {"ask_id": "reviewed-delivery", "question_id": "delivery"}
     card = {"questions": [
         {"id": "palette", "prompt": "选哪种配色？", "options": [
             {"id": "A", "label": "未选：夏日橙色方向", "recommended": True}, {"id": "B", "label": direction},
         ]},
         {"id": "copy", "prompt": "画板标题和限制？", "allow_other": True},
+        {"id": "delivery", "prompt": "审核交付画板", "reviewed_artboards": True, "options": [
+            {"id": "A", "label": "青色画板"}, {"id": "B", "label": "暖色画板"},
+        ]},
     ]}
     submitted = {
         "status": "answered", "selected": [], "other_text": "",
         "answers": {
             "palette": {"selected": ["B"], "other_text": ""},
             "copy": {"selected": [], "other_text": "细节" * 95 + title},
+            "delivery": {"selected": ["A"], "option_reasons": {"A": "标题清楚", "B": "玻璃反光过强"}},
         },
+        "reviewed_artboard": review_binding, "reviewed_artboard_frame_id": "shape:approved-teal",
     }
     skipped = {"prompt": "是否换用未选：荧光绿封面？", "options": [
         {"id": "A", "label": "未选：荧光绿封面"}, {"id": "B", "label": "未选：亮粉封面"},
@@ -546,6 +599,13 @@ async def test_answered_direction_survives_compaction_and_blank_continue(monkeyp
     assert len(notes) == 1
     assert direction in notes[0] and title in notes[0]
     assert "未选：" not in notes[0]
+    [review] = [item for line in notes[0].splitlines() if line.startswith(agent_loop._ASK_ANSWER_LINE)
+                if (item := json.loads(line.removeprefix(agent_loop._ASK_ANSWER_LINE)))["question_id"] == "delivery"]
+    assert review["reviewed_artboard"] == review_binding
+    assert review["reviewed_artboard_frame_id"] == "shape:approved-teal"
+    assert [(reason["reason"], reason["selected"]) for reason in review["option_reasons"]] == [
+        ("标题清楚", True), ("玻璃反光过强", False),
+    ]
     checkpoint = store.get_run(run_id)["state"]
     summary, = checkpoint["run_summary_indices"]
     assert title in checkpoint["messages_compact"][summary]["content"]

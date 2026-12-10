@@ -573,6 +573,25 @@ def _restore_summary_indices(state: dict, messages: list[dict], goal: str) -> li
     return [i for i in indices or () if type(i) is int and 0 <= i < len(messages) and has_summary_format(messages[i])]
 
 
+def _native_review_fields(answer: dict, question_id: str) -> dict:
+    reviews = answer.get("reviewed_artboards")
+    review = reviews.get(question_id) if isinstance(reviews, dict) else answer
+    if not isinstance(review, dict):
+        return {}
+    binding = review.get("reviewed_artboard")
+    frame = review.get("reviewed_artboard_frame_id")
+    if (not isinstance(binding, dict) or binding.get("question_id") != question_id
+            or not isinstance(frame, str) or not frame.startswith("shape:") or not frame[6:]):
+        return {}
+    ask_id = binding.get("ask_id")
+    if not isinstance(ask_id, str) or not ask_id:
+        return {}
+    return {
+        "reviewed_artboard": {"ask_id": ask_id, "question_id": question_id},
+        "reviewed_artboard_frame_id": frame,
+    }
+
+
 def _summarize_ask_answers(function: dict, content: str) -> list[str]:
     answer = _parse_json(content)
     if not answer or answer.get("status") != "answered" or ask_result_unanswered(answer):
@@ -598,8 +617,11 @@ def _summarize_ask_answers(function: dict, content: str) -> list[str]:
         other = other if isinstance(other, str) and other.strip() else ""
         if selected or other:
             record = {"question_id": key, "selected": selected, "other_text": other}
+            native_review = question.get("reviewed_artboards") is True
+            if native_review and len(selected) == 1 and selected[0]["id"] in labels:
+                record.update(_native_review_fields(answer, key))
             reasons = row.get("option_reasons")
-            if question.get("collect_option_reasons") is True and isinstance(reasons, dict):
+            if (native_review or question.get("collect_option_reasons") is True) and isinstance(reasons, dict):
                 option_reasons = [
                     {"id": option_id, "label": label, "selected": option_id in ids, "reason": reason}
                     for option_id, label in labels.items()
