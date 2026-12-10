@@ -8,11 +8,11 @@ from dataclasses import dataclass, field
 from typing import AbstractSet, Callable, Optional
 from urllib.parse import parse_qs, urlsplit
 
-_CN_NUM = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+_CN_NUM = {"一": 1, "两": 2, "兩": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
 _EN_NUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
            "seven": 7, "eight": 8, "nine": 9, "ten": 10, "a couple of": 2, "several": 3}
 _KINDS = {
-    "image": (r"张|幅|封面图|封面|缩略图|图(?!层)|图片|图像|海报|插画|照片",
+    "image": (r"[张張]|幅|封面[图圖]|封面|[缩縮]略[图圖]|[图圖](?![层層])|[图圖]片|[图圖]像|海[报報]|插[画畫]|照片",
               r"images?|pictures?|photos?|posters?|illustrations?|renders?|covers?|thumbnails?"),
     "video": (r"个视频|段视频|条视频|视频", r"videos?|clips?|animations?"),
     "text": (r"条文案|段文案|个文案|文案|标语", r"captions?|slogans?|copies|copy|headlines?"),
@@ -26,20 +26,29 @@ _VIDEO_ACTION = re.compile(
 )
 # 画 in an artboard, canvas, scene or picture frame is part of a noun.
 _GEN_VERB = re.compile(
-    r"生成|画(?!板|布|面|框)|做|出图|出一|出两|出几|制作|创作|设计"
-    r"|generate|create|make|draw|render|design|produce|写", re.I,
+    r"生成|[画畫](?!板|布|面|框)|做|出[图圖]|出一|出[两兩]|出[几幾]|制作|[创創]作|[设設][计計]"
+    r"|generate|create|make|draw|render|design|produce|[写寫]", re.I,
+)
+_ZH_EXPORT = r"[导導]出"
+_ZH_ARTBOARD = r"[画畫]板"
+_ZH_COUNT = r"(?:\d+|[一两兩二三四五六七八九十]{1,2})"
+_ZH_EXPORT_LAYOUT = (
+    r"(?:按(?:照)?|依(?:[照据據])?)\s*(?:[\w-]{1,24}的\s*)?"
+    r"(?:比例|版式|尺寸|[规規]格)(?:[计計][划劃畫]|方案|要求)?\s*"
 )
 _EXPORT_REQUEST = re.compile(
-    r"(?:^|[，,。.!?；;\n]|并|然后|最后|\b(?:and|then)\s+)\s*"
-    r"(?:(?:完成|调整|修改|编辑|处理)后\s*)?"
-    r"(?:(?:请|麻烦)?(?:帮我|给我)\s*|(?:请|麻烦)\s*|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
-    r"(?:(?:使用|调用|用)\s*`?export_artboard`?\s*|(?:use|call)\s+`?export_artboard`?\s+(?:to\s+)?)?"
-    r"(?:(?:再\s*)?[先只]?导出(?!\s*(?:成功|完成|失败)\s*(?:之后|以后|后|时|再|[，,。.!?！？；;\n]|$))"
-    r"|(?P<subject>[把将][^，。！？；\n]{1,320}?)导出|(?:only\s+)?export\b)",
+    r"(?:^|[，,。.!?；;\n]|[并並]|然[后後]|最[后後]|\b(?:and|then)\s+)\s*"
+    r"(?:(?:完成|[调調]整|修改|[编編][辑輯]|[处處]理)[后後]\s*)?"
+    r"(?:(?:[请請]|麻[烦煩])?(?:[帮幫]我|[给給]我)\s*|(?:[请請]|麻[烦煩])\s*"
+    r"|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
+    r"(?:(?:使用|[调調]用|用)\s*`?export_artboard`?\s*|(?:use|call)\s+`?export_artboard`?\s+(?:to\s+)?)?"
+    rf"(?:(?:{_ZH_EXPORT_LAYOUT})?(?:再\s*)?[先只]?{_ZH_EXPORT}"
+    r"(?!\s*(?:成功|完成|失[败敗])\s*(?:之[后後]|以[后後]|[后後时時]|再|[，,。.!?！？；;\n]|$))"
+    rf"|(?P<subject>[把将將][^，。！？；\n]{{1,320}}?){_ZH_EXPORT}|(?:only\s+)?export\b)",
     re.I,
 )
-_EXPORT_TARGET = re.compile(r"画板|\bartboards?\b|(?<![a-z])pngs?(?![a-z0-9])", re.I)
-_ARTBOARD_LABEL = r"(?:画板|\bartboards?\b)\s*[:：]?\s*"
+_EXPORT_TARGET = re.compile(rf"{_ZH_ARTBOARD}|\bartboards?\b|(?<![a-z])pngs?(?![a-z0-9])", re.I)
+_ARTBOARD_LABEL = rf"(?:{_ZH_ARTBOARD}|\bartboards?\b)\s*[:：]?\s*"
 _SHAPE_ID = r"shape:[A-Za-z0-9_-]+"
 _ARTBOARD_ID = rf"`?({_SHAPE_ID})`?"
 _EXPORT_ARTBOARD_NOUN = re.compile(_ARTBOARD_LABEL, re.I)
@@ -51,53 +60,54 @@ _FIRST_EXPORT_FRAME = re.compile(
     re.I,
 )
 _NEXT_EXPORT_FRAME = re.compile(
-    r"\s*(?:[,，、]\s*(?:and\s+)?|(?:和|与|及|以及|\band\b|&)\s*)"
+    r"\s*(?:[,，、]\s*(?:and\s+)?|(?:和|[与與]|及|以及|\band\b|&)\s*)"
     rf"(?:{_ARTBOARD_LABEL})?{_ARTBOARD_ID}",
     re.I,
 )
 _EXPORT_TARGET_END = re.compile(
     r"[，,。.!?！？；;\n]|(?<!\S)(?:as|using|based\s+on|while|keeping|leaving|alongside|"
     r"with\s+(?:(?:an?|the)\s+)?(?:reference|guidance|source))(?=\s|$)"
-    r"|(?:并|同时)\s*(?:保留|使用|参考|参照)|使用(?:参考|原始)(?:画板|图)",
+    rf"|(?:[并並]|同[时時])\s*(?:保留|使用|[参參]考|[参參]照)|使用(?:[参參]考|原始)(?:{_ZH_ARTBOARD}|[图圖])",
     re.I,
 )
-_EXPORT_SUBJECT_JOIN = re.compile(r"(?:并且?|然后|最后|接着|随后|再)\s*(?=[把将])")
+_EXPORT_SUBJECT_JOIN = re.compile(r"(?:[并並]且?|然[后後]|最[后後]|接[着著]|[随隨][后後]|再)\s*(?=[把将將])")
 _NATIVE_PNG_DELIVERY = re.compile(
-    r"(?:交付|\bdeliver\b)[^。.!?！？；;\n]{0,60}?(?:画板|\bartboards?\b)"
+    rf"(?:交付|\bdeliver\b)[^。.!?！？；;\n]{{0,60}}?(?:{_ZH_ARTBOARD}|\bartboards?\b)"
     r"[^。.!?！？；;\n]{0,36}?(?<![a-z])pngs?(?![a-z0-9])",
     re.I,
 )
 _APPROVED_ARTBOARD = (
-    r"(?:已?获批|已批准|已通过审核|审核通过|审图通过|获选)(?:的)?\s*(?:原生|可编辑)?\s*画板"
+    rf"(?:已?[获獲]批|已批准|已通[过過][审審]核|[审審]核通[过過]|[审審][图圖]通[过過]|[获獲][选選])"
+    rf"(?:的)?\s*(?:原生|可[编編][辑輯])?\s*{_ZH_ARTBOARD}"
     r"|\b(?:approved|reviewed)\s+(?:[a-z][\w-]*\s+){0,2}artboards?\b"
 )
 _APPROVED_ARTBOARD_TARGET = re.compile(_APPROVED_ARTBOARD, re.I)
 _APPROVED_ARTBOARD_DELIVERY = re.compile(
-    r"^\s*(?:(?:请\s*)?只?交付|(?:please\s+)?(?:only\s+)?deliver\b)"
+    r"^\s*(?:(?:[请請]\s*)?只?交付|(?:please\s+)?(?:only\s+)?deliver\b)"
     rf"[^，,]{{0,60}}?(?:{_APPROVED_ARTBOARD})[^，,]*",
     re.I,
 )
 _APPROVED_ARTBOARD_COUNT = re.compile(
-    r"(?:(\d+|[一两二三四五六七八九十]{1,2})\s*(?:个|张)?\s*(?:的)?\s*"
+    rf"(?:({_ZH_COUNT})\s*[个個张張]?\s*的?\s*"
     r"|\b(one|two|three|four|five|six|seven|eight|nine|ten|several)\s+)"
     rf"(?=(?:{_APPROVED_ARTBOARD}))",
     re.I,
 )
 _DELIVERY_JOIN = re.compile(
-    r"(?:[，,]|并(?:且)?|然后|随后|再|\b(?:and|then)\s+)\s*"
-    r"(?=(?:(?:请|please|only)\s*)?(?:"
-    r"(?:另外?|重新|只)?(?:生成|导出|交付)|(?:re)?generate\b|export\b|deliver\b))",
+    r"(?:[，,]|[并並](?:且)?|然[后後]|[随隨][后後]|再|\b(?:and|then)\s+)\s*"
+    r"(?=(?:(?:[请請]|please|only)\s*)?(?:"
+    rf"(?:另外?|重新|只)?(?:生成|{_ZH_EXPORT}|交付)|(?:re)?generate\b|export\b|deliver\b))",
     re.I,
 )
 _ARTBOARD_COUNT = re.compile(
     # Measurements such as “2 个画板像素” and “two artboard pixels” do not count boards.
-    r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|个)?\s*(?:可编辑\s*)?画板(?!\s*(?:像素|坐标))"
+    rf"({_ZH_COUNT})\s*[张張个個]?\s*(?:可[编編][辑輯]\s*)?{_ZH_ARTBOARD}(?!\s*(?:像素|坐[标標]))"
     r"|\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+(?:(?:selected|editable|new)\s+)*"
     r"artboards?\b(?![\s-]+(?:pixels?|coordinates?)\b)",
     re.I,
 )
 _PNG_COUNT = re.compile(
-    r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|份|个|幅)\s*(?:的\s*)?"
+    rf"({_ZH_COUNT})\s*[张張份个個幅]\s*(?:的\s*)?"
     r"(?:\d+(?:\.\d+)?\s*[×x]\s*)?png(?![a-z0-9])"
     r"|\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+"
     r"(?:\d+(?:\.\d+)?\s*[×x]\s*)?pngs?\b",
@@ -105,33 +115,34 @@ _PNG_COUNT = re.compile(
 )
 _SENTENCE_END = re.compile(r"[。!?！？；;\n]|(?<!\d)\.|\.(?!\d)")
 _DESIGN_ACTION = re.compile(
-    r"^\s*(?:(?:请|帮我)\s*)?(?:设计|制作|创作|做|完成)"
+    r"^\s*(?:(?:[请請]|[帮幫]我)\s*)?(?:[设設][计計]|制作|[创創]作|做|完成)"
     r"|^\s*(?:please\s+)?(?:design|create|make|draw|render|produce|finish)\b",
     re.I,
 )
 _DESIGN_OUTPUT_COUNT = re.compile(
-    r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|幅|个|份)?\s*(?:(?:独立|新的?|可编辑)\s*)*"
-    r"(?:海报|封面|缩略图|插画|终稿|成品|图像|图片)(?!\s*(?:图层|层|引用|参考|摆放|位置))"
+    rf"({_ZH_COUNT})\s*[张張幅个個份]?\s*(?:(?:[独獨]立|新的?|可[编編][辑輯])\s*)*"
+    r"(?:海[报報]|封面|[缩縮]略[图圖]|插[画畫]|[终終]稿|成品|[图圖]像|[图圖]片)"
+    r"(?!\s*(?:[图圖]?[层層]|引用|[参參]考|[摆擺]放|位置))"
     r"|(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+"
     r"(?:(?:new|separate|editable|finished|final)\s+)*(?:images?|posters?|covers?|thumbnails?|illustrations?|renders?)\b"
     r"(?![\s-]+(?:placements?|layers?|references?|sources?|positions?)\b)",
     re.I,
 )
 _SELECT_ARTBOARDS = re.compile(
-    r"^\s*(?:(?:请|帮我)\s*)?(?:选择|选中)|^\s*(?:please\s+)?(?:select|choose)\b",
+    r"^\s*(?:(?:[请請]|[帮幫]我)\s*)?(?:[选選][择擇]|[选選]中)|^\s*(?:please\s+)?(?:select|choose)\b",
     re.I,
 )
 _OTHER_EXPORT = re.compile(
     r"(?<![a-z])(?:jpe?g|pdf|svg|pptx?|webp|gif)(?![a-z0-9])"
-    r"|整张画布|整个画布|整页|全部画板|所有画板|\b(?:entire|whole)\s+(?:canvas|page)\b|\ball artboards\b",
+    rf"|整[张張个個][画畫]布|整[页頁]|(?:全部|所有){_ZH_ARTBOARD}|\b(?:entire|whole)\s+(?:canvas|page)\b|\ball artboards\b",
     re.I,
 )
 _CANVAS_REFERENCE = re.compile(r"(?<![A-Za-z0-9_])(?:shape|asset|page):[A-Za-z0-9_-]+")
 _EXPORT_DIMENSIONS = re.compile(r"(?<![\d.])(\d+)\s*[×x]\s*(\d+)(?![\d.])", re.I)
 _EXPORT_SCALE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?|\.\d+)\s*[×x](?!\s*\d)", re.I)
 _INPUT_ROLE = (
-    r"(?:原图|原始(?:图片|图像|图|素材|文件)|参考(?:图片|图像|图|素材|文件)|输入(?:图片|图像|图|素材|文件)"
-    r"|源(?:图片|图像|图|素材|文件)|附件|\b(?:source|reference|input|attached|original)\b"
+    r"(?:原[图圖]|(?:原始|[参參]考|[输輸]入|源)(?:[图圖](?:片|像)?|素材|文件)"
+    r"|附件|\b(?:source|reference|input|attached|original)\b"
     r"(?:\s+(?:images?|photos?|pictures?|assets?|files?)\b)?)"
 )
 _INPUT_SPEC = rf"(?:{_EXPORT_SCALE.pattern}|(?<![a-z])(?:png|jpe?g|pdf|svg|pptx?|webp|gif)(?![a-z0-9]))"
@@ -139,30 +150,30 @@ _INPUT_SPECS = rf"{_INPUT_SPEC}(?:[\s/、]+{_INPUT_SPEC}){{0,3}}"
 _INPUT_SPEC_PHRASE = re.compile(
     # Require a source action or an explicit description of the input. In
     # particular, "export the source as JPG" specifies an output format.
-    r"(?:(?:使用|用|保留|导入|参考|参照)\s*|\b(?:use|using|keep|keeping|preserve|preserving|import)\s+(?:(?:an?|the)\s+)?)"
-    rf"(?:{_INPUT_ROLE}\s*(?:(?:为|是|的|at\b|is\b)\s*)?{_INPUT_SPECS}|{_INPUT_SPECS}\s*{_INPUT_ROLE})"
-    rf"|(?:^|[。.!?！？；;\n])\s*(?:the\s+)?{_INPUT_ROLE}\s*(?:为|是|\bis\b)\s*"
-    rf"(?:(?:一[张份个]|\b(?:an?|one|the)\b)\s*)?{_INPUT_SPECS}",
+    r"(?:(?:使用|用|保留|[导導]入|[参參]考|[参參]照)\s*|\b(?:use|using|keep|keeping|preserve|preserving|import)\s+(?:(?:an?|the)\s+)?)"
+    rf"(?:{_INPUT_ROLE}\s*(?:(?:[为為]|是|的|at\b|is\b)\s*)?{_INPUT_SPECS}|{_INPUT_SPECS}\s*{_INPUT_ROLE})"
+    rf"|(?:^|[。.!?！？；;\n])\s*(?:the\s+)?{_INPUT_ROLE}\s*(?:[为為]|是|\bis\b)\s*"
+    rf"(?:(?:一[张張份个個]|\b(?:an?|one|the)\b)\s*)?{_INPUT_SPECS}",
     re.I,
 )
 _EXPORT_REFERENCE_TAIL = re.compile(
-    rf"(?:[，,]\s*|(?:并|同时)\s*)(?:保留|参考|参照|使用)\s*(?:{_INPUT_SPECS}\s*)?(?:原|参考|输入|源|素材)"
+    rf"(?:[，,]\s*|(?:[并並]|同[时時])\s*)(?:保留|[参參]考|[参參]照|使用)\s*(?:{_INPUT_SPECS}\s*)?(?:原|[参參]考|[输輸]入|源|素材)"
     rf"|\b(?:using|preserving|keeping|based on)\s+(?:(?:an?|the)\s+)?(?:{_INPUT_SPECS}\s*)?{_INPUT_ROLE}",
     re.I,
 )
-_NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|过)|\b(?:re)?generate\b", re.I)
+_NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|[过過])|\b(?:re)?generate\b", re.I)
 _NO_GENERATION = re.compile(
-    r"(?:不(?:要|用|得|必|需要)?|无需|别|勿|禁止|严禁)\s*(?:(?:再|重新)\s*)?"
-    r"(?:(?:调用|使用)\s*(?:图片|图像)?\s*)?$|\b(?:do not|don't|never|without)\s*$",
+    r"(?:不(?:要|用|得|必|需要)?|[无無]需|[别別]|勿|禁止|[严嚴]禁)\s*(?:(?:再|重新)\s*)?"
+    r"(?:(?:[调調]用|使用)\s*(?:[图圖]片|[图圖]像)?\s*)?$|\b(?:do not|don't|never|without)\s*$",
     re.I,
 )
 _MEDIA_LIST_ITEM = (
-    r"(?:`?[a-z][a-z0-9]*(?:_[a-z0-9]+)+`?|截图|媒体(?:报价|上传|提交)"
+    r"(?:`?[a-z][a-z0-9]*(?:_[a-z0-9]+)+`?|截[图圖]|媒[体體](?:[报報][价價]|上[传傳]|提交)"
     r"|screenshots?|media (?:quotes?|uploads?|submissions?))"
 )
 _MEDIA_LIST_JOIN = r"(?:或(?:者)?|以及|和|\band\b|\bor\b)"
 _NO_GENERATION_LIST = re.compile(
-    r"(?:(?:不(?:要|得)?|禁止|严禁)(?:调用|使用|执行)|\b(?:do not|don't|never|without)\s+(?:using|use|calling|call))"
+    r"(?:(?:不(?:要|得)?|禁止|[严嚴]禁)(?:[调調]用|使用|[执執]行)|\b(?:do not|don't|never|without)\s+(?:using|use|calling|call))"
     rf"(?:\s*{_MEDIA_LIST_ITEM}\s*(?:[、，,]|{_MEDIA_LIST_JOIN})){{0,5}}"
     rf"\s*{_MEDIA_LIST_ITEM}\s*(?:、|[，,]?\s*{_MEDIA_LIST_JOIN})\s*$",
     re.I,
@@ -170,13 +181,14 @@ _NO_GENERATION_LIST = re.compile(
 _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
 _TEXT_LITERAL = r"""(?:「[^」]*」|『[^』]*』|“[^”]*”|‘[^’]*’|"[^"]*"|(?<![A-Za-z0-9_])'[^']*'(?![A-Za-z0-9_]))"""
 _TEXT_LITERALS = re.compile(_TEXT_LITERAL)
+_QUOTED_EXPORT_VERB = re.compile(rf"{_ZH_EXPORT}|交付|\b(?:export|deliver)\b", re.I)
 _TEXT_EDIT_TOKENS = re.compile(rf"{_TEXT_LITERAL}|(?P<separator>[，,。.!?！？；;\n])")
 _TEXT_EDIT_ID = rf"`?(?P<shape_id>{_SHAPE_ID})`?"
 _TEXT_EDIT_ZH = re.compile(
-    r"\s*(?:请|麻烦)?\s*[把将]\s*"
-    rf"(?:(?:[^「『“‘\"'，,。.!?！？；;\n]{{0,100}}?)画板\s*`?(?P<frame_id>{_SHAPE_ID})`?\s*[内中上]的?\s*)?"
-    rf"(?:可编辑)?文字(?:图层|形状)?\s*{_TEXT_EDIT_ID}\s*(?:从\s*{_TEXT_LITERAL}\s*)?"
-    rf"(?:改成|改为|替换成|替换为)\s*(?P<new_text>{_TEXT_LITERAL})",
+    r"\s*(?:[请請]|麻[烦煩])?\s*[把将將]\s*"
+    rf"(?:(?:[^「『“‘\"'，,。.!?！？；;\n]{{0,100}}?){_ZH_ARTBOARD}\s*`?(?P<frame_id>{_SHAPE_ID})`?\s*[内內中上]的?\s*)?"
+    rf"(?:可[编編][辑輯])?文字(?:[图圖][层層]|形[状狀])?\s*{_TEXT_EDIT_ID}\s*(?:[从從]\s*{_TEXT_LITERAL}\s*)?"
+    rf"(?:改成|改[为為]|替[换換]成|替[换換][为為])\s*(?P<new_text>{_TEXT_LITERAL})",
 )
 _TEXT_EDIT_EN = re.compile(
     r"\s*(?:please\s+)?(?:change|replace|set)\s+(?:the\s+)?(?:editable\s+)?text\s+"
@@ -184,10 +196,10 @@ _TEXT_EDIT_EN = re.compile(
     rf"(?:(?:from\s+)?{_TEXT_LITERAL}\s*)?(?:to|with)\s*(?P<new_text>{_TEXT_LITERAL})",
     re.I,
 )
-_USER_CLAUSE = r"(?:^|[。！？.!?；;\n，,])\s*(?:请\s*|please\s+)?"
+_USER_CLAUSE = r"(?:^|[。！？.!?；;\n，,])\s*(?:[请請]\s*|please\s+)?"
 _PLANNING_ONLY = re.compile(
     _USER_CLAUSE + r"(?:"
-    r"(?:[本这此](?:轮|次|回合)|现在|目前)\s*[:：]?\s*(?:仅|只)(?:需要?|要)?\s*(?:讨论|规划|策划|梳理)"
+    r"(?:[本这這此](?:[轮輪]|次|回合)|[现現]在|目前)\s*[:：]?\s*(?:[仅僅]|只)(?:需要?|要)?\s*(?:[讨討][论論]|[规規][划劃]|策[划劃]|梳理)"
     r"|(?:this (?:turn|round)|for now|at this stage)\s*[:,]?\s*(?:please\s+)?(?:only|just)"
     r"\s+(?:plan|discuss|compare|outline)\b"
     r"|(?:only|just)\s+(?:plan|discuss|compare|outline)\b[^.!?;\n]{0,64}?\b(?:this (?:turn|round)|for now)\b)",
@@ -195,9 +207,10 @@ _PLANNING_ONLY = re.compile(
 )
 _WAIT_FOR_ANSWER = re.compile(
     _USER_CLAUSE + r"(?:"
-    r"(?:先)?等(?:待)?(?:我|用户)(?:的)?(?:确认|选择|回复|同意)(?:后)?再\s*(?:开始|执行|做|制作|组稿|交付|生成|出图|导出)"
+    rf"(?:先)?等(?:待)?(?:我|用[户戶])(?:的)?(?:[确確][认認]|[选選][择擇]|回[复覆復]|同意)(?:[后後])?再\s*"
+    rf"(?:[开開]始|[执執]行|做|制作|[组組]稿|交付|生成|出[图圖]|{_ZH_EXPORT})"
     r"|wait\s+(?:for my (?:approval|confirmation|choice|reply)|until I (?:approve|confirm|choose|reply))"
-    r"(?=\s*(?:[.!?,;\n]|$)|\s+before\b))",
+    rf"(?=\s*(?:[。.!?！？,，;；\n]|$|[这這]?[张張]?{_ZH_ARTBOARD})|\s+before\b))",
     re.I,
 )
 # #1072: STEP 0 / material-gate replies ask the user to provide source media
@@ -361,7 +374,7 @@ def parse_goal(text: str) -> Optional[Goal]:
     for kind, (zh, en) in _KINDS.items():
         if kind == "video" and has_image and not video_action:
             continue  # e.g. "为一段视频做封面图" / "thumbnail for one video": deliverable is the image
-        m = re.search(rf"(\d+|[一两二三四五六七八九十]{{1,2}})\s*(?:张|幅|个|段|条|组)?\s*(?:{zh})", t)
+        m = re.search(rf"({_ZH_COUNT})\s*[张張幅个個段条條组組]?\s*(?:{zh})", t)
         if m and _num(m.group(1)):
             return Goal(kind, _num(m.group(1)))
         m = re.search(rf"\b(\d+|a couple of|an?|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+"
@@ -774,6 +787,8 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
             return SelfCheck(None, awaiting_input=True)
     goal = parse_goal(goal_text)
     text_replacements, export_intent = _requested_text_replacements(goal_text or "")
+    # Quoted copy can mention an export, but should not create another export instruction.
+    export_intent = _TEXT_LITERALS.sub(lambda literal: _QUOTED_EXPORT_VERB.sub(" ", literal[0]), export_intent)
     export_goal = parse_goal(export_intent) if text_replacements else goal
     mixed_goal, mixed_clauses = _mixed_delivery_scopes(export_intent)
     approved_export = None

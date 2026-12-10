@@ -151,6 +151,8 @@ def test_requires_a_matching_use_and_deduplicates_each_frame():
     "Only export the approved artboard as PNG.",
     "请只导出审核通过的画板。",
     "只交付获选画板。",
+    "請只導出審核通過的畫板。",
+    "只交付獲選畫板。",
 ])
 def test_approved_artboard_requires_a_successful_bound_export(prompt):
     live = {FRAME: ArtboardState((2048, 1152), CURRENT_REVISION)}
@@ -217,6 +219,7 @@ def test_generation_and_approved_delivery_require_distinct_evidence(prompt, appr
 @pytest.mark.parametrize("prompt", [
     "Deliver two approved artboards as 2048×1152 1× PNGs. Generate one separate hero image.",
     "交付两张获批画板 2048×1152 1× PNG。另生成一张独立封面图。",
+    "交付兩張獲批畫板 2048×1152 1× PNG。另生成一張獨立封面圖。",
 ])
 @pytest.mark.parametrize("generated", [0, 1])
 def test_mixed_delivery_keeps_export_and_generation_quantities_separate(prompt, generated):
@@ -699,6 +702,56 @@ def test_export_only_case_uses_the_requested_png_instead_of_input_image_count_an
     assert result.missing == 1 - verified and result.passed is bool(verified)
 
 
+@pytest.mark.parametrize("size", [None, (1664, 2224), (1536, 2048)])
+def test_traditional_layout_export_verifies_the_explicit_png_size(size):
+    prompt = ("請用已附付費營造畫報原圖，按技能的比例計畫導出一張 1536×2048 的 1× PNG。"
+              "保留街屋觀察原圖和獨立的 CC0 參考圖。禁止生成媒體或報價。")
+    selected = size or (1536, 2048)
+    request = {"id": FRAME, "width": selected[0], "height": selected[1]}
+    blocks = export_blocks({**CURRENT_RECEIPT, **request}, request=request) if size else []
+    result = check(prompt, blocks, canvas_export_revisions={FRAME: ArtboardState(selected, CURRENT_REVISION)})
+    exact = size == (1536, 2048)
+    assert result.from_native_export and result.goal.count == 1
+    assert result.generated == 0 and result.exported_artboards == result.placed == int(exact)
+    assert result.passed is exact
+
+
+def test_traditional_wait_keeps_an_unanswered_export_pending():
+    prompt = "等待我確認後再導出。請導出畫板 shape:comparison 的 1× PNG。"
+    waiting = check(prompt, [])
+    assert waiting.awaiting_input and not waiting.from_native_export
+    answer = {"type": "tool_result", "name": "ask_user", "status": "success",
+              "text": json.dumps({"status": "answered", "answers": {"direction": {"selected": ["b"]}}})}
+    delivered = check(prompt, [answer, *export_blocks()], canvas_artboards={FRAME: (2048, 1152)})
+    assert delivered.from_native_export and delivered.passed
+
+
+def test_traditional_edit_preserves_quoted_copy_and_opaque_shape_id():
+    text_id = "shape:title_2X"
+    copy = "臺北 · 大稻埕，請導出兩張畫板"
+    prompt = (f"請將畫板 {FRAME} 內的文字圖層 {text_id} 改為「{copy}」。"
+              f"請導出畫板 {FRAME} 的一張 1× PNG。")
+    canvas = {FRAME: (2048, 1152)}
+    pending = check(prompt, export_blocks(), canvas_artboards=canvas)
+    verified = check(prompt, export_blocks(), canvas_artboards=canvas, verified_text_ids={text_id})
+    assert pending.text_replacements == {text_id: TextReplacement(copy, FRAME)}
+    assert pending.goal.count == pending.exported_artboards == 1
+    assert not pending.passed and verified.passed
+
+
+@pytest.mark.parametrize("prompt", [
+    "請導出整張畫布為 1× PNG。",
+    "請導出全部畫板為 1× PNG。",
+    "請依技能的尺寸規格導出畫板為 2× JPG。",
+    "按技能的比例計畫，請不要導出畫板。",
+    "導出完成後，保留這張畫板。",
+    "備註用詞為「本輪，請導出兩張畫板」。",
+])
+def test_traditional_unsupported_or_negated_exports_do_not_accept_an_ordinary_png(prompt):
+    result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert not result.from_native_export
+
+
 @pytest.mark.parametrize("continuation", [
     "另生成一张独立封面。",
     "但请生成一张独立封面。",
@@ -739,6 +792,7 @@ def test_export_sentence_limits_the_delivery_to_a_png_at_the_output_size(prompt)
     "Create two new artboards, then export as 1× PNGs.",
     "选中两张画板，再导出 PNG。",
     "Make two posters, then export as PNGs.",
+    "選中兩張畫板，再導出 PNG。",
 ])
 def test_export_without_a_count_still_requires_an_explicit_batch_in_the_layout_request(prompt):
     result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
@@ -748,6 +802,7 @@ def test_export_without_a_count_still_requires_an_explicit_batch_in_the_layout_r
 @pytest.mark.parametrize("prohibition,more", [
     ("不使用 view_canvas、截图、媒体报价或生成媒体", "，但请生成一张独立封面"),
     ("不使用 view_canvas、截图、媒体报价或生成媒体", "。然后生成一张独立封面"),
+    ("不調用 view_canvas、截圖、媒體報價或生成媒體", "，但請生成兩張圖片"),
     ("Do not use screenshots, media quotes, or generate media", ", but generate an image separately"),
 ])
 def test_a_coordinated_negative_does_not_claim_a_later_action_in_the_same_sentence(prohibition, more):
@@ -792,6 +847,7 @@ def test_explicit_input_format_and_scale_do_not_block_the_png_delivery(prompt):
 
 @pytest.mark.parametrize("source", [
     "参考图 shape:source 是一张 2× JPG 输入。",
+    "參考圖 shape:source 是一張 2× JPG 輸入。",
     "参考文件为一份 2× JPG 输入。",
     "输入文件是一个 2× JPG 素材。",
     "The source photo is a 2× JPG input.",
@@ -1102,6 +1158,7 @@ async def test_ask_answer_preserves_the_requested_stage(monkeypatch, stage):
 @pytest.mark.parametrize("prompt", [
     "Export approved artboard shape:comparison as a 2048×1152 PNG. Export artboard shape:contact as a 1280×720 PNG.",
     "导出获选画板 shape:comparison 为 2048×1152 PNG。导出画板 shape:contact 为 1280×720 PNG。",
+    "請導出已通過審核的畫板 shape:comparison 為 2048×1152 PNG。請導出畫板 shape:contact 為 1280×720 PNG。",
 ])
 @pytest.mark.parametrize("mode", ["both", "unapproved", "outdated", "missing", "wrong-size"])
 def test_mixed_named_exports_keep_review_bound_to_its_own_frame(prompt, mode):
