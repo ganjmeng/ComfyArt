@@ -2311,24 +2311,19 @@ async def submit(inputs: dict) -> str:
     if protected_video:
         video_claim.task = str(task)
     quoted = exact_price if exact_price is not None else await _quoted(model, inputs)
-    # #712: persist the request id before the first poll, so a lost poll can be retried with the same id
-    gen_ledger.record_submit(task, "wavespeed", model, feature, quoted)
-    _jobs[task] = {"model": model, "feature": feature, "started": time.time(), "next_poll": time.time() + POLL_MIN,
-                   "inputs": _price_inputs(inputs), "quoted": quoted}
-    if model_choice:
-        _jobs[task]["model_choice"] = model_choice
+    delivery = {}
     if svg_image.requests_svg(inputs):
-        _jobs[task]["svg"] = True
+        delivery["svg"] = True
     if inputs.get("opaque_output"):
-        _jobs[task]["opaque_output"] = True
+        delivery["opaque_output"] = True
     if inputs.get("size_lock"):
         # The provider payload is built from the schema only, so this flag stays on the job.
-        _jobs[task]["size_lock"] = True
+        delivery["size_lock"] = True
         try:
             w, h = int(inputs.get("width")), int(inputs.get("height"))
         except (TypeError, ValueError):
             w = h = 0
-        _jobs[task]["expect_pixels"] = (w, h) if w > 0 and h > 0 else None
+        delivery["expect_pixels"] = (w, h) if w > 0 and h > 0 else None
         # P1 hotfix (#911): Sunburst cannot take exact pixels. A ratio-mode lock (set by the
         # Sunburst skill pins) checks ratio <= 1% and long side >= target instead.
         # #982: the same ratio-mode audit for any tier-only model (its payload carries no exact
@@ -2337,7 +2332,13 @@ async def submit(inputs: dict) -> str:
         from .skill_size import RATIO_MODE, is_sunburst
         tier_only = "size" not in payload
         if inputs.get("size_lock_mode") == RATIO_MODE and (is_sunburst(model) or tier_only):
-            _jobs[task]["size_mode"] = RATIO_MODE
+            delivery["size_mode"] = RATIO_MODE
+    # Persist the validation options with the accepted request ID before polling.
+    gen_ledger.record_submit(task, "wavespeed", model, feature, quoted, delivery=delivery)
+    _jobs[task] = {"model": model, "feature": feature, "started": time.time(), "next_poll": time.time() + POLL_MIN,
+                   "inputs": _price_inputs(inputs), "quoted": quoted, **delivery}
+    if model_choice:
+        _jobs[task]["model_choice"] = model_choice
     log.info("WaveSpeed task %s submitted (%s)", task, model)
     if exact_price is not None:
         await _record_submit_usage(task, model, feature, inputs, quoted_usd=exact_price)
@@ -2927,6 +2928,23 @@ def _fail(task: str, message: "str | WaveSpeedError") -> dict:
     return _history(task, "failed", [["execution_error", info]], {})
 
 
+def _restored_delivery(saved: dict) -> dict:
+    """Read only the recorded local checks. Older tasks may have no delivery settings."""
+    recorded = saved.get("delivery")
+    if not isinstance(recorded, dict):
+        return {}
+    delivery = {key: True for key in ("svg", "opaque_output", "size_lock") if recorded.get(key) is True}
+    if delivery.get("size_lock"):
+        from .skill_size import RATIO_MODE
+
+        pixels = recorded.get("expect_pixels")
+        if isinstance(pixels, list) and len(pixels) == 2 and all(type(n) is int and n > 0 for n in pixels):
+            delivery["expect_pixels"] = tuple(pixels)
+        if recorded.get("size_mode") == RATIO_MODE:
+            delivery["size_mode"] = RATIO_MODE
+    return delivery
+
+
 async def poll(task: str) -> dict:
     job = _jobs.get(task)
     if job is None:
@@ -2939,6 +2957,7 @@ async def poll(task: str) -> dict:
             # #712: a restart lost the in-memory job; resume polling with the saved request id (never resubmit)
             job.update(model=saved.get("model"), feature=saved.get("feature") or "", quoted=saved.get("quoted_usd"),
                        started=float(saved.get("submitted_at") or time.time()))
+            job.update(_restored_delivery(saved))
             log.info("#712: resuming WaveSpeed task %s from the saved request id", task)
     if job.get("result"):
         return job["result"]

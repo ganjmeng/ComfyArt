@@ -64,11 +64,14 @@ def _guard(fn):
 
 
 @_guard
-def record_submit(task: str, provider: str, model: str, feature: str = "", quoted_usd: float | None = None) -> dict:
+def record_submit(task: str, provider: str, model: str, feature: str = "", quoted_usd: float | None = None,
+                  *, delivery: dict | None = None) -> dict:
     """Persist the request id right after submit, before the first poll."""
     doc = _load()
     row = {"task_id": task, "provider": provider, "model": model, "feature": feature, "quoted_usd": quoted_usd,
            "submitted_at": time.time(), "status": "submitted", "generation_succeeded": None}
+    if delivery:
+        row["delivery"] = delivery
     doc["runs"][task] = row
     _save(doc)
     log.info("#712: saved request id %s (%s %s) before polling", task, provider, model)
