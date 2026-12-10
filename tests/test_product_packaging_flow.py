@@ -512,7 +512,7 @@ PINNED_SHA256 = {
     "api/wavespeed_models.json": "8636eed7f26fdabb69a7eb939a8f4fee01b31a5b28d2f69128f11412d9ad2849",  # #1098 verified native video billing profile
     "bot/skill_output.py": "c2a2a27cfe3262a755f68ad267407f8b9ea53cc6d7ddc48c52274ffaac61d9d3",  # shared native video and verified placement output contracts
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "71c748e2efa647d874144b48700b6d1c6780aa40e8708e5dadca31731f0aa8da",  # shared generation and current approved artboard delivery checks
+    "bot/self_check.py": "c5e0b8c3c17cfcca1ed026dad7c1cc13e6adca6f46b43140e6df1daab37fb30e",  # #1226 generation and per-artboard approval checks
 }
 
 
@@ -673,6 +673,19 @@ LOCALE_BASE_SHA256 = {
     "src/locales/en.json": "7a75133462c2dc0127ff96bd383994c9c42c2fa0774fa9f455ca905c8c300e1d",  # #1097 anim-2d description on 9db9275
 }
 
+# The shared importer now accepts a standalone definition and a package with resources.
+# Check the two requested wording updates explicitly and hold the rest to the existing baseline.
+IMPORT_LOCALE_REVISIONS = {
+    "zh": {
+        "skillsImport.drop": ("将技能文件夹或 ZIP 文件拖到此处", "将 SKILL.md、技能文件夹或 ZIP 文件拖到此处"),
+        "skillsImport.note.skillMd": ("必须包含 SKILL.md", "如需附带资源，请将它们与 SKILL.md 一同放入文件夹或 ZIP"),
+    },
+    "en": {
+        "skillsImport.drop": ("Drop a Skill folder or ZIP file here", "Drop SKILL.md, a skill folder, or a ZIP file here"),
+        "skillsImport.note.skillMd": ("Must include SKILL.md", "Use a folder or ZIP to include resources with SKILL.md"),
+    },
+}
+
 
 def _canonical_json(value) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
@@ -684,6 +697,9 @@ def test_locales_match_pinned_sha256_except_allowed_extras(path, lang):
     extras = LOCALE_EXTRAS[lang]
     assert {k: ours.get(k) for k in extras} == extras, path
     base = {k: v for k, v in ours.items() if k not in extras}
+    for key, (previous, current) in IMPORT_LOCALE_REVISIONS[lang].items():
+        assert base.get(key) == current, (path, key)
+        base[key] = previous
     assert hashlib.sha256(_canonical_json(base)).hexdigest() == LOCALE_BASE_SHA256[path], path
 
 
