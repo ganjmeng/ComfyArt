@@ -1,0 +1,442 @@
+{
+  "head_before": [
+    "e5e048f5a00d1706808d911a8cd6ef5919e13156",
+    "3bf6f963ab18d139c43a1a24c3002b0aa46af0f7",
+    "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+  ],
+  "recorded_png": "0f494006aeddb52594fb6ee3517d4da76ce84491d6bec1af626104500ba2daf6",
+  "cases": [
+    {
+      "case": "saved_sona_prompt",
+      "composer_status": "done",
+      "run_status": "done",
+      "stop": {
+        "reason": "done",
+        "sub": "",
+        "code": "done",
+        "dimension": "",
+        "step": 6,
+        "detail": ""
+      },
+      "error": "",
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:cDZ_eZDBMwXQmVrDo2aM4"
+        ],
+        "exported_artboards": 1
+      },
+      "export_sha256": "fe2d3103255dd976c85eafd732270fc601ed3b593deebd800edd6c56edf3a877",
+      "matches_recorded_sona_png": false,
+      "pixel_difference_vs_recorded": {
+        "same_size": true,
+        "changed_pixels": 11891,
+        "changed_bbox": [
+          80,
+          54,
+          614,
+          630
+        ]
+      },
+      "visible_closing": true,
+      "screenshot": "01-saved-sona-prompt-composer.png",
+      "panel_screenshot": "01-saved-sona-prompt-composer-panel.png"
+    },
+    {
+      "case": "completed_artboard_wording",
+      "composer_status": "done",
+      "run_status": "done",
+      "stop": {
+        "reason": "done",
+        "sub": "",
+        "code": "done",
+        "dimension": "",
+        "step": 2,
+        "detail": ""
+      },
+      "error": "",
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:cDZ_eZDBMwXQmVrDo2aM4"
+        ],
+        "exported_artboards": 1
+      },
+      "export_sha256": "fe2d3103255dd976c85eafd732270fc601ed3b593deebd800edd6c56edf3a877",
+      "matches_recorded_sona_png": false,
+      "pixel_difference_vs_recorded": {
+        "same_size": true,
+        "changed_pixels": 11891,
+        "changed_bbox": [
+          80,
+          54,
+          614,
+          630
+        ]
+      },
+      "visible_closing": true,
+      "screenshot": "02-completed-artboard-wording-composer.png",
+      "panel_screenshot": "02-completed-artboard-wording-composer-panel.png"
+    },
+    {
+      "case": "acknowledgement_alone",
+      "composer_status": "done",
+      "run_status": "done",
+      "stop": {
+        "reason": "done",
+        "sub": "",
+        "code": "done",
+        "dimension": "",
+        "step": 1,
+        "detail": ""
+      },
+      "error": "",
+      "self_check": {
+        "self_check": "skip"
+      },
+      "export_sha256": null,
+      "matches_recorded_sona_png": false,
+      "pixel_difference_vs_recorded": null,
+      "visible_closing": true,
+      "screenshot": "03-acknowledgement-composer.png",
+      "panel_screenshot": "03-acknowledgement-composer-panel.png"
+    },
+    {
+      "case": "another_named_frame",
+      "composer_status": "error",
+      "run_status": "paused",
+      "stop": {
+        "reason": "stuck",
+        "sub": "self_check_failed",
+        "code": "stuck:self_check_failed",
+        "dimension": "",
+        "step": 1,
+        "detail": ""
+      },
+      "error": "画板导出核对未通过。已核实 0 张，仍缺 1 张。",
+      "self_check": {
+        "self_check": "fail",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 1,
+        "placed_ids": [],
+        "exported_artboards": 0
+      },
+      "export_sha256": "fe2d3103255dd976c85eafd732270fc601ed3b593deebd800edd6c56edf3a877",
+      "matches_recorded_sona_png": false,
+      "pixel_difference_vs_recorded": {
+        "same_size": true,
+        "changed_pixels": 11891,
+        "changed_bbox": [
+          80,
+          54,
+          614,
+          630
+        ]
+      },
+      "visible_closing": true,
+      "screenshot": "04-another-frame-composer.png",
+      "panel_screenshot": "04-another-frame-composer-panel.png"
+    },
+    {
+      "case": "positive_generation_in_separate_clause",
+      "composer_status": "error",
+      "run_status": "paused",
+      "stop": {
+        "reason": "stuck",
+        "sub": "self_check_failed",
+        "code": "stuck:self_check_failed",
+        "dimension": "",
+        "step": 1,
+        "detail": ""
+      },
+      "error": "目标核对未通过：要 1 张图，已生成 0 张，画布上 0 张，缺 1 张。已生成的部分保留在画布上。",
+      "self_check": {
+        "self_check": "fail",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 0,
+        "missing": 1,
+        "placed_ids": []
+      },
+      "export_sha256": null,
+      "matches_recorded_sona_png": false,
+      "pixel_difference_vs_recorded": null,
+      "visible_closing": true,
+      "screenshot": "05-positive-generation-composer.png",
+      "panel_screenshot": "05-positive-generation-composer-panel.png"
+    }
+  ],
+  "qa_sign": "not issued",
+  "llm_url": "http://127.0.0.1:38249/v1",
+  "llm_probe": {
+    "status": 200,
+    "body": "{\"data\": [{\"id\": \"loopback-planner\", \"context_length\": 131072}]}"
+  },
+  "setup_before_export": {
+    "sha256": "1a6453a9c74868384eca2ffa3bf62fcce15d88fbf1a58b4a9ce037b487f9b572",
+    "matches_archived_before": false,
+    "matches_recorded_sona_png": false
+  },
+  "page_errors": [],
+  "head_after": [
+    "e5e048f5a00d1706808d911a8cd6ef5919e13156",
+    "3bf6f963ab18d139c43a1a24c3002b0aa46af0f7",
+    "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+  ],
+  "planner_calls": [
+    {
+      "case": "saved_sona_prompt",
+      "tool": "skill",
+      "reply": false,
+      "user_prefix": "[Review: OFF]  Use the ComfyArt skill 'editable-photo-shadow-finishing' for this task: first call the comfyart MCP tool "
+    },
+    {
+      "case": "saved_sona_prompt",
+      "tool": "get_canvas",
+      "reply": false,
+      "user_prefix": "[Review: OFF]  Use the ComfyArt skill 'editable-photo-shadow-finishing' for this task: first call the comfyart MCP tool "
+    },
+    {
+      "case": "saved_sona_prompt",
+      "tool": "add_gradient_shape",
+      "reply": false,
+      "user_prefix": "[Review: OFF]  Use the ComfyArt skill 'editable-photo-shadow-finishing' for this task: first call the comfyart MCP tool "
+    },
+    {
+      "case": "saved_sona_prompt",
+      "tool": "add_shape",
+      "reply": false,
+      "user_prefix": "[Review: OFF]  Use the ComfyArt skill 'editable-photo-shadow-finishing' for this task: first call the comfyart MCP tool "
+    },
+    {
+      "case": "saved_sona_prompt",
+      "tool": "export_artboard",
+      "reply": false,
+      "user_prefix": "[Review: OFF]  Use the ComfyArt skill 'editable-photo-shadow-finishing' for this task: first call the comfyart MCP tool "
+    },
+    {
+      "case": "saved_sona_prompt",
+      "tool": null,
+      "reply": true,
+      "user_prefix": "[Review: OFF]  Use the ComfyArt skill 'editable-photo-shadow-finishing' for this task: first call the comfyart MCP tool "
+    },
+    {
+      "case": "completed_artboard_wording",
+      "tool": "export_artboard",
+      "reply": false,
+      "user_prefix": "[Review: OFF]  请导出完成的画板为 PNG。  Canvas snapshot: 30 nodes (10 ca-shape, 17 ca-text, 1 frame, 2 image); selected: (none) -"
+    },
+    {
+      "case": "completed_artboard_wording",
+      "tool": null,
+      "reply": true,
+      "user_prefix": "[Review: OFF]  请导出完成的画板为 PNG。  Canvas snapshot: 30 nodes (10 ca-shape, 17 ca-text, 1 frame, 2 image); selected: (none) -"
+    },
+    {
+      "case": "acknowledgement_alone",
+      "tool": null,
+      "reply": true,
+      "user_prefix": "[Review: OFF]  禁止生成媒体。导出成功后用一句话汇报。  Canvas snapshot: 30 nodes (10 ca-shape, 17 ca-text, 1 frame, 2 image); selected: (no"
+    },
+    {
+      "case": "another_named_frame",
+      "tool": "export_artboard",
+      "reply": false,
+      "user_prefix": "[Review: OFF]  引用 shape:cDZ_eZDBMwXQmVrDo2aM4。使用 export_artboard 导出画板 shape:unrelated-test 的 1× PNG。禁止生成媒体。  Canvas snap"
+    },
+    {
+      "case": "another_named_frame",
+      "tool": null,
+      "reply": true,
+      "user_prefix": "[Review: OFF]  引用 shape:cDZ_eZDBMwXQmVrDo2aM4。使用 export_artboard 导出画板 shape:unrelated-test 的 1× PNG。禁止生成媒体。  Canvas snap"
+    },
+    {
+      "case": "positive_generation",
+      "tool": null,
+      "reply": true,
+      "user_prefix": "[Review: OFF]  精修已有 SONA Mini 2 的 1280×720 中性灰画板 shape:cDZ_eZDBMwXQmVrDo2aM4。只减淡照片最右侧投影尾部，主体、原图位置、主投影、纸底和全部已存在图层都保留。先使用 "
+    },
+    {
+      "case": "nudge",
+      "tool": null,
+      "reply": true,
+      "user_prefix": "系统核对：目标要求 1 个图，目前只有 0 个落到画布。请继续把缺的 1 个做完并放到画布上，不要只回复文字。"
+    }
+  ],
+  "blocked_hosts": [],
+  "llm_traffic": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:38249/v1/models",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:39793/api/v3/balance",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:39793/api/v3/models",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:38249/v1/models",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:38249/v1/models",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:39793/api/v3/balance",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:38249/v1/models",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:32949/comfyart/mcp?bot_chat=7dd1459c708f42a9a28e68f9fe30c048&bot_turn=a33711a8b51f4a3eb8dac0609d6d3174",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:38249/v1/models",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:38249/v1/chat/completions",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:32949/comfyart/mcp?bot_chat=7dd1459c708f42a9a28e68f9fe30c048&bot_turn=a33711a8b51f4a3eb8dac0609d6d3174",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:38249/v1/chat/completions",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:32949/comfyart/mcp?bot_chat=7dd1459c708f42a9a28e68f9fe30c048&bot_turn=a33711a8b51f4a3eb8dac0609d6d3174",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:38249/v1/chat/completions",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:32949/comfyart/mcp?bot_chat=7dd1459c708f42a9a28e68f9fe30c048&bot_turn=a33711a8b51f4a3eb8dac0609d6d3174",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:38249/v1/chat/completions",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:32949/comfyart/mcp?bot_chat=7dd1459c708f42a9a28e68f9fe30c048&bot_turn=a33711a8b51f4a3eb8dac0609d6d3174",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:38249/v1/chat/completions",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:32949/comfyart/mcp?bot_chat=7dd1459c708f42a9a28e68f9fe30c048&bot_turn=a33711a8b51f4a3eb8dac0609d6d3174",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:38249/v1/chat/completions",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:32949/comfyart/mcp?bot_chat=7dd1459c708f42a9a28e68f9fe30c048&bot_turn=a33711a8b51f4a3eb8dac0609d6d3174",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:32949/comfyart/mcp?bot_chat=7dd1459c708f42a9a28e68f9fe30c048&bot_turn=a33711a8b51f4a3eb8dac0609d6d3174",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:32949/comfyart/mcp?bot_chat=7dd1459c708f42a9a28e68f9fe30c048&bot_turn=37dfe80aa9e84f3c952a50666eaf3ee4",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:38249/v1/chat/completions",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:32949/comfyart/mcp?bot_chat=7dd1459c708f42a9a28e68f9fe30c048&bot_turn=37dfe80aa9e84f3c952a50666eaf3ee4",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:38249/v1/chat/completions",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:32949/comfyart/mcp?bot_chat=7dd1459c708f42a9a28e68f9fe30c048&bot_turn=37dfe80aa9e84f3c952a50666eaf3ee4",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:32949/comfyart/mcp?bot_chat=7dd1459c708f42a9a28e68f9fe30c048&bot_turn=37dfe80aa9e84f3c952a50666eaf3ee4",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:32949/comfyart/mcp?bot_chat=7dd1459c708f42a9a28e68f9fe30c048&bot_turn=67b7d26d8fac4e818024367d11cdbcb6",
+      "host": "127.0.0.1"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:38249/v1/chat/completions",
+      "host": "127.0.0.1"
+    }
+  ],
+  "media_quotes": 0,
+  "media_uploads": 0,
+  "media_submits": 0,
+  "llm_ledger_calls": 13,
+  "llm_cost_usd": 0.0,
+  "llm_hosts": [
+    "127.0.0.1"
+  ],
+  "supplier_cost_usd": 0
+}
