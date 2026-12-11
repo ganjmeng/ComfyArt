@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>KuroBrew</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --graphite: #20252A;
+      --ink: #F2F4F5;
+      --oxide: #DB936C;
+      --steel: #B8C5D0;
+      --rule: #48555F;
+      --edge: #677987;
+      --gutter: clamp(16px, 4vw, 54px);
+      --section-gap: clamp(44px, 7vw, 90px);
+      font-family: "Noto Sans CJK SC", "Liberation Sans", system-ui, sans-serif;
+      background: var(--graphite);
+      color: var(--ink);
+      scroll-behavior: smooth;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    h1, h2, p, figure { margin: 0; }
+    img { display: block; width: 100%; height: auto; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--oxide); outline-offset: 4px; }
+    .skip {
+      position: absolute; top: 0; left: var(--gutter); z-index: 2;
+      transform: translateY(-150%); padding: 10px 14px;
+      color: var(--graphite); background: var(--oxide);
+    }
+    .skip:focus { transform: translateY(0); }
+    .shell { width: min(1120px, calc(100% - 2 * var(--gutter))); margin-inline: auto; }
+    .topbar {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+      gap: clamp(12px, 3vw, 44px); min-height: 76px;
+      border-bottom: 2px solid var(--oxide);
+    }
+    .brand { text-decoration: none; font-size: clamp(24px, 3vw, 32px); font-weight: 600; letter-spacing: -.045em; }
+    nav { justify-self: end; min-width: 0; }
+    nav ul { display: flex; align-items: center; gap: clamp(14px, 3vw, 32px); list-style: none; margin: 0; padding: 0; }
+    nav a, .language button { font: inherit; font-size: 15px; line-height: 1.25; }
+    nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; white-space: nowrap; color: var(--steel); }
+    nav a:hover, nav a[aria-current="location"] { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; }
+    .language { display: inline-flex; border: 1px solid var(--edge); padding: 2px; border-radius: 3px; gap: 2px; }
+    .language button { border: 0; padding: 4px 10px; min-width: 42px; min-height: 39px; border-radius: 2px; background: transparent; color: var(--steel); cursor: pointer; }
+    .language button[aria-pressed="true"] { color: var(--graphite); background: var(--oxide); font-weight: 700; }
+    main:focus { outline-offset: -2px; }
+    section, main { scroll-margin-top: 12px; }
+    main > section { margin-block: var(--section-gap); }
+    main > section:not(:first-child) { padding-top: clamp(28px, 4.5vw, 56px); border-top: 1px solid var(--rule); }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); align-items: center; gap: clamp(28px, 6vw, 92px); }
+    .hero-copy { padding-block: clamp(8px, 3vw, 44px); }
+    .category { color: var(--oxide); font-size: 15px; line-height: 1.45; letter-spacing: .06em; font-weight: 700; }
+    .hero h1 { margin-block: 18px; white-space: pre-line; font-size: clamp(40px, 5.45vw, 75px); font-weight: 650; letter-spacing: -.04em; line-height: 1.12; }
+    .hero h1:lang(en) { letter-spacing: -.06em; }
+    .product-line { color: var(--steel); font-size: clamp(16px, 2vw, 21px); line-height: 1.55; }
+    .page-action {
+      display: inline-flex; align-items: center; gap: 16px; margin-top: 28px;
+      min-height: 45px; padding: 8px 16px; color: var(--graphite);
+      font-size: 16px; font-weight: 700; line-height: 1.4;
+      text-decoration: none; background: var(--oxide); border-radius: 3px;
+    }
+    .page-action:hover { text-decoration: underline; text-underline-offset: 3px; }
+    figure { min-width: 0; }
+    figure img { outline: 1px solid var(--edge); outline-offset: -1px; }
+    figcaption { margin-top: 12px; color: var(--steel); font-size: 16px; line-height: 1.5; }
+    h2 { margin-bottom: clamp(16px, 3vw, 32px); font-size: clamp(28px, 4vw, 51px); line-height: 1.16; font-weight: 650; letter-spacing: -.035em; }
+    .grinder-grid { display: grid; grid-template-columns: minmax(0, 16fr) minmax(0, 9fr); gap: clamp(20px, 4.6vw, 74px); align-items: start; }
+    footer { border-top: 1px solid var(--rule); padding-block: 20px 30px; color: var(--steel); font-size: 16px; }
+    @media (max-width: 700px) {
+      .topbar { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding-top: 9px; }
+      .topbar nav { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
+      nav ul { justify-content: space-between; gap: 8px; }
+      .hero, .grinder-grid { grid-template-columns: minmax(0, 1fr); }
+      .hero { gap: 21px; }
+      main > section:first-child { margin-top: 35px; }
+      .hero-copy { padding-block: 0; }
+      .hero h1 { margin-block: 11px; }
+      .page-action { margin-top: 16px; }
+      .portrait { max-width: 420px; }
+    }
+    @media (prefers-reduced-motion: reduce) { :root { scroll-behavior: auto; } }
+    .en-copy { display: block; font-size: .64em; line-height: 1.25; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main" data-copy="skip">跳到主要内容</a>
+  <header class="shell topbar">
+    <a class="brand" href="#overview">KuroBrew</a>
+    <nav aria-label="页内导航" data-aria="navigation">
+      <ul>
+        <li><a href="#overview" data-copy="overview" aria-current="location">概览</a></li>
+        <li><a href="#pour-over" data-copy="pour">手冲场景</a></li>
+        <li><a href="#grinder" data-copy="grinder">磨豆机</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main id="main" class="shell" tabindex="-1">
+    <section id="overview" class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="category" data-copy="brandline">手冲器具<span class="en-copy" lang="en">POUR-OVER TOOLS</span></p>
+        <h1 id="hero-title" tabindex="-1" data-copy="hero">手冲，从器具
+开始<span class="en-copy" lang="en">Tools for
+pour-over</span></h1>
+        <p class="product-line" data-copy="products">温控壶 · 磨豆机<span class="en-copy" lang="en">Kettle · Grinder</span></p>
+        <a class="page-action" href="#pour-over"><span data-copy="pour">手冲场景</span><span aria-hidden="true">↓</span></a>
+      </div>
+      <figure>
+        
+        <figcaption data-copy="kettle">温控壶<span class="en-copy" lang="en">Kettle</span></figcaption>
+      </figure>
+    </section>
+    <section id="pour-over" aria-labelledby="pour-title">
+      <h2 id="pour-title" tabindex="-1" data-copy="pour">手冲场景<span class="en-copy" lang="en">Pour-over setup</span></h2>
+      <figure>
+        
+      </figure>
+    </section>
+    <section id="grinder" aria-labelledby="grinder-title">
+      <h2 id="grinder-title" tabindex="-1" data-copy="grinder">磨豆机<span class="en-copy" lang="en">Grinder</span></h2>
+      <div class="grinder-grid">
+        <figure>
+          <img data-asset="grinder-burr" data-comfyart-slot="detail" data-alt="detail" src="./assets/02-grinder-burr.png" width="1920" height="1920" alt="磨豆机刀盘细节">
+          <figcaption data-copy="detail">磨豆机刀盘细节<span class="en-copy" lang="en">Grinding burr detail</span></figcaption>
+        </figure>
+        <figure class="portrait">
+          
+          <figcaption data-copy="portrait">磨豆机竖图<span class="en-copy" lang="en">Grinder portrait</span></figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+  <footer class="shell"><a href="#overview">KuroBrew</a></footer>
+</body>
+</html>

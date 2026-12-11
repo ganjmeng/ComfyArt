@@ -1,0 +1,67 @@
+{
+  "actual_live_markup_sha256": "10629279610b127d75ffea1ecde97b6f6003224831ec067ad67236f496e9d95d",
+  "download_matches_live_html": true,
+  "viewport_checks": [
+    {
+      "frame_target_px": 390,
+      "measured_inner_and_scroll_px": [
+        390,
+        390
+      ],
+      "actual_asset_sha256_by_role": {
+        "grinder-burr": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498"
+      },
+      "anchor_navigation": null
+    },
+    {
+      "frame_target_px": 320,
+      "measured_inner_and_scroll_px": [
+        320,
+        320
+      ],
+      "actual_asset_sha256_by_role": {
+        "grinder-burr": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498"
+      },
+      "anchor_navigation": null
+    }
+  ],
+  "terminal": {
+    "status": "done",
+    "error": "",
+    "self_check": {
+      "self_check": "skip"
+    },
+    "stop": {
+      "reason": "done",
+      "sub": "",
+      "code": "done",
+      "dimension": "",
+      "step": 4,
+      "detail": ""
+    },
+    "copy": {
+      "key": "done",
+      "action": "continue",
+      "tone": "ok",
+      "zh": {
+        "title": "\u5df2\u5b8c\u6210",
+        "body": "\u5df2\u653e\u7f6e\u7f51\u9875\uff0c\u5e76\u6838\u5bf9\u4e86\u5df2\u9009\u56fe\u7247\u69fd\u3002",
+        "primary": null,
+        "secondary": null
+      },
+      "en": {
+        "title": "Done",
+        "body": "Placed the webpage with the verified image.",
+        "primary": null,
+        "secondary": null
+      }
+    }
+  },
+  "native_place_html_dispatches": [
+    {
+      "bound_shape": "shape:95RDk9QnRsXLbw9BYpgZh",
+      "bound_sha256": "ecd2a2c97e3fffa97c0515f0f32bfdd3889bf4cc2a5699e716cd8589ac92a498",
+      "inline_image_present": true
+    }
+  ]
+}
