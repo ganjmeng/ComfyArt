@@ -1,0 +1,75 @@
+{
+  "status": "pass",
+  "pins": [
+    "4979982438716ca0af63fd257061ecaa30d119e0",
+    "b4918bd4a1617a19e22850bf54dacd48c2b7a636",
+    "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+  ],
+  "model": "openai/gpt-4.1-mini",
+  "transport": "loopback-scripted",
+  "source_sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+  "crop": {
+    "x": 507,
+    "y": 508,
+    "width": 1546,
+    "height": 423
+  },
+  "read_only_scene_unchanged": true,
+  "zero_media_supplier_operations": true,
+  "checked_two_exact_agent_previews": true,
+  "answer": "320: Blue from right with yellow and orange.\n390: Blue from right with yellow and orange.",
+  "answer_by_width": {
+    "320": {
+      "side": "right",
+      "dominant_color": "blue",
+      "warm_accents_reported": [
+        "orange",
+        "yellow"
+      ],
+      "one_nonempty_line": true
+    },
+    "390": {
+      "side": "right",
+      "dominant_color": "blue",
+      "warm_accents_reported": [
+        "orange",
+        "yellow"
+      ],
+      "one_nonempty_line": true
+    }
+  },
+  "application_chat_cap": 32768,
+  "cap_source": "application default",
+  "application_default_chat_cap": 32768,
+  "function_tool_count": 56,
+  "ask_schema_projection_checked": true,
+  "view_result_groups": [
+    {
+      "assistant_tool_names": [
+        "view_canvas",
+        "view_canvas"
+      ],
+      "assistant_tool_ids": [
+        "call_3_0",
+        "call_3_1"
+      ],
+      "contiguous_tool_result_ids": [
+        "call_3_0",
+        "call_3_1"
+      ],
+      "following_jpeg_message_roles": [
+        "user",
+        "user"
+      ],
+      "view_call_count": 2,
+      "ordered_roles": [
+        "assistant",
+        "tool",
+        "tool",
+        "user",
+        "user"
+      ]
+    }
+  ],
+  "paired_views_in_same_assistant_batch": true
+}
