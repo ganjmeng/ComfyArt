@@ -1,0 +1,18 @@
+{
+  "prompt": "Export two artboards based on reference artboard shape:5414eb7b-a888-5484-9763-33d8c37ab4c4 as PNG.",
+  "self_check": {
+    "self_check": "pass",
+    "kind": "image",
+    "expected": 2,
+    "generated": 0,
+    "placed": 2,
+    "missing": 0,
+    "placed_ids": [
+      "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+      "shape:39493681-8405-5e65-9d90-d5cd3c13ed05"
+    ],
+    "exported_artboards": 2
+  },
+  "source": "actual A+B native tool receipts from this run",
+  "additional_model_requests": 0
+}

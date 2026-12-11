@@ -1,0 +1,186 @@
+{
+  "pins": {
+    "head": "c623efe5259d14b3224b5fe42a200aea316cf9fb",
+    "tree": "b4815363c195c604b1d40d5087d270e99d2629db",
+    "dist": "7351364bed6c46eb7be4e45ab30eed365c72a7c1",
+    "shared_checkout_head": "c623efe5259d14b3224b5fe42a200aea316cf9fb",
+    "self_check_source_sha256": "55015ce388d4a883212475209d1a39503d29a1d215f1d98891cb280d28c30bfa",
+    "baseline_module_frozen_from_git": false
+  },
+  "stage": "candidate",
+  "literal_prompt": "请把参考画板 `shape:5414eb7b-a888-5484-9763-33d8c37ab4c4` 保留并将两张画板 `shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3` 和画板 `shape:39493681-8405-5e65-9d90-d5cd3c13ed05` 导出。导出规格为 2560×1440 1× PNG。禁止生成媒体。",
+  "frames": {
+    "A": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+    "B": "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+    "C": "shape:5414eb7b-a888-5484-9763-33d8c37ab4c4"
+  },
+  "actual_paid_source_batch": "1100-yebai-paid-b0d10906/live",
+  "native_artboard_count": 3,
+  "cases": {
+    "correct-ab": {
+      "actually_exported": "AB",
+      "native_bitmaps": [
+        {
+          "label": "A",
+          "frame_id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "png_sha256": "6abf9ae54af1affc41bd42870e7d6b1f9d2b53699c687537ef7d5d3660f9a6df",
+          "source_sha256": "7e796b96302f76a6877673f79e0830bad15c1dd1916f656bd32e0d237c683994",
+          "source_rgb_difference_bounds": null,
+          "byte_identical_to_archived_8742_png": true,
+          "bytes": 7098793
+        },
+        {
+          "label": "B",
+          "frame_id": "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "png_sha256": "6d08218c2a49f735276131983bbeccdb02ae71964390821d9aefe1276c61d42a",
+          "source_sha256": "1fce573119be6df81e1065633a4d8d8b84f3b3a9b0783d44ee4b480d9ee25621",
+          "source_rgb_difference_bounds": null,
+          "byte_identical_to_archived_8742_png": true,
+          "bytes": 7589637
+        }
+      ],
+      "terminal": {
+        "status": "done",
+        "error": "",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+            "shape:39493681-8405-5e65-9d90-d5cd3c13ed05"
+          ],
+          "exported_artboards": 2
+        },
+        "run": {
+          "status": "done",
+          "stop": {
+            "reason": "done",
+            "sub": "",
+            "code": "done",
+            "dimension": "",
+            "step": 2,
+            "detail": ""
+          }
+        }
+      },
+      "planner_calls": 2,
+      "last_assistant_text": [
+        "已按要求导出两张 1× PNG。"
+      ]
+    },
+    "wrong-ac": {
+      "actually_exported": "AC",
+      "native_bitmaps": [
+        {
+          "label": "A",
+          "frame_id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "png_sha256": "6abf9ae54af1affc41bd42870e7d6b1f9d2b53699c687537ef7d5d3660f9a6df",
+          "source_sha256": "7e796b96302f76a6877673f79e0830bad15c1dd1916f656bd32e0d237c683994",
+          "source_rgb_difference_bounds": null,
+          "byte_identical_to_archived_8742_png": true,
+          "bytes": 7098793
+        },
+        {
+          "label": "C",
+          "frame_id": "shape:5414eb7b-a888-5484-9763-33d8c37ab4c4",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "png_sha256": "3983d07c089a2f494805f7f93837d566cbd68d4049162700f09fc96de37a4a84",
+          "source_sha256": "de801e8d131a439071ccbb3fdb8c6781e5cb0fd0f404b3d564338e59724ee4cc",
+          "source_rgb_difference_bounds": null,
+          "byte_identical_to_archived_8742_png": true,
+          "bytes": 6483321
+        }
+      ],
+      "terminal": {
+        "status": "error",
+        "error": "画板导出核对未通过。已核实 1 张，仍缺 1 张。",
+        "self_check": {
+          "self_check": "fail",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 1,
+          "missing": 1,
+          "placed_ids": [
+            "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3"
+          ],
+          "exported_artboards": 1
+        },
+        "run": {
+          "status": "paused",
+          "stop": {
+            "reason": "stuck",
+            "sub": "self_check_failed",
+            "code": "stuck:self_check_failed",
+            "dimension": "",
+            "step": 1,
+            "detail": ""
+          }
+        }
+      },
+      "planner_calls": 2,
+      "last_assistant_text": [
+        "已按要求导出两张 1× PNG。",
+        "画板导出核对未通过。已核实 1 张，仍缺 1 张。"
+      ]
+    }
+  },
+  "reference_frame_and_child_unchanged": true,
+  "total_provider_cost_usd": 0,
+  "media_supplier_quotes_uploads_submits": [
+    0,
+    0,
+    0
+  ],
+  "loopback_model_requests": [
+    {
+      "case": "correct-ab",
+      "ordinal": 1,
+      "model": "scripted-loopback",
+      "tools": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "case": "correct-ab",
+      "ordinal": 2,
+      "model": "scripted-loopback",
+      "tools": []
+    },
+    {
+      "case": "wrong-ac",
+      "ordinal": 1,
+      "model": "scripted-loopback",
+      "tools": [
+        "A",
+        "C"
+      ]
+    },
+    {
+      "case": "wrong-ac",
+      "ordinal": 2,
+      "model": "scripted-loopback",
+      "tools": []
+    }
+  ]
+}
