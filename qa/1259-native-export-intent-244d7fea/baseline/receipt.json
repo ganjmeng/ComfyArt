@@ -1,0 +1,219 @@
+{
+  "head": "eeb3887955d1370b2a067c03f43f5b38f7113c69",
+  "tree": "5337dc4ef6b6a72abfe73065805bd2d7d178c17a",
+  "dist": "d97f6dc535852a6912faa0757e69d7127f85ca72",
+  "skill": "editable-local-title-qa",
+  "zip_sha256": "2a56aae1854e8f65c63c5c8ccaf3cbb0650b372faa302d3169fd5401bebf324e",
+  "frozen_prompt_sha256": "2d0b84515c90dc79a10b2b61f16ae0f18f9fdeaa7192e9a08edfcaf0e0d095ea",
+  "layout": {
+    "frame": {
+      "name": "野白电台 · 双层主标题",
+      "width": 1536,
+      "height": 2048,
+      "x": 400,
+      "y": 0
+    },
+    "patch": {
+      "x": 128,
+      "y": 572,
+      "width": 1012,
+      "height": 94
+    },
+    "patch_pixels": [
+      1012,
+      94
+    ],
+    "title_layers": [
+      {
+        "text": "城市微徒步 ·",
+        "x": 137,
+        "y": 531,
+        "width": 850,
+        "font_size": 110,
+        "font": "Noto Sans CJK SC",
+        "font_weight": 650,
+        "color": "#f2f1ef",
+        "align": "left"
+      },
+      {
+        "text": "下班后的三公里",
+        "x": 137,
+        "y": 645,
+        "width": 850,
+        "font_size": 110,
+        "font": "Noto Sans CJK SC",
+        "font_weight": 650,
+        "color": "#f2f1ef",
+        "align": "left"
+      }
+    ],
+    "allowed_change": [
+      128,
+      548,
+      1140,
+      784
+    ],
+    "source_sha256": "326fc56e42eeb4c333d7b6a3f1794d90371d65863784c883e3fee1fe9a3e2240",
+    "patch_sha256": "00d07b534a0f26347824fa1c06645ac9d64b021d4c6a9d33643e5c26929954ab",
+    "expected_sha256": "4677e12d2526415cd1d58f061e912182188829484c0a40d181bec0417e02678f"
+  },
+  "calls": [
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "id": "editable-local-title-qa"
+      }
+    },
+    {
+      "tool": "skill",
+      "arguments": {
+        "action": "read",
+        "id": "editable-local-title-qa",
+        "path": "layout.json"
+      }
+    },
+    {
+      "tool": "get_canvas",
+      "arguments": {}
+    },
+    {
+      "tool": "create_frame",
+      "arguments": {
+        "name": "野白电台 · 双层主标题",
+        "width": 1536,
+        "height": 2048,
+        "x": 400,
+        "y": 0
+      }
+    },
+    {
+      "tool": "place_image",
+      "arguments": {
+        "x": 0,
+        "y": 0,
+        "width": 1536,
+        "height": 2048,
+        "id": "shape:Y3ofQczv92aP_4F6_VpGG",
+        "frame": "shape:x_pkGYDImG2_TdfYkMKCK",
+        "crop": {
+          "left": 0,
+          "top": 0,
+          "right": 1,
+          "bottom": 1
+        }
+      }
+    },
+    {
+      "tool": "place_image",
+      "arguments": {
+        "x": 128,
+        "y": 572,
+        "width": 1012,
+        "height": 94,
+        "id": "shape:C6qPUIIjQbk4vhvNmc8L2",
+        "frame": "shape:x_pkGYDImG2_TdfYkMKCK",
+        "crop": {
+          "left": 0,
+          "top": 0,
+          "right": 1,
+          "bottom": 1
+        }
+      }
+    },
+    {
+      "tool": "add_text",
+      "arguments": {
+        "text": "城市微徒步 ·",
+        "x": 137,
+        "y": 531,
+        "width": 850,
+        "font_size": 110,
+        "font": "Noto Sans CJK SC",
+        "font_weight": 650,
+        "color": "#f2f1ef",
+        "align": "left",
+        "frame": "shape:x_pkGYDImG2_TdfYkMKCK"
+      }
+    },
+    {
+      "tool": "add_text",
+      "arguments": {
+        "text": "下班后的三公里",
+        "x": 137,
+        "y": 645,
+        "width": 850,
+        "font_size": 110,
+        "font": "Noto Sans CJK SC",
+        "font_weight": 650,
+        "color": "#f2f1ef",
+        "align": "left",
+        "frame": "shape:x_pkGYDImG2_TdfYkMKCK"
+      }
+    },
+    {
+      "tool": "export_artboard",
+      "arguments": {
+        "id": "shape:x_pkGYDImG2_TdfYkMKCK",
+        "width": 1536,
+        "height": 2048
+      }
+    },
+    {
+      "tool": "get_canvas",
+      "arguments": {
+        "export_revisions_for": [
+          "shape:x_pkGYDImG2_TdfYkMKCK"
+        ]
+      }
+    }
+  ],
+  "actual_png": {
+    "sha256": "4677e12d2526415cd1d58f061e912182188829484c0a40d181bec0417e02678f",
+    "width": 1536,
+    "height": 2048,
+    "native_exports_observed": 1
+  },
+  "revision": "8ff02391b87856dc804ec401109c2ccf430d2987f9f2554db670f1c1d3e8f09a",
+  "changed_pixel_bounds": [
+    134,
+    554,
+    1135,
+    775
+  ],
+  "turn_done": {
+    "status": "error",
+    "error": true,
+    "run_status": null,
+    "stop_code": null,
+    "self_check": {
+      "self_check": "fail",
+      "kind": "image",
+      "expected": 2,
+      "generated": 0,
+      "placed": 0,
+      "missing": 2,
+      "placed_ids": []
+    }
+  },
+  "stored_message_status": "error",
+  "stored_tool_receipts": [
+    "skill",
+    "skill",
+    "get_canvas",
+    "create_frame",
+    "place_image",
+    "place_image",
+    "add_text",
+    "add_text",
+    "export_artboard",
+    "get_canvas"
+  ],
+  "stored_copy": [
+    "标题已复排并导出一张原生 PNG。"
+  ],
+  "external_model_calls": 0,
+  "external_media_calls": 0,
+  "supplier_submits": 0,
+  "cost_usd": "0"
+}
