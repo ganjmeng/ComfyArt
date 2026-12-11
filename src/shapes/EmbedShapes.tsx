@@ -14,7 +14,7 @@ declare module 'tldraw' {
   export interface TLGlobalShapePropsMap {
     [LOTTIE]: { w: number; h: number; src: string; name: string }
     [MODEL]: { w: number; h: number; src: string; name: string; ext: string; spin: boolean; bg: string }
-    [HTML]: { w: number; h: number; html: string; name: string }
+    [HTML]: { w: number; h: number; html: string; name: string; reviewedHtml?: boolean }
     [AUDIO]: { w: number; h: number; src: string; name: string }
   }
 }
@@ -23,6 +23,30 @@ export type LottieShape = TLShape<typeof LOTTIE>
 export type ModelShape = TLShape<typeof MODEL>
 export type HtmlShape = TLShape<typeof HTML>
 export type AudioShape = TLShape<typeof AUDIO>
+
+type HtmlFrameProps = Pick<HtmlShape['props'], 'html' | 'reviewedHtml'> & { title: string; className?: string }
+
+export function HtmlFrame({ html, reviewedHtml, title, className }: HtmlFrameProps) {
+  const iframe = useRef<HTMLIFrameElement>(null)
+  useEffect(() => {
+    if (!reviewedHtml || !iframe.current) return
+    // Fragment navigation to this Blob needs its origin, while authored scripts stay disabled.
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }))
+    iframe.current.src = url
+    return () => URL.revokeObjectURL(url)
+  }, [html, reviewedHtml])
+
+  return (
+    <iframe
+      key={reviewedHtml ? 'reviewed' : 'ordinary'}
+      ref={iframe}
+      className={className}
+      title={title}
+      sandbox={reviewedHtml ? 'allow-same-origin' : 'allow-scripts'}
+      srcDoc={reviewedHtml ? undefined : html}
+    />
+  )
+}
 
 function boxPath(shape: TLShape) {
   const { w, h } = shape.props as { w: number; h: number }
@@ -212,14 +236,16 @@ export class AudioShapeUtil extends BaseBoxShapeUtil<AudioShape> {
 
 export class HtmlShapeUtil extends BaseBoxShapeUtil<HtmlShape> {
   static override type = HTML
-  static override props: RecordProps<HtmlShape> = { w: T.number, h: T.number, html: T.string, name: T.string }
+  static override props: RecordProps<HtmlShape> = {
+    w: T.number, h: T.number, html: T.string, name: T.string, reviewedHtml: T.boolean.optional(),
+  }
   override getDefaultProps(): HtmlShape['props'] { return { w: 800, h: 600, html: '', name: t('botCommands.webPage') } }
   override canEdit() { return true }
   override component(shape: HtmlShape) {
     const editing = this.editor.getEditingShapeId() === shape.id
     return (
       <HTMLContainer className="ca-embed" style={{ pointerEvents: editing ? 'all' : 'none' }}>
-        <iframe className="ca-embed__html" title={shape.props.name} sandbox="allow-scripts" srcDoc={shape.props.html} />
+        <HtmlFrame className="ca-embed__html" title={shape.props.name} html={shape.props.html} reviewedHtml={shape.props.reviewedHtml} />
       </HTMLContainer>
     )
   }

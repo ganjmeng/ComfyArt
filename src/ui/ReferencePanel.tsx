@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { createShapeId, useValue, type Editor, type TLImageShape } from 'tldraw'
 
 import { attachProjectReference, availableDraftReferences, looseRefsAtom, srcOf } from '../agent'
+import { prepareLibraryReference } from '../assets'
+import { copyImage } from '../clipboard'
 import { imageUrl, refFromUrl, uploadImage, viewUrl } from '../comfy'
 import { createGenerator, generate } from '../generate'
 import { type ErrorSink, errorText, freeSpot, placeMedia, toMedia } from '../jobs'
@@ -22,23 +24,6 @@ import {
 
 const SOURCES: [ReferenceSource | 'all', string][] = [['all', t('common.all')], ['upload', t('assetPicker.upload')], ['canvas', t('referencePanel.canvas')], ['assets', t('referencePanel.library')]]
 const SORTS: [string, string][] = [['time', t('referencePanel.newest')], ['name', t('referencePanel.name')]]
-
-async function copyImage(src: string) {
-  if (!navigator.clipboard) throw new Error(t('referencePanel.copyNeedsSecureContext'))
-  const blob = await (await fetch(src)).blob()
-  const png = blob.type === 'image/png' ? blob : await new Promise<Blob>((resolve) => {
-    const img = new Image()
-    img.onload = () => {
-      const c = document.createElement('canvas')
-      c.width = img.naturalWidth
-      c.height = img.naturalHeight
-      c.getContext('2d')!.drawImage(img, 0, 0)
-      c.toBlob((b) => resolve(b!), 'image/png')
-    }
-    img.src = URL.createObjectURL(blob)
-  })
-  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
-}
 
 const MOOD_GAP = 24
 const MOOD_COLS = 3
@@ -64,7 +49,9 @@ async function moodboard(editor: Editor, refs: ProjectReference[]) {
   const h = Math.max(...cols)
   editor.run(() => {
     editor.createShape({ id: frameId, type: 'frame', x: center.x - w / 2, y: center.y - h / 2, props: { w, h, name: t('referencePanel.moodBoard') } })
-    media.forEach((m, i) => placeMedia(editor, m, t('common.reference'), spots[i].x, spots[i].y, MOOD_W, frameId))
+    media.forEach((m, i) => placeMedia(editor, m, t('common.reference'), spots[i].x, spots[i].y, MOOD_W, frameId, {
+      projectReferenceKey: referenceKey(refs[i]),
+    }))
   })
   editor.select(frameId)
   editor.zoomToSelection({ animation: { duration: 200 } })
@@ -121,7 +108,7 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
     const m = await toMedia(refFromUrl(r.src), 'image')
     const w = Math.min(400, m.w)
     const [x, y] = freeSpot(editor, w, w * m.h / m.w)
-    placeMedia(editor, m, referenceName(r), x, y, w)
+    placeMedia(editor, m, referenceName(r), x, y, w, undefined, { projectReferenceKey: referenceKey(r) })
   }
 
   return (
@@ -171,13 +158,17 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
                 <span className="ca-icon">{Icons.select}</span><span className="ca-menu__grow">{t('referencePanel.addSelected', selected.length)}</span>
               </button>
             )}
-            <AssetGrid only="image" onPick={(i) => { setPick(false); add([{ src: i.src, name: i.name, source: 'assets' }]) }} />
+            <AssetGrid only="image" onPick={(item) => {
+              setPick(false)
+              try { prepareLibraryReference(editor, item); setSource('all') }
+              catch (e) { onError(errorText(e)) }
+            }} />
           </div>
         </Popover>
         {shown.map((r) => {
           const key = referenceKey(r)
           const name = referenceName(r)
-          const position = attached.findIndex((item) => item.src === r.src && (!item.referenceKey || item.referenceKey === key)) + 1
+          const position = attached.findIndex((item) => item.src === r.src && item.referenceKey === key) + 1
           const inDraft = position > 0
           const action = inDraft ? t('referencePanel.removeFromChat') : t('libraryPanel.addToChat')
           const order = inDraft ? ` · ${t('referencePanel.draftPosition', position)}` : ''

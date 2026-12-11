@@ -3,6 +3,7 @@ import logging
 import re
 import time
 import uuid
+from collections.abc import Iterable
 from typing import Optional
 
 from ..bot import bot_asks as _kit
@@ -15,6 +16,18 @@ ASK_TIMEOUT_S = _kit.ASK_TIMEOUT_S
 RUN_APPROVAL_WAIT_S = _kit.RUN_APPROVAL_WAIT_S
 RUN_APPROVAL_KIND = _kit.RUN_APPROVAL_KIND
 QUESTION_KIND = "question"
+RUN_ASK_ID_KEY = "_run_ask_id"
+RUN_ASK_MARKER = "_run_bound_question"
+
+
+def has_pending_question(blocks: Iterable[dict]) -> bool:
+    """Check the ordinary questions recorded on the active turn."""
+    return any(
+        block.get("type") == "ask" and block.get("kind") == QUESTION_KIND
+        and block.get("status") == "pending"
+        for block in blocks
+    )
+
 
 _MAX_OPTIONS = 12
 # After ask_user resolves: default is continue the original task immediately
@@ -286,6 +299,23 @@ def _parse_question(raw: dict, index: int) -> dict:
         if not options:
             raise ValueError(f"questions[{index}] needs choices to collect option reasons")
         q["collect_option_reasons"] = True
+    if "reviewed_html_slot" in raw:
+        slot = raw["reviewed_html_slot"]
+        if (not isinstance(slot, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,39}", slot)
+                or len(options) < 2 or max_selections != 1):
+            raise ValueError("reviewed_html_slot needs a slot name and a single-choice image review")
+        q["reviewed_html_slot"] = slot
+        q["preselect"] = False
+        q.pop("defaults", None)
+    if raw.get("reviewed_artboards") is True:
+        if len(options) < 2 or max_selections != 1 or q.get("reviewed_html_slot"):
+            raise ValueError("an artboard review needs at least two exports and one selectable option")
+        q["reviewed_artboards"] = True
+        q["allow_other"] = False
+        q.pop("placeholder", None)
+        q["collect_option_reasons"] = True
+        q["preselect"] = False
+        q.pop("defaults", None)
     if raw.get("preselect") is False:
         # The recommended badge stays; nothing is selected until the user picks.
         q["preselect"] = False
@@ -961,6 +991,11 @@ def _validate_spec(args: dict) -> dict:
         ids = [q["id"] for q in questions]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate question ids")
+        html_slots = [q["reviewed_html_slot"] for q in questions if q.get("reviewed_html_slot")]
+        if html_slots and any(q.get("reviewed_artboards") for q in questions):
+            raise ValueError("a card cannot mix protected HTML slots and native artboard reviews")
+        if len(html_slots) != len(set(html_slots)):
+            raise ValueError("duplicate reviewed_html_slot names")
         page_count = int(args["page_count"]) if args.get("page_count") is not None else max(
             (q["page"] for q in questions), default=1
         )
@@ -1055,12 +1090,16 @@ def is_run_approval(spec: dict) -> bool:
     return (spec or {}).get("kind") == RUN_APPROVAL_KIND
 
 
-def create_ask(chat_id: str, message_id: str, spec: dict) -> PendingAsk:
+def create_ask(chat_id: str, message_id: str, spec: dict, *, ask_id: str | None = None) -> PendingAsk:
     if is_run_approval(spec):
         for stale in [a for a in PENDING.values()
                       if a.chat_id == chat_id and is_run_approval(a.spec)]:
             resolve_ask(stale.id, "cancelled")
-    ask = PendingAsk(chat_id, message_id, spec)
+    if ask_id is not None:
+        if spec.get("kind") != QUESTION_KIND or ask_id in PENDING:
+            raise ValueError("invalid durable question identity")
+        spec = {**spec, RUN_ASK_MARKER: True}
+    ask = PendingAsk(chat_id, message_id, spec, ask_id=ask_id)
     PENDING[ask.id] = ask
     _store_put(ask)
     return ask
@@ -1161,9 +1200,11 @@ def resolve_ask(ask_id: str, status: str,
     return ask
 
 
-def cancel_chat_asks(chat_id: str) -> list[PendingAsk]:
+def cancel_chat_asks(chat_id: str, *, current_message_id: str | None = None) -> list[PendingAsk]:
     stale = [a for a in PENDING.values()
-             if a.chat_id == chat_id and not is_run_approval(a.spec)]
+             if a.chat_id == chat_id and not is_run_approval(a.spec)
+             and (current_message_id is None or a.message_id == current_message_id
+                  or a.spec.get(RUN_ASK_MARKER) is not True)]
     return [ask for a in stale
             if (ask := resolve_ask(a.id, "cancelled")) is not None]
 
@@ -1296,6 +1337,31 @@ def pending_ask_to_block(ask: PendingAsk) -> dict:
     }
 
 
+def run_question(chat_id: str, binding: object) -> dict | None:
+    """Find only the ordinary question named by a durable run checkpoint."""
+    if not isinstance(binding, dict):
+        return None
+    ask_id, message_id = binding.get("ask_id"), binding.get("message_id")
+    if not isinstance(ask_id, str) or not ask_id or not isinstance(message_id, str) or not message_id:
+        return None
+    from . import chat_store
+
+    for message in chat_store.list_messages(chat_id):
+        if message["id"] != message_id or message["role"] != "assistant":
+            continue
+        for block in message.get("blocks") or []:
+            if (block.get("type") == "ask" and block.get("ask_id") == ask_id
+                    and block.get("kind") == QUESTION_KIND and block.get(RUN_ASK_MARKER) is True
+                    and block.get("status") == "answered"):
+                return block
+        break
+    pending = PENDING.get(ask_id)
+    if (pending and pending.chat_id == chat_id and pending.message_id == message_id
+            and pending.spec.get("kind") == QUESTION_KIND and pending.spec.get(RUN_ASK_MARKER) is True):
+        return pending_ask_to_block(pending)
+    return None
+
+
 def reload_pending_from_store() -> int:
     """Rehydrate PENDING from disk. Restored rows are abandoned (no live agent waiter).
 
@@ -1310,6 +1376,11 @@ def reload_pending_from_store() -> int:
         except (KeyError, TypeError, ValueError) as e:
             log.warning("skip corrupt ask record: %s", e)
             continue
+        if ask.spec.get(RUN_ASK_MARKER) is True:
+            saved = run_question(ask.chat_id, {"ask_id": ask.id, "message_id": ask.message_id})
+            if saved and saved["status"] == "answered":
+                _store_delete(ask.id)
+                continue
         PENDING[ask.id] = ask
         n += 1
     return n

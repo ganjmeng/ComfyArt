@@ -107,6 +107,13 @@ def test_truncation_marker_on_a_skill_read_names_offset_and_limit() -> None:
     assert "truncated 321 chars" in out
 
 
+@pytest.mark.parametrize("lang", ["en", "zh"])
+def test_truncation_continues_with_the_same_package_id_and_relative_path(lang) -> None:
+    args = {"action": "read", "id": "print-proof-2", "name": "Print proof", "path": "references/ink.txt"}
+    out = cap_tool_result("x" * (TOOL_RESULT_CAP + 1), "skill", args, lang)
+    assert 'id="print-proof-2" name="Print proof" path="references/ink.txt"' in out
+
+
 def test_truncation_marker_leaves_short_results_untouched() -> None:
     assert cap_tool_result("short", "skill", {"action": "read", "id": "x"}, "zh") == "short"
 
@@ -126,16 +133,55 @@ def test_agent_guide_documents_paging() -> None:
 
 # --- repeat reads: one cache entry per path/page, and an explicit recovery note -----------
 
+@pytest.mark.parametrize("ordered", [True, False], ids=["continuous", "skipped-page"])
+async def test_agent_does_not_stop_on_a_verified_skill_page_sequence(monkeypatch, store, ordered) -> None:
+    from tests.test_agent_budget_391 import Rig, calls, reply, stop_of
+
+    resource = {"id": "website-pack", "path": "page.html"}
+    offsets = [0, 3, 6, 9, 12] if ordered else [0, 6, 9, 12, 15]
+    total = offsets[-1] + 3
+
+    def read_page(name, args, _):
+        assert name == "skill" and args["action"] == "read"
+        offset = args["offset"]
+        end = offset + 3
+        return json.dumps({**resource, "content": "A🌿", "offset": offset, "total_chars": total,
+                           "has_more": end < total, "next_offset": end if end < total else None})
+
+    script = [calls(("skill", {**resource, "action": "read", "offset": offset})) for offset in offsets]
+    rig = Rig(monkeypatch, [*script, reply("Read the whole template")], store=store, mcp=read_page)
+    result, _ = await rig.send("Read the installed website template.")
+    assert [args["offset"] for _, args in rig.mcp] == offsets
+    assert stop_of(result)["reason" if ordered else "sub"] == ("done" if ordered else "same_tool")
+
+
 def test_skill_read_cache_key_separates_pages_paths_and_limits() -> None:
     base = {"action": "read", "id": "YouTube-Channel-Banner"}
     first = _skill_read_key("skill", base)
-    assert first == _skill_read_key("skill", {"action": "read", "id": "youtube-channel-banner"})
+    assert first == _skill_read_key("skill", {"id": "YouTube-Channel-Banner", "action": "read"})
+    assert first != _skill_read_key("skill", {"action": "read", "name": "YouTube-Channel-Banner"})
+    assert first != _skill_read_key("skill", {**base, "offset": 0})
     assert first != _skill_read_key("skill", {**base, "offset": 3000})
     assert first != _skill_read_key("skill", {**base, "path": "reference.md"})
     assert first != _skill_read_key("skill", {**base, "limit": 100})
     assert first != _skill_read_key("skill", {**base, "offset": 3000, "limit": 100})
     assert _skill_read_key("skill", {"action": "list"}) == ""
     assert _skill_read_key("ask_user", base) == ""
+
+
+@needs_node
+def test_case_distinct_imports_keep_their_file_pages_and_cache_entries() -> None:
+    page = {"action": "read", "path": "reference.md", "offset": 0, "limit": 9}
+    names = ["Case Study", "case study"]
+    ids = ["case-960", "case-960-2"]
+    for result, name, skill_id, text in zip(
+        report()["caseDistinctPacks"], names, ids, ["Uppercase", "Lowercase"], strict=True,
+    ):
+        expected = {"id": skill_id, "name": name, "path": page["path"], "content": text}
+        assert {key: result["byName"][key] for key in expected} == expected
+        assert result["byName"] == result["byId"]
+    assert _skill_read_key("skill", {**page, "name": names[0]}) != _skill_read_key("skill", {**page, "name": names[1]})
+    assert _skill_read_key("skill", {**page, "id": ids[0]}) != _skill_read_key("skill", {**page, "id": ids[1]})
 
 
 @pytest.fixture
@@ -177,6 +223,42 @@ ANSWERED = {"status": "answered", "selected": ["A"], "other_text": "",
 def _tool_messages(rig) -> list[str]:
     return [m["content"] for req in rig.requests for m in req
             if m.get("role") == "tool" and isinstance(m.get("content"), str)]
+
+
+@needs_node
+async def test_same_name_zip_resources_do_not_share_run_cache(monkeypatch, store) -> None:
+    from tests.test_agent_budget_391 import Rig, calls, reply
+
+    first, second = report()["imported"]
+    assert [item["result"]["id"] for item in (first, second)] == ["print-proof", "print-proof-2"]
+    assert [item["result"]["content"] for item in (first, second)] == ["Cobalt ink", "Vermilion ink"]
+    results = {item["args"]["id"]: item["result"] for item in (first, second)}
+    rig = Rig(monkeypatch, [calls(("skill", first["args"])), calls(("skill", second["args"])), reply("Done")],
+              store=store, mcp=lambda name, args, _: json.dumps(results[args["id"]]))
+    await rig.send("Compare the inks in the two imported print proof skills.")
+    assert [args["id"] for name, args in rig.mcp if name == "skill"] == ["print-proof", "print-proof-2"]
+    assert any("Vermilion ink" in msg for msg in _tool_messages(rig))
+
+
+async def test_read_after_skill_save_in_same_batch_uses_new_body(monkeypatch, store) -> None:
+    from tests.test_agent_budget_391 import Rig, calls, reply
+
+    read = {"action": "read", "id": "print-proof"}
+    save = {"action": "save", "id": "print-proof", "instructions": "UPDATED-BODY"}
+    body = "OLD-BODY"
+
+    def mcp(name, args, _):
+        nonlocal body
+        if args["action"] == "save":
+            body = args["instructions"]
+            return json.dumps({"saved": "Print proof", "id": args["id"]})
+        return json.dumps({"id": args["id"], "instructions": body})
+
+    rig = Rig(monkeypatch, [calls(("skill", read)), calls(("skill", save), ("skill", read)), reply("Done")],
+              store=store, mcp=mcp)
+    await rig.send("Update my print proof skill and verify its new instructions.")
+    assert [args["action"] for name, args in rig.mcp if name == "skill"] == ["read", "save", "read"]
+    assert any('"instructions": "UPDATED-BODY"' in msg for msg in _tool_messages(rig))
 
 
 async def test_reading_the_next_page_is_not_a_cached_replay(monkeypatch, store) -> None:
@@ -262,3 +344,65 @@ async def test_tool_error_result_is_marked_as_a_failed_step(monkeypatch, store) 
     _res, events = await rig.send("问用户")
     tr = next(e for e in events if e.t == "tool_result" and e.name == "ask_user")
     assert tr.is_error is True and "prompt is required" in tr.text
+
+
+async def test_external_skill_missing_image_pauses_with_completed_steps_and_keeps_frame(monkeypatch, store) -> None:
+    from ComfyArt.bot.local_llm import _step_label
+    from tests.test_agent_budget_391 import Rig, calls, card, reply, stop_of
+
+    read = {"action": "read", "id": "riverfront-poster", "path": "layout.json"}
+    frame = {"name": "北岸一号", "width": 1200, "height": 1600}
+    place = {
+        "skill_image": {"id": "riverfront-poster", "path": "references/riverfront.png"},
+        "frame": "shape:poster", "x": 0, "y": 0, "width": 600, "height": 1600,
+        "crop": {"left": 0.15, "top": 0, "right": 0.8166666666666667, "bottom": 1},
+    }
+    failure = "[tool error] [non-retryable] The installed image is unavailable."
+    results = {"skill": '{"content":"Use the selected riverfront image."}',
+               "create_frame": '{"id":"shape:poster"}', "place_image": failure}
+    first = Rig(monkeypatch, [
+        calls(("skill", read)),
+        calls(("create_frame", frame)),
+        calls(("place_image", place)),
+    ], store=store, mcp=lambda name, _args, _i: results[name])
+    paused, events = await first.send("继续编辑北岸一号", goal="准备可编辑画板")
+    run_id = paused.run["run_id"]
+    assert stop_of(paused)["sub"] == "non_retryable"
+    assert any(e.t == "tool_result" and e.name == "place_image" and e.is_error and e.text == failure
+               for e in events)
+    completed = [_step_label("skill", read, "zh"), _step_label("create_frame", frame, "zh")]
+    assert store.get_run(run_id)["state"]["done"] == completed
+    image_step = _step_label("place_image", place, "zh")
+    assert image_step not in card(events)["done"]
+
+    title = {"text": "北岸一号", "frame": "shape:poster", "x": 668, "y": 1003}
+    continued = Rig(monkeypatch, [
+        calls(("place_image", place)),
+        calls(("add_text", title)),
+        reply("已放置原图，标题可编辑。"),
+    ], store=store)
+    resumed, resumed_events = await continued.send("原图可用了，请接着编辑。", resume=run_id)
+    assert resumed.run["run_id"] == run_id and stop_of(resumed)["reason"] == "done"
+    assert continued.mcp == [("place_image", place), ("add_text", title)]
+    assert store.get_run(run_id)["state"]["done"] == completed + [image_step, "添加文字"]
+    assert f"{image_step} ×2" not in card(resumed_events)["done"]
+
+
+async def test_rejected_artboard_export_does_not_count_as_a_completed_step(monkeypatch, store) -> None:
+    from ComfyArt.bot.local_llm import _step_label
+    from tests.test_agent_budget_391 import Rig, calls, card, stop_of
+
+    frame = {"width": 1200, "height": 1600}
+    export = {"id": "shape:poster", "width": 2400, "height": 3200}
+    failure = "[tool error] [non-retryable] Export width and height must match the artboard at 1×."
+    results = {"create_frame": '{"id":"shape:poster"}', "export_artboard": failure}
+    rig = Rig(monkeypatch, [
+        calls(("create_frame", frame)),
+        calls(("export_artboard", export)),
+    ], store=store, mcp=lambda name, _args, _i: results[name])
+    paused, events = await rig.send("检查画板", goal="准备可编辑画板")
+    assert stop_of(paused)["sub"] == "non_retryable"
+    assert any(e.t == "tool_result" and e.name == "export_artboard" and e.is_error and e.text == failure
+               for e in events)
+    assert store.get_run(paused.run["run_id"])["state"]["done"] == [_step_label("create_frame", frame, "zh")]
+    assert "导出画板" not in card(events)["done"]

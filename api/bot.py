@@ -345,6 +345,62 @@ async def bot_list_asks(request: web.Request) -> web.Response:
     return web.json_response({"asks": asks})
 
 
+@routes.get("/comfyart/bot/chats/{cid}/asks/{aid}/review-image")
+async def bot_review_image(request: web.Request) -> web.Response:
+    """Serve a pending review option only after verifying the pinned original."""
+    if not bot_enabled():
+        return bot_disabled()
+    chat = _owned_chat(request)
+    ask = bot_asks.PENDING.get(request.match_info["aid"])
+    if ask is None or ask.chat_id != chat["id"]:
+        return error("ask not found or already resolved", 404)
+    from . import reviewed_artboard, reviewed_html
+    headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+    if reviewed_artboard.PINS in ask.spec:
+        try:
+            data = reviewed_artboard.preview_image(
+                chat["id"], ask.spec, request.query.get("option_id", ""), request.query.get("question_id"),
+            )
+        except ValueError as exc:
+            return web.json_response({"error": str(exc)}, status=409, headers=headers)
+        return web.Response(body=data, content_type="image/png", headers=headers)
+    try:
+        data, mime = reviewed_html.preview_image(
+            chat["id"], ask.spec, request.query.get("option_id", ""), request.query.get("question_id"),
+        )
+    except reviewed_html.Refused as e:
+        return web.json_response({"error": e.result()["error"]},
+                                 status=409 if e.reason == "source" else 404, headers=headers)
+    return web.Response(body=data, content_type=mime, headers=headers)
+
+
+def _persist_ask_result(chat_id: str, ask, status: str, selected: list[str],
+                        other_text: str, answers: dict | None) -> bool:
+    target = next((m for m in chat_store.list_messages(chat_id) if m["id"] == ask.message_id), None)
+    if target is None:
+        return False
+    blocks = list(target.get("blocks") or [])
+    for i, block in enumerate(blocks):
+        if isinstance(block, dict) and block.get("type") == "ask" and block.get("ask_id") == ask.id:
+            if ask.spec.get(bot_asks.RUN_ASK_MARKER) and block.get("status") == "answered":
+                return False
+            break
+    else:
+        if status != "answered" or ask.spec.get("kind") != bot_asks.QUESTION_KIND:
+            return False
+        i = len(blocks)
+        blocks.append(bot_asks.pending_ask_to_block(ask))
+    updated = {**blocks[i], "status": status}
+    if status == "answered":
+        updated["selected"] = selected
+        if other_text:
+            updated["other_text"] = other_text
+        if answers is not None:
+            updated["answers"] = answers
+    blocks[i] = updated
+    return chat_store.update_message(chat_id, ask.message_id, blocks=blocks) is not None
+
+
 @routes.post("/comfyart/bot/chats/{cid}/asks/{aid}/answer")
 async def bot_answer_ask(request: web.Request) -> web.Response:
     if not bot_enabled():
@@ -362,6 +418,9 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
     ask = bot_asks.PENDING.get(request.match_info["aid"])
     if ask is None or ask.chat_id != chat["id"]:
         return error("ask not found or already resolved", 409)
+    from . import reviewed_artboard, reviewed_html
+
+    has_html_review = bool(ask.spec.get(reviewed_html.PINS))
     raw_answers = body.get("answers")
     answers = None
     if raw_answers is not None:
@@ -370,7 +429,8 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
         qs = ask.spec.get("questions") or []
         questions_by_id = {question["id"]: question for question in qs}
         records_reasons = any(question.get("collect_option_reasons") for question in qs)
-        if records_reasons and len(qs) == 1:
+        mirror_review = records_reasons or has_html_review
+        if mirror_review and len(qs) == 1:
             other_text = other_text.strip()
         answers = {}
         for qid, ans in raw_answers.items():
@@ -379,7 +439,7 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
             entry = {"selected": [str(s) for s in (ans.get("selected") or [])]}
             oth = str(ans.get("other_text") or "")
             question = questions_by_id.get(qid, {})
-            if question.get("collect_option_reasons"):
+            if question.get("collect_option_reasons") or question.get("reviewed_html_slot"):
                 oth = oth.strip()
             if oth:
                 entry["other_text"] = oth
@@ -392,7 +452,7 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
                     entry["option_reasons"] = reasons
             answers[str(qid)] = entry
         # The top-level fields mirror a single question for legacy tool consumers.
-        if records_reasons:
+        if mirror_review:
             flat = answers.get(qs[0]["id"], {}) if len(qs) == 1 else {}
             expected_selected = flat.get("selected", [])
             expected_text = flat.get("other_text", "")
@@ -405,46 +465,50 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
             flat = answers[qs[0]["id"]]
             selected = list(flat.get("selected") or [])
             other_text = str(flat.get("other_text") or "")
+    if answers is None and (has_html_review or ask.spec.get(reviewed_artboard.PINS)) and (selected or other_text):
+        questions = ask.spec["questions"]
+        if len(questions) != 1:
+            return error("submit answers by question for this image review", 422)
+        other_text = other_text.strip()
+        answers = {questions[0]["id"]: {"selected": selected}}
+        if other_text:
+            answers[questions[0]["id"]]["other_text"] = other_text
     try:
         bot_asks.validate_answer(ask.spec, selected, other_text, answers)
     except ValueError as e:
         return error(str(e), 422)
+    try:
+        reviewed_html.verify_answer(chat["id"], ask.spec, answers)
+    except reviewed_html.Refused as e:
+        return error(e.result()["error"], 409)
+    try:
+        reviewed_artboard.verify_answer(chat["id"], ask.spec, answers)
+    except ValueError as e:
+        return error(str(e), 409)
     # Snapshot before resolve pops PENDING — abandoned/restored asks have no live
     # _await_ask waiter, so this handler must update the message + broadcast.
     needs_persist = ask.abandoned or ask.future_done()
     msg_id = ask.message_id
     ask_id = ask.id
+    durable = ask.spec.get(bot_asks.RUN_ASK_MARKER) is True
+    if durable and not _persist_ask_result(chat["id"], ask, "answered", selected, other_text, answers):
+        return error("question is already resolved or could not be saved", 409)
     outcome = bot_asks.resolve_confirm_answer(ask, selected, other_text or None, answers)
     if outcome == "lost":
         return error("ask not found or already resolved", 409)
     status = "expired" if outcome == "expired" else "answered"
-    if needs_persist and msg_id:
-        msgs = chat_store.list_messages(chat["id"])
-        target = next((m for m in msgs if m["id"] == msg_id), None)
-        if target is not None:
-            blocks = []
-            for b in (target.get("blocks") or []):
-                if isinstance(b, dict) and b.get("type") == "ask" and b.get("ask_id") == ask_id:
-                    nb = {**b, "status": status}
-                    if status == "answered":
-                        nb["selected"] = selected
-                        if other_text:
-                            nb["other_text"] = other_text
-                        if answers is not None:
-                            nb["answers"] = answers
-                    blocks.append(nb)
-                else:
-                    blocks.append(b)
-            chat_store.update_message(chat["id"], msg_id, blocks=blocks)
-            payload = {
-                "chat_id": chat["id"], "message_id": msg_id,
-                "ask_id": ask_id, "status": status,
-                "selected": selected if status == "answered" else None,
-                "other_text": other_text or None,
-            }
-            if answers is not None and status == "answered":
-                payload["answers"] = answers
-            broadcast("turn_ask_resolved", payload)
+    if needs_persist and msg_id and (
+        durable or _persist_ask_result(chat["id"], ask, status, selected, other_text, answers)
+    ):
+        payload = {
+            "chat_id": chat["id"], "message_id": msg_id,
+            "ask_id": ask_id, "status": status,
+            "selected": selected if status == "answered" else None,
+            "other_text": other_text or None,
+        }
+        if answers is not None and status == "answered":
+            payload["answers"] = answers
+        broadcast("turn_ask_resolved", payload)
     if outcome == "expired":
         from ..bot.plan_quote import EXPIRED_TEXT
         lang = "en" if str((ask.spec or {}).get("lang") or "zh") == "en" else "zh"
@@ -542,6 +606,12 @@ async def bot_run_continue(request: web.Request) -> web.Response:
         return error("chat not found", 404)
     if chat["id"] in ACTIVE_TURNS:
         return error("this chat is busy", 409)
+    question = bot_asks.run_question(chat["id"], run["state"].get("pending_question"))
+    if question and question["status"] == "pending":
+        pending_text = {"en": "Answer the pending question before continuing.",
+                        "zh": "请先回答原问卡，再继续这个运行。"}
+        return web.json_response({"error": pending_text[lang], "code": "awaiting_user_answer",
+                                  "ask_id": question["ask_id"]}, status=409)
     lease_owner = f"lease-{uuid.uuid4().hex}"
     ttl = resolve_policy(user=user_policy_layer())["lease_s"]
     if not store.acquire_lease(run["id"], lease_owner, ttl):

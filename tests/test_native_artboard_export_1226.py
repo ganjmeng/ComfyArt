@@ -54,9 +54,38 @@ async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encodi
         assert (await handler(args))["sha256"] == sha256(file.read_bytes()).hexdigest()
 
 
-@pytest.mark.parametrize("fill_mode", ["solid", "linear-gradient", "required-gradient"])
+@pytest.mark.parametrize("changed", [False, True])
+async def test_canvas_digest_binds_same_size_saved_png_to_rendered_bytes(tmp_path, monkeypatch, changed):
+    url = "/api/view?filename=finished.png&subfolder=comfyart&type=input"
+    path = tmp_path / "finished.png"
+    image = Image.new("RGB", (220, 205), "#9299A2")
+    image.save(path)
+    rendered_digest = sha256(path.read_bytes()).hexdigest()
+    if changed:
+        image.putpixel((10, 10), (0, 0, 0))
+        image.save(path)
+    args = {"id": "shape:frame", "width": 220, "height": 205}
+
+    async def relay(action, payload, fallback, _timeout):
+        assert action == "export_artboard" and payload == args and not fallback
+        return {**args, "url": url, "format": "png", "status": "done",
+                "content_revision": "b" * 64, "sha256": rendered_digest}
+
+    monkeypatch.setattr(canvas, "_relay_run", relay)
+    monkeypatch.setattr(canvas, "view_path", lambda address: path if address == url else None)
+    handler = canvas.TOOLS["export_artboard"]["handler"]
+    if changed:
+        with pytest.raises(ValueError, match="saved PNG bytes do not match"):
+            await handler(args)
+    else:
+        assert (await handler(args))["sha256"] == rendered_digest
+
+
+@pytest.mark.parametrize("fill_mode", ["solid", "linear-gradient", "required-gradient", "required-radial"])
 async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, mock_ws, ws_forward, fill_mode):
     gradient = fill_mode != "solid"
+    gradient_type = "radial" if fill_mode == "required-radial" else "linear"
+    required_gradient = fill_mode.startswith("required-")
     if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file():
         pytest.skip("needs built dist")
     write_settings(**{"enable-mcp": True})
@@ -97,9 +126,9 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                           "fill": "#1E3445"}
             stops = [{"offset": 0, "color": "#1E3445FF"}, {"offset": 1, "color": "#1E344500"}]
             if gradient:
-                shape_args["gradient"] = {"type": "linear", "angle": 0, "stops": stops}
-            shape_tool = "add_gradient_shape" if fill_mode == "required-gradient" else "add_shape"
-            if fill_mode == "required-gradient":
+                shape_args["gradient"] = {"type": gradient_type, "angle": 0, "stops": stops}
+            shape_tool = "add_gradient_shape" if required_gradient else "add_shape"
+            if required_gradient:
                 del shape_args["fill"]
                 await call(shape_tool, {**shape_args, "frame": "shape:nonexistent"}, error="destination must be a frame")
                 scene = await call("get_canvas", {})
@@ -107,7 +136,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             child = (await call(shape_tool, shape_args))["id"]
             text = (await call("add_text", {"frame": frame, "text": "Edit me", "x": 8, "y": 112,
                                              "font_size": 12, "font_weight": 400}))["id"]
-            if fill_mode == "required-gradient":
+            if required_gradient:
                 await call(shape_tool, {**shape_args, "frame": text}, error="destination must be a frame")
                 scene = await call("get_canvas", {})
                 assert {s["id"] for s in scene["shapes"]} == {frame, child, text}
@@ -130,9 +159,12 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 assert image.format == "PNG" and image.size == (220, 205)
                 if gradient:
                     alpha = image.convert("RGBA").getchannel("A")
-                    assert alpha.getpixel((9, 49)) >= 240
-                    assert 80 < alpha.getpixel((67, 49)) < 170
+                    start, middle = (67, 97) if gradient_type == "radial" else (9, 67)
+                    assert alpha.getpixel((start, 49)) >= 240
+                    assert 80 < alpha.getpixel((middle, 49)) < 170
                     assert alpha.getpixel((124, 49)) <= 16
+                    if gradient_type == "radial":
+                        assert alpha.getpixel((9, 49)) <= 16
             assert result["sha256"] == sha256(data).hexdigest()
             assert re.fullmatch(r"[0-9a-f]{64}", result["content_revision"])
             revision_request = {"export_revisions_for": [frame]}
@@ -150,10 +182,11 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert records[child]["parentId"] == frame
             props = records[child]["props"]
             if gradient:
-                assert (props["fillType"], props["angle"], props["stops"]) == ("linear", 0, stops)
+                assert (props["fillType"], props["angle"], props["stops"]) == (gradient_type, 0, stops)
             else:
                 assert (props["fillType"], props["fill"]) == ("solid", "#1E3445")
             assert records[frame]["meta"]["exported"]["url"] == result["url"]
+            assert records[frame]["meta"]["exported"]["sha256"] == result["sha256"]
             assert (records[text]["props"]["text"], records[text]["props"]["size"], records[text]["props"]["weight"]) == (
                 "Edit me", 26, 650,
             )
@@ -164,6 +197,8 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child, text])
             assert reopened == [records[frame], records[child], records[text]]
             await _bind_open_project(page)
+            saved = await page.request.get(urljoin(page.url, result["url"]), max_redirects=0)
+            assert saved.ok and sha256(await saved.body()).hexdigest() == result["sha256"]
             assert (await call("get_canvas", revision_request))["export_revisions"] == {frame: expected_revision}
             await call("update_shapes", {"updates": [{"id": text, "text": "Revision two"}]})
             modified = (await call("get_canvas", revision_request))["export_revisions"][frame]

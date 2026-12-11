@@ -1,13 +1,16 @@
 """Accept only persisted PNG export receipts backed by an editable live artboard."""
 
 import json
+from hashlib import sha256
 
+import folder_paths
 import pytest
+from PIL import Image
 
-from ComfyArt.bot import local_llm
+from ComfyArt.bot import agent_loop, local_llm
 from ComfyArt.bot.self_check import ArtboardState, TextReplacement, check, missing_note
 from test_agent_budget_391 import Rig, calls, card, reply, stop_of
-from test_self_check_383 import gen_blocks
+from test_self_check_383 import EXTERNAL_PLANNING, gen_blocks
 
 GOAL = "请做一张静态左右等分翻新对照终稿，并导出 1× PNG。"
 FRAME = "shape:comparison"
@@ -22,6 +25,38 @@ RECEIPT = {
 }
 
 
+CURRENT_REVISION = "b" * 64
+CURRENT_RECEIPT = {**RECEIPT, "content_revision": CURRENT_REVISION}
+REVIEW_BINDING = {"ask_id": "confirmed-review", "question_id": "direction"}
+
+
+@pytest.fixture
+def saved_export_png(tmp_path, monkeypatch):
+    directory = tmp_path / "comfyart"
+    directory.mkdir()
+    monkeypatch.setattr(folder_paths, "get_directory_by_type", lambda kind: str(tmp_path) if kind == "input" else None)
+
+    async def read_inline(fn, *args):
+        return fn(*args)
+
+    monkeypatch.setattr(agent_loop, "to_thread", read_inline, raising=False)
+
+    def save(name="final.png", color="#A49E99"):
+        path = directory / name
+        Image.new("RGB", (REQUEST["width"], REQUEST["height"]), color).save(path)
+        return path, {**CURRENT_RECEIPT, "sha256": sha256(path.read_bytes()).hexdigest(),
+                      "url": f"/api/view?filename={name}&subfolder=comfyart&type=input"}
+
+    return save
+
+
+def live_artboard(shape=None):
+    shape = shape or {**REQUEST, "type": "frame"}
+    revisions = {shape["id"]: {
+        "width": shape["width"], "height": shape["height"], "content_revision": CURRENT_REVISION,
+    }} if shape["type"] == "frame" else {}
+    return {"shapes": [shape], "export_revisions": revisions}
+
 def export_blocks(receipt=RECEIPT, *, request=REQUEST, call="export-one", result_status="success"):
     return [
         {"type": "tool_use", "name": TOOL, "id": call, "input": request},
@@ -29,19 +64,23 @@ def export_blocks(receipt=RECEIPT, *, request=REQUEST, call="export-one", result
     ]
 
 
-@pytest.mark.parametrize("canvas", ["frame", "missing", "image", "resized", "unavailable"])
+@pytest.mark.parametrize("canvas", ["frame", "missing", "image", "resized", "unavailable", "dimensions-only"])
 async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_retry(monkeypatch, canvas):
     def mcp(name, args, _index):
         if name == TOOL:
             assert args == REQUEST
-            return json.dumps(RECEIPT)
+            return json.dumps(CURRENT_RECEIPT)
         if name == "get_canvas":
             if canvas == "unavailable":
                 return json.dumps({"error": "canvas read unavailable"})
             shape = {**REQUEST, "type": "image" if canvas == "image" else "frame"}
             if canvas == "resized":
                 shape["width"] = 2038
-            return json.dumps({"shapes": [] if canvas == "missing" else [shape]})
+            if canvas == "missing":
+                return json.dumps({"shapes": [], "export_revisions": {}})
+            if canvas == "dimensions-only":
+                return json.dumps({"shapes": [shape]})
+            return json.dumps(live_artboard(shape))
         pytest.fail(f"Unexpected tool call: {name}")
 
     def script(_messages, index):
@@ -68,7 +107,9 @@ async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_r
     expected_copy = ["正在导出终稿。", "终稿已导出。"] if live else ["正在导出终稿。"]
     assert [event.text for event in events if event.t == "delta"] == expected_copy
     export, = (event for event in events if event.t == "tool_result" and event.name == TOOL)
-    assert json.loads(export.text) == RECEIPT
+    assert json.loads(export.text) == CURRENT_RECEIPT
+    if canvas in ("unavailable", "dimensions-only"):
+        assert "当前画板修订" in card(events)["copy"]["zh"]["body"]
     if live:
         assert card(events)["copy"]["zh"]["body"] == "已导出 1 张画板。"
         assert card(events)["copy"]["en"]["body"] == "Exported 1 artboard."
@@ -103,6 +144,164 @@ def test_requires_a_matching_use_and_deduplicates_each_frame():
     assert sc.placed_ids == [FRAME]
 
 
+@pytest.mark.parametrize("prompt", [
+    "Export only the approved artboard as PNG.",
+    "Deliver only the approved artboard as PNG.",
+    "Deliver only the approved artboard.",
+    "Only export the approved artboard as PNG.",
+    "请只导出审核通过的画板。",
+    "只交付获选画板。",
+    "請只導出審核通過的畫板。",
+    "只交付獲選畫板。",
+])
+def test_approved_artboard_requires_a_successful_bound_export(prompt):
+    live = {FRAME: ArtboardState((2048, 1152), CURRENT_REVISION)}
+    request = {**REQUEST, "reviewed_artboard": REVIEW_BINDING}
+    ordinary = export_blocks(CURRENT_RECEIPT, call="ordinary")
+    denied = export_blocks(CURRENT_RECEIPT, request=request, call="denied", result_status="error")
+    forged = export_blocks({**CURRENT_RECEIPT, "reviewed_artboard": REVIEW_BINDING}, call="forged")
+    sc = check(prompt, [*ordinary, *denied, *forged], canvas_export_revisions=live)
+    assert sc.from_native_export and sc.exported_artboards == sc.placed == 0
+    assert not sc.passed
+
+    bound = export_blocks(CURRENT_RECEIPT, request=request, call="approved")
+    # Preparing an ordinary preview after delivery cannot overwrite the approved receipt.
+    sc = check(prompt, [*ordinary, *denied, *bound, *forged], canvas_export_revisions=live)
+    assert sc.passed and sc.placed_ids == [FRAME]
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("ask_id", ""), ("question_id", None), ("extra", "x"),
+])
+def test_approved_artboard_checks_binding_shape_and_current_receipt(field, value):
+    live = {FRAME: ArtboardState((2048, 1152), CURRENT_REVISION)}
+    prompt = "Export the approved artboard as PNG."
+    invalid = {**REQUEST, "reviewed_artboard": {**REVIEW_BINDING, field: value}}
+    assert not check(prompt, export_blocks(CURRENT_RECEIPT, request=invalid), canvas_export_revisions=live).passed
+    request = {**REQUEST, "reviewed_artboard": REVIEW_BINDING}
+    assert not check(prompt, export_blocks(RECEIPT, request=request), canvas_artboards={FRAME: (2048, 1152)}).passed
+
+
+def test_approved_delivery_counts_its_targets_without_counting_an_ordinary_preview():
+    live = {FRAME: ArtboardState((2048, 1152), CURRENT_REVISION)}
+    request = {**REQUEST, "reviewed_artboard": REVIEW_BINDING}
+    blocks = export_blocks(CURRENT_RECEIPT, request=request)
+    result = check("Deliver all three approved carrier artboards.", blocks, canvas_export_revisions=live)
+    assert result.goal.count == 3 and result.placed == 1 and result.missing == 2
+
+
+@pytest.mark.parametrize("prompt", [
+    "Use the approved artboard as reference, then export the comparison artboard as PNG.",
+    "Export the comparison artboard as PNG. Do not deliver the approved artboard as PNG.",
+])
+def test_reference_or_negative_review_wording_keeps_ordinary_exports(prompt):
+    live = {FRAME: ArtboardState((2048, 1152), CURRENT_REVISION)}
+    assert check(prompt, export_blocks(CURRENT_RECEIPT), canvas_export_revisions=live).passed
+
+
+@pytest.mark.parametrize("prompt", [
+    "Generate one new image. Export the approved artboard as a 2048×1152 1× PNG.",
+    "Export the approved artboard as a 2048×1152 1× PNG. Generate one new image.",
+    "Generate one new image and export the approved artboard as a 2048×1152 1× PNG.",
+    "请生成一张新图，并导出获选画板的 2048×1152 1× PNG。",
+])
+@pytest.mark.parametrize("approved", [False, True])
+def test_generation_and_approved_delivery_require_distinct_evidence(prompt, approved):
+    live = {FRAME: ArtboardState((2048, 1152), CURRENT_REVISION)}
+    request = {**REQUEST, **({"reviewed_artboard": REVIEW_BINDING} if approved else {})}
+    blocks = gen_blocks(1) + export_blocks(CURRENT_RECEIPT, request=request)
+    result = check(prompt, blocks, canvas_export_revisions=live)
+    assert not result.from_native_export and result.goal.count == result.generated == result.placed == 1
+    assert result.passed is approved
+    assert result.to_dict()["approved_export"]["placed_ids"] == ([FRAME] if approved else [])
+
+
+@pytest.mark.parametrize("prompt", [
+    "Deliver two approved artboards as 2048×1152 1× PNGs. Generate one separate hero image.",
+    "交付两张获批画板 2048×1152 1× PNG。另生成一张独立封面图。",
+    "交付兩張獲批畫板 2048×1152 1× PNG。另生成一張獨立封面圖。",
+])
+@pytest.mark.parametrize("generated", [0, 1])
+def test_mixed_delivery_keeps_export_and_generation_quantities_separate(prompt, generated):
+    second = {**REQUEST, "id": "shape:second"}
+    live = {frame: ArtboardState((2048, 1152), CURRENT_REVISION) for frame in (FRAME, second["id"])}
+    approved = export_blocks(CURRENT_RECEIPT, request={**REQUEST, "reviewed_artboard": REVIEW_BINDING})
+    second_binding = {**REVIEW_BINDING, "question_id": "second"}
+    both = [*approved, *export_blocks({**CURRENT_RECEIPT, **second},
+                                      request={**second, "reviewed_artboard": second_binding}, call="second")]
+    generation = gen_blocks(generated) if generated else []
+    partial = check(prompt, generation + approved, canvas_export_revisions=live)
+    result = check(prompt, generation + both, canvas_export_revisions=live)
+    assert not partial.passed and partial.to_dict()["approved_export"]["missing"] == 1
+    assert result.goal.count == 1 and result.placed == generated
+    assert result.to_dict()["approved_export"]["expected"] == result.to_dict()["approved_export"]["placed"] == 2
+    assert result.passed is bool(generated)
+
+
+@pytest.mark.parametrize("prompt", [
+    "Generate one new image using the approved artboard as reference.",
+    "Generate one new image. Use the text “Export the approved artboard” as the title.",
+])
+def test_approved_reference_or_quoted_instruction_does_not_add_a_delivery(prompt):
+    result = check(prompt, gen_blocks(1))
+    assert result.passed and "approved_export" not in result.to_dict()
+
+
+@pytest.mark.parametrize("approved", [False, True])
+async def test_mixed_delivery_checks_generated_canvas_and_approved_revision_separately(monkeypatch, approved):
+    generated = "shape:generated"
+    request = {**REQUEST, **({"reviewed_artboard": REVIEW_BINDING} if approved else {})}
+
+    def mcp(name, args, _index):
+        if name == "generate_image":
+            return json.dumps({"status": "submitted", "ids": ["job"]})
+        if name == "wait_generation":
+            return json.dumps({"results": [{"id": "job", "status": "done", "shapes": [{"id": generated}]}]})
+        if name == TOOL:
+            assert args == request
+            return json.dumps(CURRENT_RECEIPT)
+        assert name == "get_canvas"
+        if args:
+            assert args == {"export_revisions_for": [FRAME]}
+            return json.dumps(live_artboard())
+        return json.dumps({"shapes": [{"id": generated, "type": "image"}]})
+
+    closing = "Both deliveries are ready."
+    rig = Rig(monkeypatch, [
+        calls(("generate_image", {"prompt": "product portrait", "model": "m"})),
+        calls(("wait_generation", {"ids": ["job"]})),
+        calls((TOOL, request)), reply(closing),
+    ], mcp=mcp, prices={"generate_image": 0.01})
+    result, events = await rig.send("Generate one new image. Export the approved artboard as a PNG.")
+    assert stop_of(result)["code"] == ("done" if approved else "stuck:self_check_failed")
+    assert result.run["self_check"]["placed_ids"] == [generated]
+    assert result.run["self_check"]["approved_export"]["placed_ids"] == ([FRAME] if approved else [])
+    assert any(event.t == "delta" and event.text == closing for event in events) is approved
+    assert [name for name, _ in rig.mcp].count("generate_image") == 1
+    assert [name for name, _ in rig.mcp].count(TOOL) == 1
+
+
+@pytest.mark.parametrize("protected", [False, True])
+async def test_approved_delivery_withholds_closing_copy_for_an_ordinary_export(monkeypatch, protected):
+    request = {**REQUEST, **({"reviewed_artboard": REVIEW_BINDING} if protected else {})}
+
+    def mcp(name, args, _index):
+        if name == TOOL:
+            assert args == request
+            return json.dumps(CURRENT_RECEIPT)
+        assert name == "get_canvas"
+        return json.dumps(live_artboard())
+
+    finished = "Your approved artboard is ready."
+    rig = Rig(monkeypatch, [calls((TOOL, request)), reply(finished)], mcp=mcp)
+    result, events = await rig.send("Deliver only the approved artboard as PNG.")
+    assert stop_of(result)["code"] == ("done" if protected else "stuck:self_check_failed")
+    assert result.run["self_check"]["placed"] == int(protected)
+    assert any(event.t == "delta" and event.text == finished for event in events) == protected
+    assert len([name for name, _ in rig.mcp if name == TOOL]) == 1
+    assert not rig.paid_mcp()
+
+
 def test_late_receipt_cannot_replace_a_later_failed_export():
     old = export_blocks()
     latest = export_blocks(call="new-export", result_status="error")
@@ -135,6 +334,105 @@ def test_a_version_capable_canvas_requires_a_fresh_export_for_a_legacy_receipt()
     assert check(GOAL, export_blocks(), canvas_artboards=canvas).passed
     current = check(GOAL, export_blocks(), canvas_artboards=canvas, canvas_export_revisions={})
     assert current.exported_artboards == 1 and current.placed == 0 and current.missing == 1
+
+
+async def test_resumed_legacy_png_requires_current_artboard_revision(monkeypatch, saved_export_png):
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    store = SqliteRunStore()
+    shape = {**REQUEST, "type": "frame"}
+    revision = "b" * 64
+    current = {"shapes": [shape], "export_revisions": {FRAME: {
+        "width": REQUEST["width"], "height": REQUEST["height"], "content_revision": revision,
+    }}}
+
+    paused = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("终稿已导出。")], store=store,
+                 mcp=lambda name, _args, _i: json.dumps(
+                     RECEIPT if name == TOOL else {"error": "canvas unavailable"}))
+    original, _ = await paused.send(GOAL)
+    run_id = original.run["run_id"]
+    assert stop_of(original)["code"] == "stuck:self_check_failed"
+    blocks = store.get_run(run_id)["state"]["blocks"]
+    assert any(b["type"] == "tool_result" and b["name"] == TOOL and json.loads(b["text"]) == RECEIPT
+               for b in blocks)
+
+    dimension_only = Rig(monkeypatch, [reply("旧 PNG 可以交付。")], store=store,
+                         mcp=lambda _name, _args, _i: json.dumps({"shapes": [shape]}))
+    unverified, events = await dimension_only.send("继续核对原画板。", resume=run_id)
+    assert unverified.run["run_id"] == run_id
+    assert stop_of(unverified)["code"] == "stuck:self_check_failed"
+    assert unverified.run["self_check"]["exported_artboards"] == 1
+    assert unverified.run["self_check"]["placed"] == 0
+    assert "当前画板修订" in card(events)["copy"]["zh"]["body"]
+    assert not [event for event in events if event.t == "delta"]
+    assert all(name == "get_canvas" for name, _args in dimension_only.mcp)
+
+    healthy = Rig(monkeypatch, [reply("旧 PNG 可以交付。")], store=store,
+                  mcp=lambda _name, _args, _i: json.dumps(current))
+    requires_export, events = await healthy.send("继续核对原画板。", resume=run_id)
+    assert stop_of(requires_export)["code"] == "stuck:self_check_failed"
+    assert requires_export.run["self_check"]["placed"] == 0
+    assert "从当前画板重新导出" in card(events)["copy"]["zh"]["body"]
+    assert not [event for event in events if event.t == "delta"]
+
+    _, fresh = saved_export_png()
+    reexport = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("已导出当前画板。")], store=store,
+                   mcp=lambda name, _args, _i: json.dumps(fresh if name == TOOL else current))
+    completed, events = await reexport.send("从当前画板重新导出。", resume=run_id)
+    assert completed.run["run_id"] == run_id and stop_of(completed)["code"] == "done"
+    assert completed.run["self_check"]["placed_ids"] == [FRAME]
+    assert not reexport.paid_mcp()
+    assert reexport.mcp.count((TOOL, REQUEST)) == 1
+    assert [event.text for event in events if event.t == "delta"] == ["已导出当前画板。"]
+
+
+@pytest.mark.parametrize("saved", ["retained", "removed", "replaced"])
+async def test_resumed_current_png_revalidates_saved_export(monkeypatch, saved_export_png, saved):
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    store = SqliteRunStore()
+    path, original_receipt = saved_export_png()
+    paused = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("终稿已导出。")], store=store,
+                 mcp=lambda name, _args, _i: json.dumps(
+                     original_receipt if name == TOOL else {"error": "canvas unavailable"}))
+    original, events = await paused.send(GOAL)
+    run_id = original.run["run_id"]
+    assert stop_of(original)["code"] == "stuck:self_check_failed"
+    assert "当前画板修订" in card(events)["copy"]["zh"]["body"]
+    assert not [event for event in events if event.t == "delta"]
+
+    if saved == "removed":
+        path.unlink()
+    elif saved == "replaced":
+        _, replacement = saved_export_png(color="#222344")
+        assert replacement["sha256"] != original_receipt["sha256"]
+    resumed = Rig(monkeypatch, [reply("已核实当前画板的 PNG。")], store=store,
+                  mcp=lambda _name, _args, _i: json.dumps(live_artboard()))
+    result, events = await resumed.send("继续核对。", resume=run_id)
+    assert result.run["run_id"] == run_id
+    assert resumed.mcp == [("get_canvas", {"export_revisions_for": [FRAME]})] * 2
+    assert not resumed.paid_mcp()
+    if saved == "retained":
+        assert stop_of(result)["code"] == "done"
+        assert result.run["self_check"]["placed_ids"] == [FRAME]
+        assert [event.text for event in events if event.t == "delta"] == ["已核实当前画板的 PNG。"]
+        return
+
+    assert stop_of(result)["code"] == "stuck:self_check_failed"
+    assert result.run["self_check"]["placed_ids"] == []
+    assert result.run["self_check"]["unavailable_export_ids"] == [FRAME]
+    assert "已保存的 PNG 缺失或内容已变" in card(events)["copy"]["zh"]["body"]
+    assert not [event for event in events if event.t == "delta"]
+    assert any(b["type"] == "tool_result" and b["name"] == TOOL and json.loads(b["text"]) == original_receipt
+               for b in store.get_run(run_id)["state"]["blocks"])
+
+    _, fresh = saved_export_png(name="new.png")
+    reexport = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("已重新导出当前画板。")], store=store,
+                   mcp=lambda name, _args, _i: json.dumps(fresh if name == TOOL else live_artboard()))
+    completed, _ = await reexport.send("从当前画板重新导出。", resume=run_id)
+    assert completed.run["run_id"] == run_id and stop_of(completed)["code"] == "done"
+    assert completed.run["self_check"]["placed_ids"] == [FRAME]
+    assert reexport.mcp.count((TOOL, REQUEST)) == 1 and not reexport.paid_mcp()
 
 
 async def test_content_changed_between_checks_requires_a_new_export(monkeypatch):
@@ -352,9 +650,9 @@ def test_ordinary_design_can_include_an_export_of_an_artboard_authored_this_run(
 async def test_selected_native_hero_does_not_restart_after_a_valid_png(monkeypatch, direction):
     def mcp(name, args, _index):
         if name == TOOL:
-            return json.dumps(RECEIPT)
+            return json.dumps(CURRENT_RECEIPT)
         if name == "get_canvas":
-            return json.dumps({"shapes": [{**REQUEST, "type": "frame"}]})
+            return json.dumps(live_artboard())
         pytest.fail(f"Unexpected tool call: {name}")
 
     def script(_messages, index):
@@ -404,6 +702,56 @@ def test_export_only_case_uses_the_requested_png_instead_of_input_image_count_an
     assert result.missing == 1 - verified and result.passed is bool(verified)
 
 
+@pytest.mark.parametrize("size", [None, (1664, 2224), (1536, 2048)])
+def test_traditional_layout_export_verifies_the_explicit_png_size(size):
+    prompt = ("請用已附付費營造畫報原圖，按技能的比例計畫導出一張 1536×2048 的 1× PNG。"
+              "保留街屋觀察原圖和獨立的 CC0 參考圖。禁止生成媒體或報價。")
+    selected = size or (1536, 2048)
+    request = {"id": FRAME, "width": selected[0], "height": selected[1]}
+    blocks = export_blocks({**CURRENT_RECEIPT, **request}, request=request) if size else []
+    result = check(prompt, blocks, canvas_export_revisions={FRAME: ArtboardState(selected, CURRENT_REVISION)})
+    exact = size == (1536, 2048)
+    assert result.from_native_export and result.goal.count == 1
+    assert result.generated == 0 and result.exported_artboards == result.placed == int(exact)
+    assert result.passed is exact
+
+
+def test_traditional_wait_keeps_an_unanswered_export_pending():
+    prompt = "等待我確認後再導出。請導出畫板 shape:comparison 的 1× PNG。"
+    waiting = check(prompt, [])
+    assert waiting.awaiting_input and not waiting.from_native_export
+    answer = {"type": "tool_result", "name": "ask_user", "status": "success",
+              "text": json.dumps({"status": "answered", "answers": {"direction": {"selected": ["b"]}}})}
+    delivered = check(prompt, [answer, *export_blocks()], canvas_artboards={FRAME: (2048, 1152)})
+    assert delivered.from_native_export and delivered.passed
+
+
+def test_traditional_edit_preserves_quoted_copy_and_opaque_shape_id():
+    text_id = "shape:title_2X"
+    copy = "臺北 · 大稻埕，請導出兩張畫板"
+    prompt = (f"請將畫板 {FRAME} 內的文字圖層 {text_id} 改為「{copy}」。"
+              f"請導出畫板 {FRAME} 的一張 1× PNG。")
+    canvas = {FRAME: (2048, 1152)}
+    pending = check(prompt, export_blocks(), canvas_artboards=canvas)
+    verified = check(prompt, export_blocks(), canvas_artboards=canvas, verified_text_ids={text_id})
+    assert pending.text_replacements == {text_id: TextReplacement(copy, FRAME)}
+    assert pending.goal.count == pending.exported_artboards == 1
+    assert not pending.passed and verified.passed
+
+
+@pytest.mark.parametrize("prompt", [
+    "請導出整張畫布為 1× PNG。",
+    "請導出全部畫板為 1× PNG。",
+    "請依技能的尺寸規格導出畫板為 2× JPG。",
+    "按技能的比例計畫，請不要導出畫板。",
+    "導出完成後，保留這張畫板。",
+    "備註用詞為「本輪，請導出兩張畫板」。",
+])
+def test_traditional_unsupported_or_negated_exports_do_not_accept_an_ordinary_png(prompt):
+    result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
+    assert not result.from_native_export
+
+
 @pytest.mark.parametrize("continuation", [
     "另生成一张独立封面。",
     "但请生成一张独立封面。",
@@ -444,6 +792,7 @@ def test_export_sentence_limits_the_delivery_to_a_png_at_the_output_size(prompt)
     "Create two new artboards, then export as 1× PNGs.",
     "选中两张画板，再导出 PNG。",
     "Make two posters, then export as PNGs.",
+    "選中兩張畫板，再導出 PNG。",
 ])
 def test_export_without_a_count_still_requires_an_explicit_batch_in_the_layout_request(prompt):
     result = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
@@ -453,6 +802,7 @@ def test_export_without_a_count_still_requires_an_explicit_batch_in_the_layout_r
 @pytest.mark.parametrize("prohibition,more", [
     ("不使用 view_canvas、截图、媒体报价或生成媒体", "，但请生成一张独立封面"),
     ("不使用 view_canvas、截图、媒体报价或生成媒体", "。然后生成一张独立封面"),
+    ("不調用 view_canvas、截圖、媒體報價或生成媒體", "，但請生成兩張圖片"),
     ("Do not use screenshots, media quotes, or generate media", ", but generate an image separately"),
 ])
 def test_a_coordinated_negative_does_not_claim_a_later_action_in_the_same_sentence(prohibition, more):
@@ -497,6 +847,7 @@ def test_explicit_input_format_and_scale_do_not_block_the_png_delivery(prompt):
 
 @pytest.mark.parametrize("source", [
     "参考图 shape:source 是一张 2× JPG 输入。",
+    "參考圖 shape:source 是一張 2× JPG 輸入。",
     "参考文件为一份 2× JPG 输入。",
     "输入文件是一个 2× JPG 素材。",
     "The source photo is a 2× JPG input.",
@@ -692,9 +1043,9 @@ async def test_edit_only_external_export_with_explicit_prohibition_finishes_with
             return json.dumps({"id": "shape:shade"})
         if name == TOOL:
             assert args == REQUEST
-            return json.dumps(RECEIPT)
+            return json.dumps(CURRENT_RECEIPT)
         if name == "get_canvas":
-            return json.dumps({"shapes": [{**REQUEST, "type": "frame"}]})
+            return json.dumps(live_artboard())
         pytest.fail(f"Unexpected tool call: {name}")
 
     def script(_messages, index):
@@ -733,11 +1084,10 @@ async def test_removed_frame_between_checks_cannot_emit_a_done_receipt(monkeypat
         nonlocal reads
         if name == TOOL:
             assert args == REQUEST
-            return json.dumps(RECEIPT)
+            return json.dumps(CURRENT_RECEIPT)
         if name == "get_canvas":
             reads += 1
-            frame = {**REQUEST, "type": "frame"}
-            return json.dumps({"shapes": [frame] if reads == 1 else []})
+            return json.dumps(live_artboard() if reads == 1 else {"shapes": [], "export_revisions": {}})
         pytest.fail(f"Unexpected tool call: {name}")
 
     def script(_messages, index):
@@ -750,3 +1100,125 @@ async def test_removed_frame_between_checks_cannot_emit_a_done_receipt(monkeypat
     assert stop_of(result)["code"] == "stuck:self_check_failed"
     assert card(events)["self_check"]["placed"] == 0
     assert not [event for event in events if event.t == "delta"]
+
+
+@pytest.mark.parametrize("stage", ["planning", "native-delivered", "native-missing-after-answer"])
+async def test_ask_answer_preserves_the_requested_stage(monkeypatch, stage):
+    ask = {"prompt": "请选择一个设计方向", "options": [{"id": "A", "label": "方向甲"},
+                                                     {"id": "B", "label": "方向乙"}]}
+    chosen = {"status": "answered", "selected": ["B"]}
+    deliver = stage == "native-delivered"
+    steps = [calls(("ask_user", ask))]
+    if deliver:
+        steps.append(calls((TOOL, REQUEST)))
+    steps.append(reply("已导出终稿。" if deliver else "已记录方向 B，等待开始制作。"))
+
+    def mcp(name, args, _index):
+        if name == "ask_user":
+            return json.dumps(chosen)
+        if name == TOOL and deliver:
+            assert args == REQUEST
+            return json.dumps(CURRENT_RECEIPT)
+        if name == "get_canvas" and deliver:
+            return json.dumps(live_artboard())
+        pytest.fail(f"Unexpected tool call: {name}")
+
+    def script(messages, index):
+        assert index < len(steps), "a planning turn must not nudge the model to generate"
+        if index == 1:
+            answer = next(m for m in reversed(messages) if m.get("role") == "tool")
+            assert json.loads(answer["content"]) == chosen
+        return steps[index]
+
+    monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL, "ask_user"})
+    rig = Rig(monkeypatch, script, mcp=mcp)
+    prompt = {
+        "planning": EXTERNAL_PLANNING,
+        "native-delivered": "此轮仅讨论方向。选定后请做一张终稿，并导出 1× PNG。",
+        "native-missing-after-answer": "请做一张终稿，并导出 1× PNG。等我选择后再制作。",
+    }[stage]
+    result, events = await rig.send(prompt)
+    assert rig.n == len(steps) and not rig.paid_mcp()
+    summary = card(events)["self_check"]
+    if stage == "native-missing-after-answer":
+        assert stop_of(result)["code"] == "stuck:self_check_failed"
+        assert summary["self_check"] == "fail" and summary["exported_artboards"] == 0
+        assert [action for action, _ in rig.mcp] == ["ask_user"]
+    elif deliver:
+        assert stop_of(result)["code"] == "done"
+        assert summary["self_check"] == "pass"
+        assert summary["exported_artboards"] == 1
+        assert summary["placed_ids"] == [FRAME]
+    else:
+        assert stop_of(result)["code"] == "done"
+        assert summary == {"self_check": "skip", "reason": "planning_only"}
+        assert [action for action, _ in rig.mcp] == ["ask_user"]
+
+
+@pytest.mark.parametrize("prompt", [
+    "Export approved artboard shape:comparison as a 2048×1152 PNG. Export artboard shape:contact as a 1280×720 PNG.",
+    "导出获选画板 shape:comparison 为 2048×1152 PNG。导出画板 shape:contact 为 1280×720 PNG。",
+    "請導出已通過審核的畫板 shape:comparison 為 2048×1152 PNG。請導出畫板 shape:contact 為 1280×720 PNG。",
+])
+@pytest.mark.parametrize("mode", ["both", "unapproved", "outdated", "missing", "wrong-size"])
+def test_mixed_named_exports_keep_review_bound_to_its_own_frame(prompt, mode):
+    ordinary = {"id": "shape:contact", "width": 1280 if mode != "wrong-size" else 1366, "height": 720}
+    live = {
+        FRAME: ArtboardState((2048, 1152), CURRENT_REVISION),
+        ordinary["id"]: ArtboardState((ordinary["width"], ordinary["height"]), CURRENT_REVISION),
+    }
+    request = REQUEST if mode == "unapproved" else {**REQUEST, "reviewed_artboard": REVIEW_BINDING}
+    blocks = export_blocks(CURRENT_RECEIPT, request=request)
+    if mode != "missing":
+        blocks += export_blocks({**CURRENT_RECEIPT, **ordinary}, request=ordinary, call="ordinary")
+
+    def review():
+        return {("new-review" if mode == "outdated" else "confirmed-review", "direction"): FRAME}
+
+    result = check(prompt, blocks, canvas_export_revisions=live, review_frames=review)
+    assert result.from_native_export and result.goal.count == 2
+    assert result.passed is (mode == "both")
+    assert (FRAME in result.placed_ids) is (mode not in {"unapproved", "outdated"})
+    assert (ordinary["id"] in result.placed_ids) is (mode not in {"missing", "wrong-size"})
+
+
+def test_explicit_review_stays_required_when_ordinary_export_mentions_same_artboard():
+    prompt = ("Export approved artboard shape:comparison as a PNG. "
+              "Export artboard shape:comparison as a PNG.")
+    live = {FRAME: ArtboardState((2048, 1152), CURRENT_REVISION)}
+    result = check(prompt, export_blocks(CURRENT_RECEIPT), canvas_export_revisions=live)
+    assert not result.passed and not result.placed_ids
+
+
+@pytest.mark.parametrize("prompt", [
+    "Deliver approved artboard shape:comparison as PNG. Export artboard shape:contact as PNG.",
+    "交付获选画板 shape:comparison PNG。导出画板 shape:contact 为 PNG。",
+    "Export approved artboard shape:comparison as PNG. Deliver artboard shape:contact as PNG.",
+    "导出获选画板 shape:comparison PNG。交付画板 shape:contact 的 PNG。",
+])
+def test_named_delivery_verb_keeps_approved_frame_required(prompt):
+    ordinary = {**REQUEST, "id": "shape:contact"}
+    live = {frame: ArtboardState((2048, 1152), CURRENT_REVISION) for frame in (FRAME, ordinary["id"])}
+    plain = export_blocks({**CURRENT_RECEIPT, **ordinary}, request=ordinary, call="ordinary")
+    approved = export_blocks(CURRENT_RECEIPT, request={**REQUEST, "reviewed_artboard": REVIEW_BINDING})
+    partial = check(prompt, plain, canvas_export_revisions=live)
+    approved_only = check(prompt, approved, canvas_export_revisions=live)
+    complete = check(prompt, plain + approved, canvas_export_revisions=live)
+    assert not partial.passed and partial.goal.count == 2
+    assert partial.placed_ids == ["shape:contact"]
+    assert not approved_only.passed and approved_only.placed_ids == [FRAME]
+    assert complete.passed and set(complete.placed_ids) == {FRAME, "shape:contact"}
+
+
+def test_coordinated_targets_cannot_put_ordinary_export_in_place_of_required_approval():
+    ordinary = {**REQUEST, "id": "shape:contact"}
+    live = {frame: ArtboardState((2048, 1152), CURRENT_REVISION) for frame in (FRAME, ordinary["id"])}
+    prompt = ("Export artboard shape:contact and approved artboard shape:comparison as PNGs. "
+              "Export artboard shape:comparison as a 2048×1152 PNG.")
+    blocks = [
+        *export_blocks({**CURRENT_RECEIPT, **ordinary},
+                       request={**ordinary, "reviewed_artboard": REVIEW_BINDING}, call="contact"),
+        *export_blocks(CURRENT_RECEIPT),
+    ]
+    result = check(prompt, blocks, canvas_export_revisions=live)
+    assert not result.passed and FRAME not in result.placed_ids

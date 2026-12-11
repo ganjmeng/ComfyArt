@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { atom, useEditor, useValue, type TLShape } from 'tldraw'
 
-import { uploadImage } from '../comfy'
+import { api, uploadImage } from '../comfy'
 import { errorText, placeMedia, toMedia } from '../jobs'
 import { download, downloadUrl } from '../psd'
-import { AUDIO, HTML, LOTTIE, MODEL, snapshots, type HtmlShape, type ModelShape } from '../shapes/EmbedShapes'
+import { AUDIO, HTML, LOTTIE, MODEL, HtmlFrame, snapshots, type HtmlShape, type ModelShape } from '../shapes/EmbedShapes'
 import { ColorPicker } from './ColorPicker'
 import { Icons } from './icons'
 import { useSelectionRect } from './selection'
@@ -14,14 +14,35 @@ const GAP = 22
 const EDGE = 8
 const EMBEDS = [LOTTIE, MODEL, HTML, AUDIO]
 
-export const htmlPreviewAtom = atom<string | null>('html preview', null)
+const htmlPreviewAtom = atom<Pick<HtmlShape['props'], 'html' | 'reviewedHtml'> | null>('html preview', null)
+
+async function downloadHtml({ html, name, reviewedHtml }: HtmlShape['props']) {
+  const file = name.endsWith('.html') ? name : `${name}.html`
+  const type = 'text/html'
+  const original = new Blob([html], { type })
+  if (!reviewedHtml || html.startsWith('\uFEFF')) {
+    download(original, file)
+    return
+  }
+  // Only the encoding prescan window is needed. Keep canvas and history bytes intact.
+  const probe = new AbortController()
+  const timeout = window.setTimeout(() => probe.abort(), 3_000)
+  const utf8 = await api('/comfyart/html-download-encoding', {
+    method: 'POST',
+    body: original.slice(0, 1024, 'application/octet-stream'),
+    signal: probe.signal,
+  }).then(async (reply) => reply.ok && (await reply.json()).utf8 === true)
+    .catch(() => false)
+    .finally(() => window.clearTimeout(timeout))
+  download(utf8 ? original : new Blob(['\uFEFF', original], { type }), file)
+}
 
 export function HtmlPreview() {
-  const html = useValue(htmlPreviewAtom)
-  if (html === null) return null
+  const preview = useValue(htmlPreviewAtom)
+  if (preview === null) return null
   return (
     <div className="ca-modal ca-htmlpreview" onPointerDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) htmlPreviewAtom.set(null) }}>
-      <iframe title={t('embedToolbar.preview')} sandbox="allow-scripts" srcDoc={html} />
+      <HtmlFrame title={t('embedToolbar.preview')} html={preview.html} reviewedHtml={preview.reviewedHtml} />
       <button type="button" className="ca-panel__icon ca-htmlpreview__close" title={t('embedToolbar.closePreview')} onClick={() => htmlPreviewAtom.set(null)}>{Icons.close}</button>
     </div>
   )
@@ -46,6 +67,7 @@ export function EmbedToolbar({ onError }: { onError: (msg: string) => void }) {
   let top = rect.t - GAP - 44
   if (top < EDGE) top = rect.b + GAP
   const p = shape.props as { name: string; src?: string }
+  const html = shape.type === HTML ? (shape as HtmlShape).props : null
   const fail = (e: unknown) => onError(errorText(e))
 
   const exportView = async () => {
@@ -69,8 +91,8 @@ export function EmbedToolbar({ onError }: { onError: (msg: string) => void }) {
           <button type="button" className="ca-bar__btn" onClick={() => void exportView().catch(fail)}><span className="ca-icon">{Icons.image}</span><span>{t('embedToolbar.exportCurrentView')}</span></button>
         </>
       )}
-      {shape.type === HTML && (
-        <button type="button" className="ca-bar__btn" onClick={() => htmlPreviewAtom.set((shape as HtmlShape).props.html)}><span className="ca-icon">{Icons.preview}</span><span>{t('embedToolbar.preview')}</span></button>
+      {html && (
+        <button type="button" className="ca-bar__btn" onClick={() => htmlPreviewAtom.set(html)}><span className="ca-icon">{Icons.preview}</span><span>{t('embedToolbar.preview')}</span></button>
       )}
       {shape.type !== LOTTIE && shape.type !== AUDIO && (
         <button type="button" className="ca-bar__btn" data-on={editing || undefined} onClick={() => (editing ? editor.setEditingShape(null) : editor.setEditingShape(shape.id))}>
@@ -82,8 +104,8 @@ export function EmbedToolbar({ onError }: { onError: (msg: string) => void }) {
         type="button"
         className="ca-bar__btn ca-bar__btn--icon"
         title={t('common.download')}
-        onClick={() => (shape.type === HTML
-          ? download(new Blob([(shape as HtmlShape).props.html], { type: 'text/html' }), p.name.endsWith('.html') ? p.name : `${p.name}.html`)
+        onClick={() => (html
+          ? void downloadHtml(html).catch(fail)
           : void downloadUrl(p.src!, p.name).catch(fail))}
       >
         <span className="ca-icon">{Icons.download}</span>

@@ -2,6 +2,9 @@
 import re
 from pathlib import Path
 
+import pytest
+
+from ComfyArt.api import bot_asks
 from bot import skill_output as so
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,6 +49,30 @@ def test_no_hardcoded_fixture_model_or_competitor():
     e = _entry("lifestyle-scene").lower()
     for bad in ("lovart", "kairo", "gpt image", "sunburst", "seedream", "flux", "nano banana"):
         assert bad not in e, bad
+
+
+def test_compatible_lifestyle_cues_can_all_pass_the_shared_question_card():
+    instructions = _entry("lifestyle-scene")
+    assert "enable multi_select: true for the cue question" in instructions
+    assert "Keep the moment and delivery questions single-choice." in instructions
+    assert "Carry every selected cue into the quote and generation prompt" in instructions
+
+    def choices(*labels):
+        return [{"id": str(index), "label": label} for index, label in enumerate(labels)]
+
+    card = bot_asks.validate_spec({"questions": [
+        {"id": "moment", "prompt": "Which scene?", "options": choices("Morning bedside", "Afternoon table")},
+        {"id": "cue", "prompt": "Which compatible details?",
+         "options": choices("Matte finish", "Visible mist", "Warm bottom light"),
+         "multi_select": True, "allow_other": True},
+        {"id": "pace", "prompt": "Which delivery?", "options": choices("One finished image", "Explore first")},
+    ]})
+    assert [question["max_selections"] for question in card["questions"]] == [1, 3, 1]
+    assert all(not question.get("defaults") for question in card["questions"])
+    answers = {"moment": {"selected": ["0"]}, "cue": {"selected": ["0", "1", "2"]}, "pace": {"selected": ["0"]}}
+    bot_asks.validate_answer(card, [], "", answers=answers)
+    with pytest.raises(ValueError, match="at most 1"):
+        bot_asks.validate_answer(card, [], "", answers={**answers, "moment": {"selected": ["0", "1"]}})
 
 
 def test_output_of_and_run_hint():

@@ -6,6 +6,7 @@ from aiohttp import web
 from . import chat_store, project_store
 from ._common import bad_request, error, json_body, request_user, routes
 from .bot import remove_chat
+from .html_encoding import HTML_ENCODING_SCAN_BYTES, declares_utf8
 from .project_import import ensure_imported
 
 
@@ -26,6 +27,16 @@ def _strings(value, name: str) -> list[str]:
     if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
         raise bad_request(f"{name} must be an array of strings")
     return value
+
+
+@routes.post("/comfyart/html-download-encoding")
+async def html_download_encoding(request: web.Request) -> web.Response:
+    request_user(request)
+    try:
+        await request.content.readexactly(HTML_ENCODING_SCAN_BYTES + 1)
+    except asyncio.IncompleteReadError as end:
+        return web.json_response({"utf8": declares_utf8(end.partial)})
+    raise bad_request("HTML encoding prefix must be at most 1024 bytes")
 
 
 @routes.get("/comfyart/projects")

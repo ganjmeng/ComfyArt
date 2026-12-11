@@ -1,6 +1,6 @@
 import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLParentId, type JsonValue, type TLAssetId, type TLImageAsset, type TLShape, type TLShapeId, type TLVideoAsset } from 'tldraw'
 
-import { cancelPrompt, CostDeclined, NeedKeyError, UncertainResultError, mediaMeta, planBypassNow, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, type ImageRef } from './comfy'
+import { cancelPrompt, CostDeclined, LocalDeliveryUnavailableError, NeedKeyError, UncertainResultError, mediaMeta, planBypassNow, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, type ImageRef } from './comfy'
 import { placedFile } from './gifFile'
 import { svgAsset } from './svgFile'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -30,6 +30,8 @@ export interface Job {
   phase?: 'querying' | 'running'
   /** Result could not be confirmed — keep card, no retry, no fail-red. */
   uncertain?: boolean
+  /** The provider completed, but the original local output cannot currently be read. */
+  deliveryUnavailable?: boolean
 }
 
 export interface Media { ref: ImageRef; src: string; w: number; h: number; kind: MediaKind }
@@ -99,7 +101,7 @@ function logJobResponse(jobId: string, kind: string) {
 }
 const placers: Record<string, Placer> = {}
 
-export interface JobResult { srcs: string[]; error?: string; pending?: boolean; /** P1 #911: zh/en size notice for a delivered image */ notice?: string }
+export interface JobResult { srcs: string[]; error?: string; pending?: boolean; unavailableTaskId?: string; /** P1 #911: zh/en size notice for a delivered image */ notice?: string }
 export const resultsAtom = atom<Record<string, JobResult>>('job results', {})
 // #282/#408: e2e tip shoots set the card banner without a live waiter
 if (typeof window !== 'undefined') (window as unknown as { __caResultsAtom?: typeof resultsAtom }).__caResultsAtom = resultsAtom
@@ -173,7 +175,10 @@ export async function toMedia(ref: ImageRef, kind: MediaKind): Promise<Media> {
   return { ref, src, w, h, kind }
 }
 
-export function placeMedia(editor: Editor, m: Media, name: string, x: number, y: number, w: number, parentId?: TLShape['parentId']): TLShapeId {
+export function placeMedia(
+  editor: Editor, m: Media, name: string, x: number, y: number, w: number,
+  parentId?: TLShape['parentId'], meta?: TLShape['meta'],
+): TLShapeId {
   const assetId = AssetRecordType.createId()
   const file = placedFile(m.ref.filename, name, m.kind === 'video')
   const svg = svgAsset(m.ref)
@@ -191,7 +196,10 @@ export function placeMedia(editor: Editor, m: Media, name: string, x: number, y:
     meta: svg ? { svgDownload: svg.downloadUrl, svgName: svg.downloadName, svgState: svg.state, svgMessage: svg.message, inlineSvg: false } : {},
   } as any])
   const id = createShapeId()
-  editor.createShape({ id, type: m.kind, x, y, ...(parentId ? { parentId } : {}), props: { assetId, w, h: w * m.h / m.w } } as any)
+  editor.createShape({
+    id, type: m.kind, x, y, ...(parentId ? { parentId } : {}), ...(meta ? { meta } : {}),
+    props: { assetId, w, h: w * m.h / m.w },
+  } as any)
   return id
 }
 
@@ -344,6 +352,20 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
     const holder = editor.getShape(holderId)
     const live = holder ? jobOf(holder) : null
     const stopped = !!(live?.stopping || job.stopping)
+    if (e instanceof LocalDeliveryUnavailableError) {
+      if (holder) {
+        const unavailable: Job = { ...(live ?? job), uncertain: false, stopping: false, deliveryUnavailable: true }
+        // The editor validates shape metadata as JSON before it can be saved.
+        delete unavailable.phase
+        editor.updateShape({
+          id: holderId,
+          type: holder.type,
+          meta: { ...holder.meta, quiet: false, job: unavailable as any },
+        })
+      }
+      report(holderId, { srcs: [], error: e.message, unavailableTaskId: e.taskId })
+      return
+    }
     const uncertain = e instanceof UncertainResultError || (e as { name?: string })?.name === 'UncertainResultError'
     if (uncertain && !stopped) {
       // R05/R10: keep pending — do not mark hard terminal fail / fail-red toast.
@@ -402,7 +424,7 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
 export async function stopJob(editor: Editor, holderId: TLShapeId) {
   const holder = editor.getShape(holderId)
   const job = holder && jobOf(holder)
-  if (!job || job.stopping) return
+  if (!job || job.stopping || job.deliveryUnavailable) return
   const mark = (patch: Partial<Job>) => {
     const h = editor.getShape(holderId)
     if (!h) return
@@ -522,7 +544,7 @@ export function resumeJobs(editor: Editor, onError: ErrorSink) {
     // R06: no task id — keep pending; never invent an id or re-submit.
     if (!job.id) continue
     // R02: show querying copy on the original card until authority answers.
-    const phased: Job = { ...job, phase: job.phase ?? 'querying', uncertain: false }
+    const phased: Job = { ...job, phase: job.phase ?? 'querying', uncertain: false, deliveryUnavailable: false }
     editor.updateShape({ id: shape.id, type: shape.type, meta: { ...shape.meta, job: phased as any } })
     void finish(editor, shape.id, phased, onError)
   }

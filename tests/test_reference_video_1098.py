@@ -304,6 +304,104 @@ async def test_only_the_canonical_native_video_start_can_dispatch(monkeypatch, l
     assert quoted[0][1][reference_video.CONTRACT]["generate_audio"] is False
 
 
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+@pytest.mark.parametrize("entry", ["quote_plan", "generate_video"])
+async def test_reference_video_format_notice_precedes_confirmation(monkeypatch, mixed_style_inputs, lang, entry):
+    import folder_paths
+    from PIL import Image
+
+    chat, refs, _ = mixed_style_inputs
+    folder = Path(folder_paths.get_input_directory())
+    Image.new("RGB", (48, 32), "#906d43").save(folder / "primary.png", "JPEG")
+    args = {**ARGUMENTS, "reference_images": refs}
+    frozen = reference_video.prepare(args, MODEL_CATALOG, chat)[reference_video.CONTRACT]
+    assert frozen["price_cap_usd"] is None
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn, run = _run(provider, chat, "anim-2d")
+    gate = _PlanGate(chat)
+    events = []
+    confirmation_attempts = []
+
+    async def fake_catalog():
+        return MODEL_CATALOG
+
+    async def price(model, inputs):
+        return await wavespeed.quote_detail(model, inputs)
+
+    async def confirm(spec, *_args, **_kwargs):
+        confirmation_attempts.append(spec)
+        return "cancel"
+
+    async def invoke(*_args, **_kwargs):
+        pytest.fail("A format refusal reached the generation tool")
+
+    async def emit(event):
+        events.append(event)
+
+    monkeypatch.setattr(reference_video, "catalog", fake_catalog)
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_confirm_plan", confirm)
+    monkeypatch.setattr(provider, "_mcp_call_tool", invoke)
+    run.pricer = provider._price_call
+
+    call = ({"steps": [{"tool": "generate_video", "text": "Convert source video", "arguments": args}]}
+            if entry == "quote_plan" else args)
+    await provider._dispatch_tools(
+        [_tc("format-refusal", entry, call)], session=None, turn=turn, emit=emit,
+        handle=TurnHandle(), messages=[], done=[], lang=lang, skill_cache={},
+        loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run}, gate=gate, usage=None, llm_model="m",
+    )
+    assert confirmation_attempts == []
+    assert not gate.keys and run.confirmed_plan_scope is None and not run.paid
+    [notice] = [event.text for event in events if event.t == "notify"]
+    [result] = [event for event in events if event.t == "tool_result" and event.name == entry]
+    assert result.is_error and notice in result.text
+    assert "JPEG" in notice and "PNG" in notice
+    assert ("重新报价" if lang == "zh" else "request a new quote") in notice
+    assert ("未提交" if lang == "zh" else "Nothing was submitted") in notice
+
+
+async def test_reference_video_format_refusal_excludes_only_the_blocked_quote_key(mixed_style_inputs):
+    import folder_paths
+    from PIL import Image
+
+    from ComfyArt.bot.plan_quote import build_quote
+
+    chat, refs, _ = mixed_style_inputs
+    folder = Path(folder_paths.get_input_directory())
+    Image.new("RGB", (48, 32), "#906d43").save(folder / "primary.png", "JPEG")
+    invalid, qualified = [
+        reference_video.prepare({**ARGUMENTS, "reference_images": selected}, MODEL_CATALOG, chat)
+        for selected in (refs, refs[1:])
+    ]
+    priced = []
+
+    async def price(model, inputs):
+        priced.append(inputs[reference_video.CONTRACT]["references"]["reference_images"])
+        return await wavespeed.quote_detail(model, inputs)
+
+    async def models():
+        pytest.fail("A typed native call tried to use a fallback model")
+
+    token = BOT_CHAT_ID.set(chat)
+    try:
+        quote = await build_quote(
+            [{"tool": "generate_video", "text": "Native video", "arguments": args}
+             for args in (invalid, qualified)], "en", threshold=0.5, pricer=price, models_for=models,
+            router=lambda tool, args: canvas.quote_route(tool, args, catalog=MODEL_CATALOG),
+        )
+    finally:
+        BOT_CHAT_ID.reset(token)
+
+    assert quote.ask and priced == [refs[1:]]
+    refused, ready = quote.lines
+    assert refused.reason == reference_video.IMAGE_FORMAT_REFUSED and refused.units == 0
+    assert "JPEG" in refused.text and "PNG" in refused.text
+    assert ready.source == "estimate" and ready.units == 1
+    assert quote.keys == [ready.key]
+
+
 @pytest.mark.parametrize("phase", ["early-success", "early-cancel", "posting-cancel", "bad-receipt", "wrong-holder", "wrong-task", "accepted"])
 async def test_reference_video_relay_revokes_and_uses_trusted_handoff(browser_inputs, monkeypatch, phase):
     plan = browser_inputs[reference_video.CONTRACT]
@@ -564,6 +662,7 @@ def test_unverified_mixed_reference_scope_is_unpriced(mixed_style_inputs, change
     args = {**ARGUMENTS, "reference_images": shapes, **change}
     plan = reference_video.prepare(args, MODEL_CATALOG, chat)[reference_video.CONTRACT]
     assert plan["price_cap_usd"] is None
+    assert reference_video.image_format_refusal(plan) is None
 
 
 

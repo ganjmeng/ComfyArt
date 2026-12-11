@@ -18,10 +18,12 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.request
 import uuid
+from contextlib import suppress
 from contextvars import ContextVar
 
 import aiohttp
@@ -1608,13 +1610,11 @@ async def quote_detail(model: str, inputs: dict) -> tuple[float | None, str, str
 def _official_price_amount(payload: object) -> float | None:
     """USD from one price response, or None when it must not be cached as a quote.
 
-    A business code other than 200, a missing or non-object data field, a
+    A missing or unsuccessful business code, a missing or non-object data field, a
     non-numeric amount, a negative amount, or a non-finite amount is not a
     quote. Zero is a real price and is kept. Failure is never rewritten to 0.
     """
-    if not isinstance(payload, dict):
-        return None
-    if payload.get("code", None) not in (None, 200):
+    if not isinstance(payload, dict) or payload.get("code") != 200:
         return None
     data = payload.get("data")
     if not isinstance(data, dict):
@@ -1683,8 +1683,7 @@ async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
             async with aiohttp.ClientSession(headers=_headers()) as session:
                 async with session.post(f"{_base()}/api/v3/model/price", json=body,
                                         timeout=aiohttp.ClientTimeout(total=QUOTE_TIMEOUT_S)) as res:
-                    payload = await _json(res) if res.status < 400 else None
-                    if res.status >= 400:
+                    if res.status != 200:
                         if res.status >= 500 and attempt < QUOTE_RETRIES:
                             # #968: a 5xx can be transient (cold start / upstream blip): retry once.
                             log.warning("WaveSpeed price API %s for %s (attempt %d); retrying once",
@@ -1693,6 +1692,7 @@ async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
                             continue
                         log.warning("WaveSpeed price API %s for %s %s; showing an estimate", res.status, model, priced)
                         break
+                    payload = await _json(res)
             amount = _official_price_amount(payload)
             if amount is None:
                 break
@@ -2311,24 +2311,19 @@ async def submit(inputs: dict) -> str:
     if protected_video:
         video_claim.task = str(task)
     quoted = exact_price if exact_price is not None else await _quoted(model, inputs)
-    # #712: persist the request id before the first poll, so a lost poll can be retried with the same id
-    gen_ledger.record_submit(task, "wavespeed", model, feature, quoted)
-    _jobs[task] = {"model": model, "feature": feature, "started": time.time(), "next_poll": time.time() + POLL_MIN,
-                   "inputs": _price_inputs(inputs), "quoted": quoted}
-    if model_choice:
-        _jobs[task]["model_choice"] = model_choice
+    delivery = {}
     if svg_image.requests_svg(inputs):
-        _jobs[task]["svg"] = True
+        delivery["svg"] = True
     if inputs.get("opaque_output"):
-        _jobs[task]["opaque_output"] = True
+        delivery["opaque_output"] = True
     if inputs.get("size_lock"):
         # The provider payload is built from the schema only, so this flag stays on the job.
-        _jobs[task]["size_lock"] = True
+        delivery["size_lock"] = True
         try:
             w, h = int(inputs.get("width")), int(inputs.get("height"))
         except (TypeError, ValueError):
             w = h = 0
-        _jobs[task]["expect_pixels"] = (w, h) if w > 0 and h > 0 else None
+        delivery["expect_pixels"] = (w, h) if w > 0 and h > 0 else None
         # P1 hotfix (#911): Sunburst cannot take exact pixels. A ratio-mode lock (set by the
         # Sunburst skill pins) checks ratio <= 1% and long side >= target instead.
         # #982: the same ratio-mode audit for any tier-only model (its payload carries no exact
@@ -2337,7 +2332,13 @@ async def submit(inputs: dict) -> str:
         from .skill_size import RATIO_MODE, is_sunburst
         tier_only = "size" not in payload
         if inputs.get("size_lock_mode") == RATIO_MODE and (is_sunburst(model) or tier_only):
-            _jobs[task]["size_mode"] = RATIO_MODE
+            delivery["size_mode"] = RATIO_MODE
+    # Persist the validation options with the accepted request ID before polling.
+    gen_ledger.record_submit(task, "wavespeed", model, feature, quoted, delivery=delivery)
+    _jobs[task] = {"model": model, "feature": feature, "started": time.time(), "next_poll": time.time() + POLL_MIN,
+                   "inputs": _price_inputs(inputs), "quoted": quoted, **delivery}
+    if model_choice:
+        _jobs[task]["model_choice"] = model_choice
     log.info("WaveSpeed task %s submitted (%s)", task, model)
     if exact_price is not None:
         await _record_submit_usage(task, model, feature, inputs, quoted_usd=exact_price)
@@ -2803,7 +2804,17 @@ def output_ext(url: str, data: bytes = b"", content_type: str = "") -> str:
     return _ext(url, ".png")
 
 
-async def _download(session: aiohttp.ClientSession, task: str, index: int, url: str) -> dict:
+def _persist_downloaded_file(path: str, data: bytes, hashes: dict[str, str] | None) -> None:
+    if hashes is None and os.path.isfile(path):
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    _write(path, data)
+    if hashes is not None:
+        hashes[os.path.basename(path)] = hashlib.sha256(data).hexdigest()
+
+
+async def _download(session: aiohttp.ClientSession, task: str, index: int, url: str,
+                    *, hashes: dict[str, str] | None = None) -> dict:
     root = os.path.abspath(folder_paths.get_output_directory())
     async with session.get(url) as res:
         if res.status >= 500 or res.status == 429:
@@ -2820,10 +2831,8 @@ async def _download(session: aiohttp.ClientSession, task: str, index: int, url: 
         filename = f"ws_{task[:12]}_{index}.svg"
         path = os.path.join(root, SUBFOLDER, filename)
         preview = f"ws_{task[:12]}_{index}.preview.png"
-        if not os.path.isfile(path):
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            _write(path, verdict.download)
-            _write(os.path.join(root, SUBFOLDER, preview), verdict.preview_png)
+        _persist_downloaded_file(path, verdict.download, hashes)
+        _persist_downloaded_file(os.path.join(root, SUBFOLDER, preview), verdict.preview_png, hashes)
         return {"filename": filename, "subfolder": SUBFOLDER, "type": "output",
                 "svg_preview": preview, "svg_state": verdict.status, "svg_message": verdict.message}
     if (_jobs.get(task) or {}).get("opaque_output"):
@@ -2835,9 +2844,7 @@ async def _download(session: aiohttp.ClientSession, task: str, index: int, url: 
             url = url.split("?", 1)[0] + ".png"
     filename = f"ws_{task[:12]}_{index}{output_ext(url, data, ctype)}"
     path = os.path.join(root, SUBFOLDER, filename)
-    if not os.path.isfile(path):
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        _write(path, data)
+    _persist_downloaded_file(path, data, hashes)
     return {"filename": filename, "subfolder": SUBFOLDER, "type": "output"}
 
 
@@ -2921,15 +2928,36 @@ def _fail(task: str, message: "str | WaveSpeedError") -> dict:
     return _history(task, "failed", [["execution_error", info]], {})
 
 
+def _restored_delivery(saved: dict) -> dict:
+    """Read only the recorded local checks. Older tasks may have no delivery settings."""
+    recorded = saved.get("delivery")
+    if not isinstance(recorded, dict):
+        return {}
+    delivery = {key: True for key in ("svg", "opaque_output", "size_lock") if recorded.get(key) is True}
+    if delivery.get("size_lock"):
+        from .skill_size import RATIO_MODE
+
+        pixels = recorded.get("expect_pixels")
+        if isinstance(pixels, list) and len(pixels) == 2 and all(type(n) is int and n > 0 for n in pixels):
+            delivery["expect_pixels"] = tuple(pixels)
+        if recorded.get("size_mode") == RATIO_MODE:
+            delivery["size_mode"] = RATIO_MODE
+    return delivery
+
+
 async def poll(task: str) -> dict:
     job = _jobs.get(task)
     if job is None:
+        restored = _restore_local_delivery(task)
+        if restored is not None:
+            return restored
         saved = gen_ledger.run(task) or {}
         job = _jobs[task] = {"started": time.time(), "next_poll": 0.0}
         if saved.get("status") == "submitted" and saved.get("provider") == "wavespeed":
             # #712: a restart lost the in-memory job; resume polling with the saved request id (never resubmit)
             job.update(model=saved.get("model"), feature=saved.get("feature") or "", quoted=saved.get("quoted_usd"),
                        started=float(saved.get("submitted_at") or time.time()))
+            job.update(_restored_delivery(saved))
             log.info("#712: resuming WaveSpeed task %s from the saved request id", task)
     if job.get("result"):
         return job["result"]
@@ -2994,6 +3022,122 @@ def _ref_bytes(ref: dict) -> bytes:
         return _read(path)
     except OSError:
         return b""
+
+
+def _local_delivery_hashes(task: str, refs: list[dict]) -> dict[str, str] | None:
+    output = os.path.realpath(os.path.join(folder_paths.get_output_directory(), SUBFOLDER))
+    hashes = {}
+    for ref in refs:
+        if ref.get("type") != "output" or ref.get("subfolder") != SUBFOLDER:
+            return None
+        names = (ref.get("filename"), ref.get("svg_preview")) if "svg_preview" in ref else (ref.get("filename"),)
+        for name in names:
+            if not isinstance(name, str) or not name.startswith(f"ws_{task[:12]}_") or os.path.basename(name) != name:
+                return None
+            path = os.path.realpath(os.path.join(output, name))
+            if os.path.dirname(path) != output:
+                return None
+            try:
+                with open(path, "rb") as f:
+                    hashes[name] = hashlib.file_digest(f, "sha256").hexdigest()
+            except OSError:
+                return None
+    return hashes or None
+
+
+def _delivery_receipt_path(task: str) -> str:
+    name = hashlib.sha256(task.encode()).hexdigest() + ".json"
+    return os.path.join(folder_paths.get_output_directory(), SUBFOLDER, ".deliveries", name)
+
+
+def _partial_delivery_path(task: str, provider: str, index: int) -> str:
+    return f"{_delivery_receipt_path(task).removesuffix('.json')}.{provider}.{index}.partial.json"
+
+
+def _write_delivery_receipt(task: str, path: str, receipt: dict) -> bool:
+    try:
+        parent = os.path.dirname(path)
+        os.makedirs(parent, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=parent) as directory:
+            temporary = os.path.join(directory, "receipt.json")
+            _write(temporary, json.dumps(receipt, ensure_ascii=False).encode())
+            os.replace(temporary, path)
+    except OSError:
+        log.warning("Could not save the local delivery receipt for task %s", task)
+        return False
+    return True
+
+
+async def _download_outputs(session: aiohttp.ClientSession, task: str, urls: list[str],
+                            provider: str | None) -> list[dict]:
+    """Resume an interrupted batch using only files verified for their original positions."""
+    if not provider or len(urls) < 2:
+        return [await _download(session, task, index, url) for index, url in enumerate(urls)]
+
+    job = _jobs.get(task) or {}
+    modes = {"svg": bool(job.get("svg")), "opaque_output": bool(job.get("opaque_output"))}
+    refs = []
+    expected_hashes = {}
+    for index, url in enumerate(urls):
+        path = _partial_delivery_path(task, provider, index)
+        identity = {
+            "provider": provider, "task_id": task, "index": index,
+            "url_sha256": hashlib.sha256(url.encode()).hexdigest(), "modes": modes,
+        }
+        try:
+            staged = json.loads(_read(path))
+            ref = staged["ref"]
+            hashes = staged["sha256_by_filename"]
+            if staged["identity"] == identity and hashes and _local_delivery_hashes(task, [ref]) == hashes:
+                refs.append(ref)
+                expected_hashes.update(hashes)
+                continue
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+
+        # A bare file or a mismatched receipt is not proof of the current provider output.
+        hashes = {}
+        ref = await _download(session, task, index, url, hashes=hashes)
+        _write_delivery_receipt(task, path, {"identity": identity, "ref": ref, "sha256_by_filename": hashes})
+        refs.append(ref)
+        expected_hashes.update(hashes)
+    if _local_delivery_hashes(task, refs) != expected_hashes:
+        raise _Transient("local provider output changed during download")
+    return refs
+
+
+def _record_local_delivery(task: str, result: dict, count: int, provider: str = "wavespeed") -> None:
+    entry = result[f"ws:{task}"]
+    hashes = _local_delivery_hashes(task, entry["outputs"]["ws"]["images"])
+    if hashes:
+        path = _delivery_receipt_path(task)
+        delivery = {"task_id": task, "history": entry, "sha256_by_filename": hashes}
+        if _write_delivery_receipt(task, path, delivery):
+            for index in range(count):
+                with suppress(OSError):
+                    os.unlink(_partial_delivery_path(task, provider, index))
+    gen_ledger.mark_succeeded(task, count)
+
+
+def _restore_local_delivery(task: str) -> dict | None:
+    """Replay a verified local result even after the billing ledger rolls over."""
+    try:
+        delivery = json.loads(_read(_delivery_receipt_path(task)))
+        entry = delivery["history"]
+        hashes = delivery["sha256_by_filename"]
+        if delivery["task_id"] == task and hashes and _local_delivery_hashes(task, entry["outputs"]["ws"]["images"]) == hashes:
+            return {f"ws:{task}": entry}
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        log.warning("Could not read the local delivery receipt for task %s", task)
+    result = _history(task, "failed", [["execution_error", {
+        "exception_message": "Saved media is missing or its bytes have changed",
+        "ws_kind": "localDeliveryUnavailable",
+    }]], {})
+    # The provider completed successfully. Only the local delivery is unavailable.
+    result[f"ws:{task}"]["generation_succeeded"] = True
+    return result
 
 
 def _audit_locked_files(job: dict, refs: list) -> dict | None:
@@ -3061,7 +3205,7 @@ async def _poll_once(task: str, job: dict, now: float) -> dict:
             return _fail(task, WaveSpeedError(NO_OUTPUT + (f", charged about (quoted price) ${cost:g}" if cost is not None else ""),
                                               502, kind="noOutput", charged=cost))
         # CDN URLs expire after 7 days: keep a local copy right away
-        refs = [await _download(session, task, i, url) for i, url in enumerate(outputs) if isinstance(url, str)]
+        refs = await _download_outputs(session, task, outputs, "wavespeed" if job.get("model") else None)
     # An opaque-output image that is full-frame noise is not a deliverable. The job already
     # completed, so the quoted charge stands and the caller must quote again.
     # A reviewable file is left untouched and is placed as usual.
@@ -3089,7 +3233,7 @@ async def _poll_once(task: str, job: dict, now: float) -> dict:
                         "delivered as returned: %s", task, job.get("model"), audit.get("requested"),
                         audit.get("provider_output"), audit.get("mode") or "exact", audit.get("error"))
     if job.get("model"):
-        gen_ledger.mark_succeeded(task, len(refs))
+        _record_local_delivery(task, job["result"], len(refs))
     log.info("WaveSpeed task %s completed (%d output%s)", task, len(refs), "" if len(refs) == 1 else "s")
     return job["result"]
 

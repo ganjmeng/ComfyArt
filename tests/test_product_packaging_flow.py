@@ -512,7 +512,7 @@ PINNED_SHA256 = {
     "api/wavespeed_models.json": "8636eed7f26fdabb69a7eb939a8f4fee01b31a5b28d2f69128f11412d9ad2849",  # #1098 verified native video billing profile
     "bot/skill_output.py": "c2a2a27cfe3262a755f68ad267407f8b9ea53cc6d7ddc48c52274ffaac61d9d3",  # shared native video and verified placement output contracts
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "79ab0aee36e0d6f19c64011985d25469094b78de4af5c8edc7187209d5bb571b",  # shared native export and awaiting-input checks
+    "bot/self_check.py": "c37480bbc856e76d1101fbb89a55faf86f3535318ddaf0d09fdf5d3f721103c5",  # #1226 verified native export and Traditional Chinese intent
 }
 
 
@@ -540,11 +540,13 @@ PROJECT_REFERENCE_LOCALE = {
     "zh": {"referencePanel.addPurpose": "添加用途", "referencePanel.options": "选项",
            "referencePanel.placeOnCanvas": "放到画布", "referencePanel.purpose": "参考用途",
            "referencePanel.purposePlaceholder": "这张图用来参考什么？", "referencePanel.removeFromChat": "从草稿移除",
-           "referencePanel.draftPosition": "草稿附件第 {0} 项"},
+           "referencePanel.draftPosition": "草稿附件第 {0} 项",
+           "referencePanel.copyImageFailed": "参考图片复制失败，请检查原图是否能打开。"},
     "en": {"referencePanel.addPurpose": "Add a note", "referencePanel.options": "Options",
            "referencePanel.placeOnCanvas": "Place on canvas", "referencePanel.purpose": "Reference purpose",
            "referencePanel.purposePlaceholder": "What should this image guide?", "referencePanel.removeFromChat": "Remove from draft",
-           "referencePanel.draftPosition": "Draft attachment {0}"},
+           "referencePanel.draftPosition": "Draft attachment {0}",
+           "referencePanel.copyImageFailed": "The reference image could not be copied. Check that the original opens."},
 }
 PORTRAIT_LOCALE = {
     "zh": {
@@ -635,6 +637,22 @@ OPTION_REASONS_LOCALE = {
         "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
     },
 }
+ARTBOARD_REVIEW_LOCALE = {
+    "zh": {
+        "chatMessage.reviewArtboards": "查看候选画板",
+        "chatMessage.inspectArtboard": "放大查看 {0}",
+        "chatMessage.fitArtboard": "适应窗口",
+    },
+    "en": {
+        "chatMessage.reviewArtboards": "Review artboards",
+        "chatMessage.inspectArtboard": "Inspect {0}",
+        "chatMessage.fitArtboard": "Fit",
+    },
+}
+DELIVERY_UNAVAILABLE_LOCALE = {
+    "zh": "生成已完成，但保存的媒体文件缺失或内容已变更。",
+    "en": "Generation finished, but the saved media is missing or has changed.",
+}
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
@@ -643,8 +661,9 @@ LOCALE_EXTRAS = {
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
            "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],
+           "wsErr.localDeliveryUnavailable": DELIVERY_UNAVAILABLE_LOCALE[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
-           **OPTION_REASONS_LOCALE[lang]}
+           **OPTION_REASONS_LOCALE[lang], **ARTBOARD_REVIEW_LOCALE[lang]}
     for lang in ("zh", "en")
 }
 # Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
@@ -652,6 +671,19 @@ LOCALE_EXTRAS = {
 LOCALE_BASE_SHA256 = {
     "src/locales/zh.json": "6ba04c4fcd30485cc54b93ffcc8bc6f346b4469d2bbab771488af6fbb03fad68",  # #1097 anim-2d description on 9db9275
     "src/locales/en.json": "7a75133462c2dc0127ff96bd383994c9c42c2fa0774fa9f455ca905c8c300e1d",  # #1097 anim-2d description on 9db9275
+}
+
+# The shared importer now accepts a standalone definition and a package with resources.
+# Check the two requested wording updates explicitly and hold the rest to the existing baseline.
+IMPORT_LOCALE_REVISIONS = {
+    "zh": {
+        "skillsImport.drop": ("将技能文件夹或 ZIP 文件拖到此处", "将 SKILL.md、技能文件夹或 ZIP 文件拖到此处"),
+        "skillsImport.note.skillMd": ("必须包含 SKILL.md", "如需附带资源，请将它们与 SKILL.md 一同放入文件夹或 ZIP"),
+    },
+    "en": {
+        "skillsImport.drop": ("Drop a Skill folder or ZIP file here", "Drop SKILL.md, a skill folder, or a ZIP file here"),
+        "skillsImport.note.skillMd": ("Must include SKILL.md", "Use a folder or ZIP to include resources with SKILL.md"),
+    },
 }
 
 
@@ -665,6 +697,9 @@ def test_locales_match_pinned_sha256_except_allowed_extras(path, lang):
     extras = LOCALE_EXTRAS[lang]
     assert {k: ours.get(k) for k in extras} == extras, path
     base = {k: v for k, v in ours.items() if k not in extras}
+    for key, (previous, current) in IMPORT_LOCALE_REVISIONS[lang].items():
+        assert base.get(key) == current, (path, key)
+        base[key] = previous
     assert hashlib.sha256(_canonical_json(base)).hexdigest() == LOCALE_BASE_SHA256[path], path
 
 

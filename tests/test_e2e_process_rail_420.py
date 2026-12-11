@@ -86,3 +86,43 @@ def test_canvas_tools_on_rail_and_shot(browser, bundle, lang, theme):
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
     page.locator(".ca-root").screenshot(path=str(SHOT_DIR / f"sbs-rail-canvas-{lang}-{theme}.png"))
     page.close()
+
+
+@pytest.mark.parametrize("lang,theme", CASES)
+def test_completed_layout_tools_fold_without_hiding_other_states(browser, bundle, lang, theme):
+    page = browser.new_page(viewport={"width": 420, "height": 760})
+    page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(bundle) else route.abort())
+    url = f"{bundle}/index.html?lang={lang}&theme={theme}&layout=1"
+    page.goto(url)
+    page.wait_for_function("window.__ready")
+    panel = page.locator("#layout")
+    groups = panel.get_by_test_id("layout-tool-group")
+    pw.expect(groups).to_have_count(2)
+    assert [label.split("×")[-1] for label in groups.all_text_contents()] == ["2", "2"]
+    assert panel.locator(".ca-process__row[data-kind=tool]").count() == 11
+    pw.expect(panel.get_by_test_id("process-row-failed")).to_have_count(1)
+    pw.expect(panel.locator(".ca-process__row[data-live=true]")).to_have_count(1)
+    assert "Cancelled" in panel.inner_text() or "取消" in panel.inner_text()
+    first = groups.first
+    pw.expect(first).to_have_attribute("aria-expanded", "false")
+    SHOT_DIR.mkdir(parents=True, exist_ok=True)
+    panel.screenshot(path=str(SHOT_DIR / f"layout-folded-{lang}-{theme}.png"))
+    first.focus()
+    first.press("Enter")
+    pw.expect(first).to_have_attribute("aria-expanded", "true")
+    detail = panel.get_by_test_id("layout-tool-group-details")
+    pw.expect(detail.locator(".ca-chat__tool")).to_have_count(2)
+    pw.expect(detail.locator(".ca-chat__arg")).to_have_text(["First box", "Second box"])
+    for index, shape_id in enumerate(("shape:first", "shape:second")):
+        detail.locator(".ca-chat__step").nth(index).click()
+        pw.expect(detail.locator(".ca-chat__tool").nth(index)).to_contain_text(shape_id)
+    panel.screenshot(path=str(SHOT_DIR / f"layout-expanded-{lang}-{theme}.png"))
+    first.click()
+    pw.expect(first).to_have_attribute("aria-expanded", "false")
+    groups.nth(1).click()
+    pw.expect(groups.nth(1)).to_have_attribute("aria-expanded", "true")
+    pw.expect(detail.locator(".ca-chat__arg")).to_have_text(["A", "B"])
+    page.goto(url + "&history=1")
+    pw.expect(groups).to_have_count(2)
+    pw.expect(groups.first).to_have_attribute("aria-expanded", "false")
+    page.close()

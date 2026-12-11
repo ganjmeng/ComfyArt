@@ -1,13 +1,15 @@
+import { sha256 } from '@noble/hashes/sha2.js'
+import { bytesToHex } from '@noble/hashes/utils.js'
 import { createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
-import { artboardContentRevision } from './artboardRevision'
+import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { settingsAtom } from './bot'
 import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
 import { uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
 import { genInfoOf } from './generate'
-import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset } from './jobs'
+import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
 import { plainOf } from './richText'
@@ -18,12 +20,60 @@ import { HTML, type HtmlShape } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
-import { skillTool } from './skills'
+import { skillImageSource, skillTool } from './skills'
 import { t } from './i18n'
+import { MAX_PATH_COORDINATE, segmentsToPath } from './vectorPath'
 
 export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
+export class ArtboardReviewError extends Error {}
+
 export class CropPreviewError extends Error {}
+
+function imagePlacement(editor: Editor, args: Args, source: { w: number; h: number }) {
+  const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
+  if (frame?.type !== 'frame') throw new Error('destination must be a frame')
+  const { x, y, width, height } = args
+  if (![x, y, width, height].every(Number.isFinite) || x < 0 || y < 0 || width <= 0 || height <= 0 ||
+      x + width > frame.props.w || y + height > frame.props.h) {
+    throw new Error('the destination rectangle must be inside the frame')
+  }
+  const { left, top, right, bottom } = args.crop ?? {}
+  if (![left, top, right, bottom].every(Number.isFinite) || left < 0 || top < 0 || right > 1 || bottom > 1 ||
+      left >= right || top >= bottom) {
+    throw new Error('crop must be ordered normalized bounds inside the original image')
+  }
+  const cropWidth = source.w * (right - left)
+  const cropHeight = source.h * (bottom - top)
+  if (![cropWidth, cropHeight].every(Number.isFinite) || cropWidth <= 0 || cropHeight <= 0 ||
+      Math.abs(width - height * cropWidth / cropHeight) > 0.5) {
+    throw new Error('the destination aspect ratio must match the cropped image')
+  }
+  const crop = { topLeft: { x: left, y: top }, bottomRight: { x: right, y: bottom } }
+  return { frame, x, y, props: { w: width, h: height, crop } }
+}
+
+async function placeBundledImage(editor: Editor, args: Args) {
+  const { id, path } = args.skill_image ?? {}
+  if (args.id !== undefined || typeof id !== 'string' || !id || typeof path !== 'string' || !path) {
+    throw new Error('pass either a canvas id or a skill_image with an installed skill id and relative path')
+  }
+  const frameBefore = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
+  if (frameBefore?.type !== 'frame') throw new Error('destination must be a frame')
+  const revision = artboardContentRevision(editor, frameBefore)
+  const ref = await skillImageSource(id, path)
+  const media = await toMedia(ref, 'image')
+  const placed = imagePlacement(editor, args, media)
+  if (placed.frame !== frameBefore || artboardContentRevision(editor, placed.frame) !== revision) {
+    throw new Error('destination frame changed while reading the skill image')
+  }
+  let shapeId!: TLShapeId
+  editor.run(() => {
+    shapeId = placeMedia(editor, media, path.split('/').pop() || ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)
+    editor.updateShape<TLImageShape>({ id: shapeId, type: 'image', props: placed.props })
+  })
+  return { id: shapeId }
+}
 
 const MAX_SHAPES = 300
 const VIEW_MAX_PX = 1024
@@ -148,29 +198,107 @@ function textProps(args: Args): Partial<TextShape['props']> {
 }
 
 function addVectorShape(editor: Editor, args: Args) {
-  const kinds = ['rect', 'ellipse', 'polygon', 'star']
+  const kinds = ['rect', 'ellipse', 'polygon', 'star', 'path']
   if (!kinds.includes(args.kind)) throw new Error(`kind must be one of ${kinds.join(', ')}`)
+  const path = args.kind === 'path' ? segmentsToPath(args.segments) : undefined
+  const frame = path && args.frame !== undefined ? shapeOf(editor, args.frame) : undefined
+  if (frame && frame.type !== 'frame') throw new Error('destination must be a frame')
+  if (path) {
+    const cap = MAX_PATH_COORDINATE
+    const valid = (value: unknown, low: number, high: number) => value === undefined ||
+      (typeof value === 'number' && value >= low && value <= high)
+    if (!valid(args.x, -cap, cap) || !valid(args.y, -cap, cap)
+      || !valid(args.width, 0, 2 * cap) || !valid(args.height, 0, 2 * cap)
+      || args.width === 0 || args.height === 0 || !valid(args.stroke_width, 0, cap)) {
+      throw new Error('path geometry must be finite and within the coordinate bounds')
+    }
+  } else if (args.segments !== undefined || args.stroke_width !== undefined) {
+    throw new Error('segments and stroke_width require kind path')
+  }
   const id = createShapeId()
   const center = editor.getViewportPageBounds().center
   const { gradient } = args
+  const stroke = args.stroke ? String(args.stroke) : path && args.stroke === undefined && !args.fill && !gradient ? '#333333' : ''
   editor.createShape<VectorShape>({
-    id, type: VECTOR, x: Number(args.x ?? center.x), y: Number(args.y ?? center.y),
+    id, type: VECTOR, ...(frame ? { parentId: frame.id } : {}),
+    x: Number(args.x ?? path?.x ?? center.x), y: Number(args.y ?? path?.y ?? center.y),
     props: {
-      kind: args.kind, w: Number(args.width) || 200, h: Number(args.height) || 200,
-      ...(args.fill ? { fill: String(args.fill) } : {}),
+      kind: args.kind, w: Number(args.width) || path?.w || 200, h: Number(args.height) || path?.h || 200,
+      ...(args.fill ? { fill: String(args.fill) } : path ? { fill: '#00000000' } : {}),
       ...(gradient ? {
         fillType: gradient.type, stops: gradient.stops,
         ...(gradient.angle !== undefined ? { angle: gradient.angle } : {}),
       } : {}),
-      stroke: args.stroke ? String(args.stroke) : '',
+      stroke, ...(path ? { d: path.d } : {}),
+      ...(path && args.stroke_width !== undefined ? { strokeWidth: args.stroke_width } : {}),
       ...(args.sides ? { sides: Number(args.sides) } : {}),
     },
   })
-  if (args.frame) {
+  if (!path && args.frame) {
     editor.reparentShapes([id], shapeOf(editor, args.frame).id)
     editor.updateShape({ id, type: VECTOR, x: Number(args.x ?? GAP), y: Number(args.y ?? GAP) })
   }
   return { id }
+}
+
+type ApprovedArtboardExport = { url: string; revision: string; sha256: string }
+
+async function exportArtboard(editor: Editor, args: Args, review?: ApprovedArtboardExport) {
+  const frame = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
+  if (frame?.type !== 'frame' || !editor.getSortedChildIdsForParent(frame.id).length) {
+    throw new Error('export requires a non-empty artboard')
+  }
+  const { width, height } = args
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 ||
+      frame.props.w !== width || frame.props.h !== height) {
+    throw new Error('export width and height must match the artboard at 1x')
+  }
+  const { revision, hasChanged, dispose } = watchArtboardExport(editor, frame)
+  const currentFrame = () => {
+    const current = editor.getShape(frame.id)
+    if (current?.type !== 'frame' || current.props.w !== width || current.props.h !== height) {
+      if (review) throw new ArtboardReviewError('artboard changed during reviewed delivery')
+      throw new Error('artboard size changed during export')
+    }
+    if (hasChanged() || artboardContentRevision(editor, current) !== revision) {
+      if (review) throw new ArtboardReviewError('artboard changed during reviewed delivery')
+      throw new Error('artboard content changed during export')
+    }
+    return current
+  }
+  try {
+    if (review && review.revision !== revision) throw new ArtboardReviewError('artboard changed since review')
+    const { blob } = await exportImage(editor, [frame.id], {
+      format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
+    })
+    const image = await createImageBitmap(blob)
+    const matches = image.width === width && image.height === height
+    image.close()
+    if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
+    const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
+    if (review && digest !== review.sha256) throw new ArtboardReviewError('rendered PNG differs from the reviewed artboard')
+    currentFrame()
+    const delivery = { width, height, format: 'png', content_revision: revision, sha256: digest }
+    if (review) {
+      const saved = await fetch(review.url, {
+        cache: 'no-store', credentials: 'same-origin', mode: 'same-origin', redirect: 'error',
+      })
+      if (!saved.ok || bytesToHex(sha256(new Uint8Array(await saved.arrayBuffer()))) !== digest) {
+        throw new ArtboardReviewError('saved PNG differs from the reviewed artboard')
+      }
+      currentFrame()
+      return { id: frame.id, status: 'done', ...delivery, url: review.url }
+    }
+    const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
+    const key = frame.id.slice('shape:'.length).replace(/[^a-zA-Z0-9_-]/g, '_')
+    const url = viewUrl(await uploadImage(blob, `${name}-${key}-${digest.slice(0, 12)}.png`))
+    const current = currentFrame()
+    const saved = { ...delivery, url }
+    editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: saved } })
+    return { id: frame.id, status: 'done', ...saved }
+  } finally {
+    dispose()
+  }
 }
 
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
@@ -233,7 +361,27 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
   },
   place_html: (editor, args, _onError, chat) => {
-    const id = placeHtml(editor, String(args.html), String(args.name ?? t('botCommands.webPage')))
+    const review = args._verified_reviewed_html
+    const reviewedHtml = review !== undefined
+    if (reviewedHtml) {
+      const proofs = Array.isArray(review) ? review : [review]
+      const refusal = 'The reviewed image changed. Nothing was placed.'
+      if (!proofs.length) throw new Error(refusal)
+      for (const proof of proofs) {
+        if (!proof || typeof proof !== 'object' || Array.isArray(proof)
+          || typeof proof.image_shape_id !== 'string' || typeof proof.source_url !== 'string'
+          || typeof proof.sha256 !== 'string' || proof.sha256.length !== 64 || !/^[a-f0-9]{64}$/.test(proof.sha256)) {
+          throw new Error(refusal)
+        }
+        const source = editor.getShape(proof.image_shape_id as TLShapeId)
+        const asset = mediaAsset(editor, source)
+        if (source?.type !== 'image' || asset?.type !== 'image' || asset.props.src !== proof.source_url) {
+          throw new Error(refusal)
+        }
+      }
+    }
+    const html = String(args.html)
+    const id = placeHtml(editor, html, String(args.name ?? t('botCommands.webPage')), undefined, reviewedHtml)
     editor.updateShape<HtmlShape>({
       id, type: HTML,
       ...(args.x != null ? { x: Number(args.x) } : {}),
@@ -241,7 +389,12 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       props: { ...(args.width ? { w: Number(args.width) } : {}), ...(args.height ? { h: Number(args.height) } : {}) },
     })
     if (chat && args.x == null && args.y == null) placeInChatFrame(editor, id, chat)
-    return { id }
+    if (!reviewedHtml) return { id }
+    const placed = editor.getShape<HtmlShape>(id)
+    if (placed?.props.reviewedHtml !== true || placed.props.html !== html) {
+      throw new Error('The reviewed page could not be placed.')
+    }
+    return { id, reviewed_html_verified: true }
   },
   create_slides: (editor, args, onError) => {
     if (!Array.isArray(args.slides) || !args.slides.length) throw new Error('slides must be a non-empty array')
@@ -265,6 +418,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   },
   add_shape: addVectorShape,
   add_gradient_shape: (editor, args) => {
+    if (args.kind === 'path') throw new Error('use add_shape for paths')
     const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
     if (frame?.type !== 'frame') throw new Error('destination must be a frame')
     return addVectorShape(editor, args)
@@ -279,74 +433,33 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     return { id }
   },
   place_image: (editor, args) => {
+    if (args.skill_image !== undefined) return placeBundledImage(editor, args)
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
-    const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
     const asset = source?.type === 'image' && source.props.assetId ? editor.getAsset(source.props.assetId) : undefined
     if (source?.type !== 'image' || asset?.type !== 'image' || !asset.props.src) throw new Error('source must be an image with an available canvas asset')
-    if (frame?.type !== 'frame') throw new Error('destination must be a frame')
-
-    const { x, y, width, height } = args
-    if (![x, y, width, height].every(Number.isFinite) || x < 0 || y < 0 || width <= 0 || height <= 0 ||
-        x + width > frame.props.w || y + height > frame.props.h) {
-      throw new Error('the destination rectangle must be inside the frame')
-    }
-    const { left, top, right, bottom } = args.crop ?? {}
-    if (![left, top, right, bottom].every(Number.isFinite) || left < 0 || top < 0 || right > 1 || bottom > 1 ||
-        left >= right || top >= bottom) {
-      throw new Error('crop must be ordered normalized bounds inside the original image')
-    }
-    const cropWidth = asset.props.w * (right - left)
-    const cropHeight = asset.props.h * (bottom - top)
-    if (![cropWidth, cropHeight].every(Number.isFinite) || cropWidth <= 0 || cropHeight <= 0 ||
-        Math.abs(width - height * cropWidth / cropHeight) > 0.5) {
-      throw new Error('the destination aspect ratio must match the cropped image')
-    }
-
+    const { frame, x, y, props } = imagePlacement(editor, args, asset.props)
     const id = createShapeId()
     editor.createShape<TLImageShape>({
       id, type: 'image', parentId: frame.id, x, y,
-      props: {
-        assetId: asset.id, w: width, h: height, altText: source.props.altText,
-        crop: { topLeft: { x: left, y: top }, bottomRight: { x: right, y: bottom } },
-      },
+      props: { ...props, assetId: asset.id, altText: source.props.altText },
     })
     return { id }
   },
-  export_artboard: async (editor, args) => {
-    const frame = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
-    if (frame?.type !== 'frame' || !editor.getSortedChildIdsForParent(frame.id).length) {
-      throw new Error('export requires a non-empty artboard')
+  export_artboard: (editor, args) => {
+    if ('_verified_reviewed_artboard' in args) {
+      throw new ArtboardReviewError('reviewed delivery requires the updated server')
     }
-    const { width, height } = args
-    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 ||
-        frame.props.w !== width || frame.props.h !== height) {
-      throw new Error('export width and height must match the artboard at 1x')
+    return exportArtboard(editor, args)
+  },
+  deliver_reviewed_artboard: (editor, args) => {
+    const review = args._verified_reviewed_artboard
+    const digest = /^[a-f0-9]{64}$/
+    if (typeof review?.url !== 'string' || !review.url.startsWith('/api/view?') ||
+        typeof review.revision !== 'string' || !digest.test(review.revision) ||
+        typeof review.sha256 !== 'string' || !digest.test(review.sha256)) {
+      throw new ArtboardReviewError('reviewed delivery requires a verified preview')
     }
-    const revision = artboardContentRevision(editor, frame)
-    const currentFrame = () => {
-      const current = editor.getShape(frame.id)
-      if (current?.type !== 'frame' || current.props.w !== width || current.props.h !== height) {
-        throw new Error('artboard size changed during export')
-      }
-      if (artboardContentRevision(editor, current) !== revision) {
-        throw new Error('artboard content changed during export')
-      }
-      return current
-    }
-    const { blob } = await exportImage(editor, [frame.id], {
-      format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
-    })
-    const image = await createImageBitmap(blob)
-    const matches = image.width === width && image.height === height
-    image.close()
-    if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
-    currentFrame()
-    const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
-    const url = viewUrl(await uploadImage(blob, `${name}.png`))
-    const current = currentFrame()
-    const delivery = { url, width, height, format: 'png', content_revision: revision }
-    editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: delivery } })
-    return { id: frame.id, status: 'done', ...delivery }
+    return exportArtboard(editor, args, review)
   },
   update_shapes: (editor, args) => {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')

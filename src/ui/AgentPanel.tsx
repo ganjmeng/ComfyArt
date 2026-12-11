@@ -6,6 +6,7 @@ import { BUILTIN_AGENT, NO_KEY_DETAIL, botEnabledAtom, branchFrom, chatIdAtom, c
 import { chatFrameOf, locateChatFrame } from '../chatFrame'
 import { errorText } from '../jobs'
 import { libraryAtom } from '../library'
+import { discardUnboundReferenceDraft } from '../projectReferenceDraft'
 import { BUILTIN_SKILLS, blockHiddenSkill, loadSkills, skillCreatorAtom, skillNoticeAtom, type Skill } from '../skills'
 import { botSettingsOpenAtom } from './AgentPicker'
 import { dockAtom } from './chatDock'
@@ -165,7 +166,8 @@ export function AgentPanel({ editor, projectId, max, onMax, onCollapse, onError 
     <aside className="ca-agent" data-max={max || undefined}>
       <ProjectHeader editor={editor} projectId={projectId}>
         <div className="ca-split">
-          <button type="button" className="ca-bar__btn ca-bar__btn--icon" title={t('agentPanel.createChat')} onClick={() => void openChat(null)}>
+          <button type="button" className="ca-bar__btn ca-bar__btn--icon" title={t('agentPanel.createChat')}
+            onClick={() => { discardUnboundReferenceDraft(editor, projectId); void openChat(null) }}>
             <span className="ca-icon">{Icons.page}</span>
           </button>
           <History onError={onError} />

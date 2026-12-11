@@ -371,6 +371,11 @@ _TURN_STOPPED = {
     "en": "The agent turn was stopped. Nothing was submitted or charged.",
 }
 
+_TURN_QUESTION_PENDING = {
+    "zh": "请先回答当前问询，再开始付费操作。此次未提交，也未扣费。",
+    "en": "Answer the current question before starting a paid action. Nothing was submitted or charged.",
+}
+
 NOTURN_PREFIX = "__noturn__:"
 
 
@@ -388,7 +393,7 @@ def mcp_turn_is_current() -> bool:
 
 
 def mcp_turn_refusal(name: str) -> str | None:
-    """Refuse a paid action whose explicit HTTP turn ended or stopped."""
+    """Check the scoped MCP turn before routing or relaying a paid action."""
     scope = MCP_TURN.get()
     if scope is None or name not in PAID_TOOLS:
         return None
@@ -398,11 +403,18 @@ def mcp_turn_refusal(name: str) -> str | None:
     if not mcp_turn_is_current():
         return _TURN_ENDED[guard.lang if guard else "en"]
     if guard and guard.message_id:
+        from .bot_asks import has_pending_question
         from .bot_turns import ACTIVE_TURNS
 
         state = ACTIVE_TURNS.get(scope[0])
-        if state and state.message_id == guard.message_id and state.handle.stop_requested:
-            return _TURN_STOPPED[guard.lang]
+        if state and state.message_id == guard.message_id:
+            if state.handle.stop_requested:
+                return _TURN_STOPPED[guard.lang]
+            if has_pending_question(state.blocks):
+                return json.dumps({
+                    "status": "deferred", "reason": "awaiting_user_answer", "submitted": False,
+                    "note": _TURN_QUESTION_PENDING[guard.lang],
+                }, ensure_ascii=False)
     return None
 
 

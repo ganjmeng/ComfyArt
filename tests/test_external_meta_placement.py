@@ -175,8 +175,9 @@ async def test_external_mcp_does_not_reuse_older_choice_while_new_card_is_pendin
     ask_id = await pending(bot_asks.QUESTION_KIND)
     try:
         response = await call(turn, "generate_image", GENERATION)
+        assert response["isError"] is True
         refusal = json.loads(response["content"][0]["text"])
-        assert refusal["kind"] == "placementUnresolved" and refusal["submitted"] is False
+        assert refusal["reason"] == "awaiting_user_answer" and refusal["submitted"] is False
         assert submitted == []
     finally:
         await choose(ask_id, "B")

@@ -1,5 +1,5 @@
 import { agentError, agentErrorText, deliveryCharge } from './wsErrors'
-import { react, type Editor, type TLImageShape, type TLShapeId, type TLVideoShape } from 'tldraw'
+import { react, type Editor, type TLImageShape, type TLShape, type TLShapeId, type TLVideoShape } from 'tldraw'
 
 import * as actions from './actions'
 import { generateAudio, imageTo3d, musicModels, viewsTo3d, voices } from './assetGen'
@@ -7,7 +7,7 @@ import { clampMusicSeconds, musicMissing } from './music'
 import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
 import { api, popAgentCommand, pushAgentCommand, refKind, type ImageRef, type RefKind } from './comfy'
-import { CropPreviewError, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
+import { ArtboardReviewError, CropPreviewError, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate, nearestRatio } from './generate'
 import { durationNote, fitDuration, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
@@ -384,9 +384,20 @@ async function started(editor: Editor, holder: TLShapeId | undefined, approvedMo
   return { ids: [holder], ...(approvedModel ? { model: approvedModel } : {}), note: 'call wait_generation with these ids' }
 }
 
-function shapesWithSrc(editor: Editor, srcs: string[]): string[] {
+function shapesWithSrc(editor: Editor, srcs: string[]): TLShape[] {
   const all = editor.store.query.records('shape').get()
-  return srcs.flatMap((src) => all.filter((s) => fileSrc(editor, s) === src).map((s) => s.id))
+  return srcs.flatMap((src) => all.filter((shape) => fileSrc(editor, shape) === src))
+}
+
+function deliveredImageSize(editor: Editor, srcs: string[], shapes: TLShape[]) {
+  const assets = shapes.map((shape) => mediaAsset(editor, shape))
+  const first = assets[0]
+  if (first?.type !== 'image') return undefined
+  const { w, h } = first.props
+  if (!(Number.isInteger(w) && Number.isInteger(h) && w > 0 && h > 0)) return undefined
+  if (!assets.every((asset) => asset?.type === 'image' && !asset.meta.svgDownload && asset.props.w === w && asset.props.h === h)) return undefined
+  const placedSources = new Set(assets.map((asset) => asset?.props.src))
+  return srcs.every((src) => placedSources.has(src)) ? { width: w, height: h } : undefined
 }
 
 function waitResults(editor: Editor, ids: string[], timeout: number) {
@@ -396,11 +407,20 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
     return ids.map((id) => {
       const r = results[id]
       if (!r) return { id, status: unknown.has(id) ? 'unknown id' : 'running' }
+      if (r.unavailableTaskId && r.error) return {
+        id, status: 'delivery_unavailable', ...agentError(r.error), provider_task_id: r.unavailableTaskId,
+        generation_succeeded: true, submitted: true, placed: false, delivered: 0, fallback_blocked: true,
+      }
       // P1 #911: a delivered result is a success. A size note is info only; it never turns this into a failure.
-      if (!r.error) return {
-        id, status: 'done', placed: r.srcs.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
-        urls: r.srcs, shapes: shapesWithSrc(editor, r.srcs),
-        ...(r.notice ? { size_info: r.notice, note: `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
+      if (!r.error) {
+        const shapes = shapesWithSrc(editor, r.srcs)
+        const deliveredSize = deliveredImageSize(editor, r.srcs, shapes)
+        return {
+          id, status: 'done', placed: r.srcs.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
+          urls: r.srcs, shapes: shapes.map((shape) => shape.id),
+          ...(deliveredSize ? { delivered_size: deliveredSize } : {}),
+          ...(r.notice ? { size_info: r.notice, note: `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
+        }
       }
       // Intentional cost-confirm cancel is not a failure (#127).
       if (/已取消该生成，未扣费|Cancelled this generation; nothing was charged|已取消：未确认费用|Cancelled: cost not confirmed/.test(r.error)) {
@@ -537,7 +557,7 @@ const HANDLERS: Record<string, Handler> = {
 }
 
 export function registerCommandBus(editor: Editor, project: string, isStale: () => boolean, onError: ErrorSink) {
-  const commandError = (e: unknown) => e instanceof CropPreviewError ? e.message : errorText(e)
+  const commandError = (e: unknown) => e instanceof CropPreviewError || e instanceof ArtboardReviewError ? e.message : errorText(e)
   const announce = () => api('/comfyart/mcp_page', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: CLIENT_ID, project }) }).catch((e) => onError(errorText(e)))
   void announce()
   // Same generate_image handler the agent command bus calls. Tests use it to drive auto args

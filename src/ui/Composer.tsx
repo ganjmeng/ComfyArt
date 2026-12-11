@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useValue, type Editor, type TLShapeId } from 'tldraw'
+import { transact, useValue, type Editor, type TLShapeId } from 'tldraw'
 
 import { agentModeAtom, attachProjectReference, availableDraftReferences, DOC_ACCEPT, docsAtom, draftAtom, eachLine, eachRuns, extraRefsAtom, looseRefsAtom, generateDirect, isRefShape, kitsAtom, refKindOf, sendToAgent, srcOf, uploadRefs, type RefShape } from '../agent'
 
 import { keyMissing, keySettingsOpenAtom, keyStatusAtom, refreshKeyStatus } from '../wavespeedKey'
 import { EachButton, EachRole, useEach } from './EachToggle'
 import { RefFrameButton } from './RefFrameButton'
-import { listAssets, placeAsset, type AssetItem } from '../assets'
+import { listAssets, placeAsset, prepareLibraryReference, type AssetItem } from '../assets'
 import { imageUrl } from '../comfy'
 import { BUILTIN_AGENT, botEnabledAtom, llmSourceAtom, loadProviders, loadSettings, messagesAtom, providerLabel, providersStateAtom, settingsAtom, stopTurn } from '../bot'
 import { errorText } from '../jobs'
@@ -14,6 +14,7 @@ import { KIND_LABELS, libraryAtom } from '../library'
 import type { AudioShape } from '../shapes/EmbedShapes'
 import { createSkill, loadListedSkills, skillAtom, skillCreatorAtom, skillNoticeAtom, type Skill } from '../skills'
 import { endSkillLinkRestore, persistSkillLinkRestore } from '../home/skillLinkSession'
+import { captureReferenceDraftRecovery } from '../projectReferenceDraft'
 import { AssetGrid } from './AssetPicker'
 import { schedulesOpenAtom } from '../schedules'
 import { AgentExtras, AgentItems, shortLabel, useCurrentAgent } from './AgentPicker'
@@ -29,7 +30,7 @@ import { SkillForm, skillsOpenAtom } from './SkillsDialog'
 import { MODE_OPTIONS, modeOf } from './modeOptions'
 import { Popover } from './Popover'
 import { t } from '../i18n'
-import { mergeRefIds, removeRefId } from '../refDedupe'
+import { mergeRefIds, referenceSourceKey, removeRefId } from '../refDedupe'
 import { uuid } from '../id'
 import { isEnter } from './keys'
 import { IMAGE_MODELS } from '../models'
@@ -112,6 +113,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const [menu, setMenu] = useState<'plus' | 'skills' | 'assets' | 'mode' | 'create' | null>(null)
   const [skills, setSkills] = useState<Skill[]>([])
   const [atAssets, setAtAssets] = useState<AssetItem[]>([])
+  const [atAllProject, setAtAllProject] = useState(false)
   const [atAllModels, setAtAllModels] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const [hidden, setHidden] = useState<TLShapeId[]>([])
@@ -124,10 +126,14 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const foot = useFootFit(`${mode}|${draft.length > 0}`)
 
   // #389: selected + @-mentioned → one chip per shape id
-  const looseSources = new Set(loose.map((item) => item.src))
+  const looseSources = new Set(loose.map((item) => referenceSourceKey(item.src)))
+  const hasLooseSource = (shape: RefShape) => {
+    const src = srcOf(editor, shape)
+    return src !== null && looseSources.has(referenceSourceKey(src))
+  }
   const refs = mergeRefIds(selected.map((s) => s.id), hidden, extra)
     .map((id) => selected.find((s) => s.id === id) ?? editor.getShape(id))
-    .filter((s): s is RefShape => !!s && isRefShape(s) && !looseSources.has(srcOf(editor, s) ?? ''))
+    .filter((s): s is RefShape => !!s && isRefShape(s) && !hasLooseSource(s))
   // #710: selected reference images use the same image-N chip text as the user bubble.
   const refChipLabel = (r: RefShape) => {
     if (refKindOf(r) !== 'image') return truncateLabel(imageName(editor, r))
@@ -141,9 +147,14 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
     if (menu === 'skills' || slash) void loadListedSkills().then(setSkills)
   }, [menu, !!slash])
 
-  // #362: load 素材 for @ menu (no model group). Fail soft → empty 素材 group.
+  // Load library results for @. The prepared references and canvas do not depend on this request.
   useEffect(() => {
-    if (!at) { setAtAssets([]); setAtAllModels(false); return }
+    if (!at) {
+      setAtAssets([])
+      setAtAllProject(false)
+      setAtAllModels(false)
+      return
+    }
     let alive = true
     void listAssets('input,output', at[1] || '')
       .then((page) => { if (alive) setAtAssets(page.items) })
@@ -172,6 +183,15 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
 
   const fail = (e: unknown) => onError(errorText(e))
   const upload = (files: File[]) => uploadRefs(editor, files).then(revealPreparedReferences).catch(fail)
+  const pickAsset = async (item: AssetItem) => {
+    if (mode === 'agent' && item.kind === 'image') {
+      const original = prepareLibraryReference(editor, item)
+      attachProjectReference(original, { keepExistingPurposeFrom: projectReferences(editor) })
+      revealPreparedReferences(true)
+      return
+    }
+    addRef(await placeAsset(editor, item))
+  }
   const openReferences = () => { setMenu(null); sideAtom.set('references') }
   const imageFiles = (list: DataTransfer) => Array.from(list.files)
   const { showSend, setVoice } = useSlot(content || refs.length > 0 || loose.length > 0, composing)
@@ -185,9 +205,11 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
       return
     }
     // #305: guide once without wiping the draft when Key is missing
+    const referenceRecovery = captureReferenceDraftRecovery(editor, draft, loose)
     const go = async () => {
       let key = keyStatusAtom.get()
       if (!key) key = await refreshKeyStatus()
+      if (referenceRecovery && !referenceRecovery.isCurrent()) return
       if (keyMissing(key)) {
         keySettingsOpenAtom.set(true)
         return
@@ -201,10 +223,13 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
       // #491 A3: the user's words go in the bubble; the creator instruction rides in the hidden context
       const creatorContext = creating && text ? t('composer.skillCreatorPrefill', text) : ''
       const creatorChip = creating ? t(skillCreatorAtom.get().chip ?? 'composer.skillCreator') : ''
-      draftAtom.set('')
-      extraRefsAtom.set([])
-      looseRefsAtom.set([])
-      endSkillLinkRestore()
+      transact(() => {
+        referenceRecovery?.start()
+        draftAtom.set('')
+        extraRefsAtom.set([])
+        looseRefsAtom.set([])
+        endSkillLinkRestore()
+      })
       kitsAtom.set([])
       if (creating) skillCreatorAtom.set({ on: false })
       if (mode === 'agent') {
@@ -216,10 +241,14 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
       try {
         if (mode === 'agent') await sendToAgent(editor, text, keptRefs, creating ? null : keptSkill, keptKits, keptDocs, [targets.length ? eachLine(keptRefs, targets) : '', creatorContext].filter(Boolean).join('\n'), { ...(creatorChip ? { chip: creatorChip } : undefined), loose: keptLoose })
         else await generateDirect(editor, text, eachRuns(keptRefs, targets, () => text).map((run) => ({ ...run, loose: keptLoose.map((l) => l.src) })), mode === 'video', onError)
+        referenceRecovery?.sent()
       } catch (e) {
         // restore composer content if the send never reached the chat / job
-        draftAtom.set(text || draftAtom.get())
-        if (keptLoose.length) looseRefsAtom.set(keptLoose)
+        if (referenceRecovery) referenceRecovery.restore()
+        else {
+          draftAtom.set(text || draftAtom.get())
+          if (keptLoose.length) looseRefsAtom.set(keptLoose)
+        }
         fail(e)
       }
     }
@@ -227,12 +256,12 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   }
 
   const filtered = slash ? skills.filter((s) => s.name.toLowerCase().includes(slash[1].toLowerCase())) : skills  // #673: '/ppt' finds PPT
-  // #763 @ menu: Assets (参考 kits + this project + 素材) → Model (image model tiers).
+  // Project references and canvas items have separate limits in the @ menu.
   const atQ = (at?.[1] ?? '').toLowerCase()
   const atPrepared = at ? preparedRefs.filter((item) => referenceName(item).toLowerCase().includes(atQ)
-    && !loose.some((r) => r.src === item.src)) : []
+    && !loose.some((r) => r.src === item.src && r.referenceKey === referenceKey(item))) : []
   const atRefs = at ? library.filter((k) => k.name.toLowerCase().includes(atQ) && !kits.some((x) => x.id === k.id)) : []
-  const atProject = at ? images.filter((s) => imageName(editor, s).toLowerCase().includes(atQ)) : []
+  const atProject = at ? images.filter((s) => !hasLooseSource(s) && imageName(editor, s).toLowerCase().includes(atQ)) : []
   const atMats = at ? atAssets.filter((a) => a.name.toLowerCase().includes(atQ)) : []
   const atModels = at ? IMAGE_MODELS.filter((m) => m.label.toLowerCase().includes(atQ)) : []
   const atOpen = !!at
@@ -277,7 +306,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
           ))}
         </div>
       )}
-      {/* #362: @ capsule menu; #763: @ popup — Assets (project refs + 素材) → Model (model tiers); each group ends with More */}
+      {/* #362: @ capsule menu. Each source has its own results and expansion. */}
       {atOpen && (
         <div className="ca-menu ca-composer__suggest ca-at-menu" data-testid="at-menu" data-at-capsule="362">
           {atPrepared.length > 0 && (
@@ -294,6 +323,28 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
                 onClick={() => { clearAt(); openReferences() }}><span className="ca-menu__grow">{t('composer.atMore')}</span></button>}
             </div>
           )}
+          {atProject.length > 0 && (
+            <div className="ca-at-menu__group" data-at-group="project">
+              <div className="ca-at-menu__title">{t('composer.atGroupProject')}</div>
+              {atProject.slice(0, atAllProject ? undefined : AT_GROUP_LIMIT).map((s) => (
+                <button key={`s-${s.id}`} type="button" className="ca-menu__item ca-at-menu__row" onClick={() => { addRef(s.id); clearAt() }}>
+                  <span className="ca-at-menu__thumb">
+                    {refKindOf(s) === 'audio'
+                      ? <span className="ca-icon">{Icons.music}</span>
+                      : refKindOf(s) === 'video'
+                        ? <><video src={srcOf(editor, s) ?? ''} muted preload="metadata" /><span className="ca-at-menu__play">{Icons.play}</span></>
+                        : <img src={imageUrl(srcOf(editor, s) ?? '')} alt="" />}
+                  </span>
+                  <span className="ca-menu__grow">{imageName(editor, s)}</span>
+                </button>
+              ))}
+              {!atAllProject && atProject.length > AT_GROUP_LIMIT && (
+                <button type="button" className="ca-menu__item ca-at-menu__more" onClick={() => setAtAllProject(true)}>
+                  <span className="ca-at-menu__more-mark" aria-hidden="true">…</span><span className="ca-menu__grow">{t('composer.atMore')}</span>
+                </button>
+              )}
+            </div>
+          )}
           <div className="ca-at-menu__group" data-at-group="assets">
             <div className="ca-at-menu__title">{t('composer.atGroupAssets')}</div>
             {[
@@ -305,22 +356,10 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
                   <span className="ca-menu__grow">{k.name}</span>
                 </button>
               )),
-              ...atProject.map((s) => (
-                <button key={`s-${s.id}`} type="button" className="ca-menu__item ca-at-menu__row" onClick={() => { addRef(s.id); clearAt() }}>
-                  <span className="ca-at-menu__thumb">
-                    {refKindOf(s) === 'audio'
-                      ? <span className="ca-icon">{Icons.music}</span>
-                      : refKindOf(s) === 'video'
-                        ? <><video src={srcOf(editor, s) ?? ''} muted preload="metadata" /><span className="ca-at-menu__play">{Icons.play}</span></>
-                        : <img src={imageUrl(srcOf(editor, s) ?? '')} alt="" />}
-                  </span>
-                  <span className="ca-menu__grow">{imageName(editor, s)}</span>
-                </button>
-              )),
               ...atMats.map((a) => (
                 <button key={`a-${a.id}`} type="button" className="ca-menu__item ca-at-menu__row" onClick={() => {
                   clearAt()
-                  void placeAsset(editor, a).then((id) => id && addRef(id)).catch(fail)
+                  void pickAsset(a).catch(fail)
                 }}>
                   <span className="ca-at-menu__thumb">
                     {a.kind === 'video'
@@ -493,7 +532,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
           )}
           {menu === 'assets' && (
             <div className="ca-menu ca-assets-pop">
-              <AssetGrid only="image" onPick={(item) => { setMenu(null); void placeAsset(editor, item).then((id) => id && addRef(id)) }} />
+              <AssetGrid only="image" onPick={(item) => { setMenu(null); void pickAsset(item).catch(fail) }} />
             </div>
           )}
           {menu === 'create' && (

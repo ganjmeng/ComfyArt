@@ -59,6 +59,83 @@ class Crash(BaseException):
     """A process death in the middle of a run (not caught by the loop)."""
 
 
+@pytest.mark.parametrize("reason", ["Use the edge light.", "雾" * 500])
+def test_compression_keeps_confirmed_choices_before_option_reasons(reason):
+    spec = {"questions": [
+        {"id": "scene", "prompt": "Which scene?", "options": [{"id": "A", "label": "Morning"}]},
+        {"id": "cues", "prompt": "Which details?", "collect_option_reasons": True,
+         "options": [{"id": "A", "label": "Edge light"}, {"id": "B", "label": "Hard glint"}]},
+    ]}
+    ask = calls(("ask_user", spec))["choices"][0]["message"]
+    response = {"status": "answered", "answers": {
+        "scene": {"selected": ["A"]},
+        "cues": {"selected": ["A"], "option_reasons": {"A": reason, "B": "Too bright."}},
+    }}
+    tool = {"role": "tool", "content": json.dumps(response), "tool_call_id": ask["tool_calls"][0]["id"]}
+    summary = agent_loop._summarize([[{**ask, "role": "assistant"}, tool]], cap=350)
+    rows = {}
+    for line in summary.splitlines():
+        if line.startswith(agent_loop._ASK_ANSWER_LINE):
+            item = json.loads(line.removeprefix(agent_loop._ASK_ANSWER_LINE))
+            rows[item["question_id"]] = item
+    assert rows["scene"]["selected"] == [{"id": "A", "label": "Morning"}]
+    assert rows["cues"]["selected"] == [{"id": "A", "label": "Edge light"}]
+    if len(reason) < 100:
+        assert rows["cues"]["option_reasons"] == [
+            {"id": "A", "label": "Edge light", "selected": True, "reason": reason},
+            {"id": "B", "label": "Hard glint", "selected": False, "reason": "Too bright."},
+        ]
+    else:
+        assert "option_reasons" not in rows["cues"]
+
+
+
+@pytest.mark.parametrize("multi", [False, True], ids=["legacy-single", "multiple-questions"])
+def test_compaction_keeps_native_review_reasons_and_exact_delivery_bindings(multi):
+    roles = ["cup", "bag"] if multi else ["cup"]
+    questions = [{
+        "id": role, "reviewed_artboards": True, "prompt": f"Choose an artboard for the {role}.",
+        "options": [{"id": "A", "label": f"{role} original"}, {"id": "B", "label": f"{role} accent"}],
+    } for role in roles]
+    questions.append({"id": "ordinary", "prompt": "Choose an unrelated option.",
+                      "options": [{"id": "A", "label": "Unrelated"}]})
+    selected = {"cup": "B", "bag": "A"}
+    reasons = {role: {"A": f"{role} has a clean original layout.",
+                      "B": f"{role} applies the approved accent.", "ghost": "No such option."}
+               for role in roles}
+    approvals = {role: {"reviewed_artboard": {"ask_id": "native-review", "question_id": role},
+                        "reviewed_artboard_frame_id": f"shape:{role}-approved"}
+                 for role in roles}
+    answers = {role: {"selected": [selected[role]], "option_reasons": reasons[role]} for role in roles}
+    answers["ordinary"] = {"selected": ["A"], "option_reasons": {"A": "Unsolicited reason."}}
+    approvals["ordinary"] = {"reviewed_artboard": {"ask_id": "forged", "question_id": "ordinary"},
+                             "reviewed_artboard_frame_id": "shape:forged"}
+    reply = {"status": "answered", "answers": answers,
+             **({"reviewed_artboards": approvals} if multi else approvals["cup"])}
+    group = [
+        {"role": "assistant", "tool_calls": [_tc(0, "ask_user", {"questions": questions})]},
+        {"role": "tool", "tool_call_id": "t0", "content": json.dumps(reply)},
+    ]
+    summary = agent_loop._summarize([group])
+    # A second compression must preserve the verified records without the original call.
+    summary = agent_loop._summarize([], previous=({"content": f"{agent_loop._SUMMARY_HEAD}\n{summary}"},))
+    rows = {}
+    for line in summary.splitlines():
+        if line.startswith(agent_loop._ASK_ANSWER_LINE):
+            record = json.loads(line.removeprefix(agent_loop._ASK_ANSWER_LINE))
+            rows[record["question_id"]] = record
+
+    assert set(rows) == {*roles, "ordinary"}
+    for role in roles:
+        row = rows[role]
+        assert row["option_reasons"] == [{
+            "id": option["id"], "label": option["label"], "selected": option["id"] == selected[role],
+            "reason": reasons[role][option["id"]],
+        } for question in questions if question["id"] == role for option in question["options"]]
+        assert {key: row[key] for key in approvals[role]} == approvals[role]
+    assert "option_reasons" not in rows["ordinary"] and "reviewed_artboard" not in rows["ordinary"]
+
+
 @pytest.fixture
 def store():
     from ComfyArt.api.run_store_sqlite import SqliteRunStore
@@ -232,6 +309,63 @@ async def test_done_ends_run_with_card(monkeypatch, store):
     assert store.get_run(res.run["run_id"])["status"] == "done"
     logs = store.list_run_logs(res.run["run_id"])
     assert logs[-1]["stop_code"] == "done" and logs[-1]["project_id"] == "local"
+
+
+@pytest.mark.parametrize("recover,reason", [(False, "slot"), (False, "uncertain"), (True, "slot")])
+async def test_reviewed_html_closing_copy_waits_for_verified_placement(monkeypatch, store, recover, reason):
+    call = calls(("place_html", {"html": "<html></html>"}))
+    success_text = "The reviewed page was placed."
+    failure_text = "Use the reviewed image in the page slot."
+    script = [call, *([call] if recover else []), reply(success_text)]
+
+    def tool(_name, _arguments, index):
+        if index == 1:
+            return "[tool error] " + json.dumps({
+                "status": "error", "kind": "reviewed_html_refused",
+                "reviewed_html_status": "unverified", "reason": reason, "error": failure_text,
+            })
+        return json.dumps({
+            "id": "shape:page", "reviewed_html_status": "verified",
+            "reviewed_html": {"option_id": "b", "html_shape_id": "shape:page"},
+        })
+
+    rig = Rig(monkeypatch, script, store=store, mcp=tool)
+    result, events = await rig.send("继续刚才的网站步骤")
+    output = " ".join(event.text for event in events if event.t == "delta")
+    if recover:
+        assert stop_of(result)["reason"] == "done"
+        assert success_text in output
+        assert card(events)["copy"]["en"]["body"] == "Placed the webpage with the verified image."
+    else:
+        assert stop_of(result)["reason"] == "stuck" and result.error == failure_text
+        assert success_text not in output
+        expected_body = ("Webpage placement is unverified. Check the canvas." if reason == "uncertain"
+                         else "The reviewed image did not pass verification. No webpage was placed.")
+        assert card(events)["copy"]["en"]["body"] == expected_body
+
+
+@pytest.mark.parametrize("count", [2, 30])
+async def test_reviewed_html_keeps_multi_slot_completion_after_a_long_receipt(monkeypatch, store, count):
+    call = calls(("place_html", {"html": "<html></html>"}))
+    slots = {f"slot-{index}": {"ask_id": "ask-review", "question_id": f"question-{index}", "slot": f"slot-{index}",
+                              "image_shape_id": f"shape:source-{index}", "sha256": "a" * 64, "option_id": "b",
+                              "html_shape_id": "shape:page"}
+             for index in range(count)}
+    success = json.dumps({"id": "shape:page", "reviewed_html_status": "verified",
+                          "reviewed_html": {"ask_id": "ask-review", "html_shape_id": "shape:page", "slots": slots}})
+    assert (len(success) > agent_loop._BLOCK_TEXT_CAP) == (count == 30)
+
+    def tool(_name, _arguments, index):
+        if index == 1:
+            return "[tool error] " + json.dumps({"reviewed_html_status": "unverified", "kind": "reviewed_html_refused",
+                                                "reason": "slot", "error": "The sources were swapped."})
+        return success
+
+    rig = Rig(monkeypatch, [call, call, reply("The reviewed page was placed.")], store=store, mcp=tool)
+    result, events = await rig.send("继续刚才的网站步骤")
+    assert stop_of(result)["reason"] == "done"
+    assert any(event.t == "delta" and event.text == "The reviewed page was placed." for event in events)
+    assert card(events)["copy"]["en"]["body"] == f"Placed the webpage with {count} verified images."
 
 
 async def test_hard_cap_stops_and_says_so(monkeypatch, store):
@@ -433,6 +567,184 @@ async def test_long_runs_never_overflow_the_window(monkeypatch, store):
         assert peak <= window, peak
         assert res.run["log"]["compressions"] > 0
         assert res.run["log"]["tokens"] > steps * 1500  # images are charged
+
+
+async def test_answered_direction_survives_compaction_and_blank_continue(monkeypatch, store):
+    direction = "冬夜电台的冷青色方向"
+    title = "保留暖色玻璃边缘，画板标题必须逐字写成《铜河夜航》。"
+    review_binding = {"ask_id": "reviewed-delivery", "question_id": "delivery"}
+    card = {"questions": [
+        {"id": "palette", "prompt": "选哪种配色？", "options": [
+            {"id": "A", "label": "未选：夏日橙色方向", "recommended": True}, {"id": "B", "label": direction},
+        ]},
+        {"id": "copy", "prompt": "画板标题和限制？", "allow_other": True},
+        {"id": "delivery", "prompt": "审核交付画板", "reviewed_artboards": True, "options": [
+            {"id": "A", "label": "青色画板"}, {"id": "B", "label": "暖色画板"},
+        ]},
+    ]}
+    submitted = {
+        "status": "answered", "selected": [], "other_text": "",
+        "answers": {
+            "palette": {"selected": ["B"], "other_text": ""},
+            "copy": {"selected": [], "other_text": "细节" * 95 + title},
+            "delivery": {"selected": ["A"], "option_reasons": {"A": "标题清楚", "B": "玻璃反光过强"}},
+        },
+        "reviewed_artboard": review_binding, "reviewed_artboard_frame_id": "shape:approved-teal",
+    }
+    skipped = {"prompt": "是否换用未选：荧光绿封面？", "options": [
+        {"id": "A", "label": "未选：荧光绿封面"}, {"id": "B", "label": "未选：亮粉封面"},
+    ], "allow_skip": True}
+
+    def mcp(name, args, n):
+        if name == "ask_user":
+            payload = submitted if "questions" in args else {"status": "answered", "skipped": True, "selected": []}
+            return json.dumps(payload, ensure_ascii=False)
+        return json.dumps({"id": f"shape:direction-{n}", "note": "x" * 3440})
+
+    first = Rig(monkeypatch, [calls(("ask_user", card)), calls(("add_text", {"text": "草图"}))],
+                policy={"hard_cap_steps": 2}, store=store, mcp=mcp)
+    prior, _ = await first.send("准备一下排版", goal="")
+    assert stop_of(prior)["reason"] == "hard_cap"
+    run_id = prior.run["run_id"]
+
+    def next_steps(messages, n):
+        if n == 1:
+            return calls(("ask_user", skipped))
+        if n < 25:
+            return calls(("add_text", {"text": f"版本 {n}"}))
+        return reply("好了")
+
+    resumed = Rig(monkeypatch, next_steps, window=16_000, policy={"token_window_multiple": 200}, store=store, mcp=mcp)
+    result, _ = await resumed.send("", resume=run_id)
+    assert stop_of(result)["reason"] == "done", stop_of(result)
+    assert result.run["run_id"] == run_id and result.run["log"]["compressions"] >= 2
+    latest = resumed.requests[-1]
+    notes = [m["content"] for m in latest if m["role"] == "user" and m["content"].startswith(agent_loop._SUMMARY_HEAD)]
+    assert len(notes) == 1
+    assert direction in notes[0] and title in notes[0]
+    assert "未选：" not in notes[0]
+    [review] = [item for line in notes[0].splitlines() if line.startswith(agent_loop._ASK_ANSWER_LINE)
+                if (item := json.loads(line.removeprefix(agent_loop._ASK_ANSWER_LINE)))["question_id"] == "delivery"]
+    assert review["reviewed_artboard"] == review_binding
+    assert review["reviewed_artboard_frame_id"] == "shape:approved-teal"
+    assert [(reason["reason"], reason["selected"]) for reason in review["option_reasons"]] == [
+        ("标题清楚", True), ("玻璃反光过强", False),
+    ]
+    checkpoint = store.get_run(run_id)["state"]
+    summary, = checkpoint["run_summary_indices"]
+    assert title in checkpoint["messages_compact"][summary]["content"]
+    assert resumed.paid_mcp() == []
+
+
+def test_summary_records_only_paired_answers():
+    card = {"prompt": "选哪种配色？", "options": [{"id": "B", "label": "雾蓝"}]}
+    cases = [
+        ("ask_user", {"status": "answered", "selected": ["B"], "note": "missing approval scope",
+                      "other_text": "确认雾蓝", "image_plan": {"unexpected": "metadata-is-private"}}),
+        ("ask_user", {"status": "timed_out", "selected": ["B"], "other_text": "stale-timeout"}),
+        ("ask_user", {"status": "answered", "skipped": True, "other_text": "skipped-ghost"}),
+        ("ask_user", '{"status":"answered","selected":["B"],"other_text":"truncated'),
+        ("quote_plan", {"status": "answered", "selected": ["B"], "other_text": "quote-only"}),
+    ]
+    groups = [[
+        {"role": "assistant", "tool_calls": [_tc(i, name, card)]},
+        {"role": "tool", "tool_call_id": f"t{i}", "content": data if isinstance(data, str) else json.dumps(data)},
+    ] for i, (name, data) in enumerate(cases)]
+    text = agent_loop._summarize(groups)
+    entries = [line.removeprefix(agent_loop._ASK_ANSWER_LINE) for line in text.splitlines()
+               if line.startswith(agent_loop._ASK_ANSWER_LINE)]
+    assert len(entries) == 1
+    assert json.loads(entries[0]) == {"question_id": "_", "selected": [{"id": "B", "label": "雾蓝"}],
+                                     "other_text": "确认雾蓝", "prompt": "选哪种配色？"}
+    assert not any(word in text for word in ("stale-timeout", "skipped-ghost", "metadata-is-private", "truncated"))
+
+
+def test_compaction_leaves_room_for_long_answer_before_older_tool_results():
+    note = "约束" * 122 + "把标题完整保留为《铜河夜航》。"
+    messages = [
+        {"role": "system", "content": "h" * 140},
+        {"role": "user", "content": "准备下一张排版"},
+        {"role": "assistant", "tool_calls": [_tc(0, "ask_user", {"prompt": "标题？", "allow_other": True})]},
+        {"role": "tool", "tool_call_id": "t0", "content": json.dumps({"status": "answered", "other_text": note},
+                                                                     ensure_ascii=False)},
+    ]
+    for step in range(1, 5):
+        messages.extend([
+            {"role": "assistant", "tool_calls": [_tc(step, "get_canvas", {})]},
+            {"role": "tool", "tool_call_id": f"t{step}", "content": "x" * 3540},
+        ])
+    policy = resolve_policy(user={"verbatim_steps": 3}, env={})
+    summaries = []
+    result, compressed = agent_loop.compress(messages, window=4_000, policy=policy, summary_indices=summaries)
+    assert compressed and messages_tokens(result) <= 2_800
+    assert note in result[summaries[0]]["content"]
+    assert result[-2:] == messages[-2:]
+
+
+def test_rolling_compaction_keeps_the_goal_and_latest_complete_step():
+    heading = agent_loop._SUMMARY_HEAD + "\n"
+    system = {"role": "system", "content": "Always preserve the reference image."}
+    goal = {"role": "user", "content": heading + "Use this text verbatim in the artwork."}
+    history = {"role": "assistant", "content": "Use the amber palette for the series."}
+    messages = [system, goal, history]
+    summary_indices = []
+    policy = resolve_policy(user={"verbatim_steps": 3}, env={})
+    for step in range(40):
+        latest = [
+            {"role": "assistant", "reasoning_content": f"reasoning {step}", "tool_calls": [
+                _tc(step * 2, "add_text", {"text": f"step-{step}"}),
+                _tc(step * 2 + 1, "add_text", {"text": f"caption-{step}"}),
+            ]},
+            {"role": "tool", "tool_call_id": f"t{step * 2}", "content": f"result-{step} " + "x" * 400},
+            {"role": "tool", "tool_call_id": f"t{step * 2 + 1}", "content": f"caption-result-{step}"},
+        ]
+        messages, _ = agent_loop.compress(messages + latest, window=1100, policy=policy, summary_indices=summary_indices)
+        assert messages[-3:] == latest
+
+    assert messages[:3] == [system, goal, history]
+    summaries = [m["content"] for m in messages[3:] if m["role"] == "user" and m["content"].startswith(heading)]
+    assert len(summaries) == 1
+    assert "result-36 " in summaries[0]
+    assert messages_tokens(messages) <= 1100 * 7 // 10
+    assert all(type(m) is dict and set(m) == {"role", "content"} for m in messages if m["role"] == "user")
+
+
+@pytest.mark.parametrize("with_attachment", [False, True])
+async def test_legacy_checkpoint_summaries_merge_on_continue(monkeypatch, store, with_attachment):
+    heading = agent_loop._SUMMARY_HEAD + "\n"
+    goal = heading + "Use this text verbatim in the artwork."
+    r = Rig(monkeypatch, lambda m, n: calls(("add_text", {"text": f"x{n}"})),
+            policy={"hard_cap_steps": 2}, store=store)
+    res, _ = await r.send(goal)
+    assert stop_of(res)["reason"] == "hard_cap"
+    run_id = res.run["run_id"]
+    row = store.get_run(run_id)
+    state = row["state"]
+    state.pop("run_summary_indices", None)
+    messages = state["messages_compact"]
+    goal_content = goal
+    if with_attachment:
+        goal_content = [{"type": "text", "text": goal}, {"type": "image_url", "image_url": {"url": IMG}}]
+    goal_row = next(m for m in messages if m.get("role") == "user" and m.get("content") == goal)
+    goal_row["content"] = goal_content
+    first = next(i for i, m in enumerate(messages) if m.get("tool_calls"))
+    messages[first:first] = [{"role": "user", "content": heading + note} for note in ("palette approved", "reference pinned")]
+    state["compressions"] = 2
+    assert store.acquire_lease(run_id, "legacy", 60)
+    assert store.save_checkpoint(run_id, "legacy", status=row["status"], step=row["step"], state=state)
+    store.release_lease(run_id, "legacy")
+
+    resumed = Rig(monkeypatch, [reply("好了")], store=store)
+    res, _ = await resumed.send("继续", resume=run_id)
+    assert stop_of(res)["reason"] == "done"
+    request = resumed.requests[0]
+    assert {"role": "user", "content": goal_content} in request
+    assert {"role": "user", "content": heading + "palette approved\nreference pinned"} in request
+    assert sum(m["role"] == "tool" for m in request) == 2
+    assert resumed.mcp == []
+    saved = store.get_run(run_id)["state"]
+    summary_index, = saved["run_summary_indices"]
+    assert saved["messages_compact"][summary_index]["content"] == heading + "palette approved\nreference pinned"
 
 
 async def test_defaults_pass_single_batch_long(monkeypatch, store):

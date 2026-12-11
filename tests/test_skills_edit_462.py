@@ -52,7 +52,7 @@ def test_edit_in_chat_opens_new_project_and_leaves_composer_plain() -> None:
         assert gone not in COMPOSER and gone not in EN and gone not in ZH
 
 
-def test_agent_skill_tool_left_as_on_main() -> None:
+def test_agent_skill_tool_preserves_saved_skill_on_update() -> None:
     # #462 does not touch the agent skill tool (#463 owns it); an agent save keeps the stored description via ...existing.
     # #463 (PR #487: 4b33ed5 moved the tool body to skills.ts skillTool; 99f2d9f added an optional `description`
     # arg). Intent kept: a save that leaves description out keeps the stored one, via the existing object.
@@ -61,9 +61,13 @@ def test_agent_skill_tool_left_as_on_main() -> None:
     tool = SKILLS[SKILLS.index("export async function skillTool"):]
     tool = tool[:tool.index("\n}\n")]
     assert "const description = args.description != null ? String(args.description).replace(/\\s+/g, ' ').trim() : existing?.description" in tool
-    assert "const skill: Skill = { ...existing, id: existing?.id ?? await freeSkillId(slug(name))" in tool
+    assert "...existing, id: existing?.id ?? slug(name)" in tool
     assert "if (description) skill.description = description; else delete skill.description" in tool
-    assert "await saveSkill(skill)" in tool
+    assert "if (existing) await saveSkill(skill)" in tool
+    assert "else skill = await createSkill(skill)" in tool
+    create = SKILLS[SKILLS.index("export function createSkill("):SKILLS.index("export async function deleteSkill(")]
+    assert create.index("return withSkillCreation(") < create.index("await freeSkillId(skill.id)")
+    assert create.index("await freeSkillId(skill.id)") < create.index("await saveSkill(created)")
     schema = TOOLS[TOOLS.index('"skill": _tool('):TOOLS.index('"custom_workflow"')]
     assert '"description": {"type": "string"}' in schema  # optional (#463), never required
     assert '["action"]),' in schema

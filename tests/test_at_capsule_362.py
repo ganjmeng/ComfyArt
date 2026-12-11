@@ -24,13 +24,18 @@ def _at_menu_block() -> str:
     return COMPOSER[head:end]
 
 
-def test_at_menu_exactly_three_groups_in_order() -> None:
-    """#763 supersedes #362: @ menu groups are Assets (refs + project + 素材) → Model."""
+def test_at_menu_keeps_prepared_references_canvas_and_library_separate() -> None:
     block = _at_menu_block()
-    assert 'data-at-group="assets"' in block and 'data-at-group="model"' in block
-    assert block.index('data-at-group="assets"') < block.index('data-at-group="model"')
-    assert block.count("composer.atGroup") == 2
-    assert "composer.atGroupAssets" in block and "composer.atGroupModel" in block
+    groups = [f'data-at-group="{name}"' for name in ("references", "project", "assets", "model")]
+    starts = [block.index(group) for group in groups]
+    assert starts == sorted(starts)
+    references, project, assets = (block[a:b] for a, b in zip(starts, starts[1:]))
+    assert "attachProjectReference(item)" in references
+    assert "composer.atGroupProject" in project
+    assert "atProject.slice(0, atAllProject ? undefined : AT_GROUP_LIMIT)" in project
+    assert "setAtAllProject(true)" in project
+    assert "addRef(s.id)" in project
+    assert "atProject" not in assets and "atMats.map" in assets
 
 
 def test_at_menu_no_model_group() -> None:

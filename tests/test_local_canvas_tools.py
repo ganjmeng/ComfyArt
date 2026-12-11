@@ -227,6 +227,58 @@ async def test_add_shape_happy(bot_client):
     assert _payload(data) == {"id": "shape:v1"}
 
 
+_PATH_SEGMENTS = [
+    {"op": "M", "coords": [10, 20]},
+    {"op": "C", "coords": [12, 24, 18, 24, 20, 20]},
+    {"op": "Z", "coords": []},
+    {"op": "M", "coords": [30, 22]},
+    {"op": "Q", "coords": [32, 24, 34, 22]},
+]
+
+
+async def test_vector_path_schema_and_relay_keep_separate_gradient_contract(bot_client):
+    await _open(bot_client)
+    reply = await bot_client.post("/comfyart/mcp", json=_rpc("tools/list"))
+    listing = {item["name"]: item["inputSchema"] for item in (await reply.json())["result"]["tools"]}
+    shapes = listing["add_shape"]["properties"]
+    gradients = listing["add_gradient_shape"]["properties"]
+    assert shapes["kind"]["enum"] == [*gradients["kind"]["enum"], "path"]
+    assert "segments" not in gradients and "stroke_width" not in gradients
+    assert shapes["segments"]["maxItems"] == 128
+    args = {"kind": "path", "frame": "shape:artboard", "segments": _PATH_SEGMENTS,
+            "fill": "#00000000", "stroke": "#222222", "stroke_width": 1.16}
+    call = await _call(bot_client, "add_shape", args)
+    [command] = await _answer_commands(bot_client, lambda _: {"ok": True, "result": {"id": "shape:curve"}})
+    assert command["action"] == "add_shape" and command["args"] == args
+    assert _payload(await (await call).json()) == {"id": "shape:curve"}
+
+
+@pytest.mark.parametrize(("change", "error"), [
+    ({"segments": None}, "2 to 128"),
+    ({"segments": _PATH_SEGMENTS * 26}, "2 to 128"),
+    ({"segments": [{"op": "L", "coords": [10, 20]}, *_PATH_SEGMENTS[1:]]}, "begin with M"),
+    ({"segments": [_PATH_SEGMENTS[0], _PATH_SEGMENTS[2]]}, "line or curve"),
+    ({"segments": [_PATH_SEGMENTS[0], {"op": "A", "coords": [20, 20]}]}, "required coordinates"),
+    ({"segments": [_PATH_SEGMENTS[0], {"op": "Q", "coords": [20, 20]}]}, "required coordinates"),
+    ({"segments": [_PATH_SEGMENTS[0], {"op": "L", "coords": [20, 20], "text": "payload"}]}, "op and coords"),
+    ({"segments": [_PATH_SEGMENTS[0], {"op": "L", "coords": [float("inf"), 20]}]}, "finite numbers"),
+    ({"segments": [_PATH_SEGMENTS[0], {"op": "L", "coords": [1_000_001, 20]}]}, "finite numbers"),
+    ({"segments": [_PATH_SEGMENTS[0], {"op": "L", "coords": [True, 20]}]}, "finite numbers"),
+    ({"x": float("nan")}, "invalid path x"),
+    ({"width": 0}, "invalid path width"),
+    ({"stroke_width": -1}, "invalid path stroke_width"),
+    ({"frame": "page:diagram"}, "artboard id"),
+    ({"kind": "rect"}, "require kind path"),
+])
+async def test_invalid_vector_path_never_relays_to_browser(bot_client, change, error):
+    await _open(bot_client)
+    args = {"kind": "path", "segments": _PATH_SEGMENTS, **change}
+    call = await _call(bot_client, "add_shape", args)
+    data = await (await call).json()
+    assert data["result"]["isError"] and error in _text(data)
+    assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
+
+
 @pytest.mark.parametrize("gradient_type", ["linear", "radial"])
 async def test_add_shape_forwards_editable_gradient(bot_client, gradient_type):
     await _open(bot_client)

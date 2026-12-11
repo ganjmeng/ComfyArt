@@ -3,6 +3,7 @@ import json
 import logging
 import re
 import time
+from dataclasses import dataclass
 from typing import Callable, Optional
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
@@ -35,6 +36,8 @@ class _TurnState:
         self.tool_started: dict[str, float] = {}
         self.run_budget: dict = {}
         self.run_lease_check: Callable[[], bool] | None = None
+        self.run_ask_id = ""
+        self.reviewed_html_inflight = False
         self.awaiting = ""  # #418: "confirm" while a quote card waits for the user
         self.lang = ""  # #949: ask-card / reply language for the first visible sentence
         self._first_buf = ""
@@ -221,7 +224,13 @@ def _review_view_identity(url: object) -> _ViewIdentity | None:
     return filename, subfolder, kind
 
 
-def _project_review_images(chat_id: str) -> dict[_ViewIdentity, str | None]:
+@dataclass(frozen=True)
+class ProjectReviewImage:
+    shape_id: str
+    source_url: str
+
+
+def _project_review_images(chat_id: str) -> dict[_ViewIdentity, ProjectReviewImage | None]:
     """Index only this chat's saved image shapes. Repeated sources are ambiguous."""
     chat = chat_store.get_chat(chat_id)
     if not chat or not chat["user"] or not chat["project"]:
@@ -247,30 +256,36 @@ def _project_review_images(chat_id: str) -> dict[_ViewIdentity, str | None]:
         if not isinstance(asset, dict) or asset.get("id") != asset_id or asset.get("typeName") != "asset" or asset.get("type") != "image":
             continue
         props = asset.get("props")
-        key = _review_view_identity(props.get("src")) if isinstance(props, dict) else None
+        source_url = props.get("src") if isinstance(props, dict) else None
+        key = _review_view_identity(source_url)
         if key is not None:
-            images[key] = None if key in images else shape_id
+            images[key] = None if key in images else ProjectReviewImage(shape_id, source_url)
     return images
 
 
 def _recorded_option_reviews(
     block: dict, review_image: Callable[[_ViewIdentity], str | None] | None = None,
+    html_selections: dict[str, tuple[str, str]] | None = None,
 ) -> list[str]:
     questions, answers = block.get("questions"), block.get("answers")
     if block.get("status") != "answered" or not isinstance(questions, list) or not isinstance(answers, dict):
         return []
     lines = []
     for question in questions:
-        if not isinstance(question, dict) or question.get("collect_option_reasons") is not True:
+        if not isinstance(question, dict):
             continue
         question_id, options = question.get("id"), question.get("options")
         if not isinstance(question_id, str) or not isinstance(options, list):
+            continue
+        collect_reasons = question.get("collect_option_reasons") is True
+        html_selection = (html_selections or {}).get(question_id)
+        if not collect_reasons and not html_selection:
             continue
         answer = answers.get(question_id)
         if not isinstance(answer, dict) or not isinstance(answer.get("selected"), list):
             continue
         selected = answer["selected"]
-        reasons = answer.get("option_reasons")
+        reasons = answer.get("option_reasons") if collect_reasons else None
         reasons = reasons if isinstance(reasons, dict) else {}
         choices = []
         for option in options:
@@ -293,8 +308,18 @@ def _recorded_option_reviews(
                 sources = [_review_view_identity(option.get("image_url")) for option in options]
                 source = sources[index]
                 if source is not None and sources.count(source) == 1 and (image_shape_id := review_image(source)):
-                    choices[index]["image_shape_id"] = image_shape_id
+                    if (not question.get("reviewed_html_slot")
+                            or (html_selection and image_shape_id == html_selection[1])):
+                        choices[index]["image_shape_id"] = image_shape_id
         review = {"ask_id": block.get("ask_id"), "question_id": question_id, "choices": choices}
+        if question.get("reviewed_artboards"):
+            from .reviewed_artboard import binding
+
+            delivery = binding(block, block, question_id)
+            if delivery:
+                review["reviewed_artboard"], review["reviewed_artboard_frame_id"] = delivery
+        if html_selection:
+            review["reviewed_html_slot"] = html_selection[0]
         if other:
             review["other_text"] = other
         lines.append("[Historical user option review; no new action or approval: "
@@ -302,10 +327,55 @@ def _recorded_option_reviews(
     return lines
 
 
+
+def _recorded_question_answers(block: dict, html_selections: dict[str, tuple[str, str]]) -> list[str]:
+    """Project ordinary saved answers into a fresh provider's chat history."""
+    if block.get("kind") != bot_asks.QUESTION_KIND or block.get("status") != "answered":
+        return []
+    questions = block.get("questions")
+    if not isinstance(questions, list) or not questions:
+        questions = [block]
+    answers = block.get("answers")
+    lines = []
+    for question in questions:
+        if not isinstance(question, dict) or question.get("collect_option_reasons") is True:
+            continue
+        prompt = question.get("prompt")
+        options = question.get("options")
+        if not isinstance(prompt, str) or not prompt.strip() or not isinstance(options, list):
+            continue
+        question_id = question.get("id")
+        if isinstance(question_id, str) and question_id in html_selections:
+            continue
+        answer = answers.get(question_id) if isinstance(answers, dict) and isinstance(question_id, str) else None
+        if answer is None and len(questions) == 1:
+            answer = block
+        if not isinstance(answer, dict):
+            continue
+        selected = answer.get("selected")
+        selected = selected if isinstance(selected, list) else []
+        picked = [
+            {"id": option["id"], "label": option["label"]}
+            for option in options
+            if isinstance(option, dict) and isinstance(option.get("id"), str)
+            and isinstance(option.get("label"), str) and option["id"] in selected
+        ]
+        other = answer.get("other_text")
+        record = {"question": prompt}
+        if picked:
+            record["selected"] = picked
+        if isinstance(other, str) and other.strip():
+            record["other_text"] = other
+        if len(record) > 1:
+            lines.append("[Historical user answer; no new action or approval: "
+                         + json.dumps(record, ensure_ascii=False) + "]")
+    return lines
+
+
 def blocks_text(
     blocks: list[dict], *, review_image: Callable[[_ViewIdentity], str | None] | None = None,
 ) -> str:
-    """Plain text, recorded option reviews, and canonical image-ref lines."""
+    """Plain text, recorded answers and reviews, and canonical image-ref lines."""
     parts = []
     for b in blocks:
         kind = b.get("type")
@@ -318,7 +388,10 @@ def blocks_text(
         elif kind == "notice" and b.get("text"):
             parts.append(f"[notice: {b.get('text')}]")
         elif kind == "ask":
-            parts.extend(_recorded_option_reviews(b, review_image))
+            from .reviewed_html import history_selections
+            html_selections = history_selections(b)
+            parts.extend(_recorded_option_reviews(b, review_image, html_selections))
+            parts.extend(_recorded_question_answers(b, html_selections))
         # thinking / tool_use / tool_result / kit / skill: omitted on purpose
     parts.extend(format_ref_lines(refs_from_blocks(blocks)))
     return "\n".join(p for p in parts if p.strip()).strip()
@@ -347,13 +420,14 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
     skip = {current_message_id}
     if current and current.get("parent_id"):
         skip.add(current["parent_id"])
-    images: dict[_ViewIdentity, str | None] | None = None
+    images: dict[_ViewIdentity, ProjectReviewImage | None] | None = None
 
     def review_image(source: _ViewIdentity) -> str | None:
         nonlocal images
         if images is None:
             images = _project_review_images(chat_id)
-        return images.get(source)
+        image = images.get(source)
+        return image.shape_id if image else None
 
     history = []
     for row in rows:
@@ -603,7 +677,7 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
     from . import multi_angle
     multi_angle.sync_progress(chat_id, live=False)
     ACTIVE_TURNS.pop(chat_id, None)
-    bot_asks.cancel_chat_asks(chat_id)
+    bot_asks.cancel_chat_asks(chat_id, current_message_id=state.message_id)
     token = result.resume_token if result else None
     usage = result.usage if result else None
     run = result.run if result else None

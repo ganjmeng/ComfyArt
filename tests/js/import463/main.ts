@@ -1,7 +1,7 @@
 // #463: real importZip / importEntries against an in-memory store. Prints one JSON report.
 import { createHash } from 'node:crypto'
 import { zipSync, strToU8 } from 'fflate'
-import { files, writes } from './comfy_stub'
+import { files, interceptWrites, writes } from './comfy_stub'
 import { setLang } from '../i18n_stub'
 import * as S from '../../../src/skills'
 
@@ -181,6 +181,99 @@ async function main() {
     const read = await S.skillTool({ action: 'read', id: form.id }) as { instructions: string }
     return { id: form.id, instructions: read.instructions,
       builtinFileExists: `comfyart/skills/${builtinId}/SKILL.md` in files }
+  })
+  out.publication = await safe(async () => {
+    reset()
+    const pending = Promise.withResolvers<void>()
+    const resume = Promise.withResolvers<void>()
+    interceptWrites(async (path) => {
+      if (!path.endsWith('/files/files/ref.md')) return
+      pending.resolve()
+      await resume.promise
+    })
+    const importing = S.importZip(zipFile(GOOD))
+    try {
+      await Promise.race([pending.promise, importing])
+      const shownWhilePending = (await S.loadSkills()).some((skill) => skill.id === 'poster')
+      resume.resolve()
+      await importing
+      const saved = (await S.loadSkills()).find((skill) => skill.id === 'poster')
+      return { shownWhilePending, attachment: saved?.files?.['files/ref.md'], imageCount: Object.keys(saved?.images ?? {}).length }
+    } finally {
+      resume.resolve()
+      interceptWrites()
+    }
+  })
+  out.failedWrite = await safe(async () => {
+    reset()
+    interceptWrites((path) => {
+      if (path.endsWith('/files/files/ref.md')) throw new Error('attachment save failed')
+    })
+    let rejected = false
+    try { await S.importZip(zipFile(GOOD)) } catch { rejected = true } finally { interceptWrites() }
+    const visibleAfterFailure = (await S.loadSkills()).some((skill) => skill.id === 'poster')
+    const remainingAfterFailure = Object.keys(files)
+    const { skill } = await S.importZip(zipFile(GOOD))
+    return { rejected, visibleAfterFailure, remainingAfterFailure, retryId: skill.id }
+  })
+  out.lostAcknowledgment = await safe(async () => {
+    reset()
+    interceptWrites(undefined, (path) => {
+      if (path.endsWith('/SKILL.md')) throw new Error('response lost after publication')
+    })
+    try {
+      const { skill } = await S.importZip(zipFile(GOOD))
+      const saved = (await S.loadSkills()).find((row) => row.id === skill.id)
+      return { id: skill.id, attachment: saved?.files?.['files/ref.md'] }
+    } finally {
+      interceptWrites()
+    }
+  })
+  out.concurrentImports = await safe(async () => {
+    reset()
+    const [first, second] = await Promise.all([
+      S.importZip(zipFile(GOOD)),
+      S.importZip(zipFile({ ...GOOD, 'poster/files/ref.md': 'Different bytes' })),
+    ])
+    const reopened = await S.loadSkills()
+    return {
+      ids: [first.skill.id, second.skill.id],
+      contents: [first, second].map(({ skill }) => reopened.find((item) => item.id === skill.id)?.files?.['files/ref.md']),
+    }
+  })
+  const sizeArchive = (expandedBytes: number) => {
+    const markdown = strToU8(GOOD['poster/SKILL.md'])
+    const first = new Uint8Array(12 * 1024 * 1024)
+    const second = new Uint8Array(expandedBytes - first.length - markdown.length)
+    const bytes = zipSync({
+      'poster/': new Uint8Array(),
+      'poster/SKILL.md': markdown,
+      'poster/first.bin': first,
+      'poster/second.bin': second,
+    })
+    return new File([bytes], 'poster.zip', { type: 'application/zip' })
+  }
+  out.zipPreflight = await safe(async () => {
+    const zip = sizeArchive(S.SKILL_IMPORT_MAX_BYTES + 1)
+    const NativeBlob = globalThis.Blob
+    let extractedEntries = 0
+    globalThis.Blob = class extends NativeBlob {
+      constructor(parts?: BlobPart[], options?: BlobPropertyBag) {
+        super(parts, options)
+        extractedEntries++
+      }
+    }
+    try {
+      const rejected = await attempt(() => S.importZip(zip))
+      return { rejected, extractedEntries, compressedBelowCap: zip.size < S.SKILL_IMPORT_MAX_BYTES }
+    } finally {
+      globalThis.Blob = NativeBlob
+    }
+  })
+  out.zipAtLimit = await safe(async () => {
+    reset()
+    const { skill, skipped } = await S.importZip(sizeArchive(S.SKILL_IMPORT_MAX_BYTES))
+    return { id: skill.id, skipped }
   })
   out.maxBytes = S.SKILL_IMPORT_MAX_BYTES
   console.log(JSON.stringify(out))

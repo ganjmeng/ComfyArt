@@ -3,6 +3,7 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 from aiohttp.test_utils import make_mocked_request
@@ -12,7 +13,7 @@ import pytest
 from ComfyArt.api import mcp, paid_handoff, wavespeed
 from ComfyArt.api.mcp import BOT_CHAT_ID
 from ComfyArt.api.mcp_tools import canvas
-from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
+from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate, _quoted_native_content_key
 from test_fallback_provider_handoff import _png, approved, owned_refs, run as browser_run  # noqa: F401
 from test_quote_resubmit_1144 import _run
 from test_wavespeed import ws  # noqa: F401
@@ -20,6 +21,23 @@ from test_wavespeed import ws  # noqa: F401
 
 FLARE = "openai/gpt-image-2.6-flare/edit"
 SEEDREAM = "bytedance/seedream-v5.0-pro/edit"
+
+
+@pytest.mark.parametrize("frame", [{"ratio": "3:4", "resolution": "2k"}, {"width": 1536, "height": 2048}])
+@pytest.mark.parametrize("modes,required,units,protected", [
+    (["content", "content", "content"], True, 1, True),
+    (["content", "content", "content"], False, 1, False),
+    (["content", "style", "content"], True, 1, False),
+    (["content"], True, 1, False),
+    (["content", "content", "content"], True, 2, False),
+])
+def test_ordered_content_quote_scope(frame, modes, required, units, protected):
+    args = {"prompt": "Edit the reference photographs", "refs": ["loose:0", "loose:1", "loose:2"],
+            "ref_modes": modes, "count": units, **frame}
+    key = ("generate_image", FLARE, json.dumps(args))
+    quote = SimpleNamespace(lines=[SimpleNamespace(key=key, units=units)])
+    result = _quoted_native_content_key(quote, True, require_confirmation=required)
+    assert result == (key if protected else None)
 
 
 @pytest.mark.parametrize("scenario", [

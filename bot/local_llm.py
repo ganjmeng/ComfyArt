@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import time
+import uuid
 from itertools import groupby
 from pathlib import Path
 from typing import Callable, Optional
@@ -363,23 +364,12 @@ def _call_key(name: str, args: dict) -> str:
 
 
 def _skill_read_key(name: str, args: dict) -> str:
-    """#960: one cache entry per skill ref + path + page, so reading page 2 (or a bundled
-    file) is a new read instead of a replay of page 1."""
+    """Cache the request sent to the skill reader, including its selectors and page."""
     if name != "skill" or str(args.get("action") or "").lower() != "read":
         return ""
-    ref = args.get("name") or args.get("id") or ""
-    ref = str(ref).strip().lower()
-    if not ref:
+    if not (args.get("id") or args.get("name")):
         return ""
-    path = str(args.get("path") or "").strip()
-
-    def _int(key: str) -> int:
-        try:
-            return max(0, int(args.get(key) or 0))
-        except (TypeError, ValueError):
-            return 0
-
-    return f"{ref}\x00{path}\x00{_int('offset')}\x00{_int('limit')}"
+    return _call_key(name, args)
 
 
 _CACHED_SKILL_NOTE = {
@@ -474,13 +464,23 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     dropped = len(text) - TOOL_RESULT_CAP
     zh = lang == "zh"
     base = _tool_base(name)
+    if base == "place_html":
+        result = _json_obj(text) or {}
+        receipt = result.get("reviewed_html")
+        if result.get("reviewed_html_status") == "verified" and result.get("id") and isinstance(receipt, dict):
+            slots = receipt.get("slots")
+            if isinstance(slots, dict):
+                # The page stores the full per-slot receipt. Keep a valid outcome for the run.
+                return json.dumps({"id": result["id"], "reviewed_html_status": "verified",
+                                   "reviewed_html": {"slot_count": len(slots)}})
     if base == "skill" and str((args or {}).get("action") or "").lower() == "read":
-        ref = str((args or {}).get("name") or (args or {}).get("id") or "").strip()
+        selectors = " ".join(f"{key}={json.dumps(args[key], ensure_ascii=False)}"
+                             for key in ("id", "name", "path") if args.get(key))
         hint = (f"…[truncated {dropped} chars: 这不是完整结果，尾部没有返回，不能当作全文。"
-                f"用 skill action=\"read\"、id 或 name=\"{ref}\"，加 offset=<已读到的字符数> 和 limit=2500 分段继续读。]"
+                f"用 skill action=\"read\" {selectors}，加 offset=<已读到的字符数> 和 limit=2500 分段继续读。]"
                 if zh else
                 f"…[truncated {dropped} chars: this is NOT the complete result; the tail was dropped, so do not "
-                f"treat it as the full text. Continue in pages with skill action=\"read\", id or name=\"{ref}\", "
+                f"treat it as the full text. Continue in pages with skill action=\"read\" {selectors}, "
                 f"offset=<chars already read> and limit=2500.]")
     else:
         hint = (f"…[truncated {dropped} chars: 这不是完整结果，尾部没有返回；不要把它当成全文。"
@@ -1103,7 +1103,8 @@ def _quoted_native_content_key(quote, explicit: bool, *, require_confirmation: b
     # Placement stages already have their own approved-frame handoff.
     if not require_confirmation or _placement_primary_scope(line.key[0], args):
         return None
-    if len(args.get("refs") or []) != 1 or args.get("ref_modes") != ["content"]:
+    refs = args.get("refs")
+    if not isinstance(refs, list) or not refs or args.get("ref_modes") != ["content"] * len(refs):
         return None
     try:
         primary_frame(args)
@@ -3081,7 +3082,8 @@ class LocalLlmProvider(AgentProvider):
                         viewed_canvas: Optional[set] = None, reprice=None) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
-        skill_key, cached = item["skill_key"], item["cached"]
+        skill_key = item["skill_key"]
+        cached = item["cached"] = item["cached"] and skill_key in skill_cache
         view_key = _view_canvas_key(name, args)
         view_unchanged = bool(view_key) and viewed_canvas is not None and view_key in viewed_canvas
         price = 0.0
@@ -3164,7 +3166,11 @@ class LocalLlmProvider(AgentProvider):
         images: list[str] = []
         handoff = None
         increased_quote = None
+        question_turn = None
         from .agent_loop import lease_heartbeat
+        if name == "skill" and args.get("action") == "save":
+            # A save can change a name alias or update storage before its reply arrives.
+            skill_cache.clear()
         try:
             async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
                 if cached:
@@ -3190,6 +3196,24 @@ class LocalLlmProvider(AgentProvider):
                         if state is not None and state.handle is handle:
                             state.run_lease_check = run.has_live_lease
                     tool_args = args
+                    if name == "ask_user":
+                        from ..api import bot_asks
+                        from ..api.bot_turns import ACTIVE_TURNS
+                        from ..api.mcp import INTERNAL_HEADER, INTERNAL_TOKEN
+
+                        tool_args = dict(args)
+                        tool_args.pop(bot_asks.RUN_ASK_ID_KEY, None)
+                        state = ACTIVE_TURNS.get(turn.chat_id)
+                        if (run is not None and run.store is not None and tc_id
+                                and getattr(state, "handle", None) is handle
+                                and self._mcp_headers().get(INTERNAL_HEADER) == INTERNAL_TOKEN):
+                            ask_id = uuid.uuid4().hex
+                            run.pending_question = {"ask_id": ask_id, "message_id": state.message_id,
+                                                    "tool_call_id": tc_id}
+                            run.checkpoint()
+                            question_turn = state
+                            state.run_ask_id = ask_id
+                            tool_args[bot_asks.RUN_ASK_ID_KEY] = ask_id
                     if protected_primary:
                         handoff = paid_handoff.issue(turn.chat_id, handle, "", model, cap, references,
                                                       frame=frame, ref_modes=modes, reprice=offer,
@@ -3197,6 +3221,8 @@ class LocalLlmProvider(AgentProvider):
                         tool_args = {**args, paid_handoff.KEY: handoff}
                     result_text, images = await self._mcp_call_tool(
                         session, turn.mcp_endpoint, name, tool_args)
+                    if question_turn is not None:
+                        run.pending_question = None
         except paid_handoff.HandoffRefused as exc:
             result_text = json.dumps({"status": "failed", "submitted": False, "kind": exc.kind,
                                       "fallback_blocked": True, "error": str(exc)}, ensure_ascii=False)
@@ -3208,6 +3234,8 @@ class LocalLlmProvider(AgentProvider):
                                           "fallback_blocked": True, "error": result_text})
             tool_failed = True
         finally:
+            if question_turn is not None:
+                question_turn.run_ask_id = ""
             if handoff is not None:
                 receipt = paid_handoff.receipt(handoff)
                 increased_quote = paid_handoff.reprice_offer(handoff)
@@ -3242,29 +3270,30 @@ class LocalLlmProvider(AgentProvider):
         if explained:
             result_text, user_notice = explained
             tool_failed = True
-        if skill_key and not tool_failed:
-            skill_cache.setdefault(skill_key, result_text)
-        if viewed_canvas is not None and not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]")):
-            if view_key:
-                viewed_canvas.add(view_key)
-            elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
-                viewed_canvas.clear()
-        if not cached and increased_quote is None and not placement_refused and not (
-                name == "generate_video" and args.get("_reference_video") and tool_failed):
+        capped_text = cap_tool_result(result_text, name, args, lang)
+        model_failed = bool(model_call_failed(name, args, capped_text))
+        rejected = capped_text.lstrip().startswith(("[tool error]", "[error]"))
+        is_error = tool_failed or model_failed or rejected
+        if not (tool_failed or rejected):
+            if skill_key:
+                skill_cache.setdefault(skill_key, result_text)
+            if viewed_canvas is not None:
+                if view_key:
+                    viewed_canvas.add(view_key)
+                elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
+                    viewed_canvas.clear()
+        if not (cached or is_error or increased_quote is not None or placement_refused):
             done.append(_step_label(name, args, lang))
-        result_text = cap_tool_result(result_text, name, args, lang)
-        model_failed = bool(model_call_failed(name, args, result_text))
-        rejected = result_text.lstrip().startswith(("[tool error]", "[error]"))
+        result_text = capped_text
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
-            agent_loop.paid_done(run, name, args, result_text, price,
-                                 tool_failed or model_failed or rejected, call_id=tc_id or "",
+            agent_loop.paid_done(run, name, args, result_text, price, is_error, call_id=tc_id or "",
                                  billing_unknown=submit_charge == "possibly_billed")
         # #421: model/payload failures (not only transport) must be is_error so the UI
         # shows a failed step instead of the success/done generation row.
         await emit(BotEvent(
             t="tool_result", name=name, text=user_notice or result_text, id=tc_id,
-            is_error=tool_failed or model_failed or rejected,
+            is_error=is_error,
             detail="cancelled" if _CANCEL_RE.search(result_text) else ""))
         if user_notice:
             await emit(BotEvent(t="notify", text=user_notice))
@@ -3328,11 +3357,14 @@ class LocalLlmProvider(AgentProvider):
         tool_names = {_tool_base(str((call.get("function") or {}).get("name") or "")) for call in tool_calls}
         paid_tools = PAID_TOOLS | {QUOTE_TOOL}
         current_skill = getattr(run_for_plan, "current_skill", "")
-        if "ask_user" in tool_names and tool_names & paid_tools:
+        from ..api.bot_asks import has_pending_question
+        from ..api.bot_turns import ACTIVE_TURNS
+
+        state = ACTIVE_TURNS.get(chat_id)
+        defer_paid = getattr(state, "handle", None) is handle and has_pending_question(state.blocks)
+        if not defer_paid and "ask_user" in tool_names and tool_names & paid_tools:
             row = output_of(_resolve_active_skill(run_for_plan, messages, chat_id)) or {}
             defer_paid = bool(row.get("placement_card_labels"))
-        else:
-            defer_paid = False
         # Quote and tool preparation use the same verified placement for each dependent skill.
         placement_snapshot = {}
         placement_prompt = ("请先确认这张投放图的版位或明确成图比例。本次未提交生成。"
@@ -3391,6 +3423,12 @@ class LocalLlmProvider(AgentProvider):
                         args = reference_video.prepare(args, video_catalog, chat_id)
                     except reference_video.ReferenceVideoRefused as exc:
                         video_refusal = json.dumps(exc.result(), ensure_ascii=False)
+                    else:
+                        refusal = reference_video.image_format_refusal(args[reference_video.CONTRACT])
+                        if refusal:
+                            message = refusal["user_message"]["zh" if lang == "zh" else "en"]
+                            video_refusal = json.dumps(
+                                {**refusal, "error": message, "user_message": message}, ensure_ascii=False)
             run = run_for_plan
             current_skill = getattr(run, "current_skill", "") if run is not None else ""
             if run is not None:  # #705: empty skill read in a skill run -> the run's skill
@@ -3576,13 +3614,32 @@ class LocalLlmProvider(AgentProvider):
             if it["name"] not in PAID_TOOLS and it["name"] != QUOTE_TOOL:
                 await run_mcp(i)
 
+        if run_for_plan is not None:
+            from .agent_loop import unavailable_delivery_task
+
+            task = next((task for i in ran if chunks[i]
+                         and (task := unavailable_delivery_task(parsed[i]["name"], chunks[i][0]["content"]))), None)
+            if task:
+                # Keep every result already returned by a free tool. Close outstanding tool IDs
+                # so neither the quote nor fallback path can send another paid job.
+                blocked = json.dumps({
+                    "status": "deferred", "reason": "local_delivery_unavailable",
+                    "provider_task_id": task, "submitted": False, "fallback_blocked": True,
+                })
+                for it, chunk in zip(parsed, chunks):
+                    messages.extend(chunk or [{
+                        "role": "tool", "tool_call_id": it["id"] or it["name"], "content": blocked,
+                    }])
+                return None
+
         # The planner must see the actual answer before it prepares a paid call.
         # These results close its original tool IDs without making a quote or spending a gate.
         if defer_paid:
             note = ("请先读取问询的结果，再为本轮重新准备付费操作。" if lang == "zh"
                     else "Read the question result and prepare a fresh paid call in your next response.")
-            content = json.dumps({"status": "deferred", "reason": "awaiting_user_answer", "note": note},
-                                 ensure_ascii=False)
+            content = json.dumps({
+                "status": "deferred", "reason": "awaiting_user_answer", "submitted": False, "note": note,
+            }, ensure_ascii=False)
             for i, it in enumerate(parsed):
                 if it.get("deferred"):
                     chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or it["name"], "content": content}]
@@ -3664,8 +3721,15 @@ class LocalLlmProvider(AgentProvider):
                 quote_error = f"[error] {type(e).__name__}: {e}"
                 decision = "error"
             else:
+                format_error = ""
+                if quote is not None and not quote.units:
+                    format_error = next((line.text for line in quote.lines
+                                         if line.reason == reference_video.IMAGE_FORMAT_REFUSED), "")
                 if not placement_admits(quoted_placements):
                     quote_error, decision = placement_changed, "error"
+                elif format_error:
+                    quote_error, decision = format_error, "error"
+                    await emit(BotEvent(t="notify", text=format_error))
                 elif missing_video_source and quote is not None and not quote.units:
                     decision = "needs_source"
                 elif real_card_required and (quote is None or not quote.ask):
@@ -3900,6 +3964,9 @@ class LocalLlmProvider(AgentProvider):
             if name in PAID_TOOLS and handle.stop_requested:
                 continue  # #419: stopped before this step was submitted: skip it, no row, no charge, no placeholder
             if name == "generate_video" and it.get("refuse"):
+                refusal = _payload_of(it["refuse"])
+                if refusal and refusal.get("kind") == reference_video.IMAGE_FORMAT_REFUSED:
+                    await emit(BotEvent(t="notify", text=refusal["error"]))
                 chunks[i] = await self._emit_result(
                     it, it["refuse"], emit=emit, done=done, lang=lang, is_error=True)
                 continue
@@ -4034,12 +4101,13 @@ class LocalLlmProvider(AgentProvider):
         if len(result_text) > TOOL_RESULT_CAP:
             result_text = cap_tool_result(result_text, base, args, lang)
         detail = "cancelled" if _CANCEL_RE.search(result_text) else ""
+        is_error = (result_text.lstrip().startswith(("[tool error]", "[error]"))
+                    or bool(model_call_failed(base, args, result_text)))
         messages.append({"role": "tool", "tool_call_id": tc_id, "content": result_text})
         await emit(BotEvent(t="tool_result", name=base, text=result_text, id=tc_id,
-                            is_error=(result_text.startswith(("[tool error]", "[error]"))
-                                      or bool(model_call_failed(base, args, result_text))),
-                            detail=detail))
-        done.append(_step_label(base, args, lang))
+                            is_error=is_error, detail=detail))
+        if not is_error:
+            done.append(_step_label(base, args, lang))
         if images:
             messages.append({"role": "user", "content": [
                 {"type": "text", "text": f"Images returned by {base}:"},
@@ -4296,6 +4364,18 @@ class LocalLlmProvider(AgentProvider):
                 run_ctx.current_preset = current_preset_from_messages(messages)
                 loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "run": run_ctx}
                 gate = _PlanGate(turn.chat_id)
+                from .closing_copy import delivered_pixels_from_blocks, scrub_closing_copy
+
+                wait_results: list[dict] = []
+
+                async def emit_legacy(event: BotEvent) -> None:
+                    if event.t == "tool_result" and _tool_base(event.name) == "wait_generation":
+                        wait_results.append({
+                            "type": "tool_result", "name": event.name, "text": event.text,
+                            "status": "error" if event.is_error else "success",
+                        })
+                    await emit(event)
+
                 limit = self._max_steps()
                 for _ in range(limit):
                     if handle.stop_requested:
@@ -4336,15 +4416,7 @@ class LocalLlmProvider(AgentProvider):
                     if reasoning.strip():
                         await emit(BotEvent(t="thinking", text=reasoning.strip()))
                     if content:
-                        from .closing_copy import delivered_pixels_from_blob, scrub_closing_copy
-                        delivered = None
-                        for prior in reversed(messages):
-                            if prior.get("role") != "tool":
-                                continue
-                            delivered = delivered_pixels_from_blob(str(prior.get("content") or ""))
-                            if delivered:
-                                break
-                        content = scrub_closing_copy(content, delivered)
+                        content = scrub_closing_copy(content, delivered_pixels_from_blocks(wait_results))
                         await emit(BotEvent(t="delta", text=content))
                     if not tool_calls:
                         return TurnResult(usage=usage)
@@ -4352,7 +4424,7 @@ class LocalLlmProvider(AgentProvider):
                     messages.append(assistant_history_message(message, content, tool_calls))
                     sent_before = len(messages)
                     stopped = await self._dispatch_tools(
-                        tool_calls, session=session, turn=turn, emit=emit, handle=handle,
+                        tool_calls, session=session, turn=turn, emit=emit_legacy, handle=handle,
                         messages=messages, done=done, lang=lang, skill_cache=skill_cache,
                         loop=loop, gate=gate, usage=usage, llm_model=model)
                     if stopped is not None:

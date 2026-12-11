@@ -43,8 +43,8 @@ def test_skill_linkedin_banner_registered_and_every_builtin_reads_by_id_and_name
     r = report()[lang]
     assert r["inList"] is True
     assert r["badReads"] == {}
-    # (b) the registry error lists every skill, linkedin-banner included (it sits near the end, ~char 1800)
-    assert "(linkedin-banner)" in r["unknownName"]["error"]
+    # A bad name gives the directory recovery path without returning a full catalog inline.
+    assert 'action="list" with query' in r["unknownName"]["error"]
     assert "[non-retryable]" not in r["unknownName"]["error"]  # a wrong name is still retryable (call list)
 
 

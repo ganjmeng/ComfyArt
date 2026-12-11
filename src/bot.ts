@@ -22,6 +22,8 @@ export interface AskQuestion {
   page?: number
   placeholder?: string
   collect_option_reasons?: boolean
+  reviewed_html_slot?: string
+  reviewed_artboards?: boolean
 }
 export type AskAnswer = { selected: string[]; other_text?: string; option_reasons?: Record<string, string> }
 export type AskAnswers = Record<string, AskAnswer>
@@ -368,6 +370,18 @@ export async function continueRun(runId: string, lang: string) {
 /** Capture before opening a quote: switching chats must not redirect an approval. */
 export function quoteAnswer(askId: string) {
   return createQuoteAnswer(currentChat()?.id ?? null, askId, (path, body) => json(path, send(body)))
+}
+
+export async function reviewedOptionImage(chatId: string, askId: string, optionId: string, signal: AbortSignal, questionId?: string) {
+  const path = `/comfyart/bot/chats/${encodeURIComponent(chatId)}/asks/${encodeURIComponent(askId)}/review-image`
+  const query = new URLSearchParams({ option_id: optionId })
+  if (questionId !== undefined) query.set('question_id', questionId)
+  const res = await api(`${path}?${query}`, { signal, cache: 'no-store' })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(wsBodyError(body, t('err.requestFailed', res.status)))
+  }
+  return res.blob()
 }
 
 export async function answerAsk(askId: string, selected: string[], other: string, answers?: AskAnswers) {

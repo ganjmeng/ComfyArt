@@ -6,7 +6,7 @@
 3. Turn 1 is a dynamic zero-preselect ask_user (aspect ratio, paper texture, line/accent color) with allow_other
    on every question. No hardcoded question text, option list, model name, or pixel size. Zero quote before submit.
 4. After submit, one quote_plan image; after confirm, exactly one generate_image and a clean stop (no video, no extra run).
-5. Picture-book crayon look: dry black crayon lines, warm cream paper, flat 2D naive shapes, muted accent blocks.
+5. Picture-book crayon look: dry black crayon lines, warm cream paper, flat 2D shapes and the approved accent count.
 """
 from __future__ import annotations
 
@@ -97,6 +97,19 @@ def test_turn1_ask_is_dynamic_and_quote_is_one_image():
     # No fixed question stem or option menu copied from the frozen card.
     for baked in ("绘本页感", "奶油米白", "暖黄色块", "q1=", "option a", "option b"):
         assert baked not in entry
+
+
+
+def test_confirmed_art_direction_takes_priority_over_style_defaults():
+    entry = _entry().lower()
+    assert "keep the confirmed framing, paper texture, line treatment, and accent count" in entry
+    assert "a picture-book page is a framing choice as well as a ratio" in entry
+    assert "place a smaller subject below center with generous blank paper above" in entry
+    assert "keep one accent on the subject" in entry
+    assert "unless the user specified another placement" in entry
+    assert "only when the user has left the accent treatment open" in entry
+    assert "reuse the quoted prompt" in entry
+    assert "pass its attached reference id" in entry
 
 
 def test_apply_generate_uses_ratio_table_and_skips_placeholder():

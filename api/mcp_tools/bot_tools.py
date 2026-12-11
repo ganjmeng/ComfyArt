@@ -4,7 +4,7 @@ import logging
 
 from .. import bot_asks, chat_store
 from ..bot_turns import ACTIVE_TURNS, broadcast
-from ._context import BOT_CHAT_ID
+from ._context import BOT_CHAT_ID, MCP_EXTERNAL
 
 log = logging.getLogger("comfyart")
 
@@ -18,9 +18,10 @@ def bot_turn_state():
 
 async def _await_ask(chat_id: str, state, spec: dict, *,
                      timeout: float | None = None,
-                     keep_pending_on_timeout: bool = False, wait_forever: bool = False) -> dict:
-    ask = bot_asks.create_ask(chat_id, state.message_id, spec)
-    block = {"type": "ask", "ask_id": ask.id, "status": "pending", **spec}
+                     keep_pending_on_timeout: bool = False, wait_forever: bool = False,
+                     ask_id: str | None = None) -> dict:
+    ask = bot_asks.create_ask(chat_id, state.message_id, spec, ask_id=ask_id)
+    block = {"type": "ask", "ask_id": ask.id, "status": "pending", **ask.spec}
     state.blocks.append(block)
     chat_store.update_message(chat_id, state.message_id, blocks=state.blocks)
     broadcast("turn_ask", {
@@ -76,6 +77,17 @@ async def ask_user(args: dict) -> dict:
         raise ValueError("ask_user is only available inside ComfyArt Agent chats")
     if state is None:
         raise ValueError("no active Agent turn for this chat")
+    args = dict(args)
+    ask_id = args.pop(bot_asks.RUN_ASK_ID_KEY, None)
+    if ask_id is not None:
+        from .. import paid_guard
+
+        scope = paid_guard.MCP_TURN.get()
+        if (MCP_EXTERNAL.get() or not isinstance(ask_id, str) or not ask_id or ask_id != state.run_ask_id
+                or scope is None or scope[0] != chat_id or not paid_guard.mcp_turn_is_current()
+                or scope[1].message_id != state.message_id):
+            raise ValueError("invalid durable question identity")
+        state.run_ask_id = ""
     skill = _active_skill(chat_id)
     if skill:
         # #1067: same card rules on every provider path (allow_other, no preselect / （推荐）).
@@ -89,7 +101,17 @@ async def ask_user(args: dict) -> dict:
         log.warning("[ComfyArt/ask] ask_user rejected, no card rendered: args=%s error=%s",
                     json.dumps(args, ensure_ascii=False, default=str)[:800], e)
         raise
-    outcome = await _await_ask(chat_id, state, spec)
+    from .. import reviewed_artboard, reviewed_html
+    reviewed_html.pin_review(chat_id, spec)
+    await reviewed_artboard.pin_review(chat_id, spec)
+    outcome = (await _await_ask(chat_id, state, spec, ask_id=ask_id) if ask_id
+               else await _await_ask(chat_id, state, spec))
+    return question_result(spec, outcome, skill)
+
+
+def question_result(spec: dict, outcome: dict, skill: str) -> dict:
+    from .. import reviewed_artboard, reviewed_html
+
     if outcome["status"] != "answered":
         return {"status": outcome["status"],
                 "note": "the user did not answer; proceed conservatively or "
@@ -100,6 +122,8 @@ async def ask_user(args: dict) -> dict:
     result = {"status": "answered",
               "selected": selected,
               "other_text": other_text}
+    result.update(reviewed_html.result_fields(spec, outcome))
+    result.update(reviewed_artboard.result_fields(spec, outcome))
     if answers is not None:
         result["answers"] = answers
     skipped = (
@@ -254,6 +278,18 @@ ASK_USER_SCHEMA = {
                     "collect_option_reasons": {
                         "type": "boolean",
                         "description": "Offer optional user notes for individual choices on a comparison card.",
+                    },
+                    "reviewed_html_slot": {
+                        "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+                        "description": "Name a verified HTML image slot. Choices need distinct saved project images. "
+                                       "Use a unique slot name per question. Choice notes are optional. When the user approves every HTML slot, "
+                                       "the answer returns reviewed_html for one slot or reviewed_html_slots for several.",
+                    },
+                    "reviewed_artboards": {
+                        "type": "boolean",
+                        "description": "Bind this question’s choices to distinct native 1x export URLs from this chat. "
+                                       "For multiple native review questions, the answer includes reviewed_artboards keyed by question id. "
+                                       "Use each question’s reviewed_artboard and reviewed_artboard_frame_id for its approved export.",
                     },
                     "defaults": {
                         "type": "array",
