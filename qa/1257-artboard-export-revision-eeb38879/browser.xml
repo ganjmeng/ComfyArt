@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="26.276" timestamp="2026-12-11T22:03:34.795393+08:00" hostname="grok-bot-vm-432876237"><testcase classname="" name="test_export_receipt_after_edit" time="25.538" /></testsuite></testsuites>
