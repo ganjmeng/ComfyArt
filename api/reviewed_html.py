@@ -37,10 +37,10 @@ _CSP = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\
 _ACTIVE_TAGS = {"script", "iframe", "frame", "frameset", "object", "embed", "base", "template",
                 "noscript", "picture", "select", "textarea", "xmp", "plaintext", "svg", "math"}
 _REASONS = {
-    "binding": "Use the current approved HTML review bindings and their named image slots.",
+    "binding": "The webpage is missing the current approved image selection.",
     "choice": "The reviewed image choice is pending or no longer available. Ask for a new image review.",
     "source": "The reviewed original is missing, changed, or ambiguous. Ask for a new image review.",
-    "slot": "Use one static img per reviewed slot with data-comfyart-slot and its selected original src, without srcset.",
+    "slot": "The webpage did not use the selected reviewed image.",
     "payload": "The selected HTML review images together exceed 16 MiB. Choose smaller originals.",
     "markup": "The reviewed preview needs static HTML with a head and body and no executable or embedded documents.",
     "geometry": "Use finite canvas coordinates and positive finite width and height.",
@@ -49,10 +49,10 @@ _REASONS = {
     "uncertain": "The reviewed placement may have completed. Inspect the canvas before starting a new review.",
 }
 _REASONS_ZH = {
-    "binding": "请使用当前已确认的网页图片绑定，并填写指定的图片槽位。",
+    "binding": "网页缺少当前已确认的图片选择。",
     "choice": "网页图片选择仍在等待或已失效，请重新发起图片审查。",
     "source": "已审查的原图缺失、已变化或无法唯一定位，请重新审查图片。",
-    "slot": "请为每个审查槽位使用一个静态 img，通过 data-comfyart-slot 指定槽位，并使用对应的选中原图地址。",
+    "slot": "网页没有使用已选中的审查图片。",
     "payload": "所选网页审查图片总计超过 16 MiB，请选择较小的原图。",
     "markup": "网页预览需要带 head 和 body 的静态 HTML，且不能包含可执行内容或嵌入文档。",
     "geometry": "请使用有限的画布坐标，以及大于零的有限宽高。",
