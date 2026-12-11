@@ -1,0 +1,27 @@
+--- /tmp/ev1266/fixture/test_kurobrew_review.py	2026-12-11 10:57:05.350941099 +0800
++++ /tmp/qa1266/fixture/test_kurobrew_review.py	2026-12-11 12:43:36.584602416 +0800
+@@ -591,8 +591,22 @@
+                 for thumb, (key, spec) in zip(await thumbnails.all(), ROLES.items(), strict=True):
+                     await thumb.evaluate("element => element.decode()")
+                     src = await thumb.get_attribute("src")
+-                    assert owned_url(app_url, src) == owned_url(app_url, app_choices[key]["image_url"])
+-                    assert await get_png(page, app_url, src) == (spec["sha256"], spec["pixels"])
++                    if src and src.startswith("blob:"):
++                        measured = await thumb.evaluate("""async element => {
++                          const response = await fetch(element.currentSrc || element.src);
++                          const buffer = await response.arrayBuffer();
++                          const bytes = new Uint8Array(buffer);
++                          const digest = await crypto.subtle.digest('SHA-256', bytes);
++                          return {
++                            sha256: [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join(''),
++                            pixels: [element.naturalWidth, element.naturalHeight],
++                          };
++                        }""")
++                        assert (measured["sha256"], measured["pixels"]) == (spec["sha256"], spec["pixels"])
++                        evidence.setdefault("review_thumbnail_schemes", []).append("blob")
++                    else:
++                        assert owned_url(app_url, src) == owned_url(app_url, app_choices[key]["image_url"])
++                        assert await get_png(page, app_url, src) == (spec["sha256"], spec["pixels"])
+                 await card.locator(".ca-q__opt").get_by_text(ROLES["b"]["label"], exact=True).click()
+                 await card.screenshot(path=out / "review-options.jpg", type="jpeg", quality=90)
+                 await card.get_by_text("Option reasons (optional)", exact=True).click()
