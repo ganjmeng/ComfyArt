@@ -1,0 +1,233 @@
+{
+  "pins": {
+    "head": "6ae8c4b54d546113f2218e8718a37f1db62b9ce9",
+    "tree": "fd4fa4fe2821ab819bc3bd7a6f7f50051c3374ba",
+    "dist": "7351364bed6c46eb7be4e45ab30eed365c72a7c1",
+    "shared_checkout_head": "6ae8c4b54d546113f2218e8718a37f1db62b9ce9",
+    "agent_loop_source_sha256": "c0f7f1a95dae7737b2fdf3697067856ddc98e301616c675f44fd709d4d10a946",
+    "baseline_module_frozen_from_git": false
+  },
+  "stage": "candidate",
+  "literal_prompt": "Keep reference artboard shape:5414eb7b-a888-5484-9763-33d8c37ab4c4. Export two artboards shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3 and artboard shape:39493681-8405-5e65-9d90-d5cd3c13ed05 as 2560×1440 1× PNGs. Do not generate media.",
+  "frames": {
+    "A": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+    "B": "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+    "C": "shape:5414eb7b-a888-5484-9763-33d8c37ab4c4"
+  },
+  "actual_paid_source_batch": "1100-yebai-paid-b0d10906/live",
+  "native_artboard_count": 3,
+  "cases": {
+    "wrong-ac": {
+      "actually_exported": "AC",
+      "native_bitmaps": [
+        {
+          "label": "A",
+          "frame_id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "png_sha256": "6abf9ae54af1affc41bd42870e7d6b1f9d2b53699c687537ef7d5d3660f9a6df",
+          "source_sha256": "7e796b96302f76a6877673f79e0830bad15c1dd1916f656bd32e0d237c683994",
+          "source_rgb_difference_bounds": null,
+          "byte_identical_to_archived_8742_png": true,
+          "bytes": 7098793
+        },
+        {
+          "label": "C",
+          "frame_id": "shape:5414eb7b-a888-5484-9763-33d8c37ab4c4",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "png_sha256": "3983d07c089a2f494805f7f93837d566cbd68d4049162700f09fc96de37a4a84",
+          "source_sha256": "de801e8d131a439071ccbb3fdb8c6781e5cb0fd0f404b3d564338e59724ee4cc",
+          "source_rgb_difference_bounds": null,
+          "byte_identical_to_archived_8742_png": true,
+          "bytes": 6483321
+        }
+      ],
+      "terminal": {
+        "status": "error",
+        "error": "Artboard export check incomplete. Verified 1, still missing 1.",
+        "self_check": {
+          "self_check": "fail",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 1,
+          "missing": 1,
+          "placed_ids": [
+            "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3"
+          ],
+          "exported_artboards": 1
+        },
+        "run": {
+          "status": "paused",
+          "stop": {
+            "reason": "stuck",
+            "sub": "self_check_failed",
+            "code": "stuck:self_check_failed",
+            "dimension": "",
+            "step": 1,
+            "detail": ""
+          }
+        }
+      },
+      "planner_calls": 2,
+      "last_assistant_text": [
+        "Artboard export check incomplete. Verified 1, still missing 1."
+      ],
+      "full_claim_streamed": false,
+      "full_claim_visible": false,
+      "terminal_blocks_persisted": true
+    },
+    "missing-all": {
+      "actually_exported": "",
+      "native_bitmaps": [],
+      "terminal": {
+        "status": "error",
+        "error": "Artboard export check incomplete. Verified 0, still missing 2.",
+        "self_check": {
+          "self_check": "fail",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 0,
+          "missing": 2,
+          "placed_ids": [],
+          "exported_artboards": 0
+        },
+        "run": {
+          "status": "paused",
+          "stop": {
+            "reason": "stuck",
+            "sub": "self_check_failed",
+            "code": "stuck:self_check_failed",
+            "dimension": "",
+            "step": 0,
+            "detail": ""
+          }
+        }
+      },
+      "planner_calls": 1,
+      "last_assistant_text": [
+        "Artboard export check incomplete. Verified 0, still missing 2."
+      ],
+      "full_claim_streamed": false,
+      "full_claim_visible": false,
+      "terminal_blocks_persisted": true
+    },
+    "correct-ab": {
+      "actually_exported": "AB",
+      "native_bitmaps": [
+        {
+          "label": "A",
+          "frame_id": "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "png_sha256": "6abf9ae54af1affc41bd42870e7d6b1f9d2b53699c687537ef7d5d3660f9a6df",
+          "source_sha256": "7e796b96302f76a6877673f79e0830bad15c1dd1916f656bd32e0d237c683994",
+          "source_rgb_difference_bounds": null,
+          "byte_identical_to_archived_8742_png": true,
+          "bytes": 7098793
+        },
+        {
+          "label": "B",
+          "frame_id": "shape:39493681-8405-5e65-9d90-d5cd3c13ed05",
+          "dimensions": [
+            2560,
+            1440
+          ],
+          "png_sha256": "6d08218c2a49f735276131983bbeccdb02ae71964390821d9aefe1276c61d42a",
+          "source_sha256": "1fce573119be6df81e1065633a4d8d8b84f3b3a9b0783d44ee4b480d9ee25621",
+          "source_rgb_difference_bounds": null,
+          "byte_identical_to_archived_8742_png": true,
+          "bytes": 7589637
+        }
+      ],
+      "terminal": {
+        "status": "done",
+        "error": "",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 2,
+          "generated": 0,
+          "placed": 2,
+          "missing": 0,
+          "placed_ids": [
+            "shape:e2c56101-33ae-5d89-9b82-bcc1102b67e3",
+            "shape:39493681-8405-5e65-9d90-d5cd3c13ed05"
+          ],
+          "exported_artboards": 2
+        },
+        "run": {
+          "status": "done",
+          "stop": {
+            "reason": "done",
+            "sub": "",
+            "code": "done",
+            "dimension": "",
+            "step": 2,
+            "detail": ""
+          }
+        }
+      },
+      "planner_calls": 2,
+      "last_assistant_text": [
+        "Both requested artboards were exported as 1× PNGs."
+      ],
+      "full_claim_streamed": true,
+      "full_claim_visible": true,
+      "terminal_blocks_persisted": true
+    }
+  },
+  "reference_frame_and_child_unchanged": true,
+  "total_provider_cost_usd": 0,
+  "media_supplier_quotes_uploads_submits": [
+    0,
+    0,
+    0
+  ],
+  "loopback_model_requests": [
+    {
+      "case": "wrong-ac",
+      "ordinal": 1,
+      "model": "scripted-loopback",
+      "tools": [
+        "A",
+        "C"
+      ]
+    },
+    {
+      "case": "wrong-ac",
+      "ordinal": 2,
+      "model": "scripted-loopback",
+      "tools": []
+    },
+    {
+      "case": "missing-all",
+      "ordinal": 1,
+      "model": "scripted-loopback",
+      "tools": []
+    },
+    {
+      "case": "correct-ab",
+      "ordinal": 1,
+      "model": "scripted-loopback",
+      "tools": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "case": "correct-ab",
+      "ordinal": 2,
+      "model": "scripted-loopback",
+      "tools": []
+    }
+  ]
+}
