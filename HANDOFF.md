@@ -1,6 +1,6 @@
 # ComfyArt #911 接手指南
 
-状态核对日期为 2026-12-11 UTC。首次接手从启动、跑一次共享测试、阅读验收索引开始。
+状态核对日期为 2026-12-11 UTC。首次接手先检出 #1266 分支、启动应用、跑一次共享测试，再读验收索引。
 
 ## 先把应用跑起来
 
@@ -14,12 +14,19 @@
 | 对象 | 当前状态 |
 | --- | --- |
 | 主干 | GitHub 实测 `9db927553255a86a232e4efd698da977db7cac9e` |
-| [#1266](https://github.com/ganjmeng/ComfyArt/pull/1266) | Draft，公开头 `52196d3606c44238b7650645c5bca3287d44de55`，远端分支 `codex/1264-bind-reviewed-html-slot` |
-| 后续应用候选 | 已归档本地提交 `daf829a09875525ab8509aa0f420927f907f0052`，源码树 `60acfb569c6e82a6b378a41e5dfb010243bfe37a`，`dist` 树 `f9d6a49945c478717a7b8a9d667701a147f4cedb`，比公开头前进 66 个提交 |
+| [#1266](https://github.com/ganjmeng/ComfyArt/pull/1266) | Draft，远端分支 `codex/1264-bind-reviewed-html-slot`。代码与首份交接文档已推送至 `75c4bb5aa4f6dcf9f41d14012327f2b9d76648cc`。当前头以 PR 页面为准。 |
+| 后续应用候选 | 已随 #1266 发布的应用候选 `daf829a09875525ab8509aa0f420927f907f0052`，源码树 `60acfb569c6e82a6b378a41e5dfb010243bfe37a`，`dist` 树 `f9d6a49945c478717a7b8a9d667701a147f4cedb`，比公开头前进 66 个提交 |
 | Gate | 候选的 405 项定向测试和 TypeScript 通过。单独核验三条源码锁均匹配。从原版 Gate 的非浏览器分区收集了 7,215 项，Cloud 进程资源耗尽时中止，完整结果尚待获得。托管 Gate 锁 `03f9fc01e769f20f5db011ceb8b67beec70e7755` 待派发 |
-| Cloud | 已观察到新进程创建失败。控制面回到 ready 后仍复现 `Resource temporarily unavailable`，本次未能从工作区重新清点所有未提交修改 |
+| Cloud | 曾因进程资源耗尽无法创建 DNS 解析线程。结束上次已中止的两个测试进程后，原 HTTPS 代理恢复连通并完成推送；完整测试仍需在可稳定创建进程的执行环境完成。 |
 
-### 从已校验的包恢复候选
+### 检出已发布的分支
+
+```sh
+git clone --branch codex/1264-bind-reviewed-html-slot https://github.com/ganjmeng/ComfyArt.git ComfyArt
+cd ComfyArt
+```
+
+### 从已校验的包离线恢复候选
 
 上次独立验证时，交接目录是 `/workspace/scratch/comfyart-911-portable-release`。复制该目录及校验文件到可执行的机器。核心包 `911-daf829a0-from-52196d36.bundle` 的 SHA-256 为 `d5ba4a3e92f01e0c2be526088b40b65a4727fd2600e1d5f878ef45b5a0c5603e`。同目录的 `restore.sh` 会检查清单、应用源码树和评审媒体。
 
