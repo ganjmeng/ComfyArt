@@ -1,0 +1,251 @@
+{
+  "baseline_source": "fec8dac6434bdf1607305ec0dc539ec96534f851",
+  "candidate_source": "402ac6047cd36610b4da86d0a5d30dbc038a69c5",
+  "dist": "a41783faa3bae71e5dcfcd4a735865412c30d4f1",
+  "baseline": {
+    "card_rendered": false,
+    "model_responses": [
+      {
+        "usage": {
+          "prompt_tokens": 16836,
+          "completion_tokens": 63,
+          "total_tokens": 16899,
+          "prompt_tokens_details": {
+            "cached_tokens": 16640,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          },
+          "cost": 0.00023424
+        },
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "finish_reason": "tool_calls",
+        "tools": [
+          "skill"
+        ]
+      },
+      {
+        "usage": {
+          "prompt_tokens": 17167,
+          "completion_tokens": 360,
+          "total_tokens": 17527,
+          "prompt_tokens_details": {
+            "cached_tokens": 7424,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 244,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          },
+          "cost": 0.003399444
+        },
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "finish_reason": "tool_calls",
+        "tools": [
+          "ask_user"
+        ]
+      },
+      {
+        "usage": {
+          "prompt_tokens": 17736,
+          "completion_tokens": 128,
+          "total_tokens": 17864,
+          "prompt_tokens_details": {
+            "cached_tokens": 17152,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 12,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          },
+          "cost": 0.000431712
+        },
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "finish_reason": "tool_calls",
+        "tools": [
+          "ask_user"
+        ]
+      },
+      {
+        "usage": {
+          "prompt_tokens": 18073,
+          "completion_tokens": 136,
+          "total_tokens": 18209,
+          "prompt_tokens_details": {
+            "cached_tokens": 17664,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 20,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          },
+          "cost": 0.000391884
+        },
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "finish_reason": "tool_calls",
+        "tools": [
+          "ask_user"
+        ]
+      },
+      {
+        "usage": {
+          "prompt_tokens": 18452,
+          "completion_tokens": 144,
+          "total_tokens": 18596,
+          "prompt_tokens_details": {
+            "cached_tokens": 17920,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 29,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          },
+          "cost": 0.00043992
+        },
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "finish_reason": "tool_calls",
+        "tools": [
+          "ask_user"
+        ]
+      }
+    ],
+    "media_posts": 0
+  },
+  "candidate": {
+    "text": "问题\n请选择一个设计方向（SONA Mini 2 · 1280×720 中英双语桌面首屏）\nA\n方向甲 · 深色声场科技感\n深色背景，产品居中偏右并带柔和光晕；左侧大字号中英双语标题上下叠排，360° 全向声场用同心圆环图形表达，24 小时续航与声场参数做成细线分隔的规格条。层级：标题 > 产品 > 参数条。\nB\n方向乙 · 明亮极简编辑风\n浅色大留白背景，产品置于右侧、左侧留出呼吸空间；标题超大左对齐、中英双语分行，两项参数做成两枚小胶囊标签贴在标题下方，无装饰图形。层级：留白 > 标题 > 产品 > 标签。\n提交\n↵",
+    "receipts": [
+      {
+        "usage": {
+          "prompt_tokens": 16993,
+          "completion_tokens": 63,
+          "total_tokens": 17056,
+          "prompt_tokens_details": {
+            "cached_tokens": 15360,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          },
+          "cost": 0.00065766
+        },
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "finish_reason": "tool_calls",
+        "tools": [
+          "skill"
+        ]
+      },
+      {
+        "usage": {
+          "prompt_tokens": 17324,
+          "completion_tokens": 560,
+          "total_tokens": 17884,
+          "prompt_tokens_details": {
+            "cached_tokens": 16896,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 290,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          },
+          "cost": 0.000901776
+        },
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "finish_reason": "tool_calls",
+        "tools": [
+          "ask_user"
+        ]
+      }
+    ],
+    "media_posts": 0,
+    "real_external_skill": true
+  },
+  "candidate_answer_replay": {
+    "answer": {
+      "http": 202,
+      "selected": [
+        "B"
+      ],
+      "media_posts": 0
+    },
+    "receipts": [
+      {
+        "usage": {
+          "prompt_tokens": 16993,
+          "completion_tokens": 63,
+          "total_tokens": 17056,
+          "prompt_tokens_details": {
+            "cached_tokens": 6912,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          },
+          "cost": 0.003141372
+        },
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "finish_reason": "tool_calls",
+        "tools": [
+          "skill"
+        ],
+        "option_ids": []
+      },
+      {
+        "usage": {
+          "prompt_tokens": 17324,
+          "completion_tokens": 435,
+          "total_tokens": 17759,
+          "prompt_tokens_details": {
+            "cached_tokens": 16896,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 178,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          },
+          "cost": 0.000751776
+        },
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "finish_reason": "tool_calls",
+        "tools": [
+          "ask_user"
+        ],
+        "option_ids": [
+          "A",
+          "B"
+        ]
+      }
+    ],
+    "browser_result": "1 passed"
+  }
+}

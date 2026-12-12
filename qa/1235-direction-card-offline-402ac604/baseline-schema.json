@@ -1,0 +1,12 @@
+{
+  "top_required": null,
+  "top_anyOf": null,
+  "questions_minItems": null,
+  "item_required": [
+    "id",
+    "prompt"
+  ],
+  "item_anyOf": null,
+  "options_description": null,
+  "options_minItems": null
+}

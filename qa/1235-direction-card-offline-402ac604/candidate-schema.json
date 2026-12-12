@@ -1,0 +1,53 @@
+{
+  "top_required": null,
+  "top_anyOf": [
+    {
+      "required": [
+        "prompt",
+        "options"
+      ],
+      "properties": {
+        "options": {
+          "minItems": 2
+        }
+      }
+    },
+    {
+      "required": [
+        "questions"
+      ]
+    }
+  ],
+  "questions_minItems": 1,
+  "item_required": [
+    "id",
+    "prompt"
+  ],
+  "item_anyOf": [
+    {
+      "required": [
+        "options"
+      ],
+      "properties": {
+        "options": {
+          "minItems": 2
+        }
+      }
+    },
+    {
+      "required": [
+        "allow_other"
+      ],
+      "properties": {
+        "allow_other": {
+          "const": true
+        },
+        "options": {
+          "maxItems": 0
+        }
+      }
+    }
+  ],
+  "options_description": "Selectable choices for a single question. Put each choice here, separate from the prompt.",
+  "options_minItems": null
+}

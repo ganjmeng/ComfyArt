@@ -1,0 +1,76 @@
+{
+  "questions_without_options": {
+    "ok": false,
+    "error": "ValueError: questions[0] needs options (2..12) or allow_other for free text. ask_user 没有执行：没有渲染卡片，也没有记录任何回答。必须传非空 questions[] 或 prompt + options（2..12 项）；每题都要有 id 和 prompt，选项不足 2 个时用 allow_other 自由文本，不要传空数组或空 prompt。最小示例：{\"questions\":[{\"id\":\"q1\",\"prompt\":\"问题？\",\"options\":[{\"id\":\"A\",\"label\":\"A\"},{\"id\":\"B\",\"label\""
+  },
+  "flat_prompt_only": {
+    "ok": false,
+    "error": "ValueError: options must be a list of 2..12 items. ask_user 没有执行：没有渲染卡片，也没有记录任何回答。必须传非空 questions[] 或 prompt + options（2..12 项）；每题都要有 id 和 prompt，选项不足 2 个时用 allow_other 自由文本，不要传空数组或空 prompt。最小示例：{\"questions\":[{\"id\":\"q1\",\"prompt\":\"问题？\",\"options\":[{\"id\":\"A\",\"label\":\"A\"},{\"id\":\"B\",\"label\":\"B\"}],\"allow_other\":true}"
+  },
+  "flat_two_options": {
+    "ok": true,
+    "result": {
+      "prompt": "请选择",
+      "options": [
+        {
+          "id": "A",
+          "label": "甲"
+        },
+        {
+          "id": "B",
+          "label": "乙"
+        }
+      ],
+      "min_selections": 1,
+      "max_selections": 1,
+      "allow_other": false,
+      "allow_skip": true,
+      "kind": "question",
+      "questions": [
+        {
+          "id": "_",
+          "prompt": "请选择",
+          "options": [
+            {
+              "id": "A",
+              "label": "甲"
+            },
+            {
+              "id": "B",
+              "label": "乙"
+            }
+          ],
+          "min_selections": 1,
+          "max_selections": 1,
+          "allow_other": false,
+          "page": 1
+        }
+      ],
+      "page_count": 1
+    }
+  },
+  "open_text": {
+    "ok": true,
+    "result": {
+      "prompt": "补充意见？",
+      "options": [],
+      "min_selections": 0,
+      "max_selections": 0,
+      "allow_other": true,
+      "allow_skip": true,
+      "kind": "question",
+      "questions": [
+        {
+          "id": "notes",
+          "prompt": "补充意见？",
+          "options": [],
+          "min_selections": 0,
+          "max_selections": 0,
+          "allow_other": true,
+          "page": 1
+        }
+      ],
+      "page_count": 1
+    }
+  }
+}

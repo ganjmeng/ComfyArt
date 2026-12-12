@@ -1,0 +1,10 @@
+........F                                                                [100%]
+=================================== FAILURES ===================================
+_______ test_choice_tool_declares_required_options_and_allows_open_text ________
+tests/test_ask_multi_select_1027.py:59: in test_choice_tool_declares_required_options_and_allows_open_text
+    flat, grouped = ASK_USER_SCHEMA["anyOf"]
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'anyOf'
+=========================== short test summary info ============================
+FAILED tests/test_ask_multi_select_1027.py::test_choice_tool_declares_required_options_and_allows_open_text
+1 failed, 8 passed in 0.12s
