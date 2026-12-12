@@ -1,0 +1,58 @@
+[
+  {
+    "prompt": "把现有文字下移 2 个画板像素。完成后导出当前画板 2048×1152 的 1× PNG。",
+    "passed": true,
+    "count": 1,
+    "placed": 1,
+    "missing": 0,
+    "from_native_export": true
+  },
+  {
+    "prompt": "保持 3 个画板坐标不变。完成后导出此画板 1× PNG。",
+    "passed": true,
+    "count": 1,
+    "placed": 1,
+    "missing": 0,
+    "from_native_export": true
+  },
+  {
+    "prompt": "Move the existing label down two artboard pixels, then export this artboard as a 1× PNG.",
+    "passed": true,
+    "count": 1,
+    "placed": 1,
+    "missing": 0,
+    "from_native_export": true
+  },
+  {
+    "prompt": "把现有文字下移 2 个画板像素。完成后导出三张画板的 1× PNG。",
+    "passed": false,
+    "count": 3,
+    "placed": 1,
+    "missing": 2,
+    "from_native_export": true
+  },
+  {
+    "prompt": "Move the label down two artboard pixels, then export three artboards as 1× PNGs.",
+    "passed": false,
+    "count": 3,
+    "placed": 1,
+    "missing": 2,
+    "from_native_export": true
+  },
+  {
+    "prompt": "导出两张画板的 1× PNG。",
+    "passed": false,
+    "count": 2,
+    "placed": 1,
+    "missing": 1,
+    "from_native_export": true
+  },
+  {
+    "prompt": "Export two artboards as 1× PNGs.",
+    "passed": false,
+    "count": 2,
+    "placed": 1,
+    "missing": 1,
+    "from_native_export": true
+  }
+]

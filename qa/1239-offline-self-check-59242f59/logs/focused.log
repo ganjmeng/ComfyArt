@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.1.1, pluggy-1.7.0 -- /workspace/.venv-review/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/qa-1239/stage/ComfyArt
+configfile: pyproject.toml
+plugins: asyncio-1.4.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 56 items / 44 deselected / 12 selected
+
+tests/test_native_artboard_self_check.py::test_explicit_export_uses_its_own_requirement_in_both_languages[\u5bfc\u51fa\u8fd9\u5f20\u753b\u677f] PASSED [  8%]
+tests/test_native_artboard_self_check.py::test_explicit_export_uses_its_own_requirement_in_both_languages[\u8bf7\u628a\u8fd9\u5f20\u753b\u677f\u5bfc\u51faPNG] PASSED [ 16%]
+tests/test_native_artboard_self_check.py::test_explicit_export_uses_its_own_requirement_in_both_languages[\u8bf7\u5bfc\u51fa\u8fd9\u5f20\u753b\u677f\uff0c\u4e0d\u8981\u91cd\u65b0\u751f\u6210\u3002] PASSED [ 25%]
+tests/test_native_artboard_self_check.py::test_explicit_export_uses_its_own_requirement_in_both_languages[\u4fee\u6539\u73b0\u6709\u6587\u5b57\u3002\u5b8c\u6210\u540e\u5bfc\u51fa\u6b64\u753b\u677f 1\xd7 PNG\u3002\u4e0d\u8c03\u7528\u56fe\u7247\u751f\u6210\u3002] PASSED [ 33%]
+tests/test_native_artboard_self_check.py::test_explicit_export_uses_its_own_requirement_in_both_languages[\u628a\u73b0\u6709\u6587\u5b57\u4e0b\u79fb 2 \u4e2a\u753b\u677f\u50cf\u7d20\u3002\u5b8c\u6210\u540e\u5bfc\u51fa\u5f53\u524d\u753b\u677f 2048\xd71152 \u7684 1\xd7 PNG\u3002] PASSED [ 41%]
+tests/test_native_artboard_self_check.py::test_explicit_export_uses_its_own_requirement_in_both_languages[\u4fdd\u6301 3 \u4e2a\u753b\u677f\u5750\u6807\u4e0d\u53d8\u3002\u5b8c\u6210\u540e\u5bfc\u51fa\u6b64\u753b\u677f 1\xd7 PNG\u3002] PASSED [ 50%]
+tests/test_native_artboard_self_check.py::test_explicit_export_uses_its_own_requirement_in_both_languages[Export this artboard as a 1\xd7 PNG.] PASSED [ 58%]
+tests/test_native_artboard_self_check.py::test_explicit_export_uses_its_own_requirement_in_both_languages[Export this 2048 x 1152 artboard as a 1.0\xd7 PNG.] PASSED [ 66%]
+tests/test_native_artboard_self_check.py::test_explicit_export_uses_its_own_requirement_in_both_languages[Please export this artboard without regenerating it.] PASSED [ 75%]
+tests/test_native_artboard_self_check.py::test_explicit_export_uses_its_own_requirement_in_both_languages[Move the existing label down two artboard pixels, then export this artboard as a 1\xd7 PNG.] PASSED [ 83%]
+tests/test_native_artboard_self_check.py::test_measured_offset_does_not_hide_an_explicit_multi_board_export[\u628a\u73b0\u6709\u6587\u5b57\u4e0b\u79fb 2 \u4e2a\u753b\u677f\u50cf\u7d20\u3002\u5b8c\u6210\u540e\u5bfc\u51fa\u4e09\u5f20\u753b\u677f\u7684 1\xd7 PNG\u3002] PASSED [ 91%]
+tests/test_native_artboard_self_check.py::test_measured_offset_does_not_hide_an_explicit_multi_board_export[Move the label down two artboard pixels, then export three artboards as 1\xd7 PNGs.] PASSED [100%]
+
+====================== 12 passed, 44 deselected in 0.10s =======================
