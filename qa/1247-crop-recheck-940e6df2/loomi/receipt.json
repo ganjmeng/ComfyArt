@@ -1,0 +1,111 @@
+{
+  "scope": "MCP artboard preview of editable ComfyArt copy on the archived left Lovart A/A blank",
+  "source_pins": [
+    "940e6df2e7a69820cd85f102ce93c4de076650bd",
+    "abcf72a5a319234b97490f47edd2c2960aaba8ff",
+    "7351364bed6c46eb7be4e45ab30eed365c72a7c1"
+  ],
+  "source_asset_sha256": "5ac7d687b7dc9ce3f46eceb2c69644f9e2c08596aa935ad659ae8123955c9a3d",
+  "prior_editable_full_png_sha256": "b4235dc106a4c03e24e370c2011a94a0600b7f17ed239ccb679572172a7d758c",
+  "new_export_1x_sha256": "b4235dc106a4c03e24e370c2011a94a0600b7f17ed239ccb679572172a7d758c",
+  "full_png_matches_prior_editable_archive": true,
+  "source_size": [
+    2560,
+    1440
+  ],
+  "source_crop_half_open": [
+    507,
+    508,
+    2053,
+    931
+  ],
+  "mcp_previews": {
+    "2048": {
+      "width": 1546,
+      "height": 423,
+      "source_width": 2560,
+      "source_height": 1440,
+      "crop": {
+        "x": 507,
+        "y": 508,
+        "width": 1546,
+        "height": 423
+      },
+      "bounds": {
+        "x": 2307,
+        "y": 728,
+        "width": 1546,
+        "height": 423
+      },
+      "sha256": "bdc342a642b65271d4f08eceea7eb4208c5cabddee6e90ab024295cb8e18bb35"
+    },
+    "320": {
+      "width": 320,
+      "height": 88,
+      "source_width": 2560,
+      "source_height": 1440,
+      "crop": {
+        "x": 507,
+        "y": 508,
+        "width": 1546,
+        "height": 423
+      },
+      "bounds": {
+        "x": 2307,
+        "y": 728,
+        "width": 1546,
+        "height": 423
+      },
+      "sha256": "b3bedb26b551d7389bcae2a519cf711bdbacbe8bc093841853051e0bfa9c16e4"
+    },
+    "390": {
+      "width": 390,
+      "height": 107,
+      "source_width": 2560,
+      "source_height": 1440,
+      "crop": {
+        "x": 507,
+        "y": 508,
+        "width": 1546,
+        "height": 423
+      },
+      "bounds": {
+        "x": 2307,
+        "y": 728,
+        "width": 1546,
+        "height": 423
+      },
+      "sha256": "5ceecf9c0f94571d151d9109182e1d7a27a735006572ef8e3ed3a9706f15ee5e"
+    }
+  },
+  "rgb_difference_pixels_vs_fresh_1x_crop": 0,
+  "mobile_rgb_difference_pixels_vs_browser_scaled_fresh_1x_crop": {
+    "320": 0,
+    "390": 0
+  },
+  "read_only_preview_before_any_export": true,
+  "read_only_preview_after_reopen_with_existing_delivery": true,
+  "all_preview_pngs_byte_identical_after_cold_reopen": true,
+  "source_matches_after_reopen": true,
+  "editable_text_layers": 3,
+  "left_historical_direction_answer": [
+    "A",
+    "A"
+  ],
+  "right_historical_direction_answer": null,
+  "right_final_review": "HOLD",
+  "actual_youtube_platform_crop_verified": false,
+  "shared_tool_calls": {
+    "create_frame": 1,
+    "place_image": 1,
+    "add_text": 3,
+    "view_canvas": 6,
+    "export_artboard": 1
+  },
+  "local_export_uploads": 1,
+  "supplier_quotes": 0,
+  "supplier_submissions": 0,
+  "supplier_uploads": 0,
+  "supplier_spend_usd": 0,
+  "comparison_png_sha256": "8dbf603209975f5fa7ae1365d5a2a43866dd1fdc50d3907670c72e532734e31f"
+}

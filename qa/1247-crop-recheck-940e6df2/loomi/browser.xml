@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="14.471" timestamp="2026-12-12T08:44:33.772226+08:00" hostname="grok-bot-vm-432876237"><testcase classname="" name="test_real_banner_crop_matches_export_before_and_after_reopen" time="14.087" /></testsuite></testsuites>
