@@ -1,0 +1,115 @@
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+E   TypeError: 'NoneType' object is not subscriptable
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.bot.local_llm:local_llm.py:4353 [ComfyArt/local-llm] turn failed
+Traceback (most recent call last):
+  File "/workspace/qa-1236/parent/ComfyArt/bot/local_llm.py", line 4241, in send
+    return await agent_loop.run(
+           ^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        policy=policy, store=self._run_store(), clock=self._run_clock)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/bot/agent_loop.py", line 1124, in run
+    data, fitted = await provider._llm_request_fit(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+                                        policy["keep_screenshots"]), attempts=attempts)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/bot/local_llm.py", line 2719, in _llm_request_fit
+    return await self._llm_request(session, url, body, emit, handle, attempts), window
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/bot/local_llm.py", line 2629, in _llm_request
+    data = await self._post_cancellable(session, url, body, handle)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/bot/local_llm.py", line 2595, in _post_cancellable
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "/workspace/qa-1236/parent/ComfyArt/tests/test_agent_budget_391.py", line 101, in fake_request
+    r = s(json_body["messages"], self.n) if callable(s) else s[self.n]
+        ~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/tests/test_native_artboard_self_check.py", line 189, in script
+    assert index < 2, "native delivery must finish without a generation retry"
+AssertionError: native delivery must finish without a generation retry
+assert 2 < 2
+/workspace/qa-1236/parent/ComfyArt/tests/test_agent_budget_391.py:155: TypeError: 'NoneType' object is not subscriptable
+E   TypeError: 'NoneType' object is not subscriptable
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.bot.local_llm:local_llm.py:4353 [ComfyArt/local-llm] turn failed
+Traceback (most recent call last):
+  File "/workspace/qa-1236/parent/ComfyArt/bot/local_llm.py", line 4241, in send
+    return await agent_loop.run(
+           ^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        policy=policy, store=self._run_store(), clock=self._run_clock)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/bot/agent_loop.py", line 1124, in run
+    data, fitted = await provider._llm_request_fit(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+                                        policy["keep_screenshots"]), attempts=attempts)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/bot/local_llm.py", line 2719, in _llm_request_fit
+    return await self._llm_request(session, url, body, emit, handle, attempts), window
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/bot/local_llm.py", line 2629, in _llm_request
+    data = await self._post_cancellable(session, url, body, handle)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/bot/local_llm.py", line 2595, in _post_cancellable
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "/workspace/qa-1236/parent/ComfyArt/tests/test_agent_budget_391.py", line 101, in fake_request
+    r = s(json_body["messages"], self.n) if callable(s) else s[self.n]
+        ~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/tests/test_native_artboard_self_check.py", line 189, in script
+    assert index < 2, "native delivery must finish without a generation retry"
+AssertionError: native delivery must finish without a generation retry
+assert 2 < 2
+/workspace/qa-1236/parent/ComfyArt/tests/test_agent_budget_391.py:155: TypeError: 'NoneType' object is not subscriptable
+E   TypeError: 'NoneType' object is not subscriptable
+------------------------------ Captured log call -------------------------------
+ERROR    ComfyArt.bot.local_llm:local_llm.py:4353 [ComfyArt/local-llm] turn failed
+Traceback (most recent call last):
+  File "/workspace/qa-1236/parent/ComfyArt/bot/local_llm.py", line 4241, in send
+    return await agent_loop.run(
+           ^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        policy=policy, store=self._run_store(), clock=self._run_clock)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/bot/agent_loop.py", line 1124, in run
+    data, fitted = await provider._llm_request_fit(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+                                        policy["keep_screenshots"]), attempts=attempts)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/bot/local_llm.py", line 2719, in _llm_request_fit
+    return await self._llm_request(session, url, body, emit, handle, attempts), window
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/bot/local_llm.py", line 2629, in _llm_request
+    data = await self._post_cancellable(session, url, body, handle)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/bot/local_llm.py", line 2595, in _post_cancellable
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "/workspace/qa-1236/parent/ComfyArt/tests/test_agent_budget_391.py", line 101, in fake_request
+    r = s(json_body["messages"], self.n) if callable(s) else s[self.n]
+        ~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/qa-1236/parent/ComfyArt/tests/test_native_artboard_self_check.py", line 189, in script
+    assert index < 2, "native delivery must finish without a generation retry"
+AssertionError: native delivery must finish without a generation retry
+assert 2 < 2
+/workspace/qa-1236/parent/ComfyArt/tests/test_agent_budget_391.py:155: TypeError: 'NoneType' object is not subscriptable
+E   AssertionError: assert (False)
+     +  where False = SelfCheck(goal=Goal(kind='image', count=1), generated=0, placed=0, failures=[], placed_ids=[], cancelled=False, canvas_checked=False, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=None).from_native_export
+/workspace/qa-1236/parent/ComfyArt/tests/test_native_artboard_self_check.py:205: AssertionError: assert (False)
+E   AssertionError: assert (True and not True)
+     +  where True = SelfCheck(goal=Goal(kind='image', count=1), generated=0, placed=1, failures=[], placed_ids=['shape:comparison'], cancelled=False, canvas_checked=True, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=1).from_native_export
+     +  and   True = SelfCheck(goal=Goal(kind='image', count=1), generated=0, placed=1, failures=[], placed_ids=['shape:comparison'], cancelled=False, canvas_checked=True, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=1).passed
+/workspace/qa-1236/parent/ComfyArt/tests/test_native_artboard_self_check.py:205: AssertionError: assert (True and not True)
+=========================== short test summary info ============================
+FAILED tests/test_native_artboard_self_check.py::test_selected_native_hero_does_not_restart_after_a_valid_png[\u4e0d\u8c03\u7528\u56fe\u7247\u751f\u6210\u3002]
+FAILED tests/test_native_artboard_self_check.py::test_selected_native_hero_does_not_restart_after_a_valid_png[\u4e0d\u5f97\u751f\u6210\u56fe\u7247\u3002]
+FAILED tests/test_native_artboard_self_check.py::test_selected_native_hero_does_not_restart_after_a_valid_png[\u4e0d\u91cd\u505a\u539f\u56fe\uff0c\u4e0d\u751f\u6210\u56fe\u7247\u3002]
+FAILED tests/test_native_artboard_self_check.py::test_wrong_requested_size_is_not_satisfied_by_a_same_size_live_frame_and_receipt[\u4ea4\u4ed8\u4e00\u5f20 1280\xd7720 \u53ef\u7f16\u8f91\u753b\u677f\u548c 1\xd7 PNG\u3002\u4e0d\u8c03\u7528\u56fe\u7247\u751f\u6210\u3002]
+FAILED tests/test_native_artboard_self_check.py::test_wrong_requested_size_is_not_satisfied_by_a_same_size_live_frame_and_receipt[Export the editable artboard at 1280x720 as a 1\xd7 PNG.]
+5 failed, 45 deselected in 0.22s

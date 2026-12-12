@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.1.1, pluggy-1.7.0 -- /workspace/.venv-review/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/qa-1236/stage/ComfyArt
+configfile: pyproject.toml
+plugins: asyncio-1.4.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 50 items / 45 deselected / 5 selected
+
+tests/test_native_artboard_self_check.py::test_selected_native_hero_does_not_restart_after_a_valid_png[\u4e0d\u8c03\u7528\u56fe\u7247\u751f\u6210\u3002] PASSED [ 20%]
+tests/test_native_artboard_self_check.py::test_selected_native_hero_does_not_restart_after_a_valid_png[\u4e0d\u5f97\u751f\u6210\u56fe\u7247\u3002] PASSED [ 40%]
+tests/test_native_artboard_self_check.py::test_selected_native_hero_does_not_restart_after_a_valid_png[\u4e0d\u91cd\u505a\u539f\u56fe\uff0c\u4e0d\u751f\u6210\u56fe\u7247\u3002] PASSED [ 60%]
+tests/test_native_artboard_self_check.py::test_wrong_requested_size_is_not_satisfied_by_a_same_size_live_frame_and_receipt[\u4ea4\u4ed8\u4e00\u5f20 1280\xd7720 \u53ef\u7f16\u8f91\u753b\u677f\u548c 1\xd7 PNG\u3002\u4e0d\u8c03\u7528\u56fe\u7247\u751f\u6210\u3002] PASSED [ 80%]
+tests/test_native_artboard_self_check.py::test_wrong_requested_size_is_not_satisfied_by_a_same_size_live_frame_and_receipt[Export the editable artboard at 1280x720 as a 1\xd7 PNG.] PASSED [100%]
+
+======================= 5 passed, 45 deselected in 0.17s =======================
