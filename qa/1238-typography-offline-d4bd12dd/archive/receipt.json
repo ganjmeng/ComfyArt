@@ -1,0 +1,258 @@
+{
+  "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "baseline_sha256": "73dbbe39f12f1866090052b7630fffefe627b38f5c2e5e5b98155226dbcf74b8",
+  "export_sha256": "f6c92bd179b90c46ce09ccab2987fa51cc535413e4e27e5b9339e43d98608302",
+  "all_pixel_changes_bounds_at_1280": [
+    80,
+    53,
+    581,
+    661
+  ],
+  "same_photo_shape": true,
+  "right_half_pixels_unchanged": true,
+  "same_bytes_after_reopen": true,
+  "toolbar_download_ms": 1174,
+  "agent_final_status": "done",
+  "font_sizes": {
+    "SONA Mini 2": 62,
+    "360° 全向声场": 24,
+    "Omnidirectional sound": 20,
+    "铝镁合金声学腔体": 24,
+    "24 小时续航": 24,
+    "把整个房间，变成你的声场。": 27,
+    "查看规格 View specs": 22,
+    "概览 Overview": 22,
+    "声学 Acoustics": 22,
+    "Al-Mg enclosure": 20,
+    "CN / EN": 13,
+    "立即购买 Buy": 22,
+    "便携无线音箱 / PORTABLE SPEAKER": 12,
+    "SONA": 20,
+    "24h battery life": 20,
+    "规格 Specs": 22,
+    "Omnidirectional sound from a compact aluminum body.": 15
+  },
+  "unchanged_text_ids": true,
+  "language_receipts": [
+    {
+      "usage": {
+        "prompt_tokens": 18049,
+        "completion_tokens": 50,
+        "total_tokens": 18099,
+        "prompt_tokens_details": {
+          "cached_tokens": 17152,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 15,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.000432012
+      },
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "finish_reason": "tool_calls",
+      "tools": [
+        "get_canvas"
+      ],
+      "option_ids": []
+    },
+    {
+      "usage": {
+        "prompt_tokens": 20072,
+        "completion_tokens": 570,
+        "total_tokens": 20642,
+        "prompt_tokens_details": {
+          "cached_tokens": 17920,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 528,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.00143712
+      },
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "finish_reason": "tool_calls",
+      "tools": [
+        "get_canvas"
+      ],
+      "option_ids": []
+    },
+    {
+      "usage": {
+        "prompt_tokens": 22615,
+        "completion_tokens": 2489,
+        "total_tokens": 25104,
+        "prompt_tokens_details": {
+          "cached_tokens": 19968,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2433,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.003900708
+      },
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "finish_reason": "tool_calls",
+      "tools": [
+        "get_canvas"
+      ],
+      "option_ids": []
+    },
+    {
+      "usage": {
+        "prompt_tokens": 25130,
+        "completion_tokens": 3203,
+        "total_tokens": 28333,
+        "prompt_tokens_details": {
+          "cached_tokens": 22528,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 3020,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.004759368
+      },
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "finish_reason": "tool_calls",
+      "tools": [
+        "focus"
+      ],
+      "option_ids": []
+    },
+    {
+      "usage": {
+        "prompt_tokens": 28494,
+        "completion_tokens": 2146,
+        "total_tokens": 30640,
+        "prompt_tokens_details": {
+          "cached_tokens": 25088,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 2124,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.003747528
+      },
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "finish_reason": "tool_calls",
+      "tools": [
+        "server_info"
+      ],
+      "option_ids": []
+    },
+    {
+      "usage": {
+        "prompt_tokens": 30725,
+        "completion_tokens": 2192,
+        "total_tokens": 32917,
+        "prompt_tokens_details": {
+          "cached_tokens": 28416,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1486,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.003493596
+      },
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "finish_reason": "tool_calls",
+      "tools": [
+        "style_text",
+        "style_text",
+        "style_text",
+        "style_text",
+        "style_text",
+        "style_text",
+        "style_text",
+        "style_text",
+        "style_text",
+        "style_text",
+        "style_text"
+      ],
+      "option_ids": []
+    },
+    {
+      "usage": {
+        "prompt_tokens": 33244,
+        "completion_tokens": 254,
+        "total_tokens": 33498,
+        "prompt_tokens_details": {
+          "cached_tokens": 30720,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 165,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.00124632
+      },
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "finish_reason": "tool_calls",
+      "tools": [
+        "export_artboard"
+      ],
+      "option_ids": []
+    },
+    {
+      "usage": {
+        "prompt_tokens": 33659,
+        "completion_tokens": 593,
+        "total_tokens": 34252,
+        "prompt_tokens_details": {
+          "cached_tokens": 33024,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 156,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.001100244
+      },
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "finish_reason": "stop",
+      "tools": [],
+      "option_ids": []
+    }
+  ],
+  "local_media_tasks": 0,
+  "head_tested": "698b06dcd8c11f02b857e8a601d3f01d01aef1fa",
+  "head_published": "28dc4f02eb4cde87925dacbfc3609e86831b6ab7",
+  "self_check": {
+    "self_check": "pass",
+    "kind": "image",
+    "expected": 1,
+    "generated": 0,
+    "placed": 1,
+    "missing": 0,
+    "exported_artboards": 1
+  }
+}

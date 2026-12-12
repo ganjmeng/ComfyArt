@@ -1,0 +1,28 @@
+....ssssssssssssssssssssss.................................              [100%]
+=========================== short test summary info ============================
+SKIPPED [2] tests/test_native_artboard_export_1226.py:60: Chromium not available: BrowserType.launch: Executable doesn't exist at /home/box/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║
+║ Please run the following command to download new browsers: ║
+║                                                            ║
+║     playwright install                                     ║
+║                                                            ║
+║ <3 Playwright Team                                         ║
+╚════════════════════════════════════════════════════════════╝
+SKIPPED [1] tests/test_ws_errors.py:24: needs node + npm install
+SKIPPED [5] tests/test_ws_errors.py:30: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:37: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:45: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:59: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:68: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:73: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:81: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:92: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:105: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:121: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:132: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:144: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:155: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:166: needs node + npm install
+SKIPPED [1] tests/test_ws_errors.py:198: needs node + npm install
+37 passed, 22 skipped in 1.62s
