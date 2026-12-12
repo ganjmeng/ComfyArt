@@ -1,0 +1,176 @@
+{
+  "size": [
+    320,
+    748
+  ],
+  "before_sha256": "958fd49177084b9dbf2067102557150cf422863aa02aeaeeeda2ef8514c96a64",
+  "after_sha256": "5b8b9a058ddbdff6722cc217ae405d005c6e5f40e5335c88de01cdeb42f05a53",
+  "source_photo_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "skill_zip_sha256": "56f4e4a10fd8cfc8afe9f856e7df9dd7482968b1d6033a327c96010c1e35afa6",
+  "skill_read": true,
+  "asset_reused": true,
+  "text_layer_id_retained": true,
+  "text_copy_preserved_after_whitespace_normalization": true,
+  "before_rendered_line_widths": [
+    286.15,
+    30.84
+  ],
+  "after_rendered_line_widths": [
+    129.36,
+    184.01
+  ],
+  "caption_to_photo_gap": 12.02,
+  "changed_pixel_bounds": [
+    16,
+    211,
+    298,
+    240
+  ],
+  "outside_text_region_pixels_equal": true,
+  "native_reopen_png_matches": true,
+  "toolbar_export_ms": 961,
+  "media_tasks": 0,
+  "status": "done",
+  "language_usage": [
+    {
+      "usage": {
+        "prompt_tokens": 18512,
+        "completion_tokens": 82,
+        "total_tokens": 18594,
+        "prompt_tokens_details": {
+          "cached_tokens": 17408,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.000534048
+      },
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "finish_reason": "tool_calls",
+      "tools": [
+        "skill",
+        "get_canvas"
+      ],
+      "option_ids": []
+    },
+    {
+      "usage": {
+        "prompt_tokens": 20709,
+        "completion_tokens": 103,
+        "total_tokens": 20812,
+        "prompt_tokens_details": {
+          "cached_tokens": 18432,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 25,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.000917292
+      },
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "finish_reason": "tool_calls",
+      "tools": [
+        "update_shapes"
+      ],
+      "option_ids": []
+    },
+    {
+      "usage": {
+        "prompt_tokens": 20845,
+        "completion_tokens": 88,
+        "total_tokens": 20933,
+        "prompt_tokens_details": {
+          "cached_tokens": 20480,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.00033798
+      },
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "finish_reason": "tool_calls",
+      "tools": [
+        "export_artboard"
+      ],
+      "option_ids": []
+    },
+    {
+      "usage": {
+        "prompt_tokens": 21070,
+        "completion_tokens": 55,
+        "total_tokens": 21125,
+        "prompt_tokens_details": {
+          "cached_tokens": 20736,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.000290616
+      },
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "finish_reason": "tool_calls",
+      "tools": [
+        "focus"
+      ],
+      "option_ids": []
+    },
+    {
+      "usage": {
+        "prompt_tokens": 21157,
+        "completion_tokens": 204,
+        "total_tokens": 21361,
+        "prompt_tokens_details": {
+          "cached_tokens": 20992,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.000420252
+      },
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "finish_reason": "stop",
+      "tools": [],
+      "option_ids": []
+    }
+  ],
+  "tool_counts": {
+    "skill": 1,
+    "get_canvas": 3,
+    "update_shapes": 1,
+    "export_artboard": 1,
+    "focus": 1
+  },
+  "application_exact_commit": "9e146cf5031d39a951b532988e08426cdfca7469",
+  "trial_usages": {
+    "run-01-phone-copy": {
+      "text_responses": 5,
+      "language_usd": "0.002500188",
+      "blocked": []
+    }
+  },
+  "total_reported_language_usd": "0.002500188"
+}
