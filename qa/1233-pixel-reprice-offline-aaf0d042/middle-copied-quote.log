@@ -1,0 +1,10 @@
+..................F.                                                     [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert ('openai/gpt-i....6-flare/edit' == 'bytedance/se...v5.0-pro/edit'
+      
+      - bytedance/seedream-v5.0-pro/edit
+      + openai/gpt-image-2.6-flare/edit)
+/workspace/qa-1233/middle/tests/test_local_native_content_quote.py:144: AssertionError: assert ('openai/gpt-i....6-flare/edit' == 'bytedance/se...v5.0-pro/edit'
+=========================== short test summary info ============================
+FAILED tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-ordinary-quote]
+1 failed, 19 passed in 1.42s

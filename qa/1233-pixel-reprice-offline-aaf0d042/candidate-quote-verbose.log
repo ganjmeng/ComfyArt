@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.1.1, pluggy-1.7.0 -- /workspace/.venv-review/bin/python
+rootdir: /workspace/qa-1233/candidate
+configfile: pyproject.toml
+plugins: asyncio-1.4.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 20 items
+
+tests/test_local_native_content_quote.py::test_local_native_content_quote[aspect-and-tier-stable] PASSED [  5%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[aspect-and-tier-higher-price] PASSED [ 10%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[aspect-and-tier-higher-price-start] PASSED [ 15%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[aspect-and-tier-changed-reference] PASSED [ 20%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[aspect-and-tier-changed-model] PASSED [ 25%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[aspect-and-tier-mapped-tier-drift] PASSED [ 30%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[aspect-and-tier-unowned] PASSED [ 35%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[aspect-and-tier-implicit] PASSED [ 40%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[aspect-and-tier-ordinary-quote] PASSED [ 45%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[aspect-and-tier-multiple-rows] PASSED [ 50%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-stable] PASSED [ 55%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-higher-price] PASSED [ 60%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-higher-price-start] PASSED [ 65%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-changed-reference] PASSED [ 70%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-changed-model] PASSED [ 75%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-mapped-tier-drift] PASSED [ 80%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-unowned] PASSED [ 85%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-implicit] PASSED [ 90%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-ordinary-quote] PASSED [ 95%]
+tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-multiple-rows] PASSED [100%]
+
+============================== 20 passed in 1.06s ==============================

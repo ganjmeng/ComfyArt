@@ -1,0 +1,32 @@
+..........FFFFFFF...                                                     [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert ('bytedance/se...v5.0-pro/edit' == 'openai/gpt-i....6-flare/edit'
+      
+      - openai/gpt-image-2.6-flare/edit
+      + bytedance/seedream-v5.0-pro/edit)
+/workspace/qa-1233/baseline/tests/test_local_native_content_quote.py:148: AssertionError: assert ('bytedance/se...v5.0-pro/edit' == 'openai/gpt-i....6-flare/edit'
+E   AssertionError: assert (not [('bytedance/seedream-v5.0-pro/edit', {'images': ['https://cdn.test/up1.png'], 'aspect_ratio': '3:4', 'resolution': '2k', 'prompt': 'Keep their face in a crayon portrait.'})])
+/workspace/qa-1233/baseline/tests/test_local_native_content_quote.py:155: AssertionError: assert (not [('bytedance/seedream-v5.0-pro/edit', {'images': ['https://cdn.test/up1.png'], 'aspect_ratio': '3:4', 'resolution': '2k', 'prompt': 'Keep their face in a crayon portrait.'})])
+E   assert [200] == [400, 200]
+      
+      At index 0 diff: 200 != 400
+      Right contains one more item: 200
+      Use -v to get more diff
+/workspace/qa-1233/baseline/tests/test_local_native_content_quote.py:147: assert [200] == [400, 200]
+E   AssertionError: assert (not [('bytedance/seedream-v5.0-pro/edit', {'images': ['https://cdn.test/up1.png'], 'aspect_ratio': '3:4', 'resolution': '2k', 'prompt': 'Keep their face in a crayon portrait.'})])
+/workspace/qa-1233/baseline/tests/test_local_native_content_quote.py:155: AssertionError: assert (not [('bytedance/seedream-v5.0-pro/edit', {'images': ['https://cdn.test/up1.png'], 'aspect_ratio': '3:4', 'resolution': '2k', 'prompt': 'Keep their face in a crayon portrait.'})])
+E   AssertionError: assert (not [('bytedance/seedream-v5.0-pro/edit', {'images': ['https://cdn.test/up1.png'], 'aspect_ratio': '3:4', 'resolution': '2k', 'prompt': 'Keep their face in a crayon portrait.'})])
+/workspace/qa-1233/baseline/tests/test_local_native_content_quote.py:155: AssertionError: assert (not [('bytedance/seedream-v5.0-pro/edit', {'images': ['https://cdn.test/up1.png'], 'aspect_ratio': '3:4', 'resolution': '2k', 'prompt': 'Keep their face in a crayon portrait.'})])
+E   AssertionError: assert (not [('bytedance/seedream-v5.0-pro/edit', {'images': ['https://cdn.test/up1.png'], 'aspect_ratio': '3:4', 'resolution': '2k', 'prompt': 'Keep their face in a crayon portrait.'})])
+/workspace/qa-1233/baseline/tests/test_local_native_content_quote.py:155: AssertionError: assert (not [('bytedance/seedream-v5.0-pro/edit', {'images': ['https://cdn.test/up1.png'], 'aspect_ratio': '3:4', 'resolution': '2k', 'prompt': 'Keep their face in a crayon portrait.'})])
+E   AssertionError: assert not ['11 credits']
+/workspace/qa-1233/baseline/tests/test_local_native_content_quote.py:159: AssertionError: assert not ['11 credits']
+=========================== short test summary info ============================
+FAILED tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-stable]
+FAILED tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-higher-price]
+FAILED tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-higher-price-start]
+FAILED tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-changed-reference]
+FAILED tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-changed-model]
+FAILED tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-mapped-tier-drift]
+FAILED tests/test_local_native_content_quote.py::test_local_native_content_quote[pixel-dimensions-unowned]
+7 failed, 13 passed in 1.46s

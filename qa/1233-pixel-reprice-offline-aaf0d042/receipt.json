@@ -1,0 +1,24 @@
+{
+  "pr": 1233,
+  "tip": "aaf0d042e1e3bf4aca6222f4c2ee6e4ab40db7f2",
+  "tree": "7ae8f55f3db36a71d91d707b84643f20eef24d9a",
+  "dist": "c7a39b9c4fd499ae46f86c6a9ba21cbec3f531da",
+  "verdict": "PASS",
+  "paid_archive_rerun": false,
+  "supplier_cost_usd": 0,
+  "files": {
+    "README.md": "0f7b9dd02f0a686e949a0ed98c812c99deb2fb7703b52c1b17b8d6fd669ed7e2",
+    "baseline-copied-quote.log": "2adf399fc6f56cb5d57d5e97f73c22b3e57172b68cd866da58deb78ef4cae1db",
+    "baseline-original-quote.log": "fe0bc1dbd26fba55350e40a62414d48cf9b29e10dca5dc6faca90ea283e3ddcc",
+    "candidate-directed.log": "25fcf4faefdf7622335c4f5bc9ed93cadec8d77ad86dc2175500a0c4e0f0503c",
+    "candidate-meta.log": "53be7140f900ef6e183370cb444be05ef41f3eae4a7fb98efb93ba1d06e4e405",
+    "candidate-placement.log": "8b45b507b3b7e0500b6a7eca4678ba19ad839b72e4376297dc193fe2b3878bef",
+    "candidate-quote-verbose.log": "d38fb547ebbc78735d5ecf1adacf0ae928a8c4e1c335e5f25254bed87d8eafac",
+    "candidate-quote.log": "4e364e6aabe872826c107fc568bd503e81aa33f0c8b342e37a9a2442b22ce719",
+    "lovart-canvas.jpg": "71d06b82e30735db7926d8bf90c290dfd4757d16630597d8f2749069985fbec0",
+    "middle-copied-quote.log": "f45057c7764a2529960ffa3731b2a00f2457d82c4c2de213d2a11e50d6cda0bf",
+    "middle-meta.log": "827ddcc4b6d1a1a93d16ee5d4110069b645d4b08851dcb41ce3c086eeb70b9be",
+    "middle-placement.log": "88d8c5353e5d38078847c493865a2df22534f266e5117a4d9470c208fc384101",
+    "sona-same-source-paid.jpg": "941a040dc8af517aabf4444d0a8de80c96a0716b93e835a2dd634fb16d2fd1a6"
+  }
+}
