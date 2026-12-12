@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.1.1, pluggy-1.7.0 -- /workspace/.venv-review/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/qa-1235/baseline/ComfyArt
+configfile: pyproject.toml
+plugins: asyncio-1.4.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 33 items / 21 deselected / 12 selected
+
+tests/test_local_canvas_tools.py::test_add_shape_forwards_editable_gradient[linear] PASSED [  8%]
+tests/test_local_canvas_tools.py::test_add_shape_forwards_editable_gradient[radial] PASSED [ 16%]
+tests/test_local_canvas_tools.py::test_add_shape_rejects_invalid_gradient_before_browser[None-gradient must be an object] PASSED [ 25%]
+tests/test_local_canvas_tools.py::test_add_shape_rejects_invalid_gradient_before_browser[gradient1-gradient.type] PASSED [ 33%]
+tests/test_local_canvas_tools.py::test_add_shape_rejects_invalid_gradient_before_browser[gradient2-gradient.angle] PASSED [ 41%]
+tests/test_local_canvas_tools.py::test_add_shape_rejects_invalid_gradient_before_browser[gradient3-gradient.angle] PASSED [ 50%]
+tests/test_local_canvas_tools.py::test_add_shape_rejects_invalid_gradient_before_browser[gradient4-gradient.angle] PASSED [ 58%]
+tests/test_local_canvas_tools.py::test_add_shape_rejects_invalid_gradient_before_browser[gradient5-gradient.stops] PASSED [ 66%]
+tests/test_local_canvas_tools.py::test_add_shape_rejects_invalid_gradient_before_browser[gradient6-gradient.stops] PASSED [ 75%]
+tests/test_local_canvas_tools.py::test_add_shape_rejects_invalid_gradient_before_browser[gradient7-offset] PASSED [ 83%]
+tests/test_local_canvas_tools.py::test_add_shape_rejects_invalid_gradient_before_browser[gradient8-offset] PASSED [ 91%]
+tests/test_local_canvas_tools.py::test_add_shape_rejects_invalid_gradient_before_browser[gradient9-hex color] PASSED [100%]
+
+====================== 12 passed, 21 deselected in 0.17s =======================

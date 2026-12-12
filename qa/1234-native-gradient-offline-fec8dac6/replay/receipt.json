@@ -1,0 +1,605 @@
+{
+  "pins": {
+    "head": "fec8dac6434bdf1607305ec0dc539ec96534f851",
+    "tree": "702d18575293098113a3431cd3a5c0062abeb9d1",
+    "dist": "a41783faa3bae71e5dcfcd4a735865412c30d4f1"
+  },
+  "skill_id": "editable-hero-layout-qa",
+  "zip_sha256": "6809b7cd490dc547690e7bf5d563ee3b4c127a085874c112395b2f1c4a917d9c",
+  "layout_sha256": "4878c2da7461420b688437220d39fd660d262cb8c53394cd070ffa155abffffb",
+  "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "canvas_export_sha256": "36ac6a34b476abdcaf88e9d033c793ab3fc342b5ca3e5b23ed4cc73dce1289d9",
+  "editable_text_layers_after_reopen": 19,
+  "stable_shape_fields_after_reopen": true,
+  "rendered_text_weights": [
+    450,
+    600,
+    650,
+    700,
+    750
+  ],
+  "editable_gradient_shapes_after_reopen": 4,
+  "layout_pages_read": 3,
+  "localized_edit_persisted_and_restored": [
+    289,
+    468,
+    316,
+    495
+  ],
+  "mcp_and_reopened_toolbar_bytes_match": true,
+  "source_bytes_retained": true,
+  "planner_is_scripted": true,
+  "planning_calls": 15,
+  "shared_tool_calls": [
+    {
+      "name": "skill",
+      "arguments": {
+        "action": "read",
+        "id": "editable-hero-layout-qa"
+      }
+    },
+    {
+      "name": "skill",
+      "arguments": {
+        "action": "read",
+        "id": "editable-hero-layout-qa",
+        "path": "layout.json"
+      }
+    },
+    {
+      "name": "skill",
+      "arguments": {
+        "action": "read",
+        "id": "editable-hero-layout-qa",
+        "path": "layout.json",
+        "offset": 3000
+      }
+    },
+    {
+      "name": "skill",
+      "arguments": {
+        "action": "read",
+        "id": "editable-hero-layout-qa",
+        "path": "layout.json",
+        "offset": 6000
+      }
+    },
+    {
+      "name": "get_canvas",
+      "arguments": {}
+    },
+    {
+      "name": "create_frame",
+      "arguments": {
+        "name": "SONA Mini 2 · Editable desktop hero",
+        "x": 2098,
+        "y": -352,
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "name": "add_shape",
+      "arguments": {
+        "kind": "rect",
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "fill": "#eef1f3"
+      }
+    },
+    {
+      "name": "add_shape",
+      "arguments": {
+        "kind": "rect",
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "x": 54,
+        "y": 82,
+        "width": 1176,
+        "height": 2,
+        "fill": "#acb9c1"
+      }
+    },
+    {
+      "name": "add_shape",
+      "arguments": {
+        "kind": "rect",
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "x": 54,
+        "y": 384,
+        "width": 590,
+        "height": 2,
+        "fill": "#acb9c1"
+      }
+    },
+    {
+      "name": "add_shape",
+      "arguments": {
+        "kind": "rect",
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "x": 54,
+        "y": 555,
+        "width": 235,
+        "height": 62,
+        "fill": "#1d4c65"
+      }
+    },
+    {
+      "name": "add_shape",
+      "arguments": {
+        "kind": "rect",
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "x": 302,
+        "y": 555,
+        "width": 257,
+        "height": 62,
+        "fill": "#acb9c1"
+      }
+    },
+    {
+      "name": "add_shape",
+      "arguments": {
+        "kind": "rect",
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "x": 304,
+        "y": 557,
+        "width": 253,
+        "height": 58,
+        "fill": "#eef1f3"
+      }
+    },
+    {
+      "name": "place_image",
+      "arguments": {
+        "id": "shape:-bFHGLlaFRyRzPnoBAznX",
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "x": 681,
+        "y": 106,
+        "width": 550,
+        "height": 524,
+        "crop": {
+          "left": 0.19334532374100719,
+          "top": 0.10576923076923077,
+          "right": 0.8116007194244604,
+          "bottom": 0.8930288461538461
+        }
+      }
+    },
+    {
+      "name": "add_shape",
+      "arguments": {
+        "kind": "rect",
+        "x": 681,
+        "y": 106,
+        "width": 84,
+        "height": 524,
+        "gradient": {
+          "type": "linear",
+          "angle": 0,
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#eef1f3ff"
+            },
+            {
+              "offset": 0.22,
+              "color": "#eef1f3e6"
+            },
+            {
+              "offset": 0.52,
+              "color": "#eef1f383"
+            },
+            {
+              "offset": 0.79,
+              "color": "#eef1f326"
+            },
+            {
+              "offset": 1,
+              "color": "#eef1f300"
+            }
+          ]
+        },
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj"
+      }
+    },
+    {
+      "name": "add_shape",
+      "arguments": {
+        "kind": "rect",
+        "x": 1142,
+        "y": 106,
+        "width": 89,
+        "height": 524,
+        "gradient": {
+          "type": "linear",
+          "angle": 180,
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#eef1f3ff"
+            },
+            {
+              "offset": 0.22,
+              "color": "#eef1f3e6"
+            },
+            {
+              "offset": 0.52,
+              "color": "#eef1f383"
+            },
+            {
+              "offset": 0.79,
+              "color": "#eef1f326"
+            },
+            {
+              "offset": 1,
+              "color": "#eef1f300"
+            }
+          ]
+        },
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj"
+      }
+    },
+    {
+      "name": "add_shape",
+      "arguments": {
+        "kind": "rect",
+        "x": 681,
+        "y": 106,
+        "width": 550,
+        "height": 54,
+        "gradient": {
+          "type": "linear",
+          "angle": 90,
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#eef1f3ff"
+            },
+            {
+              "offset": 0.22,
+              "color": "#eef1f3e6"
+            },
+            {
+              "offset": 0.52,
+              "color": "#eef1f383"
+            },
+            {
+              "offset": 0.79,
+              "color": "#eef1f326"
+            },
+            {
+              "offset": 1,
+              "color": "#eef1f300"
+            }
+          ]
+        },
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj"
+      }
+    },
+    {
+      "name": "add_shape",
+      "arguments": {
+        "kind": "rect",
+        "x": 681,
+        "y": 574,
+        "width": 550,
+        "height": 56,
+        "gradient": {
+          "type": "linear",
+          "angle": 270,
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#eef1f3ff"
+            },
+            {
+              "offset": 0.22,
+              "color": "#eef1f3e6"
+            },
+            {
+              "offset": 0.52,
+              "color": "#eef1f383"
+            },
+            {
+              "offset": 0.79,
+              "color": "#eef1f326"
+            },
+            {
+              "offset": 1,
+              "color": "#eef1f300"
+            }
+          ]
+        },
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "声屿  SONA",
+        "x": 54,
+        "y": 22,
+        "width": 260,
+        "font_size": 27,
+        "font_weight": 700,
+        "font": "Noto Sans CJK SC",
+        "color": "#161d24"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "概览  Overview",
+        "x": 688,
+        "y": 28,
+        "width": 172,
+        "font_size": 22,
+        "font_weight": 600,
+        "font": "Noto Sans CJK SC",
+        "color": "#1d4c65"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "声学  Acoustics",
+        "x": 870,
+        "y": 28,
+        "width": 191,
+        "font_size": 22,
+        "font_weight": 600,
+        "font": "Noto Sans CJK SC",
+        "color": "#161d24"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "规格  Specs",
+        "x": 1092,
+        "y": 28,
+        "width": 138,
+        "font_size": 22,
+        "font_weight": 600,
+        "font": "Noto Sans CJK SC",
+        "color": "#161d24"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "桌面蓝牙音箱  /  DESKTOP SPEAKER",
+        "x": 54,
+        "y": 120,
+        "width": 590,
+        "font_size": 22,
+        "font_weight": 600,
+        "font": "Noto Sans CJK SC",
+        "color": "#1d4c65"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "SONA Mini 2",
+        "x": 50,
+        "y": 167,
+        "width": 596,
+        "font_size": 74,
+        "font_weight": 750,
+        "font": "Noto Sans CJK SC",
+        "color": "#161d24"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "让声音，环绕桌面。",
+        "x": 54,
+        "y": 258,
+        "width": 590,
+        "font_size": 46,
+        "font_weight": 650,
+        "font": "Noto Sans CJK SC",
+        "color": "#161d24"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "Room-filling sound, compact by design.",
+        "x": 54,
+        "y": 331,
+        "width": 599,
+        "font_size": 26,
+        "font_weight": 450,
+        "font": "Noto Sans CJK SC",
+        "color": "#364858"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "铝镁合金",
+        "x": 54,
+        "y": 410,
+        "width": 199,
+        "font_size": 34,
+        "font_weight": 750,
+        "font": "Noto Sans CJK SC",
+        "color": "#1d4c65"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "360°",
+        "x": 262,
+        "y": 410,
+        "width": 162,
+        "font_size": 39,
+        "font_weight": 750,
+        "font": "Noto Sans CJK SC",
+        "color": "#1d4c65"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "24 小时",
+        "x": 453,
+        "y": 410,
+        "width": 192,
+        "font_size": 36,
+        "font_weight": 750,
+        "font": "Noto Sans CJK SC",
+        "color": "#1d4c65"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "声学腔体",
+        "x": 54,
+        "y": 463,
+        "width": 194,
+        "font_size": 27,
+        "font_weight": 650,
+        "font": "Noto Sans CJK SC",
+        "color": "#161d24"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "全向声场",
+        "x": 262,
+        "y": 463,
+        "width": 174,
+        "font_size": 27,
+        "font_weight": 650,
+        "font": "Noto Sans CJK SC",
+        "color": "#161d24"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "续航时间",
+        "x": 453,
+        "y": 463,
+        "width": 190,
+        "font_size": 27,
+        "font_weight": 650,
+        "font": "Noto Sans CJK SC",
+        "color": "#161d24"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "Al-Mg enclosure",
+        "x": 54,
+        "y": 503,
+        "width": 204,
+        "font_size": 21,
+        "font_weight": 450,
+        "font": "Noto Sans CJK SC",
+        "color": "#364858"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "Omnidirectional",
+        "x": 262,
+        "y": 503,
+        "width": 191,
+        "font_size": 21,
+        "font_weight": 450,
+        "font": "Noto Sans CJK SC",
+        "color": "#364858"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "24h battery life",
+        "x": 453,
+        "y": 503,
+        "width": 193,
+        "font_size": 21,
+        "font_weight": 450,
+        "font": "Noto Sans CJK SC",
+        "color": "#364858"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "立即购买  Buy",
+        "x": 79,
+        "y": 568,
+        "width": 191,
+        "font_size": 25,
+        "font_weight": 700,
+        "font": "Noto Sans CJK SC",
+        "color": "#ffffff"
+      }
+    },
+    {
+      "name": "add_text",
+      "arguments": {
+        "frame": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "text": "查看规格  View specs",
+        "x": 323,
+        "y": 568,
+        "width": 230,
+        "font_size": 23,
+        "font_weight": 650,
+        "font": "Noto Sans CJK SC",
+        "color": "#1d4c65"
+      }
+    },
+    {
+      "name": "export_artboard",
+      "arguments": {
+        "id": "shape:FvT6tiju0zYHfZjD1mwKj",
+        "width": 1280,
+        "height": 720
+      }
+    },
+    {
+      "name": "focus",
+      "arguments": {
+        "ids": [
+          "shape:FvT6tiju0zYHfZjD1mwKj"
+        ]
+      }
+    }
+  ],
+  "supplier_quotes": 0,
+  "supplier_uploads": 0,
+  "supplier_submits": 0,
+  "external_cost_usd": 0
+}
