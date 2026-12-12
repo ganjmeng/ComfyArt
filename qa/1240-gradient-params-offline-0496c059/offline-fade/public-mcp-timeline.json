@@ -1,0 +1,140 @@
+[
+  {
+    "name": "update_shapes",
+    "arguments": {
+      "updates": [
+        {
+          "id": "shape:dQOQ-4QrSqWTQhnulijxq",
+          "opacity": 0
+        }
+      ]
+    },
+    "result": "{\"updated\": [\"shape:dQOQ-4QrSqWTQhnulijxq\"]}"
+  },
+  {
+    "name": "add_gradient_shape",
+    "arguments": {
+      "kind": "rect",
+      "frame": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "x": 644,
+      "y": 134,
+      "width": 92,
+      "height": 476,
+      "gradient": {
+        "type": "linear",
+        "angle": 0,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#F3F0EA"
+          },
+          {
+            "offset": 0.15,
+            "color": "#F3F0EAF0"
+          },
+          {
+            "offset": 0.38,
+            "color": "#F3F0EAA0"
+          },
+          {
+            "offset": 0.65,
+            "color": "#F3F0EA48"
+          },
+          {
+            "offset": 0.85,
+            "color": "#F3F0EA08"
+          },
+          {
+            "offset": 1,
+            "color": "#F3F0EA00"
+          }
+        ]
+      }
+    },
+    "result": "{\"id\": \"shape:2gIi-j55bxfHXluKaSP1y\"}"
+  },
+  {
+    "name": "add_gradient_shape",
+    "arguments": {
+      "kind": "rect",
+      "frame": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "x": 644,
+      "y": 134,
+      "width": 636,
+      "height": 110,
+      "gradient": {
+        "type": "linear",
+        "angle": 90,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#F3F0EA"
+          },
+          {
+            "offset": 0.15,
+            "color": "#F3F0EAF0"
+          },
+          {
+            "offset": 0.38,
+            "color": "#F3F0EAA0"
+          },
+          {
+            "offset": 0.65,
+            "color": "#F3F0EA48"
+          },
+          {
+            "offset": 0.85,
+            "color": "#F3F0EA08"
+          },
+          {
+            "offset": 1,
+            "color": "#F3F0EA00"
+          }
+        ]
+      }
+    },
+    "result": "{\"id\": \"shape:AQTx0gwfmtI4mVPmtNlD1\"}"
+  },
+  {
+    "name": "add_gradient_shape",
+    "arguments": {
+      "kind": "rect",
+      "frame": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "x": 644,
+      "y": 526,
+      "width": 636,
+      "height": 84,
+      "gradient": {
+        "type": "linear",
+        "angle": -90,
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#F3F0EA"
+          },
+          {
+            "offset": 0.15,
+            "color": "#F3F0EAF0"
+          },
+          {
+            "offset": 0.38,
+            "color": "#F3F0EAA0"
+          },
+          {
+            "offset": 0.65,
+            "color": "#F3F0EA48"
+          },
+          {
+            "offset": 0.85,
+            "color": "#F3F0EA08"
+          },
+          {
+            "offset": 1,
+            "color": "#F3F0EA00"
+          }
+        ]
+      }
+    },
+    "result": "{\"id\": \"shape:2dSF1bD_5UT0U8vGXa9Vb\"}"
+  }
+]

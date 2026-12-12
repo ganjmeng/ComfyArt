@@ -1,0 +1,12 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________________________ test_real_photo_fit ______________________________
+../../archive/gradient/replay/test_live_product.py:170: in test_real_photo_fit
+    assert await png_bytes(page, baseline_export, frame, monkeypatch) == before_png
+E   AssertionError: assert b'\x89PNG\r\n...END\xaeB`\x82' == b'\x89PNG\r\n...END\xaeB`\x82'
+E     
+E     At index 66 diff: b'\x07' != b'\x05'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED ::test_real_photo_fit - AssertionError: assert b'\x89PNG\r\n...END\xae...
+1 failed in 4.77s

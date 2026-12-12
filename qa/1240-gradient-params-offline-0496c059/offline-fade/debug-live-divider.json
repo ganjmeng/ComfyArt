@@ -1,0 +1,40 @@
+{
+  "x": 640,
+  "y": 150,
+  "rotation": 0,
+  "isLocked": false,
+  "opacity": 0,
+  "meta": {},
+  "id": "shape:dQOQ-4QrSqWTQhnulijxq",
+  "type": "ca-shape",
+  "props": {
+    "w": 1,
+    "h": 419,
+    "kind": "rect",
+    "fill": "#D9D3C8",
+    "radius": 0,
+    "sides": 5,
+    "fillType": "solid",
+    "stops": [
+      {
+        "offset": 0,
+        "color": "#CCCCCC"
+      },
+      {
+        "offset": 1,
+        "color": "#FFFFFF"
+      }
+    ],
+    "image": "",
+    "blend": "normal",
+    "angle": 90,
+    "stroke": "",
+    "strokeWidth": 2,
+    "strokeAlign": "center",
+    "dash": "solid",
+    "d": ""
+  },
+  "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+  "index": "a4S5b",
+  "typeName": "shape"
+}

@@ -1,0 +1,249 @@
+{
+  "result": {
+    "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+    "sha256": "8112e9631e0f3ee98f2107dbe82517c35fe5a4d1e74a2a13bfeed5813cb3e571",
+    "width": 1280,
+    "height": 720,
+    "format": "png",
+    "status": "done"
+  },
+  "saved_exported": {
+    "exported": {
+      "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+      "width": 1280,
+      "height": 720,
+      "format": "png"
+    }
+  },
+  "later_exported": {
+    "exported": {
+      "url": "/api/view?filename=SONA+Mini+2+%C2%B7+%E9%A6%96%E5%B1%8F+Hero+%281280%C3%97720%29.png&subfolder=comfyart&type=input",
+      "width": 1280,
+      "height": 720,
+      "format": "png"
+    }
+  },
+  "saved_divider_opacity": 0,
+  "later_divider_opacity": 0,
+  "saved_count": 35,
+  "later_count": 35,
+  "live": [
+    {
+      "id": "shape:jPS5gBgCX_QlYEJU3MRPt",
+      "type": "image",
+      "opacity": 1,
+      "parentId": "page:page",
+      "fillType": null
+    },
+    {
+      "id": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "type": "frame",
+      "opacity": 1,
+      "parentId": "page:page",
+      "fillType": null
+    },
+    {
+      "id": "shape:dQOQ-4QrSqWTQhnulijxq",
+      "type": "ca-shape",
+      "opacity": 0,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": "solid"
+    },
+    {
+      "id": "shape:80lwEfsrFyUA5wk28NftB",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:4KFUeBWrgfnHV9Qrh7VB5",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:LLBiI8AyFWES82ks7m8dO",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:UrORn6S9IUl_OVvHDQ2xB",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:SpvCsGkc9KED0E67n3Sb8",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:Q1GocftnyaaZ63MKaK-cp",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:2W_ixlFckaousec_ydwrm",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:eqkQlCN4DysQ4es4aN8Tx",
+      "type": "image",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:mkh_XCpxhINSYYYwjk4X8",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:z4E9sHHhz88eauz_aNurG",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:qy6Ry4AddhcpJnRT7sT2k",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:zWWNVYbDj8rpFhg5shKW8",
+      "type": "ca-shape",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": "solid"
+    },
+    {
+      "id": "shape:rs_mK5p8YW_xVMhIePPg2",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:NJ5LHyK20E1pmWrw4mLSq",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:ddvvrBXdgQHt6T_iM4etR",
+      "type": "ca-shape",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": "solid"
+    },
+    {
+      "id": "shape:j2-9wwqYMAn6je2x4PUhr",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:8C6DwcNdLk0D2UQr94rwA",
+      "type": "ca-shape",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": "solid"
+    },
+    {
+      "id": "shape:rYn_yOcJWnlo2Mgu_e_KS",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:9D-P8tu4NXYeSPxyW4PcB",
+      "type": "ca-shape",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": "solid"
+    },
+    {
+      "id": "shape:9_MIyvCBpP5VdO0V_EKvS",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:NzClF2NdAv3OBQaHjM-2G",
+      "type": "ca-shape",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": "solid"
+    },
+    {
+      "id": "shape:0G6hUKFRtHB8TuVNmBq9J",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:zmv0iwiYMHG-7QYedo_b-",
+      "type": "ca-shape",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": "solid"
+    },
+    {
+      "id": "shape:SjPl1Zwb3Ovc0GWXzf95U",
+      "type": "ca-shape",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": "solid"
+    },
+    {
+      "id": "shape:WKYwQEpiFP5MybkpvMaEB",
+      "type": "ca-text",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": null
+    },
+    {
+      "id": "shape:2gIi-j55bxfHXluKaSP1y",
+      "type": "ca-shape",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": "linear"
+    },
+    {
+      "id": "shape:AQTx0gwfmtI4mVPmtNlD1",
+      "type": "ca-shape",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": "linear"
+    },
+    {
+      "id": "shape:2dSF1bD_5UT0U8vGXa9Vb",
+      "type": "ca-shape",
+      "opacity": 1,
+      "parentId": "shape:cDZ_eZDBMwXQmVrDo2aM4",
+      "fillType": "linear"
+    }
+  ]
+}

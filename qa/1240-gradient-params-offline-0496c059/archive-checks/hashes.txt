@@ -1,0 +1,17 @@
+checkout 0496c05947528e12dad9388a7e0207c5f5aded4f
+818aeb4aceea8e631cedded4fcfcf55755a81fc5
+74eeb0e962791f574403406a42ffd0656e87277d
+supplier
+9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5  /workspace/qa-1263/inputs/supplier-anchor.png
+archive
+c4fde5b6b488acf9c89db93fc0a5147d613cd7da4ca1ef60e26510334c71e242  /workspace/qa-1240/archive/gradient/replay/frozen-before/model-export.png
+87eb9b01a082a583cf199858dd1db29ab1ee2c088f71e565a776215da1f294f4  /workspace/qa-1240/archive/gradient/replay/frozen-scale/model-export.png
+d2d8c6aeb17ba5c063f5612e6ba46c3b8f68527314407904353e1f343cc90710  /workspace/qa-1240/archive/gradient/replay/frozen-fades/model-export.png
+87eb9b01a082a583cf199858dd1db29ab1ee2c088f71e565a776215da1f294f4  /workspace/qa-1240/archive/inset/replay/before/model-export.png
+ef96a4885d335e1c24b7216d70054b46e5ed2e5858d91493803132607686083d  /workspace/qa-1240/archive/inset/replay/warm/model-export.png
+daf15e911e4ca89c1691044e6e8122c0ed43e99e5ce7bfa3de5cde9b9a6b1dd8  /workspace/qa-1240/archive/inset/replay/neutral/model-export.png
+9a82184b917f7b19bfdf7ce022491eaf981e007085551a069baa5373fadc950e  /workspace/qa-1240/archive/inset/replay/shadow/model-export.png
+local
+a76840f778c76381f9bc29f1871591274a0d1c3e62bed3ba5f5ea0d58dfa2967  /workspace/qa-1240/out-fade-localbase/restored-baseline.png
+8112e9631e0f3ee98f2107dbe82517c35fe5a4d1e74a2a13bfeed5813cb3e571  /workspace/qa-1240/out-fade-localbase/model-export.png
+8112e9631e0f3ee98f2107dbe82517c35fe5a4d1e74a2a13bfeed5813cb3e571  /workspace/qa-1240/out-fade-localbase/toolbar-reopen.png

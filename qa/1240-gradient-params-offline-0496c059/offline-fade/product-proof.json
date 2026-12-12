@@ -1,0 +1,56 @@
+{
+  "phase": "fade",
+  "driver": "mcp",
+  "gradient_tool": "add_gradient_shape",
+  "source_sha256": "9082bcb67f4eff8013b7a491264b9df22e692d5003c0779616a78b2f754df3b5",
+  "baseline_sha256": "87eb9b01a082a583cf199858dd1db29ab1ee2c088f71e565a776215da1f294f4",
+  "export_sha256": "8112e9631e0f3ee98f2107dbe82517c35fe5a4d1e74a2a13bfeed5813cb3e571",
+  "same_original_image_id_and_crop": true,
+  "same_bytes_after_reopen": true,
+  "unchanged_text_ids": 17,
+  "approved_eyebrow_copy": "桌面蓝牙音箱 / DESKTOP SPEAKER",
+  "placed_photo_rect": [
+    644,
+    134,
+    636,
+    476
+  ],
+  "gradient_shape_count": 3,
+  "approved_change_regions_1x": [
+    [
+      638,
+      132,
+      1280,
+      244
+    ],
+    [
+      638,
+      244,
+      736,
+      526
+    ],
+    [
+      638,
+      526,
+      1280,
+      612
+    ]
+  ],
+  "outside_regions_rgba_changes": 0,
+  "changed_box": [
+    640,
+    134,
+    1280,
+    610
+  ],
+  "tool_elapsed_ms": 816,
+  "local_media_tasks": 0,
+  "product_core_unchanged": [
+    800,
+    249,
+    1180,
+    523
+  ],
+  "provider_usage": [],
+  "agent_final_status": null
+}
