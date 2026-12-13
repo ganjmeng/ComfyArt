@@ -457,3 +457,48 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}, {"ids": ["loose:0", ids[0]]}):
         with pytest.raises(ValueError, match="distinct"):
             await view({**args, **invalid})
+
+
+async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    turn = SimpleNamespace(chat_id="c", user_text="test", mcp_endpoint="unused")
+    crop = dict(x=3, y=4, width=2, height=2)
+    args = dict(ids=["shape:a"], crop=crop)
+    baselines, viewed = {}, set()
+    color, level, size = "red", 0, 2
+
+    async def render(session, endpoint, name, options):
+        if name != "view_canvas":
+            return "{}", []
+        png = io.BytesIO()
+        Image.new("RGB", (size, size), color).save(png, "PNG", compress_level=level)
+        meta = dict(id=options["ids"][0], crop=crop, width=size, height=size, source_width=20, source_height=20)
+        return json.dumps(meta), ["data:image/png;base64," + base64.b64encode(png.getvalue()).decode()]
+
+    monkeypatch.setattr(provider, "_mcp_call_tool", render)
+
+    async def emit(event):
+        pass
+
+    async def call(name="view_canvas", **options):
+        item = dict(name=name, args=options, id="tc", skill_key="", cached=False)
+        out = await provider._emit_mcp(item, session=None, turn=turn, emit=emit, handle=TurnHandle(),
+                                       done=[], lang="en", skill_cache={}, llm_model="test",
+                                       viewed_canvas=viewed, crop_baselines=baselines)
+        return out[0]["content"]
+
+    assert json.loads(await call(**args))["crop_pixels"] == "baseline"
+    assert await call(**args) == _VIEW_CANVAS_UNCHANGED_NOTE["en"]
+    await call("update_shapes")
+    color, size = "blue", 1
+    assert "crop_pixels" not in json.loads(await call(**args, max_px=1))
+    size = 2
+    assert json.loads(await call(**args))["crop_pixels"] == "changed"
+    assert json.loads(await call(ids=["shape:b"], crop=crop))["crop_pixels"] == "baseline"
+    await call("update_shapes")
+    color, level = "red", 9
+    assert json.loads(await call(**args))["crop_pixels"] == "unchanged"
