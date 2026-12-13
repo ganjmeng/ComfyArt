@@ -145,6 +145,12 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
               ed.select(left, right);
               ed.zoomToSelection({animation: {duration: 0}});
             }""", [new_id, recrop_id])
+            snapshot = await call("get_canvas", {"ids": [original["image"]["id"], new_id, recrop_id]})
+            layers = {s["id"]: s for s in json.loads(snapshot["content"][0]["text"])["shapes"]}
+            assert "crop" not in layers[original["image"]["id"]]
+            assert layers[new_id]["crop"] == exact["crop"] and "flip_x" not in layers[new_id]
+            assert layers[recrop_id]["crop"] == {"left": 0.2, "top": 0.1, "right": 1, "bottom": 1}
+            assert layers[recrop_id]["flip_x"] and "flip_y" not in layers[recrop_id]
             await page.locator('.ca-toolbar button[title="Download"], .ca-toolbar button[title="下载"]').click()
             async with page.expect_download() as pending:
                 await page.get_by_role("button", name=re.compile("PSD")).click()
