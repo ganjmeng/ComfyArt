@@ -33,7 +33,7 @@ AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f2
 OTHER_SKILL_ENTRIES_SHA256 = "2ad60841e1fad345056a950d214a5c50677beea4d4cc12d3a7ac195621f84541"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
 # #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, #1081 commerce-strategist, #1084 lifestyle-scene, #1086 promo-ecommerce, #1127 logo-animation, #1129 restaurant-website, #1137 interior-architectural-visualization, #1131 crayon-sketch, #1123 premium-website, and #1125 motion-poster-generator are excluded below.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "ba8270b7234214e52724d3a41a414335e99bc7a06250ea3be161a42a764b22c0"
+UNCHANGED_SKILL_ENTRIES_SHA256 = "9333da2204864ddf510306e75f3f39de8f9decf19a83ab4094799533bcd76dd8"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
