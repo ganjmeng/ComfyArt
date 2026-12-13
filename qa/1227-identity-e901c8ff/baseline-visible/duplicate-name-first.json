@@ -1,0 +1,16 @@
+{
+  "pin": {
+    "head": "b785bf0d919b0604cca78eeba492a8d0ba9e77d3",
+    "tree": "2b252df7a2d82cf04cf4287ca7cdae80b989a43d",
+    "dist": "d46f7ce10b97850f1c47afb073ed7e3da59c8d06"
+  },
+  "ui_selected": "gallery-field-card-qa",
+  "real_selection_argument": {
+    "name": "Gallery Field Card QA"
+  },
+  "actual_skill_read": "gallery-field-card-qa-2",
+  "actual_attachment_title": "Second pack",
+  "expected_attachment_title": "First pack",
+  "mock_generation_posts": 0,
+  "real_spend_usd": 0
+}

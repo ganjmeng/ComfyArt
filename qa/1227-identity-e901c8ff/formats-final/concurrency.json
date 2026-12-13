@@ -1,0 +1,33 @@
+{
+  "browser": "156.0.8078.79",
+  "web_locks_during_contention": {
+    "held": [
+      {
+        "clientId": "888D78737E939A9EF47205F210AB4ED9",
+        "mode": "exclusive",
+        "name": "comfyart-personal-skill-creation"
+      }
+    ],
+    "pending": [
+      {
+        "clientId": "34C5F1C154AACE9EDB5395FC9698420D",
+        "mode": "exclusive",
+        "name": "comfyart-personal-skill-creation"
+      }
+    ]
+  },
+  "writes_in_order": [
+    "concurrent-gallery-qa/images.json",
+    "concurrent-gallery-qa/files/layout.json",
+    "concurrent-gallery-qa/SKILL.md",
+    "concurrent-gallery-qa-2/images.json",
+    "concurrent-gallery-qa-2/SKILL.md"
+  ],
+  "personal_card_ids": [
+    "concurrent-gallery-qa",
+    "concurrent-gallery-qa-2"
+  ],
+  "zip_resource": "Editorial pack",
+  "standalone_markdown": "Use the mobile layout.",
+  "real_model_requests": 0
+}
