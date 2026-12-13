@@ -282,7 +282,17 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             # Exact-pixel metadata was verified for THIS model. A disabled page
             # preference must refuse, never fall through to another default.
             args.update(model=running_model, auto_model=False, size_lock=True, size_candidates=[running_model])
-    args.pop("skill", None)
+    skill = args.pop("skill", None)
+    if action == "generate_image":
+        from ...bot.skill_output import output_of
+        from ..image_delivery import RATIO_COVER
+        # Only the registered output row can opt in, never a tool argument.
+        if args.get("size_lock_mode") == RATIO_COVER:
+            args.pop("size_lock_mode")
+        row = output_of(skill) or {}
+        if (row.get("still_delivery") == RATIO_COVER and row.get("media", "image") == "image"
+                and args.get("size_lock") and not args.get("exact_size_pin")):
+            args["size_lock_mode"] = RATIO_COVER
     # #825: page stashes model_choice on the gen card / GenInfo (Auto · name + hover reason).
     if choice and isinstance(choice, dict):
         args = {**args, "model_choice": {**choice, "note": note(choice) if choice.get("model") else (choice.get("fallback_reason") or {}).get("en", "")}}

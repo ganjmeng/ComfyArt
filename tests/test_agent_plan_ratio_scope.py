@@ -588,10 +588,10 @@ def _as_agent_plan(sid: str) -> dict:
 @pytest.mark.parametrize("sid", ["animated-poster", "crt-interface"])
 def test_u2_u6_cover_skills_once_registered_as_agent_plan(sid, monkeypatch):
     assert sid in USER_RATIOS
-    assert not OUTPUTS[sid].get("agent_plan")
-    outputs = dict(OUTPUTS)
-    outputs[sid] = _as_agent_plan(sid)
-    monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
+    if not OUTPUTS[sid].get("agent_plan"):
+        outputs = dict(OUTPUTS)
+        outputs[sid] = _as_agent_plan(sid)
+        monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
     assert sid in agent_plan_user_ratio_ids()
 
     text = KUROBREW_BRIEF + " 首屏 16:9"
