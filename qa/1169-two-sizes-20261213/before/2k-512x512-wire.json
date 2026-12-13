@@ -1,0 +1,24 @@
+{
+  "revision": "9db927553255a86a232e4efd698da977db7cac9e",
+  "source_pixels": [
+    512,
+    512
+  ],
+  "source_sha256": "75de85484b1e201783ec8729a1378e5c193a242f212927c03aac13eebc8667a6",
+  "selected_dimensions": [
+    2048,
+    2048
+  ],
+  "selected_tier": "2k",
+  "selected_long_edge": 2048,
+  "actual_mock_http_posts": [
+    [
+      "wavespeed-ai/image-upscaler",
+      {
+        "image": "http://127.0.0.1:43271/cdn/up.png",
+        "target_resolution": "4k"
+      }
+    ]
+  ],
+  "test_passed": false
+}

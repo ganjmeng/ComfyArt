@@ -1,0 +1,41 @@
+diff --git a/tests/test_e2e_to3d_panel_570.py b/tests/test_e2e_to3d_panel_570.py
+index 24ac38b9..b5373ba9 100644
+--- a/tests/test_e2e_to3d_panel_570.py
++++ b/tests/test_e2e_to3d_panel_570.py
+@@ -11,3 +11,3 @@ import pytest
+ 
+-from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401
++from test_e2e_comment_edit import SOURCE, app_url, mock_ws  # noqa: F401
+ from test_e2e_home_tools_537 import _PNG
+@@ -99,3 +99,4 @@ async def test_a_home_to3d_opens_panel_not_more(app_url):  # noqa: F811
+ 
+-async def test_b_home_upscale_opens_its_panel(app_url, mock_ws):  # noqa: F811
++@pytest.mark.parametrize(("resolution", "edge"), [("2k", 2048), ("4k", 4096), ("8k", 8192)])
++async def test_b_home_upscale_opens_its_panel(app_url, mock_ws, resolution, edge):  # noqa: F811
+     """Acceptance 6550945029 + design 6551032261: home → upscale opens its own panel at the image's right
+@@ -104,3 +105,3 @@ async def test_b_home_upscale_opens_its_panel(app_url, mock_ws):  # noqa: F811
+         browser, pg = await _open(p, app_url)
+-        await _launch(pg, "upscale")
++        await _launch(pg, "upscale", SOURCE)  # 512×512, so 4× and 4K describe different choices.
+         panel = pg.locator(f"{PANEL}[data-tool='upscale']")
+@@ -126,4 +127,5 @@ async def test_b_home_upscale_opens_its_panel(app_url, mock_ws):  # noqa: F811
+         assert await menu.locator(".ca-menu__item").all_inner_texts() == ["2K 2048×2048", "4K 4096×4096", "8K 8192×8192"]
+-        await menu.get_by_text("4K 4096×4096", exact=True).click()
+-        assert (await pick.inner_text()).startswith("4K")
++        selected = f"{resolution.upper()} {edge}×{edge}"
++        await menu.get_by_text(selected, exact=True).click()
++        assert (await pick.inner_text()).strip() == selected
+         assert await panel.count() == 1
+@@ -132,2 +134,3 @@ async def test_b_home_upscale_opens_its_panel(app_url, mock_ws):  # noqa: F811
+         assert box["height"] <= 160, box  # head + mode + resolution + footer, no filler
++        await _shot(pg, f"upscale-{resolution}-zh-light")
+         before = len(mock_ws["submits"])
+@@ -138,3 +141,7 @@ async def test_b_home_upscale_opens_its_panel(app_url, mock_ws):  # noqa: F811
+             await asyncio.sleep(0.2)
+-        assert len(mock_ws["submits"]) > before and await panel.count() == 0
++        submitted = mock_ws["submits"][before:]
++        assert len(submitted) == 1 and await panel.count() == 0
++        model, payload = submitted[0]
++        assert (model, payload.get("target_resolution")) == ("wavespeed-ai/image-upscaler", resolution)
++        assert "target_megapixels" not in payload  # the default model accepts a tier, not a megapixel count
+         await browser.close()

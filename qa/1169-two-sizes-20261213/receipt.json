@@ -1,0 +1,329 @@
+{
+  "revision_tree_dist": {
+    "before": [
+      "9db927553255a86a232e4efd698da977db7cac9e",
+      "6c5662f159610ab2b9987ed839bb383d95eea6c5",
+      "74d0b8fd4e5b19d719248280999ebab5097191b7"
+    ],
+    "after": [
+      "c5a469babbd7bc63c1463d68ade7e854fa94bea9",
+      "eeca80e0503a9d1223bc7dbf2ea7e601c5fccdcf",
+      "a624577ec5d5479d21c874515417ab46241da293"
+    ]
+  },
+  "network": "Loopback-only WaveSpeed mock HTTP. No live provider or output-size check.",
+  "results": [
+    {
+      "revision": "9db927553255a86a232e4efd698da977db7cac9e",
+      "source_pixels": [
+        512,
+        512
+      ],
+      "source_sha256": "75de85484b1e201783ec8729a1378e5c193a242f212927c03aac13eebc8667a6",
+      "selected_dimensions": [
+        2048,
+        2048
+      ],
+      "selected_tier": "2k",
+      "selected_long_edge": 2048,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:43271/cdn/up.png",
+            "target_resolution": "4k"
+          }
+        ]
+      ],
+      "test_passed": false,
+      "screenshot": "before/upscale-2k-zh-light.png",
+      "screenshot_sha256": "4f156b6047e73dafab6b1ba69ef10c7013fd71d19a0e7ad88d4c56cc2119b340"
+    },
+    {
+      "revision": "9db927553255a86a232e4efd698da977db7cac9e",
+      "source_pixels": [
+        512,
+        512
+      ],
+      "source_sha256": "75de85484b1e201783ec8729a1378e5c193a242f212927c03aac13eebc8667a6",
+      "selected_dimensions": [
+        4096,
+        4096
+      ],
+      "selected_tier": "4k",
+      "selected_long_edge": 4096,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:45393/cdn/up.png",
+            "target_resolution": "2k"
+          }
+        ]
+      ],
+      "test_passed": false,
+      "screenshot": "before/upscale-4k-zh-light.png",
+      "screenshot_sha256": "fe52feb851210ff7adb417607dfb40cce7e6c12801a097b3675b2a08f4f592cf"
+    },
+    {
+      "revision": "9db927553255a86a232e4efd698da977db7cac9e",
+      "source_pixels": [
+        512,
+        512
+      ],
+      "source_sha256": "75de85484b1e201783ec8729a1378e5c193a242f212927c03aac13eebc8667a6",
+      "selected_dimensions": [
+        8192,
+        8192
+      ],
+      "selected_tier": "8k",
+      "selected_long_edge": 8192,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:41603/cdn/up.png",
+            "target_resolution": "2k"
+          }
+        ]
+      ],
+      "test_passed": false,
+      "screenshot": "before/upscale-8k-zh-light.png",
+      "screenshot_sha256": "56f06143b63357612c7ae83f193a3e4f1e00e948b9ce6b692cf1c6164f525458"
+    },
+    {
+      "revision": "9db927553255a86a232e4efd698da977db7cac9e",
+      "source_pixels": [
+        1024,
+        768
+      ],
+      "source_sha256": "060dc5907f44618e41d5939bcf44c60cd500f56b1e232f0126c3ca8e797c2f10",
+      "selected_dimensions": [
+        2048,
+        1536
+      ],
+      "selected_tier": "2k",
+      "selected_long_edge": 2048,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:44279/cdn/up.png",
+            "target_resolution": "2k"
+          }
+        ]
+      ],
+      "test_passed": true,
+      "screenshot": "before/upscale-2k-landscape-zh-light.png",
+      "screenshot_sha256": "6376e8a3451472389ead7a2de7eefa979e87eb12ceb861baf324fd900c3c3d9c"
+    },
+    {
+      "revision": "9db927553255a86a232e4efd698da977db7cac9e",
+      "source_pixels": [
+        1024,
+        768
+      ],
+      "source_sha256": "060dc5907f44618e41d5939bcf44c60cd500f56b1e232f0126c3ca8e797c2f10",
+      "selected_dimensions": [
+        4096,
+        3072
+      ],
+      "selected_tier": "4k",
+      "selected_long_edge": 4096,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:36605/cdn/up.png",
+            "target_resolution": "4k"
+          }
+        ]
+      ],
+      "test_passed": true,
+      "screenshot": "before/upscale-4k-landscape-zh-light.png",
+      "screenshot_sha256": "43615dc8dc8361dfbcef871d704bb8b06e2bf7f40a1d97b86830e1551c8f9447"
+    },
+    {
+      "revision": "9db927553255a86a232e4efd698da977db7cac9e",
+      "source_pixels": [
+        1024,
+        768
+      ],
+      "source_sha256": "060dc5907f44618e41d5939bcf44c60cd500f56b1e232f0126c3ca8e797c2f10",
+      "selected_dimensions": [
+        8192,
+        6144
+      ],
+      "selected_tier": "8k",
+      "selected_long_edge": 8192,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:35007/cdn/up.png",
+            "target_resolution": "2k"
+          }
+        ]
+      ],
+      "test_passed": false,
+      "screenshot": "before/upscale-8k-landscape-zh-light.png",
+      "screenshot_sha256": "6c06be1a419719629ec1ecdfd9f6a00e2591932c017eebfbd531507a7eb3be97"
+    },
+    {
+      "revision": "c5a469babbd7bc63c1463d68ade7e854fa94bea9",
+      "source_pixels": [
+        512,
+        512
+      ],
+      "source_sha256": "75de85484b1e201783ec8729a1378e5c193a242f212927c03aac13eebc8667a6",
+      "selected_dimensions": [
+        2048,
+        2048
+      ],
+      "selected_tier": "2k",
+      "selected_long_edge": 2048,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:42551/cdn/up.png",
+            "target_resolution": "2k"
+          }
+        ]
+      ],
+      "test_passed": true,
+      "screenshot": "after/upscale-2k-zh-light.png",
+      "screenshot_sha256": "1f8a03590c0175bff175ef794496a1d0764db11ce1432616a3a5eb209c42096c"
+    },
+    {
+      "revision": "c5a469babbd7bc63c1463d68ade7e854fa94bea9",
+      "source_pixels": [
+        512,
+        512
+      ],
+      "source_sha256": "75de85484b1e201783ec8729a1378e5c193a242f212927c03aac13eebc8667a6",
+      "selected_dimensions": [
+        4096,
+        4096
+      ],
+      "selected_tier": "4k",
+      "selected_long_edge": 4096,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:40301/cdn/up.png",
+            "target_resolution": "4k"
+          }
+        ]
+      ],
+      "test_passed": true,
+      "screenshot": "after/upscale-4k-zh-light.png",
+      "screenshot_sha256": "fe52feb851210ff7adb417607dfb40cce7e6c12801a097b3675b2a08f4f592cf"
+    },
+    {
+      "revision": "c5a469babbd7bc63c1463d68ade7e854fa94bea9",
+      "source_pixels": [
+        512,
+        512
+      ],
+      "source_sha256": "75de85484b1e201783ec8729a1378e5c193a242f212927c03aac13eebc8667a6",
+      "selected_dimensions": [
+        8192,
+        8192
+      ],
+      "selected_tier": "8k",
+      "selected_long_edge": 8192,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:39593/cdn/up.png",
+            "target_resolution": "8k"
+          }
+        ]
+      ],
+      "test_passed": true,
+      "screenshot": "after/upscale-8k-zh-light.png",
+      "screenshot_sha256": "56f06143b63357612c7ae83f193a3e4f1e00e948b9ce6b692cf1c6164f525458"
+    },
+    {
+      "revision": "c5a469babbd7bc63c1463d68ade7e854fa94bea9",
+      "source_pixels": [
+        1024,
+        768
+      ],
+      "source_sha256": "060dc5907f44618e41d5939bcf44c60cd500f56b1e232f0126c3ca8e797c2f10",
+      "selected_dimensions": [
+        2048,
+        1536
+      ],
+      "selected_tier": "2k",
+      "selected_long_edge": 2048,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:46469/cdn/up.png",
+            "target_resolution": "2k"
+          }
+        ]
+      ],
+      "test_passed": true,
+      "screenshot": "after/upscale-2k-landscape-zh-light.png",
+      "screenshot_sha256": "6376e8a3451472389ead7a2de7eefa979e87eb12ceb861baf324fd900c3c3d9c"
+    },
+    {
+      "revision": "c5a469babbd7bc63c1463d68ade7e854fa94bea9",
+      "source_pixels": [
+        1024,
+        768
+      ],
+      "source_sha256": "060dc5907f44618e41d5939bcf44c60cd500f56b1e232f0126c3ca8e797c2f10",
+      "selected_dimensions": [
+        4096,
+        3072
+      ],
+      "selected_tier": "4k",
+      "selected_long_edge": 4096,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:38381/cdn/up.png",
+            "target_resolution": "4k"
+          }
+        ]
+      ],
+      "test_passed": true,
+      "screenshot": "after/upscale-4k-landscape-zh-light.png",
+      "screenshot_sha256": "43615dc8dc8361dfbcef871d704bb8b06e2bf7f40a1d97b86830e1551c8f9447"
+    },
+    {
+      "revision": "c5a469babbd7bc63c1463d68ade7e854fa94bea9",
+      "source_pixels": [
+        1024,
+        768
+      ],
+      "source_sha256": "060dc5907f44618e41d5939bcf44c60cd500f56b1e232f0126c3ca8e797c2f10",
+      "selected_dimensions": [
+        8192,
+        6144
+      ],
+      "selected_tier": "8k",
+      "selected_long_edge": 8192,
+      "actual_mock_http_posts": [
+        [
+          "wavespeed-ai/image-upscaler",
+          {
+            "image": "http://127.0.0.1:34647/cdn/up.png",
+            "target_resolution": "8k"
+          }
+        ]
+      ],
+      "test_passed": true,
+      "screenshot": "after/upscale-8k-landscape-zh-light.png",
+      "screenshot_sha256": "6c06be1a419719629ec1ecdfd9f6a00e2591932c017eebfbd531507a7eb3be97"
+    }
+  ]
+}
