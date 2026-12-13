@@ -127,9 +127,10 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert double > single > 1
             await call("style_text", {"id": label}, error="requires id and font_size")
             await call("style_text", {"id": label, "font_size": 0}, error="finite positive")
-            await call("update_shapes", {"updates": [{"id": label, "text": "Unexpected"},
-                                                      {"id": child, "font_weight": 700}]},
-                       error="require an editable text shape")
+            for invalid, hint in [({"font_weight": 700}, "require an editable text shape"),
+                                  ({"text": "Wrong layer"}, "get_canvas")]:
+                await call("update_shapes", {"updates": [{"id": label, "text": "Unexpected"},
+                                                          {"id": child, **invalid}]}, error=hint)
             await call("style_text", {"id": label, "font_size": 24, "font_weight": 650})
             styled = await measured_height(double)
             scene = await call("get_canvas", {})
