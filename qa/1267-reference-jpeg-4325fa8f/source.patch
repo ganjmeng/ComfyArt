@@ -1,0 +1,86 @@
+diff --git a/src/gifFile.ts b/src/gifFile.ts
+index c290c6c..362fa6e 100644
+--- a/src/gifFile.ts
++++ b/src/gifFile.ts
+@@ -55,9 +55,10 @@ export function placedFile(filename: string, name: string, video: boolean): { na
+   const gif = !video && lower.endsWith('.gif')
+   const svg = !video && lower.endsWith('.svg')
+   const webp = !video && lower.endsWith('.webp')
++  const jpeg = !video && (lower.endsWith('.jpg') || lower.endsWith('.jpeg'))
+   return {
+     name: gif && !name.toLowerCase().endsWith('.gif') ? `${name}.gif` : name,
+-    mimeType: video ? 'video/mp4' : gif ? 'image/gif' : svg ? 'image/svg+xml' : webp ? 'image/webp' : 'image/png',
++    mimeType: video ? 'video/mp4' : gif ? 'image/gif' : svg ? 'image/svg+xml' : webp ? 'image/webp' : jpeg ? 'image/jpeg' : 'image/png',
+     isAnimated: video || gif || webp,
+   }
+ }
+diff --git a/tests/js/gif_file.ts b/tests/js/gif_file.ts
+index 4204f50..b959666 100644
+--- a/tests/js/gif_file.ts
++++ b/tests/js/gif_file.ts
+@@ -7,6 +7,8 @@ console.log(JSON.stringify({
+   none: gifSpec({}),
+   gif: placedFile('ws_abc_0.gif', 'poster', false),
+   png: placedFile('ws_abc_0.png', 'poster', false),
++  jpg: placedFile('photo.jpg', 'poster', false),
++  jpeg: placedFile('photo.JPEG', 'poster', false),
+   flare: GIF_FLARE,
+   still: [gifHasStill({ refs: ['shape:1'] }), gifHasStill({ base: 'shape:b' }), gifHasStill({ images: ['https://cdn.test/a.png'] }), gifHasStill({ image: 'https://cdn.test/a.png' }), gifHasStill({ refs: [], base: '', images: [] }), gifHasStill(undefined)],
+   refusal: GIF_STILL_REFUSAL.includes('不支持') && GIF_STILL_REFUSAL.includes('do not start'),
+diff --git a/tests/test_e2e_project_reference_canvas_1196.py b/tests/test_e2e_project_reference_canvas_1196.py
+index 5cfaadc..2fc04fa 100644
+--- a/tests/test_e2e_project_reference_canvas_1196.py
++++ b/tests/test_e2e_project_reference_canvas_1196.py
+@@ -15,9 +15,9 @@ from test_e2e_comment_edit import app_url, mock_ws, pw, pytestmark  # noqa: F401
+ 
+ def _controls():
+     controls = []
+-    for name, bg, fg in (
+-        ("composition.png", "#263966", "#ecb452"),
+-        ("color.png", "#a55640", "#edddbc"),
++    for name, fmt, bg, fg in (
++        ("composition.png", "PNG", "#263966", "#ecb452"),
++        ("color.jpg", "JPEG", "#a55640", "#edddbc"),
+     ):
+         image = Image.new("RGB", (192, 242), bg)
+         draw = ImageDraw.Draw(image)
+@@ -28,8 +28,8 @@ def _controls():
+             draw.polygon([(96, 45), (159, 170), (33, 170)], fill=fg)
+             draw.rectangle((33, 184, 159, 193), fill=fg)
+         output = io.BytesIO()
+-        image.save(output, "PNG")
+-        controls.append({"name": name, "mimeType": "image/png", "buffer": output.getvalue()})
++        image.save(output, fmt)
++        controls.append({"name": name, "mimeType": Image.MIME[fmt], "buffer": output.getvalue()})
+     return controls
+ 
+ 
+@@ -40,7 +40,7 @@ _SNAPSHOT = """() => {
+         const asset = editor.getAsset(shape.props.assetId);
+         const hit = editor.getShapeAtPoint(bounds.center, { hitInside: true });
+         return {
+-            id: shape.id, asset: asset.id, src: asset.props.src, hit: hit?.id,
++            id: shape.id, asset: asset.id, src: asset.props.src, mimeType: asset.props.mimeType, hit: hit?.id,
+             bounds: [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY],
+         };
+     });
+@@ -111,6 +111,7 @@ async def test_equal_references_can_be_explicitly_placed_and_selected(app_url, m
+             ordered = []
+             for reference in references:
+                 shape = by_name[reference["name"]]
++                assert shape["mimeType"] == reference["mimeType"]
+                 response = await page.request.get(urljoin(page.url, shape["src"]))
+                 assert response.ok and await response.body() == reference["buffer"]
+                 original_hashes.append(hashlib.sha256(reference["buffer"]).hexdigest())
+diff --git a/tests/test_gpt_image_26_gif.py b/tests/test_gpt_image_26_gif.py
+index 5d6e0e5..b6d8c35 100644
+--- a/tests/test_gpt_image_26_gif.py
++++ b/tests/test_gpt_image_26_gif.py
+@@ -342,6 +342,7 @@ def test_frontend_gif_file_names_and_clamps(tmp_path):
+     assert got["none"] is None
+     assert got["gif"] == {"name": "poster.gif", "mimeType": "image/gif", "isAnimated": True}
+     assert got["png"]["mimeType"] == "image/png" and got["png"]["isAnimated"] is False
++    assert got["jpg"] == got["jpeg"] == {"name": "poster", "mimeType": "image/jpeg", "isAnimated": False}
+     assert got["flare"] == FLARE_26
+     assert got["still"] == [True, True, True, True, False, False]
+     assert got["refusal"] is True

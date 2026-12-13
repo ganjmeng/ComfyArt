@@ -1,0 +1,33 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+___________________ test_frontend_gif_file_names_and_clamps ____________________
+tests/test_gpt_image_26_gif.py:345: in test_frontend_gif_file_names_and_clamps
+    assert got["jpg"] == got["jpeg"] == {"name": "poster", "mimeType": "image/jpeg", "isAnimated": False}
+E   AssertionError: assert {'name': 'pos...mated': False} == {'name': 'pos...mated': False}
+E     
+E     Omitting 2 identical items, use -vv to show
+E     Differing items:
+E     {'mimeType': 'image/png'} != {'mimeType': 'image/jpeg'}
+E     Use -v to get more diff
+_________ test_equal_references_can_be_explicitly_placed_and_selected __________
+tests/test_e2e_project_reference_canvas_1196.py:114: in test_equal_references_can_be_explicitly_placed_and_selected
+    assert shape["mimeType"] == reference["mimeType"]
+E   AssertionError: assert 'image/png' == 'image/jpeg'
+E     
+E     - image/jpeg
+E     ?       - ^
+E     + image/png
+E     ?        ^
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_gpt_image_26_gif.py::test_frontend_gif_file_names_and_clamps
+FAILED tests/test_e2e_project_reference_canvas_1196.py::test_equal_references_can_be_explicitly_placed_and_selected
+2 failed, 1 warning in 12.32s

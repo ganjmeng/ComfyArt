@@ -1,0 +1,23 @@
+ dist/assets/{App-CR9HtF7X.js => App-B7M9ZWhd.js}            |  2 +-
+ dist/assets/{HomeApp-BcYr58za.js => HomeApp-BTiPf2Jj.js}    |  2 +-
+ ...{ProviderAdmin-DFp8Ubx9.js => ProviderAdmin-CxN6xa_B.js} |  6 +++---
+ dist/assets/bot-B8bmli6G.js                                 |  1 -
+ dist/assets/bot-BoNOXdMp.js                                 |  1 +
+ dist/assets/{bot-Bu0V1ntn.js => bot-y8kcUT2v.js}            |  6 +++---
+ dist/assets/{comfy-CgBH-F9H.js => comfy-CD4azPuY.js}        |  4 ++--
+ dist/assets/{index-BjQmBxKH.js => index-eZYkrVRf.js}        |  4 ++--
+ dist/assets/memoryBudget-Bbq2ME2w.js                        |  1 +
+ dist/assets/memoryBudget-D0rwtSdm.js                        |  1 -
+ .../{memoryBudget-BFSFAeb8.js => memoryBudget-DSr_Ifm7.js}  |  2 +-
+ .../{memoryStore-C2mJbRK6.js => memoryStore-Jz91wFMj.js}    |  2 +-
+ dist/assets/{projects-CoiYaWiw.js => projects-BIQHXl7m.js}  |  2 +-
+ dist/assets/projects-BIu2Bpv1.js                            |  1 +
+ dist/assets/projects-DsLPewZh.js                            |  1 -
+ dist/assets/wavespeedKey-DBKawuQc.js                        |  1 +
+ dist/assets/wavespeedKey-cZET3Sb5.js                        |  1 -
+ dist/index.html                                             |  2 +-
+ src/gifFile.ts                                              |  3 ++-
+ tests/js/gif_file.ts                                        |  2 ++
+ tests/test_e2e_project_reference_canvas_1196.py             | 13 +++++++------
+ tests/test_gpt_image_26_gif.py                              |  1 +
+ 22 files changed, 32 insertions(+), 27 deletions(-)
