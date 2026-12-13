@@ -1,0 +1,71 @@
+{
+  "dimensions": [
+    1536,
+    2048
+  ],
+  "source": {
+    "name": "yingzao-dihua-reference.jpg",
+    "sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+    "dimensions": [
+      2400,
+      1800
+    ]
+  },
+  "artboard_name": "立面之間 · 迪化街街屋觀察",
+  "background": "#f8f5ef",
+  "main_photo": {
+    "x": 0,
+    "y": 896,
+    "width": 1536,
+    "height": 1152
+  },
+  "rule": {
+    "x": 289,
+    "y": 230,
+    "width": 958,
+    "height": 3,
+    "fill": "#a04936"
+  },
+  "text": [
+    {
+      "text": "臺北 · 大稻埕",
+      "x": 285,
+      "y": 133,
+      "width": 1090,
+      "font_size": 60,
+      "font": "Noto Serif CJK TC",
+      "color": "#8e402f",
+      "font_weight": 400
+    },
+    {
+      "text": "立面之間",
+      "x": 277,
+      "y": 236,
+      "width": 1090,
+      "font_size": 246,
+      "font": "Noto Serif CJK TC",
+      "color": "#231f20",
+      "font_weight": 400
+    },
+    {
+      "text": "迪化街街屋觀察",
+      "x": 285,
+      "y": 550,
+      "width": 1090,
+      "font_size": 66,
+      "font": "Noto Serif CJK TC",
+      "color": "#231f20",
+      "font_weight": 700
+    },
+    {
+      "text": "紅磚柱、灰泥浮雕與木窗，\n構成連續的街屋立面。",
+      "x": 286,
+      "y": 662,
+      "width": 1090,
+      "font_size": 54,
+      "font": "Noto Serif CJK TC",
+      "color": "#312a27",
+      "font_weight": 400
+    }
+  ]
+}

@@ -1,0 +1,303 @@
+{
+  "shape:ZxQ6B2CRbiZWQr9tW8HjA": {
+    "x": 286,
+    "y": 662,
+    "rotation": 0,
+    "isLocked": false,
+    "opacity": 1,
+    "meta": {},
+    "id": "shape:ZxQ6B2CRbiZWQr9tW8HjA",
+    "type": "ca-text",
+    "props": {
+      "w": 1090,
+      "h": 0,
+      "text": "紅磚柱、灰泥浮雕與木窗，\n構成連續的街屋立面。",
+      "font": "Noto Serif CJK TC",
+      "weight": 400,
+      "size": 54,
+      "color": "#312a27",
+      "stroke": "",
+      "align": "left",
+      "letter": 0,
+      "line": 1.3,
+      "autoSize": false,
+      "decoration": "none",
+      "transform": "none",
+      "rich": null
+    },
+    "parentId": "shape:tSe452hAot5bbaKitvWfL",
+    "index": "a7bDU",
+    "typeName": "shape"
+  },
+  "asset:fX8Vmha7Nq7ACOYalxXqV": {
+    "id": "asset:fX8Vmha7Nq7ACOYalxXqV",
+    "typeName": "asset",
+    "type": "image",
+    "props": {
+      "name": "yingzao-dihua-reference.jpg",
+      "src": "/api/view?filename=yingzao-dihua-reference.jpg&subfolder=comfyart&type=input",
+      "w": 2400,
+      "h": 1800,
+      "mimeType": "image/png",
+      "isAnimated": false
+    },
+    "meta": {}
+  },
+  "shape:zWO8Ac5Pp3A-Z8vbunHHT": {
+    "x": 0,
+    "y": 896,
+    "rotation": 0,
+    "isLocked": false,
+    "opacity": 1,
+    "meta": {},
+    "id": "shape:zWO8Ac5Pp3A-Z8vbunHHT",
+    "type": "image",
+    "parentId": "shape:tSe452hAot5bbaKitvWfL",
+    "props": {
+      "w": 1536,
+      "h": 1152,
+      "assetId": "asset:fX8Vmha7Nq7ACOYalxXqV",
+      "playing": true,
+      "url": "",
+      "crop": {
+        "topLeft": {
+          "x": 0,
+          "y": 0
+        },
+        "bottomRight": {
+          "x": 1,
+          "y": 1
+        }
+      },
+      "flipX": false,
+      "flipY": false,
+      "altText": ""
+    },
+    "index": "a2PWM",
+    "typeName": "shape"
+  },
+  "shape:CXwDmitBZ0NjoGckGkDKN": {
+    "x": 0,
+    "y": 0,
+    "rotation": 0,
+    "isLocked": false,
+    "opacity": 1,
+    "meta": {},
+    "id": "shape:CXwDmitBZ0NjoGckGkDKN",
+    "type": "ca-shape",
+    "props": {
+      "w": 1536,
+      "h": 2048,
+      "kind": "rect",
+      "fill": "#f8f5ef",
+      "radius": 0,
+      "sides": 5,
+      "fillType": "solid",
+      "stops": [
+        {
+          "offset": 0,
+          "color": "#CCCCCC"
+        },
+        {
+          "offset": 1,
+          "color": "#FFFFFF"
+        }
+      ],
+      "image": "",
+      "blend": "normal",
+      "angle": 90,
+      "stroke": "",
+      "strokeWidth": 2,
+      "strokeAlign": "center",
+      "dash": "solid",
+      "d": ""
+    },
+    "parentId": "shape:tSe452hAot5bbaKitvWfL",
+    "index": "a1",
+    "typeName": "shape"
+  },
+  "shape:qF26Z0UDIZULxfki1Gm8X": {
+    "x": 285,
+    "y": 133,
+    "rotation": 0,
+    "isLocked": false,
+    "opacity": 1,
+    "meta": {},
+    "id": "shape:qF26Z0UDIZULxfki1Gm8X",
+    "type": "ca-text",
+    "props": {
+      "w": 1090,
+      "h": 0,
+      "text": "臺北 · 大稻埕",
+      "font": "Noto Serif CJK TC",
+      "weight": 400,
+      "size": 60,
+      "color": "#8e402f",
+      "stroke": "",
+      "align": "left",
+      "letter": 0,
+      "line": 1.3,
+      "autoSize": false,
+      "decoration": "none",
+      "transform": "none",
+      "rich": null
+    },
+    "parentId": "shape:tSe452hAot5bbaKitvWfL",
+    "index": "a4JkU",
+    "typeName": "shape"
+  },
+  "shape:HldAoIT0fBlnWNqhgjzTF": {
+    "x": 289,
+    "y": 230,
+    "rotation": 0,
+    "isLocked": false,
+    "opacity": 1,
+    "meta": {},
+    "id": "shape:HldAoIT0fBlnWNqhgjzTF",
+    "type": "ca-shape",
+    "props": {
+      "w": 958,
+      "h": 3,
+      "kind": "rect",
+      "fill": "#a04936",
+      "radius": 0,
+      "sides": 5,
+      "fillType": "solid",
+      "stops": [
+        {
+          "offset": 0,
+          "color": "#CCCCCC"
+        },
+        {
+          "offset": 1,
+          "color": "#FFFFFF"
+        }
+      ],
+      "image": "",
+      "blend": "normal",
+      "angle": 90,
+      "stroke": "",
+      "strokeWidth": 2,
+      "strokeAlign": "center",
+      "dash": "solid",
+      "d": ""
+    },
+    "parentId": "shape:tSe452hAot5bbaKitvWfL",
+    "index": "a3Blb",
+    "typeName": "shape"
+  },
+  "shape:dCl1tNcn6_VdvzdsQqtIn": {
+    "x": 285,
+    "y": 550,
+    "rotation": 0,
+    "isLocked": false,
+    "opacity": 1,
+    "meta": {},
+    "id": "shape:dCl1tNcn6_VdvzdsQqtIn",
+    "type": "ca-text",
+    "props": {
+      "w": 1090,
+      "h": 0,
+      "text": "迪化街街屋觀察",
+      "font": "Noto Serif CJK TC",
+      "weight": 700,
+      "size": 66,
+      "color": "#231f20",
+      "stroke": "",
+      "align": "left",
+      "letter": 0,
+      "line": 1.3,
+      "autoSize": false,
+      "decoration": "none",
+      "transform": "none",
+      "rich": null
+    },
+    "parentId": "shape:tSe452hAot5bbaKitvWfL",
+    "index": "a6WEM",
+    "typeName": "shape"
+  },
+  "shape:tSe452hAot5bbaKitvWfL": {
+    "x": 5800,
+    "y": 0,
+    "rotation": 0,
+    "isLocked": false,
+    "opacity": 1,
+    "meta": {
+      "exported": {
+        "width": 1536,
+        "height": 2048,
+        "format": "png",
+        "content_revision": "9653d78107daea9a44a5c5207e144fe4b8092eee6cccceb7c8e4cd45d0cb52af",
+        "sha256": "08d35e6797d30223803a97c3fe0e7cbcff363b4ca8720f4b7d40d76f0816a6a3",
+        "url": "/api/view?filename=%E7%AB%8B%E9%9D%A2%E4%B9%8B%E9%96%93+%C2%B7+%E8%BF%AA%E5%8C%96%E8%A1%97%E8%A1%97%E5%B1%8B%E8%A7%80%E5%AF%9F-tSe452hAot5bbaKitvWfL-08d35e6797d3.png&subfolder=comfyart&type=input"
+      }
+    },
+    "id": "shape:tSe452hAot5bbaKitvWfL",
+    "type": "frame",
+    "props": {
+      "w": 1536,
+      "h": 2048,
+      "name": "立面之間 · 迪化街街屋觀察",
+      "color": "black"
+    },
+    "parentId": "page:page",
+    "index": "a3xFn",
+    "typeName": "shape"
+  },
+  "shape:wAEASWf-Lq0zqOWJ9aSvO": {
+    "x": 277,
+    "y": 236,
+    "rotation": 0,
+    "isLocked": false,
+    "opacity": 1,
+    "meta": {},
+    "id": "shape:wAEASWf-Lq0zqOWJ9aSvO",
+    "type": "ca-text",
+    "props": {
+      "w": 1090,
+      "h": 0,
+      "text": "立面之間",
+      "font": "Noto Serif CJK TC",
+      "weight": 400,
+      "size": 246,
+      "color": "#231f20",
+      "stroke": "",
+      "align": "left",
+      "letter": 0,
+      "line": 1.3,
+      "autoSize": false,
+      "decoration": "none",
+      "transform": "none",
+      "rich": null
+    },
+    "parentId": "shape:tSe452hAot5bbaKitvWfL",
+    "index": "a5J9j",
+    "typeName": "shape"
+  },
+  "shape:-bzxTJ0VCtVuOCakRx3ai": {
+    "x": 177,
+    "y": 329.5,
+    "rotation": 0,
+    "isLocked": false,
+    "opacity": 1,
+    "meta": {
+      "projectReferenceKey": "295138b3-b780-4c9d-9fa0-27b430cdb60d"
+    },
+    "id": "shape:-bzxTJ0VCtVuOCakRx3ai",
+    "type": "image",
+    "props": {
+      "w": 400,
+      "h": 300,
+      "assetId": "asset:fX8Vmha7Nq7ACOYalxXqV",
+      "playing": true,
+      "url": "",
+      "crop": null,
+      "flipX": false,
+      "flipY": false,
+      "altText": ""
+    },
+    "parentId": "page:page",
+    "index": "a1Ecz",
+    "typeName": "shape"
+  }
+}
