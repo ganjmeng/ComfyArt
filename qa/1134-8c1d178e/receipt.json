@@ -1,0 +1,154 @@
+{
+  "pins": {
+    "head": "8c1d178e7a57c20f0ae9c6dc01cd25b45f3213f9",
+    "tree": "ad7bdebdd3816596170d21531599da4fc5934365",
+    "dist": "9e785df8a5358e5fbfa88ea944f412457f2b2414"
+  },
+  "historical_head": "e493c1180cee1ced4ad69bb0a8bfa89abde20f71",
+  "browser_http_start": 202,
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "frozen_answers": {
+    "selected": [],
+    "other_text": "",
+    "answers": {
+      "style": {
+        "selected": [],
+        "other_text": "Neo Editorial Studio"
+      },
+      "palette": {
+        "selected": [
+          "A"
+        ]
+      },
+      "pages": {
+        "selected": [],
+        "other_text": "仅先出 1 张 16:9 封面主视觉定调，其余页暂不出图"
+      },
+      "layout": {
+        "selected": [],
+        "other_text": "左侧标题与短副题，右侧声学硬件产品，采用 Neo Editorial Studio 的网格与留白。"
+      },
+      "specs": {
+        "selected": [],
+        "other_text": "我用合理占位参数"
+      }
+    }
+  },
+  "one_quote": "确认费用\n\n这次生成 9 积分。这个技能每次付费生成都需要你确认，确定开始吗？\n\nAURA·K 发布会封面（16:9） · Auto · GPT Image 2.6 Flare（海报/带字）\n9 积分\n总价\n9 积分\n取消\n继续生成",
+  "original": {
+    "pixels": [
+      2560,
+      1440
+    ],
+    "format": "PNG",
+    "sha256": "778bef55cb9443850c4de9d30d5f88b3a6c195bc30a0006f50c8c85c49111e32"
+  },
+  "delivery": {
+    "pixels": [
+      2048,
+      1152
+    ],
+    "format": "PNG",
+    "sha256": "a597ac7f44a6f2da72202555e08ccd3e65faf288c371d2db6fb0bac07adaca9c"
+  },
+  "cold_toolbar_download": {
+    "pixels": [
+      2048,
+      1152
+    ],
+    "format": "PNG",
+    "sha256": "a597ac7f44a6f2da72202555e08ccd3e65faf288c371d2db6fb0bac07adaca9c"
+  },
+  "cold_canvas_identity": {
+    "warm": {
+      "id": "shape:03WV6E34tVZMz4yA_aePU",
+      "asset": "asset:kETeWRxWSE5TbggQL83YE",
+      "path": "/api/view?filename=ws_task1_0.fitted.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        1152
+      ]
+    },
+    "first_after_reopen": {
+      "id": "shape:03WV6E34tVZMz4yA_aePU",
+      "asset": "asset:kETeWRxWSE5TbggQL83YE",
+      "path": "/api/view?filename=ws_task1_0.fitted.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        1152
+      ]
+    },
+    "decoded_after_reopen": {
+      "id": "shape:03WV6E34tVZMz4yA_aePU",
+      "asset": "asset:kETeWRxWSE5TbggQL83YE",
+      "path": "/api/view?filename=ws_task1_0.fitted.png&subfolder=wavespeed&type=output",
+      "pixels": [
+        2048,
+        1152
+      ]
+    },
+    "warm_id_present_in_cold_project": true,
+    "cold_id_present_in_cold_project": true
+  },
+  "native_toolbar_download_filename": "A premium 16_9 keynote title sli.png",
+  "delivery_audit": {
+    "size_mode": "ratio_cover",
+    "audit": {
+      "requested": {
+        "width": 2048,
+        "height": 1152
+      },
+      "provider_output": {
+        "width": 2560,
+        "height": 1440
+      },
+      "delivered": {
+        "width": 2048,
+        "height": 1152
+      },
+      "match": true,
+      "mode": "ratio_cover",
+      "ratio_error_pct": 0.0,
+      "read_error": false,
+      "notice": null,
+      "error": null,
+      "crop_px": {
+        "width": 0,
+        "height": 0
+      }
+    },
+    "original_on_disk": {
+      "pixels": [
+        2560,
+        1440
+      ],
+      "format": "PNG",
+      "sha256": "778bef55cb9443850c4de9d30d5f88b3a6c195bc30a0006f50c8c85c49111e32"
+    },
+    "derivative_filename": "ws_task1_0.fitted.png",
+    "original_ref": {
+      "filename": "ws_task1_0.png",
+      "subfolder": "wavespeed",
+      "type": "output"
+    }
+  },
+  "terminal_counts": {
+    "self_check": "pass",
+    "kind": "image",
+    "expected": 1,
+    "generated": 1,
+    "placed": 1,
+    "missing": 0,
+    "placed_ids": [
+      "shape:03WV6E34tVZMz4yA_aePU"
+    ]
+  },
+  "local_submits_warm_and_cold": [
+    1,
+    1
+  ],
+  "source_uploads": [],
+  "real_model_requests": 0,
+  "real_supplier_requests": 0,
+  "new_spend_usd": 0
+}
