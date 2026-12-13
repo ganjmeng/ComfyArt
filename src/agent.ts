@@ -19,6 +19,7 @@ import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { blockHiddenSkill, selectedPresetPrompt, type Skill } from './skills'
 import { t } from './i18n'
 import { addProjectReferences, projectReferences, referenceKey, referenceName, type ProjectReference } from './projectReferences'
+import { referenceSourceKey } from './refDedupe'
 
 export type AgentMode = 'agent' | 'image' | 'video'
 
@@ -31,17 +32,31 @@ export const agentModeAtom = atom<AgentMode>('agent mode', 'agent')
 export const kitsAtom = atom<LibraryItem[]>('agent kits', [])
 
 export function availableDraftReferences(draft: LooseRef[], prepared: ProjectReference[]) {
-  return draft.filter((ref) => !ref.referenceKey
-    || prepared.some((item) => referenceKey(item) === ref.referenceKey && item.src === ref.src))
+  return draft.flatMap((ref) => {
+    const matches = prepared.filter((item) => item.src === ref.src
+      && (!ref.referenceKey || referenceKey(item) === ref.referenceKey))
+    if (ref.referenceKey) return matches.length ? [ref] : []
+    // Old skill links only know the source. A unique card can supply its purpose,
+    // while copies with distinct purposes require an explicit choice.
+    if (matches.length !== 1) return [ref]
+    const [item] = matches
+    return [{ ...ref, name: referenceName(item), referenceKey: referenceKey(item) }]
+  })
 }
 
-export function attachProjectReference(ref: ProjectReference) {
+export function attachProjectReference(ref: ProjectReference, { keepExistingPurposeFrom }: {
+  keepExistingPurposeFrom?: ProjectReference[]
+} = {}) {
   const item = {
     src: ref.src, name: referenceName(ref), referenceKey: referenceKey(ref),
   }
-  looseRefsAtom.update((refs) => refs.some((entry) => entry.src === ref.src)
-    ? refs.map((entry) => entry.src === ref.src ? item : entry)
-    : [...refs, item])
+  const source = referenceSourceKey(ref.src)
+  looseRefsAtom.update((refs) => {
+    const index = refs.findIndex((entry) => referenceSourceKey(entry.src) === source)
+    if (index < 0) return [...refs, item]
+    if (keepExistingPurposeFrom && availableDraftReferences([refs[index]], keepExistingPurposeFrom).length) return refs
+    return refs.map((entry, position) => position === index ? item : entry)
+  })
 }
 
 export type RefShape = TLImageShape | TLVideoShape | AudioShape
@@ -180,7 +195,7 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     refs: sent,
     docs,
     kits: kits.map((k) => ({ name: k.name, description: describeItem(k), images: itemImages(k) })),
-    ...(skill ? { skill: skill.name } : {}),
+    ...(skill ? { skill: skill.name, skill_id: skill.id } : {}),
     ...(preset ? { preset } : {}),
     memory: packed.memoryPrompt,
     ...(ctx ? { context: ctx } : {}),

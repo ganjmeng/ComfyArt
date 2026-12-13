@@ -171,6 +171,7 @@ def test_locales_only_add_memory_retrieved_430():
         "home.skills", "home.skillsCreate",
         "referencePanel.addPurpose", "referencePanel.options", "referencePanel.placeOnCanvas",
         "referencePanel.purpose", "referencePanel.purposePlaceholder", "referencePanel.removeFromChat",
+        "referencePanel.draftPosition",
         # #673: 隐藏技能的直显提示（旧链接/重新生成/试用）
         "skills.hiddenUnavailable",
         # #509: 配乐时长提示、空风格拦截、自定义配乐工作流文案（非记忆文案）
@@ -242,13 +243,14 @@ def test_locales_only_add_memory_retrieved_430():
         "bot.angleSlotFailed", "bot.angleSlotWaiting",
         "bot.angleRetry", "bot.angleRetryFinal", "bot.angleRetryPreview",
     }
-    for p, v, draft_position in (
-        ("src/locales/zh.json", "记忆已读取", "草稿附件第 {0} 项"),
-        ("src/locales/en.json", "Memory retrieved", "Draft attachment {0}"),
+    for p, v, billing_unknown in (
+        ("src/locales/zh.json", "记忆已读取", "扣费情况未知"),
+        ("src/locales/en.json", "Memory retrieved", "Billing unknown"),
     ):
         cur = json.loads(_src(p))
         assert cur.pop("chatMessage.memoryRetrieved") == v
-        assert cur.pop("referencePanel.draftPosition") == draft_position
+        # #1144 added a separate Usage label; keep its copy and the memory pin exact.
+        assert cur.pop("settings.usageUnknownCost") == billing_unknown
         cur.pop("chatMessage.memoryUpdated")  # #441: › moved to an svg
         cur.pop("chatMessage.memoryUpdating", None)
         for k in allow:

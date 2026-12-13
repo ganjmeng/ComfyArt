@@ -52,6 +52,39 @@ def test_limit_is_20mb() -> None:
     assert report()["maxBytes"] == 20 * 1024 * 1024
 
 
+def test_import_publishes_only_after_resources_are_ready() -> None:
+    assert report()["publication"] == {
+        "shownWhilePending": False, "attachment": "hi", "imageCount": 1,
+    }
+
+
+def test_failed_import_cleans_up_and_retry_can_reuse_the_id() -> None:
+    assert report()["failedWrite"] == {
+        "rejected": True, "visibleAfterFailure": False, "remainingAfterFailure": [], "retryId": "poster",
+    }
+
+
+def test_already_committed_import_recovers_from_lost_response() -> None:
+    assert report()["lostAcknowledgment"] == {"id": "poster", "attachment": "hi"}
+
+
+def test_concurrent_imports_keep_both_attachment_sets() -> None:
+    assert report()["concurrentImports"] == {
+        "ids": ["poster", "poster-2"], "contents": ["hi", "Different bytes"],
+    }
+
+
+def test_concurrent_markdown_and_zip_keep_separate_ids() -> None:
+    assert report()["concurrentMarkdownAndZip"] == {
+        "visibleWhilePending": ["poster"],
+        "ids": ["poster-2", "poster-3"],
+        "instructions": ["Use the mobile crop.", "Use the editorial crop."],
+        "plainFiles": [],
+        "zipAttachment": "Editorial attachment",
+        "originalUnchanged": True,
+    }
+
+
 @pytest.mark.parametrize("lang", ["zh", "en"])
 def test_valid_zip_imports(lang: str) -> None:
     r = report()[lang]
@@ -79,6 +112,43 @@ def test_same_zip_three_times_and_old_sha256_unchanged(lang: str) -> None:
     assert r["names"] == ["Poster", "Poster", "Poster"]
     assert r["dirs"] == ["poster", "poster-2", "poster-3"]
     assert r["shaBefore"] and r["shaAfter"] == r["shaBefore"]
+
+
+def test_external_packages_cannot_take_a_builtin_skill_id() -> None:
+    result = report()["builtinImports"]
+    assert result["ids"] == ["banner-design-director-2", "banner-design-director-3", "banner-design-director-4"]
+    assert result["builtInEntries"] == [True] and result["builtinUnchanged"] is True
+    assert result["importedInstructions"] == "External workflow"
+    assert result["guide"] == "Keep one type family."
+    assert result["externalHasOutputLock"] is False
+    assert "comfyart/skills/banner-design-director/SKILL.md" not in result["files"]
+
+
+def test_colliding_folder_import_preserves_legacy_personal_data() -> None:
+    assert report()["builtinLegacyFolder"] == {"id": "banner-design-director-2", "legacyUnchanged": True}
+
+
+def test_new_agent_skill_reserves_builtin_ids() -> None:
+    assert report()["builtinAgentCreation"] == {"id": "banner-design-director-2", "builtinFileExists": False}
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_standalone_skill_read_and_identity(lang: str) -> None:
+    result = report()[lang]["standalone"]
+    assert result["ids"] == ["banner-design-director-2", "banner-design-director-3", "banner-design-director-4"]
+    assert result["instructions"] == ["Plan one premium hero.", "Plan the mobile hero."]
+    assert result["names"] == ["Banner Design Director"] * 3
+    assert result["originalUnchanged"] and not result["builtinFileExists"]
+    assert result["zipManifest"] == "responsive"
+    assert result["phases"] == ["extract"]
+    assert result["unnamed"]["id"] and result["unnamed"]["id"] == result["unnamed"]["name"]
+    assert report()[lang]["oversizeMarkdown"] == {"ok": False, "message": ERR[lang]["tooLarge"], "writes": 0}
+
+
+def test_new_form_skill_reserves_builtin_ids() -> None:
+    assert report()["builtinFormCreation"] == {
+        "id": "banner-design-director-2", "instructions": "Created manually", "builtinFileExists": False,
+    }
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])
@@ -124,7 +194,7 @@ def test_progress_copy_upload_then_extract() -> None:
     assert ZH["skillsImport.uploading"] == "上传中...{0}%" and ZH["skillsImport.extracting"] == "解析中..."
     assert EN["skillsImport.uploading"] == "Uploading...{0}%" and EN["skillsImport.extracting"] == "Extracting..."
     assert "t('skillsImport.uploading', progress.pct)" in DIALOG and "t('skillsImport.extracting')" in DIALOG
-    assert "importZip(f, setProgress)" in DIALOG
+    assert "importSkillFile(file, setProgress)" in DIALOG
 
 
 def test_close_x_writes_nothing() -> None:
@@ -132,7 +202,7 @@ def test_close_x_writes_nothing() -> None:
     page = (ROOT / "src/home/Skills.tsx").read_text()
     assert "onClose={() => setImporting(false)}" in page
     assert "onClose={onClose}" in DIALOG and "common.cancel" not in DIALOG
-    run = DIALOG[DIALOG.index("const run ="):DIALOG.index("const takeZip")]
+    run = DIALOG[DIALOG.index("const run ="):DIALOG.index("const takeFile")]
     assert "onClose" not in run  # closing never goes through the import path
 
 
@@ -152,17 +222,18 @@ def test_folder_import_unchanged(lang: str) -> None:
 
 def test_dialog_copy_and_error_in_drop_zone() -> None:
     assert ZH["skillsImport.title"] == "导入技能" and EN["skillsImport.title"] == "Import a skill"
-    assert EN["skillsImport.drop"] == "Drop a Skill folder or ZIP file here" and ZH["skillsImport.drop"] == "将技能文件夹或 ZIP 文件拖到此处"
+    assert EN["skillsImport.drop"] == "Drop SKILL.md, a Skill folder, or a ZIP file here" and ZH["skillsImport.drop"] == "将 SKILL.md、技能文件夹或 ZIP 文件拖到此处"
     assert ZH["skillsImport.note.formats"] == "支持 Claude Code、Codex 及其他标准技能格式"
     assert EN["skillsImport.note.formats"] == "Supports Claude Code, Codex, and other standard skill formats"
-    assert ZH["skillsImport.note.skillMd"] == "必须包含 SKILL.md" and EN["skillsImport.note.skillMd"] == "Must include SKILL.md"
+    assert ZH["skillsImport.note.skillMd"] == "文件夹和 ZIP 文件必须包含 SKILL.md"
+    assert EN["skillsImport.note.skillMd"] == "Folders and ZIP files must include SKILL.md"
     for lang, d in (("zh", ZH), ("en", EN)):
         for code, text in ERR[lang].items():
             assert d[f"skillsImport.error.{code}"] == text
         assert not any("点击" in v or "click to" in v.lower() for k, v in d.items() if k.startswith("skillsImport."))
     drop = DIALOG[DIALOG.index('className="ca-skimport__drop"'):DIALOG.index("</button>", DIALOG.index('data-testid="skill-import-drop"'))]
     assert 'data-testid="skill-import-error"' in drop  # error rendered inside the drop zone
-    assert "data-error=" in drop and "zip.current?.click()" in drop
+    assert "data-error=" in drop and "fileInput.current?.click()" in drop
     assert ".ca-skimport__drop[data-error]" in CSS and "#e74c3c" in CSS
     assert "common.cancel" not in DIALOG and "ca-panel__foot" not in DIALOG  # only the top-right ×
     assert "Icons.uploadArrow" in DIALOG
