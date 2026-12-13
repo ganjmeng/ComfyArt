@@ -5,7 +5,7 @@ const stubs = {
   i18n: path.join(here, 'i18n_stub.ts'),
 }
 const shared = path.join(here, 'stubs.ts')
-for (const name of ['bot', 'generate', 'jobs', 'library', 'llm', 'memory', 'chatFrame', 'canvasSnapshot',
+for (const name of ['bot', 'notices', 'generate', 'jobs', 'library', 'llm', 'memory', 'chatFrame', 'canvasSnapshot',
   'models', 'actions', 'EmbedShapes', 'GeneratorShape', 'CommentShape', 'comfy']) stubs[name] = shared
 export default {
   input: path.join(here, process.env.ENTRY || 'main.ts'),
