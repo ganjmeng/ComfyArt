@@ -1,0 +1,38 @@
+{
+  "pins": {
+    "head": "3058ba5fe87af7fd67eecb2aafd598bd53eab211",
+    "tree": "01f4d7344f95b231d6bbe265519a3ab0fed598f5",
+    "dist": "6fa92f23c6d3501a7f544457c5866fcd4298c5cd"
+  },
+  "zip_sha256": "b431dc3f12e4a9ae0323acb2d415eeb2fbda0eb25b605fb2ad010b4c44da202b",
+  "installed_skill_id": "dihua-layout-study",
+  "layout_sha256": "1e2f11c6e3c753c97dc416dc392e6317f1939244f46a86f358e188f4124a4e98",
+  "layout_read_offsets": [
+    0,
+    512,
+    1024
+  ],
+  "source_jpeg_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+  "source_dimensions": [
+    2400,
+    1800
+  ],
+  "source_image_remains_on_canvas": true,
+  "photo_views_sharing_source_asset": 1,
+  "editable_text_groups": [
+    "臺北 · 大稻埕",
+    "立面之間",
+    "迪化街街屋觀察",
+    "紅磚柱、灰泥浮雕與木窗，構成連續的街屋立面。"
+  ],
+  "native_artboard_child_count": 7,
+  "artboard_dimensions": [
+    1536,
+    2048
+  ],
+  "content_revision": "c9b1042182611a47e3388722f6627bfdd296061a6fdfff22e6ab555d7ba46da7",
+  "native_1x_export_sha256": "149e6207d0c97f1a28e4d42328ada4680819c8293d6e93503c2edd12f554387d",
+  "cold_toolbar_download_and_fresh_export_match": true,
+  "provider_quotes": 0,
+  "provider_submits": 0
+}
