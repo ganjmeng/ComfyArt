@@ -915,7 +915,9 @@ SPECS: dict[str, dict] = {
         {"page": {"type": "string"}, "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Render real pixels of the current page (default), of some shapes or frames (ids), so you can "
-        "see layout and results. max_px caps the long side (default 1024). With crop, pass one upright "
+        "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
+        "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
+        "With crop, pass one upright "
         "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
         "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "
         "An uncropped, unflipped image shows source detail alone. Use its artboard for the layout. "
