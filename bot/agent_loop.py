@@ -1119,7 +1119,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         "If all are satisfied, reply briefly in the user's language, following their requested format, "
                         "length and required details. Ground the reply in actual results. Skip the post-generation "
                         "review, Done and next-step template for native exports. Do not call get_canvas "
-                        "or exporting again. The app checks the artboard revision. Otherwise continue or ask.")
+                        "or export again. The app checks the artboard revision. Otherwise continue or ask.")
                 request_messages = [{**system, "content": system["content"] + "\n\n" + hint}, *request_messages[1:]]
             export_hint = False
             try:
