@@ -355,6 +355,38 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
   }
 }
 
+function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
+  const kinds = ['rect', 'ellipse', 'polygon', 'star']
+  if (!kinds.includes(args.kind)) throw new Error(`kind must be one of ${kinds.join(', ')}`)
+  if (args.items !== undefined) return addVectorBatch(editor, args)
+  const id = createShapeId()
+  const center = editor.getViewportPageBounds().center
+  const { gradient } = args
+  editor.createShape<VectorShape>({
+    id, type: VECTOR, ...(frame ? { parentId: frame.id } : {}), x: Number(args.x ?? center.x), y: Number(args.y ?? center.y),
+    props: {
+      kind: args.kind, w: Number(args.width) || 200, h: Number(args.height) || 200,
+      ...(args.fill ? { fill: String(args.fill) } : {}),
+      ...(gradient ? {
+        fillType: gradient.type, stops: gradient.stops,
+        ...(gradient.angle !== undefined ? { angle: gradient.angle } : {}),
+      } : {}),
+      stroke: args.stroke ? String(args.stroke) : '',
+      ...(args.sides ? { sides: Number(args.sides) } : {}),
+    },
+  })
+  if (frame) {
+    if (editor.getShape(id)?.parentId !== frame.id) {
+      editor.deleteShapes([id])
+      throw new CanvasInputError('could not place gradient in frame')
+    }
+  } else if (args.frame) {
+    editor.reparentShapes([id], shapeOf(editor, args.frame).id)
+    editor.updateShape({ id, type: VECTOR, x: Number(args.x ?? GAP), y: Number(args.y ?? GAP) })
+  }
+  return { id }
+}
+
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
     if (Array.isArray(args.export_revisions_for)) {
@@ -458,21 +490,14 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
     return { id }
   },
-  add_shape: (editor, args) => {
-    const kinds = ['rect', 'ellipse', 'polygon', 'star']
-    if (!kinds.includes(args.kind)) throw new Error(`kind must be one of ${kinds.join(', ')}`)
-    if (args.items !== undefined) return addVectorBatch(editor, args)
-    const id = createShapeId()
-    const center = editor.getViewportPageBounds().center
-    editor.createShape<VectorShape>({
-      id, type: VECTOR, x: Number(args.x ?? center.x), y: Number(args.y ?? center.y),
-      props: { kind: args.kind, w: Number(args.width) || 200, h: Number(args.height) || 200, ...(args.fill ? { fill: String(args.fill) } : {}), stroke: args.stroke ? String(args.stroke) : '', ...(args.sides ? { sides: Number(args.sides) } : {}) },
-    })
-    if (args.frame) {
-      editor.reparentShapes([id], shapeOf(editor, args.frame).id)
-      editor.updateShape({ id, type: VECTOR, x: Number(args.x ?? GAP), y: Number(args.y ?? GAP) })
+  add_shape: (editor, args) => addVectorShape(editor, args),
+  add_gradient_shape: (editor, args) => {
+    const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
+    if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== editor.getCurrentPageId() ||
+        editor.isShapeOrAncestorLocked(frame) || editor.getIsReadonly()) {
+      throw new CanvasInputError('destination must be a frame editable on this page')
     }
-    return { id }
+    return addVectorShape(editor, args, frame)
   },
   create_frame: (editor, args) => {
     const id = createShapeId()

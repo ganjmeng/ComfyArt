@@ -49,7 +49,7 @@ AGENT_GUIDE = (
     "- For a task with several steps, show the plan with update_plan and "
     "keep it current as steps finish.\n"
     "- Layout: create_frame for artboards, place_image for editable cropped placements of existing images, "
-    "add_text, add_shape, update_shapes "
+    "add_text, add_shape for solids, add_gradient_shape for editable gradients, update_shapes "
     "to move, resize or restyle, delete_shapes, focus to show the user, "
     "and export_artboard to save an exact-size PNG of the finished editable artboard. "
     "place_html puts a complete web page you write on the canvas; "
@@ -231,6 +231,7 @@ CORE_MCP_TOOLS = [
     "create_slides",
     "add_text",
     "add_shape",
+    "add_gradient_shape",
     "create_frame",
     "place_image",
     "export_artboard",
