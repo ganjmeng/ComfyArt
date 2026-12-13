@@ -615,11 +615,10 @@ LOCALE_EXTRAS = {
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang]}
     for lang in ("zh", "en")
 }
-# Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
-# smaller sentence and does not add a larger or actual-size sentence.
+# Canonical locale JSON minus the extras above, including the two standalone import labels pinned in #463.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "b79418c08f6a8d1396180ccb4d97820907a0220a30e4d99c46f546aa9faa9ac3",  # merged main@1c37cf06 + #1127 logo-animation
-    "src/locales/en.json": "e8b2c64185c023a7475e1f2d44c5fb6b3de67b1e278c33476b0cb0ac10692bdc",  # merged main@1c37cf06 + #1127 logo-animation
+    "src/locales/zh.json": "cc9c1548966a429b50c6ab478eb45ae17c4294aa4308043a9727604caa11300e",
+    "src/locales/en.json": "6a9909ca4072681c53b4d7f4aa03c99a25251eba8e14e2bac69022a799e62e0e",
 }
 
 

@@ -149,7 +149,7 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     refs: sent,
     docs,
     kits: kits.map((k) => ({ name: k.name, description: describeItem(k), images: itemImages(k) })),
-    ...(skill ? { skill: skill.name } : {}),
+    ...(skill ? { skill: skill.name, skill_id: skill.id } : {}),
     ...(preset ? { preset } : {}),
     memory: packed.memoryPrompt,
     ...(ctx ? { context: ctx } : {}),
