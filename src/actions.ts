@@ -52,11 +52,23 @@ function run(
 const cloud = (b: Built) => Promise.resolve(b)
 const keep = 'Keep everything else in the image unchanged.'
 
-export const upscale = (e: Editor, s: TLImageShape, factor: number, err: ErrorSink) =>
-  run(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({ feature: 'upscale_image', custom: 'upscale', image: src.image, params: { target_resolution: factor === 4 ? '4k' : '2k', target_megapixels: Math.round(src.w * src.h * factor * factor / 1e6) || 4 } })))
+export type UpscaleResolution = '2k' | '4k' | '8k'
+const defaultUpscaleResolution = (factor: number): UpscaleResolution => factor === 4 ? '4k' : '2k'
 
-export const creativeUpscale = (e: Editor, s: TLImageShape, factor: number, style: string, strength: number, err: ErrorSink) =>
-  run(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({ feature: 'upscale_image', model: 'recraft-ai/recraft-creative-upscale', image: src.image, prompt: style, params: { creativity: strength, target_resolution: factor === 4 ? '4k' : '2k' } })))
+export const upscale = (e: Editor, s: TLImageShape, factor: number, err: ErrorSink, resolution = defaultUpscaleResolution(factor)) =>
+  run(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({
+    feature: 'upscale_image', custom: 'upscale', image: src.image,
+    params: {
+      target_resolution: resolution,
+      target_megapixels: Math.round(src.w * src.h * factor * factor / 1e6) || 4,
+    },
+  })))
+
+export const creativeUpscale = (e: Editor, s: TLImageShape, factor: number, style: string, strength: number, err: ErrorSink, resolution = defaultUpscaleResolution(factor)) =>
+  run(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({
+    feature: 'upscale_image', model: 'recraft-ai/recraft-creative-upscale', image: src.image, prompt: style,
+    params: { creativity: strength, target_resolution: resolution },
+  })))
 
 export const cutout = (e: Editor, s: TLImageShape, err: ErrorSink) =>
   run(e, s, t('common.removeBackground'), err, (src) => cloud(wsBuilt({ feature: 'remove_background', custom: 'cutout', image: src.image, png: true })))
