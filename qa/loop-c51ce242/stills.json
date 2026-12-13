@@ -1,0 +1,66 @@
+{
+  "current": {
+    "tree": "8e80a24001d4e7387ab8ea0c7a8341c0d6db411c",
+    "planner_cost": 0.0030588,
+    "quote": 0.09,
+    "source": "7167a4583b27ed34433ed191b492a22645992ca7fcc92c10c502c79c9d7db71f",
+    "delivery": "e45f37fe458dc7326d41fdde06b92f7487a0144cad387c3bcf48915bde660739",
+    "fit": {
+      "requested": {
+        "width": 1536,
+        "height": 2048
+      },
+      "provider_output": {
+        "width": 1664,
+        "height": 2224
+      },
+      "delivered": {
+        "width": 1536,
+        "height": 2048
+      },
+      "match": true,
+      "mode": "ratio_cover",
+      "ratio_error_pct": 0.2398,
+      "read_error": false,
+      "notice": null,
+      "error": null,
+      "crop_px": {
+        "width": 0,
+        "height": 5
+      }
+    },
+    "identical_pixels": true
+  },
+  "refined": {
+    "tree": "4361d1c64f5231e2e938eabb9fabeb493a07bbca",
+    "planner_cost": 0.0017925,
+    "quote": 0.09,
+    "source": "fe02748cad8b9c977c1b2c8ca74667b6bbbc12db44bafb043ed0a9c6590129f9",
+    "delivery": "a470e2be05262c2d5235fea43aeaf18cac689243758d9c244d9f2b65cae97865",
+    "fit": {
+      "requested": {
+        "width": 1536,
+        "height": 2048
+      },
+      "provider_output": {
+        "width": 1664,
+        "height": 2224
+      },
+      "delivered": {
+        "width": 1536,
+        "height": 2048
+      },
+      "match": true,
+      "mode": "ratio_cover",
+      "ratio_error_pct": 0.2398,
+      "read_error": false,
+      "notice": null,
+      "error": null,
+      "crop_px": {
+        "width": 0,
+        "height": 5
+      }
+    },
+    "identical_pixels": true
+  }
+}

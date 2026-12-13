@@ -1,0 +1,18 @@
+{
+  "source": "a470e2be05262c2d5235fea43aeaf18cac689243758d9c244d9f2b65cae97865",
+  "same_end": true,
+  "model": "bytedance/seedance-2.0/image-to-video",
+  "price": [
+    1.296,
+    "quote",
+    "live"
+  ],
+  "fields": [
+    "aspect_ratio",
+    "duration",
+    "generate_audio",
+    "image",
+    "last_image",
+    "prompt"
+  ]
+}

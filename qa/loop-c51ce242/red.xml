@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="8" time="0.918" timestamp="2026-12-13T07:03:01.054345+00:00"><testcase classname="tests.test_wavespeed" name="test_image_to_video_rejects_unmapped_last_frame_before_upload[unmapped]" time="0.051"><failure message="Failed: DID NOT RAISE WaveSpeedError">tests/test_wavespeed.py:572: in test_image_to_video_rejects_unmapped_last_frame_before_upload
+    with pytest.raises(wavespeed.WaveSpeedError, match="last_image") as error:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE WaveSpeedError</failure></testcase><testcase classname="tests.test_wavespeed" name="test_image_to_video_rejects_unmapped_last_frame_before_upload[unknown-custom-field]" time="0.013"><failure message="Failed: DID NOT RAISE WaveSpeedError">tests/test_wavespeed.py:572: in test_image_to_video_rejects_unmapped_last_frame_before_upload
+    with pytest.raises(wavespeed.WaveSpeedError, match="last_image") as error:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE WaveSpeedError</failure></testcase><testcase classname="tests.test_wavespeed" name="test_image_to_video_rejects_unmapped_last_frame_before_upload[overwrites-first-frame]" time="0.011"><failure message="Failed: DID NOT RAISE WaveSpeedError">tests/test_wavespeed.py:572: in test_image_to_video_rejects_unmapped_last_frame_before_upload
+    with pytest.raises(wavespeed.WaveSpeedError, match="last_image") as error:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE WaveSpeedError</failure></testcase><testcase classname="tests.test_wavespeed" name="test_image_to_video_rejects_unmapped_last_frame_before_upload[overridden-by-params]" time="0.012"><failure message="Failed: DID NOT RAISE WaveSpeedError">tests/test_wavespeed.py:572: in test_image_to_video_rejects_unmapped_last_frame_before_upload
+    with pytest.raises(wavespeed.WaveSpeedError, match="last_image") as error:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE WaveSpeedError</failure></testcase><testcase classname="tests.test_wavespeed" name="test_image_to_video_with_last_frame[True]" time="0.011" /><testcase classname="tests.test_wavespeed" name="test_image_to_video_with_last_frame[False]" time="0.012" /><testcase classname="tests.test_wavespeed" name="test_image_to_video_optional_custom_end[True]" time="0.013" /><testcase classname="tests.test_wavespeed" name="test_image_to_video_optional_custom_end[False]" time="0.010" /></testsuite></testsuites>
