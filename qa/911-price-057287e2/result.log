@@ -1,0 +1,10 @@
+WaveSpeed /model/price                               a3f5e056   057287e2
+confirmed_zero_price_is_still_a_quote                PASS       PASS
+reject[error-1]                                      PASS       PASS
+reject[transport-2]                                  PASS       PASS
+reject[missing_code-1]                               FAIL       PASS
+reject[null_code-1]                                  FAIL       PASS
+reject[non_ok-1]                                     FAIL       PASS
+
+Base + new tests     3 failed, 9 passed, 1 warning in 2.48s
+Candidate suite      483 passed, 1 skipped, 1 warning in 32.09s
