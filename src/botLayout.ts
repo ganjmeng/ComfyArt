@@ -182,11 +182,7 @@ function contrastMargins(image: ImageBitmap, x: number, y: number, w: number, h:
   return left === w ? null : { left, top, right, bottom }
 }
 
-async function viewCanvasCrop(editor: Editor, args: Args) {
-  const { ids } = args
-  const target = Array.isArray(ids) && ids.length === 1 && typeof ids[0] === 'string'
-    ? editor.getShape(ids[0] as TLShapeId)
-    : undefined
+function cropSource(editor: Editor, target: TLShape | undefined) {
   if (target?.type !== 'frame' && target?.type !== 'image') {
     throw new CanvasInputError('crop requires exactly one artboard or image id')
   }
@@ -202,11 +198,6 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
   // Image coordinates refer to the source pixels, even when the canvas placement is small.
   const { w, h } = asset?.props ?? target.props
-  const { x, y, width, height } = args.crop ?? {}
-  if (![x, y, width, height].every(Number.isSafeInteger) || x < 0 || y < 0 || width <= 0 ||
-      height <= 0 || x + width > w || y + height > h) {
-    throw new CanvasInputError('crop must be an integer-pixel rectangle inside the artboard or image')
-  }
   const { a, b, c, d, e, f } = editor.getShapePageTransform(target)
   const epsilon = 1e-6
   if (Math.abs(a - 1) > epsilon || Math.abs(d - 1) > epsilon || Math.abs(b) > epsilon || Math.abs(c) > epsilon ||
@@ -215,6 +206,31 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
   if (w * h > CROP_SOURCE_MAX_PIXELS || Math.max(w, h) > 8192) {
     throw new CanvasInputError('1x crop source exceeds the preview limit of 16 megapixels or 8192 pixels on one side')
+  }
+  return { target, asset, w, h, e, f }
+}
+
+function previewSource(editor: Editor, shape: TLShape) {
+  try {
+    const { w, h } = cropSource(editor, shape)
+    return { id: shape.id, source_width: w, source_height: h }
+  } catch (error) {
+    // A rotated layout or trimmed image can still be viewed as a whole.
+    if (error instanceof CanvasInputError) return {}
+    throw error
+  }
+}
+
+async function viewCanvasCrop(editor: Editor, args: Args) {
+  const { ids } = args
+  const { target, asset, w, h, e, f } = cropSource(editor,
+    Array.isArray(ids) && ids.length === 1 && typeof ids[0] === 'string'
+      ? editor.getShape(ids[0] as TLShapeId)
+      : undefined)
+  const { x, y, width, height } = args.crop ?? {}
+  if (![x, y, width, height].every(Number.isSafeInteger) || x < 0 || y < 0 || width <= 0 ||
+      height <= 0 || x + width > w || y + height > h) {
+    throw new CanvasInputError('crop must be an integer-pixel rectangle inside the artboard or image')
   }
   const paper = args.crop.contrast_against
   if (paper !== undefined && (typeof paper !== 'string' || !/^#[0-9a-f]{6}$/i.test(paper))) {
@@ -374,9 +390,33 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (!ids.length) throw new Error('the page is empty')
     const shapes = toPageShapes(editor, ids)
     const bounds = Box.Common(shapes.map((s) => editor.getShapePageBounds(s)!))
-    const maxPx = Math.min(2048, Number(args.max_px) || VIEW_MAX_PX)
-    const { blob, width, height } = await exportImage(editor, ids, { format: 'png', background: true, scale: Math.min(1, maxPx / Math.max(bounds.w, bounds.h)) })
-    return { width, height, bounds: { x: Math.round(bounds.x), y: Math.round(bounds.y), width: Math.round(bounds.w), height: Math.round(bounds.h) }, png: await blobBase64(blob) }
+    const source = args.ids?.length === 1 && shapes.length === 1 ? previewSource(editor, shapes[0]) : {}
+    const maxPx = Math.max(1, Math.min(2048, Math.floor(Number(args.max_px) || VIEW_MAX_PX)))
+    // Retain up to 2x detail on small placements when the requested budget allows it.
+    const scale = Math.min(2, maxPx / Math.max(bounds.w, bounds.h))
+    const { blob } = await exportImage(editor, ids, { format: 'png', background: true, scale, pixelRatio: 1 })
+    // Export can trim whitespace or include strokes. Measure the actual PNG before reporting its size.
+    const image = await createImageBitmap(blob)
+    try {
+      const fit = Math.min(1, maxPx / Math.max(image.width, image.height))
+      const width = Math.max(1, Math.round(image.width * fit))
+      const height = Math.max(1, Math.round(image.height * fit))
+      let preview = blob
+      if (fit < 1) {
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        canvas.getContext('2d')!.drawImage(image, 0, 0, width, height)
+        preview = await canvasBlob(canvas, 'image/png')
+      }
+      return {
+        ...source, width, height,
+        bounds: { x: Math.round(bounds.x), y: Math.round(bounds.y), width: Math.round(bounds.w), height: Math.round(bounds.h) },
+        png: await blobBase64(preview),
+      }
+    } finally {
+      image.close()
+    }
   },
   brand_kits: (editor) => {
     const linked = linkedKit(editor.getDocumentSettings().meta.brandKit)

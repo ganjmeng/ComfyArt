@@ -64,6 +64,12 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
               return { image, asset };
             }""")
             detail = {"ids": [original["image"]["id"]], "crop": {"x": 95, "y": 95, "width": 3, "height": 3}}
+            overview = await call("view_canvas", {"ids": detail["ids"], "max_px": 32})
+            info = json.loads(overview["content"][0]["text"])
+            assert (info["id"], info["source_width"], info["source_height"]) == (detail["ids"][0], 512, 512)
+            assert info["bounds"]["width"] == 64
+            with Image.open(BytesIO(b64decode(overview["content"][1]["data"]))) as thumb:
+                assert thumb.size == (info["width"], info["height"]) == (32, 32)
             preview = await call("view_canvas", detail)
             assert not preview["isError"]
             assert json.loads(preview["content"][0]["text"])["bounds"]["width"] == 3 / 8
@@ -104,6 +110,8 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert clone["props"]["crop"] == {"topLeft": {"x": 0.05, "y": 0}, "bottomRight": {"x": 0.85, "y": 0.9}}
             assert [clone["props"]["w"], clone["props"]["h"]] == [160, 180]
 
+            trimmed = await call("view_canvas", {"ids": [new_id]})
+            assert not trimmed["isError"] and "source_width" not in json.loads(trimmed["content"][0]["text"])
             hidden = await call("view_canvas", {**detail, "ids": [new_id]})
             assert hidden["isError"] and "uncropped" in hidden["content"][0]["text"]
             recrop = await call("place_image", {
