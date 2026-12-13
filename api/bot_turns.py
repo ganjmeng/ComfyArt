@@ -113,7 +113,7 @@ _LOOSE_REF_KEYS = (
 )
 
 
-def loose_src_map(chat_id: str) -> dict[str, str]:
+def loose_src_map(chat_id: str, *, images_only: bool = False) -> dict[str, str]:
     """Resolve aliases from messages delivered to the planner of this chat."""
     if not chat_id:
         return {}
@@ -125,7 +125,12 @@ def loose_src_map(chat_id: str) -> dict[str, str]:
             continue
         for r in refs_from_blocks(msg.get("blocks") or []):
             rid, src = r.get("id") or "", r.get("src") or ""
-            if _LOOSE_ID.match(rid) and src:
+            if not _LOOSE_ID.fullmatch(rid):
+                continue
+            if images_only and (r["kind"] != "image" or not src):
+                # A reused alias must not fall back to an older photo.
+                found.pop(rid, None)
+            elif src:
                 found[rid] = src
     return found
 
@@ -182,6 +187,13 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
         frames = (f" Its picture shows {sheet_frames} frames across the video; "
                   f"call view_video for more.") if kind == "video" else ""
         notes = f" User's intended use: {json.dumps(r['notes'], ensure_ascii=False)}." if r.get("notes") else ""
+        if kind == "image" and _LOOSE_ID.fullmatch(str(r.get("id") or "")):
+            lines.append(
+                f"[Attached image {i + 1}{label}: {target} — {src}. "
+                f"Use place_image(id='{r['id']}', ...) to place this upload directly in a frame, "
+                f"or use the id as a generation ref. For view_canvas and get_canvas, use the "
+                f"real canvas shape id returned after placement.{notes}]")
+            continue
         lines.append(
             f"[Attached {kind} {i + 1}{label}: {target} — {src}. "
             f"Use the shape id with edit tools or as a generation ref.{frames}{notes}]")

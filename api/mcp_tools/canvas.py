@@ -4,6 +4,7 @@ import logging
 import math
 import re
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from PIL import Image
 
@@ -174,8 +175,19 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
-            from ..bot_turns import resolve_loose_refs
-            args = resolve_loose_refs(args, BOT_CHAT_ID.get() or "")
+            from ..bot_turns import loose_src_map, resolve_loose_refs
+            chat_id = BOT_CHAT_ID.get() or ""
+            if action == "place_image":
+                args.pop("_attached_image", None)
+                source = args.get("id")
+                if isinstance(source, str) and source.startswith("loose:"):
+                    if MCP_EXTERNAL.get() or "skill_image" in args:
+                        raise ValueError("Use a chat image id only in its chat and without skill_image")
+                    url = loose_src_map(chat_id, images_only=True).get(source, "")
+                    if not url.startswith("/api/view?") or not parse_qs(urlsplit(url).query).get("filename"):
+                        raise ValueError("No matching image upload in this chat")
+                    args["_attached_image"] = url
+            args = resolve_loose_refs(args, chat_id)
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
         if action == "generate_image":
@@ -1354,12 +1366,13 @@ SPECS: dict[str, dict] = {
          "children": _IDS},
         ["width", "height"]),
     "place_image": _tool(
-        "Place a new editable copy of an existing canvas image inside a frame without changing its source. "
-        "Supply a canvas shape id or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
+        "Place a new editable copy of an image inside a frame without changing its source. "
+        "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
         "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id.",
-        {"id": _ID, "skill_image": _SKILL_IMAGE,
+        {"id": {"type": "string", "description": "Canvas image shape id or attached image id such as loose:0. Never a URL."},
+         "skill_image": _SKILL_IMAGE,
          "frame": _PLACE["frame"], **_REGION,
          "crop": _schema(
              {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
