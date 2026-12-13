@@ -79,15 +79,24 @@ class TestHistory:
 
 class TestToolPlumbing:
     def test_build_tools_shape(self):
+        from ComfyArt.api.mcp_tools.bot_tools import ASK_USER_SCHEMA
+
         tools = LocalLlmProvider._build_tools([
             {"name": "get_canvas", "description": " d ",
              "inputSchema": {"type": "object", "properties": {}}},
             {"name": "bare"},
+            {"name": "ask_user", "inputSchema": ASK_USER_SCHEMA},
         ])
         assert tools[0]["function"]["name"] == "get_canvas"
         assert tools[0]["function"]["description"] == "d"
         assert tools[1]["function"]["parameters"] == {
             "type": "object", "properties": {}}
+
+        params = tools[2]["function"]["parameters"]
+        assert "anyOf" in ASK_USER_SCHEMA and "anyOf" not in params
+        choice, free_text = params["properties"]["questions"]["items"]["anyOf"]
+        assert choice["properties"]["options"]["minItems"] == 2
+        assert free_text["properties"]["allow_other"]["const"] is True
 
     async def test_list_tools_filters_to_core(self, monkeypatch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
