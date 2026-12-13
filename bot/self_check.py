@@ -329,10 +329,20 @@ def _num(tok: str) -> int:
     return 0
 
 
+# A missing input is not an output. Remove just that phrase before both
+# count and kind inference so a separate image request still wins.
+_MISSING_VISUAL_INPUT = re.compile(
+    r"(?:没有|沒有|无|無|未提供)\s*(?:现成的?|現成的?)?\s*(?:线框图|線框圖|参考图|參考圖|原图|原圖)"
+    r"|\b(?:no|without)\s+(?:existing\s+)?(?:reference|source)\s+(?:images?|photos?)\b",
+    re.I,
+)
+
+
 def parse_goal(text: str) -> Optional[Goal]:
     """Deliverable kind + count from the user's request. None for chat / Q&A (no check)."""
     # Keep surrounding count words and nouns separate when removing geometry.
     t = _GEN_GEOMETRY.sub(" ", text or "")
+    t = _MISSING_VISUAL_INPUT.sub(" ", t)
     if not _GEN_VERB.search(t):
         return None
     has_image = bool(re.search(_KINDS["image"][0], t) or re.search(rf"\b(?:{_KINDS['image'][1]})\b", t, re.I))
