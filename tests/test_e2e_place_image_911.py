@@ -149,7 +149,7 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             layers = {s["id"]: s for s in json.loads(snapshot["content"][0]["text"])["shapes"]}
             assert "crop" not in layers[original["image"]["id"]]
             assert layers[new_id]["crop"] == exact["crop"] and "flip_x" not in layers[new_id]
-            assert layers[recrop_id]["crop"] == {"left": 0.2, "top": 0.1, "right": 1, "bottom": 1}
+            assert layers[recrop_id]["crop"] == {"left": 0, "top": 0.1, "right": 0.8, "bottom": 1}
             assert layers[recrop_id]["flip_x"] and "flip_y" not in layers[recrop_id]
             await page.locator('.ca-toolbar button[title="Download"], .ca-toolbar button[title="下载"]').click()
             async with page.expect_download() as pending:
@@ -161,6 +161,13 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 rgb = image.convert("RGB")
                 for x in (0.23, 0.86):
                     assert rgb.getpixel((round(w * x), h // 3)) == (80, 130, 200)
+            await page.evaluate("""id => window.__caEditor.updateShape({
+              id, type: 'image', props: {flipX: false, flipY: true}
+            }) && true""", recrop_id)
+            mirror = await call("get_canvas", {"ids": [recrop_id]})
+            vertical, = json.loads(mirror["content"][0]["text"])["shapes"]
+            assert vertical["flip_y"] and "flip_x" not in vertical
+            assert vertical["crop"] == {"left": 0.2, "top": 0, "right": 1, "bottom": 0.9}
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()

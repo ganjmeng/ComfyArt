@@ -129,6 +129,7 @@ function describe(editor: Editor, shape: TLShape) {
   const media = mediaAsset(editor, shape)
   const text = shape.type === TEXT ? (shape as TextShape).props : null
   const image = shape.type === 'image' ? shape.props : null
+  // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
   const crop = image?.crop
   return {
     id: shape.id,
@@ -139,7 +140,10 @@ function describe(editor: Editor, shape: TLShape) {
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
     ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
     ...(crop ? { crop: {
-      left: crop.topLeft.x, top: crop.topLeft.y, right: crop.bottomRight.x, bottom: crop.bottomRight.y,
+      left: image.flipX ? 1 - crop.bottomRight.x : crop.topLeft.x,
+      top: image.flipY ? 1 - crop.bottomRight.y : crop.topLeft.y,
+      right: image.flipX ? 1 - crop.topLeft.x : crop.bottomRight.x,
+      bottom: image.flipY ? 1 - crop.topLeft.y : crop.bottomRight.y,
     } } : {}),
     ...(image?.flipX ? { flip_x: true } : {}),
     ...(image?.flipY ? { flip_y: true } : {}),
