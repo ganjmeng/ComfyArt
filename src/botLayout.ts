@@ -132,7 +132,7 @@ function describe(editor: Editor, shape: TLShape) {
     name: nameOf(editor, shape) || undefined,
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
-    ...(text ? { font_size: text.size, font_weight: text.weight, line_height: text.line, text_color: text.color } : {}),
+    ...(text ? { font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
     ...(media?.props.src ? { url: media.props.src, pixels: `${media.props.w}x${media.props.h}` } : fileSrc(editor, shape) ? { url: fileSrc(editor, shape) } : {}),
     ...(gen?.prompt ? { prompt: gen.prompt.slice(0, 300) } : {}),
     ...(shape.type === GENERATOR ? { prompt: (shape as GeneratorShape).props.prompt.slice(0, 300) } : {}),
@@ -304,14 +304,21 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
 }
 
-function textStyleProps({ font_weight: weight, line_height: line }: Args): Partial<TextShape['props']> {
+function textStyleProps({ font_weight: weight, line_height: line, letter_spacing: letter }: Args): Partial<TextShape['props']> {
   if (weight !== undefined && (!Number.isInteger(weight) || weight < 1 || weight > 1000)) {
     throw new Error('font_weight must be an integer from 1 to 1000')
   }
   if (line !== undefined && (!Number.isFinite(line) || line < 0.5)) {
     throw new Error('line_height must be a finite multiplier of at least 0.5')
   }
-  return { ...(weight === undefined ? {} : { weight }), ...(line === undefined ? {} : { line }) }
+  if (letter !== undefined && (!Number.isFinite(letter) || letter < -20)) {
+    throw new Error('letter_spacing must be a finite number of at least -20 px')
+  }
+  return {
+    ...(weight === undefined ? {} : { weight }),
+    ...(line === undefined ? {} : { line }),
+    ...(letter === undefined ? {} : { letter }),
+  }
 }
 
 function textProps(args: Args): Partial<TextShape['props']> {
@@ -590,8 +597,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       const shape = shapeOf(editor, u.id)
       if (shape.type !== TEXT) {
         if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
-        if (u.font_size !== undefined || u.font_weight !== undefined || u.line_height !== undefined) {
-          throw new Error('font_size, font_weight and line_height require an editable text shape')
+        if (u.font_size !== undefined || u.font_weight !== undefined || u.line_height !== undefined || u.letter_spacing !== undefined) {
+          throw new Error('font_size, font_weight, line_height and letter_spacing require an editable text shape')
         }
       }
       if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
@@ -617,7 +624,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
         if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
         if (current.type === TEXT && (u.text != null || u.font_size !== undefined ||
-            u.font_weight !== undefined || u.line_height !== undefined || (u.width != null && !current.props.autoSize))) {
+            u.font_weight !== undefined || u.line_height !== undefined || u.letter_spacing !== undefined || (u.width != null && !current.props.autoSize))) {
           props.h = 1 // Re-measure wrapped text even when its frame is offscreen.
         }
         if (u.color != null && current.type === TEXT) props.color = String(u.color)
