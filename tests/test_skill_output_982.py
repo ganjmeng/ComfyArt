@@ -74,8 +74,6 @@ CHARACTER_EXPECTED = {
 SQUARE_1024 = {
     "logo-abstract", "fabric-collage", "naive-illustration",
 }
-# #996: still 1:1 1024, but 4 images (main / carousel / lifestyle / detail).
-TAOBAO = {"taobao-product"}
 WIDE_16_9 = {
     "banner-design-director", "product-website",
 }
@@ -96,7 +94,7 @@ VIDEO = {
 }
 FOLLOW_REF = set()
 MULTI_ASSET = {"creator-identity", "live-promo-decor"}
-TYPED = (SQUARE_1024 | TAOBAO | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS | PHONE
+TYPED = (SQUARE_1024 | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS | PHONE
          | VIDEO | FOLLOW_REF | MULTI_ASSET)
 
 # #982 design 6874380577: not final. These are the current provisional values;
@@ -155,6 +153,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
+        "taobao-product",
         "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "premium-website", "ppt-visual", "crt-interface", "motion-poster-generator", "animated-poster", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
@@ -242,20 +241,19 @@ def test_accepted_square_skills_are_1024(sid):
     assert is_single(sid) is True
 
 
-def test_taobao_product_is_four_1024_squares():
+def test_taobao_product_defaults_to_one_2k_image_in_the_shared_agent_plan():
     sid = "taobao-product"
-    assert (OUTPUTS[sid]["width"], OUTPUTS[sid]["height"],
-            OUTPUTS[sid]["ratio"], OUTPUTS[sid]["images"]) == (1024, 1024, "1:1", 4)
-    args = apply_generate({"skill": sid, "prompt": "main image"}, sid)
-    assert (args["width"], args["height"], args["ratio"], args["count"]) == (1024, 1024, "1:1", 1)
-    assert args["size_lock"] is True and args["skill"] == sid
-    assert is_single(sid) is False
-    assert accepted_image_counts(sid) == (4, 4)
-    assert single_image_skip("generate_image", sid, "en", 1) is None
+    row = OUTPUTS[sid]
+    assert (row["width"], row["height"], row["ratio"], row["images"]) == (2048, 2048, "1:1", 1)
+    assert all(row[key] is True for key in ("agent_plan", "no_template_default", "no_placeholder_quote", "always_confirm"))
+    assert row["confirm_ttl_s"] == 600
+    for ratio, pixels in (("1:1", (2048, 2048)), ("3:4", (1536, 2048))):
+        args = apply_generate({"skill": sid, "prompt": "main image", "ratio": ratio}, sid)
+        assert (args["width"], args["height"]) == pixels
+        assert (args["ratio"], args["count"], args["size_lock"], args["skill"]) == (ratio, 1, True, sid)
     hint = run_hint(sid)
-    assert "exactly once" not in hint
-    assert "exactly 4 separate 1:1 images" in hint
-    assert "width=1024 height=1024 ratio=1:1" in hint
+    assert "no template selected" in hint
+    assert "exactly 4 separate 1:1 images" not in hint
 
 
 def test_poster_allows_one_or_two_images_at_3_to_4():
