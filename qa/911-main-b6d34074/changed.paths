@@ -1,0 +1,13 @@
+.github/workflows/svg-isolation.yml
+scripts/gate.sh
+scripts/gate_lib.sh
+tests/fixtures/multi-angle-preview-5cf1a349.png
+tests/loopback_static.py
+tests/test_confirm_layer.py
+tests/test_credits_shots_397.py
+tests/test_e2e_plan_card_710.py
+tests/test_e2e_skill_paused_continue_709.py
+tests/test_multi_angle_cell_crop_1003.py
+tests/test_plan_quote_card_235.py
+tests/test_run_stop_render_393.py
+tests/test_skill_gate_precheck.py
