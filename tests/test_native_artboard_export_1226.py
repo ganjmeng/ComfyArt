@@ -112,7 +112,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 await call("add_gradient_shape", {**fade, "frame": target}, error="destination must be a frame")
             overlay = (await call("add_gradient_shape", fade))["id"]
             label = (await call("add_text", {
-                "frame": frame, "x": 10, "y": 100, "width": 180, "font_size": 20, "text": "Title",
+                "frame": frame, "x": 10, "y": 100, "width": 180, "font_size": 20, "line_height": 1.0, "text": "Title",
             }))["id"]
 
             async def measured_height(previous):
@@ -124,17 +124,23 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             single = await measured_height(1)
             await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption"}]})
             double = await measured_height(single)
-            assert double > single > 1
+            assert 19 <= double - single <= 21
+            await call("update_shapes", {"updates": [{"id": label, "line_height": 1.25}]})
+            spaced = await measured_height(double)
+            assert 49 <= spaced <= 51
+            await call("update_shapes", {"updates": [{"id": label, "line_height": 0.4}]}, error="line_height")
             await call("style_text", {"id": label}, error="requires id and font_size")
             await call("style_text", {"id": label, "font_size": 0}, error="finite positive")
             for invalid, hint in [({"font_weight": 700}, "require an editable text shape"),
+                                  ({"line_height": 1}, "require an editable text shape"),
                                   ({"text": "Wrong layer"}, "get_canvas")]:
                 await call("update_shapes", {"updates": [{"id": label, "text": "Unexpected"},
                                                           {"id": child, **invalid}]}, error=hint)
-            await call("style_text", {"id": label, "font_size": 24, "font_weight": 650})
-            styled = await measured_height(double)
+            await call("style_text", {"id": label, "font_size": 24, "font_weight": 650, "line_height": 1.5})
+            styled = await measured_height(spaced)
             scene = await call("get_canvas", {})
             text = next(s for s in scene["shapes"] if s["id"] == label)
+            assert 71 <= styled <= 73 and text["line_height"] == 1.5
             assert (text["font_size"], text["font_weight"], text["name"]) == (24, 650, "Title\nCaption")
 
             async def centered():
