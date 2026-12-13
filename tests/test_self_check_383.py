@@ -10,6 +10,14 @@ from ComfyArt.bot.self_check import apply_to_blocks, check, parse_goal, scrub_do
 DONE_WORDS = ("完成", "已完成", "Done")
 
 
+def test_missing_inputs_do_not_request_images():
+    brief = "设计一套移动端界面，目前无现成线框图或品牌规范。只做交互网页。"
+    assert parse_goal(brief) is None
+    assert parse_goal("Design a site without reference images") is None
+    assert parse_goal(brief + "另做两张海报") == parse_goal("做两张海报")
+    assert parse_goal("设计一张线框图").count == 1
+
+
 def gen_blocks(n_jobs: int, shapes_per_job: int = 1, fail: bool = False):
     blocks = []
     for j in range(n_jobs):
