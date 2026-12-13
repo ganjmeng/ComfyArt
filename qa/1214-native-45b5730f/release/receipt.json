@@ -1,0 +1,138 @@
+{
+  "app_delivery": {
+    "id": "shape:RYH_yP-ziqPJyHlgrXZm-",
+    "status": "done",
+    "width": 1536,
+    "height": 2048,
+    "format": "png",
+    "content_revision": "4d66395046d32f6357cad57bb9dd7f393bc92a2331698e6ac8eaa680e2352948",
+    "sha256": "0c5e58b8fd84865fea1a24dd8eee1a84ddbd0ab317be84b85ff5a3a9fcfd6825",
+    "url": "/api/view?filename=%E7%AB%8B%E9%9D%A2%E4%B9%8B%E9%96%93+%C2%B7+%E8%BF%AA%E5%8C%96%E8%A1%97%E8%A1%97%E5%B1%8B%E8%A7%80%E5%AF%9F-RYH_yP-ziqPJyHlgrXZm--0c5e58b8fd84.png&subfolder=comfyart&type=input"
+  },
+  "chosen_preview": {
+    "id": "shape:RYH_yP-ziqPJyHlgrXZm-",
+    "status": "done",
+    "width": 1536,
+    "height": 2048,
+    "format": "png",
+    "content_revision": "4d66395046d32f6357cad57bb9dd7f393bc92a2331698e6ac8eaa680e2352948",
+    "sha256": "0c5e58b8fd84865fea1a24dd8eee1a84ddbd0ab317be84b85ff5a3a9fcfd6825",
+    "url": "/api/view?filename=%E7%AB%8B%E9%9D%A2%E4%B9%8B%E9%96%93+%C2%B7+%E8%BF%AA%E5%8C%96%E8%A1%97%E8%A1%97%E5%B1%8B%E8%A7%80%E5%AF%9F-RYH_yP-ziqPJyHlgrXZm--0c5e58b8fd84.png&subfolder=comfyart&type=input"
+  },
+  "matched_no_detail_control": {
+    "id": "shape:ijf-6ZvbcXBYpS_pYNBL2",
+    "status": "done",
+    "width": 1536,
+    "height": 2048,
+    "format": "png",
+    "content_revision": "72cff809ec992e58c9dd666d6b3d81eb48528367b0fdf2da9e2deb7358d948cd",
+    "sha256": "ad76453142184f78ee31235d81294bdd07df01cf23d94e9d3ba79c96797d62eb",
+    "url": "/api/view?filename=%E7%AB%8B%E9%9D%A2%E4%B9%8B%E9%96%93+%C2%B7+%E8%BF%AA%E5%8C%96%E8%A1%97%E8%A1%97%E5%B1%8B%E8%A7%80%E5%AF%9F-ijf-6ZvbcXBYpS_pYNBL2-ad7645314218.png&subfolder=comfyart&type=input"
+  },
+  "source_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+  "source_layer": {
+    "id": "shape:b-3T-K_CljT1ImR3Mag2d",
+    "asset": "asset:Dz0iSK8fEjs4tqTmB4ZfJ",
+    "url": "/api/view?filename=yingzao-dihua-reference.jpg&subfolder=comfyart&type=input",
+    "width": 2400,
+    "height": 1800
+  },
+  "cold_layers": {
+    "originalParent": "page:page",
+    "imageAssets": [
+      "asset:Dz0iSK8fEjs4tqTmB4ZfJ",
+      "asset:Dz0iSK8fEjs4tqTmB4ZfJ"
+    ],
+    "textStyles": [
+      {
+        "x": 104,
+        "y": 89,
+        "size": 54,
+        "weight": 400,
+        "width": 1328,
+        "font": "Noto Sans CJK TC",
+        "color": "#723f33"
+      },
+      {
+        "x": 98,
+        "y": 148,
+        "size": 228,
+        "weight": 700,
+        "width": 1328,
+        "font": "Noto Serif CJK TC",
+        "color": "#25211e"
+      },
+      {
+        "x": 106,
+        "y": 421,
+        "size": 65,
+        "weight": 400,
+        "width": 1328,
+        "font": "Noto Sans CJK TC",
+        "color": "#25211e"
+      },
+      {
+        "x": 106,
+        "y": 1644,
+        "size": 60,
+        "weight": 400,
+        "width": 742,
+        "font": "Noto Sans CJK TC",
+        "color": "#25211e"
+      }
+    ],
+    "crops": [
+      {
+        "topLeft": {
+          "x": 0,
+          "y": 0
+        },
+        "bottomRight": {
+          "x": 1,
+          "y": 1
+        }
+      },
+      {
+        "topLeft": {
+          "x": 0.20833333333333334,
+          "y": 0.6966666666666667
+        },
+        "bottomRight": {
+          "x": 0.3,
+          "y": 0.7522222222222222
+        }
+      }
+    ],
+    "text": [
+      "臺北 · 大稻埕",
+      "立面之間",
+      "迪化街街屋觀察",
+      "紅磚柱、灰泥浮雕與木窗，\n構成連續的街屋立面。"
+    ]
+  },
+  "installed_skill_id": "dihua-layout-study",
+  "bundle_members": {
+    "SKILL.md": "70b0d285394a7000b72d6069d8dc1d3b86d2bc504ed4456db9b8f0d38bbe3f36",
+    "layout.json": "e2de107aa9b56c15bbb99b3fc373278b8e36743210c8762b8dc4a00dfb435378"
+  },
+  "reviewer": "scripted local fixture",
+  "live_model": false,
+  "skill_bundle_sha256": "48a2db5152a26542bcf78d1938928f13ac2d9ad58562f5220f77e5e1769471be",
+  "measurements": {
+    "altered_pixels": 137500,
+    "pixels_changed_outside_inset": 0,
+    "main_photo_changed_pixels": 0,
+    "blue_sign_width_at_384": {
+      "main_photo": 14.39,
+      "inset": 65.0
+    },
+    "historical_main_photo_changed_pixels": 0,
+    "main_photo_rgb_sha256": "bfdb5dcd808c00463b805f31bc29935015c39e4d853abd1d75236c56a9269442"
+  },
+  "paid_supplier_artifact": "6edf768a9c623cd0a02ab03d8f20430cf2f9142eb86967809e78965c91c92e6d",
+  "lovart_same_brief_confirmed": false,
+  "provider_submissions": 0,
+  "delivery_uploads": 0,
+  "actual_spend_usd": 0,
+  "frozen_brief_sha256": "251bb33471a57760fd90267262fe0eb60783e12f77a8e73dadd323f0de004250"
+}

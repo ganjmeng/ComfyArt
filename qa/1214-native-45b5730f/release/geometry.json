@@ -1,0 +1,11 @@
+{
+  "altered_pixels": 137500,
+  "pixels_changed_outside_inset": 0,
+  "main_photo_changed_pixels": 0,
+  "blue_sign_width_at_384": {
+    "main_photo": 14.39,
+    "inset": 65.0
+  },
+  "historical_main_photo_changed_pixels": 0,
+  "main_photo_rgb_sha256": "bfdb5dcd808c00463b805f31bc29935015c39e4d853abd1d75236c56a9269442"
+}
