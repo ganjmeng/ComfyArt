@@ -16,7 +16,7 @@ import pytest
 from ComfyArt.api import chat_store, paid_guard
 from ComfyArt.api.bot_turns import _replay_history, loose_src_map, resolve_loose_ref, resolve_loose_refs
 from ComfyArt.api.mcp_tools import canvas
-from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
+from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID, MCP_EXTERNAL
 from ComfyArt.bot.local_llm import LocalLlmProvider
 from ComfyArt.bot.providers import TurnHandle, TurnRequest
 
@@ -63,11 +63,11 @@ def _chat_with_uploads(*urls_and_ids):
     return chat
 
 
-def _run(chat_id, args):
+def _run(chat_id, args, tool="generate_image"):
     token = BOT_CHAT_ID.set(chat_id)
 
     async def go():
-        return await canvas.TOOLS["generate_image"]["handler"](dict(args))
+        return await canvas.TOOLS[tool]["handler"](dict(args))
 
     try:
         return asyncio.run(go())
@@ -95,6 +95,40 @@ def test_queued_message_cannot_replace_reference_in_the_active_turn():
     assert all(ref["src"] == UPLOAD_URL for item in _replay_history(chat["id"], "") for ref in item.get("refs", []))
     chat_store.update_message(chat["id"], queued["id"], status="done")
     assert loose_src_map(chat["id"]) == {"loose:0": UPLOAD_URL_1}
+
+
+def test_place_image_uses_only_the_delivered_upload(relay):
+    chat = _chat_with_uploads(("loose:0", UPLOAD_URL, "photo.png"))
+    chat_store.create_message(
+        chat_id=chat["id"], role="user", status="queued",
+        blocks=[{"type": "image", "url": UPLOAD_URL_1, "shape": "loose:0"}],
+    )
+    args = {"id": "loose:0", "_attached_image": UPLOAD_URL_1}
+    _run(chat["id"], args, "place_image")
+    _run(chat["id"], {**args, "id": "shape:abc"}, "place_image")
+    assert SENT == [
+        ("place_image", {"id": "loose:0", "_attached_image": UPLOAD_URL}, chat["id"]),
+        ("place_image", {"id": "shape:abc"}, chat["id"]),
+    ]
+
+
+def test_place_image_refuses_unavailable_and_mixed_uploads(relay):
+    chat = _chat_with_uploads(("loose:0", UPLOAD_URL, "photo.png"),
+                              ("loose:1", "https://example.org/image.png", "remote.png"))
+    for args in ({"id": "loose:9", "_attached_image": UPLOAD_URL},
+                 {"id": "loose:1"}, {"id": "loose:0", "skill_image": {}}):
+        assert _run(chat["id"], args, "place_image")["submitted"] is False
+    token = MCP_EXTERNAL.set(True)
+    try:
+        assert _run(chat["id"], {"id": "loose:0"}, "place_image")["submitted"] is False
+    finally:
+        MCP_EXTERNAL.reset(token)
+    chat_store.create_message(
+        chat_id=chat["id"], role="user",
+        blocks=[{"type": "video", "url": "/api/view?filename=a.mp4", "shape": "loose:0"}],
+    )
+    assert _run(chat["id"], {"id": "loose:0"}, "place_image")["submitted"] is False
+    assert SENT == []
 
 
 def test_resolve_loose_ref_unknown_index_errors():

@@ -6,7 +6,7 @@ import { artboardContentRevision, watchArtboardExport } from './artboardRevision
 import { chatIdAtom, settingsAtom } from './bot'
 import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
-import { uploadImage, viewUrl } from './comfy'
+import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
@@ -82,23 +82,29 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
   return { frame, x, y, props: { w: width, h: height, crop } }
 }
 
-async function placeBundledImage(editor: Editor, args: Args) {
+async function placeSourceImage(editor: Editor, args: Args) {
+  const attached = args._attached_image
   const { id, path } = args.skill_image ?? {}
-  if (args.id !== undefined || typeof id !== 'string' || !id || typeof path !== 'string' || !path) {
+  if (attached !== undefined) {
+    if (args.skill_image !== undefined || typeof args.id !== 'string' || !/^loose:\d+$/.test(args.id) ||
+        typeof attached !== 'string' || !isViewUrl(attached) || refKind(attached) !== 'image') {
+      throw new CanvasInputError('use one attached image id from this chat')
+    }
+  } else if (args.id !== undefined || typeof id !== 'string' || !id || typeof path !== 'string' || !path) {
     throw new Error('pass either a canvas id or a skill_image with an installed skill id and relative path')
   }
   const frameBefore = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
   if (frameBefore?.type !== 'frame') throw new Error('destination must be a frame')
   const revision = artboardContentRevision(editor, frameBefore)
-  const ref = await skillImageSource(id, path)
+  const ref = attached !== undefined ? refFromUrl(attached) : await skillImageSource(id, path)
   const media = await toMedia(ref, 'image')
   const placed = imagePlacement(editor, args, media)
   if (placed.frame !== frameBefore || artboardContentRevision(editor, placed.frame) !== revision) {
-    throw new Error('destination frame changed while reading the skill image')
+    throw new CanvasInputError('destination frame changed while reading the image')
   }
   let shapeId!: TLShapeId
   editor.run(() => {
-    shapeId = placeMedia(editor, media, path.split('/').pop() || ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)
+    shapeId = placeMedia(editor, media, attached !== undefined ? ref.filename : path.split('/').pop() || ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)
     editor.updateShape<TLImageShape>({ id: shapeId, type: 'image', props: placed.props })
   })
   return { id: shapeId }
@@ -641,7 +647,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     return { id }
   },
   place_image: (editor, args) => {
-    if (args.skill_image !== undefined) return placeBundledImage(editor, args)
+    if (args.skill_image !== undefined || args._attached_image !== undefined) return placeSourceImage(editor, args)
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
     const asset = source?.type === 'image' && source.props.assetId ? editor.getAsset(source.props.assetId) : undefined
     if (source?.type !== 'image' || asset?.type !== 'image' || !asset.props.src) throw new Error('source must be an image with an available canvas asset')
