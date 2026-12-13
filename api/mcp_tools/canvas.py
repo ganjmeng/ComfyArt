@@ -1037,8 +1037,11 @@ SPECS: dict[str, dict] = {
         "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and its pixel size, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
         "brand kit and running generations. page selects another page by id or name. "
+        "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
+        "same page and filters and offset=next_offset for more shapes. Restart after edits. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
-        {"page": {"type": "string"}, "export_revisions_for": _IDS}),
+        {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
+         "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "

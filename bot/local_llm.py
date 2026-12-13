@@ -484,6 +484,49 @@ _VIEW_CANVAS_UNCHANGED_NOTE = {
 }
 
 
+def _canvas_page(text: str, offset: int) -> str | None:
+    """Fit whole layer records in the planner budget without skipping the remaining browser batch."""
+    try:
+        scene = json.loads(text)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(scene, dict) or "page" not in scene or not isinstance(scene.get("shapes"), list):
+        return None
+    if isinstance(offset, float) and offset.is_integer():
+        offset = int(offset)
+    if type(offset) is not int or offset < 0:
+        return None
+
+    def encode(data):
+        return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+    shapes = scene.pop("shapes")
+    # Large selections or page lists must not crowd out the first layer.
+    first_page = {**scene, "shapes": shapes[:1]}
+    if len(shapes) > 1:
+        first_page.update(truncated=True, next_offset=offset + 1)
+    if len(encode(first_page)) > TOOL_RESULT_CAP:
+        scene = {key: scene[key] for key in ("page", "truncated", "next_offset") if key in scene}
+        scene["metadata_omitted"] = True
+    batch = []
+    for i, shape in enumerate(shapes):
+        page = {**scene, "shapes": batch + [shape]}
+        if i + 1 < len(shapes):
+            page.update(truncated=True, next_offset=offset + i + 1)
+        if len(encode(page)) > TOOL_RESULT_CAP:
+            if batch:
+                break
+            if not isinstance(shape, dict):
+                return None
+            shape = {key: shape[key] for key in ("id", "type", "kind", "frame", "x", "y", "width", "height") if key in shape}
+            shape["details_omitted"] = True
+        batch.append(shape)
+    if len(batch) < len(shapes):
+        scene.update(truncated=True, next_offset=offset + len(batch))
+    out = encode({**scene, "shapes": batch})
+    return out if len(out) <= TOOL_RESULT_CAP else None
+
+
 def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     """#960: keep the head, but say the tail is missing and how to fetch it.
 
@@ -492,6 +535,10 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     """
     if len(text) <= TOOL_RESULT_CAP:
         return text
+    if _tool_base(name) == "get_canvas":
+        page = _canvas_page(text, (args or {}).get("offset", 0))
+        if page is not None:
+            return page
     dropped = len(text) - TOOL_RESULT_CAP
     zh = lang == "zh"
     base = _tool_base(name)
