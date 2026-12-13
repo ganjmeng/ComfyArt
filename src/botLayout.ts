@@ -547,6 +547,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     const updates = (args.updates as Args[]).map((u) => {
       const shape = shapeOf(editor, u.id)
       if (shape.type !== TEXT) {
+        if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
         if (u.font_size !== undefined || u.font_weight !== undefined) {
           throw new Error('font_size and font_weight require an editable text shape')
         }
