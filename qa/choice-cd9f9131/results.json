@@ -1,0 +1,316 @@
+{
+  "native": {
+    "A": "0929df2c1e4db62126d7396e22f7809188b03e16dc50818818a4a3b61e63dd7c",
+    "B": "149e6207d0c97f1a28e4d42328ada4680819c8293d6e93503c2edd12f554387d"
+  },
+  "measured": {
+    "B3": {
+      "before": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "saved": [
+        79,
+        386,
+        94,
+        73
+      ],
+      "current": [
+        79,
+        386,
+        94,
+        73
+      ]
+    },
+    "B4": {
+      "before": [
+        79,
+        386,
+        94,
+        73
+      ],
+      "saved": [
+        79,
+        386,
+        94,
+        73
+      ],
+      "current": [
+        79,
+        386,
+        94,
+        73
+      ]
+    }
+  },
+  "runs": {
+    "first": {
+      "order": "AB",
+      "head": "db4557379b98641b9c8ddade996fb3ff88796000",
+      "selected_by_placement": "B",
+      "inputs": {
+        "zip_sha256": "415092808d82e25d83a2233240aecd7bea0a7fd95d50c40ee57ad06e6a28d88c",
+        "source_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+        "brief_sha256": "621ec5b66ac288c55a9ff60ecabb32b1b64884c42d07d8179fbc5dbf4eb2471a"
+      },
+      "account": {
+        "language_requests": 20,
+        "blocked": [],
+        "uploads": 0,
+        "submits": 0,
+        "quotes": 0
+      },
+      "actions": [
+        "skill",
+        "get_canvas",
+        "skill",
+        "create_frame",
+        "add_shape",
+        "place_image",
+        "add_shape",
+        "add_text",
+        "add_text",
+        "add_text",
+        "add_text",
+        "get_canvas",
+        "get_canvas",
+        "get_canvas",
+        "add_text",
+        "get_canvas",
+        "add_text",
+        "get_canvas",
+        "add_text",
+        "add_text",
+        "get_canvas",
+        "add_text",
+        "add_text",
+        "get_canvas"
+      ],
+      "heights": [
+        [],
+        [
+          79,
+          386,
+          94,
+          1
+        ],
+        [],
+        [
+          79,
+          386,
+          94,
+          1
+        ],
+        [
+          79,
+          386,
+          94,
+          1,
+          1
+        ],
+        [
+          79,
+          386,
+          94,
+          1,
+          1,
+          1
+        ],
+        [
+          79,
+          386,
+          94,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          79,
+          386,
+          94,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "terminal": "error"
+    },
+    "second": {
+      "order": "BA",
+      "head": "db4557379b98641b9c8ddade996fb3ff88796000",
+      "selected_by_placement": "B",
+      "inputs": {
+        "zip_sha256": "61c09c2b57a115fada7a2f2b9e62d9fcaa5e5eff1ce4cacf4958c6271326189a",
+        "source_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+        "brief_sha256": "621ec5b66ac288c55a9ff60ecabb32b1b64884c42d07d8179fbc5dbf4eb2471a"
+      },
+      "account": {
+        "language_requests": 11,
+        "blocked": [],
+        "uploads": 0,
+        "submits": 0,
+        "quotes": 0
+      },
+      "actions": [
+        "skill",
+        "get_canvas",
+        "skill",
+        "create_frame",
+        "add_shape",
+        "place_image",
+        "add_shape",
+        "add_text",
+        "add_text",
+        "add_text",
+        "add_text",
+        "get_canvas",
+        "get_canvas",
+        "export_artboard",
+        "get_canvas",
+        "get_canvas"
+      ],
+      "heights": [
+        [],
+        [
+          79,
+          386,
+          94,
+          1
+        ],
+        [],
+        [],
+        []
+      ],
+      "terminal": "done",
+      "export_sha256": "149e6207d0c97f1a28e4d42328ada4680819c8293d6e93503c2edd12f554387d",
+      "cold_exact": true,
+      "pass_check": true
+    },
+    "trial-AB": {
+      "order": "AB",
+      "head": "cd9f91310d03132a6cf5dd8ba14f3cafd550ba84",
+      "selected_by_placement": "B",
+      "inputs": {
+        "zip_sha256": "415092808d82e25d83a2233240aecd7bea0a7fd95d50c40ee57ad06e6a28d88c",
+        "source_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+        "brief_sha256": "621ec5b66ac288c55a9ff60ecabb32b1b64884c42d07d8179fbc5dbf4eb2471a"
+      },
+      "account": {
+        "language_requests": 10,
+        "blocked": [],
+        "uploads": 0,
+        "submits": 0,
+        "quotes": 0
+      },
+      "actions": [
+        "skill",
+        "get_canvas",
+        "skill",
+        "create_frame",
+        "add_shape",
+        "place_image",
+        "add_shape",
+        "add_text",
+        "add_text",
+        "add_text",
+        "add_text",
+        "get_canvas",
+        "get_canvas",
+        "export_artboard",
+        "get_canvas",
+        "get_canvas"
+      ],
+      "heights": [
+        [],
+        [
+          79,
+          386,
+          94,
+          73
+        ],
+        [
+          79,
+          386,
+          94,
+          73
+        ],
+        [],
+        []
+      ],
+      "terminal": "done",
+      "export_sha256": "149e6207d0c97f1a28e4d42328ada4680819c8293d6e93503c2edd12f554387d",
+      "cold_exact": true,
+      "pass_check": true
+    },
+    "trial-BA": {
+      "order": "BA",
+      "head": "cd9f91310d03132a6cf5dd8ba14f3cafd550ba84",
+      "selected_by_placement": "B",
+      "inputs": {
+        "zip_sha256": "61c09c2b57a115fada7a2f2b9e62d9fcaa5e5eff1ce4cacf4958c6271326189a",
+        "source_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+        "brief_sha256": "621ec5b66ac288c55a9ff60ecabb32b1b64884c42d07d8179fbc5dbf4eb2471a"
+      },
+      "account": {
+        "language_requests": 12,
+        "blocked": [],
+        "uploads": 0,
+        "submits": 0,
+        "quotes": 0
+      },
+      "actions": [
+        "skill",
+        "get_canvas",
+        "skill",
+        "create_frame",
+        "add_shape",
+        "add_shape",
+        "place_image",
+        "add_text",
+        "add_text",
+        "add_text",
+        "add_text",
+        "get_canvas",
+        "get_canvas",
+        "export_artboard",
+        "get_canvas",
+        "get_canvas",
+        "get_canvas",
+        "get_canvas",
+        "get_canvas"
+      ],
+      "heights": [
+        [],
+        [
+          79,
+          386,
+          94,
+          73
+        ],
+        [],
+        [],
+        [
+          79,
+          386,
+          94,
+          73
+        ],
+        [],
+        [],
+        []
+      ],
+      "terminal": "done",
+      "export_sha256": "149e6207d0c97f1a28e4d42328ada4680819c8293d6e93503c2edd12f554387d",
+      "cold_exact": true,
+      "pass_check": true
+    }
+  }
+}

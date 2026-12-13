@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="7.167" timestamp="2026-12-13T06:53:13.944981+00:00"><testcase classname="tests.test_native_artboard_export_1226" name="test_mcp_export_saves_exact_png_and_keeps_editable_artboard" time="6.235"><failure message="playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 3000ms exceeded.">tests/test_native_artboard_export_1226.py:113: in test_mcp_export_saves_exact_png_and_keeps_editable_artboard
+    single = await measured_height(1)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_native_artboard_export_1226.py:108: in measured_height
+    await page.wait_for_function("([id,h]) =&gt; window.__caEditor.getShape(id).props.h &gt; h",
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/async_api/_generated.py:12687: in wait_for_function
+    await self._impl_obj.wait_for_function(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_page.py:1151: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_frame.py:940: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 3000ms exceeded.</failure></testcase></testsuite></testsuites>
