@@ -7,3 +7,4 @@ export const writeUserText = async (p: string, s: string) => { writes.push(p); f
 export const deleteUserFile = async (p: string) => { writes.push(`rm:${p}`); delete files[p] }
 export const uploadImage = async (_b: unknown, name: string) => { writes.push(`upload:${name}`); return { filename: name, subfolder: '', type: 'input' } }
 export const viewUrl = (r: { filename: string }) => `/view?filename=${r.filename}`
+export const mediaMeta = async (): Promise<never> => { throw new Error('Unexpected media lookup during skill ID checks') }

@@ -264,6 +264,22 @@ async def test_stuck_no_progress_after_one_nudge(monkeypatch, store):
     assert len(r.mcp) == 8                        # 4 unchanged -> nudge -> 4 unchanged -> stop
 
 
+async def test_shape_edit_hint_keeps_same_tool_stop(monkeypatch, store):
+    def script(_, n):
+        return calls(("update_shapes", {"updates": [{"id": "shape:a", "x": n}]}), ("get_canvas", {}))
+
+    r = Rig(monkeypatch, script, store=store,
+            mcp=lambda name, a, i: '{"updated":["shape:a"]}' if name == "update_shapes" else json.dumps({"x": i}))
+    res, events = await r.send("调整排版并检查")
+    assert stop_of(res)["sub"] == "same_tool" and len(r.requests) == 4
+    assert r.requests[1][-1]["role"] == "tool"
+    assert "合并剩余修改" in r.requests[2][-1]["content"]
+    assert "不要继续微调" in r.requests[3][-1]["content"]
+    assert "合并剩余修改" not in json.dumps(r.requests[3], ensure_ascii=False)
+    assert "合并剩余修改" not in json.dumps(store.get_run(res.run["run_id"])["state"], ensure_ascii=False)
+    assert not any("合并剩余修改" in event.text for event in events)
+
+
 async def test_stuck_repeat(monkeypatch, store):
     r = Rig(monkeypatch, lambda m, n: calls(("add_text", {"text": "same"})), store=store)
     res, _ = await r.send("加字")

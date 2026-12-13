@@ -636,6 +636,24 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
     return "\n".join([*reversed(answer_lines), *reversed(kept)])
 
 
+def _shape_edit_hint(tracker: ProgressTracker, lang: str) -> str:
+    """Warn before the same-tool stop, without changing its counters."""
+    if tracker.last_tool != "update_shapes" or not tracker.same_tool_run or tracker.fail_run:
+        return ""
+    remaining = tracker.same_tool_max - tracker.same_tool_run
+    if remaining == 1:
+        return ("系统提示：连续调整已有图层只剩一轮。先核对已有预览，若确需修正，用一次 update_shapes 合并剩余修改。"
+                "达标后按要求交付。" if lang == "zh" else
+                "System note: One consecutive shape-edit round remains. Check existing previews first. If needed, batch the remaining "
+                "edits in one update_shapes call. Deliver as requested once the result is ready.")
+    if remaining == 0:
+        return ("系统提示：再次连续调用 update_shapes 会中止任务。不要继续微调。核对已有预览，达标后按要求导出或交付，"
+                "否则说明尚未满足的要求。" if lang == "zh" else
+                "System note: Another consecutive update_shapes step will stop the run. Stop fine-tuning. "
+                "Check existing previews. If ready, export or deliver as requested. Otherwise explain what remains unmet.")
+    return ""
+
+
 def prune_images(messages: list[dict], keep: int) -> list[dict]:
     from .local_llm import _prune_screenshots
     return _prune_screenshots(messages, keep)
@@ -1308,7 +1326,6 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
             if export_hint and request_messages and request_messages[0].get("role") == "system":
                 # One request only. Preserve the tool JSON, user messages and saved transcript.
-                system = request_messages[0]
                 hint = ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
                         "用用户的语言简短回复，遵循用户指定的回复格式、长度和必答内容，依据实际结果回答。若指定了格式，只输出所要求的内容，不另加导出确认、前言或结语。"
                         "原生导出不套用生成后的审图、完成摘要和下一步建议模板。"
@@ -1320,7 +1337,11 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         "the requested content, without a separate export confirmation, preamble or sign-off. Skip the post-generation "
                         "review, Done and next-step template for native exports. Do not call get_canvas "
                         "or export again. The app checks the artboard revision. Otherwise continue or ask.")
+                system = request_messages[0]
                 request_messages = [{**system, "content": system["content"] + "\n\n" + hint}, *request_messages[1:]]
+            elif edit_hint := _shape_edit_hint(ctx.tracker, ctx.lang):
+                # Keep the loop note beside the latest tool results, out of the checkpoint.
+                request_messages = [*request_messages, {"role": "user", "content": edit_hint}]
             export_hint = False
             try:
                 if replay is not None:
