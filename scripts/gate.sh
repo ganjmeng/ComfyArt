@@ -27,6 +27,8 @@ S=${S:?usage: gate.sh <slug> [--require-node|--allow-missing-node]}
 ROOT=${GATE_ROOT:-/workspace}; MAIN=${GATE_MAIN:-$ROOT/ComfyArt}; PY=${GATE_PY:-$ROOT/ca-venv/bin/python}
 W=${GATE_WT:-$ROOT/wt_${S//-/}}
 LOGDIR=$(mktemp -d "/tmp/gate_${S//-/}_XXXX"); RC=0
+NODE_MODULES_OWNED=0
+STAGING_COMPLETE=0
 XDIST=0
 gate_xdist_available "$PY" && XDIST=1
 # Pure unit tests can use the wider pool. Playwright and the E2E stage share the capped pool
@@ -45,7 +47,17 @@ archive() {
 cleanup() {
   # Only touch the worktree if this run owns it (marker written after pre-checks passed).
   if [ -f "$W/.gate_owned" ] && [ "$(cat "$W/.gate_owned" 2>/dev/null)" = "$$" ]; then
-    cd "$W" && { git checkout -q -- dist 2>/dev/null; git clean -fdq dist; rm -rf node_modules; rm -f .gate_owned; git status --porcelain | head -2; }
+    if cd "$W"; then
+      if [ "$STAGING_COMPLETE" = 1 ]; then
+        git checkout -q -- dist 2>/dev/null
+        git clean -fdq dist
+      fi
+      if [ "$NODE_MODULES_OWNED" = 1 ]; then
+        rm -rf node_modules
+      fi
+      rm -f .gate_owned
+      git status --porcelain | head -2
+    fi
   fi
   archive; echo "$S GATE_EXIT=$RC"; exit $RC; }
 trap cleanup EXIT
@@ -58,7 +70,20 @@ gate_check_no_node_modules "$W" || { RC=2; exit 2; }
 gate_check_no_pytest || { RC=2; exit 2; }
 # shellcheck disable=SC2086
 gate_check_ports_free ${GATE_PORTS:-9392} || { RC=2; exit 2; }
-cd "$W"; echo "$$" > .gate_owned; cp -al "$MAIN/node_modules" node_modules
+cd "$W" || { fail "cannot enter worktree $W"; exit 1; }
+if ! (set -C; printf '%s\n' "$$" > .gate_owned); then
+  gate_die "$W/.gate_owned could not be acquired"
+  RC=2; exit 2
+fi
+if [ -d "$MAIN/node_modules" ]; then
+  mkdir node_modules || { fail "cannot reserve $W/node_modules for dependency staging"; exit 1; }
+  NODE_MODULES_OWNED=1
+  if ! gate_copy_node_modules "$MAIN/node_modules" "$W/node_modules"; then
+    fail "cannot stage Node dependencies from $MAIN/node_modules into $W/node_modules"
+    exit 1
+  fi
+fi
+STAGING_COMPLETE=1
 
 # --- #724: node-unit preflight — count the frontend unit tests and never skip them silently ---
 NODE_READY=0

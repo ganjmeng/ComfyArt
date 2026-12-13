@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from loopback_static import serve_static_directory
+
 ROOT = Path(__file__).resolve().parent.parent
 pw = pytest.importorskip("playwright.sync_api")
 pytestmark = pytest.mark.skipif(not (ROOT / "node_modules" / ".bin" / "rolldown").exists() or not shutil.which("node"), reason="needs node + npm install")
@@ -28,13 +30,13 @@ def page(tmp_path_factory):
                    capture_output=True, env={**os.environ, "OUT": str(d / "app.js")})
     css = "\n".join((ROOT / "src/styles" / f).read_text() for f in ("base.css", "canvas.css", "shell.css", "overlays.css"))
     (d / "index.html").write_text(f"<!doctype html><style>{css}</style><div id=root></div><script src=app.js></script>")
-    with pw.sync_playwright() as p:
+    with serve_static_directory(d) as origin, pw.sync_playwright() as p:
         try:
             b = p.chromium.launch()
         except Exception as e:  # browsers not installed
             pytest.skip(f"no chromium: {e}")
         pg = b.new_page(viewport={"width": 1000, "height": 900})
-        pg.goto((d / "index.html").as_uri())
+        pg.goto(f"{origin}/index.html")
         pg.wait_for_selector(".ca-pop .ca-refctl")
         yield pg
         b.close()
