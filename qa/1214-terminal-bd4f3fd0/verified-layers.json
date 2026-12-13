@@ -1,0 +1,84 @@
+{
+  "originalParent": "page:page",
+  "imageAssets": [
+    "asset:EnQeQgOSKdRjJZpmBVVb7"
+  ],
+  "textStyles": [
+    {
+      "x": 285,
+      "y": 133,
+      "size": 60,
+      "weight": 400,
+      "width": 1090,
+      "font": "Noto Serif CJK TC",
+      "color": "#8e402f"
+    },
+    {
+      "x": 277,
+      "y": 236,
+      "size": 246,
+      "weight": 400,
+      "width": 1090,
+      "font": "Noto Serif CJK TC",
+      "color": "#231f20"
+    },
+    {
+      "x": 285,
+      "y": 550,
+      "size": 66,
+      "weight": 700,
+      "width": 1090,
+      "font": "Noto Serif CJK TC",
+      "color": "#231f20"
+    },
+    {
+      "x": 286,
+      "y": 662,
+      "size": 54,
+      "weight": 400,
+      "width": 1090,
+      "font": "Noto Serif CJK TC",
+      "color": "#312a27"
+    }
+  ],
+  "crops": [
+    {
+      "topLeft": {
+        "x": 0,
+        "y": 0
+      },
+      "bottomRight": {
+        "x": 1,
+        "y": 1
+      }
+    }
+  ],
+  "photo": {
+    "x": 0,
+    "y": 896,
+    "width": 1536,
+    "height": 1152
+  },
+  "shapes": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 1536,
+      "height": 2048,
+      "fill": "#f8f5ef"
+    },
+    {
+      "x": 289,
+      "y": 230,
+      "width": 958,
+      "height": 3,
+      "fill": "#a04936"
+    }
+  ],
+  "text": [
+    "臺北 · 大稻埕",
+    "立面之間",
+    "迪化街街屋觀察",
+    "紅磚柱、灰泥浮雕與木窗，\n構成連續的街屋立面。"
+  ]
+}

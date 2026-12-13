@@ -1,0 +1,29 @@
+{
+  "project": "dihua-one-composer",
+  "language_requests": 0,
+  "poster": "08d35e6797d30223803a97c3fe0e7cbcff363b4ca8720f4b7d40d76f0816a6a3",
+  "source_jpeg": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+  "zip_sha256": "01725bbf2b8ec531da14566e1de682e8804bb9f6b1739075ae207014ce9029e0",
+  "layout_read": true,
+  "instructions_read": true,
+  "comparison_matching_previous": true,
+  "cold_toolbar_sha256": "08d35e6797d30223803a97c3fe0e7cbcff363b4ca8720f4b7d40d76f0816a6a3",
+  "cold_exact": true,
+  "terminal": [
+    {
+      "status": "done",
+      "self_check": {
+        "self_check": "pass",
+        "kind": "image",
+        "expected": 1,
+        "generated": 0,
+        "placed": 1,
+        "missing": 0,
+        "placed_ids": [
+          "shape:o-UYQ7f3r9ola_Fg7JzSM"
+        ],
+        "exported_artboards": 1
+      }
+    }
+  ]
+}

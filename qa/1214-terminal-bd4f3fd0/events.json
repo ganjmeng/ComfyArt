@@ -1,0 +1,266 @@
+[
+  {
+    "event": "provider",
+    "path": "/v1/models"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/models"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/models"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 1
+  },
+  {
+    "event": "local_tool",
+    "name": "skill"
+  },
+  {
+    "event": "local_tool",
+    "name": "get_canvas"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 2
+  },
+  {
+    "event": "local_tool",
+    "name": "skill"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 3
+  },
+  {
+    "event": "local_tool",
+    "name": "get_canvas"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 4
+  },
+  {
+    "event": "local_tool",
+    "name": "create_frame"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 5
+  },
+  {
+    "event": "local_tool",
+    "name": "add_shape"
+  },
+  {
+    "event": "local_tool",
+    "name": "add_shape"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 6
+  },
+  {
+    "event": "local_tool",
+    "name": "place_image"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 7
+  },
+  {
+    "event": "local_tool",
+    "name": "add_text"
+  },
+  {
+    "event": "local_tool",
+    "name": "add_text"
+  },
+  {
+    "event": "local_tool",
+    "name": "add_text"
+  },
+  {
+    "event": "local_tool",
+    "name": "add_text"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 8
+  },
+  {
+    "event": "local_tool",
+    "name": "export_artboard"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 9
+  },
+  {
+    "event": "local_tool",
+    "name": "get_canvas"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 10
+  },
+  {
+    "event": "local_tool",
+    "name": "get_canvas"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 11
+  },
+  {
+    "event": "local_tool",
+    "name": "get_canvas"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 12
+  },
+  {
+    "event": "local_tool",
+    "name": "get_canvas"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 13
+  },
+  {
+    "event": "local_tool",
+    "name": "get_canvas"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 14
+  },
+  {
+    "event": "local_tool",
+    "name": "get_canvas"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 15
+  },
+  {
+    "event": "local_tool",
+    "name": "get_canvas"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 16
+  },
+  {
+    "event": "local_tool",
+    "name": "get_canvas"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 17
+  },
+  {
+    "event": "local_tool",
+    "name": "get_canvas"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 18
+  },
+  {
+    "event": "local_tool",
+    "name": "get_canvas"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/chat/completions"
+  },
+  {
+    "event": "replay",
+    "step": 19
+  },
+  {
+    "event": "local_tool",
+    "name": "get_canvas"
+  },
+  {
+    "event": "provider",
+    "path": "/v1/models"
+  }
+]
