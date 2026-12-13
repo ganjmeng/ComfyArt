@@ -1,0 +1,79 @@
+{
+  "stale": {
+    "cap": 1,
+    "count": 1,
+    "step_used": true,
+    "models": [
+      "openai/gpt-image-2.6-flare/text-to-image"
+    ],
+    "input_sha": []
+  },
+  "advance": {
+    "cap": 1,
+    "count": 1,
+    "step_used": false,
+    "models": [
+      "openai/gpt-image-2.6-flare/text-to-image",
+      "bytedance/seedance-2.0/image-to-video"
+    ],
+    "input_sha": [
+      "a470e2be05262c2d5235fea43aeaf18cac689243758d9c244d9f2b65cae97865"
+    ],
+    "model": "bytedance/seedance-2.0/image-to-video",
+    "seconds": 6,
+    "sound": false,
+    "ratio": "3:4",
+    "same_frame": true
+  },
+  "pinned": {
+    "cap": 1,
+    "count": 1,
+    "step_used": false,
+    "models": [
+      "openai/gpt-image-2.6-flare/text-to-image",
+      "bytedance/seedance-2.0/image-to-video"
+    ],
+    "input_sha": [
+      "a470e2be05262c2d5235fea43aeaf18cac689243758d9c244d9f2b65cae97865"
+    ],
+    "model": "bytedance/seedance-2.0/image-to-video",
+    "seconds": 6,
+    "sound": false,
+    "ratio": "3:4",
+    "same_frame": true
+  },
+  "auto": {
+    "cap": 1,
+    "count": 1,
+    "step_used": false,
+    "models": [
+      "openai/gpt-image-2.6-flare/text-to-image",
+      "bytedance/seedance-2.0/image-to-video"
+    ],
+    "input_sha": [
+      "a470e2be05262c2d5235fea43aeaf18cac689243758d9c244d9f2b65cae97865"
+    ],
+    "model": "bytedance/seedance-2.0/text-to-video",
+    "seconds": 10,
+    "sound": false,
+    "ratio": "3:4",
+    "same_frame": true
+  },
+  "corrected": {
+    "cap": 1,
+    "count": 1,
+    "step_used": false,
+    "models": [
+      "openai/gpt-image-2.6-flare/text-to-image",
+      "bytedance/seedance-2.0/image-to-video"
+    ],
+    "input_sha": [
+      "a470e2be05262c2d5235fea43aeaf18cac689243758d9c244d9f2b65cae97865"
+    ],
+    "model": "bytedance/seedance-2.0/image-to-video",
+    "seconds": 6,
+    "sound": false,
+    "ratio": "3:4",
+    "same_frame": true
+  }
+}
