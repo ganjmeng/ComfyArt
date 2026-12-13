@@ -1,0 +1,120 @@
+{
+  "app_pins": {
+    "head": "45b5730fcecd13cb36a0d6520ad7fca63eab6c35",
+    "tree": "6d7388e2c10a545fcb76fee3f3bc4b7b5fb5690a",
+    "dist": "f9d6a49945c478717a7b8a9d667701a147f4cedb"
+  },
+  "mode": "candidate_external_skill",
+  "skill_zip_sha256": "09a2007081fd335f7218e5f56d4ad42ecdbece09c8b1ff2dac578313423891f6",
+  "paid_original_sha256": "7afb9e7d6ebb198c53b552a3db1a0fd77570bb035bd323e0c8b8aee1def0cbf1",
+  "scale_control_sha256": "a269ebe3d9febbd6cf84980ebc4fe767aac499fb9bad164bc4d5209079e7caba",
+  "native_png_sha256": "626b613d1e6d769ff2c12ec675526b1d4ac6ab1c531f0312fcf3b26d49a96b6e",
+  "output_size": [
+    1024,
+    1024
+  ],
+  "composer_terminal": {
+    "status": "done",
+    "self_check": {
+      "self_check": "pass",
+      "kind": "image",
+      "expected": 1,
+      "generated": 0,
+      "placed": 1,
+      "missing": 0,
+      "placed_ids": [
+        "shape:IeZEkhfh9jxcQETpzKF-d"
+      ],
+      "exported_artboards": 1
+    }
+  },
+  "planner_tool_counts": {
+    "skill": 3,
+    "get_canvas": 2,
+    "create_frame": 1,
+    "place_image": 3,
+    "export_artboard": 2,
+    "add_shape": 3
+  },
+  "direction_selected_in_historic_project": false,
+  "new_quotes": 0,
+  "new_provider_submits": 0,
+  "new_usd": 0,
+  "native_path_layers": [
+    {
+      "type": "ca-shape",
+      "kind": "path",
+      "path": "M 0 0.092593 C 0.267857 0.475309 0.630952 0.648148 0.889881 0 L 1 0.160494 C 0.764881 0.87037 0.354167 1 0.02381 0.506173 L 0 0.092593 Z",
+      "position": [
+        325.8,
+        717.5
+      ],
+      "size": [
+        33.599999999999966,
+        16.200000000000045
+      ],
+      "stroke_width": 1.55
+    },
+    {
+      "type": "ca-shape",
+      "kind": "path",
+      "path": "M 0 0.762963 C 0.060606 0.614815 0.169697 0.340741 0.175758 0.222222 C 0.187879 0.074074 0.321212 0 0.4 0.125926 L 0.466667 0.259259 C 0.563636 0.214815 0.612121 0.022222 0.715152 0.014815 C 0.781818 0.014815 0.818182 0.133333 0.806061 0.192593 C 0.909091 0.081481 1 0.17037 0.939394 0.340741 C 0.787879 0.703704 0.587879 0.837037 0.230303 1 C 0.121212 0.992593 0.060606 0.903704 0 0.762963 Z",
+      "position": [
+        355.6,
+        706.6
+      ],
+      "size": [
+        16.5,
+        13.5
+      ],
+      "stroke_width": 1.96
+    },
+    {
+      "type": "ca-shape",
+      "kind": "path",
+      "path": "M 1 0 Q 0.950355 0.179487 0.829787 0.299145 M 0.780142 0.025641 Q 0.744681 0.162393 0.638298 0.282051 M 0 0.777778 Q 0.070922 0.91453 0.177305 1",
+      "position": [
+        354.8,
+        709.3
+      ],
+      "size": [
+        14.099999999999966,
+        11.700000000000045
+      ],
+      "stroke_width": 1.15
+    }
+  ],
+  "cold_path_editability_confirmed": true,
+  "paid_original_asset_persisted_exact": true,
+  "same_cold_mcp_and_toolbar_png": true,
+  "matches_previous_static_study": null,
+  "live_model": false,
+  "planner": "scripted local fixture",
+  "protected_regions": {
+    "changed_pixels": 496,
+    "changed_xyxy": [
+      325,
+      705,
+      373,
+      732
+    ],
+    "protected_pixel_changes": {
+      "cup": 0,
+      "type": 0,
+      "near_hand": 0
+    },
+    "cup_and_worker_ink_heights": [
+      388,
+      121
+    ],
+    "cup_to_worker_ratio": 3.206611570247934,
+    "far_contact_dark_pixels": {
+      "before": 20,
+      "after": 85
+    }
+  },
+  "validation_and_compatibility": {
+    "scope": "Cold reopen of three actual retained vector paths"
+  },
+  "native_node_editor": null
+}

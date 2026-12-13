@@ -1,0 +1,147 @@
+{
+  "thumbnail_filter": "Pillow Lanczos, which can spread differences to adjacent pixels",
+  "comparisons": {
+    "previous-native-study": {
+      "input_sha256": "b002e42f30c7279e20577e4260e7e1d9a975fd5e9ea891ecf1c255e9c5fc31c9",
+      "widths": {
+        "320": {
+          "changed_pixels": 133,
+          "change_xyxy": [
+            99,
+            218,
+            119,
+            231
+          ],
+          "protected_changed_pixels": {
+            "handwritten_title": 0,
+            "cup": 0,
+            "near_hand": 10
+          },
+          "far_hand_pixels_below_150": [
+            8,
+            14
+          ],
+          "forearm_columns_with_gap": [
+            6,
+            6
+          ]
+        },
+        "390": {
+          "changed_pixels": 180,
+          "change_xyxy": [
+            121,
+            266,
+            145,
+            281
+          ],
+          "protected_changed_pixels": {
+            "handwritten_title": 0,
+            "cup": 0,
+            "near_hand": 10
+          },
+          "far_hand_pixels_below_150": [
+            11,
+            21
+          ],
+          "forearm_columns_with_gap": [
+            9,
+            10
+          ]
+        },
+        "1024": {
+          "changed_pixels": 501,
+          "change_xyxy": [
+            325,
+            705,
+            373,
+            732
+          ],
+          "protected_changed_pixels": {
+            "handwritten_title": 0,
+            "cup": 0,
+            "near_hand": 0
+          },
+          "far_hand_pixels_below_150": [
+            82,
+            121
+          ],
+          "forearm_columns_with_gap": [
+            25,
+            25
+          ]
+        }
+      }
+    },
+    "ratio-only-control": {
+      "input_sha256": "a269ebe3d9febbd6cf84980ebc4fe767aac499fb9bad164bc4d5209079e7caba",
+      "widths": {
+        "320": {
+          "changed_pixels": 142,
+          "change_xyxy": [
+            99,
+            218,
+            119,
+            231
+          ],
+          "protected_changed_pixels": {
+            "handwritten_title": 0,
+            "cup": 0,
+            "near_hand": 7
+          },
+          "far_hand_pixels_below_150": [
+            1,
+            14
+          ],
+          "forearm_columns_with_gap": [
+            2,
+            6
+          ]
+        },
+        "390": {
+          "changed_pixels": 184,
+          "change_xyxy": [
+            121,
+            266,
+            145,
+            281
+          ],
+          "protected_changed_pixels": {
+            "handwritten_title": 0,
+            "cup": 0,
+            "near_hand": 7
+          },
+          "far_hand_pixels_below_150": [
+            7,
+            21
+          ],
+          "forearm_columns_with_gap": [
+            3,
+            10
+          ]
+        },
+        "1024": {
+          "changed_pixels": 496,
+          "change_xyxy": [
+            325,
+            705,
+            373,
+            732
+          ],
+          "protected_changed_pixels": {
+            "handwritten_title": 0,
+            "cup": 0,
+            "near_hand": 0
+          },
+          "far_hand_pixels_below_150": [
+            37,
+            121
+          ],
+          "forearm_columns_with_gap": [
+            8,
+            25
+          ]
+        }
+      }
+    }
+  }
+}
