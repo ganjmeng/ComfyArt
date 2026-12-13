@@ -1,0 +1,44 @@
+{
+  "wide": {
+    "sha256": "0945f5ee8044d88358cbab013e8753c22f1cde779a9423844bd64534161895ee",
+    "tree": "b4aba8afff5a2104c521952773662997f2925d3f",
+    "download_match": true,
+    "box": [
+      215,
+      81,
+      815,
+      909
+    ],
+    "approx_percent": 47.4,
+    "planner_cost": 0.0030111,
+    "quote": 0.045
+  },
+  "square": {
+    "sha256": "81f07e593a3d6c79c16f23861c1786e014e8faf29f5fd74425f7e5a1ac091bd6",
+    "tree": "0e85393c0d3c8b9f66431cb2c83a2cd9825d3236",
+    "download_match": true,
+    "box": [
+      133,
+      99,
+      881,
+      918
+    ],
+    "approx_percent": 58.4,
+    "planner_cost": 0.0033378,
+    "quote": 0.045
+  },
+  "repeat": {
+    "sha256": "aae1566a40263dc55fc8619964a85e1c4f4c3b565915392437286bf1b06116bd",
+    "tree": "0e85393c0d3c8b9f66431cb2c83a2cd9825d3236",
+    "download_match": true,
+    "box": [
+      159,
+      129,
+      875,
+      870
+    ],
+    "approx_percent": 50.6,
+    "planner_cost": 0.0050574,
+    "quote": 0.045
+  }
+}
