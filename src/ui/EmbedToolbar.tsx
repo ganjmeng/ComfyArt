@@ -6,7 +6,7 @@ import { errorText, placeMedia, toMedia } from '../jobs'
 import { download, downloadUrl } from '../psd'
 import { AUDIO, HTML, LOTTIE, MODEL, snapshots, type HtmlShape, type ModelShape } from '../shapes/EmbedShapes'
 import { ColorPicker } from './ColorPicker'
-import { HtmlEmbedFrame } from './HtmlEmbedFrame'
+import { htmlDownload, HtmlEmbedFrame } from './HtmlEmbedFrame'
 import { Icons } from './icons'
 import { useSelectionRect } from './selection'
 import { t } from '../i18n'
@@ -84,7 +84,7 @@ export function EmbedToolbar({ onError }: { onError: (msg: string) => void }) {
         className="ca-bar__btn ca-bar__btn--icon"
         title={t('common.download')}
         onClick={() => (shape.type === HTML
-          ? download(new Blob([(shape as HtmlShape).props.html], { type: 'text/html' }), p.name.endsWith('.html') ? p.name : `${p.name}.html`)
+          ? download(htmlDownload((shape as HtmlShape).props.html), p.name.endsWith('.html') ? p.name : `${p.name}.html`)
           : void downloadUrl(p.src!, p.name).catch(fail))}
       >
         <span className="ca-icon">{Icons.download}</span>

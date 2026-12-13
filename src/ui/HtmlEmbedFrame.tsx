@@ -1,6 +1,29 @@
 import { html, parse, type DefaultTreeAdapterTypes } from 'parse5'
 import { useMemo } from 'react'
 
+// A saved Blob loses its MIME headers. Keep an early UTF-8 declaration
+// byte-identical, otherwise mark the download only, never the canvas source.
+export function htmlDownload(source: string) {
+  const type = 'text/html;charset=utf-8'
+  if (source.startsWith('\uFEFF') || !/[^\x00-\x7f]/.test(source)) return new Blob([source], { type })
+
+  const prefix = new TextEncoder().encode(source.slice(0, 1024)).subarray(0, 1024)
+  const root = parse(new TextDecoder().decode(prefix)).childNodes.find(node => node.nodeName === 'html')
+  const head = root && 'childNodes' in root && root.childNodes.find(node => node.nodeName === 'head')
+  if (head && 'childNodes' in head) {
+    for (const node of head.childNodes) {
+      if (!('tagName' in node) || node.tagName !== 'meta') continue
+      const charset = node.attrs.find(attr => attr.name === 'charset')
+      if (charset) {
+        if (/^utf-?8$/i.test(charset.value.trim())) return new Blob([source], { type })
+        break
+      }
+      if (node.attrs.some(attr => attr.name === 'http-equiv' && attr.value.toLowerCase() === 'content-type')) break
+    }
+  }
+  return new Blob(['\uFEFF', source], { type })
+}
+
 function embeddedHtml(source: string) {
   const pending: DefaultTreeAdapterTypes.Node[] = [parse(source, { sourceCodeLocationInfo: true })]
   const replacements: { start: number; end: number; attribute: string }[] = []
