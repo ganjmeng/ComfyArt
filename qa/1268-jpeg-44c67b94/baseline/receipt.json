@@ -1,0 +1,54 @@
+{
+  "original_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+  "original_bytes": 1596320,
+  "filename": "reference.jpg",
+  "chromium": "156.0.8078.79",
+  "canvas_images_after_attach": 0,
+  "placed": {
+    "id": "shape:n_xmnQc35_SxHb1tY_Uca",
+    "asset": "asset:Y6roO7MFDCA8IqyyxGWnJ",
+    "src": "/api/view?filename=reference.jpg&subfolder=comfyart&type=input",
+    "name": "reference.jpg",
+    "mimeType": "image/png",
+    "isAnimated": false,
+    "natural": [
+      2400,
+      1800
+    ],
+    "display": [
+      400,
+      300
+    ],
+    "center_hit": true,
+    "http_type": "image/jpeg",
+    "bytes": 1596320,
+    "sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+    "exact_bytes": true
+  },
+  "reopened": {
+    "id": "shape:n_xmnQc35_SxHb1tY_Uca",
+    "asset": "asset:Y6roO7MFDCA8IqyyxGWnJ",
+    "src": "/api/view?filename=reference.jpg&subfolder=comfyart&type=input",
+    "name": "reference.jpg",
+    "mimeType": "image/png",
+    "isAnimated": false,
+    "natural": [
+      2400,
+      1800
+    ],
+    "display": [
+      400,
+      300
+    ],
+    "center_hit": true,
+    "http_type": "image/jpeg",
+    "bytes": 1596320,
+    "sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+    "exact_bytes": true
+  },
+  "reopened_selected": true,
+  "local_uploads": 1,
+  "sends": 0,
+  "supplier_quotes": 0,
+  "supplier_submits": 0
+}
