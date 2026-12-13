@@ -34,6 +34,7 @@ def report() -> dict:
 @pytest.mark.parametrize("lang", ["zh", "en"])
 @pytest.mark.parametrize("case,code", [
     ("noSkillMd", "noSkillMd"),
+    ("notes", "noSkillMd"),
     ("corrupt", "unreadable"),
     ("notZip", "unreadable"),
     ("slipDots", "unreadable"),
