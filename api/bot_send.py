@@ -165,6 +165,11 @@ def compose_provider_text(text: str, *, skill_name: str = "", skill_id: str = ""
     if memory:
         provider_text = memory + "\n\n" + provider_text
     # #364: Agent Review (审核) — ON inserts post-image 审图思考; OFF skips it
+    if review is False:
+        provider_text = (
+            "After wait_generation delivers images or video, confirm only count and placement. "
+            "Skip visual commentary. Never present requested details as observed facts.\n\n" + provider_text
+        )
     if review is not None:
         provider_text = f"[Review: {'ON' if review else 'OFF'}]\n\n" + provider_text
     return provider_text

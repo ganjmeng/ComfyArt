@@ -422,6 +422,14 @@ def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
     if not placed:
         return raw
     ids_str = ", ".join(placed[:6])
+    data["review_hint"] = (
+        "这里只确认交付，未返回成品像素。未看到成品或审核关闭时，只报件数和放置状态，不描述画面，"
+        "不把提示词当作实测结果。预览失败请明确说未能核实，不要重做。"
+        if lang == "zh" else
+        "Delivery receipt only, no output pixels. Without a preview or with review off, report only count "
+        "and placement. Do not describe the prompt as observed. If preview fails, say it is unverified. "
+        "Do not regenerate for review."
+    )
     data["refs_hint"] = (
         f"画布已落图 {ids_str}。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，"
         f"请在 arguments.refs 中传入对应 shapeId（例如 {placed[0]}）以保持视觉一致。"
