@@ -1,0 +1,21 @@
+{
+  "same_reference_sha256": "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5",
+  "paired_paid_originals": {
+    "hero": {
+      "lovart": "754dada3f9fc3313a45958eb17fce2a33c58fb011b914a5fd3a8d5922903e40e",
+      "comfyart": "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97"
+    },
+    "outer-box": {
+      "lovart": "cda11007f9b9060d52abc594afe9b4f721c6f02261c8b4ca2a1bb6061ba3ca83",
+      "comfyart": "3af45d5494284968057ceeb445687241283200d1f0b5d162819b9ac6bb67e0b9"
+    },
+    "label": {
+      "lovart": "72e2e44efc07a8a04e3cc0ab56572848c662ffe385b5a733def51e2137658a4e",
+      "comfyart": "3476b76166ea19a11ffa9b257ff9a2c669811d28d29f6a26f9bfa3de7eeaeaf5"
+    },
+    "inner-tray": {
+      "lovart": "53563b1ebba17dcef41ddc074b9eb99d41d95703d8b09ab17a00986350afe49b",
+      "comfyart": "8ce4bb7cc8d4c1c52c65b2c0697f45d4d619666f3679584709e9ee8f4f2f40af"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "source": "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97",
+  "baseline": "5aae0ad50da89d443aeb3df5df577a75a6699954d59b26cb42b2ff2afe1c82c1",
+  "installed_skill_id": "paper-continuity",
+  "bundle": "e181088891f79d029d5107396607464f37c216e32cdcca3a1c93b0c55e6291c4",
+  "sha256": "917a23cece71e4b82081c3d05031770e25ad25bb717ba0ca4facc2d73ee348c9",
+  "cold_sha256": "917a23cece71e4b82081c3d05031770e25ad25bb717ba0ca4facc2d73ee348c9",
+  "layer_content_preserved_after_reopen": true,
+  "copy_layers": [
+    "护肤精华油",
+    "Serum",
+    "护肤精华油",
+    "Serum"
+  ],
+  "review_flow_tested": false,
+  "provider_submissions": 0
+}
