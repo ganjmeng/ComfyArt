@@ -263,6 +263,7 @@ class SelfCheck:
     stale_export_ids: list[str] = field(default_factory=list)
     unavailable_export_ids: list[str] = field(default_factory=list)
     failed_placement_ids: list[str] = field(default_factory=list)
+    by_kind: dict = field(default_factory=dict)
 
     @property
     def from_native_export(self) -> bool:
@@ -309,6 +310,8 @@ class SelfCheck:
                "kind": self.goal.kind,
                "expected": self.goal.count, "generated": self.generated, "placed": self.placed,
                "missing": self.missing, "placed_ids": list(self.placed_ids)}
+        if self.by_kind:
+            out["by_kind"] = self.by_kind
         if self.exported_artboards is not None:
             out["exported_artboards"] = self.exported_artboards
         if self.unverified_text_ids:
@@ -840,6 +843,19 @@ def _native_exports(
     return (goal, current, set()) if current else (None, {}, set())
 
 
+# Only coordinated outputs. A video cover or an image used to make a video
+# does not imply that both assets were requested for delivery.
+_STILL_AND_VIDEO = re.compile(
+    r"(?<!不要)(?<!无需)(?<![不勿别未])(?:交付|生成|制作|创作|做)\s*(?:(\d+|[一两二三四五六七八九十])\s*[张幅])?\s*"
+    r"(?:静帧|静态图|图片?|海报|插画|照片)\s*(?:和|与|及|、|[，,]?\s*再|[，,]?并)\s*(?:生成|制作|做)?\s*"
+    r"(?:(\d+|[一两二三四五六七八九十])\s*[段条个支])?\s*(?:动态|短)?视频(?!\s*(?:的?(?:封面|缩略图|截图|脚本|文案|提示词)))"
+    r"|(?<!not )(?<!n't )\b(?:deliver|generate|create|make|produce)\s+(?:both\s+)?(?:(\d+|one|two|three|an?)\s+)?"
+    r"(?:stills?(?:\s+images?)?|images?|posters?|photos?)\s*,?\s+and\s+(?:then\s+)?"
+    r"(?:(?:generate|create|make|produce)\s+)?(?:(\d+|one|two|three|a)\s+)?(?:short\s+)?"
+    r"(?:videos?|clips?)\b(?!\s+(?:covers?|thumbnails?|screenshots?|scripts?|prompts?|captions?)\b)", re.I,
+)
+
+
 def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
           canvas_artboards: Optional[dict[str, tuple[int, int]]] = None,
           canvas_export_revisions: Optional[dict[str, ArtboardState]] = None,
@@ -857,7 +873,18 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     native_goal, exports, required = _native_exports(goal_text, goal, blocks or [], review_frames=review_frames)
     generated = None
     if not native_goal:
-        generated = _generation_check(goal, blocks, canvas_ids)
+        pair = _STILL_AND_VIDEO.search(goal_text)
+        if pair:
+            zh_i, zh_v, en_i, en_v = pair.groups()
+            goals = (Goal("image", _num(zh_i or en_i or "1")), Goal("video", _num(zh_v or en_v or "1")))
+            checks = [_generation_check(g, blocks, canvas_ids, paired=True) for g in goals]
+            # Keep the existing single-goal notice and retry contract. Surface a
+            # missing output before a pending one, and retain both receipts.
+            generated = min(checks, key=lambda sc: (sc.passed, sc.in_flight))
+            generated.by_kind = {sc.goal.kind: sc.to_dict() for sc in checks}
+            goal = generated.goal
+        else:
+            generated = _generation_check(goal, blocks, canvas_ids)
         if not (generated.applies and generated.passed and goal.kind == "image"):
             return generated
         # A completed image cannot stand in for a separately requested PNG.
@@ -906,7 +933,7 @@ def _export_check(native_goal, exports, required, canvas_export_revisions, unava
     return sc
 
 
-def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Optional[set]) -> SelfCheck:
+def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Optional[set], *, paired: bool = False) -> SelfCheck:
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
     if goal:
         planned = confirmed_plan_count(blocks, goal.kind)
@@ -922,6 +949,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
     html_ids: dict[str, None] = {}
     asked_input = attempted = False
     attempt_tools = _attempt_tools()
+    paired_ids: dict[str, None] = {}
     submitted: list[str] = []   # job/shape ids from paid submits of the goal kind, in order
     for b in blocks or []:
         if not isinstance(b, dict) or b.get("type") != "tool_result":
@@ -936,7 +964,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
                     submitted.append(str(sid))
         if name == "wait_generation":
             results = data.get("results") if isinstance(data, dict) else None
-            if not isinstance(results, list) and b.get("status") in ("error", "cancelled"):
+            if not paired and not isinstance(results, list) and b.get("status") in ("error", "cancelled"):
                 submitted.clear()  # the wait itself failed: nothing is known to be in flight
             for r in results if isinstance(results, list) else []:
                 if not isinstance(r, dict) or r.get("status") == "running":
@@ -945,6 +973,14 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
                 done_ids = [rid] if rid else []
                 done_ids += [str(x) for x in _shape_ids(r.get("shapes"))]
                 hit = [i for i in dict.fromkeys(done_ids) if i in submitted]
+                if paired and not hit:
+                    continue  # another kind's receipt cannot settle this job
+                if not r.get("error") and not r.get("cancelled") and r.get("status") not in (
+                        "error", "declined", "cancelled") and b.get("status") not in ("error", "cancelled"):
+                    shapes = _shape_ids(r.get("shapes"))
+                    generated += max(1, len(shapes))
+                    if paired:
+                        paired_ids.update(dict.fromkeys(shapes))
                 if hit:
                     for i in hit:
                         submitted.remove(i)
@@ -962,12 +998,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
             continue
         if not isinstance(data, dict):
             continue
-        if name == "wait_generation":
-            for r in data.get("results") or []:
-                if isinstance(r, dict) and not r.get("error") and not r.get("cancelled") and \
-                        r.get("status") not in ("error", "declined", "cancelled", "running"):
-                    generated += max(1, len(_shape_ids(r.get("shapes"))))  # one job may hold N outputs
-        elif name == "add_text" and goal.kind == "text" and data.get("id"):
+        if name == "add_text" and goal.kind == "text" and data.get("id"):
             text_out += 1
         elif name == "place_html" and goal.kind == "html" and not data.get("error"):
             sid = data.get("id")
@@ -978,6 +1009,8 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
         # Only direct place_html receipts count, never inferred wait_generation shapes.
         ids = list(html_ids)
         generated = len(ids)
+    elif paired:
+        ids = list(paired_ids)
     else:
         ids = [s["id"] for s in rec["shapes"] if s.get("type") == goal.kind]
     if canvas_ids is not None:
