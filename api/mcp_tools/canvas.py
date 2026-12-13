@@ -916,8 +916,10 @@ SPECS: dict[str, dict] = {
     "view_canvas": _tool(
         "Render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024). With crop, pass one upright "
-        "artboard id and an integer-pixel rectangle relative to its top left. The tool crops its 1x "
-        "render before scaling to max_px for a safe-area or mobile preview. It does not save an export. "
+        "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
+        "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "
+        "An uncropped, unflipped image shows source detail alone. Use its artboard for the layout. "
+        "Crop happens before scaling to max_px and saves no export. "
         "For a mark on plain paper, crop tightly to its placed rectangle and set crop.contrast_against to "
         "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "

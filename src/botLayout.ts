@@ -182,23 +182,36 @@ function contrastMargins(image: ImageBitmap, x: number, y: number, w: number, h:
   return left === w ? null : { left, top, right, bottom }
 }
 
-async function viewArtboardCrop(editor: Editor, args: Args) {
+async function viewCanvasCrop(editor: Editor, args: Args) {
   const { ids } = args
-  const frame = Array.isArray(ids) && ids.length === 1 && typeof ids[0] === 'string'
+  const target = Array.isArray(ids) && ids.length === 1 && typeof ids[0] === 'string'
     ? editor.getShape(ids[0] as TLShapeId)
     : undefined
-  if (frame?.type !== 'frame') throw new CanvasInputError('crop requires exactly one artboard id')
-  const { w, h } = frame.props
+  if (target?.type !== 'frame' && target?.type !== 'image') {
+    throw new CanvasInputError('crop requires exactly one artboard or image id')
+  }
+  const asset = target.type === 'image' ? mediaAsset(editor, target) : null
+  // place_image records a full [0,1] rectangle even when no pixels were removed.
+  const crop = target.type === 'image' && target.props.crop
+  const trimmed = crop && (crop.topLeft.x !== 0 || crop.topLeft.y !== 0 ||
+    crop.bottomRight.x !== 1 || crop.bottomRight.y !== 1)
+  if (target.type === 'image' && (editor.getAncestorPageId(target) !== editor.getCurrentPageId() ||
+      asset?.type !== 'image' || asset.props.isAnimated || !asset.props.src.startsWith('/api/view?') ||
+      trimmed || target.props.flipX || target.props.flipY)) {
+    throw new CanvasInputError('use an uncropped, unflipped static project image on this page or inspect its artboard')
+  }
+  // Image coordinates refer to the source pixels, even when the canvas placement is small.
+  const { w, h } = asset?.props ?? target.props
   const { x, y, width, height } = args.crop ?? {}
   if (![x, y, width, height].every(Number.isSafeInteger) || x < 0 || y < 0 || width <= 0 ||
       height <= 0 || x + width > w || y + height > h) {
-    throw new CanvasInputError('crop must be an integer-pixel rectangle inside the artboard')
+    throw new CanvasInputError('crop must be an integer-pixel rectangle inside the artboard or image')
   }
-  const { a, b, c, d, e, f } = editor.getShapePageTransform(frame)
+  const { a, b, c, d, e, f } = editor.getShapePageTransform(target)
   const epsilon = 1e-6
   if (Math.abs(a - 1) > epsilon || Math.abs(d - 1) > epsilon || Math.abs(b) > epsilon || Math.abs(c) > epsilon ||
       !Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {
-    throw new CanvasInputError('crop requires an upright artboard with an integer export size')
+    throw new CanvasInputError('crop requires an upright artboard or image with integer pixel dimensions')
   }
   if (w * h > CROP_SOURCE_MAX_PIXELS || Math.max(w, h) > 8192) {
     throw new CanvasInputError('1x crop source exceeds the preview limit of 16 megapixels or 8192 pixels on one side')
@@ -209,12 +222,22 @@ async function viewArtboardCrop(editor: Editor, args: Args) {
   }
   const limit = args.max_px === undefined ? VIEW_MAX_PX : args.max_px
   if (!Number.isSafeInteger(limit) || limit <= 0) throw new CanvasInputError('max_px must be a positive integer')
-  const { blob } = await exportImage(editor, [frame.id], {
-    format: 'png', scale: 1, pixelRatio: 1, background: false,
-  })
-  const image = await createImageBitmap(blob)
+  let image: ImageBitmap
+  if (asset) {
+    const source = new Image()
+    source.src = asset.props.src
+    await source.decode()
+    if (source.naturalWidth !== w || source.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
+    image = await createImageBitmap(source)
+  } else {
+    const { blob } = await exportImage(editor, [target.id], {
+      format: 'png', scale: 1, pixelRatio: 1, background: false,
+    })
+    image = await createImageBitmap(blob)
+  }
   try {
-    if (image.width !== w || image.height !== h) throw new CanvasInputError('crop source does not match the artboard at 1x')
+    if (image.width !== w || image.height !== h) throw new CanvasInputError('crop source does not match its pixel dimensions')
+    const sx = target.props.w / w, sy = target.props.h / h
     const scale = Math.min(1, Math.min(2048, limit) / Math.max(width, height))
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(width * scale))
@@ -223,10 +246,12 @@ async function viewArtboardCrop(editor: Editor, args: Args) {
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(image, x, y, width, height, 0, 0, canvas.width, canvas.height)
     return {
-      id: frame.id, width: canvas.width, height: canvas.height,
+      id: target.id, width: canvas.width, height: canvas.height,
       ...(paper === undefined ? {} : { contrast_margins_px: contrastMargins(image, x, y, width, height, paper) }),
       source_width: w, source_height: h, crop: { x, y, width, height },
-      bounds: { x: Math.round(e + x), y: Math.round(f + y), width, height },
+      bounds: asset
+        ? { x: e + x * sx, y: f + y * sy, width: width * sx, height: height * sy }
+        : { x: Math.round(e + x), y: Math.round(f + y), width, height },
       png: await blobBase64(await canvasBlob(canvas, 'image/png')),
     }
   } finally {
@@ -344,7 +369,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
   },
   view_canvas: async (editor, args) => {
-    if (args.crop !== undefined) return viewArtboardCrop(editor, args)
+    if (args.crop !== undefined) return viewCanvasCrop(editor, args)
     const ids = Array.isArray(args.ids) && args.ids.length ? args.ids.map((id: string) => shapeOf(editor, id).id) : [...editor.getCurrentPageShapeIds()]
     if (!ids.length) throw new Error('the page is empty')
     const shapes = toPageShapes(editor, ids)

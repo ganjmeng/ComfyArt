@@ -1,6 +1,8 @@
 """An MCP crop creates one new editable placement of an existing canvas asset."""
 
 import json
+from base64 import b64decode
+from io import BytesIO
 import re
 from asyncio import sleep
 from pathlib import Path
@@ -50,12 +52,25 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             ])
             await page.wait_for_function("""() => window.__caEditor.getCurrentPageShapes().some(
               image => image.type === 'image' && window.__caEditor.getAsset(image.props.assetId)?.props.src.includes('/view?'))""")
+            await page.evaluate("""() => {
+              const editor = window.__caEditor;
+              const image = editor.getCurrentPageShapes().find(shape => shape.type === 'image');
+              editor.updateShape({id: image.id, type: 'image', props: {w: 64, h: 64}});
+            }""")
             original = await page.evaluate("""() => {
               const editor = window.__caEditor;
               const image = editor.getCurrentPageShapes().find(shape => shape.type === 'image');
               const asset = editor.getAsset(image.props.assetId);
               return { image, asset };
             }""")
+            detail = {"ids": [original["image"]["id"]], "crop": {"x": 95, "y": 95, "width": 3, "height": 3}}
+            preview = await call("view_canvas", detail)
+            assert not preview["isError"]
+            assert json.loads(preview["content"][0]["text"])["bounds"]["width"] == 3 / 8
+            with Image.open(BytesIO(b64decode(preview["content"][1]["data"]))) as patch:
+                assert patch.size == (3, 3)
+                assert patch.convert("RGB").getpixel((1, 1)) == (80, 130, 200)
+                assert patch.convert("RGB").getpixel((0, 0)) != (80, 130, 200)
             new_frame = await call("create_frame", {"name": "Crop proof", "width": 320, "height": 180})
             assert not new_frame["isError"]
             frame_id = json.loads(new_frame["content"][0]["text"])["id"]
@@ -89,6 +104,8 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert clone["props"]["crop"] == {"topLeft": {"x": 0.05, "y": 0}, "bottomRight": {"x": 0.85, "y": 0.9}}
             assert [clone["props"]["w"], clone["props"]["h"]] == [160, 180]
 
+            hidden = await call("view_canvas", {**detail, "ids": [new_id]})
+            assert hidden["isError"] and "uncropped" in hidden["content"][0]["text"]
             recrop = await call("place_image", {
                 **exact, "id": new_id, "x": 160,
                 "crop": {"left": 0.2, "top": 0.1, "right": 1, "bottom": 1},
