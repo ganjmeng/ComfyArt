@@ -262,6 +262,8 @@ def test_append_wait_refs_hint_adds_valid_json_hint_for_placed_shapes(lang):
     })
     out = _append_wait_refs_hint(raw, lang)
     parsed = json.loads(out)
+    assert parsed["results"] == json.loads(raw)["results"]
+    assert ("未返回成品像素" if lang == "zh" else "no output pixels") in parsed["review_hint"]
     assert "refs_hint" in parsed
     assert "shape:hero_placed_1" in parsed["refs_hint"]
     assert "arguments.refs" in parsed["refs_hint"]
