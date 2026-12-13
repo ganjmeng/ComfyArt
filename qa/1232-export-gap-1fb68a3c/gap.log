@@ -1,0 +1,34 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+__________ test_unverified_artboard_must_not_pass[edit-after-export] ___________
+tests/test_delivery_gap.py:20: in test_unverified_artboard_must_not_pass
+    assert not sc.passed, sc
+E   AssertionError: SelfCheck(goal=Goal(kind='image', count=1), generated=0, placed=1, failures=[], placed_ids=['shape:comparison'], cancelled=False, canvas_checked=True, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=1)
+E   assert not True
+E    +  where True = SelfCheck(goal=Goal(kind='image', count=1), generated=0, placed=1, failures=[], placed_ids=['shape:comparison'], cancelled=False, canvas_checked=True, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=1).passed
+___________ test_unverified_artboard_must_not_pass[different-target] ___________
+tests/test_delivery_gap.py:20: in test_unverified_artboard_must_not_pass
+    assert not sc.passed, sc
+E   AssertionError: SelfCheck(goal=Goal(kind='image', count=1), generated=0, placed=1, failures=[], placed_ids=['shape:comparison'], cancelled=False, canvas_checked=True, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=1)
+E   assert not True
+E    +  where True = SelfCheck(goal=Goal(kind='image', count=1), generated=0, placed=1, failures=[], placed_ids=['shape:comparison'], cancelled=False, canvas_checked=True, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=1).passed
+_________ test_unverified_artboard_must_not_pass[two-distinct-exports] _________
+tests/test_delivery_gap.py:20: in test_unverified_artboard_must_not_pass
+    assert not sc.passed, sc
+E   AssertionError: SelfCheck(goal=Goal(kind='image', count=1), generated=0, placed=1, failures=[], placed_ids=['shape:comparison'], cancelled=False, canvas_checked=True, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=1)
+E   assert not True
+E    +  where True = SelfCheck(goal=Goal(kind='image', count=1), generated=0, placed=1, failures=[], placed_ids=['shape:comparison'], cancelled=False, canvas_checked=True, awaiting_input=False, pending=0, pending_ids=[], exported_artboards=1).passed
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_delivery_gap.py::test_unverified_artboard_must_not_pass[edit-after-export]
+FAILED tests/test_delivery_gap.py::test_unverified_artboard_must_not_pass[different-target]
+FAILED tests/test_delivery_gap.py::test_unverified_artboard_must_not_pass[two-distinct-exports]
+3 failed, 1 warning in 0.30s

@@ -1,0 +1,850 @@
+diff --git a/api/mcp_tools/canvas.py b/api/mcp_tools/canvas.py
+index 59fe91bb..09e965d4 100644
+--- a/api/mcp_tools/canvas.py
++++ b/api/mcp_tools/canvas.py
+@@ -1,5 +1,11 @@
++import hashlib
++import io
+ import logging
++from pathlib import Path
+ 
++from PIL import Image
++
++from .._common import view_path
+ from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
+ from ...bot.guide import IMAGE_PROMPT_RULES
+ from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
+@@ -1187,6 +1193,14 @@ SPECS: dict[str, dict] = {
+              ["left", "top", "right", "bottom"],
+          )},
+         ["id", "frame", "x", "y", "width", "height", "crop"]),
++    "export_artboard": _tool(
++        "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
++        "The required integer width and height must match the existing artboard and the physical PNG pixels. "
++        "Optional background=true includes the canvas background. Returns the saved PNG URL, its SHA-256, "
++        "and the same editable artboard id.",
++        {"id": _ID, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
++         "background": {"type": "boolean"}},
++        ["id", "width", "height"], timeout=SLOW_S),
+     "update_shapes": _tool(
+         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
+         "(degrees), name (frames), text (text shapes), color (hex; text color or shape fill), opacity "
+@@ -1265,12 +1279,35 @@ async def _list_models(args: dict) -> dict:
+     return out
+ 
+ 
++async def _export_artboard(args: dict) -> dict:
++    from ...bot.self_check import _local_export_url
++
++    result = await _relay_run("export_artboard", args, "", SLOW_S)
++    size = (args.get("width"), args.get("height"))
++    if (not isinstance(result, dict) or result.get("status") != "done" or result.get("format") != "png" or
++            result.get("id") != args.get("id") or (result.get("width"), result.get("height")) != size or
++            not _local_export_url(result.get("url"))):
++        raise ValueError("artboard export returned no verified PNG")
++    try:
++        data = Path(view_path(result["url"])).read_bytes()
++        with Image.open(io.BytesIO(data)) as png:
++            matches = png.format == "PNG" and png.size == size
++            if matches:
++                png.verify()
++    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as e:
++        raise ValueError("exported artboard PNG could not be read") from e
++    if not matches:
++        raise ValueError("saved PNG dimensions do not match the artboard")
++    return {**result, "sha256": hashlib.sha256(data).hexdigest()}
++
++
+ TOOLS: dict[str, dict] = {
+     name: {"description": spec["description"], "inputSchema": spec["inputSchema"],
+            "handler": _relay(name, **spec["relay"])}
+     for name, spec in SPECS.items()
+ }
+ TOOLS["list_models"]["handler"] = _list_models
++TOOLS["export_artboard"]["handler"] = _export_artboard
+ TOOLS["wait_generation"] = {
+     "description": (
+         "Wait for generations started by generate_image, generate_video and the edit tools. ids are the "
+diff --git a/bot/agent_loop.py b/bot/agent_loop.py
+index 4ab4ca41..bddd51c7 100644
+--- a/bot/agent_loop.py
++++ b/bot/agent_loop.py
+@@ -537,10 +537,10 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy) -> tuple[l
+ 
+ def _remaining_steps(ctx: RunContext) -> int:
+     """Projected steps left: missing deliverables x observed steps per deliverable (+1 to wrap up)."""
+-    goal = sc_mod.parse_goal(ctx.goal)
++    check = sc_mod.check(ctx.goal, ctx.blocks)
++    goal = check.goal if check.from_native_export else sc_mod.parse_goal(ctx.goal)
+     if not goal:
+         return 1
+-    check = sc_mod.check(ctx.goal, ctx.blocks)
+     missing = max(0, goal.count - check.placed)
+     if missing == 0:
+         return 1
+@@ -763,8 +763,13 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
+         reason = (stop.detail or _STALL_LABEL[lk].get(stop.sub, "") or stop.code).strip().splitlines()
+         plain = (_budget_reason(ctx, stop.dimension, lk) if key == "budget" else
+                  _stuck_reason(ctx, stop.sub, lk) if key == "stuck" else (reason[0] if reason else "")[:160])
+-        out[lk] = {"title": title,
+-                   "body": _card_body(key, lk, n=n, m=m, x=x, kind=kind, step=step, miss=miss, reason=plain),
++        body = _card_body(key, lk, n=n, m=m, x=x, kind=kind, step=step, miss=miss, reason=plain)
++        if check.from_native_export and key == "done":
++            board = "artboard" if n == 1 else "artboards"
++            body = f"已导出 {n} 张画板。" if lk == "zh" else f"Exported {n} {board}."
++        elif check.from_native_export and key == "stuck:self_check_failed":
++            body = sc_mod.missing_note(check, lk)
++        out[lk] = {"title": title, "body": body,
+                    "primary": primary, "secondary": secondary}
+         if (stop.reason in (StopReason.BUDGET, StopReason.STUCK) and key not in ("budget", "stuck")
+                 and key != "stuck:timeout"):
+@@ -777,8 +782,8 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
+ 
+ def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
+                   check: Optional[sc_mod.SelfCheck] = None) -> dict:
+-    goal = sc_mod.parse_goal(ctx.goal)
+     check = check or sc_mod.check(ctx.goal, ctx.blocks)
++    goal = check.goal
+     from .local_llm import _done_items
+     zh = ctx.lang == "zh"
+     return {
+@@ -928,11 +933,11 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
+     async def emit_budget() -> None:
+         await emit(BotEvent(t="run_budget", input={"run_id": ctx.run_id, **ctx.budget.ui()}))
+ 
+-    async def canvas_ids() -> Optional[set]:
++    async def canvas_shapes() -> Optional[list[dict]]:
+         """#383: read the live canvas (free, read-only, no block) so a shape that was reported
+         but is no longer on the canvas does not count. None when the read is unavailable."""
+         pre = sc_mod.check(ctx.goal, ctx.blocks)
+-        if not pre.applies or not pre.placed_ids:
++        if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
+             return None
+         try:
+             raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
+@@ -942,13 +947,20 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
+         shapes = data.get("shapes") if isinstance(data, dict) else None
+         if not isinstance(shapes, list):
+             return None
+-        return {str(s.get("id")) for s in shapes if isinstance(s, dict) and s.get("id")}
++        return [s for s in shapes if isinstance(s, dict) and s.get("id")]
+ 
+     async def goal_check() -> sc_mod.SelfCheck:
+-        return sc_mod.check(ctx.goal, ctx.blocks, await canvas_ids())
++        shapes = await canvas_shapes()
++        if shapes is None:
++            return sc_mod.check(ctx.goal, ctx.blocks)
++        artboards = {str(s["id"]): (s["width"], s["height"]) for s in shapes if s.get("type") == "frame"
++                     and type(s.get("width")) is int and type(s.get("height")) is int}
++        return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes}, canvas_artboards=artboards)
+ 
+     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
+         check = await goal_check()
++        if stop.reason == StopReason.DONE and check.from_native_export and not check.passed:
++            stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
+         # Every stop except done can be continued / retried from its checkpoint.
+         status = "done" if stop.reason == StopReason.DONE else "paused"
+         detail = stop.sub or stop.reason.value
+@@ -1123,7 +1135,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
+             if not tool_calls:
+                 check = await goal_check()
+                 if check.applies and not check.passed:
+-                    if not ctx.selfcheck_nudged:
++                    if not check.from_native_export and not ctx.selfcheck_nudged:
+                         ctx.selfcheck_nudged = True
+                         lk = "zh" if ctx.lang == "zh" else "en"
+                         messages.append(_assistant_history_message(message, content or ""))
+diff --git a/bot/guide.py b/bot/guide.py
+index c037ed74..747844d4 100644
+--- a/bot/guide.py
++++ b/bot/guide.py
+@@ -46,7 +46,8 @@ AGENT_GUIDE = (
+     "keep it current as steps finish.\n"
+     "- Layout: create_frame for artboards, place_image for editable cropped placements of existing images, "
+     "add_text, add_shape, update_shapes "
+-    "to move, resize or restyle, delete_shapes, focus to show the user. "
++    "to move, resize or restyle, delete_shapes, focus to show the user, "
++    "and export_artboard to save an exact-size PNG of the finished editable artboard. "
+     "place_html puts a complete web page you write on the canvas; "
+     "create_slides builds a deck of 16:9 frames.\n"
+     "- Follow the user's memories and brand kits (brand_kits). When the user "
+@@ -217,6 +218,7 @@ CORE_MCP_TOOLS = [
+     "add_shape",
+     "create_frame",
+     "place_image",
++    "export_artboard",
+     "update_shapes",
+     "delete_shapes",
+     "focus",
+diff --git a/bot/local_llm.py b/bot/local_llm.py
+index 813abff5..7eb2e9f0 100644
+--- a/bot/local_llm.py
++++ b/bot/local_llm.py
+@@ -233,6 +233,7 @@ _STEP_LABELS: dict[str, tuple[str, str]] = {
+     'add_shape': ('添加形状', 'Add shape'),
+     'create_frame': ('创建画板', 'Create artboard'),
+     'place_image': ('添加图片', 'Add image'),
++    'export_artboard': ('导出画板', 'Export artboard'),
+     'update_shapes': ('调整元素', 'Adjust elements'),
+     'delete_shapes': ('删除元素', 'Delete elements'),
+     'focus': ('定位元素', 'Locate elements'),
+@@ -1328,7 +1329,7 @@ _SHAPE_TYPE = {
+     "extend_video": "video", "upscale_video": "video", "remove_video_background": "video",
+     "generate_music": "audio", "generate_sound_effect": "audio", "text_to_speech": "audio",
+     "image_to_3d": "model3d", "add_text": "text", "add_shape": "shape",
+-    "create_frame": "frame", "place_image": "shape", "place_html": "html", "create_slides": "slides",
++    "create_frame": "frame", "place_image": "shape", "export_artboard": "frame", "place_html": "html", "create_slides": "slides",
+ }
+ 
+ 
+diff --git a/bot/self_check.py b/bot/self_check.py
+index 52341822..d52dd2b3 100644
+--- a/bot/self_check.py
++++ b/bot/self_check.py
+@@ -6,6 +6,7 @@ from __future__ import annotations
+ import re
+ from dataclasses import dataclass, field
+ from typing import Optional
++from urllib.parse import parse_qs, urlsplit
+ 
+ _CN_NUM = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+ _EN_NUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+@@ -24,6 +25,27 @@ _VIDEO_ACTION = re.compile(
+     re.I,
+ )
+ _GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
++_EXPORT_REQUEST = re.compile(
++    r"(?:^|[，,。.!?；;\n]|并|然后|最后|\b(?:and|then)\s+)\s*"
++    r"(?:(?:请|麻烦)?(?:帮我|给我)\s*|(?:请|麻烦)\s*|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
++    r"(?:[先只]?导出|[把将][^，。；\n]{1,60}导出|export\b)",
++    re.I,
++)
++_EXPORT_TARGET = re.compile(r"画板|\bartboards?\b|(?<![a-z])png(?![a-z0-9])", re.I)
++_ARTBOARD_COUNT = re.compile(
++    r"(\d+|[一两二三四五六七八九十]{1,2})\s*(?:张|个)?\s*画板"
++    r"|\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+(?:selected\s+)?artboards?\b",
++    re.I,
++)
++_OTHER_EXPORT = re.compile(
++    r"(?<![a-z])(?:jpe?g|pdf|svg|pptx?|webp|gif)(?![a-z0-9])"
++    r"|整张画布|整个画布|整页|全部画板|所有画板|\b(?:entire|whole)\s+(?:canvas|page)\b|\ball artboards\b",
++    re.I,
++)
++_EXPORT_DIMENSIONS = re.compile(r"(?<![\d.])\d+\s*[×x]\s*\d+(?![\d.])", re.I)
++_EXPORT_SCALE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?|\.\d+)\s*[×x](?!\s*\d)", re.I)
++_NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|过)|\b(?:re)?generate\b", re.I)
++_NO_GENERATION = re.compile(r"(?:不要|不用|无需|别|不必)(?:再|重新)?\s*$|\b(?:do not|don't|never|without)\s*$", re.I)
+ _DONE_CLAIM = re.compile(r"(已完成|全部完成|完成了|完成！|完成。|(?-i:Done)(?!(?-i:[a-z]))|\ball done\b|\bcompleted\b|\bfinished\b)", re.I)
+ # #1072: STEP 0 / material-gate replies ask the user to provide a reference image
+ # without quoting or generating. That is a $0 waiting turn, not a missed delivery.
+@@ -62,6 +84,16 @@ class SelfCheck:
+     # between submit and wait. They are in flight, not missing, and must not be re-generated.
+     pending: int = 0
+     pending_ids: list = field(default_factory=list)
++    # None denotes a generation check. Zero denotes an attempted export with no valid receipt.
++    exported_artboards: Optional[int] = None
++
++    @property
++    def from_native_export(self) -> bool:
++        return self.exported_artboards is not None
++
++    @property
++    def deliverable_count(self) -> int:
++        return self.generated if self.exported_artboards is None else self.exported_artboards
+ 
+     @property
+     def applies(self) -> bool:
+@@ -71,13 +103,13 @@ class SelfCheck:
+     def passed(self) -> bool:
+         if not self.goal:
+             return True
+-        return self.generated >= self.goal.count and self.placed >= self.goal.count
++        return self.deliverable_count >= self.goal.count and self.placed >= self.goal.count
+ 
+     @property
+     def missing(self) -> int:
+         if not self.goal:
+             return 0
+-        return max(0, self.goal.count - min(self.generated, self.placed) - self.pending)
++        return max(0, self.goal.count - min(self.deliverable_count, self.placed) - self.pending)
+ 
+     @property
+     def in_flight(self) -> bool:
+@@ -95,6 +127,8 @@ class SelfCheck:
+                "kind": self.goal.kind,
+                "expected": self.goal.count, "generated": self.generated, "placed": self.placed,
+                "missing": self.missing, "placed_ids": list(self.placed_ids)}
++        if self.exported_artboards is not None:
++            out["exported_artboards"] = self.exported_artboards
+         if self.pending:
+             out["pending"] = self.pending
+             out["pending_ids"] = list(self.pending_ids)
+@@ -185,11 +219,113 @@ def _asks_for_required_input(blocks: list[dict]) -> bool:
+     return False
+ 
+ 
+-def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None) -> SelfCheck:
++def _local_export_url(url: object) -> bool:
++    if not isinstance(url, str) or not url.startswith("/api/view?"):
++        return False
++    try:
++        parts = urlsplit(url)
++        query = parse_qs(parts.query, keep_blank_values=True, strict_parsing=True, max_num_fields=3)
++    except ValueError:
++        return False
++    if parts.path != "/api/view" or parts.fragment or set(query) != {"filename", "subfolder", "type"}:
++        return False
++    if query["subfolder"] != ["comfyart"] or query["type"] != ["input"] or len(query["filename"]) != 1:
++        return False
++    name = query["filename"][0]
++    return name.lower().endswith(".png") and not name.startswith(".") and not any(
++        char in "/\\" or ord(char) < 32 or ord(char) == 127 for char in name
++    )
++
++
++def _artboard_exports(blocks: list[dict]) -> Optional[dict[str, tuple[int, int]]]:
++    """Match verified PNG receipts to the latest explicit export for each frame."""
++    from .local_llm import _json_obj, _tool_base
++
++    attempted = False
++    requests: dict[str, tuple[str, int, int]] = {}
++    latest: dict[str, str] = {}
++    exported: dict[str, tuple[int, int]] = {}
++    for b in blocks:
++        if not isinstance(b, dict) or _tool_base(str(b.get("name") or "")) != "export_artboard":
++            continue
++        kind = b.get("type")
++        if kind not in ("tool_use", "tool_result"):
++            continue
++        attempted = True
++        cid = b.get("id") if isinstance(b.get("id"), str) else ""
++        if kind == "tool_use":
++            args = b.get("input") if isinstance(b.get("input"), dict) else {}
++            frame, w, h = args.get("id"), args.get("width"), args.get("height")
++            if isinstance(frame, str) and frame.startswith("shape:") and len(frame) > len("shape:"):
++                latest[frame] = cid
++                exported.pop(frame, None)
++                if cid and type(w) is int and type(h) is int and w > 0 and h > 0:
++                    requests[cid] = (frame, w, h)
++            continue
++        if cid not in requests:
++            continue
++        frame, w, h = requests.pop(cid)
++        if b.get("status") != "success":
++            continue
++        data = _json_obj(str(b.get("text") or "")) or {}
++        if (latest.get(frame) == cid and data.get("id") == frame and data.get("status") == "done"
++                and data.get("format") == "png" and type(data.get("width")) is int and type(data.get("height")) is int
++                and (data["width"], data["height"]) == (w, h)
++                and isinstance(data.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", data["sha256"])
++                and _local_export_url(data.get("url"))):
++            exported[frame] = w, h
++    return exported if attempted else None
++
++
++def _native_exports(
++    goal_text: str, goal: Optional[Goal], blocks: list[dict],
++) -> tuple[Optional[Goal], dict[str, tuple[int, int]]]:
++    from .local_llm import _json_obj, _tool_base
++
++    text = goal_text or ""
++    if _quoted_or_generated(blocks) or any(
++        not _NO_GENERATION.search(text[:match.start()]) for match in _NEW_IMAGE.finditer(text)
++    ):
++        return None, {}
++    if _EXPORT_REQUEST.search(text) and _EXPORT_TARGET.search(text):
++        request = _EXPORT_DIMENSIONS.sub(" ", text)
++        if _OTHER_EXPORT.search(request) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(request)):
++            return None, {}
++        count = _ARTBOARD_COUNT.search(request)
++        requested = _num(count.group(1) or count.group(2)) if count else 1
++        if not requested:
++            return None, {}
++        if request != text:
++            goal = parse_goal(request)
++        expected = max(requested, goal.count) if goal and goal.kind == "image" else requested
++        return Goal("image", expected), _artboard_exports(blocks) or {}
++
++    exports = _artboard_exports(blocks) if goal and goal.kind == "image" else None
++    if not exports:
++        return None, {}
++    # An ordinary design request can deliver a board authored in this run. Exporting a pre-existing
++    # board by itself only counts when the user requested that export.
++    authored = {
++        data.get("id") for block in blocks if isinstance(block, dict) and block.get("type") == "tool_result"
++        and block.get("status") == "success" and _tool_base(str(block.get("name") or "")) == "create_frame"
++        and (data := _json_obj(str(block.get("text") or ""))) and isinstance(data.get("id"), str)
++    }
++    current = {frame: size for frame, size in exports.items() if frame in authored}
++    return (goal, current) if current else (None, {})
++
++
++def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
++          canvas_artboards: Optional[dict[str, tuple[int, int]]] = None) -> SelfCheck:
+     """Count successful generations and shapes placed on the canvas (from tool results). When
+     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
+     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
+     goal = parse_goal(goal_text)
++    native_goal, exports = _native_exports(goal_text, goal, blocks or [])
++    if native_goal:
++        sc = SelfCheck(native_goal, exported_artboards=len(exports), canvas_checked=canvas_artboards is not None)
++        sc.placed_ids = [frame for frame, size in exports.items() if (canvas_artboards or {}).get(frame) == size]
++        sc.placed = len(sc.placed_ids)
++        return sc
+     if goal:
+         planned = confirmed_plan_count(blocks, goal.kind)
+         if planned > goal.count:
+@@ -335,6 +471,10 @@ _PENDING_SUFFIX = {"zh": "另有 {pending} {unit}已提交仍在生成。", "en"
+ def missing_note(sc: SelfCheck, lang: str) -> str:
+     lk = "zh" if lang == "zh" else "en"
+     assert sc.goal
++    if sc.from_native_export:
++        if lk == "zh":
++            return f"画板导出核对未通过。已核实 {sc.placed} 张，仍缺 {sc.missing} 张。"
++        return f"Artboard export check incomplete. Verified {sc.placed}, still missing {sc.missing}."
+     unit = {"image": "张", "video": "段", "text": "条"}[sc.goal.kind]
+     if sc.in_flight:
+         return _PENDING_TEXT[lk].format(exp=sc.goal.count, kind=_KIND_LABEL[lk][sc.goal.kind], unit=unit,
+diff --git a/src/bot.ts b/src/bot.ts
+index e71e5e8f..0933eeea 100644
+--- a/src/bot.ts
++++ b/src/bot.ts
+@@ -141,6 +141,7 @@ export const TOOL_LABELS: Record<string, string> = {
+   add_shape: t('bot.addShape'),
+   create_frame: t('bot.createArtboard'),
+   place_image: t('skillsDialog.addImage'),
++  export_artboard: t('frameToolbar.exportArtboard'),
+   update_shapes: t('bot.adjustElements'),
+   delete_shapes: t('bot.deleteElements'),
+   focus: t('bot.locateElements'),
+diff --git a/src/botLayout.ts b/src/botLayout.ts
+index 62e74a71..3f4c4b71 100644
+--- a/src/botLayout.ts
++++ b/src/botLayout.ts
+@@ -2,6 +2,7 @@ import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape,
+ 
+ import { settingsAtom } from './bot'
+ import { placeInChatFrame } from './chatFrame'
++import { uploadImage, viewUrl } from './comfy'
+ import { placeHtml } from './embeds'
+ import { genInfoOf } from './generate'
+ import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset } from './jobs'
+@@ -210,6 +211,33 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
+     })
+     return { id }
+   },
++  export_artboard: async (editor, args) => {
++    const frame = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
++    if (frame?.type !== 'frame' || !editor.getSortedChildIdsForParent(frame.id).length) {
++      throw new Error('export requires a non-empty artboard')
++    }
++    const { width, height } = args
++    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 ||
++        frame.props.w !== width || frame.props.h !== height) {
++      throw new Error('export width and height must match the artboard at 1x')
++    }
++    const { blob } = await exportImage(editor, [frame.id], {
++      format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
++    })
++    const image = await createImageBitmap(blob)
++    const matches = image.width === width && image.height === height
++    image.close()
++    if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
++    const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
++    const url = viewUrl(await uploadImage(blob, `${name}.png`))
++    const current = editor.getShape<TLFrameShape>(frame.id)
++    if (!current || current.props.w !== width || current.props.h !== height) {
++      throw new Error('artboard size changed during export')
++    }
++    const delivery = { url, width, height, format: 'png' }
++    editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: delivery } })
++    return { id: frame.id, status: 'done', ...delivery }
++  },
+   update_shapes: (editor, args) => {
+     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
+     const updated: string[] = []
+diff --git a/src/wsErrors.ts b/src/wsErrors.ts
+index c3899fc8..08923aee 100644
+--- a/src/wsErrors.ts
++++ b/src/wsErrors.ts
+@@ -20,6 +20,10 @@ export const OWN_ERROR_ALLOWLIST = new Set([
+   'the destination rectangle must be inside the frame',
+   'crop must be ordered normalized bounds inside the original image',
+   'the destination aspect ratio must match the cropped image',
++  'export requires a non-empty artboard',
++  'export width and height must match the artboard at 1x',
++  'exported PNG dimensions do not match the artboard',
++  'artboard size changed during export',
+ ])
+ 
+ /** Log the raw upstream text for debugging; never show it on the card. */
+diff --git a/tests/test_native_artboard_export_1226.py b/tests/test_native_artboard_export_1226.py
+new file mode 100644
+index 00000000..9821522b
+--- /dev/null
++++ b/tests/test_native_artboard_export_1226.py
+@@ -0,0 +1,113 @@
++"""Verify a public MCP artboard export against the PNG persisted by the editor."""
++
++from asyncio import sleep
++from hashlib import sha256
++from io import BytesIO
++import json
++from pathlib import Path
++import re
++from shutil import which
++from urllib.parse import urljoin
++
++from PIL import Image
++import pytest
++
++from ComfyArt.api.mcp_tools import canvas
++from conftest import write_settings
++from test_a_class_fullapp_e2e_911 import _bind_open_project
++from test_e2e_comment_edit import app_url, mock_ws, pw  # noqa: F401
++from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
++
++
++@pytest.mark.parametrize("encoding, size, error", [
++    ("PNG", (220, 205), None),
++    ("PNG", (221, 205), "saved PNG dimensions do not match"),
++    ("JPEG", (220, 205), "saved PNG dimensions do not match"),
++    ("corrupt", (220, 205), "PNG could not be read"),
++])
++async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encoding, size, error):
++    url = "/api/view?filename=finished.png&subfolder=comfyart&type=input"
++    file = tmp_path / "finished.png"
++    if encoding == "corrupt":
++        file.write_bytes(b"not an image")
++    else:
++        Image.new("RGB", size, "#9299A2").save(file, format=encoding)
++    args = {"id": "shape:frame", "width": 220, "height": 205}
++
++    async def relay(action, payload, fallback, _timeout):
++        assert action == "export_artboard" and payload == args and not fallback
++        return {**args, "url": url, "format": "png", "status": "done"}
++
++    monkeypatch.setattr(canvas, "_relay_run", relay)
++    monkeypatch.setattr(canvas, "view_path", lambda address: file if address == url else None)
++    handler = canvas.TOOLS["export_artboard"]["handler"]
++    if error:
++        with pytest.raises(ValueError, match=error):
++            await handler(args)
++    else:
++        assert (await handler(args))["sha256"] == sha256(file.read_bytes()).hexdigest()
++
++
++async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, mock_ws, ws_forward):
++    if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file():
++        pytest.skip("needs built dist")
++    write_settings(**{"enable-mcp": True})
++    async with pw.async_playwright() as playwright:
++        try:
++            browser = await playwright.chromium.launch(executable_path=which("chromium"))
++        except pw.Error as error:
++            pytest.skip(f"Chromium not available: {error}")
++        try:
++            context = await browser.new_context(device_scale_factor=2)
++            await context.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
++            await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
++            page = await context.new_page()
++            await page.goto(app_url + "?project=artboard-export-png&new=1")
++            await page.locator(".lm-loader").wait_for(state="hidden")
++            project, _ = await _bind_open_project(page)
++
++            async def call(name, arguments, error=None):
++                reply = await page.request.post(urljoin(page.url, f"/api/comfyart/mcp?project={project}"), data={
++                    "jsonrpc": "2.0", "id": name, "method": "tools/call",
++                    "params": {"name": name, "arguments": arguments},
++                })
++                assert reply.ok
++                result = (await reply.json())["result"]
++                [content] = result["content"]
++                if error:
++                    assert result["isError"] and error in content["text"]
++                    return None
++                assert not result["isError"], result
++                return json.loads(content["text"])
++
++            frame = (await call("create_frame", {"name": ".SONA / Receipt", "width": 220, "height": 205}))["id"]
++            args = {"id": frame, "width": 220, "height": 205, "background": False}
++            await call("export_artboard", args, error="non-empty artboard")
++            child = (await call("add_shape", {
++                "frame": frame, "kind": "rect", "x": 7, "y": 9, "width": 120, "height": 80, "fill": "#1E3445",
++            }))["id"]
++            await call("export_artboard", {**args, "height": 206}, error="must match the artboard at 1x")
++            result = await call("export_artboard", args)
++            assert (result["id"], result["width"], result["height"], result["format"]) == (frame, 220, 205, "png")
++            media = await page.request.get(urljoin(page.url, result["url"]), max_redirects=0)
++            assert media.ok
++            data = await media.body()
++            with Image.open(BytesIO(data)) as image:
++                assert image.format == "PNG" and image.size == (220, 205)
++            assert result["sha256"] == sha256(data).hexdigest()
++            for _ in range(40):
++                project_data = await page.request.get(urljoin(page.url, f"/api/comfyart/projects/{project}"))
++                if project_data.ok:
++                    records = (await project_data.json())["document"]["store"]
++                    if records.get(frame, {}).get("meta", {}).get("exported", {}).get("url") == result["url"]:
++                        break
++                await sleep(0.1)
++            assert records[child]["parentId"] == frame
++            assert records[frame]["meta"]["exported"]["url"] == result["url"]
++            await page.goto(app_url + f"?project={project}")
++            await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=child)
++            reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child])
++            assert reopened == [records[frame], records[child]]
++            assert not mock_ws["quotes"] and not mock_ws["submits"]
++        finally:
++            await browser.close()
+diff --git a/tests/test_native_artboard_self_check.py b/tests/test_native_artboard_self_check.py
+new file mode 100644
+index 00000000..96e2bbd1
+--- /dev/null
++++ b/tests/test_native_artboard_self_check.py
+@@ -0,0 +1,215 @@
++"""Accept only persisted PNG export receipts backed by an editable live artboard."""
++
++import json
++
++import pytest
++
++from ComfyArt.bot import local_llm
++from ComfyArt.bot.self_check import check
++from test_agent_budget_391 import Rig, calls, card, reply, stop_of
++from test_self_check_383 import gen_blocks
++
++GOAL = "请做一张静态左右等分翻新对照终稿，并导出 1× PNG。"
++FRAME = "shape:comparison"
++TOOL = "export_artboard"
++REQUEST = {"id": FRAME, "width": 2048, "height": 1152}
++RECEIPT = {
++    **REQUEST,
++    "status": "done",
++    "format": "png",
++    "sha256": "a" * 64,
++    "url": "/api/view?filename=final.png&subfolder=comfyart&type=input",
++}
++
++
++def export_blocks(receipt=RECEIPT, *, request=REQUEST, call="export-one", result_status="success"):
++    return [
++        {"type": "tool_use", "name": TOOL, "id": call, "input": request},
++        {"type": "tool_result", "name": TOOL, "id": call, "status": result_status, "text": json.dumps(receipt)},
++    ]
++
++
++@pytest.mark.parametrize("canvas", ["frame", "missing", "image", "resized", "unavailable"])
++async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_retry(monkeypatch, canvas):
++    def mcp(name, args, _index):
++        if name == TOOL:
++            assert args == REQUEST
++            return json.dumps(RECEIPT)
++        if name == "get_canvas":
++            if canvas == "unavailable":
++                return json.dumps({"error": "canvas read unavailable"})
++            shape = {**REQUEST, "type": "image" if canvas == "image" else "frame"}
++            if canvas == "resized":
++                shape["width"] = 2038
++            return json.dumps({"shapes": [] if canvas == "missing" else [shape]})
++        pytest.fail(f"Unexpected tool call: {name}")
++
++    def script(_messages, index):
++        steps = (calls((TOOL, REQUEST)), reply("终稿已导出。"))
++        assert index < len(steps), "native export check must not request another LLM step"
++        return steps[index]
++
++    rig = Rig(monkeypatch, script, mcp=mcp)
++    monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL})
++    result, events = await rig.send(GOAL)
++    assert rig.n == 2 and not rig.paid_mcp()
++    assert len([action for action, _ in rig.mcp if action == TOOL]) == 1
++    assert len([action for action, _ in rig.mcp if action == "get_canvas"]) == 2
++    summary = result.run["self_check"]
++    live = canvas == "frame"
++    assert summary["expected"] == summary["exported_artboards"] == 1
++    assert summary["generated"] == 0
++    assert summary["self_check"] == ("pass" if live else "fail")
++    assert summary["placed"] == int(live)
++    assert summary["placed_ids"] == ([FRAME] if live else [])
++    assert stop_of(result)["code"] == ("done" if live else "stuck:self_check_failed")
++    if live:
++        assert card(events)["copy"]["zh"]["body"] == "已导出 1 张画板。"
++        assert card(events)["copy"]["en"]["body"] == "Exported 1 artboard."
++
++
++@pytest.mark.parametrize("edit", [
++    {"id": "shape:another"}, {"width": 1920}, {"width": 2048.0}, {"height": False},
++    {"status": "processing"}, {"format": "jpeg"}, {"sha256": ""}, {"sha256": "A" * 64},
++    {"url": "https://attacker.example/api/view?filename=final.png&subfolder=comfyart&type=input"},
++    {"url": "/api/other?filename=final.png&subfolder=comfyart&type=input"},
++    {"url": "/api/view?filename=..%2Ffinal.png&subfolder=comfyart&type=input"},
++    {"url": "/api/view?filename=final.jpg&subfolder=comfyart&type=input"},
++    {"url": "/api/view?filename=final.png&subfolder=comfyart&type=output"},
++    {"url": "/api/view?filename=final.png&subfolder=elsewhere&type=input"},
++    {"url": "/api/view?filename=final.png&subfolder=comfyart&type=input&type=output"},
++])
++def test_rejects_unmatched_or_noncanonical_png_receipts(edit):
++    sc = check(GOAL, export_blocks({**RECEIPT, **edit}), canvas_artboards={FRAME: (2048, 1152)})
++    assert sc.from_native_export and sc.exported_artboards == sc.generated == sc.placed == 0
++    assert sc.missing == 1 and not sc.passed
++
++
++def test_requires_a_matching_use_and_deduplicates_each_frame():
++    no_use = export_blocks()[1:]
++    sc = check(GOAL, no_use, canvas_artboards={FRAME: (2048, 1152)})
++    assert sc.exported_artboards == sc.generated == sc.placed == 0
++    again = export_blocks(call="new-export")
++    sc = check("请导出两张画板。", export_blocks() + again, canvas_artboards={FRAME: (2048, 1152)})
++    assert sc.exported_artboards == sc.placed == sc.missing == 1
++    assert sc.generated == 0
++    assert sc.placed_ids == [FRAME]
++
++
++def test_late_receipt_cannot_replace_a_later_failed_export():
++    old = export_blocks()
++    latest = export_blocks(call="new-export", result_status="error")
++    sc = check(GOAL, [old[0], *latest, old[1]], canvas_artboards={FRAME: (2048, 1152)})
++    assert sc.exported_artboards == sc.generated == sc.placed == 0
++    sc = check(GOAL, [*old, *latest], canvas_artboards={FRAME: (2048, 1152)})
++    assert sc.exported_artboards == sc.generated == sc.placed == 0
++
++
++@pytest.mark.parametrize("frame_map", [None, {}, {FRAME: (2048, 1153)}])
++def test_file_receipt_needs_a_live_frame_with_same_size(frame_map):
++    sc = check(GOAL, export_blocks(), canvas_ids={FRAME}, canvas_artboards=frame_map)
++    assert sc.exported_artboards == 1 and sc.generated == sc.placed == 0 and sc.missing == 1
++    assert sc.canvas_checked is (frame_map is not None) and not sc.passed
++
++
++def test_frames_and_cropped_clones_are_not_native_exports():
++    blocks = [
++        {"type": "tool_result", "name": "create_frame", "status": "success", "text": json.dumps({"id": FRAME})},
++        {"type": "tool_result", "name": "place_image", "status": "success",
++         "text": json.dumps({**RECEIPT, "id": "shape:intermediate-crop"})},
++    ]
++    sc = check("请只做一张静态左右等分翻新对照终稿。", blocks,
++               canvas_ids={FRAME, "shape:intermediate-crop"}, canvas_artboards={FRAME: (2048, 1152)})
++    assert not sc.from_native_export and sc.generated == sc.placed == 0 and not sc.passed
++
++
++def test_png_export_cannot_satisfy_a_separate_paid_stage():
++    paid_quote = [{"type": "tool_use", "name": "quote_plan", "input": {"steps": [
++        {"tool": "generate_image", "arguments": {"count": 1}},
++    ]}}]
++    sc = check(GOAL, paid_quote + export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
++    assert not sc.from_native_export and sc.generated == sc.placed == 0 and not sc.passed
++    sc = check(GOAL, gen_blocks(1) + export_blocks(), canvas_ids={FRAME}, canvas_artboards={FRAME: (2048, 1152)})
++    assert not sc.from_native_export and sc.generated == 1 and sc.placed == 0 and not sc.passed
++    sc = check(GOAL, gen_blocks(1) + export_blocks(), canvas_ids={"shape:0-0"})
++    assert not sc.from_native_export and sc.generated == sc.placed == 1 and sc.passed
++
++
++@pytest.mark.parametrize("prompt", [
++    "导出这张画板",
++    "请把这张画板导出PNG",
++    "请导出这张画板，不要重新生成。",
++    "Export this artboard as a 1× PNG.",
++    "Export this 2048 x 1152 artboard as a 1.0× PNG.",
++    "Please export this artboard without regenerating it.",
++])
++def test_explicit_export_uses_its_own_requirement_in_both_languages(prompt):
++    sc = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
++    assert sc.applies and sc.passed and sc.exported_artboards == 1 and sc.generated == 0
++    missing = check(prompt, [])
++    assert missing.applies and not missing.passed and missing.from_native_export and missing.missing == 1
++
++
++@pytest.mark.parametrize("prompt", [
++    "Generate one image.",
++    "请生成一张新图片，再导出PNG。",
++    "Generate one image and export the artboard as a PNG.",
++    "请做一张静态左右等分翻新对照终稿。",
++    "Export this artboard as a 2× PNG.",
++    "Export this artboard as a 1.5× PNG.",
++    "Export this artboard as a PDF.",
++    "把画板导出为PDF。",
++])
++def test_a_prior_artboard_cannot_replace_generation_authoring_or_another_format(prompt):
++    sc = check(prompt, export_blocks(), canvas_artboards={FRAME: (2048, 1152)})
++    assert not sc.from_native_export
++    assert not sc.applies or not sc.passed
++
++
++def test_ordinary_design_can_include_an_export_of_an_artboard_authored_this_run():
++    prompt = "请做一张静态左右等分翻新对照终稿。"
++    frame = {"type": "tool_result", "name": "create_frame", "status": "success", "text": json.dumps({"id": FRAME})}
++    sc = check(prompt, [frame, *export_blocks()], canvas_artboards={FRAME: (2048, 1152)})
++    assert sc.applies and sc.passed and sc.from_native_export and sc.generated == 0
++
++    asked_for_generation = check("Generate one image.", [frame, *export_blocks()], canvas_artboards={FRAME: (2048, 1152)})
++    assert asked_for_generation.applies and not asked_for_generation.passed and not asked_for_generation.from_native_export
++
++
++@pytest.mark.parametrize("prompt", ["导出这张画板", "Export this artboard as a 1× PNG."])
++async def test_missing_explicit_export_cannot_nudge_the_model_to_generate(monkeypatch, prompt):
++    def script(_messages, index):
++        assert index == 0, "a missing native export must not trigger another model step"
++        return reply("Done.")
++
++    rig = Rig(monkeypatch, script)
++    result, events = await rig.send(prompt)
++    assert rig.n == 1 and not rig.paid_mcp()
++    assert stop_of(result)["code"] == "stuck:self_check_failed"
++    assert result.run["self_check"]["exported_artboards"] == 0
++    assert card(events)["copy"]["en"]["body"] == "Artboard export check incomplete. Verified 0, still missing 1."
++
++
++async def test_removed_frame_between_checks_cannot_emit_a_done_receipt(monkeypatch):
++    reads = 0
++
++    def mcp(name, args, _index):
++        nonlocal reads
++        if name == TOOL:
++            assert args == REQUEST
++            return json.dumps(RECEIPT)
++        if name == "get_canvas":
++            reads += 1
++            frame = {**REQUEST, "type": "frame"}
++            return json.dumps({"shapes": [frame] if reads == 1 else []})
++        pytest.fail(f"Unexpected tool call: {name}")
++
++    def script(_messages, index):
++        return (calls((TOOL, REQUEST)), reply("Done."))[index]
++
++    rig = Rig(monkeypatch, script, mcp=mcp)
++    monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL})
++    result, events = await rig.send(GOAL)
++    assert reads == 2 and not rig.paid_mcp()
++    assert stop_of(result)["code"] == "stuck:self_check_failed"
++    assert card(events)["self_check"]["placed"] == 0
+diff --git a/tests/test_product_packaging_flow.py b/tests/test_product_packaging_flow.py
+index 7cca4cfa..8d31e6c5 100644
+--- a/tests/test_product_packaging_flow.py
++++ b/tests/test_product_packaging_flow.py
+@@ -512,7 +512,7 @@ PINNED_SHA256 = {
+     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
+     "bot/skill_output.py": "ecf0d552ba9901c3057df3e9cc360b670bd57ec4738f59e08538bca0e02f0c1d",  # #1133 cover delivery
+     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
+-    "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
++    "bot/self_check.py": "4368a773f22e70ef6ee489963497e887bfb5bc66315558dd4540dec890b2fbfc",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
+ }
+ 
+ 
+diff --git a/tests/test_ws_errors.py b/tests/test_ws_errors.py
+index f17f7147..904a6acc 100644
+--- a/tests/test_ws_errors.py
++++ b/tests/test_ws_errors.py
+@@ -167,8 +167,12 @@ def test_721_wsbody_raw_maps_to_generic(js):
+     """#721: only exact local validation strings pass through untagged error bodies."""
+     import re
+     own_validation = [
++        "artboard size changed during export",
+         "crop must be ordered normalized bounds inside the original image",
+         "destination must be a frame",
++        "export requires a non-empty artboard",
++        "export width and height must match the artboard at 1x",
++        "exported PNG dimensions do not match the artboard",
+         "mask file not found",
+         "source must be an image with an available canvas asset",
+         "src must be a /api/view URL",
