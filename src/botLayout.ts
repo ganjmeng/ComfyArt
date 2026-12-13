@@ -268,6 +268,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   },
   place_html: (editor, args, _onError, chat) => {
     const id = placeHtml(editor, String(args.html), String(args.name ?? t('botCommands.webPage')))
+    // A frame under the viewport center can capture a new shape. Tool coordinates are page-local.
+    editor.reparentShapes([id], editor.getCurrentPageId())
     editor.updateShape<HtmlShape>({
       id, type: HTML,
       ...(args.x != null ? { x: Number(args.x) } : {}),

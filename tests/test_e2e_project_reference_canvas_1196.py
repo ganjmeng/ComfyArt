@@ -75,6 +75,14 @@ async def test_equal_references_can_be_explicitly_placed_and_selected(app_url, m
             cards = shelf.get_by_test_id("project-reference-card")
             await shelf.get_by_test_id("project-reference-file").set_input_files(references)
             await pw.expect(cards).to_have_count(2)
+            await page.route("**/comfyart/llm/complete", lambda route: route.fulfill(json={"text": "Study"}))
+            for label in ("Style Analysis", "Composition Analysis"):
+                await cards.first.get_by_test_id("project-reference-menu").click()
+                async with page.expect_request("**/comfyart/llm/complete") as sent:
+                    await page.get_by_role("button", name=label, exact=True).click()
+                body = (await sent.value).post_data_json
+                assert body["lang"] == "en" and "English" in body["text"]
+                await pw.expect(cards.first.get_by_test_id("project-reference-note")).to_contain_text(label)
             for reference in references:
                 card = cards.filter(has_text=reference["name"])
                 await card.get_by_test_id("project-reference-attach").click()
