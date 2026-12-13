@@ -1,0 +1,40 @@
+{
+  "pins": {
+    "head": "ee925d78f260605dc05d0b4c4bc64170f0c75a4b",
+    "tree": "a648036e2c511650571e7ad5ed0a75a87c05d665",
+    "dist": "f94d47a43fdebb93bd1b15cb017c66d2f2221565"
+  },
+  "paid": false,
+  "answers": {
+    "ratio": "3:4 绘本页感",
+    "paper": "奶油米白细颗粒纸",
+    "stroke_palette": "黑线条 + 单一暖黄色块"
+  },
+  "reference": {
+    "sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+    "bytes": 1061953,
+    "mime": "image/png"
+  },
+  "skill_instructions_visible": true,
+  "script": [
+    "skill",
+    "ask_user",
+    "quote_plan",
+    "generate_image",
+    "wait_generation"
+  ],
+  "quote_arguments": [
+    {
+      "prompt": "Use the supplied portrait for identity, including the black wavy hair and round gold glasses. 3:4 绘本页感。奶油米白细颗粒纸。黑线条 + 单一暖黄色块。Draw a smaller bust below center and leave quiet unmarked cream paper above and at either side. Show fine paper grain through the broken dry black strokes. Use one warm yellow flat accent on the subject with slight print misregistration. Keep the surrounding paper clear of colored blocks, and simplify facial features into dots and short arcs.",
+      "refs": [
+        "loose:0"
+      ],
+      "ref_modes": [
+        "content"
+      ]
+    }
+  ],
+  "quote_and_generation_prompt_sha256": "7016485afbcd710bb208332bbafc8e11b0f3f2fff756182ed23ac66adfb90dfb",
+  "supplier_reference_sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+  "finished": "done"
+}
