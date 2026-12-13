@@ -89,8 +89,7 @@ def test_u2_u6_roster_is_agent_plan_skills_in_user_ratios():
     assert set(derived) <= set(U2_U6)
     for sid in ("animated-poster", "crt-interface"):
         assert sid in USER_RATIOS and sid in OUTPUTS
-        # Not agent_plan on this branch, so the live roster does not name them.
-        # The predicate is the same one the parametrize calls.
+        # Both skills now use their registered agent-plan rows.
         assert (sid in derived) is bool(OUTPUTS[sid].get("agent_plan"))
 
 
