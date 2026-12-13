@@ -1,0 +1,35 @@
+{
+  "head": "6d4b62d8461a5b462200acd7c465a7eaa7839670",
+  "tree": "16981930d9ff6b362a245bee18b53f1eb04d9dc2",
+  "dist": "960fe0ecf980908c3a9e98e4073676f287ad0b28",
+  "agent_tests": 37,
+  "window_tests": 45,
+  "replay": 1,
+  "estimated_tokens": [
+    15945,
+    15990,
+    16036
+  ],
+  "choice": [
+    {
+      "id": "paper",
+      "label": "Retouched paper texture"
+    }
+  ],
+  "reasons": [
+    {
+      "id": "hard",
+      "label": "Earlier paper placement",
+      "selected": false,
+      "reason": "The earlier version has a visible rectangular edge at full size."
+    },
+    {
+      "id": "paper",
+      "label": "Retouched paper texture",
+      "selected": true,
+      "reason": "The local blend keeps the original paper through the gaps and removes the rectangular edge."
+    }
+  ],
+  "delivery_uploads": 0,
+  "sha256": "917a23cece71e4b82081c3d05031770e25ad25bb717ba0ca4facc2d73ee348c9"
+}
