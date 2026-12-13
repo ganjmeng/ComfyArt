@@ -1,4 +1,4 @@
-/** Expand-panel placement after the scale slider is released (#868 follow-up). */
+/** Canvas-relative placement for panels and selection toolbars. */
 
 export const SIDE_GAP = 16
 export const CLEAR = 12
@@ -62,6 +62,17 @@ export function maxBottom(left: number, w: number, host: Host, obstacles: Rect[]
     if (hzOverlap(left, w, o, CLEAR)) bottom = Math.min(bottom, o.t - CLEAR)
   }
   return bottom
+}
+
+export function placeMediaToolbar(rect: Rect, { w, h }: Size, host: Host, obstacles: Rect[]) {
+  const gap = 22
+  const left = Math.max(EDGE, Math.min((rect.l + rect.r - w) / 2, host.width - w - EDGE))
+  const floor = maxBottom(left, w, host, obstacles, EDGE) - h
+  const above = rect.t - gap - h
+  const below = rect.b + gap
+  // If neither side fits, keep the controls accessible inside the canvas.
+  const preferred = above < EDGE && below <= floor ? below : above
+  return { left, top: Math.max(EDGE, Math.min(preferred, floor)) }
 }
 
 function pickTop(preferredTop: number, left: number, size: Size, host: Host, obstacles: Rect[], edge: number): number | null {
