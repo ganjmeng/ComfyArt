@@ -13,7 +13,7 @@ import { AssetGrid } from './AssetPicker'
 import { Icons } from './icons'
 import { Popover } from './Popover'
 import { Chips } from './Chips'
-import { t } from '../i18n'
+import { lang, t } from '../i18n'
 import { uuid } from '../id'
 import { isEnter } from './keys'
 import {
@@ -45,8 +45,8 @@ const MOOD_GAP = 24
 const MOOD_COLS = 3
 const MOOD_W = 360
 const ANALYSES: [string, string][] = [
-  [t('referencePanel.styleAnalysis'), 'Analyze the visual style of this image for a designer: palette (with hex), lighting, texture, typography, mood and medium. Answer in concise Chinese bullet points.'],
-  [t('referencePanel.compositionAnalysis'), 'Analyze the composition of this image for a designer: layout grid, focal point, balance, depth, negative space and camera angle. Answer in concise Chinese bullet points.'],
+  [t('referencePanel.styleAnalysis'), 'Analyze the visual style of this image for a designer: palette (with hex), lighting, texture, typography, mood and medium.'],
+  [t('referencePanel.compositionAnalysis'), 'Analyze the composition of this image for a designer: layout grid, focal point, balance, depth, negative space and camera angle.'],
 ]
 
 async function moodboard(editor: Editor, refs: ProjectReference[]) {
@@ -105,7 +105,7 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
   const analyze = async (r: ProjectReference, [label, prompt]: [string, string]) => {
     setBusy(`${r.src}${label}`)
     try {
-      const text = await ask(prompt, 'You are a senior art director.', [r.src])
+      const text = await ask(`${prompt} Answer in concise ${lang === 'zh' ? 'Chinese' : 'English'} bullet points.`, 'You are a senior art director.', [r.src])
       update(referenceKey(r), { notes: `${label}\n${stripThink(text)}` })
     } catch (e) {
       onError(errorText(e))
