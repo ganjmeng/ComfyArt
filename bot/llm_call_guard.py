@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import threading
 from typing import Any, Optional
@@ -66,10 +67,17 @@ class LlmCallAborted(TimeoutError):
 
 
 class LlmOutputTruncated(Exception):
-    """finish_reason=length. Not retried. The message says how to repair the step."""
+    """Output was cut off. Not retried.
 
-    def __init__(self, account: dict) -> None:
+    That is ``finish_reason=length``, or tool-call arguments that are not JSON.
+    ``response`` is the supplier payload when there is one, so the caller can
+    store a short marker instead of the broken arguments. The message says how
+    to repair the step.
+    """
+
+    def __init__(self, account: dict, response: Any = None) -> None:
         self.account = account
+        self.response = response
         super().__init__(truncated_text("zh"))
 
 
@@ -149,27 +157,123 @@ def output_truncated(data: Any) -> bool:
     return choices[0].get("finish_reason") == "length"
 
 
+# Stored in place of tool arguments that are not JSON. Valid JSON, so a later
+# parse does not look truncated again, and short, so the blob is not replayed.
+TRUNCATED_TOOL_ARGUMENTS = '{"truncated":true}'
+
+
+def json_arguments_unparseable(raw: Any) -> bool:
+    """True when tool arguments were sent as text that is not JSON.
+
+    A missing or blank value is not truncation: callers already treat that as
+    ``{}``. A dict was already parsed by the provider.
+    """
+    if isinstance(raw, dict) or raw is None or not isinstance(raw, str):
+        return False
+    if not raw.strip():
+        return False
+    try:
+        json.loads(raw)
+    except ValueError:
+        return True
+    return False
+
+
+def _choice_message(data: Any) -> dict:
+    if not isinstance(data, dict):
+        return {}
+    if isinstance(data.get("tool_calls"), list):
+        return data
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        return {}
+    message = choices[0].get("message")
+    return message if isinstance(message, dict) else {}
+
+
+def response_tool_args_unparseable(data: Any) -> bool:
+    """True when any tool call in this supplier payload has non-JSON arguments."""
+    message = _choice_message(data)
+    calls = message.get("tool_calls") if isinstance(message, dict) else None
+    if not isinstance(calls, list):
+        return False
+    for call in calls:
+        if not isinstance(call, dict):
+            continue
+        function = call.get("function")
+        if isinstance(function, dict) and "arguments" in function:
+            raw = function.get("arguments")
+        else:
+            raw = call.get("arguments")
+        if json_arguments_unparseable(raw):
+            return True
+    return False
+
+
 def _as_int(value: Any) -> Optional[int]:
-    if isinstance(value, bool) or not isinstance(value, int):
-        return None
-    return value
+    # JSON integers above this range cannot be represented losslessly across clients.
+    return value if type(value) is int and 0 <= value <= (1 << 53) - 1 else None
 
 
 def _as_float(value: Any) -> Optional[float]:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    return float(value)
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+    return number if math.isfinite(number) and number >= 0 else None
 
 
-def worst_case_usd(max_tokens: int) -> float:
-    """Output-only ceiling at the published flash output rate. Never zero for a positive cap."""
-    tokens = max(0, int(max_tokens))
-    return round(tokens * FLASH_OUTPUT_USD_PER_MILLION / 1_000_000, 6)
+# The two runaways on 2026-12-05 each returned 40,960 completion tokens against
+# the chat cap of 32,768, and 40,960 / 32,768 = 1.25. Ledger rows can only raise it.
+_OVERRUN_FLOOR = 40_960 / 32_768
 
 
-def _rate_card_usd(prompt: Optional[int], completion: Optional[int]) -> float:
+def _observed_overrun_factor(extra_completion: Optional[int] = None, extra_cap: Optional[int] = None) -> float:
+    """Largest completion/max_tokens ratio seen when completion exceeded the request.
+
+    Starts at the measured floor, not 1: a cold ledger has not yet recorded a
+    ratio, and the provider is not assumed to stop at max_tokens. A later row,
+    or the call being priced, can only raise the factor. No dollar amount.
+    """
+    factor = _OVERRUN_FLOOR
+    for row in calls():
+        if not isinstance(row, dict):
+            continue
+        cap = _as_int(row.get("max_tokens"))
+        completion = _as_int(row.get("completion_tokens"))
+        if cap and completion and cap > 0 and completion > cap:
+            factor = max(factor, completion / cap)
+    if extra_cap and extra_completion and extra_cap > 0 and extra_completion > extra_cap:
+        factor = max(factor, extra_completion / extra_cap)
+    return factor
+
+
+def worst_case_usd(max_tokens: int, prompt_tokens: int = 0, *, completion_tokens: Optional[int] = None) -> float:
+    """Prompt-token cost plus output-at-cap cost times the observed overrun factor.
+
+    The factor is the measured floor until a completion comes back above the
+    requested cap, and a recorded overrun can only raise it. A completion that
+    already exceeded the request is priced at least at that size times the same
+    ratio. Never zero for a positive cap.
+    """
+    cap = max(0, int(max_tokens))
+    prompt = max(0, int(prompt_tokens or 0))
+    completion = _as_int(completion_tokens)
+    factor = _observed_overrun_factor(completion, cap)
+    output_tokens = cap * factor
+    if completion is not None and completion > cap:
+        output_tokens = max(output_tokens, completion * factor)
     return round(
-        ((prompt or 0) * FLASH_INPUT_USD_PER_MILLION + (completion or 0) * FLASH_OUTPUT_USD_PER_MILLION) / 1_000_000,
+        (prompt * FLASH_INPUT_USD_PER_MILLION + output_tokens * FLASH_OUTPUT_USD_PER_MILLION) / 1_000_000,
+        6,
+    )
+
+
+def _rate_card_usd(prompt: int, completion: int) -> float:
+    return round(
+        (prompt * FLASH_INPUT_USD_PER_MILLION + completion * FLASH_OUTPUT_USD_PER_MILLION) / 1_000_000,
         6,
     )
 
@@ -180,8 +284,8 @@ def _cap_budget_fields(body: dict, cap: int) -> dict:
         node = out.get(parent)
         if not isinstance(node, dict):
             continue
-        current = _as_int(node.get(key))
-        if current is None or current <= cap:
+        current = node.get(key)
+        if type(current) is not int or current <= cap:
             continue
         if out is body:
             out = dict(body)
@@ -229,6 +333,8 @@ def parse_provider_usage(data: Any) -> Optional[dict]:
     if not isinstance(usage, dict):
         return None
     prompt = _as_int(usage.get("prompt_tokens"))
+    if prompt is None:
+        prompt = _as_int(usage.get("input_tokens"))
     completion = _as_int(usage.get("completion_tokens"))
     if completion is None:
         completion = _as_int(usage.get("output_tokens"))
@@ -312,21 +418,32 @@ def _append(row: dict) -> dict:
     return row
 
 
-def record_response(url: str, body: Any, data: Any) -> dict:
-    """Book a finished chat call from the supplier payload.
+def record_response(url: str, body: Any, data: Any, *, reason: str = "ok") -> dict:
+    """Book returned amounts, even when the response could not be used.
 
-    Missing usage is unknown and possibly billed, priced at the output cap.
-    A supplier cost is kept. Tokens without a cost use the published flash
-    rate card and are labeled as such, so a billed call is not stored as $0.
+    A valid provider cost wins. Complete token usage can be priced at the
+    published flash rate. With partial usage or no usage, keep valid counts
+    and estimate the possible charge.
     """
     parsed = parse_provider_usage(data)
-    cap = _max_tokens_of(body)
+    missing_reason = "no_usage" if reason == "ok" else reason
     if parsed is None:
-        return record_unknown(url, body, "no_usage")
+        return record_unknown(url, body, missing_reason)
+
+    cap = _max_tokens_of(body)
+    prompt, completion = parsed["prompt_tokens"], parsed["completion_tokens"]
+    if completion is not None and completion > cap:
+        _log.warning(
+            "[ComfyArt/llm] completion_tokens %s exceeded requested max_tokens %s; "
+            "booking the returned amount",
+            completion, cap)
+
     cost = parsed["cost_usd"]
     source = "provider"
     if cost is None:
-        cost = _rate_card_usd(parsed["prompt_tokens"], parsed["completion_tokens"])
+        if prompt is None or completion is None:
+            return record_unknown(url, body, missing_reason, usage=parsed)
+        cost = _rate_card_usd(prompt, completion)
         source = "rate_card"
     return _append({
         "model": _model_of(body),
@@ -334,32 +451,85 @@ def record_response(url: str, body: Any, data: Any) -> dict:
         "max_tokens": cap,
         "status": "known",
         "possibly_billed": False,
-        "prompt_tokens": parsed["prompt_tokens"],
-        "completion_tokens": parsed["completion_tokens"],
+        "prompt_tokens": prompt,
+        "completion_tokens": completion,
         "reasoning_tokens": parsed["reasoning_tokens"],
         "cost_usd": cost,
         "cost_source": source,
-        "worst_case_usd": worst_case_usd(cap),
+        "worst_case_usd": worst_case_usd(
+            cap, prompt if prompt is not None else prompt_tokens_of(body), completion_tokens=completion),
         "note": "",
-        "reason": "ok",
+        "reason": reason,
     })
 
 
-def record_unknown(url: str, body: Any, reason: str) -> dict:
-    """Timeout, cancel, or a body with no usage. Amount is the output-cap worst case, not $0."""
+def _message_text(value: Any) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        parts = []
+        for item in value:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict):
+                text = item.get("text") if isinstance(item.get("text"), str) else item.get("content")
+                if isinstance(text, str):
+                    parts.append(text)
+        return "\n".join(parts)
+    return ""
+
+
+def prompt_tokens_of(body: Any) -> int:
+    """Estimate the textual input of the chat body that was sent.
+
+    Apply the chat window's character rule to text and serialized tool context.
+    Image data is billed by the provider's media rules and is not counted as
+    text here.
+    """
+    if not isinstance(body, dict):
+        return 0
+    from .local_llm import count_tokens
+
+    def structured_tokens(value: Any) -> int:
+        if not isinstance(value, (dict, list)) or not value:
+            return 0
+        try:
+            serialized = json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        except (TypeError, ValueError, OverflowError, RecursionError):
+            return 0
+        return count_tokens(serialized)
+
+    total = structured_tokens(body.get("tools")) + structured_tokens(body.get("functions"))
+    messages = body.get("messages")
+    if not isinstance(messages, list):
+        return total
+    for message in messages:
+        if not isinstance(message, dict):
+            continue
+        for key in ("content", "reasoning_content", "reasoning"):
+            total += count_tokens(_message_text(message.get(key)))
+        total += structured_tokens(message.get("tool_calls")) + structured_tokens(message.get("function_call"))
+    return total
+
+
+def record_unknown(url: str, body: Any, reason: str, *, usage: Optional[dict] = None) -> dict:
+    """Estimate a possibly billed call when its charge could not be determined."""
     cap = _max_tokens_of(body)
+    usage = usage or {}
+    prompt, completion = usage.get("prompt_tokens"), usage.get("completion_tokens")
     return _append({
         "model": _model_of(body),
         "host": _host(url),
         "max_tokens": cap,
         "status": "unknown",
         "possibly_billed": True,
-        "prompt_tokens": None,
-        "completion_tokens": None,
-        "reasoning_tokens": None,
+        "prompt_tokens": prompt,
+        "completion_tokens": completion,
+        "reasoning_tokens": usage.get("reasoning_tokens"),
         "cost_usd": None,
         "cost_source": None,
-        "worst_case_usd": worst_case_usd(cap),
+        "worst_case_usd": worst_case_usd(
+            cap, prompt if prompt is not None else prompt_tokens_of(body), completion_tokens=completion),
         "note": "未知、可能已计费",
         "reason": reason,
     })
@@ -386,13 +556,9 @@ def summarize_accounts(rows: Optional[list]) -> dict:
             continue
         if row.get("status") == "unknown":
             unknown += 1
-            amount = row.get("worst_case_usd")
-            if isinstance(amount, (int, float)) and not isinstance(amount, bool):
-                worst += float(amount)
-            continue
-        cost = row.get("cost_usd")
-        if isinstance(cost, (int, float)) and not isinstance(cost, bool):
-            known_cost += float(cost)
+            worst += _as_float(row.get("worst_case_usd")) or 0.0
+        else:
+            known_cost += _as_float(row.get("cost_usd")) or 0.0
         for key, bucket in (("prompt_tokens", "prompt"), ("completion_tokens", "completion"),
                             ("reasoning_tokens", "reasoning")):
             value = _as_int(row.get(key))
