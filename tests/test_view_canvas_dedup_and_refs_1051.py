@@ -164,6 +164,13 @@ async def test_view_canvas_error_is_not_cached(monkeypatch):
         )
         assert any(m["role"] == "user" for m in messages) is attached
 
+    await provider._emit_mcp(
+        {**item, "name": "update_shapes", "args": {"updates": [{"id": "shape:x", "x": 20}]}},
+        session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",
+        skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+    )
+    assert not viewed
+
 
 async def test_readonly_limit_uses_summary_nudge(monkeypatch, store):
     seen_prompts: list[str] = []

@@ -2943,7 +2943,7 @@ class LocalLlmProvider(AgentProvider):
                     note = _CACHED_SKILL_NOTE["zh" if lang == "zh" else "en"]
                     result_text = note + skill_cache[skill_key]
                 elif view_unchanged:
-                    # #1051: do not re-attach full canvas images for unchanged shape ids (even if max_px changed).
+                    # Skip repeat views at a scale already inspected.
                     _log.info("[ComfyArt/agent] view_canvas unchanged, skipping image attach: %s", view_key)
                     result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
                 elif name == "wait_generation":
@@ -2969,7 +2969,7 @@ class LocalLlmProvider(AgentProvider):
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
         if viewed_canvas is not None and successful_tool and not view_unchanged:
-            if view_key:
+            if view_key and images:
                 viewed_canvas.add(view_key)
             elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
                 viewed_canvas.clear()
