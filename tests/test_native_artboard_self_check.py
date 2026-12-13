@@ -297,6 +297,8 @@ def test_png_export_cannot_satisfy_a_separate_paid_stage():
 @pytest.mark.parametrize("prompt", [
     "导出这张画板",
     "请导出已选中的画板。",
+    "请核对整页和局部，确保没有文字重叠或缺字。请导出这张画板为 2048×1152 PNG。",
+    "Check the whole page. Export this artboard as a 2048 x 1152 PNG.",
     "请把这张画板导出PNG",
     "请导出这张画板，不要重新生成。",
     "Export this artboard as a 1× PNG.",
@@ -319,6 +321,8 @@ def test_explicit_export_uses_its_own_requirement_in_both_languages(prompt):
     "Export this artboard as a 1.5× PNG.",
     "Export this artboard as a PDF.",
     "把画板导出为PDF。",
+    "请核对整页和局部。请导出整页为 2048×1152 PNG。",
+    "Export this artboard as PNG and export the whole page.",
 ])
 def test_a_prior_artboard_cannot_replace_generation_authoring_or_another_format(prompt):
     sc = check(prompt, export_blocks(), canvas_export_revisions=LIVE)
