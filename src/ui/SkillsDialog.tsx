@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { atom, useValue } from 'tldraw'
 
 import { errorText } from '../jobs'
-import { deleteSkill, importFolder, listVersions, loadSkills, saveSkill, skillAtom, uploadSkillImage, type Skill, type SkillVersion } from '../skills'
+import { createSkill, deleteSkill, importFolder, listVersions, loadSkills, saveSkill, skillAtom, uploadSkillImage, type Skill, type SkillVersion } from '../skills'
 import { confirmAtom } from './Confirm'
 import { Icons } from './icons'
 import { t } from '../i18n'
@@ -21,7 +21,7 @@ export function openSkillEditor(id: string) {
   skillsOpenAtom.set(true)
 }
 
-type View = { kind: 'list' } | { kind: 'edit'; skill: Skill } | { kind: 'history'; skill: Skill; versions: SkillVersion[] | null }
+type View = { kind: 'list' } | { kind: 'edit'; skill: Skill; creating?: boolean } | { kind: 'history'; skill: Skill; versions: SkillVersion[] | null }
 
 /** #462 SKILL.md file card (file picker + file count + Preview/Code tabs). Shared by the Edit Skill form and, read-only
  *  (no onInstructions / onFiles), by the #494-2 / #464 skill detail page — one component, two places. */
@@ -156,7 +156,7 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
           initial={view.skill}
           onDone={(s) => {
             setView({ kind: 'list' })
-            if (s) act(() => saveSkill(s))
+            if (s) act(() => view.creating ? createSkill(s) : saveSkill(s))
           }}
           onEditInChat={view.skill.custom && view.skill.instructions.trim() ? () => { close(); editSkillInChat(view.skill) } : undefined}
         />
@@ -180,7 +180,7 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
         <div className="ca-rename__body">
           <div className="ca-chat__hint">{t('skillsDialog.eachSkillIsAFolder')}</div>
           <div className="ca-style__row">
-            <button type="button" className="ca-lib__new" onClick={() => setView({ kind: 'edit', skill: { id: uuid().slice(0, 8), name: '', instructions: '', files: {}, custom: true } })}>
+            <button type="button" className="ca-lib__new" onClick={() => setView({ kind: 'edit', creating: true, skill: { id: uuid().slice(0, 8), name: '', instructions: '', files: {}, custom: true } })}>
               <span className="ca-icon">{Icons.plus}</span>{t('skillsDialog.newSkill')}
             </button>
             <button type="button" className="ca-lib__new" onClick={() => folder.current?.click()}><span className="ca-icon">{Icons.upload}</span>{t('skillsDialog.importFolder')}</button>

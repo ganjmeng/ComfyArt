@@ -36,6 +36,10 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "add_text" and "font_weight" in args:
+            weight = args["font_weight"]
+            if type(weight) not in (int, float) or not 1 <= weight <= 1000 or weight % 1 != 0:
+                raise ValueError("font_weight must be an integer from 1 to 1000")
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
@@ -282,7 +286,17 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             # Exact-pixel metadata was verified for THIS model. A disabled page
             # preference must refuse, never fall through to another default.
             args.update(model=running_model, auto_model=False, size_lock=True, size_candidates=[running_model])
-    args.pop("skill", None)
+    skill = args.pop("skill", None)
+    if action == "generate_image":
+        from ...bot.skill_output import output_of
+        from ..image_delivery import RATIO_COVER
+        # Only the registered output row can opt in, never a tool argument.
+        if args.get("size_lock_mode") == RATIO_COVER:
+            args.pop("size_lock_mode")
+        row = output_of(skill) or {}
+        if (row.get("still_delivery") == RATIO_COVER and row.get("media", "image") == "image"
+                and args.get("size_lock") and not args.get("exact_size_pin")):
+            args["size_lock_mode"] = RATIO_COVER
     # #825: page stashes model_choice on the gen card / GenInfo (Auto · name + hover reason).
     if choice and isinstance(choice, dict):
         args = {**args, "model_choice": {**choice, "note": note(choice) if choice.get("model") else (choice.get("fallback_reason") or {}).get("en", "")}}
@@ -759,8 +773,11 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         from ..skill_param_guard import prepare_for_quote
         try:
             clean = resolve_loose_refs(clean, BOT_CHAT_ID.get() or "")
-        except ValueError:
-            return None
+        except ValueError as exc:
+            return "", {"param_blocked": {
+                "status": "error", "kind": "invalidReference", "error": str(exc),
+                "submitted": False, "generation_succeeded": False,
+            }}
         validated, blocked = prepare_for_quote(clean, BOT_CHAT_ID.get() or "", position)
         if blocked is not None:
             return "", {"param_blocked": blocked}
@@ -1139,9 +1156,11 @@ SPECS: dict[str, dict] = {
                                                        "image": {"type": "string"}}, ["title"])}},
         ["slides"], approval="制作 PPT"),
     "add_text": _tool(
-        "Add an editable text shape. font_size in px, color as hex, font family name (brand fonts work), "
+        "Add an editable text shape. font_size in px, font_weight as a CSS integer (400 regular, 700 bold), "
+        "color as hex, font family name (brand fonts work), "
         "width wraps the text. x/y are page coordinates, or relative to frame when frame is given.",
         {"text": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT, "font_size": _POINT,
+         "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
          "color": {"type": "string"}, "font": {"type": "string"},
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
         ["text"]),
@@ -1157,6 +1176,17 @@ SPECS: dict[str, dict] = {
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
          "children": _IDS},
         ["width", "height"]),
+    "place_image": _tool(
+        "Place a new editable copy of an existing canvas image inside a frame without changing its source. "
+        "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
+        "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
+        "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id.",
+        {"id": _ID, "frame": _PLACE["frame"], **_REGION,
+         "crop": _schema(
+             {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
+             ["left", "top", "right", "bottom"],
+         )},
+        ["id", "frame", "x", "y", "width", "height", "crop"]),
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
         "(degrees), name (frames), text (text shapes), color (hex; text color or shape fill), opacity "

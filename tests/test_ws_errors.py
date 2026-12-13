@@ -164,16 +164,28 @@ def test_715_task_ref_prefixes_match_locales():
 
 
 def test_721_wsbody_raw_maps_to_generic(js):
-    """#721: untagged raw string/message → wsErr.generic; allowlist unchanged; generic is de-vendored."""
+    """#721: only exact local validation strings pass through untagged error bodies."""
     import re
+    own_validation = [
+        "crop must be ordered normalized bounds inside the original image",
+        "destination must be a frame",
+        "mask file not found",
+        "source must be an image with an available canvas asset",
+        "src must be a /api/view URL",
+        "the destination aspect ratio must match the cropped image",
+        "the destination rectangle must be inside the frame",
+    ]
+    assert js["allowlist"] == own_validation
     for lang in ("zh", "en"):
         assert js[lang]["rawString"] == js[lang]["generic"]
         assert js[lang]["rawMessage"] == js[lang]["generic"]
         assert js[lang]["mapUnknown"] == js[lang]["generic"]
         assert js[lang]["mapAllow"] == "mask file not found"
+        assert js[lang]["ownValidationString"] == own_validation
+        assert js[lang]["ownValidationMessage"] == own_validation
+        assert js[lang]["ownValidationWithRawSuffix"] == [js[lang]["generic"]] * len(own_validation)
         assert "Internal Error" not in js[lang]["rawString"]
         assert not re.search(r"wavespeed|kie|控制台|后台|console|dashboard", js[lang]["generic"], re.I)
-    assert js["allowlist"] == ["mask file not found", "src must be a /api/view URL"]
 
 
 def test_994_ratio_refusal_survives_command_bus_without_raw_provider_text(js):
