@@ -53,9 +53,10 @@ def _tool_visible(name: str) -> bool:
     return name not in bot_tools.TOOLS or bool(BOT_CHAT_ID.get())
 
 
-def _payload_to_content(payload) -> list[dict]:
+def _payload_to_content(payload, *, compact: bool = False) -> list[dict]:
     images = payload.pop("_images", None) if isinstance(payload, dict) else None
-    blocks = [{"type": "text", "text": json.dumps(payload, ensure_ascii=False, default=str)}]
+    separators = (",", ":") if compact else None
+    blocks = [{"type": "text", "text": json.dumps(payload, ensure_ascii=False, default=str, separators=separators)}]
     for img in images or []:
         blocks.append({"type": "image", "data": img["data"], "mimeType": img.get("mime", "image/png")})
     return blocks
@@ -144,7 +145,8 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
         payload = await _handler_inner(spec)(arguments)
         if chat_id:
             paid_guard.after_call(chat_id, name, arguments, payload, True)
-        content = _payload_to_content(payload)
+        # Keep more layer records within the planner's tool-result budget.
+        content = _payload_to_content(payload, compact=name == "get_canvas")
         if external and chat_id:
             content = paid_guard.clip_external_screenshots(chat_id, content)
         return {"content": content, "isError": False}
