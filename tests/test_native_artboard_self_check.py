@@ -409,6 +409,7 @@ async def test_export_hint_is_transient_and_cannot_complete_a_read_loop(monkeypa
     result, events = await rig.send(goal)
     assert stop_of(result)["code"] == "stuck:repeat"
     hint = "应用会核对画板修订"
+    assert "指定的回复格式" in rig.requests[2][0]["content"]
     assert [i for i, request in enumerate(rig.requests) if hint in request[0]["content"]] == [2]
     assert json.loads(rig.requests[2][-1]["content"]) == receipt
     assert hint not in json.dumps(rig.store.get_run(result.run["run_id"])["state"], ensure_ascii=False)
