@@ -15,9 +15,9 @@ from test_e2e_comment_edit import app_url, mock_ws, pw, pytestmark  # noqa: F401
 
 def _controls():
     controls = []
-    for name, bg, fg in (
-        ("composition.png", "#263966", "#ecb452"),
-        ("color.png", "#a55640", "#edddbc"),
+    for name, fmt, bg, fg in (
+        ("composition.png", "PNG", "#263966", "#ecb452"),
+        ("color.jpg", "JPEG", "#a55640", "#edddbc"),
     ):
         image = Image.new("RGB", (192, 242), bg)
         draw = ImageDraw.Draw(image)
@@ -28,8 +28,8 @@ def _controls():
             draw.polygon([(96, 45), (159, 170), (33, 170)], fill=fg)
             draw.rectangle((33, 184, 159, 193), fill=fg)
         output = io.BytesIO()
-        image.save(output, "PNG")
-        controls.append({"name": name, "mimeType": "image/png", "buffer": output.getvalue()})
+        image.save(output, fmt)
+        controls.append({"name": name, "mimeType": Image.MIME[fmt], "buffer": output.getvalue()})
     return controls
 
 
@@ -40,7 +40,7 @@ _SNAPSHOT = """() => {
         const asset = editor.getAsset(shape.props.assetId);
         const hit = editor.getShapeAtPoint(bounds.center, { hitInside: true });
         return {
-            id: shape.id, asset: asset.id, src: asset.props.src, hit: hit?.id,
+            id: shape.id, asset: asset.id, src: asset.props.src, mimeType: asset.props.mimeType, hit: hit?.id,
             bounds: [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY],
         };
     });
@@ -111,6 +111,7 @@ async def test_equal_references_can_be_explicitly_placed_and_selected(app_url, m
             ordered = []
             for reference in references:
                 shape = by_name[reference["name"]]
+                assert shape["mimeType"] == reference["mimeType"]
                 response = await page.request.get(urljoin(page.url, shape["src"]))
                 assert response.ok and await response.body() == reference["buffer"]
                 original_hashes.append(hashlib.sha256(reference["buffer"]).hexdigest())
