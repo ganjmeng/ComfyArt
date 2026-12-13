@@ -21,6 +21,7 @@ import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 import { skillImageSource, skillTool } from './skills'
+import { loadPaper, normalized } from './vectorPath'
 import { t } from './i18n'
 
 export type Args = Record<string, any>
@@ -397,7 +398,60 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
   }
 }
 
+// A single pen path keeps the shaft and head together through editing and export.
+async function addArrow(editor: Editor, args: Args) {
+  const { x, y, end_x: ex, end_y: ey, bend = 0, stroke = '#333333', stroke_width: strokeWidth = 4 } = args
+  const allowed = ['kind', 'frame', 'x', 'y', 'end_x', 'end_y', 'bend', 'stroke', 'stroke_width']
+  if (Object.keys(args).some(k => !allowed.includes(k)) ||
+      ![x, y, ex, ey].every(v => Number.isFinite(v) && Math.abs(v) <= 100000) ||
+      !Number.isFinite(strokeWidth) || strokeWidth < 1 || strokeWidth > 64 ||
+      typeof stroke !== 'string' || !/^#[0-9a-f]{6}$/i.test(stroke)) {
+    throw new CanvasInputError('invalid arrow coordinates or style')
+  }
+  const length = Math.hypot(ex - x, ey - y)
+  if (length < 4 || !Number.isFinite(bend) || Math.abs(bend) > length / 2) {
+    throw new CanvasInputError('arrow needs length >= 4 and |bend| <= half its length')
+  }
+  const paper = await loadPaper()
+  const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
+  if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== editor.getCurrentPageId() ||
+      editor.isShapeOrAncestorLocked(frame) || editor.getIsReadonly()) {
+    throw new CanvasInputError('arrow needs an editable frame on this page')
+  }
+  // A quadratic reaches half its control point offset at t=0.5.
+  const start = new paper.Point(x, y)
+  const tip = new paper.Point(ex, ey)
+  const control = start.add(tip).divide(2).add(new paper.Point(y - ey, ex - x).multiply(2 * bend / length))
+  // Split just before the tip so its editable anchor is unique.
+  const t = 1 - Math.min(length / 4, strokeWidth * 5) / (2 * control.getDistance(tip))
+  const mid = start.add(control.subtract(start).multiply(t))
+  const right = control.add(tip.subtract(control).multiply(t))
+  const base = mid.add(right.subtract(mid).multiply(t))
+  const side = new paper.Point(base.y - tip.y, tip.x - base.x).multiply(0.55)
+  const path = new paper.Path({ insert: false })
+  path.moveTo(start)
+  path.quadraticCurveTo(mid, base)
+  path.lineTo(base.add(side))
+  path.lineTo(tip)
+  path.lineTo(base.subtract(side))
+  path.lineTo(base)
+  const { x: left, y: top, w, h, d } = normalized(paper, path)
+  const id = createShapeId()
+  if (!editor.canCreateShapes([id])) throw new CanvasInputError('page shape limit reached')
+  editor.createShape<VectorShape>({
+    id, type: VECTOR, parentId: frame.id, x: left, y: top,
+    props: { kind: 'path', w, h, d, fill: '#00000000', stroke, strokeWidth },
+  })
+  if (editor.getShape(id)?.parentId !== frame.id) {
+    editor.deleteShapes([id])
+    throw new CanvasInputError('could not place arrow in frame')
+  }
+  return { id }
+}
+
 function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
+  if (!frame && args.kind === 'arrow') return addArrow(editor, args)
+  if (['end_x', 'end_y', 'bend', 'stroke_width'].some(k => k in args)) throw new CanvasInputError('arrow fields require kind arrow')
   const kinds = ['rect', 'ellipse', 'polygon', 'star']
   if (!kinds.includes(args.kind)) throw new Error(`kind must be one of ${kinds.join(', ')}`)
   if (args.items !== undefined) return addVectorBatch(editor, args)

@@ -227,6 +227,25 @@ async def test_add_shape_happy(bot_client):
     assert _payload(data) == {"id": "shape:v1"}
 
 
+@pytest.mark.parametrize("change", [
+    {"frame": None},
+    {"items": []},
+    {"fill": "#112233"},
+    {"end_x": 100001},
+    {"end_x": 2},
+    {"bend": -21},
+    {"stroke": "#123"},
+    {"stroke_width": 65},
+])
+async def test_add_shape_rejects_invalid_arrow_before_browser(bot_client, change):
+    await _open(bot_client)
+    args = {"kind": "arrow", "frame": "shape:board", "x": 0, "y": 0, "end_x": 40, "end_y": 0, **change}
+    call = await _call(bot_client, "add_shape", args)
+    data = await (await call).json()
+    assert data["result"]["isError"] is True
+    assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
+
+
 @pytest.mark.parametrize("gradient_type", ["linear", "radial"])
 async def test_add_shape_forwards_editable_gradient(bot_client, gradient_type):
     await _open(bot_client)
