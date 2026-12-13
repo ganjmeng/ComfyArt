@@ -917,9 +917,14 @@ SPECS: dict[str, dict] = {
         "Render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024). With crop, pass one upright "
         "artboard id and an integer-pixel rectangle relative to its top left. The tool crops its 1x "
-        "render before scaling to max_px for a safe-area or mobile preview. It does not save an export.",
+        "render before scaling to max_px for a safe-area or mobile preview. It does not save an export. "
+        "For a mark on plain paper, crop tightly to its placed rectangle and set crop.contrast_against to "
+        "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "
+        "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
+        "against the original for cut strokes; intentional bleed is fine.",
         {"ids": _IDS, "max_px": {"type": "integer"},
          "crop": _schema({
+             "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
              "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
