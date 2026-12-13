@@ -2951,7 +2951,6 @@ class LocalLlmProvider(AgentProvider):
         """One assistant message. A multi-step paid batch is priced before any paid tool_use."""
         parsed = []
         tripped = False
-        admitted_rows: set[int] = set()
         accepted_single = 0  # #707: a second generate in the same step is still the extra call
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
@@ -3027,26 +3026,18 @@ class LocalLlmProvider(AgentProvider):
             if not _known_tool(name):
                 from .run_budget import unknown_tool_message
                 reject = "[tool error] " + unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang)
-            from .skill_output import is_single, single_image_skip
+            from .skill_output import is_single, output_of, single_image_skip
             base_gens = int(getattr(run, "single_image_gens", 0) or 0) if run is not None else 0
             if failed_quote and failed_quote.get("single_image") and _tool_base(name) == "generate_image":
                 # Tentatively admit one retry for pricing. Dispatch still requires Start.
                 base_gens = 0
             # #979: single-image is per template (packaging eco is 1, gold is 3).
             call_preset = str(args.get("preset") or getattr(run, "current_preset", "") or "")
-            generated = base_gens + accepted_single
-            skill = args.get("skill") or current_skill
-            if _tool_base(name) == "generate_image" and is_single(skill, call_preset):
-                # Each approved line in a mixed plan has its own allowance. A replay
-                # or a rejected sibling must not consume another line's slot.
-                row = (_approved_image_row(run, args, model_args, chat_id, 1)
-                       if not has_quote and len(getattr(run, "confirmed_image_rows", None) or ()) > 1 else None)
-                if row is not None and id(row) not in admitted_rows:
-                    admitted_rows.add(id(row))
-                    generated = 0
-                if not generated:
-                    accepted_single += 1
-            skip = single_image_skip(_tool_base(name), skill, lang, generated, call_preset)
+            skip = single_image_skip(_tool_base(name), args.get("skill") or current_skill, lang,
+                                     base_gens + accepted_single, call_preset)
+            if skip is None and _tool_base(name) == "generate_image" and is_single(
+                    args.get("skill") or current_skill, call_preset):
+                accepted_single += 1
             replay = False
             if run is not None and name == "generate_image":
                 from .agent_loop import paid_key
@@ -3127,7 +3118,12 @@ class LocalLlmProvider(AgentProvider):
                     chunks[i] = await self._emit_result(
                         it, block, emit=emit, done=done, lang=lang, is_error=True)
                     continue
-            if it.get("skip"):
+            # Only capped plan rows have a per-skill limit enforced by
+            # _prepared_plan_steps. Static single-image tools keep their run limit.
+            if it.get("skip") and not (
+                    it["name"] == "generate_image"
+                    and (output_of(it["args"].get("skill")) or {}).get("images_max") == 1
+                    and (quote_item is not None or len(getattr(run_for_plan, "confirmed_image_rows", None) or ()) > 1)):
                 # #707: single-image skills do not list models, expand, or generate twice.
                 chunks[i] = await self._emit_result(it, it["skip"], emit=emit, done=done, lang=lang)
                 continue
@@ -3407,6 +3403,13 @@ class LocalLlmProvider(AgentProvider):
                 if block:
                     chunks[i] = await self._emit_result(
                         it, block, emit=emit, done=done, lang=lang, is_error=True)
+                    continue
+                # A previous single still must not suppress a different approved line.
+                # Use the live balance so replayed or duplicate calls get no extra slot.
+                if it.get("skip") and not (
+                        len(getattr(run_for_plan, "confirmed_image_rows", None) or ()) > 1
+                        and _approved_image_row(run_for_plan, quote_args, it.get("model_args"), chat_id, 1)):
+                    chunks[i] = await self._emit_result(it, it["skip"], emit=emit, done=done, lang=lang)
                     continue
             plan_key = canon_key(name, it["args"], plan=True) if name in PAID_TOOLS else None
             if name == "generate_image":

@@ -300,7 +300,8 @@ async def test_dispatch_quotes_and_sends_at_most_one_hero(monkeypatch, choice):
         assert submits == []
 
 
-async def test_mixed_quote_preserves_each_approved_row_across_restore(monkeypatch):
+@pytest.mark.parametrize("same_batch", [False, True])
+async def test_mixed_quote_preserves_each_approved_row_across_restore(monkeypatch, same_batch):
     from ComfyArt.api.run_store_sqlite import SqliteRunStore
     from ComfyArt.bot.local_llm import LocalLlmProvider, _PLAN_REFUSE, _PlanGate
     from ComfyArt.bot.providers import TurnHandle, TurnRequest
@@ -362,6 +363,15 @@ async def test_mixed_quote_preserves_each_approved_row_across_restore(monkeypatc
         {"tool": "generate_video", "arguments": video},
         {"tool": "generate_image", "arguments": slide},
     ]
+    if same_batch:
+        await dispatch(run, [tool_call("quote", "quote_plan", {"steps": steps}),
+                             tool_call("crt", "generate_image", crt),
+                             tool_call("video", "generate_video", video),
+                             tool_call("slide", "generate_image", slide)])
+        assert len(confirmations) == 1
+        assert [args["prompt"] for _, args in submits] == [crt["prompt"], video["prompt"], slide["prompt"]]
+        assert [row["remaining"] for row in run.confirmed_image_rows] == [0, 0]
+        return
     await dispatch(run, [tool_call("quote", "quote_plan", {"steps": steps}),
                          tool_call("crt", "generate_image", crt),
                          tool_call("video", "generate_video", video)])
