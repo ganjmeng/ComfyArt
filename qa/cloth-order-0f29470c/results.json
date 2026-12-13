@@ -1,0 +1,165 @@
+{
+  "source": "33bae79f7a05e8e243befa74d7fb6696c3c06ef13d883d0bf7c25415fc5fc5fb",
+  "main": "0f29470cf0c447d4d265395bd58435f55576b61a",
+  "calls": {
+    "ab": {
+      "regions": [
+        {
+          "x": 24,
+          "y": 94,
+          "width": 373,
+          "height": 373,
+          "contrast_against": "#A76F46"
+        },
+        {
+          "x": 808,
+          "y": 94,
+          "width": 373,
+          "height": 373,
+          "contrast_against": "#A76F46"
+        }
+      ],
+      "previews": [
+        "0065a9cf3de066ff613ece7a5faf8d20b407baef058384a1e13c4e49de66a529",
+        "6056a375d4e0c4c6e41c52cc7f6bfa44dd0418ba3cfb91e2493c031c52317eb8"
+      ],
+      "calls": 3,
+      "cost": 0.0128992,
+      "tools": 54,
+      "zip": "711811438d66138037cdad636eb7d03876d647d3542c0d43e2043c4dc833dd0c"
+    },
+    "ba": {
+      "regions": [
+        {
+          "x": 808,
+          "y": 94,
+          "width": 373,
+          "height": 373,
+          "contrast_against": "#A76F46"
+        },
+        {
+          "x": 24,
+          "y": 94,
+          "width": 373,
+          "height": 373,
+          "contrast_against": "#A76F46"
+        }
+      ],
+      "previews": [
+        "6056a375d4e0c4c6e41c52cc7f6bfa44dd0418ba3cfb91e2493c031c52317eb8",
+        "0065a9cf3de066ff613ece7a5faf8d20b407baef058384a1e13c4e49de66a529"
+      ],
+      "calls": 3,
+      "cost": 0.013004,
+      "tools": 54,
+      "zip": "711811438d66138037cdad636eb7d03876d647d3542c0d43e2043c4dc833dd0c"
+    },
+    "edgeAB": {
+      "regions": [
+        {
+          "x": 972,
+          "y": 94,
+          "width": 209,
+          "height": 200
+        },
+        {
+          "x": 972,
+          "y": 267,
+          "width": 209,
+          "height": 200
+        }
+      ],
+      "previews": [
+        "1719e4049048705c169b2423f21c9b95dcd646d2097772cfb532be294f760ac0",
+        "284bf2a7f531360412c64c2026782c4ccde57dae92545ceb1da5f2fb05bf4ac7"
+      ],
+      "calls": 3,
+      "cost": 0.012482,
+      "tools": 54,
+      "zip": "711811438d66138037cdad636eb7d03876d647d3542c0d43e2043c4dc833dd0c"
+    },
+    "edgeBA": {
+      "regions": [
+        {
+          "x": 972,
+          "y": 267,
+          "width": 209,
+          "height": 200
+        },
+        {
+          "x": 972,
+          "y": 94,
+          "width": 209,
+          "height": 200
+        }
+      ],
+      "previews": [
+        "284bf2a7f531360412c64c2026782c4ccde57dae92545ceb1da5f2fb05bf4ac7",
+        "1719e4049048705c169b2423f21c9b95dcd646d2097772cfb532be294f760ac0"
+      ],
+      "calls": 3,
+      "cost": 0.0127456,
+      "tools": 54,
+      "zip": "711811438d66138037cdad636eb7d03876d647d3542c0d43e2043c4dc833dd0c"
+    },
+    "focusedBA": {
+      "regions": [
+        {
+          "x": 972,
+          "y": 267,
+          "width": 209,
+          "height": 200
+        },
+        {
+          "x": 972,
+          "y": 94,
+          "width": 209,
+          "height": 200
+        }
+      ],
+      "previews": [
+        "284bf2a7f531360412c64c2026782c4ccde57dae92545ceb1da5f2fb05bf4ac7",
+        "1719e4049048705c169b2423f21c9b95dcd646d2097772cfb532be294f760ac0"
+      ],
+      "calls": 3,
+      "cost": 0.0164784,
+      "tools": 54,
+      "zip": "aa1daaab061b55b520a27264692b8a902b6d60a03c6b3f323ae2fbb6bc8059db"
+    },
+    "focusedAB": {
+      "regions": [
+        {
+          "x": 972,
+          "y": 94,
+          "width": 209,
+          "height": 200
+        },
+        {
+          "x": 972,
+          "y": 267,
+          "width": 209,
+          "height": 200
+        }
+      ],
+      "previews": [
+        "1719e4049048705c169b2423f21c9b95dcd646d2097772cfb532be294f760ac0",
+        "284bf2a7f531360412c64c2026782c4ccde57dae92545ceb1da5f2fb05bf4ac7"
+      ],
+      "calls": 3,
+      "cost": 0.0054388,
+      "tools": 54,
+      "zip": "aa1daaab061b55b520a27264692b8a902b6d60a03c6b3f323ae2fbb6bc8059db"
+    }
+  },
+  "solo": {
+    "gpt-4.1-808": 0.001194,
+    "gpt-4.1-mini-808": 0.0002284,
+    "gpt-4.1-mini-24": 0.0002284,
+    "gpt-4.1-94": 0.001072,
+    "gpt-4.1-mini-267": 0.000168,
+    "gpt-4.1-267": 0.001104,
+    "gpt-4.1-mini-94": 0.0001408,
+    "gpt-4.1-24": 0.001194
+  },
+  "total": 0.0783776
+}
