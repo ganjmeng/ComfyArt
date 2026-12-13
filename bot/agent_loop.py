@@ -1148,7 +1148,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
 
     async def goal_check(*, final: bool = False) -> sc_mod.SelfCheck:
         """Verify tool receipts against the live canvas without adding a chat block."""
-        pre = sc_mod.check(ctx.goal, ctx.blocks)
+        def review_frames():
+            from ..api.reviewed_artboard import current_frames
+
+            return current_frames(turn.chat_id)
+
+        pre = sc_mod.check(ctx.goal, ctx.blocks, review_frames=review_frames)
         if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
             return pre
         args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
@@ -1186,7 +1191,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 return pre
         return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes if isinstance(s, dict) and s.get("id")},
                             canvas_export_revisions=states,
-                            unavailable_export_ids=unavailable)
+                            unavailable_export_ids=unavailable, review_frames=review_frames)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
                      export_reply: str | None = None) -> TurnResult:

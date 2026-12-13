@@ -150,6 +150,54 @@ def test_requires_a_matching_use_and_deduplicates_each_frame():
     assert sc.placed_ids == [FRAME]
 
 
+@pytest.mark.parametrize("prompt", [
+    "Deliver only the approved artboard as PNG.",
+    "请只导出审核通过的画板。",
+])
+def test_approved_delivery_requires_the_current_tool_use_binding(prompt):
+    binding = {"ask_id": "current-review", "question_id": "direction"}
+    current = {("current-review", "direction"): FRAME, ("current-review", "detail"): "shape:detail"}
+    ordinary = export_blocks(call="preview")
+    forged = export_blocks({**CURRENT_RECEIPT, "reviewed_artboard": binding}, call="forged")
+    for wrong in ({"ask_id": "old-review"}, {"question_id": "detail"}):
+        wrong_request = {**REQUEST, "reviewed_artboard": {**binding, **wrong}}
+        denied = export_blocks(request=wrong_request, call="stale")
+        result = check(prompt, ordinary + forged + denied, canvas_export_revisions=LIVE,
+                       review_frames=lambda: current)
+        assert result.from_native_export and not result.passed and not result.placed_ids
+
+    approved = export_blocks(request={**REQUEST, "reviewed_artboard": binding}, call="approved")
+    result = check(prompt, ordinary + approved + forged, canvas_export_revisions=LIVE,
+                   review_frames=lambda: current)
+    assert result.passed and result.placed_ids == [FRAME]
+    assert not check(prompt, approved, canvas_export_revisions=LIVE, review_frames=lambda: {}).passed
+
+
+@pytest.mark.parametrize("prompt", [
+    "Export approved artboard shape:comparison as 2048×1152 PNG. Export artboard shape:contact as 1280×720 PNG.",
+    "导出获选画板 shape:comparison 为 2048×1152 PNG。导出画板 shape:contact 为 1280×720 PNG。",
+])
+@pytest.mark.parametrize(("mode", "comparison", "contact"), [
+    ("both", True, True),
+    ("plain", False, True),
+    ("old-selection", False, True),
+    ("wrong-size", True, False),
+])
+def test_mixed_native_delivery_checks_approval_and_size_per_frame(prompt, mode, comparison, contact):
+    binding = {"ask_id": "confirmed-review", "question_id": "direction"}
+    request = REQUEST if mode == "plain" else {**REQUEST, "reviewed_artboard": binding}
+    ordinary = {"id": "shape:contact", "width": 1366 if mode == "wrong-size" else 1280, "height": 720}
+    blocks = export_blocks(request=request)
+    blocks += export_blocks({**CURRENT_RECEIPT, **ordinary}, request=ordinary, call="contact")
+    live = {**LIVE, ordinary["id"]: ArtboardState((ordinary["width"], ordinary["height"]), CURRENT_REVISION)}
+    mapping = {("confirmed-review", "direction"): "shape:former-choice" if mode == "old-selection" else FRAME}
+    result = check(prompt, blocks, canvas_export_revisions=live, review_frames=lambda: mapping)
+    assert result.from_native_export and result.goal.count == 2
+    assert result.passed is (comparison and contact)
+    assert (FRAME in result.placed_ids) is comparison
+    assert (ordinary["id"] in result.placed_ids) is contact
+
+
 def test_late_receipt_cannot_replace_a_later_failed_export():
     old = export_blocks()
     latest = export_blocks(call="new-export", result_status="error")
@@ -196,6 +244,7 @@ def test_png_export_cannot_satisfy_a_separate_paid_stage():
 
 @pytest.mark.parametrize("prompt", [
     "导出这张画板",
+    "请导出已选中的画板。",
     "请把这张画板导出PNG",
     "请导出这张画板，不要重新生成。",
     "Export this artboard as a 1× PNG.",

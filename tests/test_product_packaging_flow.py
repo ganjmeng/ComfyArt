@@ -512,7 +512,7 @@ PINNED_SHA256 = {
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
     "bot/skill_output.py": "fcee36b866764a5cb9019fc02802701ed885fdf1a790c0d9a58265acaf0f2f4e",  # #1138 animated-poster agent plan
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "40cf0d97474618a011db3a8546b55ec8584a02fdef01ff72d207f3131709857d",  # #1226 verified native export
+    "bot/self_check.py": "542674245ebfb372c53423270bac26d77c61521a8f5b0d7ba9d94f69696c9e52",  # #1226 verified native export
 }
 
 
