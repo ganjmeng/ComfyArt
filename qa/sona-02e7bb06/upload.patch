@@ -1,0 +1,13 @@
+--- a/fixture/test_sona_cta_specs.py
++++ b/fixture/test_sona_cta_specs.py
+@@ -96,8 +96,8 @@
+             return page, tool
+ 
+         page, tool = await open_canvas("asset")
+-        await page.locator("input[type=file][accept*=image]").first.set_input_files(original)
+-        await page.locator(".tl-image").first.wait_for()
++        await page.locator(".ca-dock input[type=file][accept*=image]").first.set_input_files(original)
++        await page.wait_for_function("""() => window.__caEditor.getCurrentPageShapes().some(image => image.type === "image" && window.__caEditor.getAsset(image.props.assetId)?.props.src.includes("/view?"))""")
+         [asset] = [item for item in (await tool("get_canvas", {}))["shapes"] if item["type"] == "image"]
+         asset_url = urljoin(app_url, asset["url"])
+         origin = urlsplit(app_url)
