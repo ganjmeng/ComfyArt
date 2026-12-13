@@ -1,6 +1,7 @@
 import hashlib
 import io
 import logging
+import math
 import re
 from pathlib import Path
 
@@ -46,6 +47,12 @@ _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, [
 
 _GRADIENT_TYPES = ("linear", "radial")
 _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
+_ARROW_COORD = {"type": "number", "minimum": -100000, "maximum": 100000}
+_ARROW_FIELDS = {
+    "end_x": _ARROW_COORD, "end_y": _ARROW_COORD,
+    "bend": {"type": "number", "description": "Signed midpoint offset in px along the unit normal (-dy, dx), at most half the endpoint distance in magnitude. Default 0."},
+    "stroke_width": {"type": "number", "minimum": 1, "maximum": 64, "description": "Arrow stroke in px. Default 4."},
+}
 _GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
 _GRADIENT_HEX = r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
 _MAX_GRADIENT_STOPS = 16
@@ -60,6 +67,33 @@ _GRADIENT = _schema({
                             "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."},
               }, ["offset", "color"])},
 }, ["type", "stops"])
+
+
+def _validate_arrow(args: dict) -> None:
+    if args.get("kind") != "arrow":
+        if args.keys() & _ARROW_FIELDS.keys():
+            raise ValueError("end_x, end_y, bend and stroke_width require kind=arrow")
+        return
+    if args.keys() - _ARROW_FIELDS.keys() - {"kind", "frame", "x", "y", "stroke"}:
+        raise ValueError("arrow accepts only kind, frame, x, y, end_x, end_y, bend, stroke and stroke_width")
+    if not isinstance(args.get("frame"), str) or not re.fullmatch(r"shape:[^\s]+", args["frame"]):
+        raise ValueError("arrow requires a frame id from get_canvas")
+    for key in ("x", "y", "end_x", "end_y"):
+        value = args.get(key)
+        if type(value) not in (int, float) or not -100000 <= value <= 100000:
+            raise ValueError(f"arrow {key} must be a number from -100000 to 100000")
+    length = math.hypot(args["end_x"] - args["x"], args["end_y"] - args["y"])
+    if length < 4:
+        raise ValueError("arrow endpoints must be at least 4 px apart")
+    bend = args.get("bend", 0)
+    if type(bend) not in (int, float) or not abs(bend) <= length / 2:
+        raise ValueError("arrow bend magnitude must be at most half the endpoint distance")
+    stroke = args.get("stroke", "#333333")
+    if not isinstance(stroke, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", stroke):
+        raise ValueError("arrow stroke must be a #RRGGBB color")
+    width = args.get("stroke_width", 4)
+    if type(width) not in (int, float) or not 1 <= width <= 64:
+        raise ValueError("arrow stroke_width must be a number from 1 to 64")
 
 
 def _validate_gradient(gradient: object) -> None:
@@ -116,6 +150,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     size = update["font_size"]
                     if type(size) not in (int, float) or not 0 < size < float("inf"):
                         raise ValueError("font_size must be a finite positive number")
+        if action == "add_shape":
+            _validate_arrow(args)
         if action == "add_gradient_shape":
             if any(field not in args for field in _GRADIENT_SHAPE_FIELDS):
                 raise ValueError("add_gradient_shape requires kind, frame, x, y, width, height and gradient")
@@ -1282,10 +1318,12 @@ SPECS: dict[str, dict] = {
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
         ["text"]),
     "add_shape": _tool(
-        "Add an editable vector (gradient for single shapes only). x/y are page coordinates or local to frame. For repeated shapes in a frame, "
+        "Add an editable vector (gradient for single shapes only). x/y are page coordinates or local to frame. "
+        "For a single arrow, supply frame, local x/y and end_x/end_y (±100000 px, at least 4 px apart), "
+        "optionally bend, stroke (#RRGGBB, default #333333) and stroke_width only. For repeated non-arrow shapes in a frame, "
         "send 1-64 items instead of top-level geometry. Each uses the shared kind and sides, with optional "
         "fill/stroke hex overrides. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
-        {"kind": {"type": "string", "enum": list(_VECTOR_KINDS)}, **_REGION,
+        {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "arrow"]}, **_REGION, **_ARROW_FIELDS,
          "sides": {"type": "integer"}, "fill": {"type": "string"}, "stroke": {"type": "string"},
          "frame": _PLACE["frame"], "gradient": _GRADIENT,
          "items": {"type": "array", "minItems": 1, "maxItems": 64,
