@@ -18,6 +18,17 @@ def test_missing_inputs_do_not_request_images():
     assert parse_goal("设计一张线框图").count == 1
 
 
+def test_explicit_html_delivery_requires_a_live_page():
+    brief = "设计图评审平台，仅交付可离线操作的 HTML，包含两个视图。"
+    placed = [{"type": "tool_result", "name": "place_html", "text": '{"id":"shape:h"}'}]
+    assert check(brief, placed, {"shape:h"}).passed
+    assert check(brief, placed, set()).missing == 1
+    assert check(brief, gen_blocks(1)).missing == 1
+    assert check("Deliver only HTML", [dict(placed[0], status="error")]).missing == 1
+    assert parse_goal(brief + "另做两张海报") == parse_goal("做两张海报")
+    assert parse_goal("只生成 HTML 截图").kind == "image"
+
+
 def gen_blocks(n_jobs: int, shapes_per_job: int = 1, fail: bool = False):
     blocks = []
     for j in range(n_jobs):

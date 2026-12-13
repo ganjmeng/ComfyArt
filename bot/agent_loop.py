@@ -837,8 +837,8 @@ _DETAIL_LABEL = {"zh": ("步数", DETAIL_TOKEN_LABEL["zh"], "积分", "用时"),
 
 # Body fragments used when the locked template would mislead (EL 6441143985): no estimate -> no
 # credits clause; no parsable goal -> no "n/m"; non-image or no output -> no "张".
-_UNIT = {"zh": {"image": "张", "video": "段视频", "text": "条文案", "": "个结果"},
-         "en": {"image": "images", "video": "videos", "text": "texts", "": "results"}}
+_UNIT = {"zh": {"image": "张", "video": "段视频", "text": "条文案", "html": "个网页", "": "个结果"},
+         "en": {"image": "images", "video": "videos", "text": "texts", "html": "HTML pages", "": "results"}}
 _FRAG = {
     "zh": {"progress": "已完成 {n}/{m}", "ask": "已达到单次步数上限，已生成的图会保留。", "est": "，继续大约需要 {x} 积分",
            "done": "已完成", "kept": "已保留生成的 {n} {u}", "kept_none": "进度已保存", "free": "未扣费", "declined": "报价没有确认，不会扣费",
@@ -984,7 +984,7 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
         last = ctx.done[-1] if ctx.done else ""
         step = last or _STALL_LABEL[lk].get(stop.sub, stop.sub)
         miss = (f"{check.missing} {sc_mod._KIND_LABEL[lk][goal.kind]}" if lk == "en" else
-                f"{check.missing} {dict(image='张', video='段', text='条')[goal.kind]}{sc_mod._KIND_LABEL[lk][goal.kind]}") if goal else ""
+                f"{check.missing} {dict(image='张', video='段', text='条', html='个')[goal.kind]}{sc_mod._KIND_LABEL[lk][goal.kind]}") if goal else ""
         reason = (stop.detail or _STALL_LABEL[lk].get(stop.sub, "") or stop.code).strip().splitlines()
         plain = (_budget_reason(ctx, stop.dimension, lk) if key == "budget" else
                  _stuck_reason(ctx, stop.sub, lk) if key == "stuck" else (reason[0] if reason else "")[:160])

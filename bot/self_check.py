@@ -338,12 +338,22 @@ _MISSING_VISUAL_INPUT = re.compile(
 )
 
 
+# An explicit, standalone HTML deliverable takes precedence over incidental
+# mentions of graphics (e.g. a design review app), not counted media requests.
+_HTML_ONLY = re.compile(
+    r"(?:仅|只)(?:交付|输出|生成|提供)(?:离线|操作|交互式?|独立|完整|单文件|[可的\s])*HTML(?:\s*(?:文件|网页|页面))?"
+    r"|\b(?:only\s+(?:deliver|output)|(?:deliver|output)\s+only)\s+(?:(?:an?|offline|standalone|interactive)\s+)*HTML(?:\s+(?:file|page))?",
+    re.I,
+)
+
+
 def parse_goal(text: str) -> Optional[Goal]:
     """Deliverable kind + count from the user's request. None for chat / Q&A (no check)."""
     # Keep surrounding count words and nouns separate when removing geometry.
     t = _GEN_GEOMETRY.sub(" ", text or "")
     t = _MISSING_VISUAL_INPUT.sub(" ", t)
-    if not _GEN_VERB.search(t):
+    html_only = _HTML_ONLY.search(t)
+    if not _GEN_VERB.search(t) and not html_only:
         return None
     has_image = bool(re.search(_KINDS["image"][0], t) or re.search(rf"\b(?:{_KINDS['image'][1]})\b", t, re.I))
     has_video = bool(re.search(_KINDS["video"][0], t) or re.search(rf"\b(?:{_KINDS['video'][1]})\b", t, re.I))
@@ -358,6 +368,8 @@ def parse_goal(text: str) -> Optional[Goal]:
                       rf"(?:[\w-]+\s+){{0,3}}?(?:{en})\b", t, re.I)
         if m and _num(m.group(1)):
             return Goal(kind, _num(m.group(1)))
+    if html_only and not video_action and re.match(r"\s*(?:$|[。.,，;；!！])", t[html_only.end():]):
+        return Goal("html", 1)
     if has_video and has_image:
         # "让选中的图动起来做成视频" -> video; "为一期原创视频做封面图" -> image
         return Goal("video", 1) if video_action else Goal("image", 1)
@@ -827,6 +839,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
         return sc
     generated = 0
     text_out = 0
+    html_ids: dict[str, None] = {}
     asked_input = attempted = False
     attempt_tools = _attempt_tools()
     submitted: list[str] = []   # job/shape ids from paid submits of the goal kind, in order
@@ -863,7 +876,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
         if isinstance(data, dict) and data.get("status") == "needs_input" and data.get("submitted") is False:
             asked_input = True
             continue
-        if name in attempt_tools:
+        if name in attempt_tools or (goal.kind == "html" and name == "place_html"):
             attempted = True  # a generation was submitted (or errored) this turn: the check applies
         if b.get("status") in ("error", "cancelled"):
             continue
@@ -876,12 +889,17 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
                     generated += max(1, len(_shape_ids(r.get("shapes"))))  # one job may hold N outputs
         elif name == "add_text" and goal.kind == "text" and data.get("id"):
             text_out += 1
+        elif name == "place_html" and goal.kind == "html" and not data.get("error"):
+            sid = data.get("id")
+            if isinstance(sid, str) and sid and data.get("status") not in ("error", "declined", "cancelled"):
+                html_ids[sid] = None
     rec = turn_result_from_blocks(blocks) or {"shapes": [], "failures": []}
-    want = {"image": {"image"}, "video": {"video"}, "text": {"text"}}[goal.kind]
-    # portrait_studio_redo is in _SHAPE_TYPE as "image", so a redo's wait_generation
-    # node is already typed as an image here. Do not count a generic "shape" as an
-    # image (other skills / no skill must still fail when nothing is on the canvas).
-    ids = [s["id"] for s in rec["shapes"] if s.get("type") in want]
+    if goal.kind == "html":
+        # Only direct place_html receipts count, never inferred wait_generation shapes.
+        ids = list(html_ids)
+        generated = len(ids)
+    else:
+        ids = [s["id"] for s in rec["shapes"] if s.get("type") == goal.kind]
     if canvas_ids is not None:
         ids = [i for i in ids if i in canvas_ids]
         sc.canvas_checked = True
@@ -945,8 +963,8 @@ _MISSING_TEXT = {
     "en": "Goal check failed: {exp} {kind} requested, {gen} generated, {placed} on the canvas, {miss} missing. "
           "What was generated is kept on the canvas.",
 }
-_KIND_LABEL = {"zh": {"image": "图", "video": "视频", "text": "文案"},
-               "en": {"image": "image(s)", "video": "video(s)", "text": "text item(s)"}}
+_KIND_LABEL = {"zh": {"image": "图", "video": "视频", "text": "文案", "html": "网页"},
+               "en": {"image": "image(s)", "video": "video(s)", "text": "text item(s)", "html": "HTML page(s)"}}
 _FAIL_TEXT = {"zh": "失败原因：{r}", "en": "Failure reason: {r}"}
 
 
@@ -977,7 +995,7 @@ def missing_note(sc: SelfCheck, lang: str) -> str:
             return f"Verified {sc.placed} PNG exports." + text_note
         note = f"Artboard export check incomplete. Verified {sc.placed}, still missing {sc.missing}."
         return note + text_note + (" Export the changed artboards again." if sc.stale_export_ids else "")
-    unit = {"image": "张", "video": "段", "text": "条"}[sc.goal.kind]
+    unit = {"image": "张", "video": "段", "text": "条", "html": "个"}[sc.goal.kind]
     if sc.in_flight:
         return _PENDING_TEXT[lk].format(exp=sc.goal.count, kind=_KIND_LABEL[lk][sc.goal.kind], unit=unit,
                                         sub=min(sc.generated, sc.placed) + sc.pending, pending=sc.pending)
