@@ -1,0 +1,216 @@
+[
+  {
+    "name": "skill",
+    "args": {
+      "action": "read",
+      "id": "dihua-editorial"
+    }
+  },
+  {
+    "name": "get_canvas",
+    "args": {}
+  },
+  {
+    "name": "skill",
+    "args": {
+      "action": "read",
+      "id": "dihua-editorial",
+      "path": "layout.json"
+    }
+  },
+  {
+    "name": "get_canvas",
+    "args": {
+      "page": "page:page"
+    }
+  },
+  {
+    "name": "create_frame",
+    "args": {
+      "width": 1536,
+      "height": 2048,
+      "name": "立面之間 · 迪化街街屋觀察",
+      "x": 900,
+      "y": 300
+    }
+  },
+  {
+    "name": "add_shape",
+    "args": {
+      "frame": "shape:wE4BRHD3fpKziUCHd9jvz",
+      "kind": "rect",
+      "x": 0,
+      "y": 0,
+      "width": 1536,
+      "height": 2048,
+      "fill": "#f8f5ef"
+    }
+  },
+  {
+    "name": "add_shape",
+    "args": {
+      "frame": "shape:wE4BRHD3fpKziUCHd9jvz",
+      "kind": "rect",
+      "x": 289,
+      "y": 230,
+      "width": 958,
+      "height": 3,
+      "fill": "#a04936"
+    }
+  },
+  {
+    "name": "place_image",
+    "args": {
+      "frame": "shape:wE4BRHD3fpKziUCHd9jvz",
+      "id": "shape:LvVwj_kwabXtjIHFdand2",
+      "x": 0,
+      "y": 896,
+      "width": 1536,
+      "height": 1152,
+      "crop": {
+        "top": 0,
+        "right": 1,
+        "bottom": 1,
+        "left": 0
+      }
+    }
+  },
+  {
+    "name": "add_text",
+    "args": {
+      "frame": "shape:wE4BRHD3fpKziUCHd9jvz",
+      "text": "臺北 · 大稻埕",
+      "x": 285,
+      "y": 133,
+      "width": 1090,
+      "font_size": 60,
+      "font": "Noto Serif CJK TC",
+      "color": "#8e402f",
+      "font_weight": 400,
+      "align": "left"
+    }
+  },
+  {
+    "name": "add_text",
+    "args": {
+      "frame": "shape:wE4BRHD3fpKziUCHd9jvz",
+      "text": "立面之間",
+      "x": 277,
+      "y": 236,
+      "width": 1090,
+      "font_size": 246,
+      "font": "Noto Serif CJK TC",
+      "color": "#231f20",
+      "font_weight": 400,
+      "align": "left"
+    }
+  },
+  {
+    "name": "add_text",
+    "args": {
+      "frame": "shape:wE4BRHD3fpKziUCHd9jvz",
+      "text": "迪化街街屋觀察",
+      "x": 285,
+      "y": 550,
+      "width": 1090,
+      "font_size": 66,
+      "font": "Noto Serif CJK TC",
+      "color": "#231f20",
+      "font_weight": 700,
+      "align": "left"
+    }
+  },
+  {
+    "name": "add_text",
+    "args": {
+      "frame": "shape:wE4BRHD3fpKziUCHd9jvz",
+      "text": "紅磚柱、灰泥浮雕與木窗，\n構成連續的街屋立面。",
+      "x": 286,
+      "y": 662,
+      "width": 1090,
+      "font_size": 54,
+      "font": "Noto Serif CJK TC",
+      "color": "#312a27",
+      "font_weight": 400,
+      "align": "left"
+    }
+  },
+  {
+    "name": "export_artboard",
+    "args": {
+      "id": "shape:wE4BRHD3fpKziUCHd9jvz",
+      "width": 1536,
+      "height": 2048
+    }
+  },
+  {
+    "name": "get_canvas",
+    "args": {
+      "export_revisions_for": [
+        "shape:wE4BRHD3fpKziUCHd9jvz"
+      ]
+    }
+  },
+  {
+    "name": "get_canvas",
+    "args": {}
+  },
+  {
+    "name": "get_canvas",
+    "args": {
+      "page": "page:page"
+    }
+  },
+  {
+    "name": "get_canvas",
+    "args": {
+      "export_revisions_for": [
+        "shape:wE4BRHD3fpKziUCHd9jvz"
+      ]
+    }
+  },
+  {
+    "name": "get_canvas",
+    "args": {
+      "page": "page:page"
+    }
+  },
+  {
+    "name": "get_canvas",
+    "args": {
+      "page": "page:page"
+    }
+  },
+  {
+    "name": "get_canvas",
+    "args": {
+      "export_revisions_for": [
+        "shape:wE4BRHD3fpKziUCHd9jvz"
+      ]
+    }
+  },
+  {
+    "name": "get_canvas",
+    "args": {
+      "page": "page:page"
+    }
+  },
+  {
+    "name": "get_canvas",
+    "args": {
+      "page": "page:page"
+    }
+  },
+  {
+    "name": "get_canvas",
+    "args": {
+      "page": "page:page"
+    }
+  },
+  {
+    "name": "get_canvas",
+    "args": {
+      "page": "page:page"
+    }
+  }
+]
