@@ -24,7 +24,37 @@ import { t } from './i18n'
 
 export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
-export class CropPreviewError extends Error {}
+export class CanvasInputError extends Error {}
+
+function addVectorBatch(editor: Editor, args: Args) {
+  const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
+  if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== editor.getCurrentPageId() ||
+      editor.isShapeOrAncestorLocked(frame) || editor.getIsReadonly()) throw new CanvasInputError('items require an editable frame on this page')
+  const { items, sides } = args
+  if (!Array.isArray(items) || !items.length || items.length > 64) throw new CanvasInputError('expected 1-64 items')
+  const geometry = ['x', 'y', 'width', 'height']
+  if (geometry.some(key => key in args)) throw new CanvasInputError('put geometry inside items only')
+  if (sides !== undefined && (!Number.isInteger(sides) || sides < 3 || sides > 100)) throw new CanvasInputError('expected 3-100 sides')
+  const allowed = new Set([...geometry, 'fill', 'stroke'])
+  const shapes = items.map((item, index) => {
+    if (!item || Object.keys(item).some(key => !allowed.has(key)) ||
+        !geometry.every(key => Number.isFinite(item[key])) || item.width <= 0 || item.height <= 0 ||
+        ![item.fill, item.stroke, args.fill, args.stroke].every(v => v === undefined || typeof v === 'string')) {
+      throw new CanvasInputError(`invalid geometry or style in items[${index}]`)
+    }
+    const { x, y, width: w, height: h, fill = args.fill, stroke = args.stroke } = item
+    return { id: createShapeId(), type: VECTOR as typeof VECTOR, parentId: frame.id, x, y,
+      props: { kind: args.kind, w, h, ...(fill ? { fill } : {}), stroke: stroke || '', ...(sides ? { sides } : {}) } }
+  })
+  const ids = shapes.map(shape => shape.id)
+  if (!editor.canCreateShapes(ids)) throw new CanvasInputError('items exceed the page shape limit')
+  editor.createShapes<VectorShape>(shapes)
+  if (ids.some(id => editor.getShape(id)?.parentId !== frame.id)) {
+    editor.deleteShapes(ids)
+    throw new CanvasInputError('could not place all items in frame')
+  }
+  return { shapes: ids }
+}
 
 function imagePlacement(editor: Editor, args: Args, source: { w: number; h: number }) {
   const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
@@ -157,34 +187,34 @@ async function viewArtboardCrop(editor: Editor, args: Args) {
   const frame = Array.isArray(ids) && ids.length === 1 && typeof ids[0] === 'string'
     ? editor.getShape(ids[0] as TLShapeId)
     : undefined
-  if (frame?.type !== 'frame') throw new CropPreviewError('crop requires exactly one artboard id')
+  if (frame?.type !== 'frame') throw new CanvasInputError('crop requires exactly one artboard id')
   const { w, h } = frame.props
   const { x, y, width, height } = args.crop ?? {}
   if (![x, y, width, height].every(Number.isSafeInteger) || x < 0 || y < 0 || width <= 0 ||
       height <= 0 || x + width > w || y + height > h) {
-    throw new CropPreviewError('crop must be an integer-pixel rectangle inside the artboard')
+    throw new CanvasInputError('crop must be an integer-pixel rectangle inside the artboard')
   }
   const { a, b, c, d, e, f } = editor.getShapePageTransform(frame)
   const epsilon = 1e-6
   if (Math.abs(a - 1) > epsilon || Math.abs(d - 1) > epsilon || Math.abs(b) > epsilon || Math.abs(c) > epsilon ||
       !Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {
-    throw new CropPreviewError('crop requires an upright artboard with an integer export size')
+    throw new CanvasInputError('crop requires an upright artboard with an integer export size')
   }
   if (w * h > CROP_SOURCE_MAX_PIXELS || Math.max(w, h) > 8192) {
-    throw new CropPreviewError('1x crop source exceeds the preview limit of 16 megapixels or 8192 pixels on one side')
+    throw new CanvasInputError('1x crop source exceeds the preview limit of 16 megapixels or 8192 pixels on one side')
   }
   const paper = args.crop.contrast_against
   if (paper !== undefined && (typeof paper !== 'string' || !/^#[0-9a-f]{6}$/i.test(paper))) {
-    throw new CropPreviewError('crop.contrast_against must be a #RRGGBB color')
+    throw new CanvasInputError('crop.contrast_against must be a #RRGGBB color')
   }
   const limit = args.max_px === undefined ? VIEW_MAX_PX : args.max_px
-  if (!Number.isSafeInteger(limit) || limit <= 0) throw new CropPreviewError('max_px must be a positive integer')
+  if (!Number.isSafeInteger(limit) || limit <= 0) throw new CanvasInputError('max_px must be a positive integer')
   const { blob } = await exportImage(editor, [frame.id], {
     format: 'png', scale: 1, pixelRatio: 1, background: false,
   })
   const image = await createImageBitmap(blob)
   try {
-    if (image.width !== w || image.height !== h) throw new CropPreviewError('crop source does not match the artboard at 1x')
+    if (image.width !== w || image.height !== h) throw new CanvasInputError('crop source does not match the artboard at 1x')
     const scale = Math.min(1, Math.min(2048, limit) / Math.max(width, height))
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(width * scale))
@@ -302,6 +332,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   add_shape: (editor, args) => {
     const kinds = ['rect', 'ellipse', 'polygon', 'star']
     if (!kinds.includes(args.kind)) throw new Error(`kind must be one of ${kinds.join(', ')}`)
+    if (args.items !== undefined) return addVectorBatch(editor, args)
     const id = createShapeId()
     const center = editor.getViewportPageBounds().center
     editor.createShape<VectorShape>({

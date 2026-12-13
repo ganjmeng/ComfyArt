@@ -1187,11 +1187,13 @@ SPECS: dict[str, dict] = {
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
         ["text"]),
     "add_shape": _tool(
-        "Add a vector shape: kind rect, ellipse, polygon (sides) or star (sides = points). fill and "
-        "stroke as hex. x/y are page coordinates, or relative to frame when frame is given.",
-        {"kind": {"type": "string", "enum": ["rect", "ellipse", "polygon", "star"]}, "x": _POINT, "y": _POINT,
-         "width": _POINT, "height": _POINT, "sides": {"type": "integer"}, "fill": {"type": "string"},
-         "stroke": {"type": "string"}, "frame": _PLACE["frame"]},
+        "Add an editable vector. x/y are page coordinates or local to frame. For repeated shapes in a frame, "
+        "send 1-64 items instead of top-level geometry. Each uses the shared kind and sides, with optional "
+        "fill/stroke hex overrides. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
+        {"kind": {"type": "string", "enum": ["rect", "ellipse", "polygon", "star"]}, **_REGION,
+         "sides": {"type": "integer"}, "fill": {"type": "string"}, "stroke": {"type": "string"},
+         "frame": _PLACE["frame"], "items": {"type": "array", "minItems": 1, "maxItems": 64,
+             "items": _schema({**_REGION, "fill": {"type": "string"}, "stroke": {"type": "string"}}, list(_REGION))}},
         ["kind"]),
     "create_frame": _tool(
         "Create an artboard frame (name, width, height). children: shape ids to move inside it.",
