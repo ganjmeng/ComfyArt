@@ -40,6 +40,8 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+_SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"])
+
 _GRADIENT_TYPES = ("linear", "radial")
 _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
 _GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
@@ -436,6 +438,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if choice.get("requested_model"):
             result["requested_model"] = choice["requested_model"]
             result["model_fallback_reason"] = choice["fallback_reason"]
+    if action == "view_canvas" and "skill_image" in args:
+        # Older clients ignore the new selector and render the page instead.
+        if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
+            raise ValueError("This client cannot preview that installed image. Refresh the canvas.")
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
@@ -986,7 +992,8 @@ SPECS: dict[str, dict] = {
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "export_revisions_for": _IDS}),
     "view_canvas": _tool(
-        "Render real pixels of the current page (default), of some shapes or frames (ids), so you can "
+        "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
+        "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
         "With crop, pass one upright "
@@ -998,7 +1005,7 @@ SPECS: dict[str, dict] = {
         "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
         "against the original for cut strokes; intentional bleed is fine.",
-        {"ids": _IDS, "max_px": {"type": "integer"},
+        {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "crop": _schema({
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
@@ -1293,7 +1300,7 @@ SPECS: dict[str, dict] = {
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
         "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id.",
-        {"id": _ID, "skill_image": _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"]),
+        {"id": _ID, "skill_image": _SKILL_IMAGE,
          "frame": _PLACE["frame"], **_REGION,
          "crop": _schema(
              {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
@@ -1347,7 +1354,7 @@ SPECS: dict[str, dict] = {
         "use query to filter by id or name. Continue with the same query and offset=next_offset while has_more. "
         "Read with id or name "
         "(and optional path for a bundled file); resources with the same id or name lists paths and types, "
-        "using offset=next_offset for more entries. Read the installed image path for skill_image and source_width/source_height before sizing place_image. "
+        "using offset=next_offset for more entries. Read the installed image path for skill_image and source_width/source_height before sizing place_image. Inspect it first with view_canvas(skill_image=...). "
         "Save with name and instructions to store a reusable workflow the "
         "user wants to keep, plus an optional one-line description. To edit an existing skill, save with its id "
         "(several skills can share a name); instructions and description you leave out are kept. "

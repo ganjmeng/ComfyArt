@@ -24,6 +24,7 @@ from test_agent_budget_391 import Rig, calls, stop_of, store  # noqa: F401
 def test_view_canvas_key_ignores_max_px_and_order():
     assert _view_canvas_key("get_canvas", {"ids": ["shape:a"]}) == ""
     assert _view_canvas_key("view_canvas", {}) == "page"
+    assert not _view_canvas_key("view_canvas", {"skill_image": {"id": "kit", "path": "photo.png"}})
     assert _view_canvas_key("view_canvas", {"ids": [], "max_px": 900}) == "page"
     k1 = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"], "max_px": 1024})
     k2 = _view_canvas_key("view_canvas", {"ids": ["shape:b", "shape:a", "shape:a"], "max_px": 900})

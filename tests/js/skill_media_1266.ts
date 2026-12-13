@@ -161,6 +161,9 @@ async function main() {
   const originalFiles = skillFiles.get(imageList)!
   skillFiles.set(imageList, JSON.stringify({ [path]: 'https://example.invalid/private.png' }))
   await assert.rejects(skillTool({ action: 'read', id: second, path }), /installed local image/)
+  const preview = async (input: object) => LAYOUT_HANDLERS.view_canvas(editor, input, () => {}, '')
+  await assert.rejects(preview({ skill_image: result.skill_image, ids: [id] }), /alone/)
+  await assert.rejects(preview({ skill_image: result.skill_image }), /installed local image/)
   await assert.rejects(place(args), /installed local image/)
   assert.equal(requests.length, reads, 'an untrusted stored URL was never resolved')
   skillFiles.set(imageList, originalFiles)

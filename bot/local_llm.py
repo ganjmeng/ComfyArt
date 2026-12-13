@@ -394,6 +394,9 @@ def _view_canvas_key(name: str, args: dict) -> str:
     if _tool_base(name) != "view_canvas":
         return ""
     ids = args.get("ids") if isinstance(args, dict) else None
+    # Installed files can change independently of the page, including under the same id and path.
+    if isinstance(args, dict) and "skill_image" in args:
+        return ""
     if isinstance(args, dict) and "crop" in args:
         return "crop:" + json.dumps(
             [ids, args["crop"], args.get("max_px", 1024)], sort_keys=True, separators=(",", ":"),

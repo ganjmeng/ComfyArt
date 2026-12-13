@@ -224,6 +224,32 @@ function previewSource(editor: Editor, shape: TLShape) {
   }
 }
 
+async function viewSkillImage(args: Args) {
+  const { id, path } = args.skill_image ?? {}
+  if (args.ids !== undefined || args.crop !== undefined || typeof id !== 'string' || !id ||
+      typeof path !== 'string' || !path) {
+    throw new CanvasInputError('preview an installed skill_image with id and path alone')
+  }
+  const limit = args.max_px === undefined ? VIEW_MAX_PX : args.max_px
+  if (!Number.isSafeInteger(limit) || limit <= 0) throw new CanvasInputError('max_px must be a positive integer')
+  const ref = await skillImageSource(id, path)
+  const image = new Image()
+  image.src = viewUrl(ref)
+  await image.decode()
+  const { naturalWidth: w, naturalHeight: h } = image
+  const scale = Math.min(1, Math.min(2048, limit) / Math.max(w, h))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(w * scale))
+  canvas.height = Math.max(1, Math.round(h * scale))
+  const ctx = canvas.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return {
+    skill_image: { id, path }, source_width: w, source_height: h, width: canvas.width, height: canvas.height,
+    png: await blobBase64(await canvasBlob(canvas, 'image/png')),
+  }
+}
+
 async function viewCanvasCrop(editor: Editor, args: Args) {
   const { ids } = args
   const { target, asset, w, h, e, f } = cropSource(editor,
@@ -434,6 +460,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
   },
   view_canvas: async (editor, args) => {
+    if (args.skill_image !== undefined) return viewSkillImage(args)
     if (args.crop !== undefined) return viewCanvasCrop(editor, args)
     const ids = Array.isArray(args.ids) && args.ids.length ? args.ids.map((id: string) => shapeOf(editor, id).id) : [...editor.getCurrentPageShapeIds()]
     if (!ids.length) throw new Error('the page is empty')
