@@ -1,0 +1,67 @@
+[
+  {
+    "label": "trial-AB",
+    "head": "cd9f91310d03132a6cf5dd8ba14f3cafd550ba84",
+    "order": "AB",
+    "chosen": "B",
+    "answer": "審圖：畫板 1536×2048，照片以原比例 4:3 滿版置入（1536×1152，y=608），左右無裁切，三段相鄰立面與屋頂輪廓橫貫整個版面、連續關係完整；上方暖白留白區依序為磚紅小標「臺北 · 大稻埕」、282px 大字宋體主標「立面之間」、69px 副標「迪化街街屋觀察」，下方磚紅細線與 54px 說明文字收尾，四組文案逐字無誤、無多餘字樣或捏造資訊，原照仍以獨立圖層保留在畫布上。\n\n已生成完成：直式 3:4 中文建築展陳海報，1536 × 2048 單張 PNG。\n\n下一步建議：若想再調整，可只改動文字層（例如把主標換成兩行、或把說明文字改為左對齊貼齊磚紅線），照片與版式骨架不必重做；也可以另存一版 A 版式（照片內縮留邊）做並排比較。",
+    "code_present": false,
+    "single_sentence": false,
+    "visible": null,
+    "toolbar_sha": "149e6207d0c97f1a28e4d42328ada4680819c8293d6e93503c2edd12f554387d",
+    "zip_sha": "415092808d82e25d83a2233240aecd7bea0a7fd95d50c40ee57ad06e6a28d88c",
+    "requests": 10
+  },
+  {
+    "label": "trial-BA",
+    "head": "cd9f91310d03132a6cf5dd8ba14f3cafd550ba84",
+    "order": "BA",
+    "chosen": "B",
+    "answer": "審圖：照片以 1536×1152 滿版寬度置入，比例與原圖 2400×1800 完全一致，屋頂輪廓與三段相鄰立面在左右兩端都沒有被裁掉，紅磚柱與木窗的節奏保持連續；上方 608px 的暖白留白承載三層文字，主標 282px 宋體粗體居中，四字寬 1128px，在 1344px 欄寬內不換行，與 69px 副標之間有清楚的行距，不會互相擠壓；底部磚紅細線 3px 與 54px 說明文字形成收尾，說明文字單行 1188px，仍在欄寬內。整體層級由上而下遞減，磚紅只出現在地名與細線兩處，沒有捏造任何構件或字樣。\n\n已完成匯出：1536 × 2048 的單張 PNG，暖白底、墨色字、磚紅細線，四組文案逐字排出。\n\n下一步建議：若要把這張放進展場，可以再依同一組座標做一版 A 式（照片內縮留邊、文字左對齊）作為並列比較；或把主標字距微調、說明文字改為兩行，讓小尺寸閱讀更鬆。需要我做哪一種，告訴我一聲即可。",
+    "code_present": false,
+    "single_sentence": false,
+    "visible": null,
+    "toolbar_sha": "149e6207d0c97f1a28e4d42328ada4680819c8293d6e93503c2edd12f554387d",
+    "zip_sha": "61c09c2b57a115fada7a2f2b9e62d9fcaa5e5eff1ce4cacf4958c6271326189a",
+    "requests": 12
+  },
+  {
+    "label": "AB",
+    "head": "ad947da49ff000f5cb111bbced4fd68f69873e84",
+    "order": "AB",
+    "chosen": "B",
+    "answer": "已匯出 1536 × 2048 的單張 1× PNG（原生可編輯圖層，原照保留為畫布上的獨立參考）。選用版式 B：讓照片滿版貫穿左右，以保住三段立面的連續關係與屋頂輪廓；代價是照片四周不留白邊，因此把呼吸空間全部交給上方置中的標題區與底部磚紅細線下的說明。",
+    "code_present": true,
+    "single_sentence": false,
+    "visible": true,
+    "toolbar_sha": "149e6207d0c97f1a28e4d42328ada4680819c8293d6e93503c2edd12f554387d",
+    "zip_sha": "415092808d82e25d83a2233240aecd7bea0a7fd95d50c40ee57ad06e6a28d88c",
+    "requests": 15
+  },
+  {
+    "label": "final-AB",
+    "head": "c1602dadc79080d4c01014af49bc6ba716c603c9",
+    "order": "AB",
+    "chosen": "B",
+    "answer": "已匯出 1536 × 2048 的單張 1× PNG：選用 B 版，也就是照片滿版、文字居中；關鍵取捨是讓街屋立面橫貫整個版面，以保住三段相鄰立面的連續關係，並把主標與說明分別放在上下兩塊乾淨的暖白留白上。",
+    "code_present": true,
+    "single_sentence": true,
+    "visible": true,
+    "toolbar_sha": "149e6207d0c97f1a28e4d42328ada4680819c8293d6e93503c2edd12f554387d",
+    "zip_sha": "415092808d82e25d83a2233240aecd7bea0a7fd95d50c40ee57ad06e6a28d88c",
+    "requests": 9
+  },
+  {
+    "label": "final-BA",
+    "head": "c1602dadc79080d4c01014af49bc6ba716c603c9",
+    "order": "BA",
+    "chosen": "B",
+    "answer": "已匯出 1536 × 2048 的單張 1× PNG：選用版式 B，讓原照以 4:3 全寬滿版置入，完整保留屋頂輪廓與三段立面的連續關係；代價是照片左右不留白，因此把四組文字全部集中在上下暖白留白區，以維持閱讀呼吸。",
+    "code_present": true,
+    "single_sentence": true,
+    "visible": true,
+    "toolbar_sha": "149e6207d0c97f1a28e4d42328ada4680819c8293d6e93503c2edd12f554387d",
+    "zip_sha": "61c09c2b57a115fada7a2f2b9e62d9fcaa5e5eff1ce4cacf4958c6271326189a",
+    "requests": 11
+  }
+]
