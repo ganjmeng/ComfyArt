@@ -256,11 +256,23 @@ const defaultPlacer: Placer = async (editor, holder, media, job) => {
   selectResults(editor, holder, ids)
 }
 
+// The page state replaces this immutable array on a selection change, even if
+// the user later selects the same result again.
+const agentSelection = new WeakMap<Editor, readonly TLShapeId[]>()
+
+export function clearAgentSelection(editor: Editor, candidates: TLShapeId[]) {
+  const selection = editor.getSelectedShapeIds()
+  if (selection === agentSelection.get(editor) && selection.length === 1 && candidates.includes(selection[0]!)) {
+    editor.selectNone()
+  }
+}
+
 export function selectResults(editor: Editor, holder: TLShape, ids: TLShapeId[]) {
   if (!ids.length) return
   // #322 Agent (quiet): follow the latest result once. Manual gen (#307): select only — no zoom.
   if (holder.meta.quiet) {
     editor.select(ids[ids.length - 1]!)
+    agentSelection.set(editor, editor.getSelectedShapeIds())
     followResultViewport(editor)
     return
   }
