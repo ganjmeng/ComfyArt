@@ -1,0 +1,5 @@
+# #1214 · 45b5730f · final-01
+
+Open the CC0 photograph and install dihua-editorial.zip from review-assets 5824400dfbd28fa71d15babc90756ae913085f63, qa/1214-editorial-45b5730f. Select the skill and reference in Composer and send input.json composer. The test adapter exposes skill, get_canvas, create_frame, place_image, add_shape, add_text and export_artboard to deepseek/deepseek-v4.1-flash-1017 via WaveSpeed. The ZIP defines positions and styles. No fixed tool sequence. This tests execution of a supplied layout, not layout invention or unrestricted default planning.
+
+Check the four editable strings and image identity, reopen in fresh Chromium and compare toolbar 1x PNG against release/poster.png in that same archive. Both hashes match receipt.json. Calls 9–19 requested more canvas reads after export on call 8. IdenticalCallGuard blocked the fourth identical call at 19 before the adapter limit of 20. The canvas check passed but the session failed. Keep this as a negative regression. No remote image jobs. Text cost for this attempt was USD 0.05478864.
