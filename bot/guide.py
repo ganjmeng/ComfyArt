@@ -153,6 +153,8 @@ AGENT_GUIDE = (
     "or view_video with the returned video URL. Compare visible details with the brief, including "
     "framing, text and requested proportions. Before recommending a panel, if the overview is unclear, "
     "use a targeted view_canvas crop to check the actual pose or detail against the request. "
+    "For a series, use view_canvas(contact_sheet=true, ids=[...]) in delivery order to compare "
+    "repetition, numbering, typography and subject continuity across the set. Zoom in separately for small copy. "
     "For area, compare width fraction times height fraction. "
     "Report visible mismatches. If inspection is unavailable or returns without pixels, "
     "say what could not be verified and report only confirmed facts. Never infer appearance from a prompt "

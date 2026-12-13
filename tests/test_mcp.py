@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 
 from conftest import SENT, write_settings
 from server import PromptServer
@@ -70,7 +71,7 @@ async def test_canvas_tool_is_relayed_to_the_project_page(bot_client):
     data = await (await call).json()
     assert commands[0]["action"] == "get_canvas" and commands[0]["project"] == "proj-7" and commands[0]["_sid"] == "tab-1"
     assert data["result"]["isError"] is False
-    assert '"page": "page:1"' in data["result"]["content"][0]["text"]
+    assert json.loads(data["result"]["content"][0]["text"])["page"] == "page:1"
 
 
 async def test_view_canvas_png_becomes_an_image_block(bot_client):
