@@ -8,11 +8,11 @@ from dataclasses import dataclass, field
 from typing import AbstractSet, Callable, Optional
 from urllib.parse import parse_qs, urlsplit
 
-_CN_NUM = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+_CN_NUM = {"一": 1, "两": 2, "兩": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
 _EN_NUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
            "seven": 7, "eight": 8, "nine": 9, "ten": 10, "a couple of": 2, "several": 3}
 _KINDS = {
-    "image": (r"张|幅|封面图|封面|缩略图|图|图片|图像|海报|插画|照片",
+    "image": (r"张|幅|封面图|封面|缩略图|图|图片|图像|海[报報]|插画|照片",
               r"images?|pictures?|photos?|posters?|illustrations?|renders?|covers?|thumbnails?"),
     "video": (r"个视频|段视频|条视频|视频", r"videos?|clips?|animations?"),
     "text": (r"条文案|段文案|个文案|文案|标语", r"captions?|slogans?|copies|copy|headlines?"),
@@ -214,6 +214,7 @@ class Goal:
     kind: str
     count: int
     reviewed: bool = False
+    layout_layers: dict[str, dict[str, str]] = field(default_factory=dict, repr=False)
 
 
 @dataclass(frozen=True)
@@ -339,7 +340,7 @@ def parse_goal(text: str) -> Optional[Goal]:
     for kind, (zh, en) in _KINDS.items():
         if kind == "video" and has_image and not video_action:
             continue  # e.g. "为一段视频做封面图" / "thumbnail for one video": deliverable is the image
-        m = re.search(rf"(\d+|[一两二三四五六七八九十]{{1,2}})\s*(?:张|幅|个|段|条|组)?\s*(?:{zh})", t)
+        m = re.search(rf"(\d+|[一两兩二三四五六七八九十]{{1,2}})\s*(?:[张張]|幅|个|段|条|组)?\s*(?:{zh})", t)
         if m and _num(m.group(1)):
             return Goal(kind, _num(m.group(1)))
         m = re.search(rf"\b(\d+|a couple of|an?|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+"
@@ -572,6 +573,53 @@ def _requested_text_replacements(text: str) -> tuple[dict[str, TextReplacement],
     return replacements, "".join(clauses)
 
 
+def _composed_frames(blocks: list[dict], candidates: set[str]) -> dict[str, dict[str, str]]:
+    """Recognize an image and editable text placed on a previously empty board before export."""
+    from .local_llm import _json_obj, _tool_base
+
+    empty, seen, composed = set(), set(), {}
+    pending = {}
+    additions = {frame: {} for frame in candidates}
+    for b in blocks:
+        if not isinstance(b, dict):
+            continue
+        name = _tool_base(str(b.get("name") or ""))
+        kind, cid = b.get("type"), b.get("id")
+        if kind == "tool_use":
+            args = b.get("input") if isinstance(b.get("input"), dict) else {}
+            if name == "export_artboard":
+                frame = args.get("id")
+                if isinstance(frame, str) and frame in candidates:
+                    if set(additions[frame].values()) == {"image", "ca-text"}:
+                        composed[frame] = additions[frame].copy()
+            elif name in ("place_image", "add_text") and isinstance(cid, str) and cid:
+                frame = args.get("frame")
+                if isinstance(frame, str) and frame in empty:
+                    pending[cid] = (name, frame)
+            continue
+        if kind != "tool_result" or b.get("status") != "success":
+            continue
+        if name == "get_canvas":
+            data = _json_obj(str(b.get("text") or "")) or {}
+            shapes = data.get("shapes")
+            if not data.get("page") or data.get("truncated") or not isinstance(shapes, list):
+                continue
+            occupied = {s["frame"] for s in shapes if isinstance(s, dict) and isinstance(s.get("frame"), str)}
+            for shape in shapes:
+                if isinstance(shape, dict) and shape.get("type") == "frame":
+                    frame = shape.get("id")
+                    if isinstance(frame, str) and frame in candidates and frame not in seen:
+                        seen.add(frame)
+                        if frame not in occupied:
+                            empty.add(frame)
+        elif isinstance(cid, str) and cid in pending:
+            tool, frame = pending.pop(cid)
+            child = (_json_obj(str(b.get("text") or "")) or {}).get("id")
+            if tool == name and isinstance(child, str) and child.startswith("shape:"):
+                additions[frame][child] = "image" if name == "place_image" else "ca-text"
+    return composed
+
+
 def _native_exports(
     goal_text: str, goal: Optional[Goal], blocks: list[dict], *, generation_done: bool = False,
     review_frames: Optional[ReviewReader] = None,
@@ -589,11 +637,12 @@ def _native_exports(
     raw_clauses = _export_clauses(raw)
     clauses = [(raw_clause, clause) for raw_clause in raw_clauses
                if _EXPORT_TARGET.search(clause := _CANVAS_REFERENCE.sub(" ", raw_clause))]
+    request = _EXPORT_DIMENSIONS.sub(" ", text)
+    output_specs = _INPUT_SPEC_PHRASE.sub(" ", request)
+    incompatible = _OTHER_EXPORT.search(output_specs) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(output_specs))
     if clauses:
         approved_clauses = [target for target, clause in clauses if _APPROVED_ARTBOARD_TARGET.search(clause)]
-        request = _EXPORT_DIMENSIONS.sub(" ", text)
-        output_specs = _INPUT_SPEC_PHRASE.sub(" ", request)
-        if _OTHER_EXPORT.search(output_specs) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(output_specs)):
+        if incompatible:
             return None, {}, set()
         counts = [count for _, clause in clauses
                   for count in _export_counts(_EXPORT_DIMENSIONS.sub(" ", clause), _ARTBOARD_COUNT, _PNG_COUNT,
@@ -665,6 +714,13 @@ def _native_exports(
         and block.get("status") == "success" and _tool_base(str(block.get("name") or "")) == "create_frame"
         and (data := _json_obj(str(block.get("text") or ""))) and isinstance(data.get("id"), str)
     }
+    existing = set(exports) - authored
+    if existing and not raw_clauses and not incompatible:
+        sizes = {(int(w), int(h)) for w, h in _EXPORT_DIMENSIONS.findall(text)}
+        eligible = {f for f in existing if not sizes or sizes == {exports[f].size}}
+        if eligible:
+            goal.layout_layers = _composed_frames(blocks, eligible)
+            authored.update(goal.layout_layers)
     current = {frame: size for frame, size in exports.items() if frame in authored}
     return (goal, current, set()) if current else (None, {}, set())
 
@@ -674,6 +730,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
           canvas_export_revisions: Optional[dict[str, ArtboardState]] = None,
           verified_text_ids: Optional[set[str]] = None,
           unavailable_export_ids: Optional[set[str]] = None,
+          live_layers: Optional[dict[str, tuple[str, str]]] = None,
           review_frames: Optional[ReviewReader] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
@@ -694,13 +751,13 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
         if not native_goal:
             return generated
     result = _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids,
-                           generated.generated if generated else 0)
+                           generated.generated if generated else 0, live_layers)
     result.text_replacements = replacements
     result.unverified_text_ids = [sid for sid in replacements if sid not in (verified_text_ids or ())]
     return result
 
 
-def _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids, generated):
+def _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids, generated, live_layers):
     live_revisions = canvas_export_revisions or {}
     live_ids = []
     stale_ids = []
@@ -712,6 +769,10 @@ def _export_check(native_goal, exports, required, canvas_export_revisions, unava
             continue
         current = live_revisions.get(frame)
         if current == exported_state:
+            if layers := native_goal.layout_layers.get(frame):
+                present = {kind for child, kind in layers.items() if (live_layers or {}).get(child) == (frame, kind)}
+                if present != {"image", "ca-text"}:
+                    continue
             (unavailable_ids if frame in missing_files else live_ids).append(frame)
         elif current and current.size == exported_state.size:
             stale_ids.append(frame)

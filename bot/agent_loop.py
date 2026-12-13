@@ -1188,8 +1188,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                      if export.saved_png is not None and states.get(frame) == export}
             if saved:
                 unavailable = await to_thread(_unavailable_saved_exports, saved)
-        if pre.from_native_export and pre.generated:
-            # The revision response deliberately omits generated images.
+        layers = None
+        if pre.from_native_export and (pre.generated or pre.goal.layout_layers):
+            # The revision response only contains frames, not their children or generated images.
             try:
                 full, _ = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
                 shapes = json.loads(full)["shapes"]
@@ -1197,8 +1198,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 return pre
             if not isinstance(shapes, list):
                 return pre
+            layers = {s["id"]: (s["frame"], s["type"]) for s in shapes if isinstance(s, dict)
+                      and all(isinstance(s.get(k), str) for k in ("id", "frame", "type"))}
         return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes if isinstance(s, dict) and s.get("id")},
-                            canvas_export_revisions=states, verified_text_ids=verified_ids,
+                            canvas_export_revisions=states, verified_text_ids=verified_ids, live_layers=layers,
                             unavailable_export_ids=unavailable, review_frames=review_frames)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
