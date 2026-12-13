@@ -97,16 +97,18 @@ def test_queued_message_cannot_replace_reference_in_the_active_turn():
     assert loose_src_map(chat["id"]) == {"loose:0": UPLOAD_URL_1}
 
 
-def test_place_image_uses_only_the_delivered_upload(relay):
+def test_preview_and_placement_use_only_the_delivered_upload(relay):
     chat = _chat_with_uploads(("loose:0", UPLOAD_URL, "photo.png"))
     chat_store.create_message(
         chat_id=chat["id"], role="user", status="queued",
         blocks=[{"type": "image", "url": UPLOAD_URL_1, "shape": "loose:0"}],
     )
     args = {"id": "loose:0", "_attached_image": UPLOAD_URL_1}
+    _run(chat["id"], {"ids": ["loose:0"], "_attached_image": UPLOAD_URL_1}, "view_canvas")
     _run(chat["id"], args, "place_image")
     _run(chat["id"], {**args, "id": "shape:abc"}, "place_image")
     assert SENT == [
+        ("view_canvas", {"ids": ["loose:0"], "_attached_image": UPLOAD_URL}, chat["id"]),
         ("place_image", {"id": "loose:0", "_attached_image": UPLOAD_URL}, chat["id"]),
         ("place_image", {"id": "shape:abc"}, chat["id"]),
     ]
@@ -118,9 +120,12 @@ def test_place_image_refuses_unavailable_and_mixed_uploads(relay):
     for args in ({"id": "loose:9", "_attached_image": UPLOAD_URL},
                  {"id": "loose:1"}, {"id": "loose:0", "skill_image": {}}):
         assert _run(chat["id"], args, "place_image")["submitted"] is False
+    for ids in (["shape:a", "loose:0"], ["loose:0", "loose:1"], ["loose:9"]):
+        assert _run(chat["id"], {"ids": ids}, "view_canvas")["submitted"] is False
     token = MCP_EXTERNAL.set(True)
     try:
         assert _run(chat["id"], {"id": "loose:0"}, "place_image")["submitted"] is False
+        assert _run(chat["id"], {"ids": ["loose:0"]}, "view_canvas")["submitted"] is False
     finally:
         MCP_EXTERNAL.reset(token)
     chat_store.create_message(

@@ -82,14 +82,19 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
   return { frame, x, y, props: { w: width, h: height, crop } }
 }
 
+function checkAttachedImage(args: Args, id: unknown) {
+  const attached = args._attached_image
+  if (args.skill_image !== undefined || typeof id !== 'string' || !/^loose:\d+$/.test(id) ||
+      typeof attached !== 'string' || !isViewUrl(attached) || refKind(attached) !== 'image') {
+    throw new CanvasInputError('use one attached image id from this chat')
+  }
+}
+
 async function placeSourceImage(editor: Editor, args: Args) {
   const attached = args._attached_image
   const { id, path } = args.skill_image ?? {}
   if (attached !== undefined) {
-    if (args.skill_image !== undefined || typeof args.id !== 'string' || !/^loose:\d+$/.test(args.id) ||
-        typeof attached !== 'string' || !isViewUrl(attached) || refKind(attached) !== 'image') {
-      throw new CanvasInputError('use one attached image id from this chat')
-    }
+    checkAttachedImage(args, args.id)
   } else if (args.id !== undefined || typeof id !== 'string' || !id || typeof path !== 'string' || !path) {
     throw new Error('pass either a canvas id or a skill_image with an installed skill id and relative path')
   }
@@ -179,7 +184,7 @@ async function blobBase64(blob: Blob): Promise<string> {
 }
 
 // Measure before downscaling: thin strokes can disappear in a mobile preview.
-function contrastMargins(image: ImageBitmap, x: number, y: number, w: number, h: number, paper: string) {
+function contrastMargins(image: ImageBitmap | HTMLImageElement, x: number, y: number, w: number, h: number, paper: string) {
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = Math.min(h, 256)
@@ -227,10 +232,14 @@ function cropSource(editor: Editor, target: TLShape | undefined) {
       !Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {
     throw new CanvasInputError('crop requires an upright artboard or image with integer pixel dimensions')
   }
+  checkCropSize(w, h)
+  return { target, asset, w, h, e, f }
+}
+
+function checkCropSize(w: number, h: number) {
   if (w * h > CROP_SOURCE_MAX_PIXELS || Math.max(w, h) > 8192) {
     throw new CanvasInputError('1x crop source exceeds the preview limit of 16 megapixels or 8192 pixels on one side')
   }
-  return { target, asset, w, h, e, f }
 }
 
 function previewSource(editor: Editor, shape: TLShape) {
@@ -244,38 +253,13 @@ function previewSource(editor: Editor, shape: TLShape) {
   }
 }
 
-async function viewSkillImage(args: Args) {
-  const { id, path } = args.skill_image ?? {}
-  if (args.ids !== undefined || args.crop !== undefined || typeof id !== 'string' || !id ||
-      typeof path !== 'string' || !path) {
-    throw new CanvasInputError('preview an installed skill_image with id and path alone')
-  }
+function previewLimit(args: Args) {
   const limit = args.max_px === undefined ? VIEW_MAX_PX : args.max_px
   if (!Number.isSafeInteger(limit) || limit <= 0) throw new CanvasInputError('max_px must be a positive integer')
-  const ref = await skillImageSource(id, path)
-  const image = new Image()
-  image.src = viewUrl(ref)
-  await image.decode()
-  const { naturalWidth: w, naturalHeight: h } = image
-  const scale = Math.min(1, Math.min(2048, limit) / Math.max(w, h))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.max(1, Math.round(w * scale))
-  canvas.height = Math.max(1, Math.round(h * scale))
-  const ctx = canvas.getContext('2d')!
-  ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
-  return {
-    skill_image: { id, path }, source_width: w, source_height: h, width: canvas.width, height: canvas.height,
-    png: await blobBase64(await canvasBlob(canvas, 'image/png')),
-  }
+  return Math.min(2048, limit)
 }
 
-async function viewCanvasCrop(editor: Editor, args: Args) {
-  const { ids } = args
-  const { target, asset, w, h, e, f } = cropSource(editor,
-    Array.isArray(ids) && ids.length === 1 && typeof ids[0] === 'string'
-      ? editor.getShape(ids[0] as TLShapeId)
-      : undefined)
+function previewCrop(args: Args, w: number, h: number) {
   const { x, y, width, height } = args.crop ?? {}
   if (![x, y, width, height].every(Number.isSafeInteger) || x < 0 || y < 0 || width <= 0 ||
       height <= 0 || x + width > w || y + height > h) {
@@ -285,8 +269,71 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   if (paper !== undefined && (typeof paper !== 'string' || !/^#[0-9a-f]{6}$/i.test(paper))) {
     throw new CanvasInputError('crop.contrast_against must be a #RRGGBB color')
   }
-  const limit = args.max_px === undefined ? VIEW_MAX_PX : args.max_px
-  if (!Number.isSafeInteger(limit) || limit <= 0) throw new CanvasInputError('max_px must be a positive integer')
+  return { x, y, width, height, paper }
+}
+
+async function previewPixels(image: HTMLImageElement | ImageBitmap, limit: number, crop?: ReturnType<typeof previewCrop>) {
+  const { x, y, width, height, paper } = crop ?? {
+    x: 0, y: 0, paper: undefined,
+    width: 'naturalWidth' in image ? image.naturalWidth : image.width,
+    height: 'naturalHeight' in image ? image.naturalHeight : image.height,
+  }
+  const scale = Math.min(1, limit / Math.max(width, height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(width * scale))
+  canvas.height = Math.max(1, Math.round(height * scale))
+  const ctx = canvas.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(image, x, y, width, height, 0, 0, canvas.width, canvas.height)
+  return {
+    width: canvas.width, height: canvas.height,
+    ...(crop ? { crop: { x, y, width, height } } : {}),
+    ...(paper === undefined ? {} : { contrast_margins_px: contrastMargins(image, x, y, width, height, paper) }),
+    png: await blobBase64(await canvasBlob(canvas, 'image/png')),
+  }
+}
+
+async function viewSourceImage(args: Args) {
+  const limit = previewLimit(args)
+  const attached = args._attached_image
+  const { id, path } = args.skill_image ?? {}
+  const image = new Image()
+  if (attached !== undefined) {
+    checkAttachedImage(args, Array.isArray(args.ids) && args.ids.length === 1 ? args.ids[0] : undefined)
+    if (args.crop !== undefined && /\.(gif|webp|svg)$/i.test(refFromUrl(attached).filename)) {
+      throw new CanvasInputError('crop requires a static raster image')
+    }
+    image.src = attached
+  } else {
+    if (args.ids !== undefined || args.crop !== undefined || typeof id !== 'string' || !id ||
+        typeof path !== 'string' || !path) {
+      throw new CanvasInputError('preview an installed skill_image with id and path alone')
+    }
+    image.src = viewUrl(await skillImageSource(id, path))
+  }
+  try {
+    await image.decode()
+  } catch {
+    throw new CanvasInputError('could not decode the requested image')
+  }
+  const { naturalWidth: w, naturalHeight: h } = image
+  if (args.crop !== undefined) checkCropSize(w, h)
+  return {
+    ...(attached !== undefined ? { id: args.ids[0] } : { skill_image: { id, path } }),
+    source_width: w, source_height: h,
+    ...await previewPixels(image, limit, args.crop !== undefined ? previewCrop(args, w, h) : undefined),
+  }
+}
+
+async function viewCanvasCrop(editor: Editor, args: Args) {
+  const { ids } = args
+  const { target, asset, w, h, e, f } = cropSource(editor,
+    Array.isArray(ids) && ids.length === 1 && typeof ids[0] === 'string'
+      ? editor.getShape(ids[0] as TLShapeId)
+      : undefined)
+  const crop = previewCrop(args, w, h)
+  const { x, y, width, height } = crop
+  const limit = previewLimit(args)
   let image: ImageBitmap
   if (asset) {
     const source = new Image()
@@ -303,21 +350,12 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   try {
     if (image.width !== w || image.height !== h) throw new CanvasInputError('crop source does not match its pixel dimensions')
     const sx = target.props.w / w, sy = target.props.h / h
-    const scale = Math.min(1, Math.min(2048, limit) / Math.max(width, height))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1, Math.round(width * scale))
-    canvas.height = Math.max(1, Math.round(height * scale))
-    const ctx = canvas.getContext('2d')!
-    ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(image, x, y, width, height, 0, 0, canvas.width, canvas.height)
     return {
-      id: target.id, width: canvas.width, height: canvas.height,
-      ...(paper === undefined ? {} : { contrast_margins_px: contrastMargins(image, x, y, width, height, paper) }),
-      source_width: w, source_height: h, crop: { x, y, width, height },
+      id: target.id, source_width: w, source_height: h,
+      ...await previewPixels(image, limit, crop),
       bounds: asset
         ? { x: e + x * sx, y: f + y * sy, width: width * sx, height: height * sy }
         : { x: Math.round(e + x), y: Math.round(f + y), width, height },
-      png: await blobBase64(await canvasBlob(canvas, 'image/png')),
     }
   } finally {
     image.close()
@@ -554,7 +592,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
   },
   view_canvas: async (editor, args) => {
-    if (args.skill_image !== undefined) return viewSkillImage(args)
+    if (args.skill_image !== undefined || args._attached_image !== undefined) return viewSourceImage(args)
     if (args.crop !== undefined) return viewCanvasCrop(editor, args)
     const ids = Array.isArray(args.ids) && args.ids.length ? args.ids.map((id: string) => shapeOf(editor, id).id) : [...editor.getCurrentPageShapeIds()]
     if (!ids.length) throw new Error('the page is empty')
