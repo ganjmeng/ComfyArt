@@ -8,6 +8,7 @@ import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
 import { uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
+import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
@@ -134,7 +135,7 @@ function describe(editor: Editor, shape: TLShape) {
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
-    ...(text ? { font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
+    ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
     ...(media?.props.src ? { url: media.props.src, pixels: `${media.props.w}x${media.props.h}` } : fileSrc(editor, shape) ? { url: fileSrc(editor, shape) } : {}),
     ...(gen?.prompt ? { prompt: gen.prompt.slice(0, 300) } : {}),
     ...(shape.type === GENERATOR ? { prompt: (shape as GeneratorShape).props.prompt.slice(0, 300) } : {}),
@@ -306,7 +307,10 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
 }
 
-function textStyleProps({ font_weight: weight, line_height: line, letter_spacing: letter }: Args): Partial<TextShape['props']> {
+function textStyleProps({ font, font_weight: weight, line_height: line, letter_spacing: letter }: Args): Partial<TextShape['props']> {
+  if (font !== undefined && (typeof font !== 'string' || !cssFamily(font))) {
+    throw new CanvasInputError('font must be a non-empty family name')
+  }
   if (weight !== undefined && (!Number.isInteger(weight) || weight < 1 || weight > 1000)) {
     throw new Error('font_weight must be an integer from 1 to 1000')
   }
@@ -317,6 +321,7 @@ function textStyleProps({ font_weight: weight, line_height: line, letter_spacing
     throw new Error('letter_spacing must be a finite number of at least -20 px')
   }
   return {
+    ...(font === undefined ? {} : { font: font.trim() }),
     ...(weight === undefined ? {} : { weight }),
     ...(line === undefined ? {} : { line }),
     ...(letter === undefined ? {} : { letter }),
@@ -329,7 +334,6 @@ function textProps(args: Args): Partial<TextShape['props']> {
     ...(args.font_size ? { size: Number(args.font_size) } : {}),
     ...textStyleProps(args),
     ...(args.color ? { color: String(args.color) } : {}),
-    ...(args.font ? { font: String(args.font) } : {}),
     ...(args.align ? { align: String(args.align) } : {}),
     ...(args.width ? { w: Number(args.width), autoSize: false } : {}),
   }
@@ -658,12 +662,6 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
     const updates = (args.updates as Args[]).map((u) => {
       const shape = shapeOf(editor, u.id)
-      if (shape.type !== TEXT) {
-        if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
-        if (u.font_size !== undefined || u.font_weight !== undefined || u.line_height !== undefined || u.letter_spacing !== undefined) {
-          throw new Error('font_size, font_weight, line_height and letter_spacing require an editable text shape')
-        }
-      }
       if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
         throw new Error('font_size must be a finite positive number')
       }
@@ -671,11 +669,16 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         ...(u.font_size !== undefined ? { size: u.font_size } : {}),
         ...textStyleProps(u),
       }
-      return { u, id: shape.id, textStyle }
+      const restyle = Object.keys(textStyle).length > 0
+      if (shape.type !== TEXT) {
+        if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
+        if (restyle) throw new Error('font, font_size, font_weight, line_height and letter_spacing require an editable text shape')
+      }
+      return { u, id: shape.id, textStyle, restyle }
     })
     const updated: string[] = []
     editor.run(() => {
-      for (const { u, id, textStyle } of updates) {
+      for (const { u, id, textStyle, restyle } of updates) {
         if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
         const current = editor.getShape(id)!
         const point = u.x != null || u.y != null
@@ -686,8 +689,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
         if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
-        if (current.type === TEXT && (u.text != null || u.font_size !== undefined ||
-            u.font_weight !== undefined || u.line_height !== undefined || u.letter_spacing !== undefined || (u.width != null && !current.props.autoSize))) {
+        if (current.type === TEXT && (u.text != null || restyle || (u.width != null && !current.props.autoSize))) {
           props.h = 1 // Re-measure wrapped text even when its frame is offscreen.
         }
         if (u.color != null && current.type === TEXT) props.color = String(u.color)

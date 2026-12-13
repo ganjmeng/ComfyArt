@@ -147,9 +147,13 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert await measured_height(double, 0) == spaced
             await call("style_text", {"id": label, "font_size": 24, "letter_spacing": -21}, error="letter_spacing")
             await call("update_shapes", {"updates": [{"id": label, "line_height": 0.4}]}, error="line_height")
-            await call("style_text", {"id": label}, error="requires id and font_size")
+            await call("style_text", {"id": label}, error="requires id and at least one text style")
+            await call("style_text", {"id": label, "font": " , "}, error="font must")
+            await call("style_text", {"id": label, "font": "serif"})
+            assert (await call("get_canvas", {"ids": [label]}))["shapes"][0]["font"] == "serif"
             await call("style_text", {"id": label, "font_size": 0}, error="finite positive")
-            for invalid, hint in [({"font_weight": 700}, "require an editable text shape"),
+            for invalid, hint in [({"font": "mono"}, "require an editable text shape"),
+                                  ({"font_weight": 700}, "require an editable text shape"),
                                   ({"line_height": 1}, "require an editable text shape"),
                                   ({"letter_spacing": 1}, "require an editable text shape"),
                                   ({"text": "Wrong layer"}, "get_canvas")]:
@@ -157,6 +161,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                                                           {"id": child, **invalid}]}, error=hint)
             await call("style_text", {"id": label, "font_size": 24, "font_weight": 650,
                                       "line_height": 1.5, "letter_spacing": 1.5})
+            await call("update_shapes", {"updates": [{"id": label, "font": " sans-serif "}]})
             styled = await measured_height(spaced)
             scene = await call("get_canvas", {})
             layers = {s["id"]: s for s in scene["shapes"]}
@@ -166,6 +171,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert subset["shapes"] == wanted[1:]
             assert not (await call("get_canvas", {"ids": []}))["shapes"]
             text = layers[label]
+            assert text["font"] == "sans-serif"
             assert 71 <= styled <= 73 and text["line_height"] == 1.5 and text["letter_spacing"] == 1.5
             assert (text["font_size"], text["font_weight"], text["name"]) == (24, 650, "Title\nCaption")
 
