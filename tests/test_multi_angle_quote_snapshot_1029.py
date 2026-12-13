@@ -67,6 +67,14 @@ class _Session:
             raise aiohttp.ClientError("offline transport")
         if self.mode == "error":
             return _Response(200, {"code": 4005, "data": {}})
+        if self.mode == "missing_code":
+            return _Response(200, {"data": {"discounted_price": 0}})
+        if self.mode == "null_code":
+            return _Response(200, {"code": None, "data": {"discounted_price": 0}})
+        if self.mode == "non_ok":
+            return _Response(202, {"code": 200, "data": {"discounted_price": 0}})
+        if self.mode == "zero":
+            return _Response(200, {"code": 200, "data": {"discounted_price": 0}})
         return _Response(200, {"code": 200, "data": {"discounted_price": 0.1, "price": 0.2}})
 
 
@@ -252,6 +260,7 @@ async def _send(monkeypatch, *, mode="quote", choice="start", change_before_star
                 chat_id=cid, user_text="", goal_text=DESC, lang="zh",
                 mcp_endpoint="http://mock-no-network/mcp", model="mock-1029",
                 resume_run_id=run_id), emit, handle)
+        cached_prices = [price for price, _timestamp in wavespeed._quotes.values()]
     finally:
         if drop_before_wait:
             from ComfyArt.bot.run_store import set_run_store
@@ -262,7 +271,8 @@ async def _send(monkeypatch, *, mode="quote", choice="start", change_before_star
         bot_asks.cancel_chat_asks(cid)
         _clear_price_cache()
     return {"cid": cid, "sent": sent, "http": records, "result": result, "dropped": dropped,
-            "setup": seen_setup, "model_id": model_id, "tools": tools, "events": events}
+            "setup": seen_setup, "model_id": model_id, "tools": tools, "events": events,
+            "cached_prices": cached_prices}
 
 
 def _retarget_aspect(cid: str, aspect: str) -> None:
@@ -415,13 +425,26 @@ async def test_no_quote_card_does_not_submit(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("mode,posts", [("error", 1), ("transport", 2)])
+async def test_confirmed_zero_price_is_still_a_quote(monkeypatch):
+    out = await _send(monkeypatch, mode="zero")
+    assert len(_posts(out["http"])) == len(out["sent"]) == 1
+    assert out["cached_prices"] == [0]
+    quotes = [b for row in chat_store.list_messages(out["cid"]) for b in row["blocks"]
+              if b.get("kind") == "plan_quote"]
+    assert quotes[-1]["status"] == "answered" and quotes[-1]["lines"][0]["source"] == "quote"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode,posts", [
+    ("error", 1), ("transport", 2), ("missing_code", 1), ("null_code", 1), ("non_ok", 1),
+])
 async def test_failed_price_estimate_is_not_a_confirmed_quote(monkeypatch, mode, posts):
     out = await _send(monkeypatch, mode=mode)
     assert len(_gets(out["http"])) == 1
     assert len(_posts(out["http"])) == posts
     assert all(set(item[2]) == {"model_id", "input"} and isinstance(item[2]["input"], dict)
                for item in _posts(out["http"]))
+    assert out["cached_prices"] == []
     assert out["sent"] == []
     token = BOT_CHAT_ID.set(out["cid"])
     try:

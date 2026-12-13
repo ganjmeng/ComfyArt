@@ -34,6 +34,9 @@ export class UncertainResultError extends Error {
   }
 }
 
+/** Localized from structured WaveSpeed history fields. */
+export class WaveSpeedHistoryError extends Error {}
+
 export type PromptGraph = Record<string, { class_type: string; inputs: Record<string, unknown>; _meta?: { title?: string } }>
 
 export interface ImageRef { filename: string; subfolder: string; type: string; metadata?: { width?: number; height?: number }; svg_preview?: string; svg_state?: string; svg_message?: string }
@@ -354,7 +357,7 @@ async function waitForOutput<T>(
       const err = messages.find((m) => m[0] === 'execution_error')
       if (err) {
         const tagged = wsErrorText(err[1]?.ws_kind, err[1]?.ws_charged, err[1]?.ws_task_id)
-        if (tagged) throw new Error(tagged)
+        if (tagged) throw new WaveSpeedHistoryError(tagged)
         const raw = String(err[1]?.exception_message ?? 'execution failed')
         throw new Error(mapUnknownError(raw))
       }

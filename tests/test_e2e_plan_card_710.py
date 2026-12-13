@@ -15,6 +15,8 @@ import pytest
 
 from ComfyArt.bot.shot_plan import ask_spec, build_shots
 
+from loopback_static import serve_static_directory
+
 ROOT = Path(__file__).resolve().parent.parent
 pw = pytest.importorskip("playwright.sync_api")
 pytestmark = pytest.mark.skipif(
@@ -55,7 +57,7 @@ def page(tmp_path_factory):
         "<script src=app.js></script>",
         encoding="utf-8",
     )
-    with pw.sync_playwright() as p:
+    with serve_static_directory(d) as origin, pw.sync_playwright() as p:
         try:
             browser = p.chromium.launch()
         except Exception as e:
@@ -63,7 +65,7 @@ def page(tmp_path_factory):
         pg = browser.new_page(viewport={"width": 520, "height": 1800}, device_scale_factor=2)
         errors: list[str] = []
         pg.on("pageerror", lambda e: errors.append((getattr(e, "stack", None) or str(e))[:800]))
-        pg.goto((d / "index.html").as_uri())
+        pg.goto(f"{origin}/index.html")
         try:
             pg.wait_for_function("() => typeof window.__render === 'function'", timeout=8000)
         except Exception:

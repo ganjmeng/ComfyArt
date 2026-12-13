@@ -22,8 +22,10 @@ from multi_angle_plan_fixture import HEADPHONES_PLAN, GRID_X, GRID_Y, grid_png, 
 from ComfyArt.api import multi_angle as ma, multi_angle_crop as mc
 from test_multi_angle_stages_911 import run, setup, choose, REF  # noqa: F401
 
-REAL_PREVIEW = Path("/workspace/qa1003-5cf1a349-paid-preview/downloads/preview-9x16.png")
-REAL_PLAN = Path("/workspace/qa1003-5cf1a349-paid-preview/structured-plan.json")
+# Original WaveSpeed output from review-assets ffc403b0d47530f2d42f6bfd845c7e9890bca8ae.
+# Archive path: 911/wavespeed/20261117-5cf1a349-preview-hold/preview-9x16.png.
+REAL_PREVIEW = Path(__file__).with_name("fixtures") / "multi-angle-preview-5cf1a349.png"
+REAL_PREVIEW_SHA256 = "bbfb2c13705ea811eee65d15e6cf9b64bb23bef731a471891c36d15cadac9115"
 # sha256 of the assembled preview prompt for HEADPHONES_PLAN at f99887e9 (before this change).
 PREVIEW_PROMPT_SHA_F99887E9 = "e3610817d925343dd139ffb5f9182ea1ee69a00f7e1eabbdfbf54938e85d415f"
 
@@ -49,9 +51,9 @@ def deliver(rows, *, url=None, plan=HEADPHONES_PLAN):
 
 # ---- divider detection -------------------------------------------------------------------
 
-@pytest.mark.skipif(not REAL_PREVIEW.is_file(), reason="real 5cf1 preview archive not on this box")
 def test_real_5cf1_preview_dividers_are_detected_not_equal_thirds():
     data = REAL_PREVIEW.read_bytes()
+    assert hashlib.sha256(data).hexdigest() == REAL_PREVIEW_SHA256
     grid = mc.detect_grid(Image.open(io.BytesIO(data)).convert("RGB"))
     assert grid["size"] == [1440, 2560]
     (x1, x2), (y1, y2) = grid["x"], grid["y"]

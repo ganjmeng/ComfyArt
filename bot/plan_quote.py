@@ -78,8 +78,8 @@ _PROMPT_ONE = {
 # A skill whose output row declares always_confirm shows the card under the line too.
 # Below the line the card must not claim the confirm limit was reached.
 _PROMPT_ALWAYS = {
-    "zh": "这次生成 {total} 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
-    "en": "This generation is {total} credits. Every paid generation in this skill needs your confirmation. Start now?",
+    "zh": "这次生成 {total}。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "en": "This generation is {total}. Every paid generation in this skill needs your confirmation. Start now?",
 }
 # Shown when a confirm card passed its declared lifetime before Start.
 EXPIRED_TEXT = {
@@ -333,12 +333,6 @@ def _lang(lang: str) -> str:
     return "zh" if lang == "zh" else "en"
 
 
-def quote_started_result(approved_units_by_tool: dict[str, int] | None = None) -> str:
-    """Send the effective deliverable counts without exposing pricing or routing."""
-    return json.dumps({"ok": True, "start": True, "approved_units_by_tool": approved_units_by_tool or {}},
-                      ensure_ascii=False)
-
-
 @dataclass
 class Line:
     text: str
@@ -423,12 +417,8 @@ class Quote:
         return "quote"
 
     def started_result(self) -> str:
-        units_by_tool: dict[str, int] = {}
-        for line in self.lines:
-            if type(line.units) is int and line.units > 0:
-                tool = line.key[0]
-                units_by_tool[tool] = units_by_tool.get(tool, 0) + line.units
-        return quote_started_result(units_by_tool)
+        """No prices: the card already showed them, and an under-threshold start shows none."""
+        return json.dumps({"ok": True, "start": True}, ensure_ascii=False)
 
 
 def normalize_steps(raw: object) -> list[dict]:
@@ -824,8 +814,8 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         prompt = (_PROMPT_ONE if len(lines) == 1 else _PROMPT)[lang].format(
             n=len(lines), total=total_credits, threshold=ui_credits(threshold))
         # Under the line, an always_confirm skill does not claim the limit was reached.
-        if always and total < float(threshold) and lines and not any_estimate:
-            prompt = _PROMPT_ALWAYS[lang].format(total=total_credits)
+        if always and total < float(threshold):
+            prompt = _PROMPT_ALWAYS[lang].format(total=total_text)
     if any(ln.reason == "list_price" for ln in lines):
         question = "确定开始吗？" if lang == "zh" else "Start?"
         gap = "" if lang == "zh" else " "  # en: "…lower. Start?", never "…lower.Start?"
