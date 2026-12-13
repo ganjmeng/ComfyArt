@@ -2,7 +2,7 @@ import { atom } from 'tldraw'
 import { applyRaw748, assetDir } from './skillRaw748'
 import { unzipSync } from 'fflate'
 
-import { deleteUserFile, listUserFiles, readUserText, uploadImage, viewUrl, writeUserText } from './comfy'
+import { deleteUserFile, listUserFiles, mediaMeta, readUserText, uploadImage, viewUrl, writeUserText } from './comfy'
 import { lang, t } from './i18n'
 import { uuid } from './id'
 import { BRAND } from './brand'
@@ -1326,6 +1326,10 @@ function bundledImage(images: Record<string, string>, path: string): string | un
 export async function skillImageSource(id: string, path: string) {
   const paths = (await installedSkillFolders()).get(id)
   const src = paths && bundledImage(await readSkillImages(id, paths), path)
+  return installedImageRef(src)
+}
+
+function installedImageRef(src: string | undefined) {
   const viewPath = '/api/view?'
   if (typeof src !== 'string' || !src.startsWith(viewPath)) throw new Error('skill image must be an installed local image')
   const params = new URLSearchParams(src.slice(viewPath.length))
@@ -1429,7 +1433,13 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   if (args.path) {
     const path = String(args.path)
     const image = bundledImage(await images(), path)
-    if (image) return { id: skill.id, name: skill.name, path, kind: 'image', skill_image: { id: skill.id, path } }
+    if (image) {
+      const result = { ...identity, path, kind: 'image', skill_image: { id: skill.id, path } }
+      if (!skill.custom) return result
+      const ref = installedImageRef(image)
+      const { w, h } = await mediaMeta(viewUrl(ref), 'image')
+      return { ...result, source_width: w, source_height: h }
+    }
     if (!files.includes(path)) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${files.join(', ') || '(none)'}`)
     const content = skill.custom ? (await read(`${skill.id}/files/${path}`)) ?? '' : skill.files![path]
     const fields = { ...identity, path: args.path }

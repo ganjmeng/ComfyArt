@@ -1289,7 +1289,7 @@ SPECS: dict[str, dict] = {
         ["width", "height"]),
     "place_image": _tool(
         "Place a new editable copy of an existing canvas image inside a frame without changing its source. "
-        "Supply a canvas shape id or skill_image {id, path} from reading an installed skill's bundled image. "
+        "Supply a canvas shape id or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
         "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id.",
@@ -1347,7 +1347,7 @@ SPECS: dict[str, dict] = {
         "use query to filter by id or name. Continue with the same query and offset=next_offset while has_more. "
         "Read with id or name "
         "(and optional path for a bundled file); resources with the same id or name lists paths and types, "
-        "using offset=next_offset for more entries. A bundled image read returns a skill_image selector for place_image. "
+        "using offset=next_offset for more entries. Read the installed image path for skill_image and source_width/source_height before sizing place_image. "
         "Save with name and instructions to store a reusable workflow the "
         "user wants to keep, plus an optional one-line description. To edit an existing skill, save with its id "
         "(several skills can share a name); instructions and description you leave out are kept. "
