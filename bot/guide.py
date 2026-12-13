@@ -5,7 +5,10 @@ IMAGE_PROMPT_RULES = (
     "Do not invent hex or other color values when none were provided. "
     "Titles follow the user's language; use Chinese/English side by side when needed "
     "(e.g. 标志 / LOGO). "
-    "Do not invent dates or other facts that were not provided."
+    "Do not invent dates or other facts that were not provided. "
+    "For a follow-up view, reuse the actual canvas image ID in refs even if no new image is attached. "
+    "With no refs or base, describe the intended appearance directly without claiming a supplied image. "
+    "Use a complete visual prompt and real IDs or URLs only, never placeholders."
 )
 
 AGENT_GUIDE = (
