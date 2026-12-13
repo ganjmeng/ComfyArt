@@ -2332,11 +2332,17 @@ class LocalLlmProvider(AgentProvider):
             # Keep nested constraints and the original MCP schema for validation.
             parameters = {key: value for key, value in schema.items()
                           if key not in _CHAT_FUNCTION_ROOT_UNSUPPORTED}
+            description = str(tool.get("description") or "").strip()
+            if tool["name"] == "view_canvas":
+                description += (
+                    f" Only the latest {KEEP_SCREENSHOTS} tool screenshots reach you each round."
+                    " Inspect larger sets in batches and note findings before requesting more."
+                )
             functions.append({
                 "type": "function",
                 "function": {
                     "name": tool["name"],
-                    "description": str(tool.get("description") or "").strip(),
+                    "description": description,
                     "parameters": parameters,
                 },
             })
