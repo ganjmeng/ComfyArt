@@ -89,8 +89,7 @@ async def test_crash_after_pending_leaves_the_pending_usage_row(monkeypatch, sto
 async def test_long_call_over_60s_keeps_the_lease(monkeypatch, store):
     now = [10_000.0]
     store._clock = lambda: now[0]
-    heartbeat_s = agent_loop.RunContext.heartbeat_s
-    monkeypatch.setattr(agent_loop.RunContext, "heartbeat_s", lambda self: heartbeat_s(self) / 2000)
+    monkeypatch.setattr(agent_loop.RunContext, "heartbeat_s", lambda self: 0.01)
     r = Rig(monkeypatch, lambda m, n: calls(GEN) if n == 0 else reply("好了"), store=store,
             prices={"generate_image": 0.1})
     stolen = []
@@ -199,12 +198,6 @@ LOCKED = {
     "user_stop:quote_declined": ("已取消", "报价没有确认，不会扣费；已保留之前生成的 {n} 张", "继续", None),
     "awaiting_confirm:not_approved": ("等待确认未通过", "需要确认才能开始，未扣费", "继续", None),
     "error:network": ("网络断开了", "已保留生成的 {n} 张", "重试", None),
-    "error:paid_unconfirmed": (
-        "结果待确认",
-        "供应商尚未确认任务结果或扣费。本次运行已暂停，以免重复提交。请先核对画布和供应商用量。",
-        None,
-        None,
-    ),
     "error": ("出错了", "{reason}", "重试", None),
 }
 

@@ -4,7 +4,7 @@ import logging
 
 from .. import bot_asks, chat_store
 from ..bot_turns import ACTIVE_TURNS, broadcast
-from ._context import BOT_CHAT_ID, MCP_EXTERNAL
+from ._context import BOT_CHAT_ID
 
 log = logging.getLogger("comfyart")
 
@@ -18,10 +18,9 @@ def bot_turn_state():
 
 async def _await_ask(chat_id: str, state, spec: dict, *,
                      timeout: float | None = None,
-                     keep_pending_on_timeout: bool = False, wait_forever: bool = False,
-                     ask_id: str | None = None) -> dict:
-    ask = bot_asks.create_ask(chat_id, state.message_id, spec, ask_id=ask_id)
-    block = {"type": "ask", "ask_id": ask.id, "status": "pending", **ask.spec}
+                     keep_pending_on_timeout: bool = False, wait_forever: bool = False) -> dict:
+    ask = bot_asks.create_ask(chat_id, state.message_id, spec)
+    block = {"type": "ask", "ask_id": ask.id, "status": "pending", **spec}
     state.blocks.append(block)
     chat_store.update_message(chat_id, state.message_id, blocks=state.blocks)
     broadcast("turn_ask", {
@@ -77,17 +76,6 @@ async def ask_user(args: dict) -> dict:
         raise ValueError("ask_user is only available inside ComfyArt Agent chats")
     if state is None:
         raise ValueError("no active Agent turn for this chat")
-    args = dict(args)
-    ask_id = args.pop(bot_asks.RUN_ASK_ID_KEY, None)
-    if ask_id is not None:
-        from .. import paid_guard
-
-        scope = paid_guard.MCP_TURN.get()
-        if (MCP_EXTERNAL.get() or not isinstance(ask_id, str) or not ask_id or ask_id != state.run_ask_id
-                or scope is None or scope[0] != chat_id or not paid_guard.mcp_turn_is_current()
-                or scope[1].message_id != state.message_id):
-            raise ValueError("invalid durable question identity")
-        state.run_ask_id = ""
     skill = _active_skill(chat_id)
     if skill:
         # #1067: same card rules on every provider path (allow_other, no preselect / （推荐）).
@@ -101,17 +89,7 @@ async def ask_user(args: dict) -> dict:
         log.warning("[ComfyArt/ask] ask_user rejected, no card rendered: args=%s error=%s",
                     json.dumps(args, ensure_ascii=False, default=str)[:800], e)
         raise
-    from .. import reviewed_artboard, reviewed_html
-    reviewed_html.pin_review(chat_id, spec)
-    await reviewed_artboard.pin_review(chat_id, spec)
-    outcome = (await _await_ask(chat_id, state, spec, ask_id=ask_id) if ask_id
-               else await _await_ask(chat_id, state, spec))
-    return question_result(spec, outcome, skill)
-
-
-def question_result(spec: dict, outcome: dict, skill: str) -> dict:
-    from .. import reviewed_artboard, reviewed_html
-
+    outcome = await _await_ask(chat_id, state, spec)
     if outcome["status"] != "answered":
         return {"status": outcome["status"],
                 "note": "the user did not answer; proceed conservatively or "
@@ -122,8 +100,6 @@ def question_result(spec: dict, outcome: dict, skill: str) -> dict:
     result = {"status": "answered",
               "selected": selected,
               "other_text": other_text}
-    result.update(reviewed_html.result_fields(spec, outcome))
-    result.update(reviewed_artboard.result_fields(spec, outcome))
     if answers is not None:
         result["answers"] = answers
     skipped = (
@@ -220,31 +196,25 @@ PLAN_SCHEMA = {
     "additionalProperties": False,
 }
 
-_ASK_OPTIONS_SCHEMA = {
-    "type": "array",
-    "items": {
-        "type": "object",
-        "properties": {
-            "id": {"type": "string"},
-            "label": {"type": "string"},
-            "description": {"type": "string"},
-            "recommended": {"type": "boolean"},
-            "image_url": {"type": "string",
-                          "description": "Thumbnail for this option, e.g. the result URL of an image it names."},
-        },
-        "required": ["id", "label"],
-        "additionalProperties": False,
-    },
-}
-
 ASK_USER_SCHEMA = {
     "type": "object",
     "properties": {
         "prompt": {"type": "string"},
         "options": {
-            **_ASK_OPTIONS_SCHEMA,
-            "maxItems": 12,
-            "description": "Selectable choices for a single question. Put each choice here, separate from the prompt.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string"},
+                    "label": {"type": "string"},
+                    "description": {"type": "string"},
+                    "recommended": {"type": "boolean"},
+                    "image_url": {"type": "string",
+                                  "description": "Thumbnail for this option, e.g. the result URL of an image it names."},
+                },
+                "required": ["id", "label"],
+                "additionalProperties": False,
+            },
         },
         "min_selections": {"type": "integer"},
         "max_selections": {"type": "integer"},
@@ -260,37 +230,32 @@ ASK_USER_SCHEMA = {
         "page_count": {"type": "integer"},
         "questions": {
             "type": "array",
-            "minItems": 1,
             "items": {
                 "type": "object",
                 "properties": {
                     "id": {"type": "string"},
                     "prompt": {"type": "string"},
                     "options": {
-                        **_ASK_OPTIONS_SCHEMA,
-                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string"},
+                    "label": {"type": "string"},
+                    "description": {"type": "string"},
+                    "recommended": {"type": "boolean"},
+                    "image_url": {"type": "string",
+                                  "description": "Thumbnail for this option, e.g. the result URL of an image it names."},
+                },
+                "required": ["id", "label"],
+                "additionalProperties": False,
+            },
                     },
                     "min_selections": {"type": "integer"},
                     "max_selections": {"type": "integer"},
                     "multi_select": {"type": "boolean",
                                      "description": "true when the user may pick several options; the card then allows all of them."},
                     "allow_other": {"type": "boolean"},
-                    "collect_option_reasons": {
-                        "type": "boolean",
-                        "description": "Offer optional user notes for individual choices on a comparison card.",
-                    },
-                    "reviewed_html_slot": {
-                        "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,39}$",
-                        "description": "Name a verified HTML image slot. Choices need distinct saved project images. "
-                                       "Use a unique slot name per question. Choice notes are optional. When the user approves every HTML slot, "
-                                       "the answer returns reviewed_html for one slot or reviewed_html_slots for several.",
-                    },
-                    "reviewed_artboards": {
-                        "type": "boolean",
-                        "description": "Bind this question’s choices to distinct native 1x export URLs from this chat. "
-                                       "For multiple native review questions, the answer includes reviewed_artboards keyed by question id. "
-                                       "Use each question’s reviewed_artboard and reviewed_artboard_frame_id for its approved export.",
-                    },
                     "defaults": {
                         "type": "array",
                         "items": {"type": "string"},
@@ -301,29 +266,18 @@ ASK_USER_SCHEMA = {
                                   "description": "false keeps the recommended badge but selects nothing."},
                 },
                 "required": ["id", "prompt"],
-                "anyOf": [
-                    {"required": ["options"], "properties": {"options": {"minItems": 2}}},
-                    {"required": ["allow_other"], "properties": {
-                        "allow_other": {"const": True}, "options": {"maxItems": 0},
-                    }},
-                ],
                 "additionalProperties": False,
             },
         },
     },
-    "anyOf": [
-        {"required": ["prompt", "options"], "properties": {"options": {"minItems": 2}}},
-        {"required": ["questions"]},
-    ],
     "additionalProperties": False,
 }
 
 TOOLS: dict[str, dict] = {
     "ask_user": {
         "description": (
-            "Pause and ask the user in the chat panel. For a single choice question, use "
-            "top-level prompt and options; put each choice in options with its own id and label. "
-            "Use questions[] for an open text question or one card with several "
+            "Pause and ask the user in the chat panel. Pass either a single "
+            "prompt+options (legacy) or questions[] for one card with several "
             "questions (text / single-select / multi-select can mix) and "
             "optional page/page_count for in-card paging (Next advances the "
             "local page; Submit resolves). Required: non-empty questions[] or "
@@ -332,10 +286,7 @@ TOOLS: dict[str, dict] = {
             "a few minutes pass. Use when a required parameter or creative "
             "choice is missing. options are choices (A–E); min/max_selections "
             "for multi-select; allow_other for free text; allow_skip (default "
-            "true). For a comparison of concrete alternatives, set collect_option_reasons "
-            "on that question to let the user record why each option was selected or passed over. "
-            "Submitted notes appear in answers[question_id].option_reasons keyed by option ID. "
-            "Returns {status, selected, other_text, answers?, note}. "
+            "true). Returns {status, selected, other_text, answers?, note}. "
             "After the user answers or skips: do NOT emit a separate "
             "pre-generate confirmation sentence; immediately continue the "
             "original task (generation expected when they did not ask to "

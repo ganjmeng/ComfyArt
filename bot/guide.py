@@ -44,12 +44,8 @@ AGENT_GUIDE = (
     "(voiceover, or voice cloning from an audio shape), image_to_3d.\n"
     "- For a task with several steps, show the plan with update_plan and "
     "keep it current as steps finish.\n"
-    "- Layout: create_frame for artboards, place_image for editable cropped placements of existing images, "
-    "add_text, add_shape for solid shapes, add_gradient_shape for deliberate editable gradients, "
-    "style_text, update_shapes "
-    "to move, resize or restyle, delete_shapes, focus to show the user, "
-
-    "and export_artboard to save an exact-size PNG of the finished editable artboard. "
+    "- Layout: create_frame for artboards, add_text, add_shape, update_shapes "
+    "to move, resize or restyle, delete_shapes, focus to show the user. "
     "place_html puts a complete web page you write on the canvas; "
     "create_slides builds a deck of 16:9 frames.\n"
     "- Follow the user's memories and brand kits (brand_kits). When the user "
@@ -58,9 +54,12 @@ AGENT_GUIDE = (
     "the user stated or confirmed this turn, never your own guesses or generated "
     "content); use action='correct' to change one "
     "and action='forget' to remove one.\n"
-    "- Find skills with action='list' and query. Continue with the same query and offset=next_offset. "
-    "Read the matching installed id before acting. For read, follow offset=next_offset with the same id/path "
-    "until has_more is false. Use action='save' to keep a workflow the user requests.\n"
+    "- skill lists installed instruction packs; when a task matches one, read "
+    "it first and follow it. A long read returns one page with has_more and "
+    "next_offset: keep calling action='read' with offset=next_offset until "
+    "has_more is false; one page (or a truncated result) is never the whole "
+    "skill. Use skill action='save' when the user wants to "
+    "keep a workflow for later.\n"
     "- custom_workflow connects the user's own WaveSpeed model to a ComfyArt "
     "feature (for example their own edit or upscale model); read "
     "action='rules' first.\n"
@@ -215,12 +214,8 @@ CORE_MCP_TOOLS = [
     "create_slides",
     "add_text",
     "add_shape",
-    "add_gradient_shape",
     "create_frame",
-    "place_image",
-    "export_artboard",
     "update_shapes",
-    "style_text",
     "delete_shapes",
     "focus",
     "memory",

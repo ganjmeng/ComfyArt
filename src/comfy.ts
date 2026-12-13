@@ -34,12 +34,8 @@ export class UncertainResultError extends Error {
   }
 }
 
-export class LocalDeliveryUnavailableError extends Error {
-  constructor(readonly taskId: string) {
-    super(t('wsErr.localDeliveryUnavailable'))
-    this.name = 'LocalDeliveryUnavailableError'
-  }
-}
+/** Localized from structured WaveSpeed history fields. */
+export class WaveSpeedHistoryError extends Error {}
 
 export type PromptGraph = Record<string, { class_type: string; inputs: Record<string, unknown>; _meta?: { title?: string } }>
 
@@ -207,12 +203,12 @@ export function askCost(price: number | null, segSplits?: number, segCapped?: bo
       submit,
       // No real paid confirmation when the price cannot be bounded.
       okDisabled: !canSubmitPricedConfirmation(price, !!estimate?.unpriced),
-      submissionFailed: (error) => reject(error instanceof UncertainResultError ? error : new Error(t('jobs.submissionUncertain'))),
+      submissionFailed: () => reject(new Error(t('jobs.submissionUncertain'))),
     } : {}),
   }))
 }
 
-export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false, paidHandoff?: string, browserApproval = false): Promise<string> {
+export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(), confirmed = false): Promise<string> {
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
   if (isWsGraph(prompt)) {
     let key = keyStatusAtom.get()
@@ -221,25 +217,18 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
     if (outOfCredit(key)) throw new Error(wsErrorText('insufficientCredit')!)
     const inputs = await wsHook(Object.values(prompt)[0].inputs as Record<string, unknown>)
     // #235: the plan card already approved these agent steps, so the server must not 409
-    // External staged images must reach their own browser price confirmation.
-    if (browserApproval) delete inputs.confirmed
-    else if (confirmed) inputs.confirmed = true
-    const request = { inputs, ...(paidHandoff ? { _paid_handoff: paidHandoff } : {}) }
-    let ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify(request) }).catch((err: unknown) => {
-      if (paidHandoff && !browserApproval) throw new UncertainResultError(t('jobs.resultPendingHint'))
-      throw err
-    })
+    if (confirmed) inputs.confirmed = true
+    let ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify({ inputs }) })
     let wsBody = await ws.json().catch(() => null)
-    while ((!paidHandoff || browserApproval) && ws.status === 409 && (typeof wsBody?.error?.confirm_usd === 'number' || wsBody?.error?.unpriced)) {
-      const price = wsBody?.error?.confirm_usd
-      const confirmToken = typeof wsBody?.error?.confirm_token === 'string' ? wsBody.error.confirm_token : ''
-      const changed = wsBody?.error?.quote_changed === true
+    const price = wsBody?.error?.confirm_usd
+    const confirmToken = typeof wsBody?.error?.confirm_token === 'string' ? wsBody.error.confirm_token : ''
+    if (ws.status === 409 && (typeof price === 'number' || wsBody?.error?.unpriced)) {
       // jobs of $0.50 or more need an explicit yes before they are submitted
       // #128: the actual duration when it differs from the one asked
       const gifNote = typeof wsBody?.error?.gif_note === 'string' ? wsBody.error.gif_note : ''
       const routed = typeof wsBody?.error?.model === 'string' ? wsBody.error.model : ''
       const asked = typeof inputs.duration_note === 'string' ? inputs.duration_note : ''
-      const note = [changed ? t('jobs.confirmPriceChanged') : '', routed, asked, gifNote].filter(Boolean).join('\n')
+      const note = [routed, asked, gifNote].filter(Boolean).join('\n')
       const rawGif = wsBody?.error?.gif
       const gif = rawGif && typeof rawGif.frame_count === 'number' && typeof rawGif.frame_duration_ms === 'number' ? rawGif as ConfirmGif : undefined
       const detail: ConfirmDetail = {
@@ -254,24 +243,13 @@ export async function queuePrompt(prompt: PromptGraph, _runOn = defaultTarget(),
         detail.openEnded || detail.unpriced || detail.estimate || detail.live || gif ? detail : undefined,
         async () => {
           const next = { ...inputs, confirmed: true, ...(confirmToken ? { confirm_token: confirmToken } : {}) }
-          const body = { ...request, inputs: next, ...(detail.live && !confirmToken ? { confirmed_quote_usd: price } : {}) }
-          ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify(body) }).catch((error: unknown) => {
-            if (browserApproval) throw new UncertainResultError(t('jobs.resultPendingHint'))
-            throw error
-          })
+          ws = await api('/comfyart/wavespeed/run', { ...init, body: JSON.stringify({ inputs: next }) })
           wsBody = await ws.json().catch(() => null)
-          if (browserApproval && !ws.ok) {
-            if (wsBody?.error?.kind === 'approvedQuoteChanged') return
-            throw new UncertainResultError(t('jobs.resultPendingHint'))
-          }
-          // This explicit pre-submit response closes the old dialog and shows a fresh one.
-          if (ws.status === 409 && wsBody?.error?.quote_changed === true) return
           // Without a task id, do not claim the submission failed or permit a second request.
           if (!ws.ok || typeof wsBody?.prompt_id !== 'string' || !wsBody.prompt_id) throw new Error(t('jobs.submissionUncertain'))
         },
       ))) throw new CostDeclined()
     }
-    if (paidHandoff && wsBody?.error?.kind === 'noTaskId') throw new UncertainResultError(t('jobs.resultPendingHint'))
     if (!ws.ok) throw new Error(promptError(wsBody, ws.status))
     if (typeof wsBody?.prompt_id !== 'string' || !wsBody.prompt_id) throw new UncertainResultError(t('jobs.resultPendingHint'))
     return String(wsBody.prompt_id)
@@ -378,11 +356,8 @@ async function waitForOutput<T>(
       const messages: [string, any][] = hist.status?.messages ?? []
       const err = messages.find((m) => m[0] === 'execution_error')
       if (err) {
-        if (err[1]?.ws_kind === 'localDeliveryUnavailable' && hist.generation_succeeded === true && promptId.startsWith(WS_ID)) {
-          throw new LocalDeliveryUnavailableError(promptId.slice(WS_ID.length))
-        }
         const tagged = wsErrorText(err[1]?.ws_kind, err[1]?.ws_charged, err[1]?.ws_task_id)
-        if (tagged) throw new Error(tagged)
+        if (tagged) throw new WaveSpeedHistoryError(tagged)
         const raw = String(err[1]?.exception_message ?? 'execution failed')
         throw new Error(mapUnknownError(raw))
       }

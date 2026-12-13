@@ -119,8 +119,8 @@ def test_block_carries_no_undo_payload():
 # #935: the origin/main locale bytes are pinned as a canonical-JSON sha256 per file.
 # The test still compares every non-memory key; only the source of the baseline changed.
 LOCALE_NORMALIZED_SHA256 = {
-    "src/locales/zh.json": "120f1cda67b164e3717473777549a876ff8c9bea8ee6ea93007fce424eeb0f86",
-    "src/locales/en.json": "1881e2ada2514e6d27857c809246a8999fd64930463b2589a521d1c63af16b44",
+    "src/locales/zh.json": "4ea1305062a8db5807c75bb065582ad5c22f9bd3ae00f736dcc77727d27e6344",
+    "src/locales/en.json": "61cc971feaf4010ee5a8249446a63681128a48ad045bfdab55ef4f3bf0cad030",
 }
 
 
@@ -171,7 +171,7 @@ def test_locales_only_add_memory_retrieved_430():
         "home.skills", "home.skillsCreate",
         "referencePanel.addPurpose", "referencePanel.options", "referencePanel.placeOnCanvas",
         "referencePanel.purpose", "referencePanel.purposePlaceholder", "referencePanel.removeFromChat",
-        "referencePanel.copyImageFailed",
+        "referencePanel.draftPosition",
         # #673: 隐藏技能的直显提示（旧链接/重新生成/试用）
         "skills.hiddenUnavailable",
         # #509: 配乐时长提示、空风格拦截、自定义配乐工作流文案（非记忆文案）
@@ -200,7 +200,6 @@ def test_locales_only_add_memory_retrieved_430():
         # #712: billed-with-no-image failure copy (not memory copy)
         "wsErr.noOutput", "wsErr.noOutputNoAmount", "wsErr.noTaskId", "wsErr.noTaskIdNoAmount", "wsErr.unregisteredModel",
         "wsErr.userRatioUnsupported",  # #994 own validation copy, not memory copy
-        "err.editableTextRequired",  # #1228 exact copy pinned by the packaging locale test
         "wsErr.timeout", "wsErr.timeoutNoAmount", "wsErr.taskRef",  # #712: 后台 -> 控制台, {0} carries the $
         # #825/#871: auto-pick pill reason prefix and skill-pin reason (not memory copy)
         "chatMessage.autoPickedPrefix", "chatMessage.skillPinnedModel",
@@ -243,35 +242,15 @@ def test_locales_only_add_memory_retrieved_430():
         "bot.angleSlotDelivered", "bot.angleSlotGenerating", "bot.angleSlotPending",
         "bot.angleSlotFailed", "bot.angleSlotWaiting",
         "bot.angleRetry", "bot.angleRetryFinal", "bot.angleRetryPreview",
-        # #1144: Usage labels for an uncertain provider submission.
-        "settings.usageUnknownCost",
-        "chatMessage.optionReasons", "chatMessage.selectedOptionReason", "chatMessage.unselectedOptionReason",
-        "chatMessage.reviewArtboards", "chatMessage.inspectArtboard", "chatMessage.fitArtboard",
     }
-    quote_changed_copy = {
-        "src/locales/zh.json": "报价已更新，请确认当前费用。尚未提交。",
-        "src/locales/en.json": "The quote has been updated. Review the current cost. Nothing has been submitted.",
-    }
-    fallback_refusal = {
-        "src/locales/zh.json": "已确认的备用型号或价格已失效，未提交、未扣费。请重新报价。",
-        "src/locales/en.json": "The approved fallback model or price is no longer valid. Nothing was submitted or charged. Request a new quote.",
-    }
-    delivery_unavailable_copy = {
-        "src/locales/zh.json": "生成已完成，但保存的媒体文件缺失或内容已变更。",
-        "src/locales/en.json": "Generation finished, but the saved media is missing or has changed.",
-    }
-    for p, v, draft_position, billing_unknown in (
-        ("src/locales/zh.json", "记忆已读取", "草稿附件第 {0} 项", "扣费情况未知"),
-        ("src/locales/en.json", "Memory retrieved", "Draft attachment {0}", "Billing unknown"),
+    for p, v, billing_unknown in (
+        ("src/locales/zh.json", "记忆已读取", "扣费情况未知"),
+        ("src/locales/en.json", "Memory retrieved", "Billing unknown"),
     ):
         cur = json.loads(_src(p))
         assert cur.pop("chatMessage.memoryRetrieved") == v
-        assert cur.pop("referencePanel.draftPosition") == draft_position
-        # #1144 added a separate Usage label. Pin its copy alongside the existing keys.
+        # #1144 added a separate Usage label; keep its copy and the memory pin exact.
         assert cur.pop("settings.usageUnknownCost") == billing_unknown
-        assert cur.pop("jobs.confirmPriceChanged") == quote_changed_copy[p]
-        assert cur.pop("wsErr.fallbackQuoteChanged") == fallback_refusal[p]
-        assert cur.pop("wsErr.localDeliveryUnavailable") == delivery_unavailable_copy[p]
         cur.pop("chatMessage.memoryUpdated")  # #441: › moved to an svg
         cur.pop("chatMessage.memoryUpdating", None)
         for k in allow:

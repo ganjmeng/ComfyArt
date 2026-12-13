@@ -1095,11 +1095,7 @@ def _default_gif_route(tool: str | None, inputs: dict, revision: int) -> dict | 
 
 
 def _snapshot(inputs: dict) -> dict:
-    from .reference_video import CONTRACT
     from .tool_routing import capability_for, tool_of
-    if CONTRACT in inputs:
-        # Price reconciliation uses the same authorized native route as submit.
-        return {"passthrough": True, "tool": "generate_video", "revision": 0}
     params = inputs.get("params") if isinstance(inputs.get("params"), dict) else {}
     fmt = str(params.get("output_format") or inputs.get("output_format") or "").lower()
     tool = tool_of(inputs)
@@ -1569,11 +1565,6 @@ def install() -> None:
     _poll_orig = wavespeed.poll
 
     async def submit(inputs):
-        from .paid_handoff import PROVIDER_KEY
-        from .reference_video import CONTRACT
-        if CONTRACT in inputs or PROVIDER_KEY.get():
-            # The approved route verifies the actual provider/model and allows one submission.
-            return await _image_orig(inputs)
         return await dispatch_submit(inputs, _image_orig)
 
     async def estimate(inputs):
@@ -1594,9 +1585,6 @@ def install() -> None:
             from . import gen_ledger
             saved = gen_ledger.run(task) or {}
             if saved.get("provider") == "replicate":
-                restored = wavespeed._restore_local_delivery(task)
-                if restored is not None:
-                    return restored
                 # Resume a paid Replicate id after restart; never resubmit.
                 job = _replicate_jobs[task] = {
                     "provider": "replicate",
@@ -1721,7 +1709,7 @@ async def _poll_replicate(task: str, job: dict) -> dict:
     refill history ``outputs`` (empty completed was the GIF acceptance defect).
     """
     import aiohttp
-    from .wavespeed import WaveSpeedError, _Transient, _download_outputs, _history, _record_local_delivery
+    from .wavespeed import WaveSpeedError, _download, _history
     if job.get("result"):
         return job["result"]
     token = os.environ.get("REPLICATE_API_TOKEN", "").strip()
@@ -1751,15 +1739,13 @@ async def _poll_replicate(task: str, job: dict) -> dict:
             job["done"] = True
             job["result"] = result
             return result
-        try:
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as session:
-                refs = await _download_outputs(session, task, urls, "replicate")
-        except _Transient:
-            return _history(task, "processing", [], {})
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as session:
+            refs = [await _download(session, task, i, url) for i, url in enumerate(urls)]
         result = _history(task, "completed", [], {"ws": {"images": refs}})
         job["done"] = True
         job["result"] = result
-        _record_local_delivery(task, result, len(refs), "replicate")
+        from . import gen_ledger
+        gen_ledger.mark_succeeded(task, len(refs))
         log.info("replicate task %s completed (%d output%s)", task, len(refs), "" if len(refs) == 1 else "s")
         return result
     if status in {"failed", "canceled"}:

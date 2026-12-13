@@ -1,8 +1,8 @@
-/** Import SKILL.md, a skill folder, or a ZIP through the shared skill importer. */
+/** Import a Skill folder, ZIP, or standalone SKILL.md. */
 import { useState, useRef, type DragEvent } from 'react'
 
 import { t } from '../i18n'
-import { importEntries, importZip, SkillImportError, type ImportProgress, type Skill, type SkillEntry } from '../skills'
+import { importEntries, importSkillFile, SkillImportError, type ImportProgress, type Skill, type SkillEntry } from '../skills'
 import { Icons } from './icons'
 import { Modal } from './Modal'
 
@@ -27,7 +27,7 @@ async function walk(entry: Entry, out: SkillEntry[]): Promise<void> {
 }
 
 export function SkillImportDialog({ onClose, onImported }: { onClose: () => void; onImported: (skill: Skill, skipped: string[]) => void }) {
-  const filePicker = useRef<HTMLInputElement>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -46,14 +46,7 @@ export function SkillImportDialog({ onClose, onImported }: { onClose: () => void
   }
   const takeFile = (file: File | undefined) => {
     if (!file) return
-    if (/\.md$/i.test(file.name)) {
-      run(() => {
-        setProgress({ phase: 'extract' })
-        return importEntries([{ path: file.name, file }], '', { strict: true })
-      })
-      return
-    }
-    run(() => importZip(file, setProgress))
+    run(() => importSkillFile(file, setProgress))
   }
   const onDrop = (e: DragEvent) => {
     e.preventDefault()
@@ -64,7 +57,7 @@ export function SkillImportDialog({ onClose, onImported }: { onClose: () => void
       run(async () => { setProgress({ phase: 'extract' }); const out: SkillEntry[] = []; await walk(entry, out); return importEntries(out, entry.name, { strict: true }) })
       return
     }
-    takeFile(Array.from(e.dataTransfer.files)[0])
+    takeFile(e.dataTransfer.files[0])
   }
 
   return (
@@ -78,7 +71,7 @@ export function SkillImportDialog({ onClose, onImported }: { onClose: () => void
           data-error={error ? true : undefined}
           data-testid="skill-import-drop"
           disabled={busy}
-          onClick={() => filePicker.current?.click()}
+          onClick={() => fileInput.current?.click()}
           onDragEnter={(e) => { e.preventDefault(); setOver(true) }}
           onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setOver(true) }}
           onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) }}
@@ -92,7 +85,7 @@ export function SkillImportDialog({ onClose, onImported }: { onClose: () => void
           <li>{t('skillsImport.note.formats')}</li>
           <li>{t('skillsImport.note.skillMd')}</li>
         </ul>
-        <input ref={filePicker} type="file" accept=".md,text/markdown,.zip,application/zip" hidden data-testid="skill-import-zip-input" onChange={(e) => { takeFile(e.target.files?.[0]); e.target.value = '' }} />
+        <input ref={fileInput} type="file" accept=".zip,application/zip,.md,text/markdown" hidden data-testid="skill-import-zip-input" onChange={(e) => { takeFile(e.target.files?.[0]); e.target.value = '' }} />
       </div>
     </Modal>
   )

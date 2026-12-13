@@ -4,7 +4,6 @@ import { atom } from 'tldraw'
 
 import type { PromptGraph } from './comfy'
 import type { Built } from './workflows'
-import type { NativeVideoApproval } from './videoGraphs'
 
 export const WS_NODE = 'WaveSpeedRun'
 export const WS_ID = 'ws:'
@@ -45,9 +44,6 @@ export interface WsInputs {
   reference_images?: string[]
   reference_videos?: string[]
   reference_audios?: string[]
-  /** Server-resolved constraint for a native reference video command. */
-  _reference_video?: NativeVideoApproval
-  _reference_video_holder?: string
   duration?: number
   resolution?: string
   text?: string
@@ -68,8 +64,6 @@ export interface WsInputs {
   custom?: string
   /** #45 region edit: crop box in image pixels; only this crop is edited, then pasted back with `mask` (crop-sized). */
   paste?: { x: number; y: number; w: number; h: number }
-  /** Source-pixel selection for an approved fallback. The server derives its crop and mask. */
-  region?: { x: number; y: number; w: number; h: number }
   /** #45 move object offset in image pixels (feature move_object). */
   dx?: number
   dy?: number

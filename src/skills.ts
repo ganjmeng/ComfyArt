@@ -58,6 +58,8 @@ export interface Skill {
   /** #1047 plaza default: Try this skill with no template opens an empty project and attaches
    *  the skill chip in the composer. An explicit collection template still opens SkillRunDialog. */
   plazaComposerDefault?: boolean
+  /** Show a separate template action on a plaza card with a direct Composer entry. */
+  plazaTemplateEntry?: boolean
   /** #541/#575 「效果示例」 carousel media (commit-pinned stills and/or short mp4). Unset → the section is not rendered.
    *  #641: an explicit empty list renders 「暂无示例」 when `presetChips` is set. */
   examples?: string[]
@@ -334,7 +336,7 @@ export const PHASE2_DEFERRED_SKILL_ID_SET: ReadonlySet<string> = new Set(PHASE2_
 /** #673 — HIDE LIST (not a delete). Built-in skills listed here are kept in BUILTIN_SKILLS (data, assets, lookup by id
  *  all intact, so saved sessions / cards that reference them still open) but are NOT listed anywhere a user or the agent
  *  picks a skill for new work: home featured waterfall + quick-start + category chips, Skills page, 「+ → 技能」 menu,
- *  composer 「/」 picker, and the agent `skill` directory. Explicit reads by id or name still work.
+ *  composer 「/」 picker, and the agent `skill` tool (list + read).
  *  TO RE-LIST A SKILL: once it is washed and design/QA PASS, delete its id from this array. Nothing else to change.
  *  #735 — C-group 5 removed; #812 — D-group 4 removed (washed + pinned). List empty. */
 export const HIDDEN_BUILTIN_SKILL_IDS: readonly string[] = [
@@ -443,9 +445,9 @@ export interface SkillOutput extends SkillOutputStage {
   always_confirm?: boolean
   /** Seconds the confirm card stays valid. */
   confirm_ttl_s?: number
+  /** Keep a free-text option and clear preselection on each intake question. */
+  ask_allow_other?: boolean
   ratio_pixels?: Record<string, [number, number]>
-  /** Optional aspect rules for agent-planned stages with no selected template. */
-  agent_ratio_stages?: Record<string, { label: string; fixed_ratio?: string; default_ratio?: string }>
 }
 /** #979: industry templates only — 3×1024×1024 direction proposals, then 1×2048×1152 guideline board. */
 export const BRAND_STAGES_979: SkillOutputStage[] = [
@@ -586,23 +588,15 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
   'poster-differentiated-compiler': { width: 2048, height: 2048, ratio: '1:1', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'Stage 1 direction board and any user reference images' },
   'photo-split-poster': { width: 1638, height: 2048, ratio: '4:5', images: 1, refs: 'photo (image 1); keep the photo/geometry split', provisional: '4:5 vs 3:4 pending visual review; current 4:5' },
   'yingzao': { width: 1536, height: 2048, ratio: '3:4', images: 1, refs: 'photo (image 1); no invented architecture' },
-  'meta-ads-creative-director': {
-    width: 2048, height: 2048, ratio: '1:1', images: 1, agent_plan: true,
-    no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS,
-    agent_ratio_stages: {
-      '1': { label: 'product anchor', fixed_ratio: '1:1' },
-      '2': { label: 'direction board', default_ratio: '16:9' },
-      '3': { label: 'placement creative' },
-    },
-  },
+  'meta-ads-creative-director': { width: 2048, height: 2048, ratio: '1:1', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS },
   'rednote-cover-maker': { width: 1536, height: 2048, ratio: '3:4', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'uploaded refs (product/person) when provided' },
   'marketing-campaign-generator': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'brand/product refs, same on every call' },
   'mobile-app-visual-design': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'uploaded refs and confirmed direction board on follow-up screens' },
   'crt-interface': { width: 2048, height: 1536, ratio: '4:3', images: 1, refs: 'uploaded refs' },
   'product-tvc-advertisement-generator': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, media: 'video' },
-  'motion-poster-generator': { width: 1536, height: 2048, ratio: '3:4', images: 1, refs: 'source_image (the static artwork)', media: 'video', provisional: 'still ratio pending visual review; current 3:4' },
+  'motion-poster-generator': { width: 1536, height: 2048, ratio: '3:4', images: 1, agent_plan: true, no_template_default: true, no_placeholder_quote: true, always_confirm: true, confirm_ttl_s: 600, ask_allow_other: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'static key visual shape id on Stage 2 animate_image and generate_video', media: 'video' },
   'flash-cut-video': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'landscape 16:9 screenshot', media: 'video' },
-  'anim-2d': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, media: 'video' },
+  'anim-2d': { width: 2048, height: 1152, ratio: '16:9', images: 1, refs: 'primary visual', media: 'video', provisional: 'still ratio pending visual review; current 16:9' },
   'animated-poster': { width: 1536, height: 2048, ratio: '3:4', images: 1, refs: 'source artwork', media: 'video', provisional: 'still ratio pending visual review; current 3:4' },
   'logo-animation': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'confirmed 16:9 keyframe or logo image (image 1)', media: 'video' },
   'style-transfer': { width: 1024, height: 1024, ratio: '1:1', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'style reference image (and optional content image)' },
@@ -647,7 +641,9 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     plazaComposerDefault: true,
     category: 'ecommerce', cover: cover('product-tvc-advertisement-generator'), quickStartCover: quickStartCover('product-tvc-advertisement-generator'), featured: feedCovers('product-tvc-advertisement-generator'), video: video('product-tvc-advertisement-generator'), presets: [P('beauty', '美妆', 'Beauty', 'Style: beauty product commercial film — truthful product form, texture and editorial advertisement pacing, not a static packshot.', washProduct784('01'), washProduct784('01', 'video')), P('fashion', '服装', 'Fashion', 'Style: fashion commercial film — garment silhouette, fabric movement and runway/lifestyle energy, honest visual story.', washProduct784('02'), washProduct784('02', 'video')), P('foodbev', '食品饮料', 'Food & Beverage', 'Style: food and beverage commercial film — real packaging and appetite cues in a natural setting, honest claims only.', washProduct784('03'), washProduct784('03', 'video')), P('electronics', '数码', 'Electronics', 'Style: electronics commercial film — verified product appearance, materials and details, crisp tech lighting.', washProduct784('04'), washProduct784('04', 'video')), P('home', '家居', 'Home Decor', 'Style: home decor commercial film — interior atmosphere with the product naturally placed, warm cinematic light.', washProduct784('05'), washProduct784('05', 'video')), P('outdoor', '户外', 'Outdoor', 'Style: outdoor commercial film — active use in nature, motion and environment locked to the product category.', washProduct784('06'), washProduct784('06', 'video')), P('software', '软件', 'SaaS', 'Style: software / SaaS commercial film — professional product story with verified UI or device moments, no invented features.', washProduct784('07'), washProduct784('07', 'video'))],
     inputs: [I('productImage', ['商品图片', 'Product images'], 'image', true), I('productInfo', ['商品资料', 'Product details'], 'text', false, ['补充商品名称、真实卖点和使用场景', 'Product name, real selling points and use cases']), VISUAL] },
-  { id: 'motion-poster-generator', name: t('skills.motionPoster'), instructions: 'You are a production motion-poster designer. Deliver one short motion video from a static poster: either a poster-motion clip or a start-to-end frame animation. Keep the subject, on-art text, logos, composition and information hierarchy. Do not reshoot a different ad and do not swap in a new person.\n1) Poster motion: require source_image, the static artwork. Find elements that can move safely and confirm a plan before animating. When motion_brief is filled, follow it exactly; when it is empty, plan the motion automatically with no per-layer setup. Confirm length, ratio and sound, then animate, and finish on a full, legible still frame.\n2) Start and end frames: source_image is the final held frame. When start_frame is provided, use it as the opening frame of the same shot; otherwise design an earlier moment of that shot. Keep subject, viewpoint, style and colors consistent across both frames. Confirm both frames, any adjustments, length, ratio and sound, then generate one continuous move. Do not cut to an unrelated image. End on a full still frame. Text, logos and hierarchy stay put.\n3) Look: apply visual_direction when the user wrote one; otherwise keep the artwork look. Never invent a second brand, a new headline, or a layout change.\n4) Craft: type stays sharp and in quotes; motion must not smear letters, logos or the information hierarchy. The last frame is a complete, readable still.\n5) Refs: pass every provided shape id in refs (ref_modes content) on every generate_image and animate_image call. Describing the artwork in the prompt does not send the image. Never invent motion when source_image is missing.',
+  { id: 'motion-poster-generator', name: t('skills.motionPoster'), instructions: 'You are a production motion-poster designer. Deliver one short motion video from a static key visual while keeping the subject, on-art text, logos, composition and information hierarchy. Do not reshoot a different ad and do not swap in a new person.\nTEMPLATE PATH: when a poster-motion or start-to-end template is selected, follow that template prompt. Poster motion uses source_image as the static artwork and motion_brief when it is filled. Start-to-end uses source_image as the final held frame and start_frame when one is provided. Keep layout, lettering and hierarchy, and finish on a full legible still.\nDEFAULT PATH (no template):\n1) Turn 1 intake gate ($0, zero generation): when the user gives text and no source image is attached, do not call quote_plan, generate_image, generate_video or animate_image. Call ask_user once with a zero-preselection card: no defaults, no recommended flag, and allow_other: true on every question. Cover only what is still open — how to establish the static key visual (generate one first versus use an existing image), aspect ratio and duration, and whether the clip carries audio or stays muted. Write the questions and options for this brief. Do not hardcode a fixed question list, option list, duration, ratio or vendor. Wait for the answers.\n2) Stage 1 static key visual: when the user chooses to generate the static key visual first, submit one quote_plan and generate exactly 1 still in the confirmed aspect ratio (skill motion-poster-generator, count 1). Do not call a video tool in this step. When the user supplies an existing key visual instead, use that image and skip still generation.\n3) Motion-boundary gate before any video: after the static key visual exists, stop before generate_video or animate_image. Outside the card, briefly explain the risks of animating a flattened image: occlusion, tearing and typography warping. Then call ask_user with a zero-preselection card (no defaults, no recommended flag, allow_other: true on every question) confirming title and subject occlusion handling, main-subject motion amplitude, and background atmosphere or grain motion. Wait for an explicit answer. Never jump from the still to video in the same step.\n4) Stage 2 animation only after that confirmation: call animate_image or generate_video and pass the static key visual shape id in refs (ref_modes: ["content"]). Keep the subject, on-art text, logos and hierarchy. Motion must not smear letters or logos. Finish on a full, legible still frame.\n5) Close after the clip is placed: say what moved and what stayed still, plus one optional next step. Do not start another paid generation without confirmation.',
+    plazaComposerDefault: true,
+    plazaTemplateEntry: true,
     category: 'ads', cover: cover('motion-poster-generator'), quickStartCover: quickStartCover('motion-poster-generator'), featured: feedCovers('motion-poster-generator'), video: video('motion-poster-generator'),
     /* #806: playable template clips. t1 1112×834 (~4:3), t2 720×1280 (9:16). Stills stay on wash-748. */
     presets: [
@@ -669,7 +665,7 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     cover: cover('logo-material-explorer'), quickStartCover: quickStartCover('logo-material-explorer'), quickStartCoverFit: 'contain',
     featured: feedCovers('logo-material-explorer'), video: pinned('wash-lm/logo-material', WASH_LM, 'hero.mp4'), /* VELA liquid-chrome hero I2V (r2; was ffmpeg cover push-in) */  // #748: left = 1 video + 3 examples; hl0=video → this mp4
     inputs: REF_CARD_INPUTS_687 },
-  { id: 'meta-ads-creative-director', name: t('skills.metaAdsCreative'), instructions: 'You are a production Meta (Instagram & Facebook) ecommerce paid-social creative director.\n1) Brief & alignment (0 paid calls): parse the product, audience, selling points, and offer details. Before generating, use ask_user (one card, no preselected options, with free-text input) to align only what is still unspecified — such as target placements/aspect ratios for the final creative (multi-select when relevant), product imagery source, and workflow depth. Every choice or multi-select question must include concrete clickable options (never an empty options list) without hardcoding fixed scripts, pixel sizes, or models.\n2) Stage 1A — serial photorealistic product anchor first (only when no product photo is provided; pass stage=1): NEVER generate the product anchor and the direction board in the same parallel batch. When no product photo is attached, submit a single 1-image quote_plan for ONLY the clean photorealistic commercial studio product photograph locking exact physical invariants (silhouette, material finish, color, lid, controls, ports, and subtle printed surface branding — written as commercial studio product photography, not vector/logo artwork). Wait for generation to finish and obtain its canvas shape id before planning the direction board; then (Stage 1B — anchored multi-direction moodboard; pass stage=2) once the product anchor (or the user\'s uploaded product photo) exists on the canvas, submit a single 1-image quote_plan for one combined multi-direction moodboard sheet comparing distinct creative directions, explicitly passing the product anchor shape id in refs (ref_modes content) in both quote_plan and generate_image so every direction panel depicts the exact same physical product with zero drift. Never split Stage 1 into multiple single-ratio placement images.\n3) Stage 2 — mandatory direction selection gate before master hero visual (pass stage=3 on the eventual quote and image): STOP after the direction board delivers. You MUST call ask_user (one card, zero pre-selected options, concrete clickable options for each direction on the board plus free-text input) and wait for the user\'s pick BEFORE calling quote_plan for the master hero visual; never emit a Stage 2 quote_plan in the same turn as the direction board. After the user picks a direction, quote and generate the master hero visual at the confirmed placement aspect ratio, passing both the product anchor and the chosen direction board in refs (ref_modes content) in both quote_plan and generate_image.\n4) Mobile ad craft & truth compliance: design high-contrast, mobile-first layouts with safe margins for platform UI chrome and crisp, readable copy in the user\'s language with zero garbled text. Never fabricate ratings, reviews, certifications, sales volume, or original prices that the user did not supply. Quote and generate with skill="meta-ads-creative-director", count=1 per call, and the stage and aspect ratio from the Output lock matching the planned step. A placement aspect applies to the final creative. Independently frame the product anchor as a 1:1 studio image and default the direction board to 16:9 for comparing panels, unless a different direction-board ratio was requested; after delivery, report what was actually generated and propose optional next steps without unconfirmed extra generations.',
+  { id: 'meta-ads-creative-director', name: t('skills.metaAdsCreative'), instructions: 'You are a production Meta (Instagram & Facebook) ecommerce paid-social creative director.\n1) Brief & alignment (0 paid calls): parse the product, audience, selling points, and offer details. Before generating, use ask_user (one card, no preselected options, with free-text input) to align only what is still unspecified — such as target placements/aspect ratios (multi-select when relevant), product imagery source, and workflow depth. Every choice or multi-select question must include concrete clickable options (never an empty options list) without hardcoding fixed scripts, pixel sizes, or models.\n2) Stage 1A — serial photorealistic product anchor first (only when no product photo is provided): NEVER generate the product anchor and the direction board in the same parallel batch. When no product photo is attached, submit a single 1-image quote_plan for ONLY the clean photorealistic commercial studio product photograph locking exact physical invariants (silhouette, material finish, color, lid, controls, ports, and subtle printed surface branding — written as commercial studio product photography, not vector/logo artwork). Wait for generation to finish and obtain its canvas shape id before planning the direction board; then (Stage 1B — anchored multi-direction moodboard) once the product anchor (or the user\'s uploaded product photo) exists on the canvas, submit a single 1-image quote_plan for one combined multi-direction moodboard sheet comparing distinct creative directions, explicitly passing the product anchor shape id in refs (ref_modes content) in both quote_plan and generate_image so every direction panel depicts the exact same physical product with zero drift. Never split Stage 1 into multiple single-ratio placement images.\n3) Stage 2 — mandatory direction selection gate before master hero visual: STOP after the direction board delivers. You MUST call ask_user (one card, zero pre-selected options, concrete clickable options for each direction on the board plus free-text input) and wait for the user\'s pick BEFORE calling quote_plan for the master hero visual; never emit a Stage 2 quote_plan in the same turn as the direction board. After the user picks a direction, quote and generate the master hero visual at the confirmed placement aspect ratio, passing both the product anchor and the chosen direction board in refs (ref_modes content) in both quote_plan and generate_image.\n4) Mobile ad craft & truth compliance: design high-contrast, mobile-first layouts with safe margins for platform UI chrome and crisp, readable copy in the user\'s language with zero garbled text. Never fabricate ratings, reviews, certifications, sales volume, or original prices that the user did not supply. Quote and generate with skill="meta-ads-creative-director", count=1 per call, and an aspect ratio from the Output lock table matching the planned step; after delivery, report what was actually generated and propose optional next steps without unconfirmed extra generations.',
     category: 'ads',
     plazaComposerDefault: true,
     cover: cover687('meta-ads-creative-director'), quickStartCover: quickStartCover('meta-ads-creative-director'), quickStartCoverFit: 'contain',
@@ -720,7 +716,7 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     category: 'ecommerce', plazaComposerDefault: true, cover: cover637('commerce-strategist'), video: video637('commerce-strategist'),
     examples: [video637('commerce-strategist')], featured: feat637('commerce-strategist', [1, 2, 3, 4, 5]),
     inputs: REF_CARD_INPUTS_687 },
-  { id: 'lifestyle-scene', name: t('skills.lifestyleScene'), instructions: 'You are a production e-commerce lifestyle scene designer. Blend products into realistic, textless, immersive living, home-decor, or daily-wear scenes. Distinct from white-bg or A+ catalog listing sets.\n1) Turn 1 reference analysis (zero generation): when given a product reference image and scene brief, never call quote_plan or generate_image yet. First visually analyze the uploaded product image and explicitly lock its immutable identity traits (silhouette and proportions, surface material and grain, signature structural details, and any subtle built-in light or emission cues).\n2) Turn 1 zero-preselect confirmation card: immediately follow the analysis with one consolidated ask_user card (never set defaults or recommended; allow free-text input) clarifying: (a) which usage moment or lifestyle setting to stage; (b) which observed material, detail, or lighting cues to emphasize; these cues can coexist, so enable multi_select: true for the cue question when it offers multiple compatible options; (c) delivery pace (direct single final image vs exploring multiple directions first). Keep the moment and delivery questions single-choice. Carry every selected cue into the quote and generation prompt under one coherent lighting setup.\n3) Turn 2 quote & generation: after the user confirms, submit quote_plan (count=1 for direct final delivery, default 3:4 at 1536x2048 or the aspect ratio that best fits the requested scene) and generate_image, passing every uploaded product shape id in refs (ref_modes content) on both quote_plan and generate_image.\n4) 1:1 product lock, unified lighting & textless restraint: preserve the product geometry, scale, materials, and signature details 1:1 with zero distortion or invented parts; unify all emphasized material and lighting cues under one coherent natural light source; keep surrounding lifestyle props restrained and authentic; ship pure textless visuals with zero captions, badges, or watermarks.\n5) Close & stop: after delivering the scene image, summarize how the product traits and lighting integrated into the scene and offer concise text-only refinement or next-scene ideas, then stop without auto-chaining extra generations.',
+  { id: 'lifestyle-scene', name: t('skills.lifestyleScene'), instructions: 'You are a production e-commerce lifestyle scene designer. Blend products into realistic, textless, immersive living, home-decor, or daily-wear scenes. Distinct from white-bg or A+ catalog listing sets.\n1) Turn 1 reference analysis (zero generation): when given a product reference image and scene brief, never call quote_plan or generate_image yet. First visually analyze the uploaded product image and explicitly lock its immutable identity traits (silhouette and proportions, surface material and grain, signature structural details, and any subtle built-in light or emission cues).\n2) Turn 1 zero-preselect confirmation card: immediately follow the analysis with one consolidated ask_user card (never set defaults or recommended; allow free-text input) clarifying: (a) which usage moment or lifestyle setting to stage; (b) which tactile material, detail, or lighting cues to emphasize; (c) delivery pace (direct single final image vs exploring multiple directions first).\n3) Turn 2 quote & generation: after the user confirms, submit quote_plan (count=1 for direct final delivery, default 3:4 at 1536x2048 or the aspect ratio that best fits the requested scene) and generate_image, passing every uploaded product shape id in refs (ref_modes content) on both quote_plan and generate_image.\n4) 1:1 product lock, unified lighting & textless restraint: preserve the product geometry, scale, materials, and signature details 1:1 with zero distortion or invented parts; unify all emphasized material and lighting cues under one coherent natural light source; keep surrounding lifestyle props restrained and authentic; ship pure textless visuals with zero captions, badges, or watermarks.\n5) Close & stop: after delivering the scene image, summarize how the product traits and lighting integrated into the scene and offer concise text-only refinement or next-scene ideas, then stop without auto-chaining extra generations.',
     category: 'ecommerce', plazaComposerDefault: true, cover: cover637('lifestyle-scene'),
     examples: ex637('lifestyle-scene', [1, 2]), featured: feat637('lifestyle-scene', [1, 2, 3]),
     inputs: REF_CARD_INPUTS_687 },
@@ -762,7 +758,7 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     examples: ex812('crt-interface', [1, 2]), featured: feat812('crt-interface', [1, 2]),
     presets: [P('green', '绿色磷光', 'Green phosphor', 'Style: green phosphor CRT interface illustration of the theme, scanlines, chunky widgets.'), P('amber', '琥珀磷光', 'Amber phosphor', 'Style: amber CRT interface illustration, warm glow, early computer UI chrome.'), P('blue', '冷蓝终端', 'Cold blue terminal', 'Style: cold blue CRT terminal UI illustration, scanlines, readable theme labels in quotes.')],
     inputs: [I('theme', ['主题', 'Theme'], 'text', true, ['界面主题或产品名', 'UI theme or product name']), I('refs', ['参考', 'References'], 'image'), VISUAL] },
-  { id: 'crayon-sketch', name: t('skills.crayonSketch'), instructions: 'You are a production picture-book crayon illustrator. Turn a realistic subject into a simplified flat 2D crayon illustration.\n1) Turn 1 zero-preselect ask (zero quote, zero generation): before any quote_plan or generate_image, read the user brief and any subject reference, then call ask_user once. Write every question live from that brief and reference. Focus the card on the decisions still open: aspect ratio, paper texture, and line or accent color. Zero pre-selection: never set defaults or recommended flags. Set allow_other true on every question so each question keeps a free-text row. Never hardcode fixed question texts, option lists, option counts, model names, or pixel sizes. Stop after ask_user and wait for submit.\n2) After the user submits, keep the confirmed framing, paper texture, line treatment, and accent count in the image prompt. A picture-book page is a framing choice as well as a ratio: place a smaller subject below center with generous blank paper above and around it. Keep that negative space free of decoration. Use the reference to preserve identity, not its camera crop or lighting. Follow the user’s framing when they choose a different composition.\n3) Use loose dry black crayon or the selected line treatment. Leave visible paper grain and small broken strokes, and simplify the subject into flat 2D shapes while preserving recognizable traits such as hairstyle, glasses, and silhouette. Use the selected paper as the background with no photographic shading. If the paper is unspecified, start with warm cream fine-grain paper. For a single accent, keep one accent on the subject with subtle risograph misregistration unless the user specified another placement. Suggest one or two muted flat accents only when the user has left the accent treatment open. No added text, labels, or watermarks.\n4) Call quote_plan for exactly one image (skill crayon-sketch, count 1, media image) at the confirmed aspect ratio, or 3:4 when unspecified. The server fills width and height from the Output lock ratio table. When a subject reference is provided, pass its attached reference id in refs with ref_modes content for both quote_plan and generate_image.\n5) Wait for explicit confirmation. Reuse the quoted prompt, ratio, and reference in one generate_image call, then wait_generation and finish. Zero auto-continuation or video. Do not call generate_video or animate_image, and do not start another image.',
+  { id: 'crayon-sketch', name: t('skills.crayonSketch'), instructions: 'You are a production picture-book crayon illustrator. Turn a realistic subject into a simplified flat 2D naive crayon illustration. Distinct from naive giant-object cafe illustration.\n1) Turn 1 zero-preselect ask (zero quote, zero generation): before any quote_plan or generate_image, read the user brief and any subject reference, then call ask_user once. Write every question live from that brief and reference. Focus the card on the decisions still open: aspect ratio, paper texture, and line or accent color. Zero pre-selection: never set defaults or recommended flags. Set allow_other true on every question so each question keeps a free-text row. Never hardcode fixed question texts, option lists, option counts, model names, or pixel sizes. Stop after ask_user and wait for submit.\n2) Single-image quote: after the user submits, call quote_plan for exactly one image (skill crayon-sketch, count 1, media image). Use the aspect ratio the user chose; when none was chosen, default to 3:4. The server fills width and height from the Output lock ratio table for that ratio. When a subject reference is present, pass its shape id in refs (ref_modes content) on quote_plan and on generate_image. Wait for explicit confirmation before generating.\n3) Generate once and stop: after confirmation, call generate_image exactly once with count 1 and the confirmed ratio, then wait_generation and finish. Zero auto-continuation and zero video. Do not call generate_video or animate_image, and do not start another image.\n4) Picture-book crayon look: loose dry black crayon or thick hand-drawn lines; warm cream fine-grain paper ground with generous negative space; simplify the subject into flat 2D naive picture-book shapes, dropping photorealistic backgrounds and heavy shading while keeping key recognizable traits such as hairstyle, glasses, and silhouette; one or two muted flat accent color blocks with a subtle risograph or screenprint misregistration. Pure visual: no extra text, labels, or watermarks.\n5) Refs: a subject reference is optional. When one is provided, pass its shape id in refs (ref_modes content) on every quote_plan and generate_image call.',
     plazaComposerDefault: true,
     category: 'social', cover: cover812('crayon-sketch'),
     examples: ex812('crayon-sketch', [1, 2]), featured: feat812('crayon-sketch', [1, 2]),
@@ -783,10 +779,9 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     video: pinned('805/reuse/before-after', 'b2ec2a5c7aeb294257087216057de4bb4105d944', 'cover.mp4'), /* #805 hover */
     presets: [P('beauty', '美妆对比', 'Beauty', 'Style: one 16:9 comparison card 1920x1080, two side-by-side photos of the same person, beauty before and after, same camera and light, readable Before and After labels.'), P('home', '家装对比', 'Home remodel', 'Style: one 16:9 comparison card 1920x1080, two side-by-side photos of the same interior, matched camera, labeled panels.'), P('fitness', '身材对比', 'Body / fitness', 'Style: one 16:9 comparison card 1920x1080, two side-by-side photos of the same person, fitness before and after, same light, labeled panels.')],
     inputs: NEARMISS_INPUTS },
-  { id: 'anim-2d', name: t('skills.anim2d'), instructions: 'You are a production 2D animation converter: turn the user\x27s own live-action video into a flat 2D cel-shaded cartoon video. Not UGC/TVC motion, not a flash-cut screenshot video, and not still-image animation.\n1) Source video gate: the base footage is the video the user uploads. When no source video is attached yet, never refuse and never generate or charge anything on that turn: call ask_user once (one concise card, zero preselected options \u2014 never set defaults or recommended flags \u2014 with allow_other true so the user can type) that asks the user to upload the source video and aligns only what is still unspecified, such as the style direction (especially when the user\x27s own wording conflicts with the built-in flat cel-shaded anchor) and the audio preference (keep the original sound, mute, or generated audio), without hardcoding fixed questions, options, ratios, or pixel sizes.\n2) Style transfer: keep the source camera rhythm, composition, and subject motion. Transfer only the flat 2D cel-shaded look \u2014 crisp black outlines, flat matte color blocks, minimal shading, and geometric color-block backgrounds. Never carry unrelated characters, props, clothing patterns, text, or watermarks over from a style anchor or reference.\n3) Length and resolution: the duration and aspect ratio follow the source video. When the source runs past 5 seconds or is high resolution, confirm with the user whether to trim or split it before generating.\n4) Paid confirmation and refs: quote the paid generate_video step with quote_plan (skill="anim-2d") and wait for explicit user confirmation \u2014 never auto-start. Then call generate_video once, passing the source video shape id in reference_videos (an array with that one id) and starting the prompt by declaring <Video 1> as the base footage and motion source before describing the style transfer. Do not extract still frames or take an image-to-video detour, and never reuse an image id in reference_videos.\n5) Close: after the video finishes, report the delivered clip grounded in the actual result; never retry a paid generation without asking again.',
-    plazaComposerDefault: true,
+  { id: 'anim-2d', name: t('skills.anim2d'), instructions: 'You are a production 2D animation converter. Pipeline: still or layered art → short 2D animated clip. Not UGC/TVC motion and not flash-cut screenshot video.\n1) Intake: require primary visual; optional layers or styleNotes.\n2) Confirm duration and ratio with the user before animating.\n3) Animate with readable 2D motion (loops OK); keep line and color honest to the still.\n4) Scope: short 2D piece only — no long narrative TVC, no flash-cut UI beats.\n5) Refs: pass shape ids in refs on every generate_image / animate call.',
     category: 'ads', cover: cover643('anim-2d'), examples: ex643('anim-2d', [1, 2, 3], '51ee77b3dd3979e6c249c0390b931a9a520da1c0'), featured: [],
-    presets: [P('clean', '干净动效', 'Clean motion', 'Style: clean flat 2D cel-shaded conversion of the source video, crisp black outlines, flat matte color blocks, minimal shading, source motion kept readable.'), P('punchy', '节奏动效', 'Punchy motion', 'Style: punchy flat 2D cel-shaded conversion of the source video, bold black outlines and high-contrast color blocks, source camera rhythm and subject motion kept.')],
+    presets: [P('clean', '干净动效', 'Clean motion', 'Style: clean 2D animation from the still, short loop, readable motion, locked palette.'), P('punchy', '节奏动效', 'Punchy motion', 'Style: punchy 2D animation beats from the still, short runtime, high energy.')],
     inputs: NEARMISS_INPUTS },
   { id: 'creator-identity', name: t('skills.creatorIdentity'), instructions: 'You are a production creator identity designer for personal channels — not a full corporate VI kit.\n1) Brief: nickname, persona and channels from creatorInfo + refs.\n2) Kit: avatar, channel/cover set, palette and social templates that share one look.\n3) Presets: YouTube, RedNote/Xiaohongshu, podcast as asked.\n4) Scope: personal creator system; do not invent a multi-industry brand bible.\n5) Refs: pass refs in refs on every generate_image call.',
     category: 'branding', cover: cover643('creator-identity'), examples: ex643('creator-identity', [1], '3e2df6b2192a6600f3b32d394f8fd5ab820ca98b'),
@@ -936,54 +931,24 @@ export function parseMarkdown(text: string): { name: string; description: string
   return { name, description, instructions: (m ? m[2] : text).trim() }
 }
 
-async function readSkillDefinition(id: string): Promise<Skill | null> {
+async function readSkill(id: string, paths: string[]): Promise<Skill | null> {
   const md = await read(`${id}/SKILL.md`)
   if (md === null) return null
   const { name, description, instructions } = parseMarkdown(md)
-  return { id, name: name || id, ...(description ? { description } : {}), instructions, custom: true }
-}
-
-async function readSkillImages(id: string, paths: string[]) {
-  if (!paths.includes('images.json')) return {}
-  return (JSON.parse((await read(`${id}/images.json`)) ?? '{}') as Record<string, string> | null) ?? {}
-}
-
-function skillTextPaths(paths: string[]) {
-  return paths.filter((path) => path.startsWith('files/')).map((path) => path.slice(6))
-}
-
-async function readSkill(id: string, paths: string[]): Promise<Skill | null> {
-  const skill = await readSkillDefinition(id)
-  if (!skill) return null
   const files: Record<string, string> = {}
-  for (const path of skillTextPaths(paths)) files[path] = (await read(`${id}/files/${path}`)) ?? ''
-  const images = await readSkillImages(id, paths)
+  for (const p of paths.filter((p) => p.startsWith('files/'))) files[p.slice(6)] = (await read(`${id}/${p}`)) ?? ''
+  const images = paths.includes('images.json') ? JSON.parse((await read(`${id}/images.json`)) ?? '{}') as Record<string, string> : {}
   const learned = paths.includes('learned.json') ? JSON.parse((await read(`${id}/learned.json`)) ?? '[]') as string[] : undefined
-  return { ...skill, files, images, ...(learned ? { learned } : {}) }
-}
-
-async function installedSkillFolders() {
-  const byId = new Map<string, string[]>()
-  for (const f of await listFiles('')) {
-    const [id, ...rest] = f.split('/')
-    const path = rest.join('/')
-    const paths = byId.get(id)
-    if (paths) paths.push(path)
-    else byId.set(id, [path])
-  }
-  for (const [id, paths] of byId) if (!paths.includes('SKILL.md')) byId.delete(id)
-  return byId
-}
-
-async function loadSkillDefinitions(folders: Map<string, string[]>, keys?: string[]) {
-  const ids = [...folders.keys()].filter((id) => !keys || keys.includes(id))
-  const custom = await Promise.all(ids.map(readSkillDefinition))
-  return [...custom.filter((s): s is Skill => !!s), ...BUILTIN_SKILLS.filter((s) => !keys || keys.includes(s.id))]
+  return { id, name: name || id, ...(description ? { description } : {}), instructions, files, images, custom: true, ...(learned ? { learned } : {}) }
 }
 
 export async function loadSkills(): Promise<Skill[]> {
-  const folders = await installedSkillFolders()
-  const custom = await Promise.all([...folders].map(([id, paths]) => readSkill(id, paths)))
+  const byId = new Map<string, string[]>()
+  for (const f of await listFiles('')) {
+    const [id, ...rest] = f.split('/')
+    byId.set(id, [...(byId.get(id) ?? []), rest.join('/')])
+  }
+  const custom = await Promise.all([...byId].filter(([, paths]) => paths.includes('SKILL.md')).map(([id, paths]) => readSkill(id, paths)))
   return [...custom.filter((s): s is Skill => !!s), ...BUILTIN_SKILLS]
 }
 
@@ -1141,7 +1106,7 @@ export async function importEntries(all: SkillEntry[], fallbackName = '', opts: 
       const name = path.split('/').pop() ?? path
       images[path] = await uploadSkillImage(e.file instanceof File ? e.file : new File([e.file], name), id)
     }
-    const skill: Skill = { id, name: parsed.name || folder, ...(parsed.description ? { description: parsed.description } : {}), instructions: parsed.instructions, files: extra, images, custom: true }
+    const skill: Skill = { id, name: parsed.name || folder || id, ...(parsed.description ? { description: parsed.description } : {}), instructions: parsed.instructions, files: extra, images, custom: true }
     await saveSkill(skill)
     return { skill, skipped }
   })
@@ -1153,23 +1118,8 @@ export async function importFolder(list: FileList | File[]): Promise<{ skill: Sk
 
 /** #463 — list the files of a skill ZIP (directories dropped). Pure: used by tests too. */
 export function zipEntries(bytes: Uint8Array): SkillEntry[] {
-  let expandedBytes = 0
-  // The filter sees the ZIP directory before fflate allocates an output buffer.
-  unzipSync(bytes, {
-    filter: ({ name, size, originalSize, compression }) => {
-      if (name.endsWith('/')) return false
-      if (unsafeEntryPath(name) || !Number.isSafeInteger(originalSize) || originalSize < 0 ||
-        (compression === 0 && size !== originalSize)) {
-        throw new SkillImportError('unreadable')
-      }
-      expandedBytes += originalSize
-      return false
-    },
-  })
-  if (expandedBytes > SKILL_IMPORT_MAX_BYTES) throw new SkillImportError('tooLarge')
-
-  const out = unzipSync(bytes, { filter: ({ name }) => !name.endsWith('/') })
-  return Object.entries(out).map(([path, data]) => ({ path, file: new Blob([data as BlobPart]) }))
+  const out = unzipSync(bytes)
+  return Object.entries(out).filter(([path]) => !path.endsWith('/')).map(([path, data]) => ({ path, file: new Blob([data as BlobPart]) }))
 }
 
 export const isZip = (f: File) => /\.zip$/i.test(f.name) || /zip/.test(f.type)
@@ -1199,13 +1149,15 @@ export async function importZip(file: File, onProgress?: (p: ImportProgress) => 
   let entries: SkillEntry[]
   const bytes = await readWithProgress(file, onProgress).catch(() => { throw new SkillImportError('unreadable') })
   onProgress?.({ phase: 'extract' })
-  try {
-    entries = zipEntries(bytes)
-  } catch (error) {
-    if (error instanceof SkillImportError) throw error
-    throw new SkillImportError('unreadable')
-  }
+  try { entries = zipEntries(bytes) } catch { throw new SkillImportError('unreadable') }
   return importEntries(entries, file.name.replace(/\.zip$/i, ''), { strict: true })
+}
+
+/** Files picked or dropped by the import dialog use the shared strict importer. */
+export function importSkillFile(file: File, onProgress?: (p: ImportProgress) => void): Promise<{ skill: Skill; skipped: string[] }> {
+  if (!/^SKILL\.md$/i.test(file.name)) return importZip(file, onProgress)
+  onProgress?.({ phase: 'extract' })
+  return importEntries([{ path: file.name, file }], '', { strict: true })
 }
 
 /** #463 — after a successful import: open the NEW skill's page (a duplicate lands on its -2/-3 id).
@@ -1234,65 +1186,34 @@ export function skillEditToolHint(skill: Pick<Skill, 'id' | 'name'>): string {
 /** #705: marker the agent loop treats as a hard stop (bot/agent_loop.py NON_RETRYABLE_MARK). */
 export const SKILL_NON_RETRYABLE = '[non-retryable]'
 
-/** #960: offsets refer to the original UTF-16 text, including for bundled files. */
+/** #960: skill reads are paged so the agent's 4000-char tool-result cap can never drop the tail
+ *  (card specs used to land past the cut). A page is the real text from `offset`, never a summary;
+ *  `next_offset` is exactly how to continue. 3000 keeps the page plus its envelope under the cap
+ *  and keeps the YouTube card 1 spec (ends at ~2900 chars) whole on page 1. */
 export const SKILL_READ_PAGE = 3000
 export const SKILL_READ_MAX_PAGE = 3000
-// The MCP result has a 4000-character cap. Keep room for the cached-read prefix.
-const SKILL_READ_WIRE_LIMIT = 3650
 const SKILL_READ_PAGE_NOTE = 'This is one page of the real skill text, not a summary. When has_more is true, '
   + 'call skill action="read" again with the same id/name (and the same path for a bundled file) plus '
   + 'offset=next_offset to read the rest. One page is never the whole skill; read until has_more is false.'
 const SKILL_READ_PAST_END = 'offset is at or past the end of the text; total_chars is its full length.'
 
-function skillReadRange(args: Record<string, unknown>) {
+function skillReadPage(text: string, args: Record<string, unknown>) {
+  const total = text.length
   const wantsOffset = Math.floor(Number(args.offset))
   const wantsLimit = Math.floor(Number(args.limit))
+  const explicit = Number.isFinite(wantsOffset) || Number.isFinite(wantsLimit)
+  if (!explicit && total <= SKILL_READ_PAGE) return null
+  const offset = Math.min(total, Math.max(0, Number.isFinite(wantsOffset) ? wantsOffset : 0))
   const limit = Math.max(1, Math.min(SKILL_READ_MAX_PAGE, Number.isFinite(wantsLimit) && wantsLimit > 0 ? wantsLimit : SKILL_READ_PAGE))
+  const end = Math.min(total, offset + limit)
   return {
-    explicit: Number.isFinite(wantsOffset) || Number.isFinite(wantsLimit),
-    offset: Math.max(0, Number.isFinite(wantsOffset) ? wantsOffset : 0),
-    limit,
-  }
-}
-
-function skillReadFits(result: Record<string, unknown>) {
-  // Indented JSON is a conservative bound on the MCP serializer's whitespace.
-  return JSON.stringify(result, null, 1).length <= SKILL_READ_WIRE_LIMIT
-}
-
-function skillReadBoundary(text: string, offset: number) {
-  const here = text.charCodeAt(offset)
-  const previous = text.charCodeAt(offset - 1)
-  return here >= 0xdc00 && here <= 0xdfff && previous >= 0xd800 && previous <= 0xdbff ? offset - 1 : offset
-}
-
-function skillReadPage(text: string, range: ReturnType<typeof skillReadRange>, fields: Record<string, unknown>) {
-  const total = text.length
-  const offset = skillReadBoundary(text, Math.min(total, range.offset))
-  const smallestEnd = Math.min(total, offset + ((text.codePointAt(offset) ?? 0) > 0xffff ? 2 : 1))
-  const largestEnd = Math.max(smallestEnd, skillReadBoundary(text, Math.min(total, offset + range.limit)))
-  const at = (end: number) => ({
-    ...fields,
     content: text.slice(offset, end),
     offset,
     total_chars: total,
     next_offset: end < total ? end : null,
     has_more: end < total,
     note: offset >= total && total > 0 ? SKILL_READ_PAST_END : SKILL_READ_PAGE_NOTE,
-  })
-  const fullPage = at(largestEnd)
-  if (skillReadFits(fullPage)) return fullPage
-  if (!skillReadFits(at(smallestEnd))) {
-    throw new Error('Skill read metadata exceeds the tool result limit. Use the installed id and a shorter resource path.')
   }
-  let low = smallestEnd
-  let high = largestEnd - 1
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2)
-    if (skillReadFits(at(skillReadBoundary(text, mid)))) low = mid
-    else high = mid - 1
-  }
-  return at(skillReadBoundary(text, low))
 }
 
 
@@ -1315,69 +1236,13 @@ export function agentVisibleSkillOutput(
   return { ...rest, ...(table ? { ratio_pixels: Object.keys(table) } : {}) }
 }
 
-function bundledImage(images: Record<string, string>, path: string): string | undefined {
-  return Object.hasOwn(images, path) ? images[path] : undefined
-}
-
-/** Resolve a stored skill image by its installed id and exact bundle-relative path. */
-export async function skillImageSource(id: string, path: string) {
-  const paths = (await installedSkillFolders()).get(id)
-  const src = paths && bundledImage(await readSkillImages(id, paths), path)
-  const viewPath = '/api/view?'
-  if (typeof src !== 'string' || !src.startsWith(viewPath)) throw new Error('skill image must be an installed local image')
-  const params = new URLSearchParams(src.slice(viewPath.length))
-  const ref = { filename: params.get('filename') ?? '', type: params.get('type') ?? '', subfolder: params.get('subfolder') ?? '' }
-  if (ref.type !== 'input' || ref.subfolder !== 'comfyart' || !IMAGE_FILE.test(ref.filename) || /[\\/\0]/.test(ref.filename)) {
-    throw new Error('skill image must be an installed local image')
-  }
-  return ref
-}
-
-function skillDirectoryPage<T>(
-  key: 'skills' | 'resources', directory: T[], args: Record<string, unknown>, fields?: Record<string, unknown>,
-) {
-  const integer = (value: unknown, fallback: number) => typeof value === 'number' && Number.isSafeInteger(value) ? value : fallback
-  const offset = Math.max(0, Math.min(directory.length, integer(args.offset, 0)))
-  const limit = Math.max(1, Math.min(20, integer(args.limit, 20)))
-  const response = (items: T[]) => {
-    const next = offset + items.length < directory.length ? offset + items.length : null
-    return { ...fields, [key]: items, next_offset: next, has_more: next !== null }
-  }
-  const items: T[] = []
-  for (const item of directory.slice(offset, offset + limit)) {
-    if (!skillReadFits(response([...items, item]))) break
-    items.push(item)
-  }
-  const page = response(items)
-  if (!skillReadFits(page) || (page.has_more && !items.length)) {
-    throw new Error(`${SKILL_NON_RETRYABLE} Skill directory entry exceeds the tool result limit.`)
-  }
-  return page
-}
-
-function skillResourcePage(skill: Skill, files: string[], images: Record<string, string>, args: Record<string, unknown>) {
-  const text = [...files].sort().map((path) => ({ path, kind: 'text' }))
-  const media = Object.keys(images).sort().map((path) => ({ path, kind: 'image' }))
-  return skillDirectoryPage('resources', [...text, ...media], args, { id: skill.id, name: skill.name })
-}
-
 export async function skillTool(args: Record<string, unknown>): Promise<unknown> {
-  if (args.action === 'list') {
-    const listed = listedSkills(await loadSkillDefinitions(await installedSkillFolders()))
-    const query = typeof args.query === 'string' ? args.query.trim().toLowerCase() : ''
-    const results = listed
-      .filter((s) => !query || s.id.toLowerCase().includes(query) || s.name.toLowerCase().includes(query))
-      .map((s) => {
-        const description = s.description ?? ''
-        const preview = description.length > 180 ? description.slice(0, skillReadBoundary(description, 180)) + '…' : description
-        return { id: s.id, name: s.name, description: preview, custom: !!s.custom }
-      })
-    return skillDirectoryPage('skills', results, args)
-  }
+  const skills = await loadSkills()
+  const listed = listedSkills(skills)
+  if (args.action === 'list') return { skills: listed.map((s) => ({ id: s.id, name: s.name, description: s.description ?? '', custom: !!s.custom })) }
   const id = args.id ? String(args.id) : ''
   if (args.action === 'save') {
     if (!args.name && !id) throw new Error('save needs a name or id')
-    const skills = await loadSkills()
     let existing: Skill | undefined
     if (id) {
       existing = skills.find((s) => s.custom && s.id === id)
@@ -1397,7 +1262,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     else skill = await createSkill(skill)
     return { saved: name, id: skill.id, description: description ?? '' }
   }
-  if (args.action !== 'read' && args.action !== 'resources') throw new Error('action must be list, read, resources or save')
+  if (args.action !== 'read') throw new Error('action must be list, read or save')
   // #705: an empty read used to fall through to `unknown skill undefined` and the agent retried it in a loop.
   if (!id && !(typeof args.name === 'string' && args.name.trim())) {
     throw new Error(`${SKILL_NON_RETRYABLE} skill read needs a non-empty id or name (e.g. id="linkedin-banner"); do not retry this call — use action="list" for ids`)
@@ -1405,47 +1270,26 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   // #733: a read resolves by id OR display name (either field); hiding (#673) only affects entry points / pick-lists,
   // never the agent's own read by id or name.
   const keys = [id, typeof args.name === 'string' ? args.name.trim() : ''].filter(Boolean)
-  const folders = await installedSkillFolders()
-  let [skill] = await loadSkillDefinitions(folders, keys)
-  if (!skill) {
-    const skills = await loadSkillDefinitions(folders)
-    const norm = (v: string) => v.trim().toLowerCase()
-    const match = skills.find((s) => keys.includes(s.name))
-      ?? skills.find((s) => keys.some((k) => norm(k) === norm(s.id) || norm(k) === norm(s.name)))
-    if (!match) {
-      throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — use skill action="list" with query to find an installed id`)
-    }
-    skill = match
-  }
-  const paths = skill.custom ? folders.get(skill.id) ?? [] : []
-  const files = skill.custom ? skillTextPaths(paths) : Object.keys(skill.files ?? {})
-  const images = () => skill.custom ? readSkillImages(skill.id, paths) : Promise.resolve(skill.images ?? {})
-  if (args.action === 'resources') return skillResourcePage(skill, files, await images(), args)
-  const range = skillReadRange(args)
-  const identity = { id: skill.id, name: skill.name }
+  const norm = (v: string) => v.trim().toLowerCase()
+  const skill = skills.find((s) => keys.includes(s.id)) ?? skills.find((s) => keys.includes(s.name))
+    ?? skills.find((s) => keys.some((k) => norm(k) === norm(s.id) || norm(k) === norm(s.name)))
+  if (!skill) throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — available: ${listed.map((s) => `${s.name} (${s.id})`).join(', ')}`)
   if (args.path) {
-    const path = String(args.path)
-    const image = bundledImage(await images(), path)
-    if (image) return { id: skill.id, name: skill.name, path, kind: 'image', skill_image: { id: skill.id, path } }
-    if (!files.includes(path)) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${files.join(', ') || '(none)'}`)
-    const content = skill.custom ? (await read(`${skill.id}/files/${path}`)) ?? '' : skill.files![path]
-    const fields = { ...identity, path: args.path }
-    const whole = { ...fields, content }
-    if (!range.explicit && content.length <= SKILL_READ_PAGE && skillReadFits(whole)) return whole
-    return skillReadPage(content, range, fields)
+    const content = skill.files?.[String(args.path)]
+    if (content == null) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${Object.keys(skill.files ?? {}).join(', ') || '(none)'}`)
+    const page = skillReadPage(content, args)
+    if (page) return { id: skill.id, name: skill.name, path: args.path, ...page }
+    return { id: skill.id, name: skill.name, path: args.path, content }
   }
   const preset = typeof args.preset === 'string' ? args.preset.trim() : ''
   const output = agentVisibleSkillOutput(SKILL_OUTPUT[skill.id], preset)
-  const base = { ...identity, ...(output ? { output } : {}) }
-  const metadata = { ...base, description: skill.description ?? '', files }
-  const fields = !skill.custom || skillReadFits({ ...metadata, content: ' '.repeat(1000) })
-    ? metadata
-    : { ...base, resources_note: 'Use skill action="resources" with this installed id to list bundle paths.' }
-  if (!range.explicit && skill.instructions.length <= SKILL_READ_PAGE) {
-    const whole = { ...fields, instructions: skill.instructions, images: Object.values(await images()) }
-    if (skillReadFits(whole)) return whole
+  const page = skillReadPage(skill.instructions, args)
+  if (page) {
+    // files stay (the agent needs the path names); images are display assets that were already
+    // past the old cut for long skills, and dropping them keeps the page under the result cap.
+    return { id: skill.id, name: skill.name, description: skill.description ?? '', files: Object.keys(skill.files ?? {}), ...page, ...(output ? { output } : {}) }
   }
-  return skillReadPage(skill.instructions, range, fields)
+  return { id: skill.id, name: skill.name, description: skill.description ?? '', instructions: skill.instructions, files: Object.keys(skill.files ?? {}), images: Object.values(skill.images ?? {}), ...(output ? { output } : {}) }
 }
 
 /** #460/#461 — Explore wall + conversational creator (form kept as fallback). */

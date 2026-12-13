@@ -64,14 +64,11 @@ def _guard(fn):
 
 
 @_guard
-def record_submit(task: str, provider: str, model: str, feature: str = "", quoted_usd: float | None = None,
-                  *, delivery: dict | None = None) -> dict:
+def record_submit(task: str, provider: str, model: str, feature: str = "", quoted_usd: float | None = None) -> dict:
     """Persist the request id right after submit, before the first poll."""
     doc = _load()
     row = {"task_id": task, "provider": provider, "model": model, "feature": feature, "quoted_usd": quoted_usd,
            "submitted_at": time.time(), "status": "submitted", "generation_succeeded": None}
-    if delivery:
-        row["delivery"] = delivery
     doc["runs"][task] = row
     _save(doc)
     log.info("#712: saved request id %s (%s %s) before polling", task, provider, model)
@@ -90,9 +87,7 @@ def mark_succeeded(task: str, outputs: int) -> None:
 
 @_guard
 def record_failure(task: str | None, provider: str, model: str, reason: str, kind: str = "failed",
-                   cost_usd: float | None = None, feature: str = "", possibly_billed: bool = False,
-                   *, attempt_id: str | None = None, quoted_usd: float | None = None,
-                   provider_diagnostic: bool = False) -> dict:
+                   cost_usd: float | None = None, feature: str = "", possibly_billed: bool = False) -> dict:
     """A failed generation: generation_succeeded=false, plus one row in ``failures`` (cost + task id).
 
     ``possibly_billed`` is true when a submit may have been accepted and its charge
@@ -102,21 +97,6 @@ def record_failure(task: str | None, provider: str, model: str, reason: str, kin
     fail = {"task_id": task, "provider": provider, "model": model, "feature": feature, "kind": kind,
             "reason": reason, "cost_usd": cost_usd, "at": time.time(), "generation_succeeded": False,
             "possibly_billed": bool(possibly_billed)}
-    if attempt_id and task is None:
-        fail.update(attempt_id=attempt_id, quoted_usd=quoted_usd,
-                    diagnostic_source="provider" if provider_diagnostic else "local")
-        for prior in reversed(doc["failures"]):
-            if prior.get("attempt_id") != attempt_id:
-                continue
-            possibly = bool(prior.get("possibly_billed") or possibly_billed)
-            # A delayed provider receipt supplies the authoritative reason and quote.
-            if provider_diagnostic and prior.get("diagnostic_source") != "provider":
-                fail.update(at=prior["at"], possibly_billed=possibly)
-                prior.update(fail)
-            else:
-                prior["possibly_billed"] = possibly
-            _save(doc)
-            return prior
     if task:
         row = doc["runs"].setdefault(task, {"task_id": task, "provider": provider, "model": model, "feature": feature,
                                             "submitted_at": time.time()})
@@ -156,7 +136,7 @@ def mark_possibly_billed(reason: str) -> dict | None:
         return None
     doc = _load()
     for fail in reversed(doc["failures"]):
-        if not fail.get("attempt_id") and str(fail.get("reason") or "") == wanted:
+        if str(fail.get("reason") or "") == wanted:
             fail["possibly_billed"] = True
             _save(doc)
             return fail

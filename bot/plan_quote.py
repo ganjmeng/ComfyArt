@@ -81,10 +81,6 @@ _PROMPT_ALWAYS = {
     "zh": "这次生成 {total}。这个技能每次付费生成都需要你确认，确定开始吗？",
     "en": "This generation is {total}. Every paid generation in this skill needs your confirmation. Start now?",
 }
-_PROMPT_CONFIRM_REQUIRED = {
-    "zh": "本次费用为 {total}。确定开始吗？",
-    "en": "The total is {total}. Start?",
-}
 # Shown when a confirm card passed its declared lifetime before Start.
 EXPIRED_TEXT = {
     "zh": "报价已过期，请重新取价",
@@ -232,9 +228,6 @@ def feature_of_step(tool: str, args: dict) -> str:
     if tool == "generate_image" and (args.get("refs") or args.get("base")):
         return "image_edit"
     if tool == "generate_video":
-        from ..api import reference_video
-        if reference_video.requested(args):
-            return reference_video.FEATURE
         if any(args.get(k) for k in _VIDEO_REF_KEYS):
             return "image_to_video"
         return "text_to_video"
@@ -358,7 +351,6 @@ class Line:
     reason: str = ""
     credits: int = 0
     raw_key: tuple | None = None
-    model: str = ""
 
 
 @dataclass
@@ -589,8 +581,6 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
         if isinstance(maybe, dict):
             choice = maybe
         inputs = {**inputs, **{k: v for k, v in payload.items() if k in _PRICE_KEYS or k in ("images", "width", "height")}}
-        if isinstance(payload.get("_reference_video"), dict):
-            inputs["_reference_video"] = payload["_reference_video"]
         # #956 / #957: units follow the validated args (e.g. packaging/portrait lock count to 1).
         if "count" in payload or "n" in payload:
             units = units_of(tool, {**args, **{k: payload[k] for k in ("count", "n") if k in payload}})
@@ -643,8 +633,6 @@ def _forces_quote_card(prepared: list[dict], active_skill: Optional[str] = None)
             named = resolve(args.get("skill") or active_skill) or str(args.get("skill") or active_skill or "")
             if named == SKILL or applies(args):
                 return True
-        if tool == "generate_video" and args.get("_reference_video"):
-            return True
         if _skill_row_flag(args, "always_confirm", active_skill=active_skill):
             return True
     return False
@@ -709,7 +697,6 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
     (unknown price, threshold 0, or spend >= threshold); otherwise None (no card, run as before).
     #904: a known 0-credit plan never asks, and a blocked step makes no paid call."""
     lang = _lang(lang)
-    from ..api.reference_video import IMAGE_FORMAT_REFUSED
     from .run_budget import ui_credits
     prepared = normalize_steps(steps)
     if not prepared:
@@ -732,14 +719,11 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         show, routed_choice, blocked, units = priced.show, priced.choice, priced.blocked, priced.units
         if blocked:
             # #956 / #957: required params are missing; name the real refusal and price nothing.
-            format_refused = blocked.get("kind") == IMAGE_FORMAT_REFUSED
-            message = (blocked["user_message"][lang] if format_refused
-                       else str(blocked.get("error") or blocked.get("user_message") or ""))
             lines.append(Line(
-                text=message,
+                text=str(blocked.get("error") or blocked.get("user_message") or ""),
                 price="", amount=0.0, approx=True, unpriced=True,
                 key=canon_key(step["tool"], step["arguments"], "", plan=True, plan_position=position),
-                units=0, source=SOURCE_UNPRICED, reason=IMAGE_FORMAT_REFUSED if format_refused else "param_blocked",
+                units=0, source=SOURCE_UNPRICED, reason="param_blocked",
             ))
             continue
         amount, approx, source, reason = priced.amount, priced.approx, priced.source, priced.reason
@@ -779,13 +763,6 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         # #968: the row label is a single-line ellipsis (.ca-lib__name), so a long tag at the END gets
         # cut. Keep the list-price tag one short word and put it BEFORE the (often long) model copy.
         parts = [name]
-        video = step["arguments"].get("_reference_video")
-        if isinstance(video, dict):
-            parts.extend([video["ratio"], f"{video['duration']} s"])
-            if video["resolution"]:
-                parts.append(video["resolution"])
-            if video["generate_audio"] is False:
-                parts.append("静音" if lang == "zh" else "Silent")
         if source == SOURCE_ESTIMATE and reason == "list_price":
             parts.append(LIST_PRICE_NOTE[lang])
         if label:
@@ -799,7 +776,7 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         lines.append(Line(
             text=text, price="", amount=amount_n, approx=approx or unpriced,
             unpriced=unpriced, key=canon_key(step["tool"], step["arguments"], step["model"], plan=True, plan_position=position),
-            units=units, source=source, reason=reason, credits=0, raw_key=step.get("_raw_key"), model=show,
+            units=units, source=source, reason=reason, credits=0, raw_key=step.get("_raw_key"),
         ))
     total = round(sum(ln.amount for ln in lines), 4)
     # #904: only a billable line with an unknown price (#968 source=unpriced) forces the card.
@@ -808,7 +785,7 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
     ask = _needs_ask(total, threshold, unknown_price)
     if (force_confirm or _forces_quote_card(prepared, active_skill=active_skill)) and any(ln.units > 0 for ln in lines):
         ask = True
-    always = _always_confirm(prepared, active_skill=active_skill)
+    always = force_confirm or _always_confirm(prepared, active_skill=active_skill)
     if len(lines) == 1 and not ask and not lines[0].unpriced:
         # #904: a known 0-credit (or under-line) single call runs as before. A single refusal
         # line keeps the quote object it had before #904 (the line names the reason, #956).
@@ -836,16 +813,11 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
     else:
         prompt = (_PROMPT_ONE if len(lines) == 1 else _PROMPT)[lang].format(
             n=len(lines), total=total_credits, threshold=ui_credits(threshold))
-        # Below the limit, keep estimates visible and preserve the reason for confirming.
-        if total < float(threshold):
-            if force_confirm:
-                prompt = _PROMPT_CONFIRM_REQUIRED[lang].format(total=total_text)
-            elif always:
-                prompt = _PROMPT_ALWAYS[lang].format(total=total_text)
+        # Under the line, an always_confirm skill does not claim the limit was reached.
+        if always and total < float(threshold):
+            prompt = _PROMPT_ALWAYS[lang].format(total=total_text)
     if any(ln.reason == "list_price" for ln in lines):
         question = "确定开始吗？" if lang == "zh" else "Start?"
-        if prompt.endswith("Start now?"):
-            question = "Start now?"
         gap = "" if lang == "zh" else " "  # en: "…lower. Start?", never "…lower.Start?"
         prompt = prompt.replace(question, f"{LIST_PRICE_EXPLAIN[lang]}{gap}{question}")
     if quoted_plan is not None:
@@ -855,7 +827,7 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         lines=lines, total=total, n=len(lines), ask=ask, lang=lang,
         prompt=prompt,
         total_label=TOTAL_LABEL[lang], total_text=total_text,
-        keys=[ln.key for ln in lines if ln.reason != IMAGE_FORMAT_REFUSED], cancel_text=CANCEL_TEXT[lang],
+        keys=[ln.key for ln in lines], cancel_text=CANCEL_TEXT[lang],
         units=sum(ln.units for ln in lines), total_credits=total_credits,
         composition_plan=quoted_plan,
         currency=priced_currency or "USD",

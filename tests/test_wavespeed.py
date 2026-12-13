@@ -112,11 +112,6 @@ async def ws(monkeypatch, fresh_user_dir):
 
     async def submit(request):
         state["auth"].add(request.headers.get("Authorization"))
-        override = state.get("submit_responses", {}).get(request.match_info["model"])
-        if override is not None:
-            state["submits"].append((request.match_info["model"], await request.json()))
-            status, body, headers = override
-            return web.json_response(body, status=status, headers=headers)
         if state["submit_status"] != 200:
             return web.json_response({"code": state.get("submit_code", state["submit_status"]), "message": state.get("submit_message", "nope")}, status=state["submit_status"])
         state["submits"].append((request.match_info["model"], await request.json()))
@@ -526,95 +521,6 @@ async def test_confirmation_route_answers_409_with_price(ws):
         await client.close()
 
 
-
-@pytest.mark.parametrize("using_custom_model,repriced,expected_status", [(False, 1.2, 409), (False, .65, 200), (True, 1.2, 409)])
-async def test_canvas_confirmation_honors_the_price_shown_before_quote_expiry(ws, using_custom_model, repriced, expected_status):
-    import server
-
-    if using_custom_model:
-        model = CUSTOM["model"]
-        job = {"feature": "image_edit", "custom": True, "image": _input_png(), "prompt": "make it blue", **CUSTOM}
-    else:
-        model = "bytedance/seedream-v5.0-pro/layer-decomposition"
-        job = {"feature": "split_layers", "model": model, "image": _input_png()}
-    ws["prices"][model] = .75
-    app = web.Application()
-    app.router.add_routes(server.PromptServer.instance.routes)
-    client = TestClient(TestServer(app))
-    await client.start_server()
-    try:
-        path = "/comfyart/wavespeed/run"
-        first = await client.post(path, json={"inputs": job})
-        assert first.status == 409
-        initial = (await first.json())["error"]["confirm_usd"]
-        assert initial == .75 and not ws["submits"] and not ws["uploads"]
-        for key, (amount, stamp) in wavespeed._quotes.items():
-            wavespeed._quotes[key] = (amount, stamp - wavespeed.QUOTE_TTL - 1)
-        ws["prices"][model] = repriced
-
-        retry = await client.post(path, json={"inputs": {**job, "confirmed": True}, "confirmed_quote_usd": initial})
-        body = await retry.json()
-        assert retry.status == expected_status, body
-        if expected_status == 409:
-            assert body["error"]["kind"] == "confirm" and body["error"]["quote_changed"] is True
-            assert body["error"]["confirm_usd"] == repriced
-            assert not ws["submits"] and not ws["uploads"]
-            retry = await client.post(path, json={"inputs": {**job, "confirmed": True}, "confirmed_quote_usd": repriced})
-            assert retry.status == 200 and (await retry.json())["prompt_id"].startswith("ws:")
-        assert len(ws["submits"]) == 1
-    finally:
-        await client.close()
-
-
-@pytest.mark.parametrize(("final_usd", "provider_size"), [
-    (0.75, "2048*1152"),
-    (0.65, "2048*1152"),
-    (1.20, "2048*1152"),
-    (1.20, "2304*1296"),
-    (None, "2048*1152"),
-])
-async def test_confirmed_still_reprices_the_provider_payload_inside_the_quote_cache(
-        bot_client, ws, final_usd, provider_size):
-    from ComfyArt.api import gen_ledger
-
-    path = "/comfyart/wavespeed/run"
-    job = {"feature": "text_to_image", "model": T2I, "prompt": "AEROBREW direction board",
-           "ratio": "16:9", "width": 2048, "height": 1152, "params": {"size": provider_size}}
-    ws["prices"][T2I] = 0.75
-    first = await bot_client.post(path, json={"inputs": job})
-    assert first.status == 409
-    approved = (await first.json())["error"]["confirm_usd"]
-    assert approved == 0.75 and ws["submits"] == []
-    assert ws["quotes"] == [{"model_id": T2I, "input": {"size": "2048*1152"}}]
-    # Keep the initial quote in the cache. The free reprice must use the same
-    # projected body that an accepted submit would send.
-    payload = {"prompt": job["prompt"], "size": provider_size}
-
-    def quote_final(body):
-        assert body == payload
-        return final_usd
-
-    ws["prices"][T2I] = quote_final
-    confirmed = {"inputs": {**job, "confirmed": True}, "confirmed_quote_usd": approved}
-    response = await bot_client.post(path, json=confirmed)
-    result = await response.json()
-    if final_usd is None or final_usd > approved:
-        assert response.status == 409 and ws["submits"] == []
-        assert result["error"]["kind"] == "confirm" and result["error"]["quote_changed"] is True
-        assert result["error"]["confirm_usd"] == final_usd
-        if final_usd is None:
-            assert result["error"]["unpriced"] is True
-            assert ws["quotes"][-1] == {"model_id": T2I, "input": payload}
-            return
-        confirmed["confirmed_quote_usd"] = final_usd
-        response = await bot_client.post(path, json=confirmed)
-        result = await response.json()
-    assert response.status == 200 and result["prompt_id"] == "ws:task1"
-    assert ws["quotes"][-1] == {"model_id": T2I, "input": payload}
-    assert ws["submits"] == [(T2I, payload)]
-    assert gen_ledger.run("task1")["quoted_usd"] == final_usd
-
-
 def _input_file(name, data=b"x"):
     import folder_paths
     os.makedirs(folder_paths.get_input_directory(), exist_ok=True)
@@ -747,30 +653,6 @@ async def test_storyboard_confirms_total_price(ws):
     with pytest.raises(wavespeed.WaveSpeedError) as e:
         await wavespeed.submit({"feature": "text_to_video", "prompt": "x", "scenes": scenes})
     assert e.value.status == 409 and e.value.confirm == 0.52 and not ws["submits"]
-
-
-async def test_storyboard_reuses_unchanged_fractional_total_on_canvas_confirmation(ws):
-    import server
-
-    for feature in ("text_to_video", "image_to_video"):
-        ws["prices"][wavespeed.resolve_model(feature, None)] = .327
-    job = {"feature": "text_to_video", "scenes": [{"prompt": "first"}, {"prompt": "second"}]}
-    app = web.Application()
-    app.router.add_routes(server.PromptServer.instance.routes)
-    client = TestClient(TestServer(app))
-    await client.start_server()
-    try:
-        path = "/comfyart/wavespeed/run"
-        quote = await client.post(path, json={"inputs": job})
-        assert quote.status == 409
-        approved = (await quote.json())["error"]["confirm_usd"]
-        assert approved == .654 and not ws["submits"]
-        approved_request = {"inputs": {**job, "confirmed": True}, "confirmed_quote_usd": approved}
-        result = await client.post(path, json=approved_request)
-        assert result.status == 200 and (await result.json())["prompt_id"].startswith("ws:sb-")
-        assert len(ws["submits"]) == 1
-    finally:
-        await client.close()
 
 
 async def test_mockup_surface_depth_and_mask(ws, monkeypatch):

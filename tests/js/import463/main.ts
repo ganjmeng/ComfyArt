@@ -36,6 +36,36 @@ async function main() {
     r.tooLargeUnzipped = await attempt(() => S.importEntries([{ path: 'p/SKILL.md', file: new Blob(['x']) }, { path: 'p/big.md', file: new Blob([new Uint8Array(20 * 1024 * 1024)]) }], '', { strict: true }))
     r.ok = await attempt(() => S.importZip(zipFile(GOOD)))
     r.okFiles = Object.keys(files).sort()
+    const oversizedMarkdown = new File([new Uint8Array(S.SKILL_IMPORT_MAX_BYTES + 1)], 'SKILL.md')
+    r.oversizeMarkdown = await attempt(() => S.importSkillFile(oversizedMarkdown))
+    r.standalone = await safe(async () => {
+      reset()
+      const id = 'banner-design-director'
+      const definition = (instructions: string) => '---\nname: Banner Design Director\n---\n' + instructions
+      const phases: string[] = []
+      const first = await S.importSkillFile(new File([definition('Plan one premium hero.')], 'SKILL.md'),
+        (progress) => phases.push(progress.phase))
+      const before = sha('comfyart/skills/' + first.skill.id + '/')
+      const second = await S.importSkillFile(new File([definition('Plan the mobile hero.')], 'skill.md'))
+      const zipped = await S.importSkillFile(zipFile({
+        [id + '/SKILL.md']: definition('Plan a responsive hero.'),
+        [id + '/layout.txt']: 'responsive',
+      }))
+      const read = async (skillId: string) =>
+        (await S.skillTool({ action: 'read', id: skillId }) as { instructions: string }).instructions.trim()
+      const manifest = await S.skillTool({ action: 'read', id: zipped.skill.id, path: 'layout.txt' }) as { content: string }
+      const unnamed = await S.importSkillFile(new File(['Use any valid aspect ratio.'], 'SKILL.md'))
+      return {
+        unnamed: { id: unnamed.skill.id, name: unnamed.skill.name },
+        ids: [first.skill.id, second.skill.id, zipped.skill.id],
+        names: [first.skill.name, second.skill.name, zipped.skill.name],
+        instructions: [await read(first.skill.id), await read(second.skill.id)],
+        zipManifest: manifest.content,
+        originalUnchanged: JSON.stringify(before) === JSON.stringify(sha('comfyart/skills/' + first.skill.id + '/')),
+        builtinFileExists: !!files['comfyart/skills/' + id + '/SKILL.md'],
+        phases,
+      }
+    })
     // duplicate name: 2nd import -> poster-2, 3rd -> poster-3; same display name; original bytes untouched; no prompt, no error.
     r.dup = await safe(async () => {
       reset(); await S.importZip(zipFile(GOOD))
@@ -241,39 +271,48 @@ async function main() {
       contents: [first, second].map(({ skill }) => reopened.find((item) => item.id === skill.id)?.files?.['files/ref.md']),
     }
   })
-  const sizeArchive = (expandedBytes: number) => {
-    const markdown = strToU8(GOOD['poster/SKILL.md'])
-    const first = new Uint8Array(12 * 1024 * 1024)
-    const second = new Uint8Array(expandedBytes - first.length - markdown.length)
-    const bytes = zipSync({
-      'poster/': new Uint8Array(),
-      'poster/SKILL.md': markdown,
-      'poster/first.bin': first,
-      'poster/second.bin': second,
-    })
-    return new File([bytes], 'poster.zip', { type: 'application/zip' })
-  }
-  out.zipPreflight = await safe(async () => {
-    const zip = sizeArchive(S.SKILL_IMPORT_MAX_BYTES + 1)
-    const NativeBlob = globalThis.Blob
-    let extractedEntries = 0
-    globalThis.Blob = class extends NativeBlob {
-      constructor(parts?: BlobPart[], options?: BlobPropertyBag) {
-        super(parts, options)
-        extractedEntries++
-      }
-    }
-    try {
-      const rejected = await attempt(() => S.importZip(zip))
-      return { rejected, extractedEntries, compressedBelowCap: zip.size < S.SKILL_IMPORT_MAX_BYTES }
-    } finally {
-      globalThis.Blob = NativeBlob
-    }
-  })
-  out.zipAtLimit = await safe(async () => {
+  out.concurrentMarkdownAndZip = await safe(async () => {
     reset()
-    const { skill, skipped } = await S.importZip(sizeArchive(S.SKILL_IMPORT_MAX_BYTES))
-    return { id: skill.id, skipped }
+    await S.importZip(zipFile(GOOD))
+    const original = sha('comfyart/skills/poster/')
+    const begun = Promise.withResolvers<void>()
+    const publish = Promise.withResolvers<void>()
+    let held = false
+    interceptWrites(async (path) => {
+      if (held || !path.startsWith('comfyart/skills/poster-2/')) return
+      held = true
+      begun.resolve()
+      await publish.promise
+    })
+    const markdown = S.importSkillFile(new File(['---\nname: Poster\n---\nUse the mobile crop.'], 'SKILL.md'))
+    try {
+      await Promise.race([begun.promise, markdown])
+      const zip = S.importSkillFile(zipFile({
+        ...GOOD,
+        'poster/SKILL.md': '---\nname: Poster\n---\nUse the editorial crop.',
+        'poster/files/ref.md': 'Editorial attachment',
+      }))
+      await new Promise<void>((resolve) => setImmediate(resolve))
+      const visibleWhilePending = (await S.loadSkills()).filter((skill) => skill.custom).map((skill) => skill.id)
+      publish.resolve()
+      const [plain, bundle] = await Promise.all([markdown, zip])
+      const plainRead = await S.skillTool({ action: 'read', id: plain.skill.id }) as { instructions: string; files: string[] }
+      const bundleRead = await S.skillTool({ action: 'read', id: bundle.skill.id }) as { instructions: string }
+      const attachment = await S.skillTool({
+        action: 'read', id: bundle.skill.id, path: 'files/ref.md',
+      }) as { content: string }
+      return {
+        visibleWhilePending,
+        ids: [plain.skill.id, bundle.skill.id],
+        instructions: [plainRead.instructions.trim(), bundleRead.instructions.trim()],
+        plainFiles: plainRead.files,
+        zipAttachment: attachment.content,
+        originalUnchanged: JSON.stringify(original) === JSON.stringify(sha('comfyart/skills/poster/')),
+      }
+    } finally {
+      publish.resolve()
+      interceptWrites()
+    }
   })
   out.maxBytes = S.SKILL_IMPORT_MAX_BYTES
   console.log(JSON.stringify(out))

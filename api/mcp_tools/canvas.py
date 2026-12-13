@@ -1,21 +1,12 @@
-import asyncio
-import hashlib
-import io
 import logging
-from pathlib import Path
-import re
-from typing import NamedTuple
 
-from PIL import Image
-
-from .._common import view_path
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
-from ._context import BOT_CHAT_ID, MCP_EXTERNAL, PROJECT
+from ._context import BOT_CHAT_ID, PROJECT
 from .bot_tools import maybe_ask_run_approval
 
 log = logging.getLogger("comfyart")
@@ -42,276 +33,14 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
-_REVIEWED_HTML_FIELDS = ("ask_id", "question_id", "slot")
-_REVIEWED_HTML_BINDING = _schema({key: {"type": "string"} for key in _REVIEWED_HTML_FIELDS}, _REVIEWED_HTML_FIELDS)
-
-
-_GRADIENT_TYPES = ("linear", "radial")
-_VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
-_PATH_ARITY = {"M": 2, "L": 2, "C": 6, "Q": 4, "Z": 0}
-_MAX_PATH_SEGMENTS = 128
-_MAX_PATH_COORDINATE = 1_000_000
-_PATH_SEGMENTS = {
-    "type": "array", "minItems": 2, "maxItems": _MAX_PATH_SEGMENTS,
-    "items": _schema({
-        "op": {"type": "string", "enum": list(_PATH_ARITY)},
-        "coords": {"type": "array", "maxItems": 6, "items": {
-            "type": "number", "minimum": -_MAX_PATH_COORDINATE, "maximum": _MAX_PATH_COORDINATE,
-        }},
-    }, ["op", "coords"]),
-}
-_GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
-_GRADIENT_HEX = r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
-_MAX_GRADIENT_STOPS = 16
-_GRADIENT = _schema({
-    "type": {"type": "string", "enum": list(_GRADIENT_TYPES)},
-    "angle": {"type": "number", "minimum": -360, "maximum": 360,
-              "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."},
-    "stops": {"type": "array", "minItems": 2, "maxItems": _MAX_GRADIENT_STOPS,
-              "items": _schema({
-                  "offset": {"type": "number", "minimum": 0, "maximum": 1},
-                  "color": {"type": "string", "pattern": _GRADIENT_HEX,
-                            "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."},
-              }, ["offset", "color"])},
-}, ["type", "stops"])
-
-
-def _validate_gradient(gradient: object) -> None:
-    if not isinstance(gradient, dict) or gradient.keys() - {"type", "angle", "stops"}:
-        raise ValueError("gradient must be an object with type, stops and optional angle")
-    if gradient.get("type") not in _GRADIENT_TYPES:
-        raise ValueError("gradient.type must be linear or radial")
-    if "angle" in gradient:
-        angle = gradient["angle"]
-        if type(angle) not in (int, float) or not -360 <= angle <= 360:
-            raise ValueError("gradient.angle must be a number from -360 to 360")
-    stops = gradient.get("stops")
-    if not isinstance(stops, list) or not 2 <= len(stops) <= _MAX_GRADIENT_STOPS:
-        raise ValueError(f"gradient.stops must contain 2 to {_MAX_GRADIENT_STOPS} stops")
-    for stop in stops:
-        if not isinstance(stop, dict) or stop.keys() != {"offset", "color"}:
-            raise ValueError("each gradient stop must have an offset and color")
-        offset, color = stop["offset"], stop["color"]
-        if type(offset) not in (int, float) or not 0 <= offset <= 1:
-            raise ValueError("gradient stop offset must be a number from 0 to 1")
-        if not isinstance(color, str) or not re.fullmatch(_GRADIENT_HEX, color):
-            raise ValueError("gradient stop color must be a hex color such as #11223300")
-
-
-def _validate_vector_path(args: dict) -> None:
-    segments = args.get("segments")
-    if not isinstance(segments, list) or not 2 <= len(segments) <= _MAX_PATH_SEGMENTS:
-        raise ValueError("path requires 2 to 128 segments beginning with M")
-    drawn = False
-    for index, segment in enumerate(segments):
-        if not isinstance(segment, dict) or segment.keys() != {"op", "coords"}:
-            raise ValueError("each path segment requires an op and coords")
-        op, coords = segment["op"], segment["coords"]
-        if not isinstance(op, str) or op not in _PATH_ARITY or not isinstance(coords, list) or len(coords) != _PATH_ARITY[op]:
-            raise ValueError("path segments must be M/L/C/Q/Z with the required coordinates")
-        if index == 0 and op != "M":
-            raise ValueError("path must begin with M")
-        if any(type(value) not in (int, float) or not -_MAX_PATH_COORDINATE <= value <= _MAX_PATH_COORDINATE
-               for value in coords):
-            raise ValueError("path coordinates must be finite numbers from -1000000 to 1000000")
-        drawn |= op in ("L", "C", "Q")
-    if not drawn:
-        raise ValueError("path requires at least one line or curve")
-    for name, low, high in (
-        ("x", -_MAX_PATH_COORDINATE, _MAX_PATH_COORDINATE),
-        ("y", -_MAX_PATH_COORDINATE, _MAX_PATH_COORDINATE),
-        ("width", 0, 2 * _MAX_PATH_COORDINATE), ("height", 0, 2 * _MAX_PATH_COORDINATE),
-        ("stroke_width", 0, _MAX_PATH_COORDINATE),
-    ):
-        if name in args:
-            value = args[name]
-            if (type(value) not in (int, float) or not low <= value <= high
-                    or (name in ("width", "height") and value == 0)):
-                raise ValueError(f"invalid path {name}")
-    if "frame" in args and (not isinstance(args["frame"], str) or not re.fullmatch(r"shape:[^\s]+", args["frame"])):
-        raise ValueError("frame must be an artboard id from get_canvas")
-
-
-class _PlacementSnapshot(NamedTuple):
-    message_id: str
-    ask_id: str
-    ratio: str | None
-    placement_required: bool
-
-
-def _placement_snapshot(args: dict, state, goal_text: str) -> _PlacementSnapshot | None:
-    from ..bot_asks import QUESTION_KIND
-    from ...bot.skill_output import explicit_placement_ratio, latest_placement_answer, output_of
-
-    skill = str(args.get("skill") or "")
-    row = output_of(skill) or {}
-    stage = (row.get("agent_ratio_stages") or {}).get(str(args.get("stage") or ""))
-    if stage is None or not row.get("placement_card_labels"):
-        return None
-    block, ratio = latest_placement_answer(skill, (
-        block for block in reversed(state.blocks)
-        if block.get("type") == "ask" and block.get("kind") == QUESTION_KIND
-    ))
-    placement_required = not (stage.get("fixed_ratio") or stage.get("default_ratio"))
-    if block is None:
-        direct = explicit_placement_ratio(skill, goal_text) if placement_required else None
-        return _PlacementSnapshot(state.message_id, "", direct, placement_required)
-    return _PlacementSnapshot(state.message_id, str(block.get("ask_id") or ""),
-                              ratio if block.get("status") == "answered" else None, placement_required)
-
-
-def _external_placement(args: dict) -> _PlacementSnapshot | None:
-    """Only read ordinary answers owned by the current external MCP request's live turn."""
-    from .. import paid_guard
-    from ..bot_turns import ACTIVE_TURNS
-
-    scope = paid_guard.MCP_TURN.get()
-    chat_id = BOT_CHAT_ID.get()
-    state = ACTIVE_TURNS.get(chat_id)
-    if (not scope or scope[0] != chat_id or not paid_guard.mcp_turn_is_current()
-            or state is None or state.message_id != scope[1].message_id):
-        return None
-    return _placement_snapshot(args, state, scope[1].goal_text)
-
-
-async def _external_content_handoff(args: dict, stage: dict | None,
-                                    placement: _PlacementSnapshot | None, model: str) -> str | None:
-    from .. import paid_handoff, paid_guard, wavespeed
-    from ..bot_asks import has_pending_question
-    from ..bot_turns import ACTIVE_TURNS
-
-    if (placement is not None
-            and (not placement.placement_required or not placement.ask_id or not placement.ratio)):
-        return None
-    if not args.get("refs") or not paid_handoff.primary_supported(args):
-        return None
-    chat_id = BOT_CHAT_ID.get()
-    state = ACTIVE_TURNS.get(chat_id)
-    scope = paid_guard.MCP_TURN.get()
-    if (state is None or not scope or scope[0] != chat_id or not paid_guard.mcp_turn_is_current()
-            or state.message_id != scope[1].message_id):
-        raise paid_handoff.HandoffRefused(primary=True)
-    # An external canvas shape can refer to an asset the chat never delivered.
-    # Keep those controls and legacy canvas edit inputs on their current route.
-    try:
-        refs = paid_handoff.reference_paths(chat_id, args)
-    except paid_handoff.UndeliveredReference:
-        return None
-    try:
-        if not model or wavespeed.resolve_model("image_edit", model) != model:
-            return None
-    except wavespeed.WaveSpeedError:
-        return None
-    references = await asyncio.to_thread(paid_handoff.seal_references, refs)
-    refusal = paid_guard.mcp_turn_refusal("generate_image")
-    if refusal:
-        raise paid_guard.PaidRefused(refusal)
-
-    def still_current():
-        return (not has_pending_question(state.blocks)
-                and (placement is None or _placement_snapshot(stage, state, scope[1].goal_text) == placement))
-
-    return paid_handoff.issue(chat_id, state.handle, "", model, 0.0, references,
-                              frame=paid_handoff.primary_frame(args), ref_modes=tuple(args.get("ref_modes") or ()),
-                              browser_scope=still_current)
-
-
-def _placement_refusal(kind: str) -> dict:
-    from ..bot_asks import card_lang
-
-    copy = {
-        "placementChanged": {
-            "zh": "提交前用户更改了版位。请按当前版位重新准备生成请求。",
-            "en": "The selected placement changed before submission. Prepare a fresh call with the current placement.",
-        },
-        "placementUnresolved": {
-            "zh": "请先确认这张广告图的版位或比例，再提交生成。",
-            "en": "Confirm a placement or aspect ratio for this creative before submitting it.",
-        },
-    }
-    return {"kind": kind, "status": "failed", "error": copy[kind][card_lang()],
-            "submitted": False, "generation_succeeded": False}
-
-
-def _validate_font_weight(weight) -> None:
-    if type(weight) not in (int, float) or not 1 <= weight <= 1000 or weight % 1 != 0:
-        raise ValueError("font_weight must be an integer from 1 to 1000")
-
-
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
-        if action == "place_html":
-            from .. import reviewed_html
-            result = await reviewed_html.place(BOT_CHAT_ID.get() or "", args, timeout)
-            if result is not None:
-                return result
-        if action == "get_canvas" and MCP_EXTERNAL.get():
-            args.pop("_verify_texts", None)
-        if action == "add_text" and "font_weight" in args:
-            _validate_font_weight(args["font_weight"])
-        if action == "update_shapes" and isinstance(args.get("updates"), list):
-            for update in args["updates"]:
-                if not isinstance(update, dict):
-                    continue
-                if "font_weight" in update:
-                    _validate_font_weight(update["font_weight"])
-                if "font_size" in update:
-                    size = update["font_size"]
-                    if type(size) not in (int, float) or not 0 < size < float("inf"):
-                        raise ValueError("font_size must be a finite positive number")
-        if action == "add_gradient_shape":
-            if any(field not in args for field in _GRADIENT_SHAPE_FIELDS):
-                raise ValueError("add_gradient_shape requires kind, frame, x, y, width, height and gradient")
-            if not isinstance(args["frame"], str) or not re.fullmatch(r"shape:[^\s]+", args["frame"]):
-                raise ValueError("frame must be an artboard id from get_canvas")
-            if args["kind"] not in _VECTOR_KINDS:
-                raise ValueError("kind must be one of rect, ellipse, polygon, star")
-            if any(type(args[key]) not in (int, float) or not -float("inf") < args[key] < float("inf")
-                   for key in ("x", "y", "width", "height")) or min(args["width"], args["height"]) <= 0:
-                raise ValueError("gradient shape geometry must be finite with positive width and height")
-        if action == "add_shape":
-            if args.get("kind") == "path":
-                _validate_vector_path(args)
-            elif "segments" in args or "stroke_width" in args:
-                raise ValueError("segments and stroke_width require kind path")
-        if action == "add_gradient_shape" or (action == "add_shape" and "gradient" in args):
-            _validate_gradient(args["gradient"])
-        from .. import paid_handoff, reference_video
-
-        require_confirmation = action == "generate_image" and args.pop("require_confirmation", False) is True
-        handoff = args.pop(paid_handoff.KEY, None)
-        if handoff is not None and MCP_EXTERNAL.get():
-            return {"status": "failed", "error": paid_handoff.ERROR, "submitted": False}
-        supplied_video_plan = args.pop(reference_video.CONTRACT, None)
-        args.pop(reference_video.REFUSAL, None)
-        if action == "generate_video" and reference_video.missing_source(args):
-            return reference_video.source_needed()
-        chat_id = BOT_CHAT_ID.get() or ""
-        legacy_video = (MCP_EXTERNAL.get() or not chat_id) and supplied_video_plan is None and "generate_audio" not in args
-        native_video = action == "generate_video" and not legacy_video and (
-            reference_video.requested(args) or supplied_video_plan is not None
-        )
-        if native_video:
-            from .. import wavespeed
-            if MCP_EXTERNAL.get() or not chat_id or not isinstance(supplied_video_plan, dict):
-                return reference_video.ReferenceVideoRefused().result()
-            try:
-                args = reference_video.prepare(args, await wavespeed.catalog(), chat_id)
-                plan = args[reference_video.CONTRACT]
-                if supplied_video_plan != plan:
-                    raise reference_video.ReferenceVideoRefused()
-                if plan.get("price_profile") and plan.get("price_cap_usd") is None:
-                    return reference_video.image_format_refusal(plan) or reference_video.price_refused()
-                args[reference_video.CONTRACT] = reference_video.sealed(plan, chat_id)
-            except (reference_video.ReferenceVideoRefused, wavespeed.WaveSpeedError):
-                return reference_video.ReferenceVideoRefused().result()
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
             from ..bot_turns import resolve_loose_refs
-            if not native_video:
-                args = resolve_loose_refs(args, BOT_CHAT_ID.get() or "")
+            args = resolve_loose_refs(args, BOT_CHAT_ID.get() or "")
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
         if action == "generate_image":
@@ -355,35 +84,14 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             from .. import product_packaging
             if product_packaging.applies(args):
                 args = product_packaging.lock_request(args)
-        placement = _external_placement(args) if action == "generate_image" and MCP_EXTERNAL.get() else None
-        if placement and placement.placement_required and not placement.ratio:
-            return _placement_refusal("placementUnresolved")
         fallback_for = str(args.pop("fallback_for", "") or "")
         if approval:
-            from .. import paid_guard
-
             label = str(args.get("prompt") or args.get("to") or "")[:80]
             blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
-            closed = paid_guard.mcp_turn_refusal(action)
-            if closed:
-                raise paid_guard.PaidRefused(closed)
             if blocked is not None:
                 return blocked
-        if placement is not None and _external_placement(args) != placement:
-            return _placement_refusal("placementChanged")
         try:
-            if require_confirmation and handoff is None:
-                if not MCP_EXTERNAL.get():
-                    raise paid_handoff.HandoffRefused(primary=True)
-                result = await _relay_run(action, args, fallback_for, timeout,
-                                          placement=placement, require_confirmation=True)
-            elif placement is None and handoff is None:
-                result = await _relay_run(action, args, fallback_for, timeout)
-            else:
-                result = await _relay_run(action, args, fallback_for, timeout, placement=placement, handoff=handoff)
-        except paid_handoff.HandoffRefused as exc:
-            return {"status": "failed", "error": str(exc), "kind": exc.kind, "submitted": False,
-                    "fallback_blocked": True}
+            result = await _relay_run(action, args, fallback_for, timeout)
         except UnregisteredModel as e:
             # #712: an unregistered table model is an explicit error, never a silent swap to another model
             log.error("%s", e)
@@ -417,19 +125,10 @@ def _unregistered_copy() -> str:
     return " / ".join(_json.loads((loc / f"{l}.json").read_text(encoding="utf-8"))["wsErr.unregisteredModel"] for l in ("zh", "en"))
 
 
-async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float, *,
-                     placement: _PlacementSnapshot | None = None, handoff: object = None,
-                     require_confirmation: bool = False) -> dict:
-    from .. import paid_handoff, product_packaging
+async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float) -> dict:
+    from .. import product_packaging
     from .. import multi_angle
-    if require_confirmation:
-        refs = args.get("refs")
-        if (fallback_for or not isinstance(refs, list) or not refs
-                or args.get("ref_modes") != ["content"] * len(refs)
-                or not paid_handoff.primary_supported(args)):
-            raise paid_handoff.HandoffRefused(primary=True)
     multi_meta = None
-    placement_stage = {"skill": args.get("skill"), "stage": args.get("stage")} if placement is not None else None
     if action == "generate_image":
         args, blocked_multi = multi_angle.prepare(args)
         if blocked_multi is not None:
@@ -447,13 +146,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
             # #911: no ratio from the chat loop (e.g. an external agent): read image 1 from refs.
             from ...bot.ref_orientation import ref_image_bytes
             ref_image = ref_image_bytes(args.get("refs"))
-        if placement is not None:
-            if not placement.ask_id and placement.ratio:
-                args = {**args, "ratio": placement.ratio}
-            args = apply_generate(args, ref_image=ref_image, user_text=_current_user_text(),
-                                  placement_ratio=placement.ratio)
-        else:
-            args = apply_generate(args, ref_image=ref_image)
+        args = apply_generate(args, ref_image=ref_image)
         if args.get(RATIO_REFUSAL_994):
             return args[RATIO_REFUSAL_994]
         if requests_svg(args) and not svg_block(args):
@@ -467,15 +160,16 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
     # A missing person photo is refused there; this early return covers the fallback path too.
     if action == "generate_image" and _exact_skill_missing_ref(args):
         return _need_person_photo_block()
-    if action == "generate_video" and "_reference_video" in args:
-        if fallback_for:
-            from ..reference_video import ReferenceVideoRefused
-            return ReferenceVideoRefused().result()
-        choice = None
-    elif fallback_for:
-        choice, refusal = _fallback_route(action, args, fallback_for)
-        if refusal is not None:
-            return refusal
+    use_pin = _exact_skill_pin(args) if action == "generate_image" else None
+    if fallback_for and action == "generate_image" and args.get("skill") in EXACT_SKILLS and not use_pin:
+        # #707: do not retry a banner on a model that would snap 1584×396 to an aspect ratio.
+        from ..skill_size import linkedin_fallback_block
+        return linkedin_fallback_block(args, fallback_for)
+    if fallback_for:
+        # #236: switch once, to a different model from the #133 table. Never submit the failed model again.
+        choice = _fallback_choice(action, args, fallback_for)
+        if not choice or choice["model"] == fallback_for:
+            return _same_model_block(fallback_for)
         if "edit_model" in choice:
             args.pop("model", None)
             args.pop("auto_model", None)
@@ -484,6 +178,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
             args.pop("edit_model", None)
             args["model"] = choice["model"]
             args["auto_model"] = True
+        if (args.get("edit_model") or args.get("model")) == fallback_for:
+            return _same_model_block(fallback_for)
     else:
         requested = unregistered_model(action, args)
         if requested:
@@ -592,27 +288,6 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
         args = {**args, "model_choice": {**choice, "note": note(choice) if choice.get("model") else (choice.get("fallback_reason") or {}).get("en", "")}}
         if choice.get("auto") and not (multi_meta is not None and multi_meta["stage_spec"]["exact_pixels"]):
             args["auto_model"] = True
-    # Approval and catalog lookup can outlive the turn that admitted this call.
-    from .. import paid_guard
-    closed = paid_guard.mcp_turn_refusal(action)
-    if closed:
-        raise paid_guard.PaidRefused(closed)
-    if placement_stage is not None and _external_placement(placement_stage) != placement:
-        return _placement_refusal("placementChanged")
-    if handoff is not None:
-        from .. import paid_handoff
-        picked = choice or {}
-        if action == "generate_image" and args.get("refs") and not fallback_for:
-            # The edit route priced by the plan wins over the requested text-to-image model.
-            model = str(picked.get("edit_model") or picked.get("model") or "")
-        else:
-            model = str(args.get("edit_model") or args.get("model") or picked.get("model") or "")
-        ticket = paid_handoff.forward(handoff, BOT_CHAT_ID.get() or "", action, fallback_for, model, args)
-        args[paid_handoff.KEY] = ticket
-        if ticket.get("primary"):
-            args["edit_model" if ticket["feature"] == "image_edit" else "model"] = model
-            if "resolution" in ticket:
-                args["edit_resolution"] = ticket["resolution"]
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:
@@ -620,30 +295,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
         replay = multi_angle.reserve(multi_meta)
         if replay is not None:
             return replay
-    native_plan = args.get("_reference_video") if action == "generate_video" else None
-    if native_plan:
-        return await _relay_reference_video(action, args, timeout, native_plan)
-    external_handoff = None
-    external_amount = None
     try:
-        if ((placement_stage is not None or require_confirmation)
-                and handoff is None and multi_meta is None and not fallback_for):
-            picked = choice or {}
-            model = str(picked.get("edit_model") or args.get("edit_model") or picked.get("model") or "")
-            external_handoff = await _external_content_handoff(args, placement_stage, placement, model)
-            if external_handoff is not None:
-                ticket = paid_handoff.forward(
-                    external_handoff, BOT_CHAT_ID.get() or "", action, "", model, args)
-                args[paid_handoff.KEY] = ticket
-                args["edit_model"] = model
-                if "resolution" in ticket:
-                    args["edit_resolution"] = ticket["resolution"]
-                handoff = external_handoff
-        if require_confirmation and external_handoff is None:
-            raise paid_handoff.HandoffRefused(primary=True)
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
     except BrowserReplyUncertain as exc:
-        if action != "generate_image" and not (action == "edit_region" and handoff is not None):
+        if action != "generate_image":
             raise
         unresolved = {
             "status": "unknown", "generation_succeeded": None, "kind": "timeout",
@@ -659,24 +314,13 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
             # The reservation stays. A timeout is not a free slot and is not a new submit.
             return multi_angle.mark_unknown(multi_meta, type(exc).__name__)
         raise
-    finally:
-        if external_handoff is not None:
-            external_amount = paid_handoff.receipt(external_handoff)
-            paid_handoff.finish(external_handoff)
     if multi_meta is not None:
         if not multi_angle.trusted_submit(result):
             return multi_angle.mark_unknown(multi_meta, "untrusted")
         multi_angle.submitted(multi_meta, result)
-    if (packaging_run and isinstance(result, dict) and not result.get("cancelled")
-            and paid_guard.mcp_turn_is_current()):
+    if packaging_run and isinstance(result, dict) and not result.get("cancelled"):
         # #963: image 1's returned shape is the anchor holder; wait_generation swaps in the placed shape.
         product_packaging.record_submitted(result)
-    if handoff is not None and isinstance(result, dict) and (result.get("submitted") is False or result.get("possibly_billed")):
-        return result
-    if handoff is not None and isinstance(result, dict) and result.get("ids"):
-        amount = external_amount if external_handoff is not None else paid_handoff.receipt(handoff)
-        if amount is not None:
-            result["provider_quote_usd"] = amount
     if choice and isinstance(result, dict) and not result.get("cancelled"):
         ran = result.get("model")
         if choice["auto"] and choice.get("category") != "skill_size" and "edit_model" not in choice and choice["category"] != "references" and ran and ran != choice["model"]:
@@ -706,42 +350,12 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
     return result
 
 
-async def _relay_reference_video(action: str, args: dict, timeout: float, plan: dict) -> dict:
-    from .. import reference_video
-
-    try:
-        result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
-    except Exception:
-        result = None
-    finally:
-        handoff = reference_video.finish(plan)
-    if handoff is not None and not handoff.posting:
-        if isinstance(result, dict) and result.get("cancelled"):
-            return result
-        if handoff.price_rejected:
-            return reference_video.price_refused()
-        return reference_video.ReferenceVideoRefused().result()
-    if handoff is not None and handoff.task and isinstance(result, dict):
-        if (result.get("ids") == [handoff.holder] and result.get("task_id") == handoff.task
-                and not result.get("cancelled") and not result.get("error")
-                and result.get("submitted") is not False and result.get("charged") is not False
-                and result.get("status") not in ("failed", "error", "declined", "cancelled")):
-            if handoff.repriced_usd is not None:
-                return {**result, "provider_quote_usd": handoff.repriced_usd}
-            return result
-    return {"status": "unknown", "generation_succeeded": None, "kind": "timeout",
-            "possibly_billed": True, "fallback_blocked": True,
-            **({"task_id": handoff.task} if handoff is not None and handoff.task else {}),
-            "error": "The video submission and its billing are unconfirmed."}
-
-
 async def _wait_generation(args: dict) -> dict:
     timeout = max(1, min(int(args.get("timeout_s") or WAIT_MAX_S), WAIT_MAX_S))
-    from .. import paid_guard, product_packaging
+    from .. import product_packaging
     payload = await submit_command("wait_generation", {**args, "timeout_s": timeout}, PROJECT.get(), timeout + 15)
     # #963: the placed anchor image shape (image 1 of a packaging turn) is what the plan gate binds to.
-    if paid_guard.mcp_turn_is_current():
-        product_packaging.record_wait(payload)
+    product_packaging.record_wait(payload)
     from .. import multi_angle
     multi_angle.record_wait(payload)
     # #1072: attach job_id / shape_id / prompt / label so ask_user options cannot
@@ -760,17 +374,6 @@ def _running_feature(action: str, args: dict) -> str | None:
     if action == "generate_image" and (args.get("refs") or args.get("base")):
         return "image_edit"
     return tool_feature(action)
-
-
-def _fallback_route(action: str, args: dict, failed: str) -> tuple[dict, dict | None]:
-    from ..skill_size import EXACT_SKILLS, linkedin_fallback_block
-    if action == "generate_image" and args.get("skill") in EXACT_SKILLS and not _exact_skill_pin(args):
-        return {}, linkedin_fallback_block(args, failed)
-    choice = _fallback_choice(action, args, failed) or {}
-    model = choice.get("edit_model") or choice.get("model")
-    if not model or model == failed:
-        return {}, _same_model_block(failed)
-    return choice, None
 
 
 def _fallback_choice(action: str, args: dict, failed: str) -> dict | None:
@@ -969,6 +572,13 @@ _RATIO_ONLY_2K_SKILLS = frozenset({
     "youtube-channel-banner", "portrait-studio",
 })
 
+# #959: the quote must run the same _pin_args post-processing as the submit for these
+# skills, because their per-image plan supplies the ratio the ratio-only 2k fill needs.
+# Scope is product-to-packaging in this card; other pinned skills keep their previous
+# quote inputs (portrait-studio already matched: its pin names resolution itself).
+_QUOTE_PIN_POSTPROCESS_SKILLS = frozenset({"product-to-packaging"})
+
+
 def _pin_args(args: dict, choice: dict) -> dict:
     # Always drop Auto model keys. Drop size_lock / exact pixels unless the pin is
     # in _PIN_KEEPS_SIZE and names no resolution/ratio itself (pose-fission 2k 3:4
@@ -1140,26 +750,6 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if not isinstance(args, dict):
         return None
     clean = dict(args)
-    fallback_for = str(clean.pop("fallback_for", "") or "")
-    if action == "generate_video":
-        from .. import reference_video
-        refusal = clean.pop(reference_video.REFUSAL, None)
-        if refusal == "missing_source" or reference_video.missing_source(clean):
-            return "", {"param_blocked": reference_video.source_needed()}
-        if reference_video.requested(clean):
-            if refusal or fallback_for:
-                return "", {"param_blocked": reference_video.ReferenceVideoRefused().result()}
-            try:
-                plan = clean.get(reference_video.CONTRACT)
-                if plan is None:
-                    prepared = reference_video.prepare(clean, catalog, BOT_CHAT_ID.get() or "")
-                    plan = prepared[reference_video.CONTRACT]
-            except reference_video.ReferenceVideoRefused as exc:
-                return "", {"param_blocked": exc.result()}
-            format_refusal = reference_video.image_format_refusal(plan)
-            if format_refusal:
-                return "", {"param_blocked": format_refusal}
-            return plan["model"], {**reference_video.priced_fields(plan), reference_video.CONTRACT: plan}
     multi_meta = None
     quoted_plan = None
     quoted_snapshot = None
@@ -1191,26 +781,23 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
             snap = multi_meta.get("setup_snapshot")
             if isinstance(snap, dict):
                 quoted_snapshot = snap
+    if unregistered_model(action, clean):
+        clean = {k: v for k, v in clean.items() if k not in ("model", "auto_model")}
     # Use the live/cached WaveSpeed catalog so exact-size skills (before-after, …)
     # take the same skill_size path as generate_image. Tests and a warmed Full App
     # fill wavespeed.cached_models(); callers may also pass catalog= explicitly.
     if catalog is None:
         from ..wavespeed import cached_models
         catalog = cached_models() or None
-    if fallback_for:
-        choice, refusal = _fallback_route(action, clean, fallback_for)
-        if refusal is not None:
-            return "", {"param_blocked": refusal}
-    else:
-        if unregistered_model(action, clean):
-            clean = {k: v for k, v in clean.items() if k not in ("model", "auto_model")}
-        text = user_text if user_text is not None else _current_user_text()
-        choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
+    text = user_text if user_text is not None else _current_user_text()
+    choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
     if choice.get("block") or choice.get("svg_error"):
         return None
-    pinned = choice.get("category") in ("skill", "skill_fallback")
-    if pinned:
-        # Price the same provider parameters the canvas relay sends.
+    if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
+            and str(clean.get("skill") or "") in _QUOTE_PIN_POSTPROCESS_SKILLS):
+        # #959: the submit runs _pin_args after the image lock; the quote prices the same args.
+        # product-to-packaging's lock sets ratio 3:4/4:3 and the pin then fills the 2k tier;
+        # skipping this priced every image at the 1k default.
         clean = _pin_args(clean, choice)
     model = str(choice.get("edit_model") or choice.get("model") or "")
     if not model:
@@ -1221,13 +808,13 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         if size_block is not None:
             return "", {"param_blocked": size_block}
     inputs = {k: v for k, v in clean.items() if k not in ("refs", "base", "ref_modes", "model", "auto_model", "edit_model")}
-    if clean.get("edit_resolution") and (pinned or not clean.get("resolution")):
+    if clean.get("edit_resolution") and not clean.get("resolution"):
         # #959: src/generate.ts sends a pinned edit tier as `resolution` (shape.meta.editResolution),
         # which is the field the price table reads. Map it exactly like the submit does.
         inputs["resolution"] = clean["edit_resolution"]
-    if not pinned and choice.get("resolution"):
+    if choice.get("resolution"):
         inputs["resolution"] = choice["resolution"]
-    if not pinned and choice.get("ratio"):
+    if choice.get("ratio"):
         inputs["ratio"] = choice["ratio"]
     # Clothing-swap (and studio-model) keep canvas width/height (e.g. 1536x2048).
     # build_payload snaps that long edge via resolution_from_inputs (same as main);
@@ -1303,20 +890,12 @@ SPECS: dict[str, dict] = {
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
         "x/y/width/height, parent, image or video URL and its pixel size, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
-        "brand kit and running generations. page selects another page by id or name. "
-        "With export_revisions_for, return a compact result containing only those artboards' ids, "
-        "sizes and current content revisions.",
-        {"page": {"type": "string"}, "export_revisions_for": _IDS}),
+        "brand kit and running generations. page selects another page by id or name.",
+        {"page": {"type": "string"}}),
     "view_canvas": _tool(
         "Render real pixels of the current page (default), of some shapes or frames (ids), so you can "
-        "see layout and results. max_px caps the long side (default 1024). With crop, pass one upright "
-        "artboard id and an integer-pixel rectangle relative to its top left. The tool crops its 1x "
-        "render before scaling to max_px for a safe-area or mobile preview. It does not save an export.",
-        {"ids": _IDS, "max_px": {"type": "integer"},
-         "crop": _schema({
-             "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
-             "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
-         }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
+        "see layout and results. max_px caps the long side (default 1024).",
+        {"ids": _IDS, "max_px": {"type": "integer"}}, timeout=SLOW_S),
     "list_models": _tool(
         "WaveSpeed cloud models grouped by feature (text_to_image, image_edit, upscale_image, ...): id, "
         "starting price in USD per run and a one-line description. Pass an id as model to the matching tool, "
@@ -1358,16 +937,14 @@ SPECS: dict[str, dict] = {
         {"prompt": {"type": "string"}, "model": _MODEL_AUTO, "ratio": {"type": "string"},
          "width": {"type": "integer"}, "height": {"type": "integer"},
          "count": {"type": "integer"}, "refs": _IDS, "ref_modes": {"type": "array", "items": {"type": "string"}}, "base": {"type": "string"},
-         "require_confirmation": {"type": "boolean", "description": "External agent: request a priced confirmation bound to the ordered originals for one still image. Use only when every ref was attached to this conversation and is explicitly content. Internal agents use quote_plan."},
          "base_strength": {"type": "integer"}, "skill": {"type": "string"},
          "preset": {"type": "string",
                     "description": "template id the skill run selected (e.g. packaging-design-director's eco/gold/"
                                    "playful/panels/shelf). The output contract is per template; omit only when the "
                                    "user did not pick one (the skill's default template is used)."},
          "stage": {"type": "integer",
-                   "description": "1-based delivery stage of the selected template (default 1) or of the "
-                                  "agent plan if the Output lock names stages. Use the same stage in "
-                                  "quote_plan and generate_image."},
+                   "description": "1-based delivery stage of the selected template's output contract; "
+                                  "the Output lock names each stage's count and size. Default 1."},
          "multi_angle_stage": {"type": "string", "enum": ["preview", "final"],
                                "description": "multi-angle only: preview lineart, then final after composition answer"},
          "composition_id": {"type": "string", "description": "multi-angle final: one answered panel number 1..9"},
@@ -1419,14 +996,10 @@ SPECS: dict[str, dict] = {
         "makes the person in first_frame say that audio with matching lip movement; the video lasts as long "
         "as the audio. duration in seconds (5, 10 or 15); pass what the user asked for: it is rounded up to the "
         "model's next allowed length (capped at its longest) and a duration_note in the result must be told "
-        "to the user. For native source video, use get_canvas for source dimensions and view_video "
-        "for duration, then pass the approved aspect ratio and duration explicitly. Ask before trimming "
-        "or changing the supported size tier, and use generate_audio=false when the user chooses silence.",
+        "to the user.",
         {"prompt": {"type": "string"}, "model": {"type": "string"}, "ratio": {"type": "string"},
          "duration": {"type": "integer"}, "first_frame": {"type": "string"}, "last_frame": {"type": "string"},
          "reference_images": _IDS, "reference_videos": _IDS, "reference_audios": _IDS,
-         "resolution": {"type": "string", "description": "Requested video quality tier, if explicitly chosen."},
-         "generate_audio": {"type": "boolean", "description": "For native reference video, false requests silence and true requests generated audio. Omit when unspecified."},
          "motion_video": {"type": "string"}, "speech_audio": {"type": "string"}, **_PLACE},
         ["prompt"], approval="生成视频"),
     "edit_image": _tool(
@@ -1556,16 +1129,9 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "model": {"type": "string", "description": "trellis2, pixal3d, custom (assigned model3d workflow), or a WaveSpeed image_to_3d id from list_models; omit for the default. Multiple views use tripo3d/h3.1/multiview-to-3d"}, "views": _IDS}, approval="转 3D"),
     "place_html": _tool(
         "Place a web page on the canvas: html is one complete self-contained HTML document you wrote "
-        "(inline CSS/JS, images by absolute URL). width/height in canvas units. "
-        "Pass reviewed_html for a single approved HTML image slot or the complete reviewed_html_slots "
-        "array for several. Include one static <img data-comfyart-slot=\"SLOT\" src=\"SELECTED_LOCAL_VIEW_URL\"> "
-        "without srcset per approved slot. On a later turn, recover ask_id, question_id and "
-        "reviewed_html_slot from the saved option reviews for the same card. Resolve the selected "
-        "image_shape_id with get_canvas to get its source URL.",
+        "(inline CSS/JS, images by absolute URL). width/height in canvas units.",
         {"html": {"type": "string"}, "name": {"type": "string"}, "x": _POINT, "y": _POINT,
-         "width": _POINT, "height": _POINT,
-         "reviewed_html": _REVIEWED_HTML_BINDING,
-         "reviewed_html_slots": {"type": "array", "minItems": 2, "items": _REVIEWED_HTML_BINDING}},
+         "width": _POINT, "height": _POINT},
         ["html"]),
     "create_slides": _tool(
         "Build a slide deck as 1280x720 frames with editable title and bullet text; slides with image "
@@ -1576,84 +1142,33 @@ SPECS: dict[str, dict] = {
                                                        "image": {"type": "string"}}, ["title"])}},
         ["slides"], approval="制作 PPT"),
     "add_text": _tool(
-        "Add an editable text shape. font_size in px, font_weight as a CSS integer (400 regular, 700 bold), "
-        "color as hex, font family name (brand fonts work), "
+        "Add an editable text shape. font_size in px, color as hex, font family name (brand fonts work), "
         "width wraps the text. x/y are page coordinates, or relative to frame when frame is given.",
         {"text": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT, "font_size": _POINT,
-         "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
          "color": {"type": "string"}, "font": {"type": "string"},
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
         ["text"]),
     "add_shape": _tool(
-        "Add an editable vector shape: rect, ellipse, polygon (sides), star (sides = points), or path. "
-        "Use fill for a solid hex color or gradient for an editable fill with color stops. "
-        "Stroke is hex. x/y are page coordinates, or relative to frame when frame is given. "
-        "For a path, segments use absolute coordinates in that space. M/L take x,y; C takes "
-        "two controls and an end point; Q one control and an end point; Z has no coordinates. "
-        "The path's control-point bounds provide default position and size. stroke_width is in px.",
-        {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "path"]}, "x": _POINT, "y": _POINT,
+        "Add a vector shape: kind rect, ellipse, polygon (sides) or star (sides = points). fill and "
+        "stroke as hex. x/y are page coordinates, or relative to frame when frame is given.",
+        {"kind": {"type": "string", "enum": ["rect", "ellipse", "polygon", "star"]}, "x": _POINT, "y": _POINT,
          "width": _POINT, "height": _POINT, "sides": {"type": "integer"}, "fill": {"type": "string"},
-         "stroke": {"type": "string"}, "gradient": _GRADIENT, "frame": _PLACE["frame"],
-         "stroke_width": {"type": "number", "minimum": 0, "maximum": _MAX_PATH_COORDINATE},
-         "segments": _PATH_SEGMENTS},
+         "stroke": {"type": "string"}, "frame": _PLACE["frame"]},
         ["kind"]),
-    "add_gradient_shape": _tool(
-        "Add an editable vector gradient inside an existing artboard. Use this for photo edge fades, "
-        "vignettes and other gradient overlays. Supply the existing frame id, frame-local x/y, "
-        "positive width and height, and a complete gradient with stops. Use add_shape for solid shapes.",
-        {"kind": {"type": "string", "enum": list(_VECTOR_KINDS)}, "frame": _PLACE["frame"],
-         "x": _POINT, "y": _POINT,
-         "width": {"type": "number", "exclusiveMinimum": 0},
-         "height": {"type": "number", "exclusiveMinimum": 0}, "gradient": _GRADIENT,
-         "sides": {"type": "integer"}, "stroke": {"type": "string"}},
-        _GRADIENT_SHAPE_FIELDS),
     "create_frame": _tool(
         "Create an artboard frame (name, width, height). children: shape ids to move inside it.",
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
          "children": _IDS},
         ["width", "height"]),
-    "place_image": _tool(
-        "Place a new editable copy of an existing canvas image inside a frame without changing its source. "
-        "Supply a canvas shape id or skill_image {id, path} from reading an installed skill's bundled image. "
-        "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
-        "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
-        "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id.",
-        {"id": _ID, "skill_image": _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"]),
-         "frame": _PLACE["frame"], **_REGION,
-         "crop": _schema(
-             {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
-             ["left", "top", "right", "bottom"],
-         )},
-        ["frame", "x", "y", "width", "height", "crop"]),
-    "export_artboard": _tool(
-        "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
-        "The required integer width and height must match the existing artboard and the physical PNG pixels. "
-        "Optional background=true includes the canvas background. For a protected artboard review, pass "
-        "its reviewed_artboard binding. Returns the PNG URL, SHA-256, content revision and editable artboard id.",
-        {"id": _ID, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
-         "background": {"type": "boolean"},
-         "reviewed_artboard": _schema({"ask_id": {"type": "string"}, "question_id": {"type": "string"}},
-                                     ["ask_id", "question_id"])},
-        ["id", "width", "height"], timeout=SLOW_S),
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
-        "(degrees), name (frames), text, font_size (px) and font_weight (CSS integer, 1 to 1000) "
-        "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
-        "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "
-        "text IDs. A text or font update on another shape type rejects the full batch.",
+        "(degrees), name (frames), text (text shapes), color (hex; text color or shape fill), opacity "
+        "(0-1), frame (move into a frame id, or '' for the page).",
         {"updates": {"type": "array", "items": _schema({
             "id": _ID, "x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT, "rotation": _POINT,
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
-            "font_size": {"type": "number", "exclusiveMinimum": 0},
-            "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
             "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
         ["updates"]),
-    "style_text": _tool(
-        "Set the font_size in px of an existing editable text layer, keeping its id and copy. "
-        "Optionally set font_weight (CSS integer, 1 to 1000). Use the id returned by get_canvas.",
-        {"id": _ID, "font_size": {"type": "number", "exclusiveMinimum": 0},
-         "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000}},
-        ["id", "font_size"]),
     "delete_shapes": _tool("Delete shapes by id.", {"ids": _IDS}, ["ids"]),
     "focus": _tool(
         "Show shapes to the user: switch page if needed, select them and zoom to them.",
@@ -1668,12 +1183,8 @@ SPECS: dict[str, dict] = {
          "old": {"type": "string"}, "new": {"type": "string"}},
         ["action"]),
     "skill": _tool(
-        "Installed skills (instruction packs). List returns one page of ids, names and description previews; "
-        "use query to filter by id or name. Continue with the same query and offset=next_offset while has_more. "
-        "Read with id or name "
-        "(and optional path for a bundled file); resources with the same id or name lists paths and types, "
-        "using offset=next_offset for more entries. A bundled image read returns a skill_image selector for place_image. "
-        "Save with name and instructions to store a reusable workflow the "
+        "Installed skills (instruction packs). action list (returns id, name and description); read with id or name "
+        "(and optional path for a bundled file); save with name and instructions to store a reusable workflow the "
         "user wants to keep, plus an optional one-line description. To edit an existing skill, save with its id "
         "(several skills can share a name); instructions and description you leave out are kept. "
         "A long read is paged: it returns content plus offset, total_chars, next_offset and has_more. When "
@@ -1681,10 +1192,11 @@ SPECS: dict[str, dict] = {
         "a bundled file) to read the rest; a page is the real text, never a summary, and one page is never the "
         "whole skill. "
         "When a task matches a skill, read it first and follow it.",
-        {"action": {"type": "string", "enum": ["list", "read", "resources", "save"]}, "id": {"type": "string"}, "name": {"type": "string"},
-         "path": {"type": "string"}, "query": {"type": "string", "description": "Case-insensitive list filter for id or display name."},
-         "offset": {"type": "integer", "description": "Use next_offset from the previous page. List/resources count entries; read uses a UTF-16 text offset."},
-         "limit": {"type": "integer", "description": "Maximum entries for list/resources (20) or UTF-16 text units for read (3000)."},
+        {"action": {"type": "string", "enum": ["list", "read", "save"]}, "id": {"type": "string"}, "name": {"type": "string"},
+         "path": {"type": "string"},
+         "offset": {"type": "integer", "description": "Character offset into the skill text for a paged read; "
+                                                       "use next_offset from the previous page."},
+         "limit": {"type": "integer", "description": "Characters to return from offset (max 3000)."},
          "instructions": {"type": "string"}, "description": {"type": "string"}},
         ["action"]),
     "custom_workflow": _tool(
@@ -1726,66 +1238,12 @@ async def _list_models(args: dict) -> dict:
     return out
 
 
-def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None = None) -> tuple[bytes, str]:
-    try:
-        data = Path(view_path(url)).read_bytes()
-        with Image.open(io.BytesIO(data)) as png:
-            matches = png.format == "PNG" and png.size == size
-            if matches:
-                png.verify()
-    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as e:
-        raise ValueError("exported artboard PNG could not be read") from e
-    if not matches:
-        raise ValueError("saved PNG dimensions do not match the artboard")
-    digest = hashlib.sha256(data).hexdigest()
-    if expected is not None and expected != digest:
-        raise ValueError("saved PNG bytes do not match the rendered artboard")
-    return data, digest
-
-
-async def _export_artboard(args: dict) -> dict:
-    from .. import reviewed_artboard
-    from ...bot.self_check import _local_export_url, valid_content_revision
-
-    args = dict(args)
-    args.pop(reviewed_artboard.BRIDGE, None)
-    pin = None
-    if reviewed_artboard.BINDING in args:
-        authorization = args.pop(reviewed_artboard.BINDING)
-        result, pin = await reviewed_artboard.export(BOT_CHAT_ID.get() or "", args, authorization, SLOW_S)
-    else:
-        result = await _relay_run("export_artboard", args, "", SLOW_S)
-    size = (args.get("width"), args.get("height"))
-    if (not isinstance(result, dict) or result.get("status") != "done" or result.get("format") != "png" or
-            result.get("id") != args.get("id") or (result.get("width"), result.get("height")) != size or
-            not _local_export_url(result.get("url"))):
-        raise ValueError("artboard export returned no verified PNG")
-    if not valid_content_revision(result.get("content_revision")):
-        raise ValueError("artboard export returned no valid content revision; reopen the canvas and export again")
-    if pin and (result["url"] != pin["url"] or result["content_revision"] != pin["revision"]
-                or result.get("sha256") != pin["sha256"]):
-        raise ValueError("The artboard export no longer matches the approved review")
-    if "sha256" in result and not valid_content_revision(result["sha256"]):
-        raise ValueError("saved PNG bytes do not match the rendered artboard")
-    _, digest = verified_artboard_png(result["url"], size, result.get("sha256"))
-    return {**result, "sha256": digest}
-
-
-async def _style_text(args: dict) -> dict:
-    if "id" not in args or "font_size" not in args:
-        raise ValueError("style_text requires id and font_size")
-    update = {key: args[key] for key in ("id", "font_size", "font_weight") if key in args}
-    return await TOOLS["update_shapes"]["handler"]({"updates": [update]})
-
-
 TOOLS: dict[str, dict] = {
     name: {"description": spec["description"], "inputSchema": spec["inputSchema"],
            "handler": _relay(name, **spec["relay"])}
     for name, spec in SPECS.items()
 }
 TOOLS["list_models"]["handler"] = _list_models
-TOOLS["export_artboard"]["handler"] = _export_artboard
-TOOLS["style_text"]["handler"] = _style_text
 TOOLS["wait_generation"] = {
     "description": (
         "Wait for generations started by generate_image, generate_video and the edit tools. ids are the "

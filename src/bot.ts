@@ -8,7 +8,6 @@ import { onComfyEvent, onReconnect } from './ws'
 import { lang, t } from './i18n'
 import { wsBodyError } from './wsErrors'
 import { handleScheduleTurnDone, isSchedulePending, noteScheduleNotify } from './schedulePending'
-import { waitOutputUrls } from './chatGenerationOutputs'
 
 export interface AskOption { id: string; label: string; description?: string; image_url?: string; recommended?: boolean }
 export interface AskQuestion {
@@ -21,18 +20,14 @@ export interface AskQuestion {
   defaults?: string[]
   page?: number
   placeholder?: string
-  collect_option_reasons?: boolean
-  reviewed_html_slot?: string
-  reviewed_artboards?: boolean
 }
-export type AskAnswer = { selected: string[]; other_text?: string; option_reasons?: Record<string, string> }
-export type AskAnswers = Record<string, AskAnswer>
+export type AskAnswers = Record<string, { selected: string[]; other_text?: string }>
 export interface BotBlock {
   type: string
   text?: string
   name?: string
-  notes?: string
   skill_id?: string
+  notes?: string
   input?: Record<string, any>
   id?: string
   status?: string
@@ -144,12 +139,8 @@ export const TOOL_LABELS: Record<string, string> = {
   create_slides: t('bot.createPpt'),
   add_text: t('bot.addText'),
   add_shape: t('bot.addShape'),
-  add_gradient_shape: t('bot.addShape'),
   create_frame: t('bot.createArtboard'),
-  place_image: t('skillsDialog.addImage'),
-  export_artboard: t('frameToolbar.exportArtboard'),
   update_shapes: t('bot.adjustElements'),
-  style_text: t('bot.adjustElements'),
   delete_shapes: t('bot.deleteElements'),
   focus: t('bot.locateElements'),
   memory: t('common.memory'),
@@ -372,18 +363,6 @@ export function quoteAnswer(askId: string) {
   return createQuoteAnswer(currentChat()?.id ?? null, askId, (path, body) => json(path, send(body)))
 }
 
-export async function reviewedOptionImage(chatId: string, askId: string, optionId: string, signal: AbortSignal, questionId?: string) {
-  const path = `/comfyart/bot/chats/${encodeURIComponent(chatId)}/asks/${encodeURIComponent(askId)}/review-image`
-  const query = new URLSearchParams({ option_id: optionId })
-  if (questionId !== undefined) query.set('question_id', questionId)
-  const res = await api(`${path}?${query}`, { signal, cache: 'no-store' })
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(wsBodyError(body, t('err.requestFailed', res.status)))
-  }
-  return res.blob()
-}
-
 export async function answerAsk(askId: string, selected: string[], other: string, answers?: AskAnswers) {
   const chat = currentChat()
   if (!chat) return
@@ -443,7 +422,7 @@ export function outputsOf(blocks: BotBlock[]): string[] {
   const urls: string[] = []
   for (const b of blocks) {
     if (b.type === 'task') urls.push(...(b.srcs ?? []))
-    if (b.type === 'tool_result' && toolName(b.name) === 'wait_generation') urls.push(...waitOutputUrls(b.text))
+    if (b.type === 'tool_result' && toolName(b.name) === 'wait_generation') urls.push(...(b.text?.match(/\/api\/view\?[^"\s\\]*type=\w+/g) ?? []))
   }
   return [...new Set(urls)]
 }

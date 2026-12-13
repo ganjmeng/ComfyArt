@@ -73,45 +73,6 @@ def test_fallback_follows_the_133_table(action, args, failed, model, edit):
     assert failed in note
 
 
-@pytest.mark.parametrize("args,failed,model,images", [
-    ({"prompt": PORTRAIT, "auto_model": True}, SEEDREAM, FLARE, []),
-    ({"prompt": "two refs", "refs": ["shape:a", "shape:b"], "auto_model": True},
-     NANO, FLARE_EDIT, ["ref-1", "ref-2"]),
-])
-def test_fallback_quote_prices_the_distinct_model_and_reference_count(args, failed, model, images):
-    picked, inputs = canvas.quote_route("generate_image", {**args, "fallback_for": failed})
-    assert picked == model
-    assert inputs.get("images", []) == images
-    assert inputs["_model_choice"]["fallback"] == failed
-
-
-@pytest.mark.parametrize("args,failed,model,amount", [
-    ({"prompt": PORTRAIT}, SEEDREAM, FLARE, 0.17),
-    ({"prompt": "two refs", "refs": ["shape:a", "shape:b"], "count": 2},
-     NANO, FLARE_EDIT, 0.34),
-])
-async def test_run_budget_prices_auto_fallback_on_the_routed_model(monkeypatch, args, failed, model, amount):
-    provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
-    priced = []
-
-    async def price(model_id, inputs):
-        priced.append(model_id)
-        return 0.17, "quote", ""
-
-    monkeypatch.setattr(provider, "_price_one", price)
-    assert await provider._price_call("generate_image", {**args, "fallback_for": failed}) == amount
-    assert priced == [model]
-
-
-def test_exhausted_fallback_cannot_be_priced_as_another_submit():
-    picked, inputs = canvas.quote_route("generate_image", {
-        "prompt": "a cup of coffee on a table",
-        "fallback_for": FLARE,
-    })
-    assert not picked
-    assert "param_blocked" in inputs
-
-
 @pytest.mark.parametrize("action,args,failed", [
     ("generate_image", {"prompt": "a cup of coffee on a table"}, FLARE),
     ("generate_image", {"prompt": "make it blue", "refs": ["shape:r"]}, FLARE_EDIT),
@@ -180,7 +141,7 @@ def _gens(sent):
     return [a for action, a in sent if action == "generate_image"]
 
 
-async def _turn(monkeypatch, steps, *, user_text="画一张写实人像", lang="zh", agree=True, prices=None):
+async def _turn(monkeypatch, steps, *, user_text="画一张写实人像", lang="zh", agree=True):
     """Built-in agent loop with the real MCP tool handlers and a fake page. No WaveSpeed."""
     chat_id = "c-236"
     provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
@@ -215,10 +176,10 @@ async def _turn(monkeypatch, steps, *, user_text="画一张写实人像", lang="
     monkeypatch.setattr(provider, "_request_json", fake_request)
     monkeypatch.setattr(provider, "_mcp_call_tool", fake_call)
 
-    async def price(model, inputs):
-        return 0.0 if prices is None else prices[model]
+    async def free_price(model, inputs):  # #732: pricing now fails closed, so stub it (no WaveSpeed key here)
+        return 0.0
 
-    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_price_one", free_price)
     monkeypatch.setattr(LocalLlmProvider, "_confirm_fallback", confirm)
     events: list[BotEvent] = []
 
@@ -331,17 +292,7 @@ async def test_a_failed_fallback_does_not_chain(monkeypatch):
     assert [a.get("model") for a in sent] == [SEEDREAM, FLARE]
 
 
-async def test_two_refs_fall_back_to_the_edit_default(monkeypatch, tmp_path):
-    from ComfyArt.api import bot_turns
-    from PIL import Image
-    import folder_paths
-
-    monkeypatch.setattr(folder_paths, "get_directory_by_type", lambda kind: str(tmp_path))
-    delivered = {}
-    for shape, color in (("a", "red"), ("b", "blue")):
-        Image.new("RGB", (2, 2), color).save(tmp_path / f"{shape}.png")
-        delivered[f"shape:{shape}"] = {"src": f"/api/view?filename={shape}.png&type=input", "kind": "image"}
-    monkeypatch.setattr(bot_turns, "delivered_user_reference_map", lambda chat: delivered)
+async def test_two_refs_fall_back_to_the_edit_default(monkeypatch):
     sent = []
 
     async def submit(action, args, project, timeout, chat=""):
@@ -365,7 +316,6 @@ async def test_two_refs_fall_back_to_the_edit_default(monkeypatch, tmp_path):
                 user_text="用这两张图")
     edits = [a.get("edit_model") for a in sent]
     assert edits == [NANO, FLARE_EDIT]
-    assert sent[-1]["_paid_handoff"]["feature"] == "image_edit"
     assert all(a.get("model") != NANO for a in sent)
     assert all("fallback_for" not in a for a in sent)
 

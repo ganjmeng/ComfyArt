@@ -8,7 +8,6 @@ directory). It is never logged, and the browser only ever sees whether it is set
 """
 
 import asyncio
-import hashlib
 import io
 import json
 import logging
@@ -18,23 +17,19 @@ import os
 import re
 import shutil
 import subprocess
-import tempfile
 import threading
 import time
 import urllib.request
 import uuid
-from contextlib import suppress
-from contextvars import ContextVar
 
 import aiohttp
 import folder_paths
 from aiohttp import web
 
-from . import gen_ledger, gif_image, paid_handoff, refprep, svg_image
+from . import gen_ledger, gif_image, refprep, svg_image
 from ._common import app_path, error, json_body, routes
 
 log = logging.getLogger("comfyart.wavespeed")
-_canvas_confirmed_quote = ContextVar[float | None]("canvas_confirmed_quote_usd", default=None)
 
 DEFAULT_BASE = "https://api.wavespeed.ai"
 
@@ -927,21 +922,9 @@ async def _media_fields(session: aiohttp.ClientSession, props: dict, inputs: dic
     for k in MEDIA_FIELDS:
         if inputs.get(k) and k in props:
             payload[k] = await _media(session, str(inputs[k]))
-    source_hashes = (inputs.get("_reference_video") or {}).get("source_sha256")
     for k in MEDIA_LISTS:
         if inputs.get(k) and k in props:
-            if source_hashes is None:
-                urls = [await _media(session, str(v)) for v in inputs[k]]
-            else:
-                urls = []
-                for value, digest in zip(inputs[k], source_hashes[k], strict=True):
-                    path = _local_path(value)
-                    if not path or not os.path.isfile(path):
-                        raise WaveSpeedError("Approved video reference is unavailable", 400)
-                    data = _read(path)
-                    if hashlib.sha256(data).hexdigest() != digest:
-                        raise WaveSpeedError("Approved video reference changed", 400)
-                    urls.append(await _upload(session, path, data=data))
+            urls = [await _media(session, str(v)) for v in inputs[k]]
             limit = props[k].get("maxItems")
             payload[k] = urls[:limit] if limit else urls
 
@@ -1549,13 +1532,6 @@ async def priced_inputs(model: str, inputs: dict) -> dict:
     except (WaveSpeedError, aiohttp.ClientError, asyncio.TimeoutError, AttributeError):
         props = {}
     out = _submitted_tier(props, inputs, priced)
-    from . import reference_video
-    plan = inputs.get(reference_video.CONTRACT)
-    if isinstance(plan, dict):
-        native = reference_video.priced_fields(plan)
-        for field in (*reference_video.REFS, "generate_audio"):
-            if field in native and field in props:
-                out[field] = native[field]
     if (n := ref_count(props, inputs)) and "images" in props:
         # #192: WaveSpeed prices image edits by the number of reference images (sunburst +$0.015 per extra image; the
         # free price API only counts them, verified with placeholder strings), so quote the count build_payload submits
@@ -1642,13 +1618,6 @@ async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
     #968: the answer is the usual `(price, source)` pair with `.reason` beside it. `list_price` marks the
     undiscounted published table, which is only an upper bound of the (usually discounted) charge and must not be
     shown as an exact price."""
-    from . import reference_video
-
-    if isinstance(plan := inputs.get(reference_video.CONTRACT), dict) and plan.get("price_profile"):
-        cap = plan.get("price_cap_usd") if plan.get("model") == model else None
-        if type(cap) in (int, float) and math.isfinite(cap) and cap > 0:
-            return _Quoted(cap, "estimate", "list_price")
-        return _Quoted(None, "unpriced")
     priced = await priced_inputs(model, inputs)
     if svg_image.requests_svg(inputs) or str(priced.get("output_format") or "").lower() == "svg":
         # Local still cell + $0.02. Do not call the price API and do not submit.
@@ -2057,157 +2026,52 @@ async def _prepare(session: aiohttp.ClientSession, model: str, inputs: dict) -> 
     return inputs
 
 
-async def _quote_provider_payload(session: aiohttp.ClientSession, model: str, payload: dict) -> float | None:
-    """Fresh exact USD quote on the actual provider payload."""
-    try:
-        async with session.post(f"{_base()}/api/v3/model/price", json={"model_id": model, "input": payload},
-                                timeout=aiohttp.ClientTimeout(total=QUOTE_TIMEOUT_S), allow_redirects=False) as response:
-            quote = await _json(response) if response.status == 200 else None
-            data = quote.get("data") if isinstance(quote, dict) else None
-            if (not isinstance(data, dict) or data.get("currency") != "USD"
-                    or data.get("model_id", model) != model):
-                return None
-            return _official_price_amount(quote)
-    except (aiohttp.ClientError, OSError, ValueError):
-        return None
-
-
-async def _approved_reference_urls(session: aiohttp.ClientSession, schema: dict,
-                                   handoff: paid_handoff.Handoff, crop: bytes | None = None) -> list[str]:
-    props = schema.get("properties") or {}
-    images = props.get("images")
-    # WaveSpeed may publish only maxItems for the image array, as it does for Flare edit.
-    if not isinstance(images, dict) or images.get("type", "array") != "array":
-        raise paid_handoff.HandoffRefused()
-    limit = images.get("maxItems")
-    if isinstance(limit, int) and len(handoff.references) > limit:
-        raise paid_handoff.HandoffRefused()
-    snapshots = ([("crop.png", crop)] if crop is not None else
-                 await asyncio.to_thread(lambda: [(ref.path, ref.read()) for ref in handoff.references]))
-    urls = []
-    for path, data in snapshots:
-        handoff.require_active()
-        urls.append(await _upload(session, str(path), data))
-    handoff.require_active()
-    return urls
-
-
-async def _reprice_reference_video(session: aiohttp.ClientSession, model: str, payload: dict) -> float | None:
-    return await _quote_provider_payload(session, model, payload)
-
-
-async def _browser_handoff_quote(handoff: paid_handoff.Handoff, inputs: dict, route: dict):
-    from .provider_admin import _snapshot
-
-    # Price the declared input tier without sending any reference media.
-    references = await asyncio.to_thread(
-        paid_handoff.seal_references, tuple(ref.path for ref in handoff.references))
-    if references != handoff.references:
-        raise handoff.refusal()
-    price, source = await quote(handoff.model, inputs)
-    tier = tier_label(await priced_inputs(handoff.model, inputs))
-    handoff.require_active()
-    if price is None or source != "quote" or _snapshot(inputs) != route:
-        raise handoff.refusal()
-    handoff.browser_approval.quoted_usd = price
-    raise _canvas_confirmation_error(
-        f"{handoff.model}: confirm the price for this tier", price, source, False,
-        model=handoff.model, tier=tier)
-
-
 async def submit(inputs: dict) -> str:
-    from . import reference_video
-
-    handoff = None
-    paste = None
-    crop = None
-    if "region" in inputs and not paid_handoff.PROVIDER_KEY.get():
-        raise WaveSpeedError(paid_handoff.ERROR, 400, kind="fallbackQuoteChanged")
-    if handoff_key := paid_handoff.PROVIDER_KEY.get():
-        from .provider_admin import _confirm_user, _snapshot
-        try:
-            user = _confirm_user.get() or ""
-            route = _snapshot(inputs)
-            preview = paid_handoff.preview_browser(handoff_key, user, inputs, route)
-            if preview is not None:
-                if not route.get("passthrough") and route.get("primary", {}).get("provider") != "wavespeed":
-                    raise preview.refusal()
-                await _browser_handoff_quote(preview, inputs, route)
-            handoff = paid_handoff.take(handoff_key, user, inputs,
-                                        browser_amount=_canvas_confirmed_quote.get(), route=route)
-            route_inputs = inputs
-            if handoff.approved_reprice is not None:
-                handoff.approved_reprice.require_route(route)
-            if not route.get("passthrough") and route.get("primary", {}).get("provider") != "wavespeed":
-                raise handoff.refusal()
-            if handoff.region is not None:
-                original, box, mask, crop = await asyncio.to_thread(_approved_paste, handoff)
-                paste = {"orig": original, "mask": mask, "box": box}
-                inputs = {"feature": handoff.feature, "model": handoff.model, "width": box["w"], "height": box["h"],
-                          "prompt": f"{handoff.region.prompt}. Keep everything else in the image unchanged."}
-        except paid_handoff.HandoffRefused as exc:
-            raise WaveSpeedError(str(exc), 400, kind=exc.kind) from exc
-    protected_video = reference_video.CONTRACT in inputs
-    if protected_video:
-        from .provider_admin import _confirm_user
-        user = _confirm_user.get() or None
-        model = str(inputs.get("model") or "")
-        try:
-            model = resolve_model(reference_video.FEATURE, model)
-            meta = (await catalog()).get(model)
-            reference_video.validate_provider_inputs(inputs, _schema(meta), model, user)
-        except (reference_video.ReferenceVideoRefused, WaveSpeedError) as exc:
-            raise WaveSpeedError(str(reference_video.ReferenceVideoRefused()), 400, kind="referenceVideoUnsupported") from exc
-        feature, model_choice = reference_video.FEATURE, None
-    elif inputs.get("feature") == "move_object":
+    if inputs.get("feature") == "move_object":
         return await _submit_move(inputs)
-    if not protected_video:
-        if inputs.get("paste") is not None:
-            return await _submit_paste(inputs)
-        if isinstance(inputs.get("scenes"), list):
-            return await _submit_scenes(inputs)
-        if inputs.get("feature") == "mockup_surface":
-            return await _submit_surface(inputs)
-        inputs = await route_gif_live(dict(inputs))
-        routed = svg_image.route(inputs)
-        if isinstance(routed, dict) and routed.get("svg_error"):
-            err = routed["svg_error"]
-            raise WaveSpeedError(err["message"], 400, kind=err["kind"])
-        inputs = routed
-        feature = feature_of(str(inputs.get("feature") or ""))
-        if inputs.get("custom"):
-            model = custom_model(inputs.get("model"), await catalog())
-            model_choice = None
-        else:
-            model, model_choice = resolve_model_choice(feature, inputs)
-        meta = (await catalog()).get(model)
-    if handoff is not None and (model != handoff.model or feature != handoff.feature):
-        refusal = handoff.refusal()
-        raise WaveSpeedError(str(refusal), 400, kind=refusal.kind)
+    if inputs.get("paste") is not None:
+        return await _submit_paste(inputs)
+    if isinstance(inputs.get("scenes"), list):
+        return await _submit_scenes(inputs)
+    if inputs.get("feature") == "mockup_surface":
+        return await _submit_surface(inputs)
+    inputs = await route_gif_live(dict(inputs))
+    routed = svg_image.route(inputs)
+    if isinstance(routed, dict) and routed.get("svg_error"):
+        err = routed["svg_error"]
+        raise WaveSpeedError(err["message"], 400, kind=err["kind"])
+    inputs = routed
+    feature = feature_of(str(inputs.get("feature") or ""))
+    if inputs.get("custom"):
+        model = custom_model(inputs.get("model"), await catalog())
+        model_choice = None
+    else:
+        model, model_choice = resolve_model_choice(feature, inputs)
     _check_limits()
+    meta = (await catalog()).get(model)
     validate_user_ratio(_schema(meta), inputs, model)
     if meta and needs_voice_sample(model, feature, _schema(meta), inputs):
         raise WaveSpeedError(VOICE_SAMPLE_MISSING, 400)
     lora_payload(_schema(meta).get("properties") or {}, inputs)  # #202: bad URL / unsupported model fails before any quote
     if feature == "segment" or model == SAM3_MODEL:
         inputs = await seg_prompts(inputs)
-    approved = _canvas_confirmed_quote.get()
-    if handoff is None and (approved is not None or not inputs.get("confirmed")):
+    if not inputs.get("confirmed"):
         splits = _seg_max_splits(inputs) if feature == "structure_control" else None
         capped = feature == "structure_control" and "caption" in _map_steps(inputs)
         price, source = await quote(model, inputs)
         if feature == "structure_control" and price is not None:
             extra = await _steps_price(inputs)
             price = None if extra is None else round(float(price) + extra, 6)
-        changed = _canvas_price_changed(approved, price, source)
-        unpriced = price is None and (changed or source == "unpriced")
-        if changed or (not inputs.get("confirmed") and (unpriced or (price is not None and needs_confirm(price)))):
-            raise _canvas_confirmation_error(
-                f"{model}: confirm the price for this tier", price, source, changed,
-                seg_splits=splits, seg_capped=capped,
-                tier=tier_label(await priced_inputs(model, inputs)), model=model, model_choice=model_choice,
-                gif_note=str(inputs.get("gif_note") or ""), gif=_gif_confirm(inputs),
-            )
+        gif_note = inputs.get("gif_note") if isinstance(inputs.get("gif_note"), str) else ""
+        gif_body = _gif_confirm(inputs)
+        if price is not None and needs_confirm(price):
+            # expensive job: the page asks and resubmits with confirmed=true; #159 an estimate is labelled as one
+            raise WaveSpeedError(f"{model} costs about ${price} per run; confirm to continue", 409, confirm=float(price), seg_splits=splits, seg_capped=capped,
+                                 estimate=source == "estimate", tier=tier_label(await priced_inputs(model, inputs)), gif_note=gif_note, model=model, gif=gif_body, model_choice=model_choice)
+        if source == "unpriced":
+            # #159: no price for the submitted tier: never guess one, always ask (no amount, the tier is named)
+            raise WaveSpeedError(f"{model}: no price for this tier; confirm to continue", 409, unpriced=True,
+                                 tier=tier_label(await priced_inputs(model, inputs)), gif_note=gif_note, model=model, gif=gif_body, model_choice=model_choice)
     from .prompt_cap import PROMPT_CHAR_CAP, finalize_qwen_prompt
     if str(inputs.get("prompt") or "") and model in PROMPT_CHAR_CAP:
         hints = inputs.get("ref_hints") if isinstance(inputs.get("ref_hints"), list) else []
@@ -2217,113 +2081,40 @@ async def submit(inputs: dict) -> str:
         inputs = dict(inputs)
         inputs["prompt"] = final
         inputs.pop("ref_hints", None)
-    if protected_video:
-        try:
-            video_claim = reference_video.claim(inputs[reference_video.CONTRACT], user)
-        except reference_video.ReferenceVideoRefused as exc:
-            raise WaveSpeedError(str(exc), 400, kind="referenceVideoUnsupported") from exc
-    exact_price = None
     async with aiohttp.ClientSession(headers=_headers()) as session:
-        schema = _schema(meta)
-        if handoff is not None and handoff.references:
-            try:
-                urls = await _approved_reference_urls(session, schema, handoff, crop)
-                payload = await build_payload(session, schema, {**inputs, "images": urls}, model)
-                if (payload.get("images") != urls
-                        or any(key != "images" and key in payload for key in paid_handoff.IMAGE_INPUTS)):
-                    raise paid_handoff.HandoffRefused()
-            except paid_handoff.HandoffRefused as exc:
-                refusal = handoff.refusal()
-                raise WaveSpeedError(str(refusal), 400, kind=refusal.kind) from exc
-        else:
-            payload = await build_payload(session, schema, await _prepare(session, model, inputs), model)
-        if protected_video:
-            try:
-                reference_video.validate_provider_payload(inputs[reference_video.CONTRACT], payload)
-                if video_claim.plan.get("price_profile"):
-                    video_claim.assert_active(user)
-                    exact_price = await _reprice_reference_video(session, model, payload)
-                    if exact_price is None or exact_price > video_claim.plan["price_cap_usd"]:
-                        video_claim.price_rejected = True
-                        raise WaveSpeedError(reference_video.price_refused()["error"], 400, kind="referenceVideoUnsupported")
-                    video_claim.repriced_usd = exact_price
-                video_claim.mark_posting(inputs["_reference_video_holder"])
-            except reference_video.ReferenceVideoRefused as exc:
-                raise WaveSpeedError(str(exc), 400, kind="referenceVideoUnsupported") from exc
-        if handoff is not None:
-            try:
-                handoff.require_active()
-                frame = handoff.primary_frame
-                if isinstance(frame, paid_handoff.NativeImageFrame) and not frame.matches_payload(payload):
-                    raise handoff.refusal()
-                if handoff.approved_reprice is not None:
-                    handoff.approved_reprice.require_payload(payload)
-                exact_price = await _quote_provider_payload(session, model, payload)
-                handoff.require_active()
-                if exact_price is None or _snapshot(route_inputs) != route:
-                    raise handoff.refusal()
-                if exact_price > handoff.amount:
-                    handoff.offer_reprice(exact_price, route_inputs, route, payload)
-                    raise handoff.refusal()
-                handoff.repriced_usd = exact_price
-            except paid_handoff.HandoffRefused as exc:
-                raise WaveSpeedError(str(exc), 400, kind=exc.kind) from exc
-        elif approved is not None and feature in ("text_to_image", "image_edit"):
-            # A cached estimate can preflight the dialog, but only the supplier's
-            # latest quote for the final body can authorize this submission.
-            exact_price = await _quote_provider_payload(session, model, payload)
-            if exact_price is None or exact_price > approved:
-                raise _canvas_confirmation_error(
-                    f"{model}: confirm the price for this tier", exact_price,
-                    "unpriced" if exact_price is None else "quote", changed=True,
-                    tier=tier_label(payload), model=model, model_choice=model_choice,
-                    gif_note=str(inputs.get("gif_note") or ""), gif=_gif_confirm(inputs),
-                )
+        payload = await build_payload(session, _schema(meta), await _prepare(session, model, inputs), model)
         _submits.append(time.time())
-        protected_primary = handoff is not None and handoff.primary_frame is not None
-        attempt_id = paid_handoff.diagnostic_attempt_id(handoff_key) if protected_primary else None
-        post_options = {"allow_redirects": False} if protected_primary else {}
-        task = None
-        # Never repeat a protected primary POST, including at a redirect target.
+        # never auto-retry a submit: a retry could be charged twice
         try:
-            async with session.post(f"{_base()}/api/v3/{model}", json=payload, **post_options) as res:
+            async with session.post(f"{_base()}/api/v3/{model}", json=payload) as res:
                 body = await _json(res)
-                uncertain_status = protected_primary and (300 <= res.status < 400 or 500 <= res.status < 600)
-                if res.status >= 400 and not uncertain_status:
+                if res.status >= 400:
                     raise _status_error(res.status, body)
-                if protected_primary:
-                    data = body.get("data") if isinstance(body, dict) else None
-                    task_id = data.get("id") if isinstance(data, dict) else None
-                    if isinstance(task_id, str) and task_id and task_id == task_id.strip():
-                        task = task_id
         except (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, OSError) as e:
             # #712: the request may have reached WaveSpeed (and been charged) but no request id came back
-            raise await _no_task_id(model, feature, inputs, f"submit interrupted ({type(e).__name__})",
-                                    quoted_usd=exact_price, attempt_id=attempt_id) from e
-    if uncertain_status and not task:
-        raise await _no_task_id(model, feature, inputs, f"submit returned HTTP {res.status}",
-                                quoted_usd=exact_price, attempt_id=attempt_id)
-    if not protected_primary:
-        task = ((body or {}).get("data") or {}).get("id")
+            raise await _no_task_id(model, feature, inputs, f"submit interrupted ({type(e).__name__})") from e
+    task = ((body or {}).get("data") or {}).get("id")
     if not task:
-        raise await _no_task_id(model, feature, inputs, "WaveSpeed did not return a task id",
-                                quoted_usd=exact_price, attempt_id=attempt_id)
-    if protected_video:
-        video_claim.task = str(task)
-    quoted = exact_price if exact_price is not None else await _quoted(model, inputs)
-    delivery = {}
+        raise await _no_task_id(model, feature, inputs, "WaveSpeed did not return a task id")
+    quoted = await _quoted(model, inputs)
+    # #712: persist the request id before the first poll, so a lost poll can be retried with the same id
+    gen_ledger.record_submit(task, "wavespeed", model, feature, quoted)
+    _jobs[task] = {"model": model, "feature": feature, "started": time.time(), "next_poll": time.time() + POLL_MIN,
+                   "inputs": _price_inputs(inputs), "quoted": quoted}
+    if model_choice:
+        _jobs[task]["model_choice"] = model_choice
     if svg_image.requests_svg(inputs):
-        delivery["svg"] = True
+        _jobs[task]["svg"] = True
     if inputs.get("opaque_output"):
-        delivery["opaque_output"] = True
+        _jobs[task]["opaque_output"] = True
     if inputs.get("size_lock"):
         # The provider payload is built from the schema only, so this flag stays on the job.
-        delivery["size_lock"] = True
+        _jobs[task]["size_lock"] = True
         try:
             w, h = int(inputs.get("width")), int(inputs.get("height"))
         except (TypeError, ValueError):
             w = h = 0
-        delivery["expect_pixels"] = (w, h) if w > 0 and h > 0 else None
+        _jobs[task]["expect_pixels"] = (w, h) if w > 0 and h > 0 else None
         # P1 hotfix (#911): Sunburst cannot take exact pixels. A ratio-mode lock (set by the
         # Sunburst skill pins) checks ratio <= 1% and long side >= target instead.
         # #982: the same ratio-mode audit for any tier-only model (its payload carries no exact
@@ -2332,19 +2123,10 @@ async def submit(inputs: dict) -> str:
         from .skill_size import RATIO_MODE, is_sunburst
         tier_only = "size" not in payload
         if inputs.get("size_lock_mode") == RATIO_MODE and (is_sunburst(model) or tier_only):
-            delivery["size_mode"] = RATIO_MODE
-    # Persist the validation options with the accepted request ID before polling.
-    gen_ledger.record_submit(task, "wavespeed", model, feature, quoted, delivery=delivery)
-    _jobs[task] = {"model": model, "feature": feature, "started": time.time(), "next_poll": time.time() + POLL_MIN,
-                   "inputs": _price_inputs(inputs), "quoted": quoted, **delivery}
-    if model_choice:
-        _jobs[task]["model_choice"] = model_choice
+            _jobs[task]["size_mode"] = RATIO_MODE
     log.info("WaveSpeed task %s submitted (%s)", task, model)
-    if exact_price is not None:
-        await _record_submit_usage(task, model, feature, inputs, quoted_usd=exact_price)
-    else:
-        await _record_submit_usage(task, model, feature, inputs)  # #498 Usage ledger (submit quote)
-    return _paste_job(task, **paste) if paste is not None else task
+    await _record_submit_usage(task, model, feature, inputs)  # #498 Usage ledger (submit quote)
+    return task
 
 
 
@@ -2525,50 +2307,25 @@ def move_erase_inputs(inputs: dict) -> dict:
     return {"feature": "erase_region", **({"confirmed": True} if inputs.get("confirmed") else {})}
 
 
-def _approved_paste(handoff: paid_handoff.Handoff) -> tuple[bytes, dict, bytes, bytes]:
-    from PIL import Image, ImageDraw, ImageFilter, ImageOps
-
-    region = handoff.region
-    orig = handoff.references[0].read()
-    box = region.box
-    x, y, w, h = region.rect
-    x, y = x - box["x"], y - box["y"]
-    selection = Image.new("L", (box["w"], box["h"]))
-    ImageDraw.Draw(selection).rectangle((x, y, x + w - 1, y + h - 1), fill=255)
-    selection = selection.filter(ImageFilter.GaussianBlur(max(4, min(selection.size) * 0.04)))
-    mask = Image.new("RGBA", selection.size, "white")
-    mask.putalpha(ImageOps.invert(selection))
-    buf = io.BytesIO()
-    mask.save(buf, format="PNG")
-    return orig, box, buf.getvalue(), _crop_rgb(orig, box)
-
-
-def _crop_rgb(orig: bytes, box: dict) -> bytes:
-    from PIL import Image
-
-    x, y = box["x"], box["y"]
-    buf = io.BytesIO()
-    with Image.open(io.BytesIO(orig)) as img:
-        img.convert("RGB").crop((x, y, x + box["w"], y + box["h"])).save(buf, format="PNG")
-    return buf.getvalue()
-
-
-def _paste_job(task: str, orig: bytes, mask: bytes, box: dict) -> str:
-    group = f"pb-{task}"
-    _jobs[group] = {"paste": task, "orig": orig, "mask": mask, "box": box, "started": time.time(), "next_poll": 0.0, "done": False}
-    return group
-
-
 async def _submit_paste(inputs: dict) -> str:
     req, box, orig = await clipped_paste(inputs)  # 400 on an empty/out-of-bounds box, before anything is sent
+    import numpy as np
     full = mask_array(await _source_bytes(str(inputs.get("mask") or "")), (req["w"], req["h"]))
     ox, oy = box["x"] - req["x"], box["y"] - req["y"]
     m = full[oy:oy + box["h"], ox:ox + box["w"]]
     if bbox(m) is None:
         raise WaveSpeedError("region edit: the selection is empty", 400)
     mask = mask_png(m)
-    sub = {**region_inputs(inputs, box), "image": _save_input(_crop_rgb(orig, box), "crop")}
-    return _paste_job(await submit(sub), orig, mask, box)
+    from PIL import Image
+    with Image.open(io.BytesIO(orig)) as img:
+        crop = img.convert("RGB").crop((box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"]))
+        buf = io.BytesIO()
+        crop.save(buf, format="PNG")
+    sub = {**region_inputs(inputs, box), "image": _save_input(buf.getvalue(), "crop")}
+    task = await submit(sub)
+    group = f"pb-{task}"
+    _jobs[group] = {"paste": task, "orig": orig, "mask": mask, "box": box, "started": time.time(), "next_poll": 0.0, "done": False}
+    return group
 
 
 async def _submit_move(inputs: dict) -> str:
@@ -2649,19 +2406,15 @@ async def _submit_scenes(inputs: dict) -> str:
     first_model = resolve_model(feature, base.get("model") if feature == base.get("feature") else None)
     chain_model = resolve_model("image_to_video", base.get("model") if base.get("feature") == "image_to_video" else None)
     est = await estimate({**base, "scenes": scenes})
-    total, source = est["price"], est["source"]
-    changed = _canvas_price_changed(_canvas_confirmed_quote.get(), total, source)
-    if changed or (not base.get("confirmed") and (total is None or needs_confirm(total))):
-        raise _canvas_confirmation_error(f"{len(scenes)} scenes: confirm the total price", total, source, changed)
+    total = est["price"] or 0.0
+    if est["source"] == "unpriced" and not base.get("confirmed"):
+        raise WaveSpeedError(f"{len(scenes)} scenes: no price for this tier; confirm to continue", 409, unpriced=True)
+    if needs_confirm(total) and not base.get("confirmed"):
+        raise WaveSpeedError(f"{len(scenes)} scenes cost about ${total:.2f}; confirm to continue", 409, confirm=round(total, 2), estimate=est["source"] == "estimate")
     jobs = [{**base, "feature": feature if i == 0 else "image_to_video", "model": first_model if i == 0 else chain_model,
              "confirmed": True, "prompt": str(sc["prompt"]), **({"duration": sc["duration"]} if sc.get("duration") else {})}
             for i, sc in enumerate(scenes)]
-    # The confirmation covered the total above, so an individual scene does not re-use it.
-    quote_token = _canvas_confirmed_quote.set(None)
-    try:
-        first = await submit(jobs[0])
-    finally:
-        _canvas_confirmed_quote.reset(quote_token)
+    first = await submit(jobs[0])
     group = f"sb-{first}"
     _jobs[group] = {"group": [first], "pending": jobs[1:], "clips": [], "started": time.time(), "next_poll": 0.0, "done": False}
     return group
@@ -2804,17 +2557,7 @@ def output_ext(url: str, data: bytes = b"", content_type: str = "") -> str:
     return _ext(url, ".png")
 
 
-def _persist_downloaded_file(path: str, data: bytes, hashes: dict[str, str] | None) -> None:
-    if hashes is None and os.path.isfile(path):
-        return
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    _write(path, data)
-    if hashes is not None:
-        hashes[os.path.basename(path)] = hashlib.sha256(data).hexdigest()
-
-
-async def _download(session: aiohttp.ClientSession, task: str, index: int, url: str,
-                    *, hashes: dict[str, str] | None = None) -> dict:
+async def _download(session: aiohttp.ClientSession, task: str, index: int, url: str) -> dict:
     root = os.path.abspath(folder_paths.get_output_directory())
     async with session.get(url) as res:
         if res.status >= 500 or res.status == 429:
@@ -2831,8 +2574,10 @@ async def _download(session: aiohttp.ClientSession, task: str, index: int, url: 
         filename = f"ws_{task[:12]}_{index}.svg"
         path = os.path.join(root, SUBFOLDER, filename)
         preview = f"ws_{task[:12]}_{index}.preview.png"
-        _persist_downloaded_file(path, verdict.download, hashes)
-        _persist_downloaded_file(os.path.join(root, SUBFOLDER, preview), verdict.preview_png, hashes)
+        if not os.path.isfile(path):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            _write(path, verdict.download)
+            _write(os.path.join(root, SUBFOLDER, preview), verdict.preview_png)
         return {"filename": filename, "subfolder": SUBFOLDER, "type": "output",
                 "svg_preview": preview, "svg_state": verdict.status, "svg_message": verdict.message}
     if (_jobs.get(task) or {}).get("opaque_output"):
@@ -2844,7 +2589,9 @@ async def _download(session: aiohttp.ClientSession, task: str, index: int, url: 
             url = url.split("?", 1)[0] + ".png"
     filename = f"ws_{task[:12]}_{index}{output_ext(url, data, ctype)}"
     path = os.path.join(root, SUBFOLDER, filename)
-    _persist_downloaded_file(path, data, hashes)
+    if not os.path.isfile(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        _write(path, data)
     return {"filename": filename, "subfolder": SUBFOLDER, "type": "output"}
 
 
@@ -2928,36 +2675,15 @@ def _fail(task: str, message: "str | WaveSpeedError") -> dict:
     return _history(task, "failed", [["execution_error", info]], {})
 
 
-def _restored_delivery(saved: dict) -> dict:
-    """Read only the recorded local checks. Older tasks may have no delivery settings."""
-    recorded = saved.get("delivery")
-    if not isinstance(recorded, dict):
-        return {}
-    delivery = {key: True for key in ("svg", "opaque_output", "size_lock") if recorded.get(key) is True}
-    if delivery.get("size_lock"):
-        from .skill_size import RATIO_MODE
-
-        pixels = recorded.get("expect_pixels")
-        if isinstance(pixels, list) and len(pixels) == 2 and all(type(n) is int and n > 0 for n in pixels):
-            delivery["expect_pixels"] = tuple(pixels)
-        if recorded.get("size_mode") == RATIO_MODE:
-            delivery["size_mode"] = RATIO_MODE
-    return delivery
-
-
 async def poll(task: str) -> dict:
     job = _jobs.get(task)
     if job is None:
-        restored = _restore_local_delivery(task)
-        if restored is not None:
-            return restored
         saved = gen_ledger.run(task) or {}
         job = _jobs[task] = {"started": time.time(), "next_poll": 0.0}
         if saved.get("status") == "submitted" and saved.get("provider") == "wavespeed":
             # #712: a restart lost the in-memory job; resume polling with the saved request id (never resubmit)
             job.update(model=saved.get("model"), feature=saved.get("feature") or "", quoted=saved.get("quoted_usd"),
                        started=float(saved.get("submitted_at") or time.time()))
-            job.update(_restored_delivery(saved))
             log.info("#712: resuming WaveSpeed task %s from the saved request id", task)
     if job.get("result"):
         return job["result"]
@@ -3022,122 +2748,6 @@ def _ref_bytes(ref: dict) -> bytes:
         return _read(path)
     except OSError:
         return b""
-
-
-def _local_delivery_hashes(task: str, refs: list[dict]) -> dict[str, str] | None:
-    output = os.path.realpath(os.path.join(folder_paths.get_output_directory(), SUBFOLDER))
-    hashes = {}
-    for ref in refs:
-        if ref.get("type") != "output" or ref.get("subfolder") != SUBFOLDER:
-            return None
-        names = (ref.get("filename"), ref.get("svg_preview")) if "svg_preview" in ref else (ref.get("filename"),)
-        for name in names:
-            if not isinstance(name, str) or not name.startswith(f"ws_{task[:12]}_") or os.path.basename(name) != name:
-                return None
-            path = os.path.realpath(os.path.join(output, name))
-            if os.path.dirname(path) != output:
-                return None
-            try:
-                with open(path, "rb") as f:
-                    hashes[name] = hashlib.file_digest(f, "sha256").hexdigest()
-            except OSError:
-                return None
-    return hashes or None
-
-
-def _delivery_receipt_path(task: str) -> str:
-    name = hashlib.sha256(task.encode()).hexdigest() + ".json"
-    return os.path.join(folder_paths.get_output_directory(), SUBFOLDER, ".deliveries", name)
-
-
-def _partial_delivery_path(task: str, provider: str, index: int) -> str:
-    return f"{_delivery_receipt_path(task).removesuffix('.json')}.{provider}.{index}.partial.json"
-
-
-def _write_delivery_receipt(task: str, path: str, receipt: dict) -> bool:
-    try:
-        parent = os.path.dirname(path)
-        os.makedirs(parent, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=parent) as directory:
-            temporary = os.path.join(directory, "receipt.json")
-            _write(temporary, json.dumps(receipt, ensure_ascii=False).encode())
-            os.replace(temporary, path)
-    except OSError:
-        log.warning("Could not save the local delivery receipt for task %s", task)
-        return False
-    return True
-
-
-async def _download_outputs(session: aiohttp.ClientSession, task: str, urls: list[str],
-                            provider: str | None) -> list[dict]:
-    """Resume an interrupted batch using only files verified for their original positions."""
-    if not provider or len(urls) < 2:
-        return [await _download(session, task, index, url) for index, url in enumerate(urls)]
-
-    job = _jobs.get(task) or {}
-    modes = {"svg": bool(job.get("svg")), "opaque_output": bool(job.get("opaque_output"))}
-    refs = []
-    expected_hashes = {}
-    for index, url in enumerate(urls):
-        path = _partial_delivery_path(task, provider, index)
-        identity = {
-            "provider": provider, "task_id": task, "index": index,
-            "url_sha256": hashlib.sha256(url.encode()).hexdigest(), "modes": modes,
-        }
-        try:
-            staged = json.loads(_read(path))
-            ref = staged["ref"]
-            hashes = staged["sha256_by_filename"]
-            if staged["identity"] == identity and hashes and _local_delivery_hashes(task, [ref]) == hashes:
-                refs.append(ref)
-                expected_hashes.update(hashes)
-                continue
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            pass
-
-        # A bare file or a mismatched receipt is not proof of the current provider output.
-        hashes = {}
-        ref = await _download(session, task, index, url, hashes=hashes)
-        _write_delivery_receipt(task, path, {"identity": identity, "ref": ref, "sha256_by_filename": hashes})
-        refs.append(ref)
-        expected_hashes.update(hashes)
-    if _local_delivery_hashes(task, refs) != expected_hashes:
-        raise _Transient("local provider output changed during download")
-    return refs
-
-
-def _record_local_delivery(task: str, result: dict, count: int, provider: str = "wavespeed") -> None:
-    entry = result[f"ws:{task}"]
-    hashes = _local_delivery_hashes(task, entry["outputs"]["ws"]["images"])
-    if hashes:
-        path = _delivery_receipt_path(task)
-        delivery = {"task_id": task, "history": entry, "sha256_by_filename": hashes}
-        if _write_delivery_receipt(task, path, delivery):
-            for index in range(count):
-                with suppress(OSError):
-                    os.unlink(_partial_delivery_path(task, provider, index))
-    gen_ledger.mark_succeeded(task, count)
-
-
-def _restore_local_delivery(task: str) -> dict | None:
-    """Replay a verified local result even after the billing ledger rolls over."""
-    try:
-        delivery = json.loads(_read(_delivery_receipt_path(task)))
-        entry = delivery["history"]
-        hashes = delivery["sha256_by_filename"]
-        if delivery["task_id"] == task and hashes and _local_delivery_hashes(task, entry["outputs"]["ws"]["images"]) == hashes:
-            return {f"ws:{task}": entry}
-    except FileNotFoundError:
-        return None
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        log.warning("Could not read the local delivery receipt for task %s", task)
-    result = _history(task, "failed", [["execution_error", {
-        "exception_message": "Saved media is missing or its bytes have changed",
-        "ws_kind": "localDeliveryUnavailable",
-    }]], {})
-    # The provider completed successfully. Only the local delivery is unavailable.
-    result[f"ws:{task}"]["generation_succeeded"] = True
-    return result
 
 
 def _audit_locked_files(job: dict, refs: list) -> dict | None:
@@ -3205,7 +2815,7 @@ async def _poll_once(task: str, job: dict, now: float) -> dict:
             return _fail(task, WaveSpeedError(NO_OUTPUT + (f", charged about (quoted price) ${cost:g}" if cost is not None else ""),
                                               502, kind="noOutput", charged=cost))
         # CDN URLs expire after 7 days: keep a local copy right away
-        refs = await _download_outputs(session, task, outputs, "wavespeed" if job.get("model") else None)
+        refs = [await _download(session, task, i, url) for i, url in enumerate(outputs) if isinstance(url, str)]
     # An opaque-output image that is full-frame noise is not a deliverable. The job already
     # completed, so the quoted charge stands and the caller must quote again.
     # A reviewable file is left untouched and is placed as usual.
@@ -3233,7 +2843,7 @@ async def _poll_once(task: str, job: dict, now: float) -> dict:
                         "delivered as returned: %s", task, job.get("model"), audit.get("requested"),
                         audit.get("provider_output"), audit.get("mode") or "exact", audit.get("error"))
     if job.get("model"):
-        _record_local_delivery(task, job["result"], len(refs))
+        gen_ledger.mark_succeeded(task, len(refs))
     log.info("WaveSpeed task %s completed (%d output%s)", task, len(refs), "" if len(refs) == 1 else "s")
     return job["result"]
 
@@ -3256,13 +2866,11 @@ async def _quoted(model: str, inputs: dict) -> float | None:
 NO_TASK_ID = "WaveSpeed did not return a request id, so the result cannot be fetched"
 
 
-async def _no_task_id(model: str, feature: str, inputs: dict, reason: str, *,
-                      quoted_usd: float | None = None, attempt_id: str | None = None) -> "WaveSpeedError":
+async def _no_task_id(model: str, feature: str, inputs: dict, reason: str) -> "WaveSpeedError":
     """#712: submit sent but no request id: recorded as a failure with the quoted cost, shown to the user."""
-    cost = quoted_usd if quoted_usd is not None else await _quoted(model, inputs)
-    gen_ledger.record_failure(None, "wavespeed", model, reason, kind="noTaskId",
-                              cost_usd=None if attempt_id else cost, feature=feature, possibly_billed=True,
-                              attempt_id=attempt_id, quoted_usd=cost if attempt_id else None, provider_diagnostic=True)
+    cost = await _quoted(model, inputs)
+    gen_ledger.record_failure(None, "wavespeed", model, reason, kind="noTaskId", cost_usd=cost,
+                              feature=feature, possibly_billed=True)
     charge = f"may have been charged about (quoted price) ${cost:g}" if cost is not None else "may have been charged"
     msg = f"{NO_TASK_ID} ({reason}); {charge}"
     return WaveSpeedError(msg, 502, kind="noTaskId", charged=cost)
@@ -3371,17 +2979,6 @@ async def fetch_text(url: str) -> str:
         return await res.text()
 
 
-def _canvas_price_changed(approved: float | None, price: float | None, source: str) -> bool:
-    return approved is not None and (source != "quote" or price is None or price > approved)
-
-
-def _canvas_confirmation_error(message: str, price: float | None, source: str, changed: bool, **details) -> WaveSpeedError:
-    error = WaveSpeedError(message, 409, confirm=price, estimate=source == "estimate",
-                           unpriced=price is None, kind="confirm" if changed else None, **details)
-    error.quote_changed = changed
-    return error
-
-
 def _respond_error(e: WaveSpeedError) -> web.Response:
     body: dict = {"message": str(e)}
     if e.kind:
@@ -3420,8 +3017,6 @@ def _respond_error(e: WaveSpeedError) -> web.Response:
             body["model_choice"] = e.model_choice
         if e.gif:
             body["gif"] = e.gif
-    if getattr(e, "quote_changed", False):
-        body["quote_changed"] = True
     issued = getattr(e, "confirm_token", None)
     if isinstance(issued, str) and issued:
         body["confirm_token"] = issued
@@ -3429,7 +3024,7 @@ def _respond_error(e: WaveSpeedError) -> web.Response:
 
 
 
-async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict, *, quoted_usd: float | None = None) -> None:
+async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict) -> None:
     """#498: persist submit-quote USD into agent_usage_events for the Usage modal.
 
     Only records an exact WaveSpeed price quote (source == "quote", amount > 0).
@@ -3437,7 +3032,7 @@ async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict
     Metering must never fail the run itself.
     """
     try:
-        price, source = (quoted_usd, "quote") if quoted_usd is not None else await quote(model, inputs)
+        price, source = await quote(model, inputs)
         if feature == "structure_control" and price is not None:
             extra = await _steps_price(inputs)
             if extra is None:
@@ -3461,26 +3056,12 @@ async def _record_submit_usage(task: str, model: str, feature: str, inputs: dict
 
 @routes.post("/comfyart/wavespeed/run")
 async def wavespeed_run(request: web.Request) -> web.Response:
-    body = await json_body(request)
-    inputs = body.get("inputs")
+    inputs = (await json_body(request)).get("inputs")
     if not isinstance(inputs, dict):
         return error("inputs must be an object", 400)
-    approved = body.get("confirmed_quote_usd")
-    if "confirmed_quote_usd" in body and (
-        inputs.get("confirmed") is not True or isinstance(approved, bool)
-        or not isinstance(approved, (int, float)) or not 0 <= approved < math.inf
-    ):
-        return error("confirmed_quote_usd must be a finite nonnegative amount for a confirmed request", 400)
-    handoff_key = body.get(paid_handoff.KEY)
-    if paid_handoff.KEY in body and (not isinstance(handoff_key, str) or not handoff_key):
-        return error("Invalid provider handoff", 400)
-    if "region" in inputs and not handoff_key:
-        return _respond_error(WaveSpeedError(paid_handoff.ERROR, 400, kind="fallbackQuoteChanged"))
     from ._common import request_user
     from .provider_admin import bind_confirm_user, reset_confirm_user
     user_token = bind_confirm_user(request_user(request))
-    quote_token = _canvas_confirmed_quote.set(approved)
-    handoff_token = paid_handoff.PROVIDER_KEY.set(handoff_key)
     try:
         task = await submit(inputs)
     except WaveSpeedError as e:
@@ -3488,8 +3069,6 @@ async def wavespeed_run(request: web.Request) -> web.Response:
     except aiohttp.ClientError as e:
         return _respond_error(WaveSpeedError(f"could not reach WaveSpeed: {e}", kind="network"))
     finally:
-        paid_handoff.PROVIDER_KEY.reset(handoff_token)
-        _canvas_confirmed_quote.reset(quote_token)
         reset_confirm_user(user_token)
     return web.json_response({"prompt_id": f"ws:{task}"})
 

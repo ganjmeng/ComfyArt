@@ -14,15 +14,11 @@ EN_JSON = json.loads((ROOT / "src/locales/en.json").read_text(encoding="utf-8"))
 
 
 def _entry(sid: str) -> str:
-    row = re.search(
-        rf"^  \{{ id: '{re.escape(sid)}',.*?(?=^  \{{ id: '|^\])",
-        SKILLS_TS,
-        re.M | re.S,
-    )
-    assert row, f"skill entry not found: {sid}"
-    entry, close, _ = row.group(0).rpartition("},")
-    assert close, f"skill entry unclosed: {sid}"
-    return entry + close
+    m = re.search(rf"\{{ id: '{re.escape(sid)}'.*?\n\s*\}},", SKILLS_TS, re.S)
+    if not m:
+        m = re.search(rf"\{{ id: '{re.escape(sid)}'.*?inputs:[^\n]+\}},", SKILLS_TS, re.S)
+    assert m, f"skill entry not found: {sid}"
+    return m.group(0)
 
 
 def test_backend_agent_plan_contract():

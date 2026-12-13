@@ -167,7 +167,7 @@ export function AgentPanel({ editor, projectId, max, onMax, onCollapse, onError 
       <ProjectHeader editor={editor} projectId={projectId}>
         <div className="ca-split">
           <button type="button" className="ca-bar__btn ca-bar__btn--icon" title={t('agentPanel.createChat')}
-            onClick={() => { discardUnboundReferenceDraft(editor, projectId); void openChat(null) }}>
+            onClick={() => { discardUnboundReferenceDraft(projectId); void openChat(null) }}>
             <span className="ca-icon">{Icons.page}</span>
           </button>
           <History onError={onError} />

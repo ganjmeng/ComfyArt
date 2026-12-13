@@ -22,7 +22,6 @@ import asyncio
 import json
 import logging
 import re
-from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
@@ -54,14 +53,10 @@ DECLINED_TEXT = {
           "normal reply and ask how to adjust; do not resubmit this plan item "
           "in this turn.",
 }
-REF_BLOCK_PREFIX = "blocked before submitting (nothing was charged): the user supplied the product image "
 REF_BLOCK_TEXT = (
-    REF_BLOCK_PREFIX + "{ids}. Every {tool} call must pass it - put the shape id in "
+    "blocked before submitting (nothing was charged): the user supplied the "
+    "product image {ids}. Every {tool} call must pass it - put the shape id in "
     "{field}. Describing it in the prompt does not send the image.")
-REF_BLOCK_NOTICE = {
-    "zh": "生成需要引用你已提供的商品图片。本次未提交、未扣费。",
-    "en": "Generation needs the product image you already provided. Nothing was submitted or charged.",
-}
 _ZH_NUM = {"一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6,
            "七": 7, "八": 8, "九": 9, "十": 10}
 _EN_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
@@ -160,9 +155,7 @@ _ATTACHED_IMAGE_ID_RE = re.compile(
 _PRODUCT_RE = re.compile(r"产品|商品|电商|\bproducts?\b", re.I)
 REF_FIELDS = {
     "generate_image": ("refs", "base"),
-    # #1097: a source video the user named by id and passed in reference_videos (<Video 1>) is a
-    # valid reference for the turn; it must not be refused for not being an image field.
-    "generate_video": ("first_frame", "last_frame", "reference_images", "reference_videos"),
+    "generate_video": ("first_frame", "last_frame", "reference_images"),
 }
 
 
@@ -344,8 +337,6 @@ class TurnGuard:
     # Delivery ledger by generation id: (plan item, units) it counted, and ids already given back.
     submitted: dict[str, tuple[str, int]] = field(default_factory=dict)
     voided: set[str] = field(default_factory=set)
-    # Assistant message identifying the provider's current MCP turn.
-    message_id: str = ""
 
     def summary(self) -> str:
         counts: dict[str, int] = {}
@@ -360,21 +351,6 @@ class TurnGuard:
 
 
 TURNS: dict[str, TurnGuard] = {}
-# Explicit bot-chat HTTP requests retain the turn that owned them on arrival.
-MCP_TURN: ContextVar[tuple[str, TurnGuard | None] | None] = ContextVar("comfyart_mcp_turn", default=None)
-_TURN_ENDED = {
-    "zh": "当前对话轮次已结束，已拒绝提交，未扣费。",
-    "en": "The agent turn has ended. Nothing was submitted or charged.",
-}
-_TURN_STOPPED = {
-    "zh": "当前对话轮次已停止，已拒绝提交，未扣费。",
-    "en": "The agent turn was stopped. Nothing was submitted or charged.",
-}
-
-_TURN_QUESTION_PENDING = {
-    "zh": "请先回答当前问询，再开始付费操作。此次未提交，也未扣费。",
-    "en": "Answer the current question before starting a paid action. Nothing was submitted or charged.",
-}
 
 NOTURN_PREFIX = "__noturn__:"
 
@@ -385,37 +361,6 @@ class PaidRefused(Exception):
     def __init__(self, message: str) -> None:
         self.message = message
         super().__init__(message)
-
-
-def mcp_turn_is_current() -> bool:
-    scope = MCP_TURN.get()
-    return scope is None or (scope[1] is not None and TURNS.get(scope[0]) is scope[1])
-
-
-def mcp_turn_refusal(name: str) -> str | None:
-    """Check the scoped MCP turn before routing or relaying a paid action."""
-    scope = MCP_TURN.get()
-    if scope is None or name not in PAID_TOOLS:
-        return None
-    guard = scope[1]
-    if guard and guard.stopped:
-        return guard.stopped
-    if not mcp_turn_is_current():
-        return _TURN_ENDED[guard.lang if guard else "en"]
-    if guard and guard.message_id:
-        from .bot_asks import has_pending_question
-        from .bot_turns import ACTIVE_TURNS
-
-        state = ACTIVE_TURNS.get(scope[0])
-        if state and state.message_id == guard.message_id:
-            if state.handle.stop_requested:
-                return _TURN_STOPPED[guard.lang]
-            if has_pending_question(state.blocks):
-                return json.dumps({
-                    "status": "deferred", "reason": "awaiting_user_answer", "submitted": False,
-                    "note": _TURN_QUESTION_PENDING[guard.lang],
-                }, ensure_ascii=False)
-    return None
 
 
 def noturn_key(session_or_client: str) -> str:
@@ -441,7 +386,7 @@ def resolve_guard_chat_id() -> str:
 
 
 def begin_turn(chat_id: str, *, text: str, provider_text: str, lang: str = "",
-               on_stop: Optional[Callable[[], None]] = None, message_id: str = "") -> TurnGuard:
+               on_stop: Optional[Callable[[], None]] = None) -> TurnGuard:
     """Open the guard for one turn. ``text`` is what the user typed (the count
     comes from it); ``provider_text`` also carries attached-image lines."""
     count = requested_count(text)
@@ -451,8 +396,7 @@ def begin_turn(chat_id: str, *, text: str, provider_text: str, lang: str = "",
         refs=product_refs(provider_text),
         on_stop=on_stop,
         goal_text=text,
-        user_count=count,
-        message_id=message_id)
+        user_count=count)
     TURNS[chat_id] = guard
     return guard
 
@@ -581,8 +525,6 @@ def _release_void(guard: TurnGuard, payload: Any) -> None:
 
 def after_call(chat_id: str, name: str, args: dict, payload: Any,
                ok: bool) -> None:
-    if not mcp_turn_is_current():
-        return
     guard = TURNS.get(chat_id)
     if guard is None:
         return
@@ -597,9 +539,7 @@ def after_call(chat_id: str, name: str, args: dict, payload: Any,
     elif name == "wait_generation":
         _release_void(guard, payload)
     elif name in PAID_TOOLS:
-        unknown_video = (name == "generate_video" and isinstance(payload, dict)
-                         and payload.get("status") == "unknown" and payload.get("possibly_billed") is True)
-        if charged(payload) or unknown_video:
+        if charged(payload):
             units = gen_units(name, args)
             guard.used[guard.plan_item] = guard.used.get(guard.plan_item, 0) + units
             ids = generation_ids(payload) if name == "generate_image" else []
@@ -616,7 +556,7 @@ def clip_external_screenshots(chat_id: str, blocks: list[dict]) -> list[dict]:
     #730 no-turn buckets (``__noturn__:``) cap paid submits. They are not a bot turn, so
     this cap stays off and a direct MCP call still returns every image (#804).
     """
-    if not chat_id or chat_id.startswith(NOTURN_PREFIX) or not mcp_turn_is_current():
+    if not chat_id or chat_id.startswith(NOTURN_PREFIX):
         return blocks
     guard = TURNS.get(chat_id)
     if guard is None or not blocks:

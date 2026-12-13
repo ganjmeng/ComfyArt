@@ -1,13 +1,15 @@
 import { atom, createShapeId, type Editor, type TLImageShape, type TLShape, type TLShapeId, type TLVideoShape } from 'tldraw'
 
 import { commentTarget } from './actions'
-import { botEnabledAtom, logDirect, sendMessage, settingsAtom, type BotBlock } from './bot'
+import { botEnabledAtom, chatIdAtom, logDirect, sendMessage, settingsAtom, type BotBlock } from './bot'
 import { capRefs, createGenerator, generate, genInfoOf, nearestRatio } from './generate'
 import { DURATIONS, VIDEO_RATIOS } from './genOptions'
 import { uploadImage, viewUrl, type RefKind } from './comfy'
 import { fileSrc, placeMedia, toMedia, type ErrorSink } from './jobs'
 import { describeItem, itemImages, linkedKit, type LibraryItem } from './library'
 import { ask, ocrLines, parseJson, transcribeFile } from './llm'
+import { readLocal } from './localPrefs'
+import { currentProject } from './notices'
 import { AUDIO, AUDIO_SIZE, type AudioShape } from './shapes/EmbedShapes'
 import { refFrameContents, refFrameOf, refLinkedOf } from './chatFrame'
 import { memoryPrompt } from './memory'
@@ -83,18 +85,23 @@ const isDoc = (f: File) => DOC_ACCEPT.split(',').some((ext) => f.name.toLowerCas
 
 export async function uploadRefs(editor: Editor, files: File[]) {
   const prepareImages = agentModeAtom.get() === 'agent'
+  const project = currentProject()
+  const user = readLocal('Comfy.userId')
+  const chat = chatIdAtom.get()
+  const sameProject = () => !editor.isDisposed && currentProject() === project && readLocal('Comfy.userId') === user
   let prepared = false
   for (const f of files) {
     const kind = f.type.startsWith('video/') ? 'video' : f.type.startsWith('image/') ? 'image' : f.type.startsWith('audio/') ? 'audio' : null
     if (!kind && !isDoc(f)) continue
     const ref = await uploadImage(f, f.name)
+    if (!sameProject()) return false
     if (!kind) {
-      docsAtom.set([...docsAtom.get(), { src: viewUrl(ref), name: f.name }])
+      if (chatIdAtom.get() === chat) docsAtom.set([...docsAtom.get(), { src: viewUrl(ref), name: f.name }])
       continue
     }
     if (kind === 'image' && prepareImages) {
       const [item] = addProjectReferences(editor, [{ src: viewUrl(ref), name: f.name, source: 'upload' }])
-      attachProjectReference(item)
+      if (chatIdAtom.get() === chat) attachProjectReference(item)
       prepared = true
       continue
     }
@@ -105,10 +112,11 @@ export async function uploadRefs(editor: Editor, files: File[]) {
       editor.createShape({ id, type: AUDIO, x: center.x - AUDIO_SIZE[0] / 2, y: center.y - AUDIO_SIZE[1] / 2, props: { src: viewUrl(ref), name: f.name } })
     } else {
       const m = await toMedia(ref, kind)
+      if (!sameProject()) return false
       const w = Math.min(m.w, REF_LONG)
       id = placeMedia(editor, m, f.name, center.x - w / 2, center.y - w * m.h / m.w / 2, w)
     }
-    extraRefsAtom.set([...extraRefsAtom.get().filter((x) => x !== id), id])
+    if (chatIdAtom.get() === chat) extraRefsAtom.set([...extraRefsAtom.get().filter((x) => x !== id), id])
   }
   return prepared
 }
@@ -181,12 +189,7 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   }
   const canvasRefs = await Promise.all(canvas.map(async ({ shape, src, kind }) => {
     const transcript = kind === 'audio' ? await transcribeFile(src).catch(() => '') : ''
-    const key = shape.meta?.projectReferenceKey
-    const reference = kind === 'image' && typeof key === 'string'
-      ? prepared.find((item) => referenceKey(item) === key && referenceSourceKey(item.src) === referenceSourceKey(src))
-      : undefined
-    return { id: shape.id, src, name: mediaName(editor, shape), kind, ...(transcript ? { transcript } : {}),
-      ...(reference?.notes ? { notes: reference.notes } : {}) }
+    return { id: shape.id, src, name: mediaName(editor, shape), kind, ...(transcript ? { transcript } : {}) }
   }))
   const loose = looseDraft.map((l, i) => {
     const ref = l.referenceKey ? prepared.find((item) => referenceKey(item) === l.referenceKey && item.src === l.src) : undefined

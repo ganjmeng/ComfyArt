@@ -509,10 +509,10 @@ PINNED_SHA256 = {
     "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
-    "api/wavespeed_models.json": "8636eed7f26fdabb69a7eb939a8f4fee01b31a5b28d2f69128f11412d9ad2849",  # #1098 verified native video billing profile
-    "bot/skill_output.py": "c2a2a27cfe3262a755f68ad267407f8b9ea53cc6d7ddc48c52274ffaac61d9d3",  # shared native video and verified placement output contracts
+    "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
+    "bot/skill_output.py": "a87ab093d46f329f19d02caebf39487e6de965fc2eb7b66eefe600ccfce797ec",  # #1125 staged motion poster
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "c37480bbc856e76d1101fbb89a55faf86f3535318ddaf0d09fdf5d3f721103c5",  # #1226 verified native export and Traditional Chinese intent
+    "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
 }
 
 
@@ -540,13 +540,11 @@ PROJECT_REFERENCE_LOCALE = {
     "zh": {"referencePanel.addPurpose": "添加用途", "referencePanel.options": "选项",
            "referencePanel.placeOnCanvas": "放到画布", "referencePanel.purpose": "参考用途",
            "referencePanel.purposePlaceholder": "这张图用来参考什么？", "referencePanel.removeFromChat": "从草稿移除",
-           "referencePanel.draftPosition": "草稿附件第 {0} 项",
-           "referencePanel.copyImageFailed": "参考图片复制失败，请检查原图是否能打开。"},
+           "referencePanel.draftPosition": "草稿附件第 {0} 项"},
     "en": {"referencePanel.addPurpose": "Add a note", "referencePanel.options": "Options",
            "referencePanel.placeOnCanvas": "Place on canvas", "referencePanel.purpose": "Reference purpose",
            "referencePanel.purposePlaceholder": "What should this image guide?", "referencePanel.removeFromChat": "Remove from draft",
-           "referencePanel.draftPosition": "Draft attachment {0}",
-           "referencePanel.copyImageFailed": "The reference image could not be copied. Check that the original opens."},
+           "referencePanel.draftPosition": "Draft attachment {0}"},
 }
 PORTRAIT_LOCALE = {
     "zh": {
@@ -576,23 +574,15 @@ QUOTE_LINE_LOCALE = {
     "zh": {
         "quote.lineartPreview": "线稿预览",
         "quote.lineartPreviewSize": "线稿预览 · {0}×{1} · {2}",
-        "jobs.confirmPriceChanged": "报价已更新，请确认当前费用。尚未提交。",
-        "wsErr.fallbackQuoteChanged": "已确认的备用型号或价格已失效，未提交、未扣费。请重新报价。",
     },
     "en": {
         "quote.lineartPreview": "Line-art preview",
         "quote.lineartPreviewSize": "Line-art preview · {0}×{1} · {2}",
-        "jobs.confirmPriceChanged": "The quote has been updated. Review the current cost. Nothing has been submitted.",
-        "wsErr.fallbackQuoteChanged": "The approved fallback model or price is no longer valid. Nothing was submitted or charged. Request a new quote.",
     },
 }
 # #1019: brand dialog with no tile selected. Not the first template's name.
 DEFAULT_WORKFLOW_LOCALE = {"zh": "默认流程", "en": "Default workflow"}
 USAGE_UNKNOWN_LOCALE = {"zh": "扣费情况未知", "en": "Billing unknown"}
-EDITABLE_TEXT_REQUIRED_LOCALE = {
-    "zh": "此图层没有可编辑文字。可通过 get_canvas 找到可编辑文字图层（ca-text）。",
-    "en": "This shape has no editable text. Use get_canvas to find an editable text layer (ca-text).",
-}
 ANGLE_PROGRESS_LOCALE = {
     "zh": {
         "bot.angleSummary": "预览 {0} + 成品 {1}/{2}",
@@ -625,34 +615,6 @@ ANGLE_PROGRESS_LOCALE = {
         "bot.angleRetryPreview": "Retry the preview only",
     },
 }
-OPTION_REASONS_LOCALE = {
-    "zh": {
-        "chatMessage.optionReasons": "选案理由（可选）",
-        "chatMessage.selectedOptionReason": "选中 {0} — {1}",
-        "chatMessage.unselectedOptionReason": "未选 {0} — {1}",
-    },
-    "en": {
-        "chatMessage.optionReasons": "Option reasons (optional)",
-        "chatMessage.selectedOptionReason": "Selected {0} — {1}",
-        "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
-    },
-}
-ARTBOARD_REVIEW_LOCALE = {
-    "zh": {
-        "chatMessage.reviewArtboards": "查看候选画板",
-        "chatMessage.inspectArtboard": "放大查看 {0}",
-        "chatMessage.fitArtboard": "适应窗口",
-    },
-    "en": {
-        "chatMessage.reviewArtboards": "Review artboards",
-        "chatMessage.inspectArtboard": "Inspect {0}",
-        "chatMessage.fitArtboard": "Fit",
-    },
-}
-DELIVERY_UNAVAILABLE_LOCALE = {
-    "zh": "生成已完成，但保存的媒体文件缺失或内容已变更。",
-    "en": "Generation finished, but the saved media is missing or has changed.",
-}
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
@@ -660,30 +622,13 @@ LOCALE_EXTRAS = {
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
-           "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],
-           "wsErr.localDeliveryUnavailable": DELIVERY_UNAVAILABLE_LOCALE[lang],
-           **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
-           **OPTION_REASONS_LOCALE[lang], **ARTBOARD_REVIEW_LOCALE[lang]}
+           **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang]}
     for lang in ("zh", "en")
 }
-# Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
-# smaller sentence and does not add a larger or actual-size sentence.
+# Canonical locale JSON minus the extras above, including the two standalone import labels pinned in #463.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "6ba04c4fcd30485cc54b93ffcc8bc6f346b4469d2bbab771488af6fbb03fad68",  # #1097 anim-2d description on 9db9275
-    "src/locales/en.json": "7a75133462c2dc0127ff96bd383994c9c42c2fa0774fa9f455ca905c8c300e1d",  # #1097 anim-2d description on 9db9275
-}
-
-# The shared importer now accepts a standalone definition and a package with resources.
-# Check the two requested wording updates explicitly and hold the rest to the existing baseline.
-IMPORT_LOCALE_REVISIONS = {
-    "zh": {
-        "skillsImport.drop": ("将技能文件夹或 ZIP 文件拖到此处", "将 SKILL.md、技能文件夹或 ZIP 文件拖到此处"),
-        "skillsImport.note.skillMd": ("必须包含 SKILL.md", "如需附带资源，请将它们与 SKILL.md 一同放入文件夹或 ZIP"),
-    },
-    "en": {
-        "skillsImport.drop": ("Drop a Skill folder or ZIP file here", "Drop SKILL.md, a skill folder, or a ZIP file here"),
-        "skillsImport.note.skillMd": ("Must include SKILL.md", "Use a folder or ZIP to include resources with SKILL.md"),
-    },
+    "src/locales/zh.json": "cc9c1548966a429b50c6ab478eb45ae17c4294aa4308043a9727604caa11300e",
+    "src/locales/en.json": "6a9909ca4072681c53b4d7f4aa03c99a25251eba8e14e2bac69022a799e62e0e",
 }
 
 
@@ -697,9 +642,6 @@ def test_locales_match_pinned_sha256_except_allowed_extras(path, lang):
     extras = LOCALE_EXTRAS[lang]
     assert {k: ours.get(k) for k in extras} == extras, path
     base = {k: v for k, v in ours.items() if k not in extras}
-    for key, (previous, current) in IMPORT_LOCALE_REVISIONS[lang].items():
-        assert base.get(key) == current, (path, key)
-        base[key] = previous
     assert hashlib.sha256(_canonical_json(base)).hexdigest() == LOCALE_BASE_SHA256[path], path
 
 

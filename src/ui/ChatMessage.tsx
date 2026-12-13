@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { useValue, type Editor } from 'tldraw'
+import type { Editor } from 'tldraw'
 
-import { answerAsk, chatIdAtom, quoteAnswer, continueRun, outputsOf, reviewedOptionImage, sendMessage, toolLabel, toolName, type AskAnswer, type AskAnswers, type AskOption, type AskQuestion, type BotBlock, type BotMessage } from '../bot'
+import { answerAsk, quoteAnswer, continueRun, outputsOf, sendMessage, toolLabel, toolName, type AskAnswers, type AskQuestion, type BotBlock, type BotMessage } from '../bot'
 import { AngleProgress, type AngleSlot } from './AngleProgress'
 import { openBotSettingsWithLlmMode } from './AgentPicker'
 import { refFromUrl, setAgentPlanConfirmed } from '../comfy'
@@ -24,8 +24,6 @@ import { openSkillEditor } from './SkillsDialog'
 import { Tip } from './Tip'
 import { autoPillLabel, autoPillTooltip, inputIsAuto, modelChoiceOfResult, skillPinReason } from '../autoPill'
 import { visibleToolError } from './toolErrorLine'
-import { chatGenerationOutputs } from '../chatGenerationOutputs'
-import { ReviewedArtboardPreview, type ReviewedArtboardImage } from './ReviewedArtboardPreview'
 
 function CustomLlmFailNotice({ text, action }: { text?: string; action?: string }) {
   return (
@@ -274,7 +272,7 @@ function Step({ editor, use, result, thumbs = true }: { editor: Editor; use: Bot
   const state = kind === 'running' ? t('chatMessage.inProgress') : kind === 'cancelled' ? t('chatMessage.cancelled') : kind === 'error' ? t('chatMessage.failed') : result?.duration_ms != null ? `${(result.duration_ms / 1000).toFixed(1)}s` : ''
   return (
     <div className="ca-chat__tool" data-error={kind === 'error' || undefined} data-cancelled={kind === 'cancelled' || undefined}>
-      <button type="button" className="ca-chat__step" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="ca-chat__step" onClick={() => setOpen(!open)}>
         <span className="ca-icon">{GEN_TOOLS.has(toolName(use.name)) ? Icons.genImage : kind === 'error' ? Icons.close : kind === 'done' ? Icons.check : Icons.agent}</span>
         <span>{toolLabel(use.name)}</span>
         <span className="ca-chat__arg">{summary(use)}</span>
@@ -394,7 +392,7 @@ function planAnswerText(b: BotBlock): string {
   return `${letter}: ${label}`
 }
 
-type QState = { selected: string[]; other: string; reasons?: Record<string, string> }
+type QState = { selected: string[]; other: string }
 
 function askQuestions(b: BotBlock): AskQuestion[] {
   if (b.questions?.length) return b.questions
@@ -437,20 +435,6 @@ function qAnswerLabels(q: AskQuestion, selected: string[], other?: string): stri
   return [...labels, other].filter(Boolean).join(t('common.listSep'))
 }
 
-function optionReasonLines(q: AskQuestion | undefined, a: AskAnswer | undefined): string[] {
-  if (!q?.collect_option_reasons || !a?.option_reasons) return []
-  const reasons = new Map(Object.entries(a.option_reasons))
-  return (q.options ?? []).flatMap((option) => {
-    const reason = reasons.get(option.id)
-    if (!reason) return []
-    return [t(
-      a.selected.includes(option.id) ? 'chatMessage.selectedOptionReason' : 'chatMessage.unselectedOptionReason',
-      option.label,
-      reason,
-    )]
-  })
-}
-
 function askAnswerLabels(b: BotBlock): string {
   const questions = askQuestions(b)
   if (b.answers && questions.length) {
@@ -476,13 +460,9 @@ function toAnswers(questions: AskQuestion[], states: Record<string, QState>): As
   const answers: AskAnswers = {}
   for (const q of questions) {
     const st = states[q.id] ?? { selected: [], other: '' }
-    const entry: AskAnswer = { selected: st.selected }
+    const entry: { selected: string[]; other_text?: string } = { selected: st.selected }
     if (q.allow_other && st.other.trim()) {
       entry.other_text = st.other.trim()
-    }
-    if (q.collect_option_reasons && st.reasons) {
-      const reasons = Object.entries(st.reasons).map(([id, text]) => [id, text.trim()]).filter(([, text]) => text)
-      if (reasons.length) entry.option_reasons = Object.fromEntries(reasons)
     }
     answers[q.id] = entry
   }
@@ -522,12 +502,9 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
       </div>
     )
   }
-  const questions = askQuestions(b)
-  const first = questions[0]
-  const multipleArtboardReviews = questions.filter((q) => q.reviewed_artboards).length > 1
-  const plan = multipleArtboardReviews ? null : planPromptParts(first?.prompt || b.prompt || '')
+  const plan = planPromptParts(askQuestions(b)[0]?.prompt || b.prompt || '')
   if (plan) {
-    const text = [...plan.lines, plan.question, planAnswerText(b), ...optionReasonLines(first, b.answers?.[first.id])].join('\n')
+    const text = [...plan.lines, plan.question, planAnswerText(b)].join('\n')
     return (
       <div className="ca-chat__user" data-testid="ask-answer-bubble" data-ask={isAskSkipped(b) ? 'skip' : 'answer'}>
         <div className="ca-chat__bubble ca-chat__bubble--ask ca-chat__bubble--plan">{text}
@@ -543,6 +520,7 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
       </div>
     )
   }
+  const questions = askQuestions(b)
   const lines: string[] = []
   const multi = questions.length > 1 || !!(b.answers && Object.keys(b.answers).length > 1)
   if (multi) {
@@ -552,14 +530,12 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
       if (!answer) continue
       lines.push(`${t('chatMessage.qaAsk')}: ${q.prompt}`)
       lines.push(`${t('chatMessage.qaAnswer')}: ${answer}`)
-      lines.push(...optionReasonLines(q, a))
     }
   } else {
     const prompt = questions[0]?.prompt || b.prompt || ''
     const answer = askAnswerLabels(b)
     lines.push(`${t('chatMessage.qaAsk')}: ${prompt}`)
     lines.push(`${t('chatMessage.qaAnswer')}: ${answer}`)
-    lines.push(...optionReasonLines(first, b.answers?.[first.id]))
   }
   return (
     <div className="ca-chat__user" data-testid="ask-answer-bubble" data-ask="answer">
@@ -568,129 +544,8 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
   )
 }
 
-function OptionReasonFields({ options, reasons, onChange }: {
-  options: NonNullable<AskQuestion['options']>
-  reasons?: Record<string, string>
-  onChange: (reasons: Record<string, string>) => void
-}) {
-  return (
-    <details className="ca-q__reasons">
-      <summary>{t('chatMessage.optionReasons')}</summary>
-      {options.map((option) => (
-        <label key={option.id} className="ca-q__reason">
-          <span>{option.label}</span>
-          <textarea
-            rows={2}
-            maxLength={500}
-            value={reasons && Object.hasOwn(reasons, option.id) ? reasons[option.id] : ''}
-            onChange={(e) => onChange({ ...reasons, [option.id]: e.target.value })}
-            onKeyDown={(e) => e.stopPropagation()}
-          />
-        </label>
-      ))}
-    </details>
-  )
-}
-
-type ReviewCard = { chatId: string | null; askId?: string; questionId?: string }
-
-function QuestionOptionButton({ option, letter, selected, recommended, review, inspect, onPick }: {
-  option: AskOption
-  letter: string
-  selected: boolean
-  recommended: boolean
-  review?: ReviewCard
-  inspect?: { onLoad: (image: ReviewedArtboardImage) => void; onOpen: (button: HTMLButtonElement) => void }
-  onPick: () => void
-}) {
-  const { id, image_url: imageUrl, label, description } = option
-  const chatId = review?.chatId
-  const askId = review?.askId
-  const questionId = review?.questionId
-  const [previewUrl, setPreviewUrl] = useState('')
-  const [loaded, setLoaded] = useState(false)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    if (!chatId || !askId) return
-    const controller = new AbortController()
-    let objectUrl: string | undefined
-    void reviewedOptionImage(chatId, askId, id, controller.signal, questionId).then((blob) => {
-      if (controller.signal.aborted) return
-      objectUrl = URL.createObjectURL(blob)
-      setPreviewUrl(objectUrl)
-    }).catch((err) => {
-      if (!controller.signal.aborted) setError(errorText(err))
-    })
-    return () => {
-      controller.abort()
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [chatId, askId, id, questionId])
-
-  const src = review ? previewUrl : imageUrl
-  const unavailable = !!review && (!chatId || !askId || !!error)
-  const choice = (
-    <button
-      type="button"
-      className="ca-q__opt"
-      data-thumb={review || imageUrl ? '' : undefined}
-      data-on={selected || undefined}
-      aria-pressed={inspect ? selected : undefined}
-      disabled={!!review && (!loaded || unavailable)}
-      onClick={onPick}
-    >
-      {src && !unavailable ? (
-        <img
-          className="ca-q__thumb"
-          data-testid="ask-option-thumb"
-          src={src}
-          alt=""
-          onLoad={review ? ({ currentTarget }) => {
-            setLoaded(true)
-            inspect?.onLoad({ src: currentTarget.src, width: currentTarget.naturalWidth, height: currentTarget.naturalHeight })
-          } : undefined}
-          onError={review ? () => setError(t('botSettings.unavailable')) : undefined}
-        />
-      ) : review ? <span className="ca-q__thumb" /> : null}
-      <span className="ca-q__letter">{letter}</span>
-      <span className="ca-q__copy">
-        <span className="ca-q__text">{label}</span>
-        {description ? <span className="ca-q__desc" data-testid="ask-option-desc">{description}</span> : null}
-        {review && (!loaded || unavailable) && (
-          <span className="ca-q__desc" role="status">
-            {unavailable ? error || t('botSettings.unavailable') : t('assetPicker.loading')}
-          </span>
-        )}
-      </span>
-      {recommended && <span className="ca-q__rec">{t('chatMessage.recommended')}</span>}
-    </button>
-  )
-  if (!inspect) return choice
-  return (
-    <div className="ca-q__review-option">
-      {choice}
-      {loaded && !unavailable && (
-        <button type="button" className="ca-q__inspect" data-testid="inspect-reviewed-artboard"
-          aria-label={t('chatMessage.inspectArtboard', label)} title={t('canvasMenu.viewLarger')}
-          onClick={(event) => inspect.onOpen(event.currentTarget)}>
-          <span className="ca-icon">{Icons.expand}</span>
-        </button>
-      )}
-    </div>
-  )
-}
-
-function QuestionBlock({ q, st, review, onChange }: {
-  q: AskQuestion; st: QState; review?: ReviewCard; onChange: (next: QState) => void
-}) {
+function QuestionBlock({ q, st, onChange }: { q: AskQuestion; st: QState; onChange: (next: QState) => void }) {
   const options = q.options ?? []
-  const inspectable = !!(review && q.reviewed_artboards)
-  const [reviewImages, setReviewImages] = useState(() => new Map<string, ReviewedArtboardImage>())
-  const [preview, setPreview] = useState<{ id: string; trigger: HTMLButtonElement }>()
-  const previewOptions = options.map((option, index) => ({
-    id: option.id, label: option.label, image: reviewImages.get(option.id), letter: LETTERS[index] ?? String(index + 1),
-  }))
-  const active = previewOptions.find((option) => option.id === preview?.id)
   const multi = (q.max_selections ?? 1) > 1
   const allowOther = !!q.allow_other
   const textOnly = !options.length && allowOther
@@ -752,19 +607,15 @@ function QuestionBlock({ q, st, review, onChange }: {
         ) : (
           <>
             {options.map((o, i) => (
-              <QuestionOptionButton
-                key={review ? JSON.stringify([review.chatId, review.askId, o.id]) : o.id}
-                option={o}
-                letter={LETTERS[i] ?? String(i + 1)}
-                selected={st.selected.includes(o.id)}
-                recommended={recommended.has(o.id)}
-                review={review}
-                inspect={inspectable ? {
-                  onLoad: (image) => setReviewImages((images) => new Map(images).set(o.id, image)),
-                  onOpen: (trigger) => setPreview({ id: o.id, trigger }),
-                } : undefined}
-                onPick={() => toggle(o.id)}
-              />
+              <button key={o.id} type="button" className="ca-q__opt" data-thumb={o.image_url ? '' : undefined} data-on={st.selected.includes(o.id) || undefined} onClick={() => toggle(o.id)}>
+                {o.image_url ? <img className="ca-q__thumb" data-testid="ask-option-thumb" src={o.image_url} alt="" /> : null}
+                <span className="ca-q__letter">{LETTERS[i] ?? String(i + 1)}</span>
+                <span className="ca-q__copy">
+                  <span className="ca-q__text">{o.label}</span>
+                  {o.description ? <span className="ca-q__desc" data-testid="ask-option-desc">{o.description}</span> : null}
+                </span>
+                {recommended.has(o.id) && <span className="ca-q__rec">{t('chatMessage.recommended')}</span>}
+              </button>
             ))}
             {showOtherRow && (
               <div className="ca-q__opt" data-other="" data-text="" data-on={otherOn || undefined} data-off={!allowOther || undefined}>
@@ -784,26 +635,13 @@ function QuestionBlock({ q, st, review, onChange }: {
           </>
         )}
       </div>
-      {q.collect_option_reasons && (
-        <OptionReasonFields options={options} reasons={st.reasons} onChange={(reasons) => onChange({ ...st, reasons })} />
-      )}
-      {preview && active?.image && (
-        <ReviewedArtboardPreview options={previewOptions} active={{ ...active, image: active.image }}
-          onPreview={(id) => setPreview({ ...preview, id })}
-          onClose={() => {
-            setPreview(undefined)
-            if (preview.trigger.isConnected) preview.trigger.focus()
-          }} />
-      )}
     </div>
   )
 }
 
 /** #328/#330: reference-style Question card — multi-q + in-card paging. */
 function QuestionCard({ b }: { b: BotBlock }) {
-  const chatId = useValue(chatIdAtom)
   const questions = askQuestions(b)
-  const multipleHtmlReviews = questions.filter((q) => q.reviewed_html_slot).length > 1
   const pageCount = askPageCount(b, questions)
   const allowSkip = b.allow_skip !== false
   const [page, setPage] = useState(1)
@@ -883,15 +721,7 @@ function QuestionCard({ b }: { b: BotBlock }) {
       </div>
       <div className="ca-q__body" ref={bodyRef} onScroll={syncEnd} data-testid="question-body">
         {shown.map((q) => (
-          <QuestionBlock
-            key={q.reviewed_html_slot || q.reviewed_artboards ? JSON.stringify([chatId, b.ask_id, q.id]) : q.id}
-            q={q}
-            st={states[q.id] ?? { selected: [], other: '' }}
-            review={q.reviewed_html_slot || q.reviewed_artboards
-              ? { chatId, askId: b.ask_id, questionId: q.reviewed_artboards || multipleHtmlReviews ? q.id : undefined }
-              : undefined}
-            onChange={(next) => setQ(q.id, next)}
-          />
+          <QuestionBlock key={q.id} q={q} st={states[q.id] ?? { selected: [], other: '' }} onChange={(next) => setQ(q.id, next)} />
         ))}
       </div>
       {error && <div className="ca-chat__hint">{error}</div>}
@@ -1099,24 +929,11 @@ function toolErrorLine(result?: BotBlock): string {
   return visibleToolError(result?.text)
 }
 
-type LayoutTrace = Pair & { order: number }
-
-function completedLayoutStep(use: BotBlock, result: BotBlock | undefined, i: number, order: number): LayoutTrace | undefined {
-  const name = toolName(use.name)
-  if ((name !== 'add_shape' && name !== 'add_text') || result?.status !== 'success'
-      || (result.name && toolName(result.name) !== name) || stepState(result) !== 'done') return
-  try {
-    const payload = JSON.parse(result.text ?? '') as { id?: unknown; error?: unknown } | null
-    if (typeof payload?.id === 'string' && payload.id.startsWith('shape:') && !payload.error) return { use, result, i, order }
-  } catch { /* Older tool replies can contain plain text. */ }
-}
-
 type ProcessStep = {
   key: string
   kind: ProcessKind
   label: string
   live: boolean
-  blockIndex?: number
   /** #825: Auto routing reason on hover; manual picks leave this unset (no reason UI). */
   title?: string
   /** #421: generation (or linked wait) failed — row reads as failed, not done. */
@@ -1132,7 +949,6 @@ type ProcessStep = {
   memoryIds?: string[]
   /** #423: texts written this turn — shown as 「已保存 N 条」 detail under the row. */
   memoryTexts?: string[]
-  layout?: LayoutTrace
 }
 
 /** #437: canonical visual order for consecutive memory rows (retrieved → updating → updated). */
@@ -1158,20 +974,8 @@ function orderMemorySteps(steps: ProcessStep[]): ProcessStep[] {
 }
 
 /** #326/#420: multi-step process rail (solid spine · status card outside; canvas tools stay on rail). */
-function ProcessTimeline({ editor, steps: rawSteps, preview }: { editor: Editor; steps: ProcessStep[]; preview?: (index: number) => ReactNode }) {
+function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
   const steps = orderMemorySteps(rawSteps)
-  const rows: { step: ProcessStep; group?: LayoutTrace[] }[] = []
-  for (const step of steps) {
-    const adjacent = rows.at(-1)
-    const previous = adjacent?.group?.at(-1) ?? adjacent?.step.layout
-    if (adjacent && previous && step.layout && step.layout.order === previous.order + 1
-        && toolName(step.layout.use.name) === toolName(previous.use.name)) {
-      const group = adjacent.group ??= [previous]
-      group.push(step.layout)
-    } else {
-      rows.push({ step })
-    }
-  }
   const [openKey, setOpenKey] = useState<string | null>(null)
   const live = steps.find((s) => s.live)
   // #356/#358: flat grey media hero under live image/video only (sibling — not a new kind);
@@ -1180,14 +984,14 @@ function ProcessTimeline({ editor, steps: rawSteps, preview }: { editor: Editor;
   return (
     <div className="ca-process" data-live={live ? true : undefined}>
       <div className="ca-process__steps">
-        {rows.map(({ step: s, group }) => {
+        {steps.map((s) => {
           const isMemory = s.kind === 'memory_updated'
           const isRefAnalysis = s.kind === 'ref_analysis'
           const memKind = s.kind === 'memory_retrieved' || s.kind === 'memory_updating' || s.kind === 'memory_updated'
           const shine = s.live && !memKind
           // #382 fix: memory row uses the same row structure as the thought row (one rowbtn, same classes)
           // #627: ref_analysis expands like thought; chevron on the label matches live CN step-rail
-          const canOpen = !!group || ((s.kind === 'thought' || isRefAnalysis) && !!s.text?.trim()) || isMemory
+          const canOpen = ((s.kind === 'thought' || isRefAnalysis) && !!s.text?.trim()) || isMemory
           const open = openKey === s.key
           const row = (
             <>
@@ -1209,8 +1013,7 @@ function ProcessTimeline({ editor, steps: rawSteps, preview }: { editor: Editor;
                       aria-label={s.title || undefined}
                     >
                       {s.favicon && <Favicon src={s.favicon} />}
-                      <span className="ca-process__labeltext">{group ? `${s.label} ×${group.length}` : s.label}</span>
-                      {group && <span className="ca-process__layout-chevron ca-icon" aria-hidden="true">{Icons.chevron}</span>}
+                      <span className="ca-process__labeltext">{s.label}</span>
                       {isMemory && <span className="ca-process__memchev ca-icon" data-testid="memory-updated-chev">{Icons.memoryChev}</span>}
                       {isRefAnalysis && <span className="ca-process__memchev ca-icon" data-testid="ref-analysis-chev">{Icons.memoryChev}</span>}
                     </span>
@@ -1250,10 +1053,10 @@ function ProcessTimeline({ editor, steps: rawSteps, preview }: { editor: Editor;
               {canOpen ? (
                 <button
                   type="button"
-                  className={group ? 'ca-process__rowbtn ca-process__layout-toggle' : 'ca-process__rowbtn'}
+                  className="ca-process__rowbtn"
                   onClick={isMemory ? onMemory : () => setOpenKey(open ? null : s.key)}
                   aria-expanded={isMemory ? undefined : open}
-                  data-testid={group ? 'layout-tool-group' : isMemory ? 'memory-updated-open' : undefined}
+                  data-testid={isMemory ? 'memory-updated-open' : undefined}
                 >
                   {row}
                 </button>
@@ -1263,13 +1066,7 @@ function ProcessTimeline({ editor, steps: rawSteps, preview }: { editor: Editor;
             </div>
             {card}
             {memDetail}
-            {group && open && (
-              <div className="ca-process__detail ca-process__layout-detail" data-testid="layout-tool-group-details">
-                {group.map((entry) => <Step key={entry.i} editor={editor} use={entry.use} result={entry.result} thumbs={false} />)}
-              </div>
-            )}
             {s.errorText ? <div className="ca-process__errtext" data-testid="process-row-error">{s.errorText}</div> : null}
-            {preview && s.blockIndex !== undefined ? preview(s.blockIndex) : null}
             </div>
           )
         })}
@@ -1403,34 +1200,14 @@ function retryAngleSlot(slot: AngleSlot) {
 
 export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor: Editor; m: BotMessage; dockAsks?: boolean; suppressPlan?: boolean }) {
   const results = new Map(m.blocks.filter((b) => b.type === 'tool_result' && b.id).map((b) => [b.id, b]))
-  const toolIdCounts = new Map<string, number>()
-  for (const block of m.blocks) {
-    if (block.id && (block.type === 'tool_use' || block.type === 'tool_result')) {
-      toolIdCounts.set(block.id, (toolIdCounts.get(block.id) ?? 0) + 1)
-    }
-  }
   const resultOf = (b: BotBlock, i: number) => (b.id ? results.get(b.id) : m.blocks[i + 1]?.type === 'tool_result' ? m.blocks[i + 1] : undefined)
   const isPlan = (b: BotBlock) => b.type === 'tool_use' && toolName(b.name) === 'update_plan'
   const plan = m.blocks.filter(isPlan).at(-1)
   const angle = [...m.blocks].reverse().find((b) => b.type === 'multi_angle_progress')
   const done = m.status !== 'streaming'
   const quiet = askQuiet(m) // #763: no 输出中… shell while a question is open / just answered or skipped
-  const media = done ? chatGenerationOutputs(m.blocks.flatMap((b, index) => {
-    if (b.type !== 'tool_use' || toolName(b.name) === 'wait_generation') return []
-    const result = resultOf(b, index)
-    const kind = processKindOf(b, { result })
-    if ((kind !== 'image' && kind !== 'video') || needsInputOnly(result)) return []
-    const state = stepState(result)
-    return [{ index, result, canOwn: state !== 'error' && state !== 'cancelled' }]
-  }), m.blocks.filter((b) => b.type === 'tool_result' && toolName(b.name) === 'wait_generation')) : undefined
-  const preview = (index?: number) => {
-    const srcs = media?.previews.get(index)
-    return srcs?.length
-      ? <div key={`results-${index ?? 'unbound'}`} className="ca-chat__thumbs ca-chat__results">{srcs.map((s) => <Thumb key={s} editor={editor} src={s} />)}</div>
-      : null
-  }
+  const outputs = done ? outputsOf(m.blocks.filter((b) => b.type !== 'task')) : []
   const items: ReactNode[] = []
-  const rails = new Map<number, ProcessStep[]>()
   let run: Pair[] = []
   let proc: ProcessStep[] = []
   const flush = (stopped = false) => {
@@ -1438,6 +1215,7 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
     else if (run.length) items.push(<Step key={run[0].i} editor={editor} use={run[0].use} result={run[0].result} thumbs={false} />)
     run = []
   }
+  let genAt = -1
   let created: CreatedSkill[] = []
   const flushProc = () => {
     if (!proc.length) return
@@ -1447,9 +1225,10 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
       const s = proc[0]
       items.push(<Thought key={s.key} text={s.text ?? ''} live={!!s.live} />)
     } else {
-      rails.set(items.length, proc)
-      items.push(null)
+      items.push(<ProcessTimeline key={`pt${proc[0].key}`} steps={proc} />)
     }
+    // #437: result images sit right under the rail that holds the generation (model-name) row
+    if (genAt < 0 && proc.some((s) => s.kind === 'image' || s.kind === 'video')) genAt = items.length
     // #650 follow-up: the created-skill card sits right under the rail holding 「Skill Created」
     created.forEach((c) => items.push(<SkillCreatedCard key={`sc${c.id}`} skill={c} />))
     created = []
@@ -1470,9 +1249,7 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
   let planShown = false
     // #627: thinking after an image/video gen row → ref_analysis (参考素材分析结束), not a second 思考完成
   let sawMediaGen = false
-  let layoutOrder = 0
   m.blocks.forEach((b, i) => {
-    if (b.type !== 'tool_result') layoutOrder += 1
     // #763: ask_user never paints its own 向你提问 timeline row (the docked card is the status)
     if ((b.type === 'tool_use' || b.type === 'tool_result') && toolName(b.name) === 'ask_user') return
     // #926: a call that only asked the user for input (nothing submitted) has no 生成图像 / tool row
@@ -1596,8 +1373,8 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
         }
         // #421: a failed generate_* (or its wait_generation) must not read as the done/success row
         const ownState = result ? stepState(result) : undefined
-        let waitFailed = media?.failed.has(i) ?? false
-        if (!media?.knownRows.has(i) && (kindResolved === 'image' || kindResolved === 'video') && b.type === 'tool_use' && ownState !== 'cancelled' && ownState !== 'error') {
+        let waitFailed = false
+        if ((kindResolved === 'image' || kindResolved === 'video') && b.type === 'tool_use' && ownState !== 'cancelled' && ownState !== 'error') {
           for (let j = i + 1; j < m.blocks.length; j++) {
             const nb = m.blocks[j]
             if (nb.type !== 'tool_use') continue
@@ -1615,7 +1392,6 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
         const errorText = genFailed ? toolErrorLine(result) : ''
         proc.push({
           key: `p${i}`,
-          blockIndex: (kindResolved === 'image' || kindResolved === 'video') ? i : undefined,
           kind: kindResolved,
           // #393 nit: a declined / refused paid step never reads as done
           // #421: failed generation reads as failed, not the success/model-name row
@@ -1634,9 +1410,6 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
               pages,
             }),
           live: stepLive,
-          layout: b.type === 'tool_use' && b.id && !stepLive && toolIdCounts.get(b.id) === 2
-            ? completedLayoutStep(b, result, i, layoutOrder)
-            : undefined,
           error: genFailed || undefined,
           errorText: errorText || undefined,
           text: b.type === 'thinking' ? b.text : undefined,
@@ -1695,22 +1468,12 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
   }
   flushProc()
   flush()
-  items.push(preview())
+  if (outputs.length) items.splice(genAt < 0 ? items.length : genAt, 0, <div key="results" className="ca-chat__thumbs ca-chat__results">{outputs.map((s) => <Thumb key={s} editor={editor} src={s} />)}</div>)
   // #360: under Done summary — thumbs only; NEVER a suggestion chip/pill row on media Done
   if (m.status === 'done' && isMediaDoneMessage(m)) {
     items.push(<DoneFeedback key="feedback" messageId={m.id} />)
   }
-  return <>{items.flatMap((item, i) => {
-    const steps = rails.get(i)
-    if (!steps) return [item]
-    const mediaRows = steps.filter((s) => s.blockIndex !== undefined)
-    const inline = mediaRows.length > 1
-    return [
-      <ProcessTimeline key={`pt${steps[0].key}`} editor={editor} steps={steps} preview={inline ? preview : undefined} />,
-      // A saved rail with one model keeps the previews at its old position.
-      !inline && mediaRows.length ? preview(mediaRows[0].blockIndex) : null,
-    ]
-  })}</>
+  return <>{items}</>
 }
 
 /** #940: filename already on the block, else the view-URL filename, else image-N. */

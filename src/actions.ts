@@ -52,11 +52,23 @@ function run(
 const cloud = (b: Built) => Promise.resolve(b)
 const keep = 'Keep everything else in the image unchanged.'
 
-export const upscale = (e: Editor, s: TLImageShape, factor: number, err: ErrorSink) =>
-  run(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({ feature: 'upscale_image', custom: 'upscale', image: src.image, params: { target_resolution: factor === 4 ? '4k' : '2k', target_megapixels: Math.round(src.w * src.h * factor * factor / 1e6) || 4 } })))
+export type UpscaleResolution = '2k' | '4k' | '8k'
+const defaultUpscaleResolution = (factor: number): UpscaleResolution => factor === 4 ? '4k' : '2k'
 
-export const creativeUpscale = (e: Editor, s: TLImageShape, factor: number, style: string, strength: number, err: ErrorSink) =>
-  run(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({ feature: 'upscale_image', model: 'recraft-ai/recraft-creative-upscale', image: src.image, prompt: style, params: { creativity: strength, target_resolution: factor === 4 ? '4k' : '2k' } })))
+export const upscale = (e: Editor, s: TLImageShape, factor: number, err: ErrorSink, resolution = defaultUpscaleResolution(factor)) =>
+  run(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({
+    feature: 'upscale_image', custom: 'upscale', image: src.image,
+    params: {
+      target_resolution: resolution,
+      target_megapixels: Math.round(src.w * src.h * factor * factor / 1e6) || 4,
+    },
+  })))
+
+export const creativeUpscale = (e: Editor, s: TLImageShape, factor: number, style: string, strength: number, err: ErrorSink, resolution = defaultUpscaleResolution(factor)) =>
+  run(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({
+    feature: 'upscale_image', model: 'recraft-ai/recraft-creative-upscale', image: src.image, prompt: style,
+    params: { creativity: strength, target_resolution: resolution },
+  })))
 
 export const cutout = (e: Editor, s: TLImageShape, err: ErrorSink) =>
   run(e, s, t('common.removeBackground'), err, (src) => cloud(wsBuilt({ feature: 'remove_background', custom: 'cutout', image: src.image, png: true })))
@@ -178,18 +190,12 @@ export function regionGraph(image: string, crop: Crop, mask: string, prompt: str
   return wsBuilt({ feature: 'image_edit', custom: 'inpaint', image, mask, paste: crop, prompt: `${prompt}. ${keep}` })
 }
 
-export function editRegion(e: Editor, shape: TLImageShape, region: Crop, prompt: string, err: ErrorSink,
-  approved?: { token: string; model: string }) {
+export function editRegion(e: Editor, shape: TLImageShape, region: Crop, prompt: string, err: ErrorSink) {
   const src = source(e, shape)
   if (!src) return
-  const holder = spawnHolder(e, shape)
-  if (approved) {
-    void startJob(e, holder, cloud(wsBuilt({ feature: 'image_edit', model: approved.model, image: src.image, region, prompt })),
-      { name: t('actions.localEdit', src.name), paidHandoff: approved.token }, err)
-    return holder
-  }
   const crop = cropAround(region, src.w, src.h)
   const feather = Math.max(4, Math.min(crop.w, crop.h) * 0.04)
+  const holder = spawnHolder(e, shape)
   void startJob(e, holder, (async () => {
     const mask = await maskFile(crop.w, crop.h, (ctx) => {
       ctx.filter = `blur(${feather}px)`

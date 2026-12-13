@@ -11,7 +11,7 @@ import { t } from './i18n'
 import { PALETTE_MODE, applyRefs, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
 import { paletteImage, palettePrompt } from './palette'
 import { annotated, randomSeed, type Built } from './workflows'
-import { MAX_VIDEO_REF_KINDS, VIDEO_AREAS, videoSize, type NativeVideoRun, type Scene } from './videoGraphs'
+import { MAX_VIDEO_REF_KINDS, VIDEO_AREAS, videoSize, type Scene } from './videoGraphs'
 import { durationNote, SHOTS, STYLES, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, gifHasStill, gifModelId, gifSpec, type GifSpec } from './gifFile'
 import { svgModelId, svgSpec, type SvgSpec } from './svgFile'
@@ -160,26 +160,11 @@ function applySeed(graph: PromptGraph, seed: number) {
   }
 }
 
-async function generateGraph(shape: GeneratorShape, nativeVideo?: NativeVideoRun, approvedModel?: ModelDef): Promise<Built> {
-  if (nativeVideo) {
-    const { approval, media } = nativeVideo
-    return wsBuilt({
-      feature: 'reference_to_video',
-      model: approval.model,
-      prompt: shape.props.prompt,
-      ratio: approval.ratio,
-      duration: approval.duration,
-      resolution: approval.resolution ?? undefined,
-      ...media,
-      ...(typeof approval.generate_audio === 'boolean' ? { params: { generate_audio: approval.generate_audio } } : {}),
-      _reference_video: approval,
-      _reference_video_holder: shape.id,
-    })
-  }
+async function generateGraph(shape: GeneratorShape): Promise<Built> {
   const { ratio, workflow, duration, transparent, style } = shape.props
   const suffix = (isVideo(workflow) ? SHOTS : STYLES).find(([k]) => k === style)?.[2]
   const refs = refsOf(shape)
-  const model = isVideo(workflow) ? null : approvedModel ?? sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
+  const model = isVideo(workflow) ? null : sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
   const colors = isVideo(workflow) ? [] : colorsOf(shape)
   const picked = model ? usableRefs(model, refs, refModesOf(shape)).slice(0, refLimit(model)) : []
   const palette = colors.length && model?.refs && model.id !== CUSTOM_GENERATE && picked.length < refLimit(model)
@@ -396,19 +381,12 @@ function imageParams(shape: GeneratorShape, model: { qualities?: string[]; compl
   return Object.keys(params).length ? params : undefined
 }
 
-export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSink, nativeVideo?: NativeVideoRun, handoff?: { token: string; model: ModelDef; browserApproval?: boolean }) {
+export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSink) {
   const kind = isVideo(shape.props.workflow) ? 'video' : 'image'
   const name = shape.props.prompt || scenesOf(shape)[0]?.prompt || ''
   const seed = seedOf(shape) ?? randomSeed()
-  const built = generateGraph(shape, nativeVideo, handoff?.model).then((b) => {
-    if (!nativeVideo) {
-      applySeed(b.graph, seed)
-      applyLoras(b.graph, shape)
-      applyModelChoice(b.graph, shape)
-    }
-    return b
-  })
-  return startJob(editor, shape.id, built, { name: name.slice(0, 32), kind, extra: { seed }, runOn: runOnOf(shape), paidHandoff: handoff?.token, browserApproval: handoff?.browserApproval }, onError)
+  const built = generateGraph(shape).then((b) => { applySeed(b.graph, seed); applyLoras(b.graph, shape); applyModelChoice(b.graph, shape); return b })
+  return startJob(editor, shape.id, built, { name: name.slice(0, 32), kind, extra: { seed }, runOn: runOnOf(shape) }, onError)
 }
 
 export function genInfoOf(shape: TLShape): GenInfo | null {

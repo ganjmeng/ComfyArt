@@ -1,4 +1,4 @@
-"""Import a Skill through SKILL.md, a folder, or a ZIP."""
+"""#463 G4 — Import a Skill: ZIP drag & drop dialog; folder import kept."""
 from __future__ import annotations
 
 import io
@@ -27,13 +27,12 @@ def test_create_menu_has_import_entry() -> None:
     assert "SkillImportDialog" in SKILLS
 
 
-def test_drop_dialog_markdown_zip_and_folder() -> None:
+def test_drop_dialog_zip_and_folder() -> None:
     assert "onDrop" in IMPORT and "onDragOver" in IMPORT
-    assert 'accept=".md,text/markdown,.zip,application/zip"' in IMPORT
-    assert "importZip" in IMPORT and "importEntries" in IMPORT
-    assert "importEntries([{ path: file.name, file }], '', { strict: true })" in IMPORT
+    assert 'accept=".zip,application/zip,.md,text/markdown"' in IMPORT
+    assert "importSkillFile" in IMPORT and "importEntries" in IMPORT
     assert "webkitGetAsEntry" in IMPORT  # folder drop
-    assert "filePicker.current?.click()" in IMPORT  # click still opens a picker
+    assert "fileInput.current?.click()" in IMPORT  # click still opens a picker
     assert "skillsImport.hint" not in IMPORT and "folderInstead" not in IMPORT
     assert ".ca-skimport__drop" in CSS
 
@@ -46,7 +45,7 @@ def test_folder_import_kept_in_manage_dialog() -> None:
 def test_product_copy() -> None:
     assert "t('skillsImport.menu')" in SKILLS
     assert EN["skillsImport.menu"] == "Import a Skill" and ZH["skillsImport.menu"] == "导入技能"
-    assert EN["skillsImport.drop"] == "Drop SKILL.md, a skill folder, or a ZIP file here"
+    assert EN["skillsImport.drop"] == "Drop SKILL.md, a Skill folder, or a ZIP file here"
     assert ZH["skillsImport.drop"] == "将 SKILL.md、技能文件夹或 ZIP 文件拖到此处"
     assert "skillsImport.hint" not in EN and "skillsImport.hint" not in ZH
     assert EN["skills.noSkillMdInFolder"]  # folder import error kept

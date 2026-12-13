@@ -8,26 +8,13 @@ export const TASK_REF_PREFIXES = ['任务编号：', 'Task ID: ']
 export const isTaskRefCode = (before: string) => TASK_REF_PREFIXES.some((p) => before.endsWith(p))
 
 export const TOP_UP_URL = 'https://wavespeed.ai/top-up'
-const KINDS = ['insufficientCredit', 'moderation', 'rateLimit', 'invalidKey', 'network', 'failed', 'timeout', 'loraUrl', 'loraUnsupported', 'loraTooMany', 'noOutput', 'noTaskId', 'unregisteredModel', 'svgRejected', 'svgEdit', 'svgCount', 'userRatioUnsupported', 'fallbackQuoteChanged', 'localDeliveryUnavailable'] as const
+const KINDS = ['insufficientCredit', 'moderation', 'rateLimit', 'invalidKey', 'network', 'failed', 'timeout', 'loraUrl', 'loraUnsupported', 'loraTooMany', 'noOutput', 'noTaskId', 'unregisteredModel', 'svgRejected', 'svgEdit', 'svgCount', 'userRatioUnsupported'] as const
 export type WsErrorKind = typeof KINDS[number]
 
 /** #721: our own short validation strings users can act on — keep as-is (explicit allowlist, no blanket pass-through). */
 export const OWN_ERROR_ALLOWLIST = new Set([
   'mask file not found',
   'src must be a /api/view URL',
-  'source must be an image with an available canvas asset',
-  'destination must be a frame',
-  'the destination rectangle must be inside the frame',
-  'crop must be ordered normalized bounds inside the original image',
-  'the destination aspect ratio must match the cropped image',
-  'font_size and font_weight require an editable text shape',
-  'font_size must be a finite positive number',
-  'font_weight must be an integer from 1 to 1000',
-  'export requires a non-empty artboard',
-  'export width and height must match the artboard at 1x',
-  'exported PNG dimensions do not match the artboard',
-  'artboard content changed during export',
-  'artboard size changed during export',
 ])
 
 /** Log the raw upstream text for debugging; never show it on the card. */
@@ -47,10 +34,6 @@ export function mapUnknownError(raw: string): string {
   // exact localized own validation copy, never arbitrary provider error text.
   const ratioRefusal = t('wsErr.userRatioUnsupported')
   if (msg === ratioRefusal || msg === agentErrorText(ratioRefusal)) return ratioRefusal
-  const fallbackRefusal = t('wsErr.fallbackQuoteChanged')
-  if (msg === fallbackRefusal || msg === agentErrorText(fallbackRefusal)) return fallbackRefusal
-  const quoteRefusal = t('jobs.confirmPriceChanged')
-  if (msg === quoteRefusal || msg === agentErrorText(quoteRefusal)) return quoteRefusal
   if (OWN_ERROR_ALLOWLIST.has(msg) || isOwnSizeError(msg)) return msg
   logRawGenError(msg)
   return t('wsErr.generic')
@@ -58,7 +41,6 @@ export function mapUnknownError(raw: string): string {
 
 /** The readable message for a backend error kind, or null when the error is not a tagged WaveSpeed failure. */
 export function wsErrorText(kind: unknown, charged?: unknown, taskId?: unknown): string | null {
-  if (kind === 'approvedQuoteChanged') return t('jobs.confirmPriceChanged')
   if (typeof kind !== 'string' || !(KINDS as readonly string[]).includes(kind)) return null
   // #174: a timed-out task may still be billed; show the quoted amount when known, never auto-retry
   // #712: a run that may be billed with no image (no output / no task id) states the reason and the amount

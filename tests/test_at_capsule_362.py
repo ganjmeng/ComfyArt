@@ -47,6 +47,14 @@ def test_at_menu_no_model_group() -> None:
     assert '"composer.atGroupModel"' in ZH and '"composer.atGroupModel"' in EN
 
 
+def test_at_project_suggestions_respect_draft_reference_deduplication() -> None:
+    project_line = next(line for line in COMPOSER.splitlines() if "const atProject =" in line)
+    refs = COMPOSER[COMPOSER.index("const looseSources"):COMPOSER.index("const refChipLabel")]
+    assert "referenceSourceKey(item.src)" in refs
+    assert "looseSources.has(referenceSourceKey(src))" in refs
+    assert "!hasLooseSource(s)" in refs and "!hasLooseSource(s)" in project_line
+
+
 def test_at_filter_placeholder_style() -> None:
     """#763: the textarea placeholder becomes the search hint (no in-menu filter row)."""
     assert "composer.atSearchPlaceholder" in COMPOSER

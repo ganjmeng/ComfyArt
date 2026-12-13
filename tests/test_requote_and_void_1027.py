@@ -383,57 +383,20 @@ from ComfyArt.bot.local_llm import LocalLlmProvider  # noqa: E402
 
 @pytest.mark.parametrize("answer, models", [("start", [SEEDREAM, FLARE]), ("cancel", [SEEDREAM]),
                                             ("expired", [SEEDREAM])])
-@pytest.mark.parametrize("threshold", [0.0, 0.5])
-async def test_fallback_model_switch_gets_a_new_card_and_submits_only_after_start(
-    monkeypatch, page, answer, models, threshold,
-):
+async def test_fallback_model_switch_gets_a_new_card_and_submits_only_after_start(monkeypatch, page, answer, models):
     cards: list = []
 
     async def confirm(self, spec, turn, handle, **_kw):
         cards.append(spec)
-        if len(cards) == 1 and threshold == 0:
-            return "start"
-        assert [a.get("model") for a in _gens(page)] == [SEEDREAM]
-        return answer
+        # The first card (the original submit) is approved; the switched model's card gets `answer`.
+        return "start" if len(cards) == 1 else answer
 
-    monkeypatch.setattr(LocalLlmProvider, "_threshold", lambda self: threshold)
+    monkeypatch.setattr(LocalLlmProvider, "_threshold", lambda self: 0.0)
     monkeypatch.setattr(LocalLlmProvider, "_confirm_plan", confirm)
-    await _turn(monkeypatch, [("generate_image", {"prompt": PORTRAIT})], user_text="画写实人像",
-                prices={SEEDREAM: 0.09, FLARE: 0.17})
+    await _turn(monkeypatch, [("generate_image", {"prompt": PORTRAIT})], user_text="画写实人像")
     assert [a.get("model") for a in _gens(page)] == models
-    assert [card["total"] for card in cards] == (["9 积分", "17 积分"] if threshold == 0 else ["17 积分"])
-    assert cards[-1]["price_state"] == "quote"
-    assert "Flare" in cards[-1]["lines"][0]["text"]
-
-
-@pytest.mark.parametrize("price", [(None, "unpriced"), (0.17, "estimate")])
-async def test_unpriced_or_estimated_fallback_stays_unsubmitted(monkeypatch, page, price):
-    async def unexpected_card(*args, **kwargs):
-        pytest.fail("A fallback needs an exact price before a Start card can be shown")
-
-    monkeypatch.setattr(LocalLlmProvider, "_threshold", lambda self: 0.5)
-    monkeypatch.setattr(LocalLlmProvider, "_confirm_plan", unexpected_card)
-    await _turn(monkeypatch, [("generate_image", {"prompt": PORTRAIT})], user_text="画写实人像",
-                prices={SEEDREAM: 0.09, FLARE: price})
-    assert [a.get("model") for a in _gens(page)] == [SEEDREAM]
-
-
-async def test_switch_refuses_a_quote_for_a_different_model(monkeypatch, page):
-    actual_route = LocalLlmProvider._quote_route
-
-    def stale_target(tool, args, position=0):
-        clean = {key: value for key, value in args.items() if key != "fallback_for"}
-        return actual_route(tool, clean, position)
-
-    async def unexpected_card(*args, **kwargs):
-        pytest.fail("A different model's quote must not be confirmed")
-
-    monkeypatch.setattr(LocalLlmProvider, "_quote_route", staticmethod(stale_target))
-    monkeypatch.setattr(LocalLlmProvider, "_threshold", lambda self: 0.5)
-    monkeypatch.setattr(LocalLlmProvider, "_confirm_plan", unexpected_card)
-    await _turn(monkeypatch, [("generate_image", {"prompt": PORTRAIT})], user_text="画写实人像",
-                prices={SEEDREAM: 0.09, FLARE: 0.17})
-    assert [args.get("model") for args in _gens(page)] == [SEEDREAM]
+    assert len(cards) == 2, "the failed call's confirmation is not reused for the switched model"
+    assert cards[0].get("confirmation_id") is None or cards[0] is not cards[1]
 
 
 # ---------------------------------------------------------------- approved quote_plan releases its calls

@@ -8,8 +8,6 @@ DB lease, so a restart or a "continue" resumes from the last step without repeat
 from __future__ import annotations
 
 import asyncio
-from asyncio import to_thread
-from hashlib import file_digest
 
 import aiohttp
 import json
@@ -24,7 +22,6 @@ from . import self_check as sc_mod
 from .guide import PAID_TOOLS
 from .plan_quote import canon_key
 from . import reasoning_boost
-from .assistant_history import _is_ask_user, _parse_json, ask_result_unanswered
 from .assistant_history import assistant_history_message as _assistant_history_message
 from .assistant_history import hide_unanswered_ask_choices as _hide_unanswered_ask_choices
 from .run_budget import ui_credits
@@ -52,8 +49,6 @@ _log = logging.getLogger("ComfyArt.agent_run")
 
 _SUMMARY_HEAD = "Earlier steps of this run (compressed):"
 _SUMMARY_CAP = 2_000
-_SUMMARY_RESERVE = 160
-_ASK_ANSWER_LINE = "- Recorded user answer: "
 _BLOCK_TEXT_CAP = 4_000
 
 _STOP_TEXT = {
@@ -113,54 +108,6 @@ _PAID_STOPPED_NOTE = {
 
 def _is_wait_tool(name: str) -> bool:
     return re.sub(r"^mcp__\w+__", "", name or "") == "wait_generation"
-
-
-def unavailable_delivery_task(tool: str, result: str) -> str | None:
-    if not _is_wait_tool(tool):
-        return None
-    payload = _parse_json(result) or {}
-    rows = payload.get("results")
-    if not isinstance(rows, list):
-        return None
-    for row in rows:
-        if not isinstance(row, dict) or row.get("status") != "delivery_unavailable":
-            continue
-        task = row.get("provider_task_id")
-        if (row.get("generation_succeeded") is True and row.get("fallback_blocked") is True
-                and isinstance(task, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", task)):
-            return task
-    return None
-
-
-def _reviewed_html_result(blocks: list[dict]) -> dict | None:
-    """The last protected placement result stays in force through ordinary calls."""
-    from .local_llm import _json_obj, _tool_base
-    for block in reversed(blocks):
-        if (not isinstance(block, dict) or block.get("type") != "tool_result"
-                or _tool_base(str(block.get("name") or "")) != "place_html"):
-            continue
-        text = str(block.get("text") or "").removeprefix("[tool error] ")
-        result = _json_obj(text)
-        if not result:
-            continue
-        if (result.get("reviewed_html_status") == "verified" and block.get("status") == "success"
-                and isinstance(result.get("reviewed_html"), dict) and result.get("id")):
-            return result
-        if (result.get("reviewed_html_status") == "unverified"
-                and result.get("kind") == "reviewed_html_refused"):
-            return result
-    return None
-
-
-def _reviewed_html_error(blocks: list[dict], lang: str) -> str:
-    result = _reviewed_html_result(blocks)
-    if not result or result["reviewed_html_status"] == "verified":
-        return ""
-    error = result.get("error")
-    if isinstance(error, str) and error.strip():
-        return error
-    return ("网页还未通过已选图片校验。" if lang == "zh"
-            else "The page has not passed verification of the reviewed image.")
 
 
 def _tool_calls_wait(tool_calls: list) -> bool:
@@ -335,9 +282,7 @@ class RunContext:
     paid_calls: int = 0
     paid_sent: set = field(default_factory=set)     # #419: keys whose paid request went out (kept even if it fails)
     selfcheck_nudged: bool = False
-    pending_question: dict | None = None
     messages: list = field(default_factory=list)  # live transcript (same list the loop appends to)
-    summary_indices: list[int] = field(default_factory=list)  # runtime message provenance, kept off the wire
     pricer: Any = None
     confirmer: Any = None
     current_skill: str = ""                         # #705: skill the run was started from (auto-fills empty reads)
@@ -375,8 +320,7 @@ class RunContext:
             gens = int(self.single_image_gens or 0)
         except (TypeError, ValueError):
             gens = 0
-        return {"messages_compact": self.messages if messages is None else messages,
-                "run_summary_indices": self.summary_indices, "artifacts": self.artifacts, "paid": self.paid,
+        return {"messages_compact": self.messages if messages is None else messages, "artifacts": self.artifacts, "paid": self.paid,
                 "blocks": self.blocks[-400:], "done": self.done, "budget": self.budget.snapshot(),
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,
                 "selfcheck_nudged": self.selfcheck_nudged, "window": self.window, "lang": self.lang,
@@ -384,7 +328,7 @@ class RunContext:
                 "quote_submit_charge": json.loads(json.dumps(charge, default=str)),
                 "confirmed_image_quote": self.confirmed_image_quote,
                 "confirmed_image_rows": self.confirmed_image_rows,
-                "confirmed_plan_scope": self.confirmed_plan_scope, "pending_question": self.pending_question}
+                "confirmed_plan_scope": self.confirmed_plan_scope}
 
     def load_persisted_counters(self, state: Optional[dict]) -> None:
         """Restore quote-attempt counters from a checkpoint. A missing key stays 0.
@@ -459,16 +403,8 @@ class RunContext:
         self.store.renew_lease(self.run_id, self.lease_owner, self.policy["lease_s"])
         return eid
 
-    def has_live_lease(self) -> bool:
-        """Read the durable lease before authorizing an in-flight submission."""
-        if self.store is None:
-            return True
-        row = self.store.get_run(self.run_id, owner_id=self.owner_id, workspace_id=self.workspace_id)
-        return bool(row and self.lease_owner and row.get("lease_owner") == self.lease_owner
-                    and (row.get("lease_expires_at") or 0) > time.time())
-
     def heartbeat_s(self) -> float:
-        hb = float(self.policy["lease_heartbeat_s"])
+        hb = float(self.policy.get("lease_heartbeat_s") or 0)
         return hb if hb > 0 else max(1.0, float(self.policy["lease_s"]) / 3)
 
     def usage_event(self, **kw) -> None:
@@ -542,158 +478,21 @@ def _groups(messages: list[dict]) -> tuple[list[dict], list[list[dict]]]:
     return head, groups
 
 
-def _restore_summary_indices(state: dict, messages: list[dict], goal: str) -> list[int]:
-    if not state.get("messages_compact"):
-        return []
-    indices = state.get("run_summary_indices")
-    prefix = f"{_SUMMARY_HEAD}\n"
-
-    def has_summary_format(message: dict) -> bool:
-        content = message.get("content")
-        return message.get("role") == "user" and isinstance(content, str) and content.startswith(prefix)
-
-    if indices is None and state.get("compressions"):
-        # Old checkpoints have no provenance. Recover only the summary suffix after
-        # the known original goal and before the first retained tool call.
-        head, groups = _groups(messages)
-        goal_index = None
-        for i, message in enumerate(head):
-            if message.get("role") != "user":
-                continue
-            content = message.get("content")
-            text = content[0].get("text") if isinstance(content, list) and content else content
-            if text == goal:
-                goal_index = i
-        if groups and goal_index is not None:
-            start = len(head)
-            while start > goal_index + 1 and has_summary_format(head[start - 1]):
-                start -= 1
-            indices = range(start, len(head))
-
-    return [i for i in indices or () if type(i) is int and 0 <= i < len(messages) and has_summary_format(messages[i])]
-
-
-def _native_review_fields(answer: dict, question_id: str) -> dict:
-    reviews = answer.get("reviewed_artboards")
-    review = reviews.get(question_id) if isinstance(reviews, dict) else answer
-    if not isinstance(review, dict):
-        return {}
-    binding = review.get("reviewed_artboard")
-    frame = review.get("reviewed_artboard_frame_id")
-    if (not isinstance(binding, dict) or binding.get("question_id") != question_id
-            or not isinstance(frame, str) or not frame.startswith("shape:") or not frame[6:]):
-        return {}
-    ask_id = binding.get("ask_id")
-    if not isinstance(ask_id, str) or not ask_id:
-        return {}
-    return {
-        "reviewed_artboard": {"ask_id": ask_id, "question_id": question_id},
-        "reviewed_artboard_frame_id": frame,
-    }
-
-
-def _summarize_ask_answers(function: dict, content: str) -> list[str]:
-    answer = _parse_json(content)
-    if not answer or answer.get("status") != "answered" or ask_result_unanswered(answer):
-        return []
-    spec = _parse_json(function.get("arguments")) or {}
-    questions = spec.get("questions") if isinstance(spec.get("questions"), list) else []
-    by_id = {str(q["id"]): q for q in questions if isinstance(q, dict) and "id" in q}
-    rows = answer.get("answers")
-    if not isinstance(rows, dict) or not rows:
-        rows = {next(iter(by_id), "_"): answer}
+def _summarize(groups: list[list[dict]]) -> str:
     lines = []
-    for key, row in rows.items():
-        if not isinstance(row, dict):
-            continue
-        question = by_id.get(key, spec)
-        options = question.get("options") if isinstance(question.get("options"), list) else []
-        labels = {o["id"]: o["label"] for o in options if isinstance(o, dict)
-                  and isinstance(o.get("id"), str) and isinstance(o.get("label"), str)}
-        ids = row.get("selected") if isinstance(row.get("selected"), list) else []
-        selected = [{"id": value, **({"label": labels[value]} if value in labels else {})}
-                    for value in ids if isinstance(value, str) and value]
-        other = row.get("other_text")
-        other = other if isinstance(other, str) and other.strip() else ""
-        if selected or other:
-            record = {"question_id": key, "selected": selected, "other_text": other}
-            native_review = question.get("reviewed_artboards") is True
-            if native_review and len(selected) == 1 and selected[0]["id"] in labels:
-                record.update(_native_review_fields(answer, key))
-            reasons = row.get("option_reasons")
-            if (native_review or question.get("collect_option_reasons") is True) and isinstance(reasons, dict):
-                option_reasons = [
-                    {"id": option_id, "label": label, "selected": option_id in ids, "reason": reason}
-                    for option_id, label in labels.items()
-                    if isinstance(reason := reasons.get(option_id), str) and reason.strip() and len(reason) <= 500
-                ]
-                if option_reasons:
-                    record["option_reasons"] = option_reasons
-            if question.get("prompt"):
-                record["prompt"] = " ".join(str(question["prompt"]).split())[:120]
-            lines.append(_ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":")))
-    return lines
-
-
-def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap: int = _SUMMARY_CAP) -> str:
-    previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
-    answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
-    lines = [line for line in previous_lines if not line.startswith(_ASK_ANSWER_LINE)]
     for g in groups:
-        asks = {}
         for m in _hide_unanswered_ask_choices(list(g)):
             if m.get("role") == "assistant":
                 for tc in m.get("tool_calls") or []:
                     fn = tc.get("function") or {}
-                    name = fn.get("name")
-                    if _is_ask_user(name) and tc.get("id"):
-                        asks[tc["id"]] = fn
-                        lines.append("- ask_user")
-                    else:
-                        arguments = " ".join(str(fn.get("arguments") or "").split())
-                        lines.append(f"- {name}({arguments[:120]})")
+                    lines.append(f"- {fn.get('name')}({str(fn.get('arguments') or '')[:120]})")
             elif m.get("role") == "tool":
                 c = str(m.get("content") or "")
-                ask = asks.get(m.get("tool_call_id"))
-                if ask:
-                    answers.extend(_summarize_ask_answers(ask, c))
-                    continue
                 lines.append("  → " + " ".join(c.split())[:160])
+            elif m.get("role") == "user" and isinstance(m.get("content"), str) and m["content"].startswith(_SUMMARY_HEAD):
+                lines.append(m["content"][len(_SUMMARY_HEAD):].strip())
     from .local_llm import truncate_to_tokens
-    # Keep recent, complete user answers before spending room on generic tool excerpts.
-    retained = []
-    answer_room = cap // 2
-    for line in dict.fromkeys(reversed(answers)):
-        record = _parse_json(line.removeprefix(_ASK_ANSWER_LINE))
-        core = line
-        if record and "option_reasons" in record:
-            del record["option_reasons"]
-            core = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
-        size = text_tokens(core + "\n")
-        if size <= cap and (not retained or size <= answer_room):
-            retained.append((core, line, size))
-            cap -= size
-            answer_room -= size
-    # Keep the selected labels before spending any remaining space on option reasons.
-    answer_lines = []
-    for core, full, size in retained:
-        extra = text_tokens(full + "\n") - size if full != core else 0
-        if extra <= cap:
-            answer_lines.append(full)
-            cap -= extra
-        else:
-            answer_lines.append(core)
-    kept = []
-    # Give newly folded results room even after the previous summary filled its budget.
-    for line in reversed(lines):
-        size = text_tokens(line + "\n")
-        if size > cap:
-            if not kept:
-                kept.append(truncate_to_tokens(line, cap))
-            break
-        kept.append(line)
-        cap -= size
-    return "\n".join([*reversed(answer_lines), *reversed(kept)])
+    return truncate_to_tokens("\n".join(lines), _SUMMARY_CAP)
 
 
 def prune_images(messages: list[dict], keep: int) -> list[dict]:
@@ -701,47 +500,24 @@ def prune_images(messages: list[dict], keep: int) -> list[dict]:
     return _prune_screenshots(messages, keep)
 
 
-def compress(messages: list[dict], *, window: int, policy: RunPolicy,
-             summary_indices: Optional[list[int]] = None) -> tuple[list[dict], bool]:
+def compress(messages: list[dict], *, window: int, policy: RunPolicy) -> tuple[list[dict], bool]:
     """Return (messages, compressed). Keeps system/goal/history head, the plan, and the last
     `verbatim_steps` steps verbatim; older steps fold into one summary. Images beyond the newest
-    `keep_screenshots` become placeholders; image tokens are counted with `image_tokens`.
-    When supplied, summary_indices identifies the runtime's summaries and is updated in place."""
+    `keep_screenshots` become placeholders; image tokens are counted with `image_tokens`."""
     img = policy["image_tokens"]
     limit = window * policy["compress_percent"] // 100
     pruned = prune_images(messages, policy["keep_screenshots"])
-    positions = set(summary_indices or ())
-    if messages_tokens(pruned, img) <= limit and len(positions) <= 1:
+    if messages_tokens(pruned, img) <= limit:
         return messages, False
     head, groups = _groups(pruned)
-    previous = tuple(m for i, m in enumerate(head) if i in positions)
-    head = [m for i, m in enumerate(head) if i not in positions]
-    prior_answers = any(f"\n{_ASK_ANSWER_LINE}" in m["content"] for m in previous)
-    keep = min(policy["verbatim_steps"], len(groups))
+    keep = policy["verbatim_steps"]
     while True:
         old, recent = groups[:-keep] if keep else groups, groups[-keep:] if keep else []
-        tail = [m for g in recent for m in g]
-        room = limit - messages_tokens(head + tail, img)
-        folded_ask = any(_is_ask_user((call.get("function") or {}).get("name"))
-                         for group in old for message in group for call in message.get("tool_calls") or [])
-        answer_room = min(_SUMMARY_CAP, limit // 10) if prior_answers or folded_ask else 0
-        if room >= answer_room or keep <= 1:
+        summary = [{"role": "user", "content": f"{_SUMMARY_HEAD}\n{_summarize(old)}"}] if old else []
+        out = head + summary + [m for g in recent for m in g]
+        if messages_tokens(out, img) <= limit or keep <= 1:
             break
         keep -= 1
-    summary = []
-    if previous or old:
-        row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
-        # Even a huge retained tool result should leave room for a record of prior steps.
-        reserve = max(answer_room, min(_SUMMARY_RESERVE, limit // 10))
-        cap = min(_SUMMARY_CAP, max(room, reserve) - message_tokens(row, img))
-        if cap > 0:
-            condensed = _summarize(old, previous=previous, cap=cap)
-            if condensed:
-                row["content"] += condensed
-                summary.append(row)
-    if summary_indices is not None:
-        summary_indices[:] = [len(head)] if summary else []
-    out = head + summary + tail
     # Still over (huge recent tool results): truncate the largest tool contents.
     from .local_llm import truncate_to_tokens
     guard = 0
@@ -763,48 +539,16 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
 
 def _remaining_steps(ctx: RunContext) -> int:
     """Projected steps left: missing deliverables x observed steps per deliverable (+1 to wrap up)."""
-    check = sc_mod.check(ctx.goal, ctx.blocks)
-    goal = check.goal if check.from_native_export else sc_mod.parse_goal(ctx.goal)
+    goal = sc_mod.parse_goal(ctx.goal)
     if not goal:
         return 1
+    check = sc_mod.check(ctx.goal, ctx.blocks)
     missing = max(0, goal.count - check.placed)
     if missing == 0:
         return 1
     steps = max(1, ctx.budget.used.steps)
     per = steps / check.placed if check.placed else 3.0
     return int(round(missing * per)) + 1
-
-
-_PAID_UNCONFIRMED_COPY = {
-    "zh": "供应商尚未确认任务结果或扣费。本次运行已暂停，以免重复提交。请先核对画布和供应商用量。",
-    "en": "The provider hasn't confirmed the task result or charge. This run is paused to avoid a duplicate submission. Check the canvas and provider usage.",
-}
-
-
-def paid_unconfirmed_text(lang: str) -> str:
-    return _PAID_UNCONFIRMED_COPY["zh" if lang == "zh" else "en"]
-
-
-def has_unresolved_paid_handoff(paid: object) -> bool:
-    """Protect unresolved handoffs in this run, including checkpoints from before the receipt flag."""
-    if not isinstance(paid, dict):
-        return False
-    for key, receipt in paid.items():
-        if not isinstance(receipt, dict) or receipt.get("status") not in ("pending", "unknown"):
-            continue
-        if receipt.get("protected_handoff") is True:
-            return True
-        if (receipt.get("status") != "unknown" or receipt.get("tool") not in ("edit_region", "generate_image")
-                or not isinstance(key, str) or not re.match(r"^s\d+:fb-", key)):
-            continue
-        try:
-            result = json.loads(receipt.get("result"))
-        except (TypeError, ValueError):
-            continue
-        if (isinstance(result, dict) and result.get("status") == "unknown"
-                and result.get("possibly_billed") is True and result.get("fallback_blocked") is True):
-            return True
-    return False
 
 
 # #391/#383 stop card copy (locked in #391 comment 6440534008). {n} delivered, {m} expected,
@@ -836,8 +580,6 @@ CARD_COPY = {
                                       "en": ("Confirmation not approved", "Needs your OK to start; nothing charged", "Continue", None)},
     "error:network": {"zh": ("网络断开了", "已保留生成的 {n} 张", "重试", None),
                       "en": ("Network disconnected", "Kept the {n} already generated", "Retry", None)},
-    "error:paid_unconfirmed": {"zh": ("结果待确认", paid_unconfirmed_text("zh"), None, None),
-                               "en": ("Result unconfirmed", paid_unconfirmed_text("en"), None, None)},
     "error": {"zh": ("出错了", "{reason}", "重试", None),
               "en": ("Something went wrong", "{reason}", "Retry", None)},
 }
@@ -964,45 +706,6 @@ def _dangling_tool_calls(messages: list) -> Optional[dict]:
     return None
 
 
-def _resume_answered_question(ctx: RunContext, messages, replay, binding, question, skill: str) -> bool:
-    if replay is None or not question or question["status"] != "answered":
-        return False
-    call_id = binding.get("tool_call_id")
-    if not isinstance(call_id, str) or not call_id:
-        return False
-    calls = replay["tool_calls"]
-    if any(not isinstance(call.get("id"), str) or not call.get("id") for call in calls):
-        return False
-    match = [call for call in calls if call.get("id") == call_id]
-    if len(match) != 1 or not _is_ask_user((match[0].get("function") or {}).get("name")):
-        return False
-
-    from ..api.bot_turns import blocks_text
-    from ..api.mcp_tools.bot_tools import question_result
-
-    reply = question_result(question, question, skill)
-    history = blocks_text([question])
-    if history:
-        reply["recorded_answer"] = history
-    deferred = {"status": "deferred", "reason": "resume_after_user_answer", "submitted": False,
-                "note": "Read the recovered answer and review prior results before preparing a fresh tool call."}
-    messages.append(replay)
-    for call in calls:
-        sibling_id = call["id"]
-        if sibling_id == call_id:
-            content = json.dumps(reply, ensure_ascii=False)
-        else:
-            receipt = ctx.paid.get(paid_key(ctx, "", {}, sibling_id), {})
-            if receipt.get("status") == "pending":
-                content = _PAID_PENDING_NOTE["zh" if ctx.lang == "zh" else "en"]
-            elif isinstance(receipt.get("result"), str):
-                content = receipt["result"]
-            else:
-                content = json.dumps(deferred, ensure_ascii=False)
-        messages.append({"role": "tool", "tool_call_id": sibling_id, "content": content})
-    return True
-
-
 def card_details(ctx: RunContext) -> dict:
     """「详情」: actual usage only, one plain line each. Never a limit / cap ("/300") and no bars."""
     ctx.budget.tick()
@@ -1038,34 +741,6 @@ def submitted_count(ctx: RunContext, before: set) -> int:
     return len({k for k in (ctx.paid_sent or set()) if k not in before})
 
 
-def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
-    if check.exported_artboards and not check.canvas_checked:
-        return ("暂时无法核对当前画板修订。画板连接恢复后可继续核对。" if lang == "zh"
-                else "The current artboard revision is unavailable. Continue after reconnecting the canvas.")
-    note = sc_mod.missing_note(check, lang)
-    if check.unavailable_export_ids:
-        return note + ("已保存的 PNG 缺失或内容已变，请从当前画板重新导出。" if lang == "zh"
-                       else " A saved PNG is missing or has changed. Export it from the current artboard again.")
-    if check.exported_artboards and check.missing and not check.stale_export_ids:
-        return note + ("请从当前画板重新导出待核实的 PNG。" if lang == "zh"
-                       else " Export the unverified PNGs from the current artboards again.")
-    return note
-
-
-def _unavailable_saved_exports(saved: dict[str, tuple[str, str]]) -> set[str]:
-    from ..api._common import view_path
-
-    unavailable = set()
-    for frame, (url, expected_sha) in saved.items():
-        try:
-            with open(view_path(url), "rb") as png:
-                if file_digest(png, "sha256").hexdigest() != expected_sha:
-                    unavailable.add(frame)
-        except (OSError, ValueError):
-            unavailable.add(frame)
-    return unavailable
-
-
 def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: int = 0) -> dict:
     """Both languages, so the card follows a UI language switch. tone: neutral|warn|error|ok."""
     key = stop.code if stop.code in CARD_COPY else stop.reason.value
@@ -1078,9 +753,6 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
     cr = float(est.get("credits") or 0) if est else 0.0
     x = ui_credits(cr) if cr > 0 else None                 # no estimate: no credits clause
     kind = goal.kind if goal else ""
-    reviewed = _reviewed_html_result(ctx.blocks)
-    reviewed_failed = bool(reviewed and reviewed["reviewed_html_status"] == "unverified"
-                           and key == "stuck:self_check_failed")
     out: dict = {"key": key, "action": _PRIMARY_ACTION.get(stop.reason.value, "continue"),
                  "tone": ("ok" if stop.reason == StopReason.DONE else "error" if stop.reason == StopReason.ERROR
                           else "neutral" if stop.reason == StopReason.USER_STOP else "warn")}
@@ -1093,32 +765,10 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
         reason = (stop.detail or _STALL_LABEL[lk].get(stop.sub, "") or stop.code).strip().splitlines()
         plain = (_budget_reason(ctx, stop.dimension, lk) if key == "budget" else
                  _stuck_reason(ctx, stop.sub, lk) if key == "stuck" else (reason[0] if reason else "")[:160])
-        body = _card_body(key, lk, n=n, m=m, x=x, kind=kind, step=step, miss=miss, reason=plain)
-        if reviewed and reviewed["reviewed_html_status"] == "verified" and key == "done":
-            receipt = reviewed["reviewed_html"]
-            slots = receipt.get("slots")
-            count = len(slots) if isinstance(slots, dict) else receipt.get("slot_count", 1)
-            if type(count) is int and count > 1:
-                body = (f"已放置网页，并核对了 {count} 个已选图片槽。" if lk == "zh"
-                        else f"Placed the webpage with {count} verified images.")
-            else:
-                body = "已放置网页，并核对了已选图片槽。" if lk == "zh" else "Placed the webpage with the verified image."
-        elif reviewed_failed:
-            if reviewed.get("reason") in ("uncertain", "used"):
-                body = "网页放置尚未核实，请查看画布。" if lk == "zh" else "Webpage placement is unverified. Check the canvas."
-            else:
-                body = ("已选图片校验未通过，网页未放置。" if lk == "zh"
-                        else "The reviewed image did not pass verification. No webpage was placed.")
-        elif check.from_native_export and key == "done":
-            board = "artboard" if n == 1 else "artboards"
-            body = f"已导出 {n} 张画板。" if lk == "zh" else f"Exported {n} {board}."
-        elif check.from_native_export and key == "stuck:self_check_failed":
-            body = _native_export_pause_note(check, lk)
-        elif check.approved_export is not None and key == "stuck:self_check_failed":
-            body = sc_mod.missing_note(check, lk)
-        out[lk] = {"title": title, "body": body,
+        out[lk] = {"title": title,
+                   "body": _card_body(key, lk, n=n, m=m, x=x, kind=kind, step=step, miss=miss, reason=plain),
                    "primary": primary, "secondary": secondary}
-        if (not reviewed_failed and stop.reason in (StopReason.BUDGET, StopReason.STUCK) and key not in ("budget", "stuck")
+        if (stop.reason in (StopReason.BUDGET, StopReason.STUCK) and key not in ("budget", "stuck")
                 and key != "stuck:timeout"):
             r = (_budget_reason(ctx, stop.dimension, lk) if stop.reason == StopReason.BUDGET
                  else _stuck_reason(ctx, stop.sub, lk))
@@ -1129,8 +779,8 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
 
 def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
                   check: Optional[sc_mod.SelfCheck] = None) -> dict:
+    goal = sc_mod.parse_goal(ctx.goal)
     check = check or sc_mod.check(ctx.goal, ctx.blocks)
-    goal = check.goal
     from .local_llm import _done_items
     zh = ctx.lang == "zh"
     return {
@@ -1141,7 +791,7 @@ def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
         "estimate": ctx.budget.projection(remaining) if remaining else {},
         "details": {} if stop.code == "stuck:timeout" else card_details(ctx),
         "self_check": check.to_dict(),
-        "can_continue": stop.reason != StopReason.DONE and stop.code not in ("stuck:timeout", "error:paid_unconfirmed"),
+        "can_continue": stop.reason != StopReason.DONE and stop.code != "stuck:timeout",
         "copy": card_copy(ctx, stop, check, remaining),
     }
 
@@ -1149,8 +799,6 @@ def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
 def stop_text(stop: Stop, lang: str, done: list[str], hard_cap: int = 0, check: Optional[sc_mod.SelfCheck] = None) -> str:
     from .local_llm import _with_done
     lk = "zh" if lang == "zh" else "en"
-    if stop.code == "error:paid_unconfirmed":
-        return paid_unconfirmed_text(lang)
     if stop.reason == StopReason.HARD_CAP:
         # Same user copy as budget; the cap number is never shown to users.
         text = _with_done(_STOP_TEXT["hard_cap"][lk], done, lang)
@@ -1158,8 +806,6 @@ def stop_text(stop: Stop, lang: str, done: list[str], hard_cap: int = 0, check: 
         # Product HOLD 6840583182: exact still-generating copy, not the stuck template.
         text = ("图片还在生成，生成好后会自动出现在画布上，不会重复扣费。" if lk == "zh"
                 else "The image is still generating. It will appear on the canvas when it's ready, with no extra charge.")
-    elif stop.code == "stuck:local_delivery_unavailable":
-        text = _with_done(stop.detail, done, lang)
     elif stop.reason == StopReason.STUCK:
         # #706: an identical-call stop carries the tool name in detail; other stuck stops keep the template.
         head = stop.detail if stop.sub == "repeat" and stop.detail else _STOP_TEXT["stuck"][lk].format(
@@ -1175,8 +821,7 @@ def stop_text(stop: Stop, lang: str, done: list[str], hard_cap: int = 0, check: 
     if check is not None and check.applies and not check.passed:
         if stop.sub == "self_check_failed":
             text = ""
-        note = _native_export_pause_note(check, lang) if check.from_native_export else sc_mod.missing_note(check, lang)
-        text = sc_mod.scrub_done_claims((text + " " + note).strip())
+        text = sc_mod.scrub_done_claims((text + " " + sc_mod.missing_note(check, lang)).strip())
     return text
 
 
@@ -1199,20 +844,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     usage: Optional[dict] = None
     lease_owner = turn.lease_owner or f"lease-{uuid.uuid4().hex}"
     resumed = None
-    question = None
     if turn.resume_run_id and store:
         resumed = store.get_run(turn.resume_run_id, owner_id=turn.owner_id)
         if resumed is None:
             return TurnResult(error="run not found")
-        if has_unresolved_paid_handoff(resumed["state"].get("paid")):
-            return TurnResult(error=paid_unconfirmed_text(lang))
-        from ..api import bot_asks
-
-        if resumed["chat_id"] != turn.chat_id:
-            return TurnResult(error="run not found")
-        question = bot_asks.run_question(turn.chat_id, resumed["state"].get("pending_question"))
-        if question and question["status"] == "pending":
-            return TurnResult(error="Answer the pending question before continuing.")
         if not store.acquire_lease(resumed["id"], lease_owner, policy["lease_s"]):
             return TurnResult(error="this run is already being continued")
     k = policy["projection_window"]
@@ -1241,16 +876,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         # the checkpoint or the same confirmed quote is submitted again.
         ctx.load_persisted_counters(st)
         messages = list(st.get("messages_compact") or messages)
-        ctx.summary_indices = _restore_summary_indices(st, messages, resumed["goal"])
         replay = _dangling_tool_calls(messages)
-        if question:
-            skill = current_skill_from_messages(messages) or current_skill_from_chat(turn.chat_id)
-            if _resume_answered_question(ctx, messages, replay, st.get("pending_question"), question, skill):
-                replay = None
-                ctx.confirmed_image_quote = None
-                ctx.confirmed_image_rows = None
-                ctx.confirmed_plan_scope = None
-                ctx.checkpoint(messages)
         if turn.user_text.strip():
             messages.append({"role": "user", "content": turn.user_text})
     else:
@@ -1288,10 +914,6 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     paid_before = set(ctx.paid or {})  # #419: paid calls submitted before this turn are not "submitted" by it
     first_tokens = ctx.budget.used.tokens
 
-    def fit_request(messages: list[dict], window: int) -> list[dict]:
-        fitted, _ = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices.copy())
-        return prune_images(fitted, policy["keep_screenshots"])
-
     async def rec_emit(ev: BotEvent) -> None:
         if ev.t == "tool_use":
             ctx.blocks.append({"type": "tool_use", "name": ev.name, "input": ev.input or {}, "id": ev.id})
@@ -1308,73 +930,28 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def emit_budget() -> None:
         await emit(BotEvent(t="run_budget", input={"run_id": ctx.run_id, **ctx.budget.ui()}))
 
-    async def goal_check() -> sc_mod.SelfCheck:
-        """Verify tool receipts against the live canvas without adding a chat block."""
-        from ..api.reviewed_artboard import current_frames
-
-        def review_frames():
-            return current_frames(turn.chat_id)
-
-        pre = sc_mod.check(ctx.goal, ctx.blocks, review_frames=review_frames)
-        export = pre.approved_export or pre
-        if not pre.applies or not (pre.placed_ids or export.exported_artboards):
-            return pre
-        args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
-        if export.text_replacements:
-            args["_verify_texts"] = [
-                {"id": sid, "text": replacement.text,
-                 **({"frame_id": replacement.frame_id} if replacement.frame_id else {})}
-                for sid, replacement in export.text_replacements.items()
-            ]
+    async def canvas_ids() -> Optional[set]:
+        """#383: read the live canvas (free, read-only, no block) so a shape that was reported
+        but is no longer on the canvas does not count. None when the read is unavailable."""
+        pre = sc_mod.check(ctx.goal, ctx.blocks)
+        if not pre.applies or not pre.placed_ids:
+            return None
         try:
-            raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", args)
+            raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
             data = json.loads(raw)
-            export_data = data
-            if pre.approved_export is not None and args and pre.placed_ids:
-                # A targeted export check only returns frames. Generated shapes need the ordinary canvas read.
-                raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
-                data = json.loads(raw)
         except Exception:  # noqa: BLE001 - fall back to the tool-reported shapes
-            return pre
+            return None
         shapes = data.get("shapes") if isinstance(data, dict) else None
         if not isinstance(shapes, list):
-            return pre
-        shapes = [s for s in shapes if isinstance(s, dict) and s.get("id")]
-        # A size-only canvas reply cannot attest to the contents of a saved PNG.
-        revisions = export_data.get("export_revisions") if isinstance(export_data, dict) else None
-        states = {
-            frame: sc_mod.ArtboardState((item["width"], item["height"]), item["content_revision"])
-            for frame, item in revisions.items()
-            if isinstance(item, dict) and type(item.get("width")) is int and type(item.get("height")) is int
-            and sc_mod.valid_content_revision(item.get("content_revision"))
-        } if isinstance(revisions, dict) else None
-        unavailable = None
-        if continued and states:
-            saved = {frame: receipt.saved_png for frame, receipt in export.artboard_exports.items()
-                     if receipt.saved_png is not None and states.get(frame) == receipt}
-            if saved:
-                unavailable = await to_thread(_unavailable_saved_exports, saved)
-        verified = export_data.get("verified_text_ids") if isinstance(export_data, dict) else None
-        verified_ids = {sid for sid in verified if isinstance(sid, str)} if isinstance(verified, list) else None
-        return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes},
-                            canvas_export_revisions=states, verified_text_ids=verified_ids,
-                            unavailable_export_ids=unavailable, review_frames=review_frames)
+            return None
+        return {str(s.get("id")) for s in shapes if isinstance(s, dict) and s.get("id")}
 
-    async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
-                     export_reply: str = "") -> TurnResult:
-        if has_unresolved_paid_handoff(ctx.paid):
-            stop = Stop(StopReason.ERROR, "paid_unconfirmed", step=ctx.budget.used.steps)
-            extra_error = paid_unconfirmed_text(ctx.lang)
+    async def goal_check() -> sc_mod.SelfCheck:
+        return sc_mod.check(ctx.goal, ctx.blocks, await canvas_ids())
+
+    async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
         check = await goal_check()
-        reviewed_error = _reviewed_html_error(ctx.blocks, ctx.lang)
-        if stop.reason == StopReason.DONE and reviewed_error:
-            stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step, detail=reviewed_error)
-            extra_error = reviewed_error
-        if stop.reason == StopReason.DONE and check.has_native_export and check.applies and not check.passed:
-            stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
-        if export_reply and stop.reason == StopReason.DONE and check.has_native_export and check.passed:
-            await rec_emit(BotEvent(t="delta", text=export_reply))
-        # A paused checkpoint with an unresolved handoff must not be continued.
+        # Every stop except done can be continued / retried from its checkpoint.
         status = "done" if stop.reason == StopReason.DONE else "paused"
         detail = stop.sub or stop.reason.value
         card = _summary_card(ctx, stop, remaining, check)
@@ -1459,7 +1036,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                                  step=ctx.budget.used.steps), remaining=remaining)
                     return await finish(Stop(StopReason.BUDGET, "paused", dimension=dim,
                                              step=ctx.budget.used.steps), remaining=remaining)
-            new_messages, did = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)
+            new_messages, did = compress(messages, window=window, policy=policy)
             if did:
                 ctx.compressions += 1
                 messages[:] = new_messages
@@ -1485,7 +1062,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     try:
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", {**body, **boost}, emit, handle, model=model, window=window,
-                            refit=fit_request, attempts=attempts)
+                            refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
+                                                            policy["keep_screenshots"]), attempts=attempts)
                     except LlmHttpError as e:
                         if not boost or e.status != 400 or not attempts.allow():
                             raise
@@ -1495,7 +1073,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         # Endpoint/model without that reasoning setting: same request, plain.
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", body, emit, handle, model=model, window=window,
-                            refit=fit_request, attempts=attempts)
+                            refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
+                                                            policy["keep_screenshots"]), attempts=attempts)
             except LlmOutputTruncated as e:
                 from .llm_call_guard import truncated_text
                 return await finish(Stop(StopReason.ERROR, "output_truncated", step=ctx.budget.used.steps,
@@ -1513,7 +1092,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 # #493: the model stated a smaller window; later steps compress against it. The failed
                 # request is not charged and adds no step (only this one response is counted below).
                 window = ctx.window = fitted
-                messages[:] = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)[0]
+                messages[:] = compress(messages, window=window, policy=policy)[0]
             usage = merge_usage(usage, data.get("usage"))
             message = (data.get("choices") or [{}])[0].get("message") or {}
             content = provider._extract_text(message.get("content") or "")
@@ -1541,17 +1120,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                       request_tokens=billed_input)
             if reasoning.strip():
                 await emit(BotEvent(t="thinking", text=reasoning.strip()))
-            export_reply = ""
-            if content and (tool_calls or not _reviewed_html_error(ctx.blocks, ctx.lang)):
-                # Publish closing copy only after applicable native delivery checks.
-                if not tool_calls and (pre := sc_mod.check(ctx.goal, ctx.blocks)).has_native_export and pre.applies:
-                    export_reply = content
-                else:
-                    await rec_emit(BotEvent(t="delta", text=content))
+            if content:
+                await rec_emit(BotEvent(t="delta", text=content))
             if not tool_calls:
                 check = await goal_check()
                 if check.applies and not check.passed:
-                    if not check.from_native_export and not check.primary_passed and not ctx.selfcheck_nudged:
+                    if not ctx.selfcheck_nudged:
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
                         messages.append(_assistant_history_message(message, content or ""))
@@ -1570,7 +1144,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         continue
                     return await finish(Stop(StopReason.STUCK, "self_check_failed", step=ctx.budget.used.steps))
                 ctx.budget.end_step()
-                return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps), export_reply=export_reply)
+                return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps))
 
             messages.append(_assistant_history_message(message, content, tool_calls))
             n_before = len(messages)
@@ -1630,13 +1204,6 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 provider._model_blocked = blocked
                 return await finish(Stop(StopReason.ERROR, "browser_tab", step=ctx.budget.used.steps,
                                          detail=blocked), extra_error=blocked)
-            unavailable_task = next((task for o in obs if (task := unavailable_delivery_task(o.tool, o.result))), None)
-            if unavailable_task:
-                detail = (f"任务 `{unavailable_task}` 已完成生成，保存的媒体文件缺失或内容已变更。"
-                          if ctx.lang == "zh" else
-                          f"Generation for task `{unavailable_task}` finished. Its saved media is missing or has changed.")
-                return await finish(Stop(StopReason.STUCK, "local_delivery_unavailable",
-                                         step=ctx.budget.used.steps, detail=detail))
             fatal = next((o for o in obs if o.failed and NON_RETRYABLE_MARK in o.result), None)
             if fatal is not None:  # #705: never let the model retry a call the tool says cannot succeed
                 _log.warning("[ComfyArt/agent] run %s non-retryable %s error, stopping", ctx.run_id, fatal.tool)
@@ -1724,9 +1291,7 @@ def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
 async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
                     call_id: str = "", *,
                     on_admitted: Callable[[], str | None] | None = None,
-                    should_stop: Callable[[], bool] | None = None,
-                    protected_handoff: bool = False, approved_price: float | None = None
-                    ) -> tuple[str, Optional[str], float]:
+                    should_stop: Callable[[], bool] | None = None) -> tuple[str, Optional[str], float]:
     """Decide one paid call. Returns (action, text, price): action 'call' (run it, charge `price`),
     'reuse' (idempotent resume: `text` is the stored result), 'skip' (nothing called, `text` explains)."""
     key = paid_key(ctx, name, args, call_id)
@@ -1745,11 +1310,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         # neither asked about nor called. Exactly one quote per decline.
         why = f"{ctx.pending_stop.reason.value}:{ctx.pending_stop.sub}"
         return "skip", (_STOP_TEXT.get(why) or {}).get(lk, ""), 0.0
-    # A single exact native reprice already has its own confirmation.
     price = 0.0
-    if approved_price is not None:
-        price = approved_price
-    elif ctx.pricer is not None:
+    if ctx.pricer is not None:
         try:
             p = await ctx.pricer(name, args)
             price = float(p) if p is not None else 0.0
@@ -1766,9 +1328,7 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
             ctx.pending_stop = Stop(StopReason.BUDGET, "unattended_skipped", dimension="credits",
                                     step=ctx.budget.used.steps)
             return "skip", _STOP_TEXT["budget:unattended_skipped"][lk].format(dim=_DIM[lk]["credits"]), 0.0
-        agreed = approved_price is not None or (
-            await emit_confirm(name, args, price, ctx.budget.credits_left()) if emit_confirm else False
-        )
+        agreed = await emit_confirm(name, args, price, ctx.budget.credits_left()) if emit_confirm else False
         if should_stop is not None and should_stop():
             return "skip", _PAID_STOPPED_NOTE[lk], 0.0
         if not agreed:
@@ -1782,8 +1342,6 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         # Confirmed and admitted: raise the ceiling by exactly this quote.
         ctx.budget.limits.credits = round(ctx.budget.used.credits + price, 6)
     ctx.paid[key] = {"status": "pending", "price": price}
-    if protected_handoff:
-        ctx.paid[key]["protected_handoff"] = True
     ctx.paid_sent.add(key)
     # The pending marker AND its pending usage event are durable (one transaction) before the paid
     # call goes out: a crash never re-calls, and money never moves without a metering row.
@@ -1830,8 +1388,7 @@ def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, f
     from .run_budget import artifact_ids, generation_ids
     key = paid_key(ctx, name, args, call_id)
     ids = sorted(artifact_ids(text))
-    receipt = ctx.paid.get(key) or {}
-    eid = receipt.get("event_id")
+    eid = (ctx.paid.get(key) or {}).get("event_id")
     status = "unknown" if billing_unknown else "failed" if failed else "done"
     if status == "failed":
         ctx.paid.pop(key, None)
@@ -1839,9 +1396,6 @@ def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, f
         ctx.paid[key] = {"status": status, "price": price if status == "done" else None,
                          "result": text[:_BLOCK_TEXT_CAP], "artifacts": ids,
                          "tool": name, "ids": generation_ids(text), **({"event_id": eid} if eid is not None else {})}
-        if billing_unknown and receipt.get("protected_handoff") is True:
-            ctx.paid[key]["protected_handoff"] = True
-            ctx.pending_stop = Stop(StopReason.ERROR, "paid_unconfirmed", step=ctx.budget.used.steps)
     if status == "done":
         ctx.budget.charge_credits(price)
     ctx.paid_calls += 1
