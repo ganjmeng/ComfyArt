@@ -1,0 +1,454 @@
+{
+  "main": "4ab5ac5d08b2b6f98e7218be6b7b1d0b799d2539",
+  "date": "2026-12-13",
+  "manifest": "b09102ae00380abc4cf71398160200b428360410a62592190d2c3a79c857b524",
+  "checked_historical_paths": 439,
+  "scope_counts": {
+    "slice": 20,
+    "delivery": 25,
+    "missing": 4
+  },
+  "rows": [
+    {
+      "case": 1,
+      "skill": "animated-poster",
+      "issue": 1138,
+      "scope": "slice",
+      "pr": 1174,
+      "pr_state": "DRAFT",
+      "note": "静帧可比。ComfyArt 已复测 6 秒回绕，仍缺 Lovart 动画及整包自主交付。"
+    },
+    {
+      "case": 2,
+      "skill": "product-to-packaging",
+      "issue": 1106,
+      "scope": "delivery",
+      "pr": 1111,
+      "pr_state": "DRAFT",
+      "note": "八份原件核对通过。主干纸纹版冷开同字节。缺背面、顶面、独立空托和双案评审选择绑定。"
+    },
+    {
+      "case": 3,
+      "skill": "portrait-studio",
+      "issue": 1108,
+      "scope": "delivery",
+      "pr": 1112,
+      "pr_state": "DRAFT",
+      "note": "七分身接近膝线，单张修订后仍需整组三张核对配饰、暖度和取景。"
+    },
+    {
+      "case": 4,
+      "skill": "taobao-product",
+      "issue": 1089,
+      "scope": "slice",
+      "pr": 1090,
+      "pr_state": "DRAFT",
+      "note": "双方按方向板对照。尚缺 Lovart 选向后的正式交付。"
+    },
+    {
+      "case": 5,
+      "skill": "ppt-visual",
+      "issue": 1133,
+      "scope": "slice",
+      "pr": 1134,
+      "pr_state": "MERGED",
+      "note": "原项目仍提示 Agent Plus。缺 Lovart 同阶段 16:9 发布会封面。"
+    },
+    {
+      "case": 6,
+      "skill": "crt-interface",
+      "issue": 1135,
+      "scope": "delivery",
+      "pr": 1136,
+      "pr_state": "MERGED",
+      "note": "183 层静图重开同字节。两组评审认为 Lovart 的角色操作更清晰。批量回放使用脚本。"
+    },
+    {
+      "case": 7,
+      "skill": "interior-architectural-visualization",
+      "issue": 1137,
+      "scope": "delivery",
+      "pr": 1139,
+      "pr_state": "MERGED",
+      "note": "主干已按实测尺寸修正完成文案，待最新版本独立冷开核验。"
+    },
+    {
+      "case": 8,
+      "skill": "crayon-sketch",
+      "issue": 1131,
+      "scope": "delivery",
+      "pr": 1132,
+      "pr_state": "MERGED",
+      "note": "同一肖像，两边历史答复不同。#1289 更新说明，尚缺新说明的真实出图。"
+    },
+    {
+      "case": 9,
+      "skill": "premium-website",
+      "issue": 1123,
+      "scope": "slice",
+      "pr": 1149,
+      "pr_state": "DRAFT",
+      "note": "代码与素材可查。缺双侧整站交付和整体审美签收。"
+    },
+    {
+      "case": 10,
+      "skill": "studio-model",
+      "issue": 1101,
+      "scope": "delivery",
+      "pr": 1107,
+      "pr_state": "DRAFT",
+      "note": "历史签收为 C，默认 A 仍待整案审美复核。"
+    },
+    {
+      "case": 11,
+      "skill": "ai-model",
+      "issue": 1102,
+      "scope": "delivery",
+      "pr": 1104,
+      "pr_state": "DRAFT",
+      "note": "核对肩宽、发型和视线，近景派生与付费源分开记录。"
+    },
+    {
+      "case": 12,
+      "skill": "logo-animation",
+      "issue": 1127,
+      "scope": "slice",
+      "pr": 1128,
+      "pr_state": "MERGED",
+      "note": "双侧静帧，本机 MP4 单列。未取得双侧供应商动效。"
+    },
+    {
+      "case": 13,
+      "skill": "restaurant-website",
+      "issue": 1129,
+      "scope": "slice",
+      "pr": 1130,
+      "pr_state": "MERGED",
+      "note": "网站素材与代码阶段。缺实际订座和完整站点复验。"
+    },
+    {
+      "case": 14,
+      "skill": "clothing-swap",
+      "issue": 1115,
+      "scope": "delivery",
+      "pr": 1119,
+      "pr_state": "DRAFT",
+      "note": "3:4 适配稿冷开一致。小尺寸下眼部反差偏低。"
+    },
+    {
+      "case": 15,
+      "skill": "photo-split-poster",
+      "issue": 1192,
+      "scope": "delivery",
+      "pr": 1193,
+      "pr_state": "DRAFT",
+      "note": "原生 1200×1600 下载已验。几何构图和旧回执计数差异待复核。"
+    },
+    {
+      "case": 16,
+      "skill": "lifestyle-scene",
+      "issue": 1084,
+      "scope": "delivery",
+      "pr": 1085,
+      "pr_state": "MERGED",
+      "note": "历史单张。确认的质感数量不同，复核主体尺度与水雾。"
+    },
+    {
+      "case": 17,
+      "skill": "style-transfer",
+      "issue": 1075,
+      "scope": "delivery",
+      "pr": 1077,
+      "pr_state": "MERGED",
+      "note": "原生排版已减少底部墨迹。区分历史成图和修订版的审美结论。"
+    },
+    {
+      "case": 18,
+      "skill": "web-product-visual-design",
+      "issue": 1078,
+      "scope": "slice",
+      "pr": 1079,
+      "pr_state": "MERGED",
+      "note": "双方方向板已存，均未正式选向。"
+    },
+    {
+      "case": 19,
+      "skill": "person-swap",
+      "issue": 1080,
+      "scope": "delivery",
+      "pr": 1082,
+      "pr_state": "MERGED",
+      "note": "留档单图。反差与姿态有差异，缺独立下载和供应商上传指纹。"
+    },
+    {
+      "case": 20,
+      "skill": "commerce-strategist",
+      "issue": 1081,
+      "scope": "slice",
+      "pr": 1083,
+      "pr_state": "MERGED",
+      "note": "锚点和未确认卡。待正式选向及电商成品。"
+    },
+    {
+      "case": 21,
+      "skill": "promo-ecommerce",
+      "issue": 1086,
+      "scope": "delivery",
+      "pr": 1087,
+      "pr_state": "MERGED",
+      "note": "方形主视觉。赠品仅以文案呈现，缺落板下载指纹。"
+    },
+    {
+      "case": 22,
+      "skill": "cover-design-director",
+      "issue": 1064,
+      "scope": "delivery",
+      "pr": 1065,
+      "pr_state": "MERGED",
+      "note": "单封面。复核斜切构图与接近对半分割的效果。"
+    },
+    {
+      "case": 23,
+      "skill": "character-sheet-design",
+      "issue": 1054,
+      "scope": "delivery",
+      "pr": 1057,
+      "pr_state": "MERGED",
+      "note": "仅双方主板配对。独立变体只有 ComfyArt 留档，微小字样需复核。"
+    },
+    {
+      "case": 24,
+      "skill": "product-tvc-advertisement-generator",
+      "issue": 1060,
+      "scope": "slice",
+      "pr": 1061,
+      "pr_state": "MERGED",
+      "note": "仅商品锚点。缺独立微距板与两侧 15 秒广告片。"
+    },
+    {
+      "case": 25,
+      "skill": "logo-material-explorer",
+      "issue": 1052,
+      "scope": "delivery",
+      "pr": 1053,
+      "pr_state": "MERGED",
+      "note": "两阶段原件齐。白模数及取景不同，缺源标志上传指纹。"
+    },
+    {
+      "case": 26,
+      "skill": "meta-ads-creative-director",
+      "issue": 1056,
+      "scope": "slice",
+      "pr": 1058,
+      "pr_state": "MERGED",
+      "note": "方向未确认，补同方向 Feed 与后续投放尺寸成片。"
+    },
+    {
+      "case": 27,
+      "skill": "poster-differentiated-compiler",
+      "issue": 1062,
+      "scope": "delivery",
+      "pr": 1063,
+      "pr_state": "MERGED",
+      "note": "限原双阶段海报。后续延展卡未提交，不计入。"
+    },
+    {
+      "case": 28,
+      "skill": "brand-identity-director",
+      "issue": 1019,
+      "scope": "missing",
+      "pr": 1027,
+      "pr_state": "MERGED",
+      "note": "规范修订可冷开。仍缺签收提交 d8849e2d 的五张独立原件。"
+    },
+    {
+      "case": 29,
+      "skill": "packaging-design-director",
+      "issue": 1047,
+      "scope": "slice",
+      "pr": 1051,
+      "pr_state": "MERGED",
+      "note": "缺 Lovart 独立背面与场景配对，默认启动链待验。"
+    },
+    {
+      "case": 30,
+      "skill": "rednote-cover-maker",
+      "issue": 1068,
+      "scope": "delivery",
+      "pr": 1069,
+      "pr_state": "MERGED",
+      "note": "单张封面，复核 1536×2048 与 1664×2224 的尺寸差异。"
+    },
+    {
+      "case": 31,
+      "skill": "flash-cut-video",
+      "issue": 1070,
+      "scope": "delivery",
+      "pr": 1072,
+      "pr_state": "MERGED",
+      "note": "仅按四张静帧与选帧停点配对。冻结委托未包含视频。"
+    },
+    {
+      "case": 32,
+      "skill": "marketing-campaign-generator",
+      "issue": 1073,
+      "scope": "slice",
+      "pr": 1074,
+      "pr_state": "MERGED",
+      "note": "锚点和方向板。需正式选向、胸标缩览和完整投放套装。"
+    },
+    {
+      "case": 33,
+      "skill": "universal-multi-angle-grid",
+      "issue": 1002,
+      "scope": "delivery",
+      "pr": 1003,
+      "pr_state": "MERGED",
+      "note": "全套反例。线稿、格位和产品身份不符，保留 HOLD。"
+    },
+    {
+      "case": 34,
+      "skill": "mobile-app-visual-design",
+      "issue": 1066,
+      "scope": "slice",
+      "pr": 1067,
+      "pr_state": "MERGED",
+      "note": "A/B 有记录。缺真实计时、数据与其余界面状态。"
+    },
+    {
+      "case": 35,
+      "skill": "product-website",
+      "issue": 1103,
+      "scope": "delivery",
+      "pr": 1109,
+      "pr_state": "DRAFT",
+      "note": "仅静态套装。#1225 已修页内定位，默认 Agent 整套交付仍需复核。"
+    },
+    {
+      "case": 36,
+      "skill": "youtube-channel-banner",
+      "issue": 1105,
+      "scope": "slice",
+      "pr": 1110,
+      "pr_state": "DRAFT",
+      "note": "缺双方有字正式横幅，C 的下缘裁切待修。"
+    },
+    {
+      "case": 37,
+      "skill": "before-after",
+      "issue": 1091,
+      "scope": "delivery",
+      "pr": 1092,
+      "pr_state": "DRAFT",
+      "note": "实付源尺寸、木纹与披露文案未过。原生修订重开同字节。"
+    },
+    {
+      "case": 38,
+      "skill": "logo-abstract",
+      "issue": 1093,
+      "scope": "delivery",
+      "pr": 1094,
+      "pr_state": "DRAFT",
+      "note": "可编辑稿 32/64 px 已复核。默认生成纸纹与笔杆仍待审。"
+    },
+    {
+      "case": 39,
+      "skill": "banner-design-director",
+      "issue": 1095,
+      "scope": "slice",
+      "pr": 1096,
+      "pr_state": "DRAFT",
+      "note": "方向板对照。仍缺双方 21:9 同方向终图。"
+    },
+    {
+      "case": 40,
+      "skill": "anim-2d",
+      "issue": 1097,
+      "scope": "missing",
+      "pr": 1098,
+      "pr_state": "DRAFT",
+      "note": "Lovart 停在 264 积分确认。缺完整视频与同参考范围复验。"
+    },
+    {
+      "case": 41,
+      "skill": "creator-identity",
+      "issue": 1099,
+      "scope": "slice",
+      "pr": 1100,
+      "pr_state": "DRAFT",
+      "note": "缺 Lovart 锁定 B 再生成的同阶段竖封。"
+    },
+    {
+      "case": 42,
+      "skill": "pose-fission",
+      "issue": 1113,
+      "scope": "delivery",
+      "pr": 1117,
+      "pr_state": "DRAFT",
+      "note": "02、03 的取景与自然步态需同时达标。"
+    },
+    {
+      "case": 43,
+      "skill": "motion-poster-generator",
+      "issue": 1125,
+      "scope": "slice",
+      "pr": 1126,
+      "pr_state": "MERGED",
+      "note": "双侧仅静帧，缺约 6 秒动态终稿。"
+    },
+    {
+      "case": 44,
+      "skill": "live-promo-decor",
+      "issue": 1114,
+      "scope": "slice",
+      "pr": 1120,
+      "pr_state": "DRAFT",
+      "note": "缺完整贴纸交付及独立原件账单。"
+    },
+    {
+      "case": 45,
+      "skill": "linkedin-banner",
+      "issue": 1116,
+      "scope": "slice",
+      "pr": 1118,
+      "pr_state": "DRAFT",
+      "note": "缺原项目明确选 C 后的正式交付。"
+    },
+    {
+      "case": 46,
+      "skill": "game-art",
+      "issue": 1121,
+      "scope": "slice",
+      "pr": 1122,
+      "pr_state": "DRAFT",
+      "note": "已对照开屏。缺同锚确认后的横幅与其余成套交付。"
+    },
+    {
+      "case": 47,
+      "skill": "yingzao",
+      "issue": 1214,
+      "scope": "delivery",
+      "pr": 1280,
+      "pr_state": "MERGED",
+      "note": "同原照同简报，Lovart 通用 Agent。未认定同名 Skill，招牌保真和审美待审。"
+    },
+    {
+      "case": 48,
+      "skill": "fabric-collage",
+      "issue": 1215,
+      "scope": "missing",
+      "pr": 1274,
+      "pr_state": "DRAFT",
+      "note": "缺 Lovart 零参考方图。四张实图书封约 43–47%，59.93% 为原生局改。"
+    },
+    {
+      "case": 49,
+      "skill": "naive-illustration",
+      "issue": 1213,
+      "scope": "missing",
+      "pr": 1272,
+      "pr_state": "DRAFT",
+      "note": "缺 Lovart 同案原件。两张 1024² 冷开一致，320 px 远手仍偏小。"
+    }
+  ]
+}
