@@ -1,0 +1,332 @@
+{
+  "steps": [
+    {
+      "request": 1,
+      "tools": [
+        "skill",
+        "get_canvas"
+      ],
+      "usage": {
+        "prompt_tokens": 5874,
+        "completion_tokens": 86,
+        "total_tokens": 5960,
+        "prompt_tokens_details": {
+          "cached_tokens": 2816,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.001037496
+      }
+    },
+    {
+      "request": 2,
+      "tools": [
+        "skill"
+      ],
+      "usage": {
+        "prompt_tokens": 6376,
+        "completion_tokens": 80,
+        "total_tokens": 6456,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 9,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.001105632
+      }
+    },
+    {
+      "request": 3,
+      "tools": [
+        "create_frame"
+      ],
+      "usage": {
+        "prompt_tokens": 7140,
+        "completion_tokens": 428,
+        "total_tokens": 7568,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 399,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.001752432
+      }
+    },
+    {
+      "request": 4,
+      "tools": [
+        "add_shape",
+        "add_shape"
+      ],
+      "usage": {
+        "prompt_tokens": 7600,
+        "completion_tokens": 305,
+        "total_tokens": 7905,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.001742832
+      }
+    },
+    {
+      "request": 5,
+      "tools": [
+        "add_text",
+        "add_text",
+        "add_text",
+        "add_text"
+      ],
+      "usage": {
+        "prompt_tokens": 7966,
+        "completion_tokens": 849,
+        "total_tokens": 8815,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.002505432
+      }
+    },
+    {
+      "request": 6,
+      "tools": [
+        "place_image"
+      ],
+      "usage": {
+        "prompt_tokens": 8936,
+        "completion_tokens": 192,
+        "total_tokens": 9128,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.002008032
+      }
+    },
+    {
+      "request": 7,
+      "tools": [
+        "get_canvas"
+      ],
+      "usage": {
+        "prompt_tokens": 9159,
+        "completion_tokens": 76,
+        "total_tokens": 9235,
+        "prompt_tokens_details": {
+          "cached_tokens": 2816,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 15,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.002010996
+      }
+    },
+    {
+      "request": 8,
+      "tools": [
+        "export_artboard"
+      ],
+      "usage": {
+        "prompt_tokens": 9380,
+        "completion_tokens": 93,
+        "total_tokens": 9473,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.002022432
+      }
+    },
+    {
+      "request": 9,
+      "tools": [
+        "get_canvas"
+      ],
+      "usage": {
+        "prompt_tokens": 9801,
+        "completion_tokens": 151,
+        "total_tokens": 9952,
+        "prompt_tokens_details": {
+          "cached_tokens": 2560,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 146,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.00236886
+      }
+    },
+    {
+      "request": 10,
+      "tools": [
+        "get_canvas"
+      ],
+      "usage": {
+        "prompt_tokens": 10891,
+        "completion_tokens": 43,
+        "total_tokens": 10934,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.002415732
+      }
+    },
+    {
+      "request": 11,
+      "tools": [
+        "get_canvas"
+      ],
+      "usage": {
+        "prompt_tokens": 11923,
+        "completion_tokens": 43,
+        "total_tokens": 11966,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.002725332
+      }
+    },
+    {
+      "request": 12,
+      "tools": [
+        "get_canvas"
+      ],
+      "usage": {
+        "prompt_tokens": 12949,
+        "completion_tokens": 136,
+        "total_tokens": 13085,
+        "prompt_tokens_details": {
+          "cached_tokens": 2816,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 136,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.003219996
+      }
+    },
+    {
+      "request": 13,
+      "tools": [
+        "get_canvas"
+      ],
+      "usage": {
+        "prompt_tokens": 13234,
+        "completion_tokens": 64,
+        "total_tokens": 13298,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.003143832
+      }
+    },
+    {
+      "request": 14,
+      "tools": [],
+      "usage": {
+        "prompt_tokens": 13442,
+        "completion_tokens": 37,
+        "total_tokens": 13479,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        },
+        "cost": 0.003173832
+      }
+    }
+  ],
+  "hint": [
+    9
+  ]
+}
