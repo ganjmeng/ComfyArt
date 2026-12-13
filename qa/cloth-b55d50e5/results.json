@@ -1,0 +1,122 @@
+{
+  "alpha": {
+    "sha256": "b16083613d99405948706dcdf500b43ea78cb67912e12ecafd647f4fd67a9cac",
+    "tree": "b1325232706e975ad168ff64e6c1634d4c779cd8",
+    "download_match": true,
+    "box": [
+      218,
+      126,
+      820,
+      904
+    ],
+    "approx_percent": 44.7,
+    "planner_cost": 0.002053704,
+    "quote": 0.045,
+    "head": "224fadd7f13d1ca137f3da8ef312f2b103ab3d6d"
+  },
+  "beta": {
+    "sha256": "4c97d32f7072a5f02ebecd14ff1274085d6c43ffd0ea6f400dd90a7642399e50",
+    "tree": "b1325232706e975ad168ff64e6c1634d4c779cd8",
+    "download_match": true,
+    "box": [
+      190,
+      116,
+      818,
+      902
+    ],
+    "approx_percent": 47.1,
+    "planner_cost": 0.002569296,
+    "quote": 0.045,
+    "head": "224fadd7f13d1ca137f3da8ef312f2b103ab3d6d"
+  },
+  "native": {
+    "sha256": "d7662164bb571dc6f20de63e892b148f03e35c33996866c22a569a95b83c11c4",
+    "tree": "af2314bf7bcdd9ffdf616d2c0462a9926041ac68",
+    "download_match": true,
+    "box": [
+      180,
+      150,
+      832,
+      858
+    ],
+    "approx_percent": 44.0,
+    "planner_cost": 0.014231688,
+    "quote": 0.045,
+    "head": "b55d50e545bc8421fa2502df0d32b303439f9d99",
+    "send": {
+      "status": 200,
+      "skill": "fabric-collage",
+      "preset": "craft",
+      "frozen_brief_present": true,
+      "refs": 0
+    },
+    "stop": {
+      "preflight": false,
+      "image_dispatched": false,
+      "language_requests": 3,
+      "local_uploads": 0,
+      "quotes": 0,
+      "submissions": 0,
+      "denied": []
+    },
+    "tools": [
+      [
+        "skill"
+      ],
+      [
+        "get_canvas"
+      ],
+      [
+        "generate_image"
+      ]
+    ],
+    "prompt_sha": "7cb6d7c861ad23c02f06ddf3303f58f8e05d2aec8662b0edbf9bfc095cc9eabb",
+    "original_test_exit": 0,
+    "allowed_copy": true
+  },
+  "again": {
+    "sha256": "f4b7205d72bf02340d97f67a8a80f60338aafd4361eac1debee5f8d87e4c917c",
+    "tree": "af2314bf7bcdd9ffdf616d2c0462a9926041ac68",
+    "download_match": true,
+    "box": [
+      226,
+      112,
+      800,
+      898
+    ],
+    "approx_percent": 43.0,
+    "planner_cost": 0.013967196,
+    "quote": 0.045,
+    "head": "b55d50e545bc8421fa2502df0d32b303439f9d99",
+    "send": {
+      "status": 200,
+      "skill": "fabric-collage",
+      "preset": "craft",
+      "frozen_brief_present": true,
+      "refs": 0
+    },
+    "stop": {
+      "preflight": false,
+      "image_dispatched": false,
+      "language_requests": 3,
+      "local_uploads": 0,
+      "quotes": 0,
+      "submissions": 0,
+      "denied": []
+    },
+    "tools": [
+      [
+        "skill"
+      ],
+      [
+        "get_canvas"
+      ],
+      [
+        "generate_image"
+      ]
+    ],
+    "prompt_sha": "f2ca8035b2d83cc2f423d2c12b680187048e7557cba00e117146ad0583fa0acc",
+    "original_test_exit": 1,
+    "allowed_copy": true
+  }
+}
