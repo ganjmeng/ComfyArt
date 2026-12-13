@@ -1,0 +1,33 @@
+{
+  "tree": "f0517411fb20e3e0c0ad1e66d6e4dee81f3eb83f",
+  "project": "naive-illustration-cold-1213",
+  "closed_and_relaunched": true,
+  "shape": {
+    "id": "shape:VOUSgWN0S-ZVQtFmGKaNw",
+    "asset": "asset:-1401237976",
+    "src": "/api/view?filename=original.png&subfolder=comfyart&type=input",
+    "type": "image",
+    "name": "original.png",
+    "size": [
+      1024,
+      1024
+    ]
+  },
+  "source_sha256": "ced1221ec3afbff4967b8a49a267a6b5a34fb54690b8abd950e8d4614f0d278a",
+  "download_sha256": "ced1221ec3afbff4967b8a49a267a6b5a34fb54690b8abd950e8d4614f0d278a",
+  "identical_pixels": true,
+  "screen_full": {
+    "x": 579.125,
+    "y": 139.125,
+    "width": 1024,
+    "height": 1024
+  },
+  "screen_320": {
+    "x": 930.8755493164062,
+    "y": 490.87554931640625,
+    "width": 319.99993896484375,
+    "height": 320
+  },
+  "quotes": 0,
+  "submits": 0
+}
