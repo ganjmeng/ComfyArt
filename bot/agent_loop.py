@@ -1111,10 +1111,14 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 # One request only. Preserve the tool JSON, user messages and saved transcript.
                 system = request_messages[0]
                 hint = ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
-                        "直接用用户的语言简短回复，无需再调用 get_canvas 或重复导出。应用会核对画板修订。"
+                        "用用户的语言简短回复，遵循用户指定的回复格式、长度和必答内容，依据实际结果回答。"
+                        "原生导出不套用生成后的审图、完成摘要和下一步建议模板。"
+                        "无需再调用 get_canvas 或重复导出。应用会核对画板修订。"
                         "有未完成或不确定的事项时，继续处理或询问用户。" if ctx.lang == "zh" else
                         "Check the saved PNG against the requested dimensions, count and all deliverables. "
-                        "If all are satisfied, reply briefly in the user's language without calling get_canvas "
+                        "If all are satisfied, reply briefly in the user's language, following their requested format, "
+                        "length and required details. Ground the reply in actual results. Skip the post-generation "
+                        "review, Done and next-step template for native exports. Do not call get_canvas "
                         "or exporting again. The app checks the artboard revision. Otherwise continue or ask.")
                 request_messages = [{**system, "content": system["content"] + "\n\n" + hint}, *request_messages[1:]]
             export_hint = False
