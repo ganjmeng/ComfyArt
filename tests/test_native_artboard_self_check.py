@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 
 from ComfyArt.bot import agent_loop, local_llm
-from ComfyArt.bot.self_check import ArtboardState, check
+from ComfyArt.bot.self_check import ArtboardState, TextReplacement, check, missing_note
 from test_agent_budget_391 import Rig, calls, card, reply, stop_of
 from test_self_check_383 import gen_blocks
 
@@ -67,7 +67,8 @@ def export_blocks(receipt=CURRENT_RECEIPT, *, request=REQUEST, call="export-one"
     ]
 
 
-@pytest.mark.parametrize("canvas", ["frame", "missing", "image", "resized", "unavailable", "dimensions-only"])
+@pytest.mark.parametrize("canvas", ["frame", "missing", "image", "resized", "unavailable", "dimensions-only",
+                                    "copy-old", "copy-current"])
 async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_retry(monkeypatch, canvas, saved_export_png):
     _, receipt = saved_export_png()
 
@@ -85,7 +86,11 @@ async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_r
                 return json.dumps({"shapes": [], "export_revisions": {}})
             if canvas == "dimensions-only":
                 return json.dumps({"shapes": [shape]})
-            return json.dumps(live_artboard(shape))
+            data = live_artboard(shape)
+            if canvas.startswith("copy-"):
+                assert args["_verify_texts"] == [{"id": TEXT_ID, "text": NEW_TEXT, "frame_id": FRAME}]
+                data["verified_text_ids"] = [TEXT_ID] if canvas == "copy-current" else []
+            return json.dumps(data)
         pytest.fail(f"Unexpected tool call: {name}")
 
     def script(_messages, index):
@@ -97,18 +102,22 @@ async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_r
 
     rig = Rig(monkeypatch, script, mcp=mcp)
     monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL})
-    result, events = await rig.send(GOAL)
+    result, events = await rig.send(EDIT_PROMPT + GOAL if canvas.startswith("copy-") else GOAL)
     assert rig.n == 2 and not rig.paid_mcp()
     assert "应用会核对画板修订" in rig.requests[1][0]["content"]
     assert len([action for action, _ in rig.mcp if action == TOOL]) == 1
     assert len([action for action, _ in rig.mcp if action == "get_canvas"]) == 2
     summary = result.run["self_check"]
-    live = canvas == "frame"
+    live = canvas in {"frame", "copy-current"}
+    placed = live or canvas == "copy-old"
+    if canvas == "copy-old":
+        assert summary["unverified_text_ids"] == [TEXT_ID]
+        assert "未核实指定的文字修改" in card(events)["copy"]["zh"]["body"]
     assert summary["expected"] == summary["exported_artboards"] == 1
     assert summary["generated"] == 0
     assert summary["self_check"] == ("pass" if live else "fail")
-    assert summary["placed"] == int(live)
-    assert summary["placed_ids"] == ([FRAME] if live else [])
+    assert summary["placed"] == int(placed)
+    assert summary["placed_ids"] == ([FRAME] if placed else [])
     assert stop_of(result)["code"] == ("done" if live else "stuck:self_check_failed")
     expected_copy = ["正在导出终稿。", "终稿已导出。"] if live else ["正在导出终稿。"]
     assert [event.text for event in events if event.t == "delta"] == expected_copy
@@ -212,6 +221,49 @@ def test_file_receipt_needs_a_live_frame_with_same_size(frame_map):
     sc = check(GOAL, export_blocks(), canvas_ids={FRAME}, canvas_export_revisions=frame_map)
     assert sc.exported_artboards == 1 and sc.generated == sc.placed == 0 and sc.missing == 1
     assert sc.canvas_checked is (frame_map is not None) and not sc.passed
+
+
+TEXT_ID = "shape:caption"
+NEW_TEXT = "铝镁合金声学外壳"
+EDIT_PROMPT = f"请把 SONA 画板 {FRAME} 内的可编辑文字 {TEXT_ID} 从「旧文字」改成「{NEW_TEXT}」。"
+
+
+@pytest.mark.parametrize(("edit", "literal", "frame_id"), [
+    (EDIT_PROMPT, NEW_TEXT, FRAME),
+    (f"請將畫板 {FRAME} 內的可編輯文字 {TEXT_ID} 改為「新版」。", "新版", FRAME),
+    (f"请将文字图层 {TEXT_ID} 从「生成图片」改为「2× JPG，390×844」。", "2× JPG，390×844", None),
+    (f"Change editable text shape {TEXT_ID} from 'Old.' to 'Generate a 2× JPG, 390×844.'", "Generate a 2× JPG, 390×844.", None),
+    (f"Keep the product's outline. Replace text shape {TEXT_ID} 'Old' with 'New.'", "New.", None),
+])
+def test_explicit_text_replacement_is_separate_from_native_png_acceptance(edit, literal, frame_id):
+    prompt = edit + "\nExport artboard shape:comparison as a 1× PNG."
+    pending = check(prompt, export_blocks(), canvas_export_revisions=LIVE)
+    assert pending.text_replacements == {TEXT_ID: TextReplacement(literal, frame_id)}
+    assert not pending.passed and pending.missing == 0 and pending.exported_artboards == pending.placed == 1
+    assert pending.to_dict()["unverified_text_ids"] == [TEXT_ID]
+    assert "未核实指定的文字修改" in missing_note(pending, "zh")
+    assert "could not be verified" in missing_note(pending, "en")
+    verified = check(prompt, export_blocks(), canvas_export_revisions=LIVE, verified_text_ids={TEXT_ID})
+    assert verified.passed and verified.unverified_text_ids == []
+
+
+@pytest.mark.parametrize("prefix", [
+    f"不要把可编辑文字 {TEXT_ID} 从「旧」改成「新」。",
+    f"Do not change editable text shape {TEXT_ID} from ‘Old’ to ‘New’.",
+    f"保留参考说明『背景保持。把可编辑文字 {TEXT_ID} 从「旧」改成「新」』。",
+    f"Keep the printed example “Before. Change text shape {TEXT_ID} from 'Old' to 'New.'”",
+    f"请把可编辑文字 {TEXT_ID} 留在原处。另打印「改成新字」。",
+])
+def test_reference_or_negative_text_instructions_do_not_add_a_replacement_requirement(prefix):
+    actual = check(prefix + "\nExport artboard shape:comparison as a 1× PNG.",
+                   export_blocks(), canvas_export_revisions=LIVE)
+    assert actual.passed and not actual.text_replacements
+
+
+def test_missing_png_and_unverified_text_are_both_reported():
+    result = check(EDIT_PROMPT + "请导出画板。", [])
+    assert result.missing == 1 and result.unverified_text_ids == [TEXT_ID]
+    assert "仍缺 1 张" in missing_note(result, "zh") and "未核实指定的文字修改" in missing_note(result, "zh")
 
 
 def test_frames_and_cropped_clones_are_not_native_exports():

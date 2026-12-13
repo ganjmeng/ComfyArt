@@ -512,7 +512,7 @@ PINNED_SHA256 = {
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
     "bot/skill_output.py": "d4fc2bf28fe835fb15c5ec4fe94bb52175aa8139525830d94ce623b8027238bc",  # #1089 Taobao agent plan
     "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "c9ffa4e15089ed6145aba52131fbf999d916b5819f838c188def574112bebf3a",  # #1226 verified native export
+    "bot/self_check.py": "88cd022915b41ca6c2aed1add37f1155d5b105c0cf404c305d8fadfa8c51ac95",  # #1226 verified native export
 }
 
 

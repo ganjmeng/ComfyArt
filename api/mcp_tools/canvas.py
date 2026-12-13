@@ -13,7 +13,7 @@ from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, re
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
-from ._context import BOT_CHAT_ID, PROJECT
+from ._context import BOT_CHAT_ID, MCP_EXTERNAL, PROJECT
 from .bot_tools import maybe_ask_run_approval
 
 log = logging.getLogger("comfyart")
@@ -88,6 +88,8 @@ def _validate_font_weight(weight) -> None:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "get_canvas" and MCP_EXTERNAL.get():
+            args.pop("_verify_texts", None)
         if action == "add_text" and "font_weight" in args:
             _validate_font_weight(args["font_weight"])
         if action == "update_shapes" and isinstance(args.get("updates"), list):
