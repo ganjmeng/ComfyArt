@@ -14,9 +14,11 @@ import json
 import pytest
 
 from ComfyArt.api import chat_store, paid_guard
-from ComfyArt.api.bot_turns import loose_src_map, resolve_loose_ref, resolve_loose_refs
+from ComfyArt.api.bot_turns import _replay_history, loose_src_map, resolve_loose_ref, resolve_loose_refs
 from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
+from ComfyArt.bot.local_llm import LocalLlmProvider
+from ComfyArt.bot.providers import TurnHandle, TurnRequest
 
 UPLOAD_URL = "/api/view?filename=chat-upload-952.png&type=input"
 UPLOAD_URL_1 = "/api/view?filename=chat-upload-952-b.png&type=input"
@@ -83,6 +85,18 @@ def test_loose_src_map_latest_message_wins():
     assert loose_src_map("") == {}
 
 
+def test_queued_message_cannot_replace_reference_in_the_active_turn():
+    chat = _chat_with_uploads(("loose:0", UPLOAD_URL, "photo.png"))
+    queued = chat_store.create_message(
+        chat_id=chat["id"], role="user", status="queued",
+        blocks=[{"type": "image", "url": UPLOAD_URL_1, "shape": "loose:0"}],
+    )
+    assert loose_src_map(chat["id"]) == {"loose:0": UPLOAD_URL}
+    assert all(ref["src"] == UPLOAD_URL for item in _replay_history(chat["id"], "") for ref in item.get("refs", []))
+    chat_store.update_message(chat["id"], queued["id"], status="done")
+    assert loose_src_map(chat["id"]) == {"loose:0": UPLOAD_URL_1}
+
+
 def test_resolve_loose_ref_unknown_index_errors():
     with pytest.raises(ValueError, match=r'no loose upload "loose:9"'):
         resolve_loose_ref("loose:9", {"loose:0": UPLOAD_URL})
@@ -130,3 +144,63 @@ def test_generate_image_unknown_loose_index_without_chat_is_refused(relay):
     assert SENT == []
     assert result["submitted"] is False
     assert result["error"] == 'no loose upload "loose:0"'
+
+
+def test_quote_rejects_an_unknown_loose_reference():
+    model, info = canvas.quote_route("generate_image", {"prompt": "p", "refs": ["loose:9"]})
+    assert model == ""
+    refusal = info["param_blocked"]
+    assert refusal["kind"] == "invalidReference"
+    assert not refusal["submitted"]
+
+
+async def test_local_quote_resolves_prepared_reference_from_the_current_chat(monkeypatch):
+    chat = _chat_with_uploads(("loose:0", UPLOAD_URL, "photo.png"))
+    other = _chat_with_uploads(("loose:0", UPLOAD_URL_1, "other.png"))
+    provider = LocalLlmProvider(base_url=lambda: "http://mock-no-network/v1")
+    prices = []
+    args = {"prompt": "Draw the uploaded portrait", "refs": ["loose:0"]}
+    plan = {"steps": [{"text": "Portrait", "tool": "generate_image", "arguments": args}]}
+    calls = [{"id": "quote-952", "function": {"name": "quote_plan", "arguments": json.dumps(plan)}}]
+
+    async def request(_session, _method, url, **_kwargs):
+        if url.endswith("/chat/completions"):
+            return {"choices": [{"message": {"content": "", "tool_calls": calls}}]}
+        return {"result": {"tools": [{"name": "generate_image"}]}}
+
+    def select(action, opts, **_kwargs):
+        assert action == "generate_image"
+        assert opts["refs"] == [UPLOAD_URL]
+        return {"edit_model": "reference-edit", "category": "references"}
+
+    async def price(model, inputs):
+        prices.append((model, inputs["images"]))
+        return 0.10, "exact", ""
+
+    async def cancel(*_args, **_kwargs):
+        return "cancel"
+
+    async def emit(_event):
+        pass
+
+    async def unexpected_submit(*_args, **_kwargs):
+        pytest.fail("the cancelled quote must not submit")
+
+    monkeypatch.setattr(canvas, "select_model", select)
+    monkeypatch.setattr(provider, "_request_json", request)
+    monkeypatch.setattr(provider, "_threshold", lambda: 0.01)
+    monkeypatch.setattr(provider, "_price_one", price)
+    monkeypatch.setattr(provider, "_confirm_plan", cancel)
+    monkeypatch.setattr(provider, "_mcp_call_tool", unexpected_submit)
+    token = BOT_CHAT_ID.set(other["id"])
+    try:
+        result = await provider.send(TurnRequest(
+            chat_id=chat["id"], user_text="Draw the uploaded portrait", lang="en",
+            mcp_endpoint="http://mock-no-network/mcp", model="mock",
+        ), emit, TurnHandle())
+        assert not result.error
+        assert prices == [("reference-edit", ["ref-1"])]
+        assert BOT_CHAT_ID.get() == other["id"]
+        assert args["refs"] == ["loose:0"]
+    finally:
+        BOT_CHAT_ID.reset(token)

@@ -25,7 +25,7 @@ pw = pytest.importorskip("playwright.async_api")
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "wavespeed_catalog_subset.json").read_text())
 ZH = json.loads((ROOT / "src/locales/zh.json").read_text())
-EDIT = "openai/gpt-image-2.5-sunburst/edit"
+EDIT = "openai/gpt-image-2.6-sunburst/edit"
 SAM = "wavespeed-ai/sam3-image"
 REAL_CURATED = wavespeed.load_curated
 SHOTS = Path("/tmp/pr195-shots")
@@ -192,7 +192,7 @@ async def page(app_url, tmp_path):
         await pg.wait_for_timeout(1500)
         if await pg.locator(".ca-modal").count():
             await pg.locator(".ca-modal button").nth(-2).click()
-        await pg.locator("input[type=file][accept*=image]").first.set_input_files(str(src))
+        await pg.locator(".ca-dock input[type=file][multiple]").set_input_files(str(src))
         await pg.locator(".tl-image").first.wait_for()
         await pg.wait_for_timeout(800)
         await pg.keyboard.press("Escape")

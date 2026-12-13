@@ -12,6 +12,8 @@ import pytest
 
 from ComfyArt.bot import agent_loop as al
 
+from loopback_static import serve_static_directory
+
 ROOT = Path(__file__).resolve().parent.parent
 pw = pytest.importorskip("playwright.sync_api")
 pytestmark = pytest.mark.skipif(not (ROOT / "node_modules" / ".bin" / "rolldown").exists() or not shutil.which("node"),
@@ -75,13 +77,13 @@ def page(tmp_path_factory):
     (d / "index.html").write_text(f"<!doctype html><meta charset=utf-8><style>{css}</style><div id=root></div>"
         "<script>window.WebSocket = class { constructor() {} send() {} close() {} addEventListener() {} }</script>"  # no live socket
         "<script src=app.js></script>")
-    with pw.sync_playwright() as p:
+    with serve_static_directory(d) as origin, pw.sync_playwright() as p:
         try:
             b = p.chromium.launch()
         except Exception as e:  # browsers not installed
             pytest.skip(f"no chromium: {e}")
         pg = b.new_page(viewport={"width": 412, "height": 900}, device_scale_factor=2)
-        pg.goto((d / "index.html").as_uri())
+        pg.goto(f"{origin}/index.html")
         pg.wait_for_function("window.__ready === true")
         yield pg
         b.close()

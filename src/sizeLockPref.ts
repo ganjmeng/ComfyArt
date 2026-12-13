@@ -75,7 +75,9 @@ export function lockedDeliveryNotice(meta: { sizeLockModel?: unknown; pixelSize?
     const got = item.w > 0 && item.h > 0 ? { width: item.w, height: item.h } : null
     // #924: a same-ratio file whose long side is not shorter passes with no notice, even when
     // the exact pixels differ. A failed ratio or long-side check still produces a size notice.
-    const ok = ratioLockOk(want, got)
+    const ok = meta.sizeLockMode === 'ratio_cover'
+      ? got?.width === want.width && got?.height === want.height
+      : ratioLockOk(want, got)
     if (!ok) return { kind: got ? 'size' : 'unread', want, got, mode }
   }
   return null
