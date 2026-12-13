@@ -390,7 +390,7 @@ _NON_CANVAS_WRITE_TOOLS = frozenset({
 
 
 def _view_canvas_key(name: str, args: dict) -> str:
-    """Deduplicate full views by target and cropped reviews by target, region, and size."""
+    """Track zoom for single targets and exact regions for pixel crops."""
     if _tool_base(name) != "view_canvas":
         return ""
     ids = args.get("ids") if isinstance(args, dict) else None
@@ -403,9 +403,30 @@ def _view_canvas_key(name: str, args: dict) -> str:
         )
     if isinstance(ids, list):
         norm = sorted({str(i).strip() for i in ids if str(i).strip()})
+        if len(norm) == 1:
+            limit = args.get("max_px")
+            size = max(1, min(2048, limit)) if type(limit) is int and limit else 1024
+            return f"single:{size}:{norm[0]}"
         if norm:
             return "ids:" + ",".join(norm)
     return "page"
+
+
+def _already_viewed(key: str, viewed: Optional[set]) -> bool:
+    """Allow half and full size checks without resending pixels for small zoom changes."""
+    if not key or not viewed:
+        return False
+    if key in viewed:
+        return True
+    if not key.startswith("single:"):
+        return False
+    _, size, target = key.split(":", 2)
+    for previous in viewed:
+        if previous.startswith("single:"):
+            _, prior, other = previous.split(":", 2)
+            if target == other and int(size) < 2 * int(prior) and int(prior) < 2 * int(size):
+                return True
+    return False
 
 
 def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
@@ -2873,7 +2894,7 @@ class LocalLlmProvider(AgentProvider):
         skill_key = item["skill_key"]
         cached = item["cached"] = item["cached"] and skill_key in skill_cache
         view_key = _view_canvas_key(name, args)
-        view_unchanged = bool(view_key) and viewed_canvas is not None and view_key in viewed_canvas
+        view_unchanged = _already_viewed(view_key, viewed_canvas)
         price = 0.0
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
@@ -2947,7 +2968,7 @@ class LocalLlmProvider(AgentProvider):
         successful_tool = not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]"))
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
-        if viewed_canvas is not None and successful_tool:
+        if viewed_canvas is not None and successful_tool and not view_unchanged:
             if view_key:
                 viewed_canvas.add(view_key)
             elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:

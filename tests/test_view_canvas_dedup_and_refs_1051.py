@@ -153,7 +153,16 @@ async def test_view_canvas_error_is_not_cached(monkeypatch):
     )
     assert calls_n == 2
     assert any(m["role"] == "user" for m in out2)
-    assert "ids:shape:x" in viewed
+    assert _view_canvas_key("view_canvas", item["args"]) in viewed
+
+    # A nearby size is a retry. Half width is a separate legibility check, once per revision.
+    for limit, attached in [(900, False), (512, True), (512, False), (1024, False), (2048, True), (4096, False)]:
+        messages = await provider._emit_mcp(
+            {**item, "args": {"ids": ["shape:x"], "max_px": limit}},
+            session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",
+            skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+        )
+        assert any(m["role"] == "user" for m in messages) is attached
 
 
 async def test_readonly_limit_uses_summary_nudge(monkeypatch, store):
