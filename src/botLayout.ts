@@ -191,9 +191,13 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
     throw new CanvasInputError('crop requires exactly one artboard or image id')
   }
   const asset = target.type === 'image' ? mediaAsset(editor, target) : null
+  // place_image records a full [0,1] rectangle even when no pixels were removed.
+  const crop = target.type === 'image' && target.props.crop
+  const trimmed = crop && (crop.topLeft.x !== 0 || crop.topLeft.y !== 0 ||
+    crop.bottomRight.x !== 1 || crop.bottomRight.y !== 1)
   if (target.type === 'image' && (editor.getAncestorPageId(target) !== editor.getCurrentPageId() ||
       asset?.type !== 'image' || asset.props.isAnimated || !asset.props.src.startsWith('/api/view?') ||
-      target.props.crop || target.props.flipX || target.props.flipY)) {
+      trimmed || target.props.flipX || target.props.flipY)) {
     throw new CanvasInputError('use an uncropped, unflipped static project image on this page or inspect its artboard')
   }
   // Image coordinates refer to the source pixels, even when the canvas placement is small.
