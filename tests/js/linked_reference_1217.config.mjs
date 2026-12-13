@@ -9,11 +9,13 @@ const stubs = {
     export const sendMessage = async (input) => globalThis.collectLinkedReferenceSend(input)
     export const settingsAtom = { get: () => ({ 'memory-enabled': false }) }
     export const botEnabledAtom = { get: () => true }
+    export const chatIdAtom = { get: () => null }
     export const logDirect = () => undefined
   `,
   generate: unused(['capRefs', 'createGenerator', 'generate', 'genInfoOf', 'nearestRatio']),
   genOptions: 'export const DURATIONS = [], VIDEO_RATIOS = []',
   comfy: unused(['uploadImage', 'viewUrl']),
+  notices: unused(['currentProject']),
   jobs: `
     export const fileSrc = (editor, shape) => editor.getAsset(shape.props.assetId)?.props.src ?? null
     export const placeMedia = () => undefined

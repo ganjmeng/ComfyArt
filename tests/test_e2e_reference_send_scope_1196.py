@@ -1,4 +1,4 @@
-"""A failed local send restores the Reference draft to its original chat or unbound scope."""
+"""Delayed uploads and failed sends stay within their original Reference draft scope."""
 import asyncio
 import os
 from pathlib import Path
@@ -75,6 +75,32 @@ async def test_failed_send_preserves_draft_origin(app_url, mock_ws, fake_provide
                 await card.get_by_test_id("project-reference-attach").click()
                 await composer.fill(another)
                 await open_chat("Original chat A")
+                await pw.expect(composer).to_have_value("")
+
+                # A batch started in A still prepares project cards in order, without editing B.
+                uploading, resume = asyncio.Event(), asyncio.Event()
+
+                async def delay_upload(route):
+                    uploading.set()
+                    await asyncio.wait_for(resume.wait(), 12)
+                    await route.continue_()
+
+                await page.route("**/upload/image*", delay_upload, times=1)
+                await page.locator('.ca-composer input[type="file"]').set_input_files([
+                    _image("first.png", "#824b33"), _image("second.png", "#547e86"),
+                ])
+                await asyncio.wait_for(uploading.wait(), 10)
+                try:
+                    await open_chat("Other chat B")
+                    await pw.expect(composer).to_have_value(another)
+                finally:
+                    resume.set()
+                await pw.expect(shelf.locator(".ca-project-refs__name")).to_have_text(["second.png", "first.png", name])
+                await pw.expect(draft).to_have_count(1)
+                await pw.expect(draft).to_have_attribute("title", name)
+                await pw.expect(composer).to_have_value(another)
+                await open_chat("Original chat A")
+                await pw.expect(draft).to_have_count(0)
                 await pw.expect(composer).to_have_value("")
             await card.get_by_test_id("project-reference-attach").click()
             await composer.fill("/Motion")
