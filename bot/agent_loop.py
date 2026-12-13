@@ -39,7 +39,6 @@ from .run_budget import (
     StopReason,
     READONLY_LIMIT_NUDGE,
     TRY_ANOTHER_APPROACH,
-    artifact_ids,
     confirm_policy,
     message_tokens,
     messages_tokens,
@@ -1259,10 +1258,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                            result=str(b.get("text") or ""),
                                            failed=_result_failed(b)))
             for o in obs:
-                if not o.failed:
-                    for a in sorted(artifact_ids(o.result)):
-                        if a not in ctx.artifacts:
-                            ctx.artifacts.append(a)
+                for a in sorted(o.artifacts()):
+                    if a not in ctx.artifacts:
+                        ctx.artifacts.append(a)
             from ..api.mcp_commands import mandatory_browser_stop
             blocked = next((mandatory_browser_stop(o.result) for o in obs if mandatory_browser_stop(o.result)), "")
             if blocked:

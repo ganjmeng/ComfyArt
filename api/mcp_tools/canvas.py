@@ -1185,15 +1185,17 @@ SPECS: dict[str, dict] = {
         ["width", "height"]),
     "place_image": _tool(
         "Place a new editable copy of an existing canvas image inside a frame without changing its source. "
+        "Supply a canvas shape id or skill_image {id, path} from reading an installed skill's bundled image. "
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
         "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id.",
-        {"id": _ID, "frame": _PLACE["frame"], **_REGION,
+        {"id": _ID, "skill_image": _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"]),
+         "frame": _PLACE["frame"], **_REGION,
          "crop": _schema(
              {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
              ["left", "top", "right", "bottom"],
          )},
-        ["id", "frame", "x", "y", "width", "height", "crop"]),
+        ["frame", "x", "y", "width", "height", "crop"]),
     "export_artboard": _tool(
         "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
         "The required integer width and height must match the existing artboard and the physical PNG pixels. "
@@ -1225,8 +1227,12 @@ SPECS: dict[str, dict] = {
          "old": {"type": "string"}, "new": {"type": "string"}},
         ["action"]),
     "skill": _tool(
-        "Installed skills (instruction packs). action list (returns id, name and description); read with id or name "
-        "(and optional path for a bundled file); save with name and instructions to store a reusable workflow the "
+        "Installed skills (instruction packs). List returns one page of ids, names and description previews; "
+        "use query to filter by id or name. Continue with the same query and offset=next_offset while has_more. "
+        "Read with id or name "
+        "(and optional path for a bundled file); resources with the same id or name lists paths and types, "
+        "using offset=next_offset for more entries. A bundled image read returns a skill_image selector for place_image. "
+        "Save with name and instructions to store a reusable workflow the "
         "user wants to keep, plus an optional one-line description. To edit an existing skill, save with its id "
         "(several skills can share a name); instructions and description you leave out are kept. "
         "A long read is paged: it returns content plus offset, total_chars, next_offset and has_more. When "
@@ -1234,11 +1240,10 @@ SPECS: dict[str, dict] = {
         "a bundled file) to read the rest; a page is the real text, never a summary, and one page is never the "
         "whole skill. "
         "When a task matches a skill, read it first and follow it.",
-        {"action": {"type": "string", "enum": ["list", "read", "save"]}, "id": {"type": "string"}, "name": {"type": "string"},
-         "path": {"type": "string"},
-         "offset": {"type": "integer", "description": "Character offset into the skill text for a paged read; "
-                                                       "use next_offset from the previous page."},
-         "limit": {"type": "integer", "description": "Characters to return from offset (max 3000)."},
+        {"action": {"type": "string", "enum": ["list", "read", "resources", "save"]}, "id": {"type": "string"}, "name": {"type": "string"},
+         "path": {"type": "string"}, "query": {"type": "string", "description": "Case-insensitive list filter for id or display name."},
+         "offset": {"type": "integer", "description": "Use next_offset from the previous page. List/resources count entries; read uses a UTF-16 text offset."},
+         "limit": {"type": "integer", "description": "Maximum entries for list/resources (20) or UTF-16 text units for read (3000)."},
          "instructions": {"type": "string"}, "description": {"type": "string"}},
         ["action"]),
     "custom_workflow": _tool(
