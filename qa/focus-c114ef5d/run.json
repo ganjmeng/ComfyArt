@@ -1,0 +1,80 @@
+{
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "account": {
+    "language_requests": 11,
+    "blocked": [],
+    "uploads": 0,
+    "submits": 0,
+    "quotes": 0
+  },
+  "model_tool_batches": [
+    [
+      "skill",
+      "get_canvas"
+    ],
+    [
+      "skill"
+    ],
+    [
+      "get_canvas"
+    ],
+    [
+      "create_frame"
+    ],
+    [
+      "add_shape",
+      "place_image"
+    ],
+    [
+      "add_shape",
+      "add_text"
+    ],
+    [
+      "add_text",
+      "add_text"
+    ],
+    [
+      "add_text"
+    ],
+    [
+      "get_canvas"
+    ],
+    [
+      "export_artboard"
+    ],
+    []
+  ],
+  "checks_after_export": [
+    "get_canvas",
+    "get_canvas"
+  ],
+  "receipt": {
+    "project": "dihua-current-composer",
+    "language_requests": 11,
+    "poster": "149e6207d0c97f1a28e4d42328ada4680819c8293d6e93503c2edd12f554387d",
+    "source_jpeg": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+    "zip_sha256": "b431dc3f12e4a9ae0323acb2d415eeb2fbda0eb25b605fb2ad010b4c44da202b",
+    "layout_read": true,
+    "instructions_read": true,
+    "cold_toolbar_sha256": "149e6207d0c97f1a28e4d42328ada4680819c8293d6e93503c2edd12f554387d",
+    "cold_exact": true,
+    "terminal": [
+      {
+        "status": "done",
+        "self_check": {
+          "self_check": "pass",
+          "kind": "image",
+          "expected": 1,
+          "generated": 0,
+          "placed": 1,
+          "missing": 0,
+          "placed_ids": [
+            "shape:4p1xP1pkD0Ljm0n0RdbNF"
+          ],
+          "exported_artboards": 1
+        }
+      }
+    ]
+  },
+  "recovered_from_ten_persisted_records": true
+}
