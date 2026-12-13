@@ -1,5 +1,11 @@
+import hashlib
+import io
 import logging
+from pathlib import Path
 
+from PIL import Image
+
+from .._common import view_path
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
@@ -904,8 +910,9 @@ SPECS: dict[str, dict] = {
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
         "x/y/width/height, parent, image or video URL and its pixel size, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
-        "brand kit and running generations. page selects another page by id or name.",
-        {"page": {"type": "string"}}),
+        "brand kit and running generations. page selects another page by id or name. "
+        "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
+        {"page": {"type": "string"}, "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024).",
@@ -1187,6 +1194,14 @@ SPECS: dict[str, dict] = {
              ["left", "top", "right", "bottom"],
          )},
         ["id", "frame", "x", "y", "width", "height", "crop"]),
+    "export_artboard": _tool(
+        "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
+        "The required integer width and height must match the existing artboard and the physical PNG pixels. "
+        "Optional background=true includes the canvas background. Returns the saved PNG URL, its SHA-256, "
+        "the exported content revision and the same editable artboard id.",
+        {"id": _ID, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+         "background": {"type": "boolean"}},
+        ["id", "width", "height"], timeout=SLOW_S),
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
         "(degrees), name (frames), text (text shapes), color (hex; text color or shape fill), opacity "
@@ -1265,12 +1280,39 @@ async def _list_models(args: dict) -> dict:
     return out
 
 
+async def _export_artboard(args: dict) -> dict:
+    from ...bot.self_check import _local_export_url, valid_content_revision
+
+    result = await _relay_run("export_artboard", args, "", SLOW_S)
+    size = (args.get("width"), args.get("height"))
+    if (not isinstance(result, dict) or result.get("status") != "done" or result.get("format") != "png" or
+            result.get("id") != args.get("id") or (result.get("width"), result.get("height")) != size or
+            not _local_export_url(result.get("url"))):
+        raise ValueError("artboard export returned no verified PNG")
+    if not valid_content_revision(result.get("content_revision")):
+        raise ValueError("artboard export returned no valid content revision; reopen the canvas and export again")
+    try:
+        data = Path(view_path(result["url"])).read_bytes()
+        with Image.open(io.BytesIO(data)) as png:
+            matches = png.format == "PNG" and png.size == size
+            if matches:
+                png.verify()
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as e:
+        raise ValueError("exported artboard PNG could not be read") from e
+    if not matches:
+        raise ValueError("saved PNG dimensions do not match the artboard")
+    if result.get("sha256") != hashlib.sha256(data).hexdigest():
+        raise ValueError("saved PNG bytes do not match the rendered artboard")
+    return result
+
+
 TOOLS: dict[str, dict] = {
     name: {"description": spec["description"], "inputSchema": spec["inputSchema"],
            "handler": _relay(name, **spec["relay"])}
     for name, spec in SPECS.items()
 }
 TOOLS["list_models"]["handler"] = _list_models
+TOOLS["export_artboard"]["handler"] = _export_artboard
 TOOLS["wait_generation"] = {
     "description": (
         "Wait for generations started by generate_image, generate_video and the edit tools. ids are the "

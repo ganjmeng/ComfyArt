@@ -1,7 +1,11 @@
+import { sha256 } from '@noble/hashes/sha2.js'
+import { bytesToHex } from '@noble/hashes/utils.js'
 import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
+import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { settingsAtom } from './bot'
 import { placeInChatFrame } from './chatFrame'
+import { uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset } from './jobs'
@@ -91,6 +95,19 @@ function textProps(args: Args): Partial<TextShape['props']> {
 
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
+    if (Array.isArray(args.export_revisions_for)) {
+      const frames = [...new Set(args.export_revisions_for)].slice(0, MAX_SHAPES).flatMap((id) => {
+        const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
+        return frame?.type === 'frame' ? [frame] : []
+      })
+      const exportRevisions = Object.fromEntries(frames.map((frame) => [frame.id, {
+        width: frame.props.w, height: frame.props.h, content_revision: artboardContentRevision(editor, frame),
+      }]))
+      return {
+        export_revisions: exportRevisions,
+        shapes: frames.map((frame) => ({ id: frame.id, type: frame.type, width: frame.props.w, height: frame.props.h })),
+      }
+    }
     const page = pageOf(editor, args.page)
     const ids = [...editor.getPageShapeIds(page.id)]
     const shapes = toPageShapes(editor, ids).filter((s) => s.type !== COMMENT).slice(0, MAX_SHAPES).map((s) => describe(editor, s))
@@ -209,6 +226,47 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       },
     })
     return { id }
+  },
+  export_artboard: async (editor, args) => {
+    const frame = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
+    if (frame?.type !== 'frame' || !editor.getSortedChildIdsForParent(frame.id).length) {
+      throw new Error('export requires a non-empty artboard')
+    }
+    const { width, height } = args
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 ||
+        frame.props.w !== width || frame.props.h !== height) {
+      throw new Error('export width and height must match the artboard at 1x')
+    }
+    const { revision, hasChanged, dispose } = watchArtboardExport(editor, frame)
+    const currentFrame = () => {
+      const current = editor.getShape(frame.id)
+      if (current?.type !== 'frame' || current.props.w !== width || current.props.h !== height) {
+        throw new Error('artboard size changed during export')
+      }
+      if (hasChanged() || artboardContentRevision(editor, current) !== revision) {
+        throw new Error('artboard content changed during export')
+      }
+      return current
+    }
+    try {
+      const { blob } = await exportImage(editor, [frame.id], {
+        format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
+      })
+      const image = await createImageBitmap(blob)
+      const matches = image.width === width && image.height === height
+      image.close()
+      if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
+      const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
+      currentFrame()
+      const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
+      const url = viewUrl(await uploadImage(blob, `${Array.from(name).slice(0, 36).join('')}-${digest}.png`))
+      const current = currentFrame()
+      const delivery = { url, width, height, format: 'png', content_revision: revision, sha256: digest }
+      editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: delivery } })
+      return { id: frame.id, status: 'done', ...delivery }
+    } finally {
+      dispose()
+    }
   },
   update_shapes: (editor, args) => {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
