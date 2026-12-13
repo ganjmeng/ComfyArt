@@ -1,0 +1,37 @@
+{
+  "native_1x_export_sha256": "1acde6065cda10dc5c72fd8f27f6cd75091450a8b00c4d56e80b608faaeeb306",
+  "cold_toolbar_download_and_fresh_export_match": true,
+  "native_artboard_child_count": 82,
+  "artboard_dimensions": [
+    1536,
+    2048
+  ],
+  "ink_margins_ltrb": {
+    "logo": [
+      46,
+      39,
+      48,
+      39
+    ],
+    "symbol": [
+      17,
+      11,
+      18,
+      6
+    ],
+    "horizontal": [
+      58,
+      43,
+      58,
+      43
+    ]
+  },
+  "color_samples": [
+    "#a9583d",
+    "#af8767",
+    "#dcc6ac",
+    "#53372a",
+    "#344f65"
+  ],
+  "provider_submits": 0
+}
