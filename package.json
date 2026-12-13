@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@noble/hashes": "2.0.1",
     "@tiptap/core": "^3.32.0",
     "@tiptap/extension-text-style": "^3.32.0",
     "@tiptap/react": "^3.32.0",

@@ -38,7 +38,8 @@ export function TopBar({ editor, left }: { editor: Editor; left?: React.ReactNod
   return (
     <div className="ca-top" onPointerDown={(e) => e.stopPropagation()}>
       {left}
-      <button type="button" className="ca-bar__btn ca-bar__btn--icon" title={t('common.reference')} data-on={side === 'references' || undefined} onClick={() => sideAtom.set(side === 'references' ? null : 'references')}>
+      <button type="button" className="ca-bar__btn ca-bar__btn--icon" title={t('common.reference')} aria-expanded={side === 'references'}
+        data-testid="project-reference-toggle" data-on={side === 'references' || undefined} onClick={() => sideAtom.set(side === 'references' ? null : 'references')}>
         <span className="ca-icon">{Icons.refs}</span>
       </button>
       <button type="button" className="ca-bar__btn ca-bar__btn--icon" title={t('sidePanel.myAssets')} data-on={side === 'assets' || undefined} onClick={() => sideAtom.set(side === 'assets' ? null : 'assets')}>

@@ -4,6 +4,8 @@ import { atom } from 'tldraw'
 
 export const settingsAtom = atom<Record<string, unknown>>('settings', { 'memory-enabled': true })
 export const botEnabledAtom = atom<boolean | null>('bot enabled', true)
+export const chatIdAtom = atom<string | null>('chat', null)
+export const currentProject = () => 'test-project'
 export const sent: Record<string, unknown>[] = []
 export async function sendMessage(input: Record<string, unknown>) { sent.push(structuredClone(input)) }
 export async function logDirect() {}

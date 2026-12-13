@@ -42,6 +42,10 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "add_text" and "font_weight" in args:
+            weight = args["font_weight"]
+            if type(weight) not in (int, float) or not 1 <= weight <= 1000 or weight % 1 != 0:
+                raise ValueError("font_weight must be an integer from 1 to 1000")
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
@@ -288,7 +292,17 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             # Exact-pixel metadata was verified for THIS model. A disabled page
             # preference must refuse, never fall through to another default.
             args.update(model=running_model, auto_model=False, size_lock=True, size_candidates=[running_model])
-    args.pop("skill", None)
+    skill = args.pop("skill", None)
+    if action == "generate_image":
+        from ...bot.skill_output import output_of
+        from ..image_delivery import RATIO_COVER
+        # Only the registered output row can opt in, never a tool argument.
+        if args.get("size_lock_mode") == RATIO_COVER:
+            args.pop("size_lock_mode")
+        row = output_of(skill) or {}
+        if (row.get("still_delivery") == RATIO_COVER and row.get("media", "image") == "image"
+                and args.get("size_lock") and not args.get("exact_size_pin")):
+            args["size_lock_mode"] = RATIO_COVER
     # #825: page stashes model_choice on the gen card / GenInfo (Auto · name + hover reason).
     if choice and isinstance(choice, dict):
         args = {**args, "model_choice": {**choice, "note": note(choice) if choice.get("model") else (choice.get("fallback_reason") or {}).get("en", "")}}
@@ -765,8 +779,11 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         from ..skill_param_guard import prepare_for_quote
         try:
             clean = resolve_loose_refs(clean, BOT_CHAT_ID.get() or "")
-        except ValueError:
-            return None
+        except ValueError as exc:
+            return "", {"param_blocked": {
+                "status": "error", "kind": "invalidReference", "error": str(exc),
+                "submitted": False, "generation_succeeded": False,
+            }}
         validated, blocked = prepare_for_quote(clean, BOT_CHAT_ID.get() or "", position)
         if blocked is not None:
             return "", {"param_blocked": blocked}
@@ -893,8 +910,9 @@ SPECS: dict[str, dict] = {
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
         "x/y/width/height, parent, image or video URL and its pixel size, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
-        "brand kit and running generations. page selects another page by id or name.",
-        {"page": {"type": "string"}}),
+        "brand kit and running generations. page selects another page by id or name. "
+        "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
+        {"page": {"type": "string"}, "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024).",
@@ -1145,9 +1163,11 @@ SPECS: dict[str, dict] = {
                                                        "image": {"type": "string"}}, ["title"])}},
         ["slides"], approval="制作 PPT"),
     "add_text": _tool(
-        "Add an editable text shape. font_size in px, color as hex, font family name (brand fonts work), "
+        "Add an editable text shape. font_size in px, font_weight as a CSS integer (400 regular, 700 bold), "
+        "color as hex, font family name (brand fonts work), "
         "width wraps the text. x/y are page coordinates, or relative to frame when frame is given.",
         {"text": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT, "font_size": _POINT,
+         "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
          "color": {"type": "string"}, "font": {"type": "string"},
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
         ["text"]),
@@ -1163,11 +1183,22 @@ SPECS: dict[str, dict] = {
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
          "children": _IDS},
         ["width", "height"]),
+    "place_image": _tool(
+        "Place a new editable copy of an existing canvas image inside a frame without changing its source. "
+        "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
+        "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
+        "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id.",
+        {"id": _ID, "frame": _PLACE["frame"], **_REGION,
+         "crop": _schema(
+             {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
+             ["left", "top", "right", "bottom"],
+         )},
+        ["id", "frame", "x", "y", "width", "height", "crop"]),
     "export_artboard": _tool(
         "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
         "The required integer width and height must match the existing artboard and the physical PNG pixels. "
         "Optional background=true includes the canvas background. Returns the saved PNG URL, its SHA-256, "
-        "and the same editable artboard id.",
+        "the exported content revision and the same editable artboard id.",
         {"id": _ID, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
          "background": {"type": "boolean"}},
         ["id", "width", "height"], timeout=SLOW_S),
@@ -1250,7 +1281,7 @@ async def _list_models(args: dict) -> dict:
 
 
 async def _export_artboard(args: dict) -> dict:
-    from ...bot.self_check import _local_export_url
+    from ...bot.self_check import _local_export_url, valid_content_revision
 
     result = await _relay_run("export_artboard", args, "", SLOW_S)
     size = (args.get("width"), args.get("height"))
@@ -1258,6 +1289,8 @@ async def _export_artboard(args: dict) -> dict:
             result.get("id") != args.get("id") or (result.get("width"), result.get("height")) != size or
             not _local_export_url(result.get("url"))):
         raise ValueError("artboard export returned no verified PNG")
+    if not valid_content_revision(result.get("content_revision")):
+        raise ValueError("artboard export returned no valid content revision; reopen the canvas and export again")
     try:
         data = Path(view_path(result["url"])).read_bytes()
         with Image.open(io.BytesIO(data)) as png:
@@ -1268,7 +1301,9 @@ async def _export_artboard(args: dict) -> dict:
         raise ValueError("exported artboard PNG could not be read") from e
     if not matches:
         raise ValueError("saved PNG dimensions do not match the artboard")
-    return {**result, "sha256": hashlib.sha256(data).hexdigest()}
+    if result.get("sha256") != hashlib.sha256(data).hexdigest():
+        raise ValueError("saved PNG bytes do not match the rendered artboard")
+    return result
 
 
 TOOLS: dict[str, dict] = {

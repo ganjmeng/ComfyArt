@@ -19,13 +19,14 @@ from test_e2e_comment_edit import app_url, mock_ws, pw  # noqa: F401
 from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
 
 
-@pytest.mark.parametrize("encoding, size, error", [
-    ("PNG", (220, 205), None),
-    ("PNG", (221, 205), "saved PNG dimensions do not match"),
-    ("JPEG", (220, 205), "saved PNG dimensions do not match"),
-    ("corrupt", (220, 205), "PNG could not be read"),
+@pytest.mark.parametrize("encoding, size, revision, error", [
+    ("PNG", (220, 205), "b" * 64, None),
+    ("PNG", (221, 205), "b" * 64, "saved PNG dimensions do not match"),
+    ("JPEG", (220, 205), "b" * 64, "saved PNG dimensions do not match"),
+    ("corrupt", (220, 205), "b" * 64, "PNG could not be read"),
+    ("PNG", (220, 205), None, "reopen the canvas and export again"),
 ])
-async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encoding, size, error):
+async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encoding, size, revision, error):
     url = "/api/view?filename=finished.png&subfolder=comfyart&type=input"
     file = tmp_path / "finished.png"
     if encoding == "corrupt":
@@ -36,7 +37,11 @@ async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encodi
 
     async def relay(action, payload, fallback, _timeout):
         assert action == "export_artboard" and payload == args and not fallback
-        return {**args, "url": url, "format": "png", "status": "done"}
+        result = {**args, "url": url, "format": "png", "status": "done"}
+        if revision is not None:
+            result["content_revision"] = revision
+        result["sha256"] = sha256(file.read_bytes()).hexdigest()
+        return result
 
     monkeypatch.setattr(canvas, "_relay_run", relay)
     monkeypatch.setattr(canvas, "view_path", lambda address: file if address == url else None)
@@ -46,6 +51,14 @@ async def test_artboard_receipt_checks_saved_bytes(tmp_path, monkeypatch, encodi
             await handler(args)
     else:
         assert (await handler(args))["sha256"] == sha256(file.read_bytes()).hexdigest()
+        rendered = file.read_bytes()
+        Image.new("RGB", size, "#ABCDEF").save(file, format="PNG")
+        async def stale(*args):
+            result = await relay(*args)
+            return {**result, "sha256": sha256(rendered).hexdigest()}
+        monkeypatch.setattr(canvas, "_relay_run", stale)
+        with pytest.raises(ValueError, match="saved PNG bytes"):
+            await handler(args)
 
 
 async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, mock_ws, ws_forward):
@@ -108,6 +121,16 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=child)
             reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child])
             assert reopened == [records[frame], records[child]]
+            query = {"export_revisions_for": [frame]}
+            live = (await call("get_canvas", query))["export_revisions"][frame]
+            assert live["content_revision"] == result["content_revision"]
+            await call("add_text", {"frame": frame, "text": "Revised title", "x": 10, "y": 10})
+            revised = (await call("get_canvas", query))["export_revisions"][frame]
+            assert revised["content_revision"] != live["content_revision"]
+            updated = await call("export_artboard", args)
+            assert updated["url"] != result["url"]
+            assert updated["content_revision"] == revised["content_revision"]
+            assert await (await page.request.get(urljoin(page.url, result["url"]))).body() == data
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()
