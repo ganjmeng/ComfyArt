@@ -1,0 +1,47 @@
+--- a/tests/test_reviewed_html_1264.py
++++ b/tests/test_reviewed_html_1264.py
+@@ -72,12 +72,12 @@
+     return files
+ 
+ 
+-def begin(chat):
++def begin(chat, *, lang="en"):
+     row = chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[], status="streaming")
+     state = bot_turns._TurnState(TurnHandle(), chat["id"], row["id"])
+     bot_turns.ACTIVE_TURNS[chat["id"]] = state
+-    paid_guard.begin_turn(chat["id"], text="A reviewed web preview", provider_text="A reviewed web preview",
+-                          lang="en", message_id=row["id"])
++    prompt = "预览网页并核对选图" if lang == "zh" else "A reviewed web preview"
++    paid_guard.begin_turn(chat["id"], text=prompt, provider_text=prompt, lang=lang, message_id=row["id"])
+     return state
+ 
+ 
+@@ -143,6 +143,28 @@
+     return payload
+ 
+ 
++@pytest.mark.parametrize("lang,reason,message", [
++    ("en", "binding", "The webpage is missing the current approved image selection."),
++    ("zh", "binding", "网页缺少当前已确认的图片选择。"),
++    ("en", "slot", "The webpage did not use the selected reviewed image."),
++    ("zh", "slot", "网页没有使用已选中的审查图片。"),
++], ids=["en-binding", "zh-binding", "en-slot", "zh-slot"])
++async def test_reviewed_html_refusal_explains_selection_without_tool_instructions(
++    bot_client, fake_provider, lang, reason, message,
++):
++    chat = chat_store.create_chat(user="default", project="design", provider=fake_provider.id)
++    save_sources(chat)
++    state = begin(chat, lang=lang)
++    binding = await ask(bot_client, chat, state)
++    args = {"html": document()}
++    if reason == "slot":
++        args = {"html": document(SOURCES["a"]), "reviewed_html": binding}
++    result = await tool(bot_client, chat, state, "place_html", args)
++    assert result["kind"] == "reviewed_html_refused" and result["reason"] == reason
++    assert result["status"] == "error" and result["reviewed_html_status"] == "unverified"
++    assert result["error"] == message
++
++
+ @pytest.mark.parametrize("notes", [True, False, None], ids=["notes", "no-notes", "default"])
+ async def test_reviewed_place_html_blocks_wrong_missing_stale_and_proves_cold_b(bot_client, fake_provider, monkeypatch, notes):
+     chat = chat_store.create_chat(user="default", project="design", provider=fake_provider.id)

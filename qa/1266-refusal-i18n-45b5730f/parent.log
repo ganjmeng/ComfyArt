@@ -1,0 +1,40 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_ test_reviewed_html_refusal_explains_selection_without_tool_instructions[en-binding] _
+tests/test_reviewed_html_1264.py:165: in test_reviewed_html_refusal_explains_selection_without_tool_instructions
+    assert result["error"] == message
+E   AssertionError: assert 'Use the curr... image slots.' == 'The webpage ...ge selection.'
+E     
+E     - The webpage is missing the current approved image selection.
+E     + Use the current approved HTML review bindings and their named image slots.
+_ test_reviewed_html_refusal_explains_selection_without_tool_instructions[zh-binding] _
+tests/test_reviewed_html_1264.py:165: in test_reviewed_html_refusal_explains_selection_without_tool_instructions
+    assert result["error"] == message
+E   AssertionError: assert '请使用当前已确认的网页图片绑定，并填写指定的图片槽位。' == '网页缺少当前已确认的图片选择。'
+E     
+E     - 网页缺少当前已确认的图片选择。
+E     + 请使用当前已确认的网页图片绑定，并填写指定的图片槽位。
+_ test_reviewed_html_refusal_explains_selection_without_tool_instructions[en-slot] _
+tests/test_reviewed_html_1264.py:165: in test_reviewed_html_refusal_explains_selection_without_tool_instructions
+    assert result["error"] == message
+E   AssertionError: assert 'Use one stat...thout srcset.' == 'The webpage ...viewed image.'
+E     
+E     - The webpage did not use the selected reviewed image.
+E     + Use one static img per reviewed slot with data-comfyart-slot and its selected original src, without srcset.
+_ test_reviewed_html_refusal_explains_selection_without_tool_instructions[zh-slot] _
+tests/test_reviewed_html_1264.py:165: in test_reviewed_html_refusal_explains_selection_without_tool_instructions
+    assert result["error"] == message
+E   AssertionError: assert '请为每个审查槽位使用一个...并使用对应的选中原图地址。' == '网页没有使用已选中的审查图片。'
+E     
+E     - 网页没有使用已选中的审查图片。
+E     + 请为每个审查槽位使用一个静态 img，通过 data-comfyart-slot 指定槽位，并使用对应的选中原图地址。
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 failed, 22 deselected, 1 warning in 0.46s
