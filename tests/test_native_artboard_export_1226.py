@@ -125,6 +125,16 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption"}]})
             double = await measured_height(single)
             assert double > single > 1
+            await call("style_text", {"id": label}, error="requires id and font_size")
+            await call("style_text", {"id": label, "font_size": 0}, error="finite positive")
+            await call("update_shapes", {"updates": [{"id": label, "text": "Unexpected"},
+                                                      {"id": child, "font_weight": 700}]},
+                       error="require an editable text shape")
+            await call("style_text", {"id": label, "font_size": 24, "font_weight": 650})
+            styled = await measured_height(double)
+            scene = await call("get_canvas", {})
+            text = next(s for s in scene["shapes"] if s["id"] == label)
+            assert (text["font_size"], text["font_weight"], text["name"]) == (24, 650, "Title\nCaption")
 
             async def centered():
                 return await page.evaluate("""id => {
@@ -137,7 +147,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert not await centered()
             result = await call("export_artboard", args)
             assert await centered()
-            assert await measured_height(single) == double
+            assert await measured_height(double) == styled
             assert (result["id"], result["width"], result["height"], result["format"]) == (frame, 220, 205, "png")
             media = await page.request.get(urljoin(page.url, result["url"]), max_redirects=0)
             assert media.ok
@@ -162,12 +172,12 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert records[frame]["meta"]["exported"]["url"] == result["url"]
             await page.goto(app_url + f"?project={project}")
             await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=child)
-            reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child, overlay])
-            assert reopened == [records[frame], records[child], records[overlay]]
+            reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child, overlay, label])
+            assert reopened == [records[frame], records[child], records[overlay], records[label]]
             props = records[overlay]["props"]
             assert (props["fillType"], props["angle"], props["stops"]) == ("linear", 0, stops)
             assert await centered()
-            assert await measured_height(single) == double
+            assert await measured_height(double) == styled
             query = {"export_revisions_for": [frame]}
             live = (await call("get_canvas", query))["export_revisions"][frame]
             assert live["content_revision"] == result["content_revision"]

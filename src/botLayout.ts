@@ -124,12 +124,14 @@ function describe(editor: Editor, shape: TLShape) {
   const gen = genInfoOf(shape)
   const job = jobOf(shape)
   const media = mediaAsset(editor, shape)
+  const text = shape.type === TEXT ? (shape as TextShape).props : null
   return {
     id: shape.id,
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
     name: nameOf(editor, shape) || undefined,
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
+    ...(text ? { font_size: text.size, font_weight: text.weight, text_color: text.color } : {}),
     ...(media?.props.src ? { url: media.props.src, pixels: `${media.props.w}x${media.props.h}` } : fileSrc(editor, shape) ? { url: fileSrc(editor, shape) } : {}),
     ...(gen?.prompt ? { prompt: gen.prompt.slice(0, 300) } : {}),
     ...(shape.type === GENERATOR ? { prompt: (shape as GeneratorShape).props.prompt.slice(0, 300) } : {}),
@@ -275,15 +277,18 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
 }
 
-function textProps(args: Args): Partial<TextShape['props']> {
-  const weight = args.font_weight
+function textWeightProps(weight: Args[string]): Partial<TextShape['props']> {
   if (weight !== undefined && (!Number.isInteger(weight) || weight < 1 || weight > 1000)) {
     throw new Error('font_weight must be an integer from 1 to 1000')
   }
+  return weight === undefined ? {} : { weight }
+}
+
+function textProps(args: Args): Partial<TextShape['props']> {
   return {
     text: String(args.text ?? ''),
     ...(args.font_size ? { size: Number(args.font_size) } : {}),
-    ...(weight !== undefined ? { weight } : {}),
+    ...textWeightProps(args.font_weight),
     ...(args.color ? { color: String(args.color) } : {}),
     ...(args.font ? { font: String(args.font) } : {}),
     ...(args.align ? { align: String(args.align) } : {}),
@@ -539,33 +544,49 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   },
   update_shapes: (editor, args) => {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
+    const updates = (args.updates as Args[]).map((u) => {
+      const shape = shapeOf(editor, u.id)
+      if (shape.type !== TEXT) {
+        if (u.font_size !== undefined || u.font_weight !== undefined) {
+          throw new Error('font_size and font_weight require an editable text shape')
+        }
+      }
+      if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
+        throw new Error('font_size must be a finite positive number')
+      }
+      const textStyle = {
+        ...(u.font_size !== undefined ? { size: u.font_size } : {}),
+        ...textWeightProps(u.font_weight),
+      }
+      return { u, id: shape.id, textStyle }
+    })
     const updated: string[] = []
     editor.run(() => {
-      for (const u of args.updates as Args[]) {
-        const shape = shapeOf(editor, u.id)
-        if (u.frame !== undefined) editor.reparentShapes([shape.id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
-        const current = editor.getShape(shape.id)!
+      for (const { u, id, textStyle } of updates) {
+        if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
+        const current = editor.getShape(id)!
         const point = u.x != null || u.y != null
-          ? editor.getPointInParentSpace(shape.id, { x: Number(u.x ?? editor.getShapePageBounds(current)!.x), y: Number(u.y ?? editor.getShapePageBounds(current)!.y) })
+          ? editor.getPointInParentSpace(id, { x: Number(u.x ?? editor.getShapePageBounds(current)!.x), y: Number(u.y ?? editor.getShapePageBounds(current)!.y) })
           : null
-        const props: Record<string, unknown> = {}
+        const props: Record<string, unknown> = { ...textStyle }
         if (u.width != null && 'w' in current.props) props.w = Number(u.width)
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
         if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
-        if (current.type === TEXT && (u.text != null || (u.width != null && !current.props.autoSize))) {
+        if (current.type === TEXT && (u.text != null || u.font_size !== undefined ||
+            u.font_weight !== undefined || (u.width != null && !current.props.autoSize))) {
           props.h = 1 // Re-measure wrapped text even when its frame is offscreen.
         }
         if (u.color != null && current.type === TEXT) props.color = String(u.color)
         if (u.color != null && current.type === VECTOR) props.fill = String(u.color)
         editor.updateShape({
-          id: shape.id, type: current.type,
+          id, type: current.type,
           ...(point ? { x: point.x, y: point.y } : {}),
           ...(u.rotation != null ? { rotation: (Number(u.rotation) * Math.PI) / 180 } : {}),
           ...(u.opacity != null ? { opacity: Number(u.opacity) } : {}),
           ...(Object.keys(props).length ? { props } : {}),
         })
-        updated.push(shape.id)
+        updated.push(id)
       }
     })
     return { updated }
