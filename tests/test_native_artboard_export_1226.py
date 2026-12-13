@@ -105,6 +105,12 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             child = (await call("add_shape", {
                 "frame": frame, "kind": "rect", "x": 7, "y": 9, "width": 120, "height": 80, "fill": "#1E3445",
             }))["id"]
+            stops = [{"offset": 0, "color": "#123F"}, {"offset": 1, "color": "#11223300"}]
+            fade = {"frame": frame, "kind": "rect", "x": 7, "y": 175, "width": 120, "height": 20,
+                    "gradient": {"type": "linear", "angle": 0, "stops": stops}}
+            for target in (child, "shape:missing"):
+                await call("add_gradient_shape", {**fade, "frame": target}, error="destination must be a frame")
+            overlay = (await call("add_gradient_shape", fade))["id"]
             label = (await call("add_text", {
                 "frame": frame, "x": 10, "y": 100, "width": 180, "font_size": 20, "text": "Title",
             }))["id"]
@@ -140,6 +146,9 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 assert image.format == "PNG" and image.size == (220, 205)
                 assert image.getpixel((175, 25))[:3] == (34, 68, 102)
                 assert image.getpixel((190, 25))[:3] == (255, 153, 0)
+                alpha = image.getchannel("A")
+                assert alpha.getpixel((9, 185)) >= 240 and alpha.getpixel((124, 185)) <= 16
+                assert 80 < alpha.getpixel((67, 185)) < 170
             assert result["sha256"] == sha256(data).hexdigest()
             for _ in range(40):
                 project_data = await page.request.get(urljoin(page.url, f"/api/comfyart/projects/{project}"))
@@ -153,8 +162,10 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert records[frame]["meta"]["exported"]["url"] == result["url"]
             await page.goto(app_url + f"?project={project}")
             await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=child)
-            reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child])
-            assert reopened == [records[frame], records[child]]
+            reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child, overlay])
+            assert reopened == [records[frame], records[child], records[overlay]]
+            props = records[overlay]["props"]
+            assert (props["fillType"], props["angle"], props["stops"]) == ("linear", 0, stops)
             assert await centered()
             assert await measured_height(single) == double
             query = {"export_revisions_for": [frame]}

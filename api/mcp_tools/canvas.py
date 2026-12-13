@@ -1,6 +1,7 @@
 import hashlib
 import io
 import logging
+import re
 from pathlib import Path
 
 from PIL import Image
@@ -39,6 +40,46 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+_GRADIENT_TYPES = ("linear", "radial")
+_VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
+_GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
+_GRADIENT_HEX = r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+_MAX_GRADIENT_STOPS = 16
+_GRADIENT = _schema({
+    "type": {"type": "string", "enum": list(_GRADIENT_TYPES)},
+    "angle": {"type": "number", "minimum": -360, "maximum": 360,
+              "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."},
+    "stops": {"type": "array", "minItems": 2, "maxItems": _MAX_GRADIENT_STOPS,
+              "items": _schema({
+                  "offset": {"type": "number", "minimum": 0, "maximum": 1},
+                  "color": {"type": "string", "pattern": _GRADIENT_HEX,
+                            "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."},
+              }, ["offset", "color"])},
+}, ["type", "stops"])
+
+
+def _validate_gradient(gradient: object) -> None:
+    if not isinstance(gradient, dict) or gradient.keys() - {"type", "angle", "stops"}:
+        raise ValueError("gradient must be an object with type, stops and optional angle")
+    if gradient.get("type") not in _GRADIENT_TYPES:
+        raise ValueError("gradient.type must be linear or radial")
+    if "angle" in gradient:
+        angle = gradient["angle"]
+        if type(angle) not in (int, float) or not -360 <= angle <= 360:
+            raise ValueError("gradient.angle must be a number from -360 to 360")
+    stops = gradient.get("stops")
+    if not isinstance(stops, list) or not 2 <= len(stops) <= _MAX_GRADIENT_STOPS:
+        raise ValueError(f"gradient.stops must contain 2 to {_MAX_GRADIENT_STOPS} stops")
+    for stop in stops:
+        if not isinstance(stop, dict) or stop.keys() != {"offset", "color"}:
+            raise ValueError("each gradient stop must have an offset and color")
+        offset, color = stop["offset"], stop["color"]
+        if type(offset) not in (int, float) or not 0 <= offset <= 1:
+            raise ValueError("gradient stop offset must be a number from 0 to 1")
+        if not isinstance(color, str) or not re.fullmatch(_GRADIENT_HEX, color):
+            raise ValueError("gradient stop color must be a hex color such as #11223300")
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
@@ -46,6 +87,22 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             weight = args["font_weight"]
             if type(weight) not in (int, float) or not 1 <= weight <= 1000 or weight % 1 != 0:
                 raise ValueError("font_weight must be an integer from 1 to 1000")
+        if action == "add_gradient_shape":
+            if any(field not in args for field in _GRADIENT_SHAPE_FIELDS):
+                raise ValueError("add_gradient_shape requires kind, frame, x, y, width, height and gradient")
+            if not isinstance(args["frame"], str) or not re.fullmatch(r"shape:[^\s]+", args["frame"]):
+                raise ValueError("frame must be an artboard id from get_canvas")
+            if "fill" in args:
+                raise ValueError("use gradient instead of fill")
+            if args["kind"] not in _VECTOR_KINDS:
+                raise ValueError("kind must be one of rect, ellipse, polygon, star")
+            if any(type(args[key]) not in (int, float) or not -float("inf") < args[key] < float("inf")
+                   for key in ("x", "y", "width", "height")) or min(args["width"], args["height"]) <= 0:
+                raise ValueError("gradient shape geometry must be finite with positive width and height")
+        if action == "add_gradient_shape" or (action == "add_shape" and "gradient" in args):
+            if "items" in args:
+                raise ValueError("gradient requires a single shape without items")
+            _validate_gradient(args["gradient"])
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
@@ -1191,14 +1248,25 @@ SPECS: dict[str, dict] = {
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
         ["text"]),
     "add_shape": _tool(
-        "Add an editable vector. x/y are page coordinates or local to frame. For repeated shapes in a frame, "
+        "Add an editable vector (gradient for single shapes only). x/y are page coordinates or local to frame. For repeated shapes in a frame, "
         "send 1-64 items instead of top-level geometry. Each uses the shared kind and sides, with optional "
         "fill/stroke hex overrides. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
-        {"kind": {"type": "string", "enum": ["rect", "ellipse", "polygon", "star"]}, **_REGION,
+        {"kind": {"type": "string", "enum": list(_VECTOR_KINDS)}, **_REGION,
          "sides": {"type": "integer"}, "fill": {"type": "string"}, "stroke": {"type": "string"},
-         "frame": _PLACE["frame"], "items": {"type": "array", "minItems": 1, "maxItems": 64,
+         "frame": _PLACE["frame"], "gradient": _GRADIENT,
+         "items": {"type": "array", "minItems": 1, "maxItems": 64,
              "items": _schema({**_REGION, "fill": {"type": "string"}, "stroke": {"type": "string"}}, list(_REGION))}},
         ["kind"]),
+    "add_gradient_shape": _tool(
+        "Add an editable vector gradient inside an existing artboard. Use this for photo edge fades, "
+        "vignettes and other gradient overlays. Supply the existing frame id, frame-local x/y, "
+        "positive width and height, and a complete gradient with stops. Use add_shape for solid shapes.",
+        {"kind": {"type": "string", "enum": list(_VECTOR_KINDS)}, "frame": _PLACE["frame"],
+         "x": _POINT, "y": _POINT,
+         "width": {"type": "number", "exclusiveMinimum": 0},
+         "height": {"type": "number", "exclusiveMinimum": 0}, "gradient": _GRADIENT,
+         "sides": {"type": "integer"}, "stroke": {"type": "string"}},
+        _GRADIENT_SHAPE_FIELDS),
     "create_frame": _tool(
         "Create an artboard frame (name, width, height). children: shape ids to move inside it.",
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
