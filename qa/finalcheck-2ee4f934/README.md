@@ -1,0 +1,3 @@
+# Approved artboard delivery · 2ee4f934
+
+External paper-continuity ZIP and historical paid photograph, Chromium with a scripted planner. Follow the review and compression round trips from #1293 and #1295. After reopening, issue “Deliver only the approved artboard as PNG.” Use B with its restored binding, verify byte identity and zero uploads. Then issue “Export the approved artboard as PNG.” Use an ordinary export of A instead. Verify the A hash and have the scripted model claim “WRONG A WAS DELIVERED”. Parent displays that sentinel. The candidate withholds it and pauses. This checks final reporting. The ordinary export still exists. No new media generation, live model, or aesthetic sign-off.
