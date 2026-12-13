@@ -216,6 +216,34 @@ def test_late_receipt_cannot_replace_a_later_failed_export():
     assert sc.exported_artboards == sc.generated == sc.placed == 0
 
 
+@pytest.mark.parametrize(("failed_frame", "retry", "passed"), [
+    (FRAME, None, False),
+    (FRAME, (FRAME, "loose:1", 0, 499), False),
+    (FRAME, (FRAME, "loose:1"), True),
+    (FRAME, ("shape:other", "loose:1"), False),
+    (FRAME, (FRAME, "loose:0"), False),
+    ("shape:other", None, True),
+])
+def test_native_export_requires_recovery_of_failed_placement_on_the_exported_frame(failed_frame, retry, passed):
+    def place(call, frame, source, y=481, height=1199, *, failed=False):
+        payload = {"error": "Unable to place image"} if failed else {"id": f"shape:{call}"}
+        return [
+            {"type": "tool_use", "name": "place_image", "id": call,
+             "input": {"frame": frame, "id": source, "x": 0, "y": y, "width": 1170, "height": height}},
+            {"type": "tool_result", "name": "place_image", "id": call,
+             "status": "error" if failed else "success", "text": json.dumps(payload)},
+        ]
+
+    blocks = place("first", FRAME, "loose:1", 0, 499)
+    blocks += place("failed", failed_frame, "loose:1", height=1209, failed=True)
+    if retry:
+        blocks += place("retry", *retry)
+    result = check(GOAL, blocks + export_blocks(), canvas_export_revisions=LIVE)
+    assert result.from_native_export and result.exported_artboards == 1
+    assert result.passed is passed
+    assert result.failed_placement_ids == ([] if passed else [FRAME])
+
+
 @pytest.mark.parametrize("frame_map", [None, {}, {FRAME: ArtboardState((2048, 1153), CURRENT_REVISION)}])
 def test_file_receipt_needs_a_live_frame_with_same_size(frame_map):
     sc = check(GOAL, export_blocks(), canvas_ids={FRAME}, canvas_export_revisions=frame_map)

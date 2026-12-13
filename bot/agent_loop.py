@@ -84,6 +84,13 @@ _STALL_LABEL = {
            "tool_error": "tool failed repeatedly", "readonly_limit": "too many read-only steps in a row", "same_tool": "the same tool was called more than 3 times in a row", "non_retryable": "a tool returned a non-retryable error", "budget": "the run hit its paid or total tool-call cap", "timeout": "waiting for a generation took over 30 minutes or 120 polls",
            "self_check_failed": "the result failed the self-check"},
 }
+_PLACEMENT_NUDGE = {
+    "zh": "画板（{ids}）上的 place_image 失败，导出的 PNG 可能缺图。请核对报错和画板图层，用同一来源修正放置，"
+          "检查层序和完整画板，再重新导出。不要生成新图或付费。无法修复时请说明缺失内容。",
+    "en": "A place_image call failed on artboard(s) {ids}. The exported PNG may be missing an image. "
+          "Check the error and layers, correct the placement using the same source, inspect stacking and "
+          "the full board, then export again. Do not generate or pay for images. If blocked, explain what is missing.",
+}
 _SELF_CHECK_NUDGE = {
     "zh": "系统核对：目标要求 {exp} 个{kind}，目前只有 {placed} 个落到画布。请继续把缺的 {miss} 个做完并放到画布上，不要只回复文字。",
     "en": "System check: the goal asks for {exp} {kind}; only {placed} are on the canvas. Generate the "
@@ -937,6 +944,8 @@ def submitted_count(ctx: RunContext, before: set) -> int:
 
 
 def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
+    if check.failed_placement_ids:
+        return sc_mod.missing_note(check, lang)
     if check.exported_artboards and not check.canvas_checked:
         return ("暂时无法核对当前画板修订。画板连接恢复后可继续核对。" if lang == "zh"
                 else "The current artboard revision is unavailable. Continue after reconnecting the canvas.")
@@ -1428,11 +1437,13 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             if not tool_calls:
                 check = await goal_check()
                 if check.applies and not check.passed:
-                    if not check.from_native_export and not ctx.selfcheck_nudged:
+                    if not ctx.selfcheck_nudged and (not check.from_native_export or check.failed_placement_ids):
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
                         messages.append(_assistant_history_message(message, content or ""))
-                        if check.in_flight:
+                        if check.failed_placement_ids:
+                            nudge = _PLACEMENT_NUDGE[lk].format(ids=", ".join(check.failed_placement_ids))
+                        elif check.in_flight:
                             nudge = _SELF_CHECK_WAIT_NUDGE[lk].format(
                                 exp=check.goal.count, kind=sc_mod._KIND_LABEL[lk][check.goal.kind],
                                 pending=check.pending, ids=", ".join(check.pending_ids))
