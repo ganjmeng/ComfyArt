@@ -125,11 +125,12 @@ _DESIGN_ACTION = re.compile(
     r"|^\s*(?:please\s+)?(?:design|create|make|draw|render|produce|finish)\b",
     re.I,
 )
+_LAYOUT_NOUN = re.compile(r"海报|封面|缩略图|\b(?:poster|cover|thumbnail)\b", re.I)
 _DESIGN_OUTPUT_COUNT = re.compile(
     rf"({_ZH_COUNT})\s*[张張幅个個份]?\s*(?:(?:[独獨]立|新的?|可[编編][辑輯])\s*)*"
     r"(?:海[报報]|封面|[缩縮]略[图圖]|插[画畫]|[终終]稿|成品|[图圖]像|[图圖]片)"
     r"(?!\s*(?:[图圖]?[层層]|引用|[参參]考|[摆擺]放|位置))"
-    r"|(\d+|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+"
+    r"|\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|several)\s+"
     r"(?:(?:new|separate|editable|finished|final)\s+)*(?:images?|posters?|covers?|thumbnails?|illustrations?|renders?)\b"
     r"(?![\s-]+(?:placements?|layers?|references?|sources?|positions?)\b)",
     re.I,
@@ -573,6 +574,22 @@ def _requested_text_replacements(text: str) -> tuple[dict[str, TextReplacement],
     return replacements, "".join(clauses)
 
 
+def _same_layout_export(text: str, clauses: list[str], goal: Goal) -> bool:
+    """Allow 'design a poster and export the poster' only for one matching design."""
+    if len(clauses) != 1 or goal.count != 1:
+        return False
+    normalized = text.lower().translate(str.maketrans("報縮圖", "报缩图"))
+    directive = _EXPORT_REQUEST.search(normalized)
+    if not directive:
+        return False
+    brief = normalized[:directive.start()]
+    target = normalized[directive.end():].strip(" \t\n.。!！").removeprefix("the ")
+    if re.search(r"\b(?:illustrations?|renders?|posters|covers|thumbnails)\b|插[画畫]", brief):
+        return False
+    return (_LAYOUT_NOUN.fullmatch(target) is not None and _LAYOUT_NOUN.findall(brief) == [target]
+            and len(_DESIGN_OUTPUT_COUNT.findall(brief)) <= 1)
+
+
 def _composed_frames(blocks: list[dict], candidates: set[str]) -> dict[str, dict[str, str]]:
     """Recognize an image and editable text placed on a previously empty board before export."""
     from .local_llm import _json_obj, _tool_base
@@ -715,7 +732,7 @@ def _native_exports(
         and (data := _json_obj(str(block.get("text") or ""))) and isinstance(data.get("id"), str)
     }
     existing = set(exports) - authored
-    if existing and not raw_clauses and not incompatible:
+    if existing and not incompatible and (not raw_clauses or _same_layout_export(raw, raw_clauses, goal)):
         sizes = {(int(w), int(h)) for w, h in _EXPORT_DIMENSIONS.findall(text)}
         eligible = {f for f in existing if not sizes or sizes == {exports[f].size}}
         if eligible:

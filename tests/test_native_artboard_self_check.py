@@ -344,6 +344,14 @@ def test_composing_on_a_blank_board_requires_live_layers_and_a_current_export():
 
     assert evaluate().passed and evaluate().placed_ids == [FRAME]
     assert evaluate(prompt.replace("原圖", "JPG 原圖")).passed
+    assert evaluate(prompt + "请完成并导出海报。").passed
+    assert evaluate("Design one cover and export the cover.").passed
+    assert not evaluate("请设计一张封面，导出海报。").from_native_export
+    assert not evaluate("Design one poster and one cover and export the poster.").from_native_export
+    assert not evaluate("Design one poster and an illustration and export the poster.").from_native_export
+    assert not evaluate(prompt + "导出海报 shape:other。").from_native_export
+    assert not evaluate(prompt + "导出海报素材。").from_native_export
+    assert not evaluate(prompt + "导出海报并导出封面。").from_native_export
     assert not evaluate(prompt + "需要 2×。").from_native_export
     assert not evaluate("請做兩張海報。").passed
     for live in (None, {"shape:add_text": (FRAME, "ca-text")}, {**parents, "shape:add_text": ("shape:other", "ca-text")}):
