@@ -361,7 +361,7 @@ def test_u4_multi_round_keeps_the_model_ratio(sid):
 
 
 def test_u7_ppt_visual_locked_brief_does_not_force(monkeypatch):
-    """#1134 ppt-visual is not in USER_RATIOS. A 16:9 only in the locked brief or template stays off the frame."""
+    """For a simulated unregistered row, locked brief and template ratios stay off the frame."""
     sid = "ppt-visual"
     outputs = dict(OUTPUTS)
     names = outputs[sid]["names"]

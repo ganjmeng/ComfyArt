@@ -51,7 +51,7 @@ C_PRESET_MIN = {
     "naive-illustration": 2,  # line / object
     "logo-abstract": 2,  # circle / angular
     "photo-split-poster": 2,  # hard / soft
-    "ppt-visual": 3,  # cover / section / compare
+    "ppt-visual": 0,  # #1133 plaza default: cover / section / compare presets removed
     "promo-ecommerce": 2,  # kv / badge
 }
 B_REQUIRED_INPUTS = {
@@ -114,16 +114,17 @@ def _assert_production(sid: str, cat: str, preset_min: int, required: list[str],
     low = instr.lower()
     assert "demo" not in low and "lovart" not in low, sid
     assert "placeholder" not in e.lower(), sid
-    body = e.split("presets:", 1)[1].split("inputs:", 1)[0]
-    n = body.count("P(")
-    assert n >= preset_min, (sid, n)
-    assert body.count("Style: ") >= preset_min, sid
+    if preset_min > 0:
+        body = e.split("presets:", 1)[1].split("inputs:", 1)[0]
+        n = body.count("P(")
+        assert n >= preset_min, (sid, n)
+        assert body.count("Style: ") >= preset_min, sid
     for key in required:
         assert f"I('{key}'" in e, (sid, key)
     assert "inputs:" in e
-    # C5 Examples-only uses shared NEARMISS_INPUTS; others keep inline I(...)
+    # C5 Examples-only uses shared NEARMISS_INPUTS; plaza cards use REF_CARD_INPUTS_687
     tail = e.split("inputs:", 1)[1]
-    assert ("NEARMISS_INPUTS" in tail) or ("I(" in tail), sid
+    assert ("NEARMISS_INPUTS" in tail) or ("I(" in tail) or ("REF_CARD_INPUTS_687" in tail), sid
 
 
 def test_b5_production_instructions_presets_inputs_dialog():
@@ -162,7 +163,11 @@ def test_c5_production_instructions_presets_inputs_dialog():
     for sid, cat in C_CATEGORY.items():
         _assert_production(sid, cat, C_PRESET_MIN[sid], C_REQUIRED_INPUTS[sid], entries)
     for sid in PHASE2_C:
-        assert "inputs: NEARMISS_INPUTS" in entries[sid], sid
+        if sid == "ppt-visual":
+            assert "inputs: REF_CARD_INPUTS_687" in entries[sid], sid
+            assert "plazaComposerDefault: true" in entries[sid], sid
+        else:
+            assert "inputs: NEARMISS_INPUTS" in entries[sid], sid
         assert "VISUAL" not in entries[sid].split("inputs:", 1)[1], sid
 
 
@@ -198,7 +203,7 @@ def test_c5_lock_specific_guards():
     assert "abstract" in split or "geometric" in split
     ppt = _instructions(e["ppt-visual"]).lower()
     assert "deck" in ppt or "slide" in ppt or "ppt" in ppt
-    assert "16:9" in ppt or "16:9" in _instructions(e["ppt-visual"])
+    assert "one projection-grade 16:9 presentation cover" in ppt
     promo = _instructions(e["promo-ecommerce"]).lower()
     assert "promo" in promo or "sale" in promo or "kv" in promo
     assert "white" in promo or "listing" in promo  # ≠ product white-bg
@@ -206,7 +211,9 @@ def test_c5_lock_specific_guards():
     assert "P('line'" in e["naive-illustration"] and "P('object'" in e["naive-illustration"]
     assert "P('circle'" in e["logo-abstract"] and "P('angular'" in e["logo-abstract"]
     assert "P('hard'" in e["photo-split-poster"] and "P('soft'" in e["photo-split-poster"]
-    assert "P('cover'" in e["ppt-visual"] and "P('section'" in e["ppt-visual"] and "P('compare'" in e["ppt-visual"]
+    assert "plazaComposerDefault: true" in e["ppt-visual"] and "REF_CARD_INPUTS_687" in e["ppt-visual"]
+    assert "P('cover'" not in e["ppt-visual"] and "P('section'" not in e["ppt-visual"] and "P('compare'" not in e["ppt-visual"]
+    assert "ask_user" in ppt and "nothing preselected" in ppt and "allow_other true" in ppt
     assert "P('kv'" in e["promo-ecommerce"] and "P('badge'" in e["promo-ecommerce"]
     # website chip lit by ppt-visual
     assert "category: 'website'" in e["ppt-visual"]
