@@ -1034,7 +1034,7 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
 SPECS: dict[str, dict] = {
     "get_canvas": _tool(
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
-        "x/y/width/height, parent, editable text font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and its pixel size, generation prompt, the text of "
+        "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and its pixel size, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
         "brand kit and running generations. page selects another page by id or name. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
@@ -1049,7 +1049,8 @@ SPECS: dict[str, dict] = {
         "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "
         "An uncropped, unflipped image shows source detail alone. Use its artboard for the layout. "
         "Crop happens before scaling to max_px and saves no export. "
-        "For a mark on plain paper, crop tightly to its placed rectangle and set crop.contrast_against to "
+        "To check callout alignment, compare matching crops of the "
+        "unmarked source and the artboard at the target detail. For a mark on plain paper, crop tightly to its placed rectangle and set crop.contrast_against to "
         "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
         "against the original for cut strokes; intentional bleed is fine.",

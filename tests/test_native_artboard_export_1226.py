@@ -159,7 +159,9 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                                       "line_height": 1.5, "letter_spacing": 1.5})
             styled = await measured_height(spaced)
             scene = await call("get_canvas", {})
-            text = next(s for s in scene["shapes"] if s["id"] == label)
+            layers = {s["id"]: s for s in scene["shapes"]}
+            assert [layers[key]["kind"] for key in (child, *tiles, arrow)] == ["rect", "rect", "rect", "path"]
+            text = layers[label]
             assert 71 <= styled <= 73 and text["line_height"] == 1.5 and text["letter_spacing"] == 1.5
             assert (text["font_size"], text["font_weight"], text["name"]) == (24, 650, "Title\nCaption")
 
