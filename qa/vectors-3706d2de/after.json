@@ -1,0 +1,46 @@
+{
+  "runtime_planner": "scripted test replanning; real Composer and production Agent loop dispatch",
+  "installed_skill_id": "pulse-84-editable-sequencer",
+  "package_sha256": "67ab17ab5764ed1bc178f6022b9f1b1046799d3aa27beea8058475ae72d45414",
+  "layout_read_sha256": "7d273af508474b84e8c3b6a8a40cdd3bfa215205f9cc7789f16072cc29cfbb5c",
+  "paid_fitted_source_sha256": "0fefe71c9b170448ed8d1091f39bad5502343454d3a8b536cd26431352b5f5a7",
+  "export_sha256": "85fdaea3a52d2e9e1da51d0cec6b5d071aab182a0d06cdc6719576183db8a005",
+  "export_pixels": [
+    2048,
+    1536
+  ],
+  "agent_tool_calls": {
+    "skill": 3,
+    "add_shape": 3,
+    "add_text": 16,
+    "export_artboard": 1
+  },
+  "editable_layers": 183,
+  "changed_rgb_pixels_outside_grid_and_keyboard": 0,
+  "asset_render_and_export_identical_after_cold_browser_reattach": true,
+  "label_edit_undo_exact": true,
+  "visible_active_steps_by_track": [
+    [],
+    [
+      1,
+      6,
+      11
+    ],
+    [
+      3,
+      8,
+      10,
+      13,
+      14
+    ],
+    [
+      2,
+      4,
+      7,
+      9
+    ]
+  ],
+  "loopback_turn_seconds": 4.656,
+  "provider_quotes": 0,
+  "provider_submits": 0
+}
