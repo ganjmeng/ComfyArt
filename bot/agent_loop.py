@@ -1052,39 +1052,6 @@ def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
     return note
 
 
-def _native_export_read_loop(ctx: RunContext) -> bool:
-    """Require an explicit delivery, not the fallback for a board authored during a design task."""
-    if ctx.pending_question or ctx.plan_gate_active or ctx.paid or ctx.shots:
-        return False
-    requested = sc_mod.check(ctx.goal, [])
-    if not requested.from_native_export:
-        # An authored board alone does not establish intent. Require native editable
-        # work and an explicit single PNG in the same unquoted instruction.
-        text = sc_mod._TEXT_LITERALS.sub(" ", ctx.goal or "")
-        if (requested.goal != sc_mod.Goal("image", 1) or requested.has_native_export
-                or sc_mod._OTHER_EXPORT.search(text)
-                or any(float(scale) != 1 for scale in sc_mod._EXPORT_SCALE.findall(text))
-                or not re.search(r"(?:原生可[编編][辑輯]|\bnative editable\b)[^。.!?！？;；\n]{0,80}"
-                                 r"(?:直接交付|[，,]\s*交付|[，,]\s*deliver\s+)"
-                                 r"(?:[单單一1][张張]|one|a single)\s*(?:1\s*[×x]\s*)?PNG(?![a-z0-9])", text, re.I)):
-            return False
-    exported = False
-    for block in ctx.blocks:
-        if block.get("type") != "tool_result":
-            continue
-        if block.get("status") != "success" or _result_failed(block):
-            return False
-        name = block.get("name")
-        if exported:
-            if name != "get_canvas":
-                return False
-        elif name == "export_artboard":
-            exported = True
-        elif name not in {"skill", "get_canvas", "create_frame", "add_shape", "place_image", "add_text"}:
-            return False
-    return exported
-
-
 def _unavailable_saved_exports(saved: dict[str, tuple[str, str]]) -> set[str]:
     from ..api._common import view_path
 
@@ -1341,7 +1308,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def emit_budget() -> None:
         await emit(BotEvent(t="run_budget", input={"run_id": ctx.run_id, **ctx.budget.ui()}))
 
-    async def goal_check(*, verify_saved: bool = False) -> sc_mod.SelfCheck:
+    async def goal_check() -> sc_mod.SelfCheck:
         """Verify tool receipts against the live canvas without adding a chat block."""
         from ..api.reviewed_artboard import current_frames
 
@@ -1382,7 +1349,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             and sc_mod.valid_content_revision(item.get("content_revision"))
         } if isinstance(revisions, dict) else None
         unavailable = None
-        if (continued or verify_saved) and states:
+        if continued and states:
             saved = {frame: receipt.saved_png for frame, receipt in export.artboard_exports.items()
                      if receipt.saved_png is not None and states.get(frame) == receipt}
             if saved:
@@ -1394,21 +1361,14 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                             unavailable_export_ids=unavailable, review_frames=review_frames)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
-                     export_reply: str = "", repeated_read: bool = False) -> TurnResult:
+                     export_reply: str = "") -> TurnResult:
         if has_unresolved_paid_handoff(ctx.paid):
             stop = Stop(StopReason.ERROR, "paid_unconfirmed", step=ctx.budget.used.steps)
             extra_error = paid_unconfirmed_text(ctx.lang)
-        check = await goal_check(verify_saved=repeated_read)
+        check = await goal_check()
         reviewed_error = _reviewed_html_error(ctx.blocks, ctx.lang)
-        if repeated_read and handle.stop_requested:
+        if stop.code == "stuck:repeat" and handle.stop_requested:
             stop = Stop(StopReason.USER_STOP, step=stop.step)
-        elif (repeated_read and stop.code == "stuck:repeat" and not reviewed_error
-                and not handle.model_blocked and not getattr(provider, "_model_blocked", "")
-                and check.applies and check.from_native_export and check.canvas_checked and check.passed
-                and check.goal.count == check.exported_artboards == 1):
-            # The guard blocked the entire assistant call. Keep no orphan tool request in the checkpoint.
-            messages.pop()
-            stop = Stop(StopReason.DONE, step=stop.step)
         if stop.reason == StopReason.DONE and reviewed_error:
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step, detail=reviewed_error)
             extra_error = reviewed_error
@@ -1471,6 +1431,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "budget_loop": True, "run": ctx,
             "identical": IdenticalCallGuard()}
     gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
+    export_hint = False
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
         if resumed is None:
@@ -1508,6 +1469,17 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 await emit(BotEvent(t="run_compress", input={"run_id": ctx.run_id, "count": ctx.compressions}))
             request_messages = prune_images(
                 _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
+            if export_hint and request_messages and request_messages[0].get("role") == "system":
+                # One request only. Preserve the tool JSON, user messages and saved transcript.
+                system = request_messages[0]
+                hint = ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
+                        "直接用用户的语言简短回复，无需再调用 get_canvas 或重复导出。应用会核对画板修订。"
+                        "有未完成或不确定的事项时，继续处理或询问用户。" if ctx.lang == "zh" else
+                        "Check the saved PNG against the requested dimensions, count and all deliverables. "
+                        "If all are satisfied, reply briefly in the user's language without calling get_canvas "
+                        "or exporting again. The app checks the artboard revision. Otherwise continue or ask.")
+                request_messages = [{**system, "content": system["content"] + "\n\n" + hint}, *request_messages[1:]]
+            export_hint = False
             try:
                 if replay is not None:
                     # Crash mid-step: re-dispatch the exact same tool calls (same step + tool_call_id), so the
@@ -1639,11 +1611,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             # Tool results are charged as input of the next request (they are re-sent with it).
             ctx.budget.end_step()
             if ctx.pending_stop is not None:
-                repeated_read = (ctx.pending_stop.code == "stuck:repeat" and not continued and len(tool_calls) == 1
-                                 and loop.get("identical_stop", ("",))[0] == "get_canvas"
-                                 and len(messages) == n_before and len(ctx.blocks) == b_before
-                                 and _native_export_read_loop(ctx))
-                return await finish(ctx.pending_stop, repeated_read=repeated_read)
+                return await finish(ctx.pending_stop)
             if stopped is not None:
                 if stopped.aborted or handle.stop_requested:
                     return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps))
@@ -1733,6 +1701,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                               ctx.run_id, stall, ctx.budget.used.steps)
                 else:
                     return await finish(Stop(StopReason.STUCK, stall, step=ctx.budget.used.steps))
+            if len(tool_calls) == len(obs) == 1 and obs[0].tool == "export_artboard" and not obs[0].failed:
+                exports = sc_mod._artboard_exports(ctx.blocks[b_before:])
+                export_hint = bool(exports and any(state.content_revision for state in exports.values()))
             ctx.checkpoint(messages)
             await emit_budget()
     except LeaseLost:

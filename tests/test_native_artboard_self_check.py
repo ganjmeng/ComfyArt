@@ -94,6 +94,7 @@ async def test_native_export_verifies_the_live_frame_without_requesting_a_paid_r
     monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL})
     result, events = await rig.send(GOAL)
     assert rig.n == 2 and not rig.paid_mcp()
+    assert "应用会核对画板修订" in rig.requests[1][0]["content"]
     assert len([action for action, _ in rig.mcp if action == TOOL]) == 1
     assert len([action for action, _ in rig.mcp if action == "get_canvas"]) == 2
     summary = result.run["self_check"]
@@ -1224,41 +1225,27 @@ def test_coordinated_targets_cannot_put_ordinary_export_in_place_of_required_app
     assert not result.passed and FRAME not in result.placed_ids
 
 
-@pytest.mark.parametrize("case", [
-    "verified", "native", "implicit", "mixed", "pdf", "stale", "changed", "write", "batch", "stop",
+@pytest.mark.parametrize("goal", [
+    "請做一張原生可編輯海報，交付單張 1× PNG，尺寸 1080×1080。",
+    "請做一張原生可編輯海報，交付單張 1× PNG，另外交付兩張 PNG。",
+    GOAL + "另做一张封面图。", GOAL + "另交付一段 10 秒视频。",
 ])
-async def test_only_repeated_canvas_reads_after_one_verified_export_can_finish(monkeypatch, saved_export_png, case):
-    path, receipt = saved_export_png()
-    if case == "changed":
-        path.write_bytes(b"replaced")
-    handle = local_llm.TurnHandle()
-    native = "請做一張原生可編輯海報，交付單張 1× PNG。"
-    goal = {"native": native, "pdf": native + "另外交付 PDF。",
-            "implicit": "画一张图，交付单张 PNG。", "mixed": GOAL + "另生成一张图。"}.get(case, GOAL)
-    steps = [calls(("create_frame", REQUEST)), calls((TOOL, REQUEST))]
-    if case == "write":
-        steps.append(calls(("add_text", {"text": "later"})))
-    steps.extend(calls(("get_canvas", {})) for _ in range(3))
-    steps.append(calls(("get_canvas", {}), ("add_text", {})) if case == "batch" else calls(("get_canvas", {})))
+async def test_export_hint_is_transient_and_cannot_complete_a_read_loop(monkeypatch, goal, saved_export_png):
+    from ComfyArt.api.run_store_sqlite import SqliteRunStore
+
+    _, receipt = saved_export_png()
 
     def mcp(name, args, _):
-        if name == TOOL:
-            return json.dumps(receipt)
-        if name == "get_canvas":
-            live = live_artboard()
-            if "export_revisions_for" in args:
-                handle.stop_requested = case == "stop"
-                if case == "stale":
-                    live["export_revisions"][FRAME]["content_revision"] = "c" * 64
-            return json.dumps(live)
-        return json.dumps({"id": FRAME})
+        data = {TOOL: receipt, "create_frame": {"id": FRAME}, "get_canvas": live_artboard()}
+        return json.dumps(data[name])
 
-    rig = Rig(monkeypatch, steps, mcp=mcp)
+    steps = [calls(("create_frame", REQUEST)), calls((TOOL, REQUEST)), *(calls(("get_canvas", {})) for _ in range(4))]
+    rig = Rig(monkeypatch, steps, mcp=mcp, store=SqliteRunStore())
     monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL, "create_frame"})
-    result, events = await rig.send(goal, handle=handle)
-    expected = {"verified": "done", "native": "done", "stop": "user_stop"}.get(case, "stuck:repeat")
-    assert stop_of(result)["code"] == expected
-    if expected == "done":
-        assert card(events)["copy"]["en"]["body"] == "Exported 1 artboard."
-    assert len([1 for name, args in rig.mcp if name == "get_canvas" and not args]) == 3
-    assert not rig.paid_mcp()
+    result, events = await rig.send(goal)
+    assert stop_of(result)["code"] == "stuck:repeat"
+    hint = "应用会核对画板修订"
+    assert [i for i, request in enumerate(rig.requests) if hint in request[0]["content"]] == [2]
+    assert json.loads(rig.requests[2][-1]["content"]) == receipt
+    assert hint not in json.dumps(rig.store.get_run(result.run["run_id"])["state"], ensure_ascii=False)
+    assert not any(event.t == "delta" or hint in event.text for event in events)
