@@ -96,7 +96,12 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await call("add_shape", {"kind": "rect", "x": -4000, "y": 0, "width": 120, "height": 80})
             frame = (await call("create_frame", {"x": 4000, "y": 0, "name": ".SONA / Receipt", "width": 220, "height": 205}))["id"]
             args = {"id": frame, "width": 220, "height": 205, "background": False}
+            tile = {"x": 170, "y": 20, "width": 25, "height": 25}
+            batch = {"kind": "rect", "frame": frame, "fill": "#224466"}
+            await call("add_shape", {**batch, "items": [tile, {**tile, "height": 0}]}, error="items[1]")
             await call("export_artboard", args, error="non-empty artboard")
+            tiles = (await call("add_shape", {**batch, "items": [tile, {**tile, "x": 180, "fill": "#FF9900"}]}))["shapes"]
+            assert len(set(tiles)) == 2
             child = (await call("add_shape", {
                 "frame": frame, "kind": "rect", "x": 7, "y": 9, "width": 120, "height": 80, "fill": "#1E3445",
             }))["id"]
@@ -133,6 +138,8 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             data = await media.body()
             with Image.open(BytesIO(data)) as image:
                 assert image.format == "PNG" and image.size == (220, 205)
+                assert image.getpixel((175, 25))[:3] == (34, 68, 102)
+                assert image.getpixel((190, 25))[:3] == (255, 153, 0)
             assert result["sha256"] == sha256(data).hexdigest()
             for _ in range(40):
                 project_data = await page.request.get(urljoin(page.url, f"/api/comfyart/projects/{project}"))
@@ -141,6 +148,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                     if records.get(frame, {}).get("meta", {}).get("exported", {}).get("url") == result["url"]:
                         break
                 await sleep(0.1)
+            assert [records[t]["x"] for t in tiles] == [170, 180]
             assert records[child]["parentId"] == frame
             assert records[frame]["meta"]["exported"]["url"] == result["url"]
             await page.goto(app_url + f"?project={project}")
