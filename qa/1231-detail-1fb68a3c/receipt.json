@@ -1,0 +1,49 @@
+{
+  "pins": {
+    "head": "1fb68a3cdd9289c6fc30a5e01737eaf52909f1b3",
+    "tree": "285220f2b4e7370135e6a560fc10f23698dfaa67",
+    "dist": "d76bc0567a23b69af7c735b78329a1fe1aa4808a"
+  },
+  "browser": "156.0.8078.79",
+  "image_source": {
+    "sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+    "pixels": [
+      2400,
+      1800
+    ],
+    "http_type": "image/jpeg"
+  },
+  "tool_registered": "place_image",
+  "retained_source_shape": "shape:7GcTcNKWsvEnAUoCMIGea",
+  "persistent_frame": "shape:LvV1W0VIrGag1-pj5Xkpr",
+  "asset_reused_for_both_placements": "asset:205690393",
+  "saved_crops": [
+    {
+      "id": "shape:eHSmAmo0dn9SULHhl8pv1",
+      "crop": {
+        "left": 0.0,
+        "top": 0.08,
+        "right": 0.6,
+        "bottom": 0.68
+      }
+    },
+    {
+      "id": "shape:LC_dUEg8Lhbo_ZHOYV0kU",
+      "crop": {
+        "left": 0.4,
+        "top": 0.32,
+        "right": 1.0,
+        "bottom": 0.92
+      }
+    }
+  ],
+  "recrop_argument_used_existing_cropped_shape": "shape:eHSmAmo0dn9SULHhl8pv1",
+  "invalid_geometry_refused_before_placement": true,
+  "cold_records_match": true,
+  "cold_toolbar_original_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+  "cold_toolbar_original_name": "dihua-original.jpg",
+  "local_uploads": 1,
+  "model_requests": 0,
+  "supplier_quotes": 0,
+  "supplier_submissions": 0
+}
