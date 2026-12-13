@@ -559,6 +559,24 @@ def _canvas_page(text: str, offset: int) -> str | None:
     return out if len(out) <= TOOL_RESULT_CAP else None
 
 
+def _compact_wait_result(text: str) -> Optional[str]:
+    """Keep the whole batch parseable for model, placement and goal checks."""
+    data = _json_obj(text)
+    if not data or not isinstance(data.get("results"), list):
+        return None
+    packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    if len(packed) <= TOOL_RESULT_CAP:
+        return packed
+    # The original prompts are already in the tool calls. Keep labels, job/shape
+    # bindings, failures, review hints and delivered sizes for every result.
+    for item in data["results"]:
+        if isinstance(item, dict) and isinstance(item.get("prompt"), str):
+            del item["prompt"]
+            item["prompt_omitted"] = True
+    packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    return packed if len(packed) <= TOOL_RESULT_CAP else None
+
+
 def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     """#960: keep the head, but say the tail is missing and how to fetch it.
 
@@ -567,6 +585,10 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     """
     if len(text) <= TOOL_RESULT_CAP:
         return text
+    if _tool_base(name) == "wait_generation":
+        packed = _compact_wait_result(text)
+        if packed is not None:
+            return packed
     if _tool_base(name) == "get_canvas":
         page = _canvas_page(text, (args or {}).get("offset", 0))
         if page is not None:

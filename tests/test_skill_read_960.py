@@ -394,3 +394,25 @@ def test_short_bundle_discovery_advances_without_claiming_canvas_outputs():
         assert tracker.same_tool_run == 0 and not tracker.seen_artifacts
     tracker.observe(6, [StepObservation("skill", 'skill\x00{"action":"save"}', '{"saved":"Proof"}')])
     assert not tracker.skill_read_cursors
+
+
+def test_long_wait_preserves_batch_receipts_and_goal_counts():
+    from ComfyArt.bot.self_check import check
+
+    ids = ["a", "b", "c", "d"]
+    results = [{"id": key, "status": "done", "label": "稿" + key, "prompt": key * 1200,
+                "shapes": ["shape:" + key], "urls": [key + ".png"],
+                "delivered_size": {"width": 2560, "height": 1440}} for key in reversed(ids)]
+    results[1].update(status="error", error="failed", shapes=[], urls=[])
+    data = {"results": results, "refs_hint": "review the actual images"}
+    text = cap_tool_result(json.dumps(data), "wait_generation", {}, "zh")
+    assert len(text) <= TOOL_RESULT_CAP
+    for row in results:
+        del row["prompt"]
+        row["prompt_omitted"] = True
+    assert json.loads(text) == data
+    blocks = [{"type": "tool_use", "name": "generate_image", "input": {"count": 4}},
+              {"type": "tool_result", "name": "generate_image", "text": json.dumps({"ids": ids})},
+              {"type": "tool_result", "name": "wait_generation", "text": text}]
+    sc = check("生成四张海报", blocks)
+    assert (sc.generated, sc.placed, sc.pending, sc.missing) == (3, 3, 0, 1)
