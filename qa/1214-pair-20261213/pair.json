@@ -1,0 +1,43 @@
+{
+  "case_id": "911-yingzao-dihua-facades-v1",
+  "issue": 1214,
+  "skill": "yingzao",
+  "lovart_route": "Agent / Seedream 5.5",
+  "lovart_skill_id": null,
+  "lovart_cost": null,
+  "comfyart_paid_usd": 0.1035,
+  "comfyart_native": "scripted MCP / installed external ZIP",
+  "files": {
+    "lovart.png": {
+      "sha256": "a220041d52e114467491223f7e47fd4f126cc29c19ce2a48afb66210f6f0d436",
+      "pixels": [
+        1536,
+        2048
+      ]
+    },
+    "reference.jpg": {
+      "sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+      "pixels": [
+        2400,
+        1800
+      ]
+    },
+    "brief-zh.txt": {
+      "sha256": "621ec5b66ac288c55a9ff60ecabb32b1b64884c42d07d8179fbc5dbf4eb2471a"
+    },
+    "comfyart-paid.png": {
+      "sha256": "6edf768a9c623cd0a02ab03d8f20430cf2f9142eb86967809e78965c91c92e6d",
+      "pixels": [
+        1664,
+        2224
+      ]
+    },
+    "comfyart-native.png": {
+      "sha256": "0c5e58b8fd84865fea1a24dd8eee1a84ddbd0ab317be84b85ff5a3a9fcfd6825",
+      "pixels": [
+        1536,
+        2048
+      ]
+    }
+  }
+}

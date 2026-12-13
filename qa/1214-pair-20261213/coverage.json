@@ -1,0 +1,306 @@
+{
+  "frozen_manifest_sha256": "b09102ae00380abc4cf71398160200b428360410a62592190d2c3a79c857b524",
+  "scope_counts": {
+    "delivery": 25,
+    "slice": 20,
+    "missing": 4
+  },
+  "cases": [
+    {
+      "number": 1,
+      "skill": "animated-poster",
+      "issue": 1138,
+      "scope": "slice"
+    },
+    {
+      "number": 2,
+      "skill": "product-to-packaging",
+      "issue": 1106,
+      "scope": "delivery"
+    },
+    {
+      "number": 3,
+      "skill": "portrait-studio",
+      "issue": 1108,
+      "scope": "delivery"
+    },
+    {
+      "number": 4,
+      "skill": "taobao-product",
+      "issue": 1089,
+      "scope": "slice"
+    },
+    {
+      "number": 5,
+      "skill": "ppt-visual",
+      "issue": 1133,
+      "scope": "slice"
+    },
+    {
+      "number": 6,
+      "skill": "crt-interface",
+      "issue": 1135,
+      "scope": "delivery"
+    },
+    {
+      "number": 7,
+      "skill": "interior-architectural-visualization",
+      "issue": 1137,
+      "scope": "delivery"
+    },
+    {
+      "number": 8,
+      "skill": "crayon-sketch",
+      "issue": 1131,
+      "scope": "delivery"
+    },
+    {
+      "number": 9,
+      "skill": "premium-website",
+      "issue": 1123,
+      "scope": "slice"
+    },
+    {
+      "number": 10,
+      "skill": "studio-model",
+      "issue": 1101,
+      "scope": "delivery"
+    },
+    {
+      "number": 11,
+      "skill": "ai-model",
+      "issue": 1102,
+      "scope": "delivery"
+    },
+    {
+      "number": 12,
+      "skill": "logo-animation",
+      "issue": 1127,
+      "scope": "slice"
+    },
+    {
+      "number": 13,
+      "skill": "restaurant-website",
+      "issue": 1129,
+      "scope": "slice"
+    },
+    {
+      "number": 14,
+      "skill": "clothing-swap",
+      "issue": 1115,
+      "scope": "delivery"
+    },
+    {
+      "number": 15,
+      "skill": "photo-split-poster",
+      "issue": 1192,
+      "scope": "delivery"
+    },
+    {
+      "number": 16,
+      "skill": "lifestyle-scene",
+      "issue": 1084,
+      "scope": "delivery"
+    },
+    {
+      "number": 17,
+      "skill": "style-transfer",
+      "issue": 1075,
+      "scope": "delivery"
+    },
+    {
+      "number": 18,
+      "skill": "web-product-visual-design",
+      "issue": 1078,
+      "scope": "slice"
+    },
+    {
+      "number": 19,
+      "skill": "person-swap",
+      "issue": 1080,
+      "scope": "delivery"
+    },
+    {
+      "number": 20,
+      "skill": "commerce-strategist",
+      "issue": 1081,
+      "scope": "slice"
+    },
+    {
+      "number": 21,
+      "skill": "promo-ecommerce",
+      "issue": 1086,
+      "scope": "delivery"
+    },
+    {
+      "number": 22,
+      "skill": "cover-design-director",
+      "issue": 1064,
+      "scope": "delivery"
+    },
+    {
+      "number": 23,
+      "skill": "character-sheet-design",
+      "issue": 1054,
+      "scope": "delivery"
+    },
+    {
+      "number": 24,
+      "skill": "product-tvc-advertisement-generator",
+      "issue": 1060,
+      "scope": "slice"
+    },
+    {
+      "number": 25,
+      "skill": "logo-material-explorer",
+      "issue": 1052,
+      "scope": "delivery"
+    },
+    {
+      "number": 26,
+      "skill": "meta-ads-creative-director",
+      "issue": 1056,
+      "scope": "slice"
+    },
+    {
+      "number": 27,
+      "skill": "poster-differentiated-compiler",
+      "issue": 1062,
+      "scope": "delivery"
+    },
+    {
+      "number": 28,
+      "skill": "brand-identity-director",
+      "issue": 1019,
+      "scope": "missing"
+    },
+    {
+      "number": 29,
+      "skill": "packaging-design-director",
+      "issue": 1047,
+      "scope": "slice"
+    },
+    {
+      "number": 30,
+      "skill": "rednote-cover-maker",
+      "issue": 1068,
+      "scope": "delivery"
+    },
+    {
+      "number": 31,
+      "skill": "flash-cut-video",
+      "issue": 1070,
+      "scope": "delivery"
+    },
+    {
+      "number": 32,
+      "skill": "marketing-campaign-generator",
+      "issue": 1073,
+      "scope": "slice"
+    },
+    {
+      "number": 33,
+      "skill": "universal-multi-angle-grid",
+      "issue": 1002,
+      "scope": "delivery"
+    },
+    {
+      "number": 34,
+      "skill": "mobile-app-visual-design",
+      "issue": 1066,
+      "scope": "slice"
+    },
+    {
+      "number": 35,
+      "skill": "product-website",
+      "issue": 1103,
+      "scope": "delivery"
+    },
+    {
+      "number": 36,
+      "skill": "youtube-channel-banner",
+      "issue": 1105,
+      "scope": "slice"
+    },
+    {
+      "number": 37,
+      "skill": "before-after",
+      "issue": 1091,
+      "scope": "delivery"
+    },
+    {
+      "number": 38,
+      "skill": "logo-abstract",
+      "issue": 1093,
+      "scope": "delivery"
+    },
+    {
+      "number": 39,
+      "skill": "banner-design-director",
+      "issue": 1095,
+      "scope": "slice"
+    },
+    {
+      "number": 40,
+      "skill": "anim-2d",
+      "issue": 1097,
+      "scope": "missing"
+    },
+    {
+      "number": 41,
+      "skill": "creator-identity",
+      "issue": 1099,
+      "scope": "slice"
+    },
+    {
+      "number": 42,
+      "skill": "pose-fission",
+      "issue": 1113,
+      "scope": "delivery"
+    },
+    {
+      "number": 43,
+      "skill": "motion-poster-generator",
+      "issue": 1125,
+      "scope": "slice"
+    },
+    {
+      "number": 44,
+      "skill": "live-promo-decor",
+      "issue": 1114,
+      "scope": "slice"
+    },
+    {
+      "number": 45,
+      "skill": "linkedin-banner",
+      "issue": 1116,
+      "scope": "slice"
+    },
+    {
+      "number": 46,
+      "skill": "game-art",
+      "issue": 1121,
+      "scope": "slice"
+    },
+    {
+      "number": 47,
+      "skill": "yingzao",
+      "issue": 1214,
+      "scope": "delivery",
+      "evidence": "pair.json",
+      "design": "HOLD"
+    },
+    {
+      "number": 48,
+      "skill": "fabric-collage",
+      "issue": 1215,
+      "scope": "missing"
+    },
+    {
+      "number": 49,
+      "skill": "naive-illustration",
+      "issue": 1213,
+      "scope": "missing"
+    }
+  ]
+}
