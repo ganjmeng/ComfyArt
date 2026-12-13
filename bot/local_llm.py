@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import time
+from itertools import groupby
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -232,6 +233,8 @@ _STEP_LABELS: dict[str, tuple[str, str]] = {
     'add_text': ('添加文字', 'Add text'),
     'add_shape': ('添加形状', 'Add shape'),
     'create_frame': ('创建画板', 'Create artboard'),
+    'place_image': ('添加图片', 'Add image'),
+    'export_artboard': ('导出画板', 'Export artboard'),
     'update_shapes': ('调整元素', 'Adjust elements'),
     'delete_shapes': ('删除元素', 'Delete elements'),
     'focus': ('定位元素', 'Locate elements'),
@@ -357,23 +360,12 @@ def _call_key(name: str, args: dict) -> str:
 
 
 def _skill_read_key(name: str, args: dict) -> str:
-    """#960: one cache entry per skill ref + path + page, so reading page 2 (or a bundled
-    file) is a new read instead of a replay of page 1."""
+    """Cache the request sent to the skill reader, including its selectors and page."""
     if name != "skill" or str(args.get("action") or "").lower() != "read":
         return ""
-    ref = args.get("name") or args.get("id") or ""
-    ref = str(ref).strip().lower()
-    if not ref:
+    if not (args.get("id") or args.get("name")):
         return ""
-    path = str(args.get("path") or "").strip()
-
-    def _int(key: str) -> int:
-        try:
-            return max(0, int(args.get(key) or 0))
-        except (TypeError, ValueError):
-            return 0
-
-    return f"{ref}\x00{path}\x00{_int('offset')}\x00{_int('limit')}"
+    return _call_key(name, args)
 
 
 _CACHED_SKILL_NOTE = {
@@ -395,10 +387,14 @@ _NON_CANVAS_WRITE_TOOLS = frozenset({
 
 
 def _view_canvas_key(name: str, args: dict) -> str:
-    """#1051: target key for view_canvas ignoring max_px, so re-viewing unchanged shapes is deduped."""
+    """Deduplicate full views by target and cropped reviews by target, region, and size."""
     if _tool_base(name) != "view_canvas":
         return ""
     ids = args.get("ids") if isinstance(args, dict) else None
+    if isinstance(args, dict) and "crop" in args:
+        return "crop:" + json.dumps(
+            [ids, args["crop"], args.get("max_px", 1024)], sort_keys=True, separators=(",", ":"),
+        )
     if isinstance(ids, list):
         norm = sorted({str(i).strip() for i in ids if str(i).strip()})
         if norm:
@@ -431,6 +427,14 @@ def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
     if not placed:
         return raw
     ids_str = ", ".join(placed[:6])
+    data["review_hint"] = (
+        "这里只确认交付，未返回成品像素。未看到成品或审核关闭时，只报件数和放置状态，不描述画面，"
+        "不把提示词当作实测结果。预览失败请明确说未能核实，不要重做。"
+        if lang == "zh" else
+        "Delivery receipt only, no output pixels. Without a preview or with review off, report only count "
+        "and placement. Do not describe the prompt as observed. If preview fails, say it is unverified. "
+        "Do not regenerate for review."
+    )
     data["refs_hint"] = (
         f"画布已落图 {ids_str}。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，"
         f"请在 arguments.refs 中传入对应 shapeId（例如 {placed[0]}）以保持视觉一致。"
@@ -465,12 +469,13 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     zh = lang == "zh"
     base = _tool_base(name)
     if base == "skill" and str((args or {}).get("action") or "").lower() == "read":
-        ref = str((args or {}).get("name") or (args or {}).get("id") or "").strip()
+        selectors = " ".join(f"{key}={json.dumps(args[key], ensure_ascii=False)}"
+                             for key in ("id", "name", "path") if args.get(key))
         hint = (f"…[truncated {dropped} chars: 这不是完整结果，尾部没有返回，不能当作全文。"
-                f"用 skill action=\"read\"、id 或 name=\"{ref}\"，加 offset=<已读到的字符数> 和 limit=2500 分段继续读。]"
+                f"用 skill action=\"read\" {selectors}，加 offset=<已读到的字符数> 和 limit=2500 分段继续读。]"
                 if zh else
                 f"…[truncated {dropped} chars: this is NOT the complete result; the tail was dropped, so do not "
-                f"treat it as the full text. Continue in pages with skill action=\"read\", id or name=\"{ref}\", "
+                f"treat it as the full text. Continue in pages with skill action=\"read\" {selectors}, "
                 f"offset=<chars already read> and limit=2500.]")
     else:
         hint = (f"…[truncated {dropped} chars: 这不是完整结果，尾部没有返回；不要把它当成全文。"
@@ -1034,10 +1039,46 @@ def _image_attempt_key(run, args: dict, model_args: dict | None, chat_id: str) -
     approved = _approved_image_row(run, args, model_args, chat_id, 0)
     if approved is None:
         return _frame_fingerprint(args)
-    tool, model, arguments = approved["key"]
+    return _quoted_frame_key(approved["key"])
+
+
+def _quoted_frame_key(key) -> str:
+    tool, model, arguments = key
     fields = json.loads(arguments)
     fields.pop("count", None)  # A change in quantity does not make a failed frame a new frame.
     return "quoted:" + json.dumps(canon_key(tool, fields, model), ensure_ascii=False)
+
+
+def _implicit_frame_keys(args: dict, model_args: dict | None, chat_id: str) -> set[str]:
+    return {_quoted_frame_key(key) for key in _quote_call_keys("generate_image", args, model_args, chat_id) if key}
+
+
+def _has_implicit_frame_history(run) -> bool:
+    # Prior checkpoints kept exhausted counts but discarded the successful frame identities.
+    # Their remaining approved rows still work, but an implicit next stage needs known history.
+    return all("implicit_frames" in run.quote_submit_charge.get(key, {})
+               for key, sent in run.count_table_sent.items() if sent)
+
+
+def _implicit_repeat_block(run, args: dict, model_args: dict | None, chat_id: str, lang: str) -> str | None:
+    if run is None:
+        return None
+    approved = _approved_image_row(run, args, model_args, chat_id, 0)
+    if approved is not None and approved.get("implicit") is not True:
+        return None  # An explicit Start (or an existing legacy row) still authorizes its own frames.
+    current, _ = confirmed_quote_budget(run)
+    lk = "zh" if str(lang or "").lower().startswith("zh") else "en"
+    if not current and not _has_implicit_frame_history(run):
+        return _PLAN_REFUSE[lk]
+    keys = _implicit_frame_keys(args, model_args, chat_id)
+    for scope, row in reversed(run.quote_submit_charge.items()):
+        used = row.get("implicit_frames")
+        if scope == current or not isinstance(used, dict):
+            continue
+        for key in keys & used.keys():
+            charge = (row.get("frames") or {}).get(used[key])
+            return _fail_sentence(charge, lang) if charge else _QUOTE_COUNT_USED[lk]
+    return None
 
 
 def quote_resubmit_block(run, args: dict, lang: str, *, model_args: dict | None = None,
@@ -1082,14 +1123,24 @@ def reserve_image_attempt(run, args: dict, frame_args: dict, model_args: dict | 
     key, count = confirmed_quote_budget(run)
     from .plan_quote import units_of
     from .skill_output import is_single
+    line = None
     if count:
         units = units_of("generate_image", args)
         if run.confirmed_image_rows is not None:
             line = _approved_image_row(run, args, model_args, chat_id, units)
+            if line.get("implicit") is True:
+                refusal = _implicit_repeat_block(run, frame_args, model_args, chat_id, lang)
+                if refusal:
+                    return refusal
             line["remaining"] -= units
         run.count_table_sent[key] = run.count_table_sent.get(key, 0) + units
     row = _charge_book(run, key or _UNQUOTED_ATTEMPTS)
-    row["frames"][_image_attempt_key(run, frame_args, model_args, chat_id)] = "pending"
+    attempt = _image_attempt_key(run, frame_args, model_args, chat_id)
+    row["frames"][attempt] = "pending"
+    if line is not None and "implicit" in line:
+        used = row.setdefault("implicit_frames", {} if line["implicit"] else None)
+        if isinstance(used, dict):
+            used.update(dict.fromkeys(_implicit_frame_keys(frame_args, model_args, chat_id), attempt))
     if is_single(args.get("skill"), args.get("preset")):
         run.single_image_gens += 1
         row["single_image"] = True
@@ -1281,7 +1332,7 @@ _SHAPE_TYPE = {
     "extend_video": "video", "upscale_video": "video", "remove_video_background": "video",
     "generate_music": "audio", "generate_sound_effect": "audio", "text_to_speech": "audio",
     "image_to_3d": "model3d", "add_text": "text", "add_shape": "shape",
-    "create_frame": "frame", "place_html": "html", "create_slides": "slides",
+    "create_frame": "frame", "place_image": "shape", "export_artboard": "frame", "place_html": "html", "create_slides": "slides",
 }
 
 
@@ -1831,6 +1882,31 @@ KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM e
 _TOOL_IMAGES_PREFIX = "Images returned by "
 
 
+def _tool_image_parts(message: dict) -> list[dict] | None:
+    content = message.get("content")
+    if (message.get("role") == "user" and isinstance(content, list) and content and isinstance(content[0], dict)
+            and str(content[0].get("text", "")).startswith(_TOOL_IMAGES_PREFIX)):
+        return content
+    return None
+
+
+def _group_tool_replies(messages: list[dict]) -> list[dict]:
+    """On the wire, complete each tool-call batch before its image follow-ups."""
+    ordered = []
+    for replies, group in groupby(messages, lambda m: m.get("role") == "tool" or _tool_image_parts(m) is not None):
+        if not replies:
+            ordered.extend(group)
+            continue
+        followups = []
+        for message in group:
+            if message.get("role") == "tool":
+                ordered.append(message)
+            else:
+                followups.append(message)
+        ordered.extend(followups)
+    return ordered
+
+
 def _prune_screenshots(messages: list[dict], keep: int = KEEP_SCREENSHOTS) -> list[dict]:
     """Return a copy of `messages` where only the newest `keep` tool-returned images stay; each older
     one becomes a one-line text placeholder. The user's own attachments are never touched, and the
@@ -1839,9 +1915,8 @@ def _prune_screenshots(messages: list[dict], keep: int = KEEP_SCREENSHOTS) -> li
     out: list[dict] = [None] * len(messages)  # type: ignore[list-item]
     for i in range(len(messages) - 1, -1, -1):
         m = messages[i]
-        c = m.get("content")
-        if (m.get("role") != "user" or not isinstance(c, list) or not c
-                or not str(c[0].get("text", "")).startswith(_TOOL_IMAGES_PREFIX)):
+        c = _tool_image_parts(m)
+        if c is None:
             out[i] = m
             continue
         parts = []
@@ -1883,13 +1958,16 @@ class _PlanGate:
         saved = scope or {}
         self.keys = {tuple(key) for key in saved.get("keys", [])}
         self.raw_keys = {tuple(key) for key in saved.get("raw_keys", [])}
+        self.implicit_images = saved.get("implicit_images") is True
         self.chat_id = chat_id
 
     def snapshot(self) -> dict:
-        return {"keys": sorted(self.keys), "raw_keys": sorted(self.raw_keys)}
+        return {"keys": sorted(self.keys), "raw_keys": sorted(self.raw_keys),
+                "implicit_images": self.implicit_images}
 
-    def allow(self, quote, strict: bool, raw_keys=()) -> None:
+    def allow(self, quote, strict: bool, raw_keys=(), *, implicit_images: bool = False) -> None:
         self.strict = strict
+        self.implicit_images = implicit_images
         self.keys = set(quote.keys)
         # The same steps as the model wrote them. A quoted step and its tool call carry the model's
         # arguments; the skill then fills sizes and models on the call, so both forms identify it.
@@ -2440,6 +2518,8 @@ class LocalLlmProvider(AgentProvider):
 
         self._refuse_blocked_model_post(handle)
         body = prepare_chat_body(url, body, tier="chat")
+        if isinstance(body.get("messages"), list):
+            body = {**body, "messages": _group_tool_replies(body["messages"])}
         if attempts is None:
             attempts = AttemptBudget()
         retry_ordinal = 0
@@ -2704,6 +2784,7 @@ class LocalLlmProvider(AgentProvider):
         if not isinstance(raw_steps, list):
             return []
         out = []
+        quoted_images: dict[str, int] = {}
         for position, st in enumerate(raw_steps):
             if not isinstance(st, dict):
                 out.append(st)
@@ -2714,15 +2795,26 @@ class LocalLlmProvider(AgentProvider):
             new["_raw_key"] = canon_key(tool, raw_args, "", plan=True, plan_position=position)
             if _tool_base(tool) == "generate_image":
                 try:
-                    from .skill_output import apply_generate
+                    from .plan_quote import units_of
+                    from .skill_output import apply_generate, output_of, resolve
                     from .ref_orientation import ref_image_bytes
                     _ut = getattr(turn, "user_text", "") or ""
+                    current_skill = getattr(run, "current_skill", "")
                     prepared = apply_generate(
-                        dict(raw_args), getattr(run, "current_skill", "") if run is not None else "",
+                        dict(raw_args), current_skill,
                         user_text=_ut,
                         ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
                         confirmed_images=confirmed_quote_budget(run)[1])
+                    sid = resolve(prepared.get("skill") or current_skill)
+                    limit = (output_of(sid) or {}).get("images_max")
+                    if sid and limit is not None:
+                        used = quoted_images.get(sid, 0)
+                        if used >= limit:
+                            continue
+                        units = min(units_of("generate_image", prepared), limit - used)
+                        prepared["count"] = units
+                        quoted_images[sid] = used + units
                 except Exception:
                     _log.warning("[ComfyArt/local-llm] quote step prep failed; pricing as written", exc_info=True)
                     prepared = dict(raw_args)
@@ -2765,7 +2857,8 @@ class LocalLlmProvider(AgentProvider):
                         viewed_canvas: Optional[set] = None) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
-        skill_key, cached = item["skill_key"], item["cached"]
+        skill_key = item["skill_key"]
+        cached = item["cached"] = item["cached"] and skill_key in skill_cache
         view_key = _view_canvas_key(name, args)
         view_unchanged = bool(view_key) and viewed_canvas is not None and view_key in viewed_canvas
         price = 0.0
@@ -2803,6 +2896,9 @@ class LocalLlmProvider(AgentProvider):
         tool_failed = False
         images: list[str] = []
         from .agent_loop import lease_heartbeat
+        if name == "skill" and args.get("action") == "save":
+            # A save can change a name alias or update storage before its reply arrives.
+            skill_cache.clear()
         try:
             async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
                 if cached:
@@ -2835,9 +2931,10 @@ class LocalLlmProvider(AgentProvider):
         if explained:
             result_text, user_notice = explained
             tool_failed = True
-        if skill_key and not tool_failed:
+        successful_tool = not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]"))
+        if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
-        if viewed_canvas is not None and not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]")):
+        if viewed_canvas is not None and successful_tool:
             if view_key:
                 viewed_canvas.add(view_key)
             elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
@@ -2869,7 +2966,7 @@ class LocalLlmProvider(AgentProvider):
         return out
 
     async def _emit_result(self, item: dict, text: str, *, emit, done: list, lang: str,
-                           is_error: bool = False, detail: str = "", count_done: bool = True) -> list[dict]:
+                           is_error: bool = False, detail: str = "", completed: bool = False) -> list[dict]:
         name, args, tc_id = item["name"], item["args"], item["id"]
         # #994: args retain the machine refusal packet; chat and the next LLM
         # reply receive only the current-language own explanation.
@@ -2878,7 +2975,7 @@ class LocalLlmProvider(AgentProvider):
             if ratio_copy is not None:
                 text = ratio_copy
         await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
-        if count_done and not item["cached"]:
+        if completed and not item["cached"]:
             done.append(_step_label(name, args, lang))
         await emit(BotEvent(
             t="tool_result", name=name, text=text, id=tc_id, is_error=is_error, detail=detail))
@@ -2965,7 +3062,7 @@ class LocalLlmProvider(AgentProvider):
             if not _known_tool(name):
                 from .run_budget import unknown_tool_message
                 reject = "[tool error] " + unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang)
-            from .skill_output import is_single, single_image_skip
+            from .skill_output import is_single, output_of, single_image_skip
             base_gens = int(getattr(run, "single_image_gens", 0) or 0) if run is not None else 0
             if failed_quote and failed_quote.get("single_image") and _tool_base(name) == "generate_image":
                 # Tentatively admit one retry for pricing. Dispatch still requires Start.
@@ -3005,6 +3102,12 @@ class LocalLlmProvider(AgentProvider):
         ran: list[int] = []
 
         viewed_canvas = loop.setdefault("viewed_canvas", set())
+        completed_implicit = (
+            quote_item is None and (not gate.strict or gate.implicit_images)
+            and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
+            and all(row.get("remaining") == 0 for row in run_for_plan.confirmed_image_rows)
+            and _confirmed_submit_failure(run_for_plan) is None
+            and _has_implicit_frame_history(run_for_plan))
 
         async def run_mcp(i: int) -> None:
             ran.append(i)
@@ -3024,7 +3127,15 @@ class LocalLlmProvider(AgentProvider):
             if it["replay"]:
                 await run_mcp(i)
                 continue
-            if quote_item is None and not it.get("refuse") and gate.blocks(
+            if quote_item is None and it["name"] == "generate_image" and not it.get("refuse"):
+                historic = _implicit_repeat_block(run_for_plan, it["args"], it.get("model_args"), chat_id, lang)
+                if historic:
+                    chunks[i] = await self._emit_result(
+                        it, historic, emit=emit, done=done, lang=lang, is_error=True)
+                    continue
+            next_image = (completed_implicit and it["name"] == "generate_image"
+                          and _approved_image_row(run_for_plan, it["args"], it.get("model_args"), chat_id, 0) is None)
+            if quote_item is None and not it.get("refuse") and not next_image and gate.blocks(
                     it["name"], it["args"], it.get("model_args")):
                 lk = "zh" if lang == "zh" else "en"
                 chunks[i] = await self._emit_result(
@@ -3035,17 +3146,20 @@ class LocalLlmProvider(AgentProvider):
             if it["name"] == "generate_image" and not it.get("refuse") and quote_item is None:
                 block = quote_resubmit_block(
                     run_for_plan, it["args"], lang, model_args=it.get("model_args"), chat_id=chat_id)
-                if (block == _QUOTE_COUNT_USED["zh" if lang == "zh" else "en"]
-                        and not gate.strict and run_for_plan.confirmed_image_rows
-                        and all(row.get("remaining") == 0 for row in run_for_plan.confirmed_image_rows)
-                        and _confirmed_submit_failure(run_for_plan) is None
-                        and _approved_image_row(run_for_plan, it["args"], it.get("model_args"), chat_id, 0) is None):
+                if block == _QUOTE_COUNT_USED["zh" if lang == "zh" else "en"] and next_image:
                     # A fully used implicit approval can never authorize the next image.
                     # A distinct line may still be presented on its own confirmation card.
                     it["needs_image_confirmation"] = True
                 elif block:
-                    it["skip"] = block
-            if it.get("skip"):
+                    chunks[i] = await self._emit_result(
+                        it, block, emit=emit, done=done, lang=lang, is_error=True)
+                    continue
+            # Only capped plan rows have a per-skill limit enforced by
+            # _prepared_plan_steps. Static single-image tools keep their run limit.
+            if it.get("skip") and not (
+                    it["name"] == "generate_image"
+                    and (output_of(it["args"].get("skill")) or {}).get("images_max") == 1
+                    and (quote_item is not None or len(getattr(run_for_plan, "confirmed_image_rows", None) or ()) > 1)):
                 # #707: single-image skills do not list models, expand, or generate twice.
                 chunks[i] = await self._emit_result(it, it["skip"], emit=emit, done=done, lang=lang)
                 continue
@@ -3058,6 +3172,7 @@ class LocalLlmProvider(AgentProvider):
         quote = None
         quote_error = ""
         confirmation_id = ""
+        narrowed = False
         retry_approved = False
         run = loop.get("run")
         if run is not None and turn is not None:
@@ -3074,7 +3189,8 @@ class LocalLlmProvider(AgentProvider):
                    and not any(gate.blocks(it["name"], it["args"], it.get("model_args")) for it in paid))
         if covered:
             decision = "start"
-        elif quote_item is not None or len(paid) >= 2 or (single and not gate.strict):
+        elif quote_item is not None or len(paid) >= 2 or (
+                single and (not gate.strict or paid[0].get("needs_image_confirmation"))):
             if quote_item is not None:
                 steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, loop.get("run"))
             else:
@@ -3184,14 +3300,20 @@ class LocalLlmProvider(AgentProvider):
                             if run is not None and approved_images:
                                 run.confirmed_image_quote = (confirmation_id, image_units)
                                 run.confirmed_image_rows = [
-                                    {"key": line.key, "raw_key": line.raw_key, "remaining": line.units}
+                                    {"key": line.key, "raw_key": line.raw_key, "remaining": line.units,
+                                     "implicit": quote_item is None}
                                     for line in quote.lines if line.units > 0 and line.key[0] == "generate_image"
                                 ]
                             retry_approved = retry_image_quote and approved_images
                             if retry_approved and failed_quote.get("single_image"):
                                 run.single_image_gens = 0
-                            if not single or narrowed:  # #418: one OK covers this call only; don't arm the plan gate
-                                gate.allow(quote, True, _raw_keys(rest if narrowed else steps))
+                            if not single or narrowed or (gate.strict and requires_start):
+                                # #418: a single OK normally covers only this call. If a new single
+                                # image follows a completed batch, replace that batch's scope too.
+                                implicit_images = quote_item is None and all(
+                                    line.key[0] == "generate_image" for line in quote.lines)
+                                gate.allow(quote, True, _raw_keys(rest if narrowed else steps),
+                                           implicit_images=implicit_images)
                                 if run is not None and confirmation_id:
                                     run.confirmed_plan_scope = gate.snapshot()
                             decision = "start"
@@ -3269,6 +3391,11 @@ class LocalLlmProvider(AgentProvider):
                 continue
             name = it["name"]
             if name == QUOTE_TOOL:
+                if it is quote_item:
+                    it["args"] = {**it["args"], "steps": [
+                        {key: value for key, value in step.items() if key != "_raw_key"}
+                        for step in (rest if narrowed else steps) if isinstance(step, dict)
+                    ]}
                 if decision == "error":
                     chunks[i] = await self._emit_result(
                         it, quote_error, emit=emit, done=done, lang=lang, is_error=True)
@@ -3278,7 +3405,8 @@ class LocalLlmProvider(AgentProvider):
                         it, text, emit=emit, done=done, lang=lang, detail="cancelled")
                 else:
                     text = quote.started_result() if quote else json.dumps({"ok": True, "start": True})
-                    chunks[i] = await self._emit_result(it, text, emit=emit, done=done, lang=lang)
+                    chunks[i] = await self._emit_result(
+                        it, text, emit=emit, done=done, lang=lang, completed=True)
                 continue
             if name in PAID_TOOLS and decision == "error":
                 # Quote or confirm failed or expired. Do not call the tool and do not leave a
@@ -3309,7 +3437,15 @@ class LocalLlmProvider(AgentProvider):
                     block = quote_resubmit_block(
                         run_for_plan, quote_args, lang, model_args=it.get("model_args"), chat_id=chat_id)
                 if block:
-                    chunks[i] = await self._emit_result(it, block, emit=emit, done=done, lang=lang)
+                    chunks[i] = await self._emit_result(
+                        it, block, emit=emit, done=done, lang=lang, is_error=True)
+                    continue
+                # A previous single still must not suppress a different approved line.
+                # Use the live balance so replayed or duplicate calls get no extra slot.
+                if it.get("skip") and not (
+                        len(getattr(run_for_plan, "confirmed_image_rows", None) or ()) > 1
+                        and _approved_image_row(run_for_plan, quote_args, it.get("model_args"), chat_id, 1)):
+                    chunks[i] = await self._emit_result(it, it["skip"], emit=emit, done=done, lang=lang)
                     continue
             plan_key = canon_key(name, it["args"], plan=True) if name in PAID_TOOLS else None
             if name == "generate_image":
@@ -3563,7 +3699,11 @@ class LocalLlmProvider(AgentProvider):
                 error="no Local LLM endpoint configured — set the endpoint "
                       "URL under Agent Settings")
         from .llm_usd_gate import bind_llm_project, reset_llm_project
+        from ..api.mcp_tools._context import BOT_CHAT_ID
         project_token = bind_llm_project(project or turn.chat_id or "local")
+        # Quote routing runs in-process, unlike submission over MCP. Give both
+        # paths the same chat so the reference aliases resolve to the same files.
+        chat_token = BOT_CHAT_ID.set(turn.chat_id or "")
         try:
             async with aiohttp.ClientSession() as session:
                 handle.process = session
@@ -3713,6 +3853,7 @@ class LocalLlmProvider(AgentProvider):
             _log.exception("[ComfyArt/local-llm] turn failed")
             return TurnResult(error=str(e) or type(e).__name__)
         finally:
+            BOT_CHAT_ID.reset(chat_token)
             reset_llm_project(project_token)
             handle.process = None
 

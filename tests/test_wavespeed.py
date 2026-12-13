@@ -548,11 +548,59 @@ async def test_video_duration_snaps_to_enum_and_model_validated(ws):
     assert len(ws["submits"]) == 2
 
 
-async def test_image_to_video_with_last_frame(ws):
-    img = _input_png()
-    await wavespeed.submit({"feature": "animate_image", "image": img, "last_image": img, "prompt": "move", "duration": 3})
-    model, payload = ws["submits"][0]
-    assert model == "wavespeed-ai/minimax-h3/image-to-video" and payload["image"].startswith("https://cdn.test/") and payload["last_image"] == payload["image"] and payload["duration"] == 3
+ANIMATE = "wavespeed-ai/minimax-h3/image-to-video"
+
+
+@pytest.fixture
+def animation_without_native_last_image(monkeypatch):
+    model = next(row for row in MODELS if row["model_id"] == ANIMATE)
+    schema = model["api_schema"]["api_schemas"][0]["request_schema"]
+    props = {key: value for key, value in schema["properties"].items() if key != "last_image"}
+    props["end_frame"] = {"type": "string"}
+    monkeypatch.setitem(schema, "properties", props)
+
+
+@pytest.mark.parametrize("extra", [
+    {},
+    {"custom": True, "fields": {"@last": "missing"}},
+    {"custom": True, "fields": {"@last": "image"}},
+    {"custom": True, "fields": {"@last": "end_frame"}, "params": {"end_frame": "https://cdn.test/override.png"}},
+], ids=["unmapped", "unknown-custom-field", "overwrites-first-frame", "overridden-by-params"])
+async def test_image_to_video_rejects_unmapped_last_frame_before_upload(
+    ws, animation_without_native_last_image, extra,
+):
+    with pytest.raises(wavespeed.WaveSpeedError, match="last_image") as error:
+        await wavespeed.submit({
+            "feature": "animate_image", "model": ANIMATE, "image": _input_png(),
+            "last_image": _input_png("last.png"), "prompt": "move", **extra,
+        })
+
+    assert error.value.status == 400
+    assert ws["uploads"] == 0
+    assert ws["submits"] == []
+
+
+@pytest.mark.parametrize("same_source", [True, False])
+async def test_image_to_video_with_last_frame(ws, same_source):
+    first = _input_png()
+    await wavespeed.submit({"feature": "animate_image", "image": first, "prompt": "move", "duration": 3,
+                            "last_image": first if same_source else _input_png("last.png")})
+    [(model, payload)] = ws["submits"]
+    assert model == ANIMATE and payload["duration"] == 3
+    assert payload["image"] == "https://cdn.test/up1.png"
+    assert payload["last_image"] == (payload["image"] if same_source else "https://cdn.test/up2.png")
+    assert ws["uploads"] == (1 if same_source else 2)
+
+
+@pytest.mark.parametrize("custom_end", [True, False])
+async def test_image_to_video_optional_custom_end(ws, animation_without_native_last_image, custom_end):
+    extra = {"custom": True, "fields": {"@last": "end_frame"}, "last_image": _input_png("last.png")} if custom_end else {}
+    await wavespeed.submit({"feature": "animate_image", "model": ANIMATE, "image": _input_png(),
+                            "prompt": "move", "duration": 3, **extra})
+    [(_, payload)] = ws["submits"]
+    assert payload["image"] == "https://cdn.test/up1.png" and "last_image" not in payload
+    assert payload.get("end_frame") == ("https://cdn.test/up2.png" if custom_end else None)
+    assert ws["uploads"] == (2 if custom_end else 1)
 
 
 async def test_reference_motion_lipsync(ws):

@@ -574,6 +574,12 @@ class StepObservation:
     result: str
     failed: bool = False
 
+    def artifacts(self) -> set[str]:
+        # Discovery and bundled resources carry installed IDs, not canvas outputs.
+        if self.failed or (self.tool == "skill" and _call_args(self).get("action") in ("list", "read", "resources")):
+            return set()
+        return artifact_ids(self.result)
+
 
 DEFAULT_PLANNED_IMAGES = 4  # generate_image page clamp (plan_quote.units_of)
 
@@ -711,6 +717,69 @@ class ProgressTracker:
     nudged: bool = False
     seen_artifacts: list = field(default_factory=list)
     stuck_at: int = 0
+    skill_read_cursors: dict[str, list[int]] = field(default_factory=dict)
+
+    def _skill_read_advances(self, observation: StepObservation) -> bool:
+        """Recognize the next verified page of one installed skill resource."""
+        if observation.failed or observation.tool != "skill":
+            return False
+        args = _call_args(observation)
+        action = args.get("action")
+        if action not in ("read", "list", "resources"):
+            return False
+        try:
+            page = json.loads(observation.result)
+        except ValueError:
+            return False
+        if not isinstance(page, dict):
+            return False
+        offset = args.get("offset", 0)
+        if type(offset) is not int or offset < 0:
+            return False
+        skill_id = page.get("id", "")
+        if action != "list":
+            aliases = {v.strip().lower() for v in (skill_id, page.get("name")) if isinstance(v, str) and v.strip()}
+            if not isinstance(skill_id, str) or not skill_id or not any(
+                isinstance(v, str) and v.strip().lower() in aliases for v in (args.get("id"), args.get("name"))
+            ):
+                return False
+        more, next_offset = page.get("has_more"), page.get("next_offset")
+        if action == "read":
+            path, total, content = page.get("path", ""), page.get("total_chars"), page.get("content")
+            if not isinstance(path, str) or path != args.get("path", ""):
+                return False
+            key = _h(action, skill_id, path, str(args.get("preset") or ""))
+            if "offset" not in page and not offset:
+                text = content if path else page.get("instructions")
+                image = bool(path) and page.get("skill_image") == {"id": skill_id, "path": path}
+                if key in self.skill_read_cursors or not (image or (isinstance(text, str) and text)):
+                    return False
+                self.skill_read_cursors[key] = []
+                return True
+            if (type(page.get("offset")) is not int or offset != page["offset"]
+                    or type(total) is not int or not isinstance(content, str) or not content):
+                return False
+            end = offset + len(content.encode("utf-16-le", errors="surrogatepass")) // 2
+            if end > total or more is not (end < total):
+                return False
+        else:
+            rows = page.get("skills" if action == "list" else "resources")
+            field = "id" if action == "list" else "path"
+            if (not isinstance(rows, list) or not rows or type(more) is not bool
+                    or not all(isinstance(row, dict) and isinstance(row.get(field), str) and row[field] for row in rows)):
+                return False
+            end, total = offset + len(rows), -1  # Directory replies omit the total.
+            key = _h(action, str(args.get("query") or "").strip().lower() if action == "list" else skill_id)
+        if (more and (type(next_offset) is not int or next_offset != end)) or (not more and next_offset is not None):
+            return False
+        previous = self.skill_read_cursors.get(key)
+        if previous is None:
+            if offset != 0:
+                return False
+        elif previous != [offset, total]:
+            return False
+        self.skill_read_cursors[key] = [end, total] if more else []
+        return True
 
     def observe(self, step: int, obs: list[StepObservation], canvas_fp: str = "") -> Optional[str]:
         """Feed one loop step (one assistant message worth of tool calls). Returns a stuck
@@ -728,8 +797,9 @@ class ProgressTracker:
                 self.repeat_run = self.repeat_run + 1 if call == self.last_call else 1
                 self.last_call = call
             self.fail_run = self.fail_run + 1 if o.failed else 0
-            if not o.failed:
-                new_ids |= artifact_ids(o.result) - seen
+            new_ids |= o.artifacts() - seen
+            if not o.failed and o.tool == "skill" and _call_args(o).get("action") == "save":
+                self.skill_read_cursors.clear()
             if o.tool not in READ_ONLY_TOOLS:
                 all_ro = False
         self.seen_artifacts = sorted(seen | new_ids)[-2000:]
@@ -759,7 +829,8 @@ class ProgressTracker:
         # a step that lands a new artifact (shape / job id) is progress and resets the run.
         tools = {o.tool for o in obs if o.tool not in READ_ONLY_TOOLS}
         step_tool = next(iter(tools)) if len(tools) == 1 else ""
-        if new_ids or not step_tool:
+        skill_page_progress = len(obs) == 1 and self._skill_read_advances(obs[0])
+        if new_ids or skill_page_progress or not step_tool:
             self.same_tool_run = 0
         else:
             self.same_tool_run = self.same_tool_run + 1 if step_tool == self.last_tool else 1

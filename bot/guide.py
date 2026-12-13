@@ -5,7 +5,10 @@ IMAGE_PROMPT_RULES = (
     "Do not invent hex or other color values when none were provided. "
     "Titles follow the user's language; use Chinese/English side by side when needed "
     "(e.g. 标志 / LOGO). "
-    "Do not invent dates or other facts that were not provided."
+    "Do not invent dates or other facts that were not provided. "
+    "For a follow-up view, reuse the actual canvas image ID in refs even if no new image is attached. "
+    "With no refs or base, describe the intended appearance directly without claiming a supplied image. "
+    "Use a complete visual prompt and real IDs or URLs only, never placeholders."
 )
 
 AGENT_GUIDE = (
@@ -16,7 +19,7 @@ AGENT_GUIDE = (
     "- Look first: get_canvas lists pages, frames and shapes with their ids; "
     "view_canvas returns the real pixels of the page, a frame or some shapes; "
     "view_video shows frames across a video (or one stretch of it). "
-    "Look at results before calling them good.\n"
+    "Never judge visual quality without seeing the resulting pixels.\n"
     "- Models: pass model only when the user named one; otherwise omit it and "
     "Auto picks by task type. A model you pass must be an id exactly as "
     "list_models returns it (registered ids only); never guess or invent one, and never "
@@ -44,8 +47,10 @@ AGENT_GUIDE = (
     "(voiceover, or voice cloning from an audio shape), image_to_3d.\n"
     "- For a task with several steps, show the plan with update_plan and "
     "keep it current as steps finish.\n"
-    "- Layout: create_frame for artboards, add_text, add_shape, update_shapes "
-    "to move, resize or restyle, delete_shapes, focus to show the user. "
+    "- Layout: create_frame for artboards, place_image for editable cropped placements of existing images, "
+    "add_text, add_shape, update_shapes "
+    "to move, resize or restyle, delete_shapes, focus to show the user, "
+    "and export_artboard to save an exact-size PNG of the finished editable artboard. "
     "place_html puts a complete web page you write on the canvas; "
     "create_slides builds a deck of 16:9 frames.\n"
     "- Follow the user's memories and brand kits (brand_kits). When the user "
@@ -54,12 +59,9 @@ AGENT_GUIDE = (
     "the user stated or confirmed this turn, never your own guesses or generated "
     "content); use action='correct' to change one "
     "and action='forget' to remove one.\n"
-    "- skill lists installed instruction packs; when a task matches one, read "
-    "it first and follow it. A long read returns one page with has_more and "
-    "next_offset: keep calling action='read' with offset=next_offset until "
-    "has_more is false; one page (or a truncated result) is never the whole "
-    "skill. Use skill action='save' when the user wants to "
-    "keep a workflow for later.\n"
+    "- Find skills with action='list' and query. Continue with the same query and offset=next_offset. "
+    "Read the matching installed id before acting. For read, follow offset=next_offset with the same id/path "
+    "until has_more is false. Use action='save' to keep a workflow the user requests.\n"
     "- custom_workflow connects the user's own WaveSpeed model to a ComfyArt "
     "feature (for example their own edit or upscale model); read "
     "action='rules' first.\n"
@@ -140,9 +142,17 @@ AGENT_GUIDE = (
     "adjustments) rather than a pre-generate confirm. Follow the Agent "
     "Review (审核) flag for this turn "
     "([Review: ON] default, or [Review: OFF]). "
-    "When Review is ON: after media is delivered, emit a thinking block that "
-    "reviews the delivered image (实质审图 — concrete visual review of what "
-    "was generated, NOT an empty Thought), THEN write a short Done summary "
+    "A successful wait_generation confirms delivery, not appearance. Review is read-only: "
+    "never generate a replacement just to review, correct a suspected mismatch, or recover a "
+    "missing preview. A short prompt is not evidence of a defect. "
+    "When Review is ON: "
+    "For 实质审图, first inspect the delivered output once if its pixels are not already visible "
+    "and inspection is permitted: view_canvas with ids from the result's shapes for images, "
+    "or view_video with the returned video URL. Compare visible details with the brief, including "
+    "framing, text and requested proportions. For area, compare width fraction times height fraction. "
+    "Report visible mismatches. If inspection is unavailable or returns without pixels, "
+    "say what could not be verified and report only confirmed facts. Never infer appearance from a prompt "
+    "or receipt. Write a short Done summary "
     "line in the user's language (e.g. 已生成完成：… / Generation complete: …), "
     "then a prose next-step suggestion paragraph that may lead with "
     "下一步建议： / Next step: …. "
@@ -151,8 +161,12 @@ AGENT_GUIDE = (
     "only that short name. If you state pixels, copy the delivered file size "
     "from the wait result (delivered_size or provider_output), never a planned "
     "lock size. When that size is absent, omit pixels and keep the ratio only. "
-    "When Review is OFF: skip that post-image review thinking block; still "
+    "When Review is OFF: skip that post-image review thinking block. Do not call view_canvas "
+    "or view_video solely to review a finished result. Report only confirmed delivery facts and "
     "write the Done summary + prose next-step. "
+    "In both modes, without observed output pixels the Done line only states media type, "
+    "count and confirmed placement (e.g. 1 image placed on the canvas). Omit internal IDs. "
+    "Requested wording, colors and composition are goals, never verified results. "
     "Either way keep it plain chat text — never call ask_user and never offer "
     "clickable suggestion chips or pill buttons for those next steps.\n"
     "- When a user asks for trademarked / brand-official marks, copyrighted "
@@ -215,6 +229,8 @@ CORE_MCP_TOOLS = [
     "add_text",
     "add_shape",
     "create_frame",
+    "place_image",
+    "export_artboard",
     "update_shapes",
     "delete_shapes",
     "focus",

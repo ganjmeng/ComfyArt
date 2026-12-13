@@ -43,5 +43,6 @@ console.log(JSON.stringify({
   manualKept: featurePicks('kwaivgi/kling-v3.0-pro/text-to-video', { image_to_video: 'x/manual' }),
   // #134: one config pointer drives the frontend default; dropdown rows keep their order
   defaultT2i: defaultOf('text_to_image', FEATURE_MODELS.text_to_image).id, agentFirst: agentModels(false)[0].id,
+  videoDefaults: [agentModels(true)[0].id, agentModels(true, true)[0].id],
   refCap: [refCap(FEATURE_MODELS.image_edit[1], 5), refCap(FEATURE_MODELS.image_edit[1], 2), refCap(FEATURE_MODELS.image_edit[0], 9)],
 }))

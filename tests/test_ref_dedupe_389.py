@@ -42,5 +42,11 @@ def test_ac5_dedupe_by_id_not_name(got: dict) -> None:
     assert got["ac5"] == ["shape:1", "shape:2"]
 
 
+def test_reference_source_key_only_unifies_aliases_of_the_same_original(got: dict) -> None:
+    assert got["aliases"] == [True] * 3
+    assert got["separate"] == [True] * 12
+    assert got["literal"] == [True] * 5
+
+
 def test_composer_uses_helpers() -> None:
     assert "mergeRefIds(" in COMPOSER and "removeRefId(" in COMPOSER
