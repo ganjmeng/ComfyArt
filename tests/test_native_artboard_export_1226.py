@@ -100,6 +100,21 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             child = (await call("add_shape", {
                 "frame": frame, "kind": "rect", "x": 7, "y": 9, "width": 120, "height": 80, "fill": "#1E3445",
             }))["id"]
+            label = (await call("add_text", {
+                "frame": frame, "x": 10, "y": 100, "width": 180, "font_size": 20, "text": "Title",
+            }))["id"]
+
+            async def measured_height(previous):
+                await page.wait_for_function("([id,h]) => window.__caEditor.getShape(id).props.h > h",
+                                             arg=[label, previous], timeout=3000)
+                shapes = (await call("get_canvas", {}))["shapes"]
+                return next(s["height"] for s in shapes if s["id"] == label)
+
+            single = await measured_height(1)
+            await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption"}]})
+            double = await measured_height(single)
+            assert double > single > 1
+
             async def centered():
                 return await page.evaluate("""id => {
                   const e = window.__caEditor
@@ -111,6 +126,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert not await centered()
             result = await call("export_artboard", args)
             assert await centered()
+            assert await measured_height(single) == double
             assert (result["id"], result["width"], result["height"], result["format"]) == (frame, 220, 205, "png")
             media = await page.request.get(urljoin(page.url, result["url"]), max_redirects=0)
             assert media.ok
@@ -132,6 +148,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child])
             assert reopened == [records[frame], records[child]]
             assert await centered()
+            assert await measured_height(single) == double
             query = {"export_revisions_for": [frame]}
             live = (await call("get_canvas", query))["export_revisions"][frame]
             assert live["content_revision"] == result["content_revision"]

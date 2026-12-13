@@ -313,6 +313,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
         if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
+        if (current.type === TEXT && (u.text != null || (u.width != null && !current.props.autoSize))) {
+          props.h = 1 // Re-measure wrapped text even when its frame is offscreen.
+        }
         if (u.color != null && current.type === TEXT) props.color = String(u.color)
         if (u.color != null && current.type === VECTOR) props.fill = String(u.color)
         editor.updateShape({
