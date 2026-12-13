@@ -129,6 +129,11 @@ _OTHER_EXPORT = re.compile(
 )
 _CANVAS_REFERENCE = re.compile(r"(?<![A-Za-z0-9_])(?:shape|asset|page):[A-Za-z0-9_-]+")
 _EXPORT_DIMENSIONS = re.compile(r"(?<![\d.])(\d+)\s*[×x]\s*(\d+)(?![\d.])", re.I)
+_GEN_GEOMETRY = re.compile(
+    r"(?<![\d.])\d+(?:\s*(?:[×x]|\bby\b)\s*|\s+[:：]\s*|[:：])\d+(?![\d.])"
+    r"(?:\s*(?:(?:px|pixels?)\b|像素))?",
+    re.I,
+)
 _EXPORT_SCALE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?|\.\d+)\s*[×x](?!\s*\d)", re.I)
 _INPUT_ROLE = (
     r"(?:原[图圖]|(?:原始|[参參]考|[输輸]入|源)(?:[图圖](?:片|像)?|素材|文件)"
@@ -297,7 +302,8 @@ def _num(tok: str) -> int:
 
 def parse_goal(text: str) -> Optional[Goal]:
     """Deliverable kind + count from the user's request. None for chat / Q&A (no check)."""
-    t = text or ""
+    # Keep surrounding count words and nouns separate when removing geometry.
+    t = _GEN_GEOMETRY.sub(" ", text or "")
     if not _GEN_VERB.search(t):
         return None
     has_image = bool(re.search(_KINDS["image"][0], t) or re.search(rf"\b(?:{_KINDS['image'][1]})\b", t, re.I))
