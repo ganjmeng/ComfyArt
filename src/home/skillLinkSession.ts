@@ -7,6 +7,7 @@ import { t } from '../i18n'
 import { attachSkill, hiddenSkillNotice, loadSkills, skillAtom, skillNoticeAtom, type Skill } from '../skills'
 import {
   clearAllSkillLinkRestores,
+  clearSkillLinkRestore,
   dedupeLooseRefs,
   isSkillLinkRestoreActive,
   markSkillLinkRestoreActive,
@@ -120,7 +121,10 @@ export async function applyPersistedSkillLinkRestore() {
   const project = currentProject()
   if (!s || !project) return
   const state = readSkillLinkRestore(s, project)
-  if (!state) return
+  if (!state) {
+    clearSkillLinkRestore(s, project)
+    return
+  }
   persistReady = true
   markSkillLinkRestoreActive(s, project)
   if (state.draft) draftAtom.set(state.draft)

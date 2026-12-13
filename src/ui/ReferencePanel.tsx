@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { createShapeId, useValue, type Editor, type TLImageShape } from 'tldraw'
 
 import { attachProjectReference, availableDraftReferences, looseRefsAtom, srcOf } from '../agent'
+import { prepareLibraryReference } from '../assets'
 import { imageUrl, refFromUrl, uploadImage, viewUrl } from '../comfy'
 import { createGenerator, generate } from '../generate'
 import { type ErrorSink, errorText, freeSpot, placeMedia, toMedia } from '../jobs'
@@ -171,13 +172,17 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
                 <span className="ca-icon">{Icons.select}</span><span className="ca-menu__grow">{t('referencePanel.addSelected', selected.length)}</span>
               </button>
             )}
-            <AssetGrid only="image" onPick={(i) => { setPick(false); add([{ src: i.src, name: i.name, source: 'assets' }]) }} />
+            <AssetGrid only="image" onPick={(item) => {
+              setPick(false)
+              try { prepareLibraryReference(editor, item); setSource('all') }
+              catch (e) { onError(errorText(e)) }
+            }} />
           </div>
         </Popover>
         {shown.map((r) => {
           const key = referenceKey(r)
           const name = referenceName(r)
-          const position = attached.findIndex((item) => item.src === r.src && (!item.referenceKey || item.referenceKey === key)) + 1
+          const position = attached.findIndex((item) => item.src === r.src && item.referenceKey === key) + 1
           const inDraft = position > 0
           const action = inDraft ? t('referencePanel.removeFromChat') : t('libraryPanel.addToChat')
           const order = inDraft ? ` · ${t('referencePanel.draftPosition', position)}` : ''

@@ -25,7 +25,11 @@ FIELDS = (
 UPDATED = "Use this exact image as the held final frame."
 
 
-async def test_marketplace_role_order_survives_project_and_draft_restore(app_url, mock_ws, fake_provider):
+async def test_marketplace_role_order_survives_project_and_draft_restore(app_url, mock_ws, fake_provider, monkeypatch):
+    from ComfyArt.api import bot
+
+    # This replay uses the registered local fixture provider. Discovery of installed agents is separate.
+    monkeypatch.setattr(bot, "list_providers", lambda: [fake_provider])
     write_settings(**{"bot-provider": fake_provider.id, "enable-bot": True, "enable-mcp": True})
     raw = {}
     for key, name, _role, color in FIELDS:
@@ -47,7 +51,9 @@ async def test_marketplace_role_order_survives_project_and_draft_restore(app_url
             await page.goto(app_url)
             await page.get_by_test_id("rail-skills").click()
             card = page.locator(f'[data-testid="skills-wall-card"][data-skill="{SKILL}"]')
-            await card.locator(".ca-swall__cover").click()
+            await card.scroll_into_view_if_needed()
+            await card.hover()
+            await card.get_by_role("button", name="Templates", exact=True).click()
             dialog = page.get_by_test_id("skill-run-dialog")
             await dialog.locator('[data-testid="skill-run-preset"][data-preset="t2"]').click()
             # Upload in the opposite order to the declared form roles.
@@ -106,6 +112,7 @@ async def test_marketplace_role_order_survives_project_and_draft_restore(app_url
             if shots:
                 await page.screenshot(path=Path(shots)/"marketplace-reference-drawer.png", animations="disabled",
                                       mask=[page.get_by_test_id("ws-balance")])
+            await pw.expect(page.locator('button[data-slot="send"]')).to_be_enabled(timeout=12000)
             async with page.expect_request(lambda r: r.method == "POST" and r.url.endswith("/send")) as sent:
                 await composer.press("Enter")
             payload = (await sent.value).post_data_json
