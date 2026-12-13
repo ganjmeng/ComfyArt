@@ -24,6 +24,7 @@ from . import self_check as sc_mod
 from .guide import PAID_TOOLS
 from .plan_quote import canon_key
 from . import reasoning_boost
+from .assistant_history import _is_ask_user, _parse_json, ask_result_unanswered
 from .assistant_history import assistant_history_message as _assistant_history_message
 from .assistant_history import hide_unanswered_ask_choices as _hide_unanswered_ask_choices
 from .run_budget import ui_credits
@@ -50,6 +51,8 @@ _log = logging.getLogger("ComfyArt.agent_run")
 
 _SUMMARY_HEAD = "Earlier steps of this run (compressed):"
 _SUMMARY_CAP = 2_000
+_SUMMARY_RESERVE = 160
+_ASK_ANSWER_LINE = "- Recorded user answer: "
 _BLOCK_TEXT_CAP = 4_000
 
 _STOP_TEXT = {
@@ -284,6 +287,7 @@ class RunContext:
     paid_sent: set = field(default_factory=set)     # #419: keys whose paid request went out (kept even if it fails)
     selfcheck_nudged: bool = False
     messages: list = field(default_factory=list)  # live transcript (same list the loop appends to)
+    summary_indices: list[int] = field(default_factory=list)  # runtime message provenance, kept off the wire
     pricer: Any = None
     confirmer: Any = None
     current_skill: str = ""                         # #705: skill the run was started from (auto-fills empty reads)
@@ -319,7 +323,8 @@ class RunContext:
             gens = int(self.single_image_gens or 0)
         except (TypeError, ValueError):
             gens = 0
-        return {"messages_compact": self.messages if messages is None else messages, "artifacts": self.artifacts, "paid": self.paid,
+        return {"messages_compact": self.messages if messages is None else messages,
+                "run_summary_indices": self.summary_indices, "artifacts": self.artifacts, "paid": self.paid,
                 "blocks": self.blocks[-400:], "done": self.done, "budget": self.budget.snapshot(),
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,
                 "selfcheck_nudged": self.selfcheck_nudged, "window": self.window, "lang": self.lang,
@@ -477,21 +482,158 @@ def _groups(messages: list[dict]) -> tuple[list[dict], list[list[dict]]]:
     return head, groups
 
 
-def _summarize(groups: list[list[dict]]) -> str:
+def _restore_summary_indices(state: dict, messages: list[dict], goal: str) -> list[int]:
+    if not state.get("messages_compact"):
+        return []
+    indices = state.get("run_summary_indices")
+    prefix = f"{_SUMMARY_HEAD}\n"
+
+    def has_summary_format(message: dict) -> bool:
+        content = message.get("content")
+        return message.get("role") == "user" and isinstance(content, str) and content.startswith(prefix)
+
+    if indices is None and state.get("compressions"):
+        # Old checkpoints have no provenance. Recover only the summary suffix after
+        # the known original goal and before the first retained tool call.
+        head, groups = _groups(messages)
+        goal_index = None
+        for i, message in enumerate(head):
+            if message.get("role") != "user":
+                continue
+            content = message.get("content")
+            text = content[0].get("text") if isinstance(content, list) and content else content
+            if text == goal:
+                goal_index = i
+        if groups and goal_index is not None:
+            start = len(head)
+            while start > goal_index + 1 and has_summary_format(head[start - 1]):
+                start -= 1
+            indices = range(start, len(head))
+
+    return [i for i in indices or () if type(i) is int and 0 <= i < len(messages) and has_summary_format(messages[i])]
+
+
+def _native_review_fields(answer: dict, question_id: str) -> dict:
+    reviews = answer.get("reviewed_artboards")
+    review = reviews.get(question_id) if isinstance(reviews, dict) else answer
+    if not isinstance(review, dict):
+        return {}
+    binding = review.get("reviewed_artboard")
+    frame = review.get("reviewed_artboard_frame_id")
+    if (not isinstance(binding, dict) or binding.get("question_id") != question_id
+            or not isinstance(frame, str) or not frame.startswith("shape:") or not frame[6:]):
+        return {}
+    ask_id = binding.get("ask_id")
+    if not isinstance(ask_id, str) or not ask_id:
+        return {}
+    return {
+        "reviewed_artboard": {"ask_id": ask_id, "question_id": question_id},
+        "reviewed_artboard_frame_id": frame,
+    }
+
+
+def _summarize_ask_answers(function: dict, content: str) -> list[str]:
+    answer = _parse_json(content)
+    if not answer or answer.get("status") != "answered" or ask_result_unanswered(answer):
+        return []
+    spec = _parse_json(function.get("arguments")) or {}
+    questions = spec.get("questions") if isinstance(spec.get("questions"), list) else []
+    by_id = {str(q["id"]): q for q in questions if isinstance(q, dict) and "id" in q}
+    rows = answer.get("answers")
+    if not isinstance(rows, dict) or not rows:
+        rows = {next(iter(by_id), "_"): answer}
     lines = []
+    for key, row in rows.items():
+        if not isinstance(row, dict):
+            continue
+        question = by_id.get(key, spec)
+        options = question.get("options") if isinstance(question.get("options"), list) else []
+        labels = {o["id"]: o["label"] for o in options if isinstance(o, dict)
+                  and isinstance(o.get("id"), str) and isinstance(o.get("label"), str)}
+        ids = row.get("selected") if isinstance(row.get("selected"), list) else []
+        selected = [{"id": value, **({"label": labels[value]} if value in labels else {})}
+                    for value in ids if isinstance(value, str) and value]
+        other = row.get("other_text")
+        other = other if isinstance(other, str) and other.strip() else ""
+        if selected or other:
+            record = {"question_id": key, "selected": selected, "other_text": other}
+            native_review = question.get("reviewed_artboards") is True
+            if native_review and len(selected) == 1 and selected[0]["id"] in labels:
+                record.update(_native_review_fields(answer, key))
+            reasons = row.get("option_reasons")
+            if (native_review or question.get("collect_option_reasons") is True) and isinstance(reasons, dict):
+                option_reasons = [
+                    {"id": option_id, "label": label, "selected": option_id in ids, "reason": reason}
+                    for option_id, label in labels.items()
+                    if isinstance(reason := reasons.get(option_id), str) and reason.strip() and len(reason) <= 500
+                ]
+                if option_reasons:
+                    record["option_reasons"] = option_reasons
+            if question.get("prompt"):
+                record["prompt"] = " ".join(str(question["prompt"]).split())[:120]
+            lines.append(_ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":")))
+    return lines
+
+
+def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap: int = _SUMMARY_CAP) -> str:
+    previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
+    answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
+    lines = [line for line in previous_lines if not line.startswith(_ASK_ANSWER_LINE)]
     for g in groups:
+        asks = {}
         for m in _hide_unanswered_ask_choices(list(g)):
             if m.get("role") == "assistant":
                 for tc in m.get("tool_calls") or []:
                     fn = tc.get("function") or {}
-                    lines.append(f"- {fn.get('name')}({str(fn.get('arguments') or '')[:120]})")
+                    name = fn.get("name")
+                    if _is_ask_user(name) and tc.get("id"):
+                        asks[tc["id"]] = fn
+                        lines.append("- ask_user")
+                    else:
+                        arguments = " ".join(str(fn.get("arguments") or "").split())
+                        lines.append(f"- {name}({arguments[:120]})")
             elif m.get("role") == "tool":
                 c = str(m.get("content") or "")
+                ask = asks.get(m.get("tool_call_id"))
+                if ask:
+                    answers.extend(_summarize_ask_answers(ask, c))
+                    continue
                 lines.append("  → " + " ".join(c.split())[:160])
-            elif m.get("role") == "user" and isinstance(m.get("content"), str) and m["content"].startswith(_SUMMARY_HEAD):
-                lines.append(m["content"][len(_SUMMARY_HEAD):].strip())
     from .local_llm import truncate_to_tokens
-    return truncate_to_tokens("\n".join(lines), _SUMMARY_CAP)
+    # Keep recent, complete user answers before spending room on generic tool excerpts.
+    retained = []
+    answer_room = cap // 2
+    for line in dict.fromkeys(reversed(answers)):
+        record = _parse_json(line.removeprefix(_ASK_ANSWER_LINE))
+        core = line
+        if record and "option_reasons" in record:
+            del record["option_reasons"]
+            core = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
+        size = text_tokens(core + "\n")
+        if size <= cap and (not retained or size <= answer_room):
+            retained.append((core, line, size))
+            cap -= size
+            answer_room -= size
+    # Keep the selected labels before spending any remaining space on option reasons.
+    answer_lines = []
+    for core, full, size in retained:
+        extra = text_tokens(full + "\n") - size if full != core else 0
+        if extra <= cap:
+            answer_lines.append(full)
+            cap -= extra
+        else:
+            answer_lines.append(core)
+    kept = []
+    # Give newly folded results room even after the previous summary filled its budget.
+    for line in reversed(lines):
+        size = text_tokens(line + "\n")
+        if size > cap:
+            if not kept:
+                kept.append(truncate_to_tokens(line, cap))
+            break
+        kept.append(line)
+        cap -= size
+    return "\n".join([*reversed(answer_lines), *reversed(kept)])
 
 
 def prune_images(messages: list[dict], keep: int) -> list[dict]:
@@ -499,35 +641,71 @@ def prune_images(messages: list[dict], keep: int) -> list[dict]:
     return _prune_screenshots(messages, keep)
 
 
-def compress(messages: list[dict], *, window: int, policy: RunPolicy) -> tuple[list[dict], bool]:
+def compress(messages: list[dict], *, window: int, policy: RunPolicy,
+             summary_indices: Optional[list[int]] = None) -> tuple[list[dict], bool]:
     """Return (messages, compressed). Keeps system/goal/history head, the plan, and the last
     `verbatim_steps` steps verbatim; older steps fold into one summary. Images beyond the newest
-    `keep_screenshots` become placeholders; image tokens are counted with `image_tokens`."""
+    `keep_screenshots` become placeholders; image tokens are counted with `image_tokens`.
+    When supplied, summary_indices identifies the runtime's summaries and is updated in place."""
     img = policy["image_tokens"]
     limit = window * policy["compress_percent"] // 100
     pruned = prune_images(messages, policy["keep_screenshots"])
-    if messages_tokens(pruned, img) <= limit:
+    positions = set(summary_indices or ())
+    if messages_tokens(pruned, img) <= limit and len(positions) <= 1:
         return messages, False
     head, groups = _groups(pruned)
-    keep = policy["verbatim_steps"]
+    previous = tuple(m for i, m in enumerate(head) if i in positions)
+    head = [m for i, m in enumerate(head) if i not in positions]
+    prior_answers = any(f"\n{_ASK_ANSWER_LINE}" in m["content"] for m in previous)
+    keep = min(policy["verbatim_steps"], len(groups))
     while True:
         old, recent = groups[:-keep] if keep else groups, groups[-keep:] if keep else []
-        summary = [{"role": "user", "content": f"{_SUMMARY_HEAD}\n{_summarize(old)}"}] if old else []
-        out = head + summary + [m for g in recent for m in g]
-        if messages_tokens(out, img) <= limit or keep <= 1:
+        tail = [m for g in recent for m in g]
+        room = limit - messages_tokens(head + tail, img)
+        folded_ask = any(_is_ask_user((call.get("function") or {}).get("name"))
+                         for group in old for message in group for call in message.get("tool_calls") or [])
+        answer_room = min(_SUMMARY_CAP, limit // 10) if prior_answers or folded_ask else 0
+        if room >= answer_room or keep <= 1:
             break
         keep -= 1
+    summary = []
+    if previous or old:
+        row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
+        # Even a huge retained tool result should leave room for a record of prior steps.
+        reserve = max(answer_room, min(_SUMMARY_RESERVE, limit // 10))
+        cap = min(_SUMMARY_CAP, max(room, reserve) - message_tokens(row, img))
+        if cap > 0:
+            condensed = _summarize(old, previous=previous, cap=cap)
+            if condensed:
+                row["content"] += condensed
+                summary.append(row)
+    if summary_indices is not None:
+        summary_indices[:] = [len(head)] if summary else []
+    out = head + summary + tail
     # Still over (huge recent tool results): truncate the largest tool contents.
     from .local_llm import truncate_to_tokens
     guard = 0
     while messages_tokens(out, img) > limit and guard < 50:
         guard += 1
         idx = max((i for i, m in enumerate(out) if m.get("role") in ("tool", "user") and isinstance(m.get("content"), str)
-                   and i >= len(head)), key=lambda i: message_tokens(out[i], img), default=None)
+                   and i >= len(head) + len(summary) and text_tokens(m["content"]) > 60),
+                  key=lambda i: message_tokens(out[i], img), default=None)
         if idx is None:
             break
         c = out[idx]["content"]
         out[idx] = {**out[idx], "content": truncate_to_tokens(c, max(50, text_tokens(c) // 2)) + " …[compressed]"}
+    # A tight refit must never leave a partial decision or a broken JSON binding.
+    if summary and messages_tokens(out, img) > limit:
+        room = limit - messages_tokens(head + out[len(head) + 1:], img)
+        row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
+        cap = room - message_tokens(row, img)
+        condensed = _summarize(old, previous=previous, cap=cap) if cap > 0 else ""
+        if condensed and message_tokens({**row, "content": row["content"] + condensed}, img) <= room:
+            out[len(head)]["content"] = row["content"] + condensed
+        else:
+            del out[len(head)]
+            if summary_indices is not None:
+                summary_indices.clear()
     return out, True
 
 
@@ -909,6 +1087,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         # the checkpoint or the same confirmed quote is submitted again.
         ctx.load_persisted_counters(st)
         messages = list(st.get("messages_compact") or messages)
+        ctx.summary_indices = _restore_summary_indices(st, messages, resumed["goal"])
         replay = _dangling_tool_calls(messages)
         if turn.user_text.strip():
             messages.append({"role": "user", "content": turn.user_text})
@@ -946,6 +1125,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     first_step = ctx.budget.used.steps
     paid_before = set(ctx.paid or {})  # #419: paid calls submitted before this turn are not "submitted" by it
     first_tokens = ctx.budget.used.tokens
+
+    def fit_request(messages: list[dict], window: int) -> list[dict]:
+        fitted, _ = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices.copy())
+        return prune_images(fitted, policy["keep_screenshots"])
 
     async def rec_emit(ev: BotEvent) -> None:
         if ev.t == "tool_use":
@@ -1100,7 +1283,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                                  step=ctx.budget.used.steps), remaining=remaining)
                     return await finish(Stop(StopReason.BUDGET, "paused", dimension=dim,
                                              step=ctx.budget.used.steps), remaining=remaining)
-            new_messages, did = compress(messages, window=window, policy=policy)
+            new_messages, did = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)
             if did:
                 ctx.compressions += 1
                 messages[:] = new_messages
@@ -1142,8 +1325,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     try:
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", {**body, **boost}, emit, handle, model=model, window=window,
-                            refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
-                                                            policy["keep_screenshots"]), attempts=attempts)
+                            refit=fit_request, attempts=attempts)
                     except LlmHttpError as e:
                         if not boost or e.status != 400 or not attempts.allow():
                             raise
@@ -1153,8 +1335,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         # Endpoint/model without that reasoning setting: same request, plain.
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", body, emit, handle, model=model, window=window,
-                            refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
-                                                            policy["keep_screenshots"]), attempts=attempts)
+                            refit=fit_request, attempts=attempts)
             except LlmOutputTruncated as e:
                 from .llm_call_guard import truncated_text
                 return await finish(Stop(StopReason.ERROR, "output_truncated", step=ctx.budget.used.steps,
@@ -1172,7 +1353,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 # #493: the model stated a smaller window; later steps compress against it. The failed
                 # request is not charged and adds no step (only this one response is counted below).
                 window = ctx.window = fitted
-                messages[:] = compress(messages, window=window, policy=policy)[0]
+                messages[:] = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)[0]
             usage = merge_usage(usage, data.get("usage"))
             message = (data.get("choices") or [{}])[0].get("message") or {}
             content = provider._extract_text(message.get("content") or "")
