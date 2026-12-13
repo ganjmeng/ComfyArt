@@ -25,9 +25,13 @@ def parse_refs(raw) -> list[dict]:
     for i, item in enumerate(raw):
         if not isinstance(item, dict) or not isinstance(item.get("src"), str):
             raise ValueError(f"refs[{i}] needs src")
-        refs.append({"id": str(item.get("id") or ""), "src": item["src"], "name": str(item.get("name") or ""),
-                     "kind": item.get("kind") if item.get("kind") in ("video", "audio") else "image",
-                     "transcript": str(item.get("transcript") or "")})
+        ref = {"id": str(item.get("id") or ""), "src": item["src"], "name": str(item.get("name") or ""),
+               "kind": item.get("kind") if item.get("kind") in ("video", "audio") else "image",
+               "transcript": str(item.get("transcript") or "")}
+        notes = item.get("notes")
+        if ref["kind"] == "image" and isinstance(notes, str) and notes.strip():
+            ref["notes"] = notes.strip()[:1000]
+        refs.append(ref)
     return refs
 
 

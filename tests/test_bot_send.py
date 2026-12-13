@@ -8,6 +8,7 @@ from PIL import Image
 
 from ComfyArt.api import bot_send
 from ComfyArt.api.bot_media import video_frames, view_path
+from ComfyArt.api.bot_turns import format_ref_lines, refs_from_blocks
 
 
 def _image(base, name="a.png"):
@@ -23,6 +24,24 @@ def test_parse_refs_and_kits_validate_shapes():
         bot_send.parse_refs([{"id": "shape:a"}])
     with pytest.raises(ValueError):
         bot_send.parse_kits([{"name": "k", "images": [1]}])
+
+
+def test_reference_purpose_stays_with_its_image_on_send_and_history():
+    note = 'Preserve the subject’s glasses and "expression".'
+    src = "/api/view?filename=portrait.png&type=input"
+    other_src = "/api/view?filename=paper.png&type=input"
+    current = bot_send.parse_refs([
+        {"id": "loose:0", "src": src, "name": "Portrait", "notes": note},
+        {"id": "loose:1", "src": other_src, "name": "Paper"},
+    ])
+    history = refs_from_blocks([
+        {"type": "image", "shape": "loose:0", "url": src, "name": "Portrait", "notes": note},
+        {"type": "image", "shape": "loose:1", "url": other_src, "name": "Paper"},
+    ])
+    lines = format_ref_lines(current)
+    assert lines == format_ref_lines(history)
+    assert 'shape id loose:0' in lines[0] and 'Preserve the subject' in lines[0]
+    assert 'shape id loose:1' in lines[1] and 'intended use' not in lines[1]
 
 
 def test_view_path_stays_inside_the_folder(fresh_user_dir):

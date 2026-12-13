@@ -26,7 +26,12 @@ export function dedupeLooseRefs(refs: LooseRef[]): LooseRef[] {
     const src = typeof r?.src === 'string' ? r.src.trim() : ''
     if (!src || seen.has(src)) continue
     seen.add(src)
-    out.push({ src, name: typeof r.name === 'string' && r.name ? r.name : src })
+    out.push({
+      src,
+      name: typeof r.name === 'string' && r.name ? r.name : src,
+      ...(typeof r.referenceKey === 'string' && r.referenceKey ? { referenceKey: r.referenceKey } : {}),
+      ...(typeof r.notes === 'string' && r.notes ? { notes: r.notes } : {}),
+    })
   }
   return out
 }
@@ -68,10 +73,9 @@ export function readSkillLinkRestore(storage: Storage, project: string): SkillLi
 export function writeSkillLinkRestore(storage: Storage, project: string, state: SkillLinkRestore): void {
   if (!project) return
   try {
-    const key = skillLinkStoreKey(project)
     const encoded = encodeSkillLinkRestore(state)
-    if (!encoded) storage.removeItem(key)
-    else storage.setItem(key, encoded)
+    if (!encoded) clearSkillLinkRestore(storage, project)
+    else storage.setItem(skillLinkStoreKey(project), encoded)
   } catch { /* private mode */ }
 }
 

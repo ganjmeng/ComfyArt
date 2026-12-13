@@ -234,7 +234,8 @@ export function Home() {
     setSending(true)
     setError('')
     try {
-      if (picked) await startProject({ skill: picked.id, ask: text.trim(), mode, ref: refs })
+      if (picked) await startProject({ skill: picked.id, ask: text.trim(), mode, ref: refs,
+        ...(mode === 'agent' && refs.length ? { refRole: refs.map(() => '') } : {}) })
       else await startProject({ ask: text.trim(), mode, ref: refs })  // #287: model / settings live in the shared saved store
       setText('')
       setRefs([])

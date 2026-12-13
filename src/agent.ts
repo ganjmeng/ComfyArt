@@ -1,13 +1,15 @@
 import { atom, createShapeId, type Editor, type TLImageShape, type TLShape, type TLShapeId, type TLVideoShape } from 'tldraw'
 
 import { commentTarget } from './actions'
-import { botEnabledAtom, logDirect, sendMessage, settingsAtom, type BotBlock } from './bot'
+import { botEnabledAtom, chatIdAtom, logDirect, sendMessage, settingsAtom, type BotBlock } from './bot'
 import { capRefs, createGenerator, generate, genInfoOf, nearestRatio } from './generate'
 import { DURATIONS, VIDEO_RATIOS } from './genOptions'
 import { uploadImage, viewUrl, type RefKind } from './comfy'
 import { fileSrc, placeMedia, toMedia, type ErrorSink } from './jobs'
 import { describeItem, itemImages, linkedKit, type LibraryItem } from './library'
 import { ask, ocrLines, parseJson, transcribeFile } from './llm'
+import { readLocal } from './localPrefs'
+import { currentProject } from './notices'
 import { AUDIO, AUDIO_SIZE, type AudioShape } from './shapes/EmbedShapes'
 import { refFrameContents, refFrameOf, refLinkedOf } from './chatFrame'
 import { memoryPrompt } from './memory'
@@ -18,16 +20,46 @@ import { COMMENT, type CommentShape } from './shapes/CommentShape'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { blockHiddenSkill, selectedPresetPrompt, type Skill } from './skills'
 import { t } from './i18n'
+import { addProjectReferences, projectReferences, referenceKey, referenceName, type ProjectReference } from './projectReferences'
+import { referenceSourceKey } from './refDedupe'
 
 export type AgentMode = 'agent' | 'image' | 'video'
 
 export const draftAtom = atom('agent draft', '')
 export const extraRefsAtom = atom<TLShapeId[]>('agent refs', [])
 /** #644/#725: composer-only reference images (no canvas shape) — an old ?skill= link (visible or hidden) restores its refs here. */
-export interface LooseRef { src: string; name: string }
+export interface LooseRef { src: string; name: string; notes?: string; referenceKey?: string }
 export const looseRefsAtom = atom<LooseRef[]>('composer loose refs', [])
 export const agentModeAtom = atom<AgentMode>('agent mode', 'agent')
 export const kitsAtom = atom<LibraryItem[]>('agent kits', [])
+
+export function availableDraftReferences(draft: LooseRef[], prepared: ProjectReference[]) {
+  return draft.flatMap((ref) => {
+    const matches = prepared.filter((item) => item.src === ref.src
+      && (!ref.referenceKey || referenceKey(item) === ref.referenceKey))
+    if (ref.referenceKey) return matches.length ? [ref] : []
+    // Old skill links only know the source. A unique card can supply its purpose,
+    // while copies with distinct purposes require an explicit choice.
+    if (matches.length !== 1) return [ref]
+    const [item] = matches
+    return [{ ...ref, name: referenceName(item), referenceKey: referenceKey(item) }]
+  })
+}
+
+export function attachProjectReference(ref: ProjectReference, { keepExistingPurposeFrom }: {
+  keepExistingPurposeFrom?: ProjectReference[]
+} = {}) {
+  const item = {
+    src: ref.src, name: referenceName(ref), referenceKey: referenceKey(ref),
+  }
+  const source = referenceSourceKey(ref.src)
+  looseRefsAtom.update((refs) => {
+    const index = refs.findIndex((entry) => referenceSourceKey(entry.src) === source)
+    if (index < 0) return [...refs, item]
+    if (keepExistingPurposeFrom && availableDraftReferences([refs[index]], keepExistingPurposeFrom).length) return refs
+    return refs.map((entry, position) => position === index ? item : entry)
+  })
+}
 
 export type RefShape = TLImageShape | TLVideoShape | AudioShape
 export interface ChatDoc { src: string; name: string }
@@ -52,12 +84,25 @@ const REF_LONG = 512
 const isDoc = (f: File) => DOC_ACCEPT.split(',').some((ext) => f.name.toLowerCase().endsWith(ext))
 
 export async function uploadRefs(editor: Editor, files: File[]) {
+  const prepareImages = agentModeAtom.get() === 'agent'
+  const project = currentProject()
+  const user = readLocal('Comfy.userId')
+  const chat = chatIdAtom.get()
+  const sameProject = () => !editor.isDisposed && currentProject() === project && readLocal('Comfy.userId') === user
+  let prepared = false
   for (const f of files) {
     const kind = f.type.startsWith('video/') ? 'video' : f.type.startsWith('image/') ? 'image' : f.type.startsWith('audio/') ? 'audio' : null
     if (!kind && !isDoc(f)) continue
     const ref = await uploadImage(f, f.name)
+    if (!sameProject()) return false
     if (!kind) {
-      docsAtom.set([...docsAtom.get(), { src: viewUrl(ref), name: f.name }])
+      if (chatIdAtom.get() === chat) docsAtom.set([...docsAtom.get(), { src: viewUrl(ref), name: f.name }])
+      continue
+    }
+    if (kind === 'image' && prepareImages) {
+      const [item] = addProjectReferences(editor, [{ src: viewUrl(ref), name: f.name, source: 'upload' }])
+      if (chatIdAtom.get() === chat) attachProjectReference(item)
+      prepared = true
       continue
     }
     const center = editor.getViewportPageBounds().center
@@ -67,11 +112,13 @@ export async function uploadRefs(editor: Editor, files: File[]) {
       editor.createShape({ id, type: AUDIO, x: center.x - AUDIO_SIZE[0] / 2, y: center.y - AUDIO_SIZE[1] / 2, props: { src: viewUrl(ref), name: f.name } })
     } else {
       const m = await toMedia(ref, kind)
+      if (!sameProject()) return false
       const w = Math.min(m.w, REF_LONG)
       id = placeMedia(editor, m, f.name, center.x - w / 2, center.y - w * m.h / m.w / 2, w)
     }
-    extraRefsAtom.set([...extraRefsAtom.get().filter((x) => x !== id), id])
+    if (chatIdAtom.get() === chat) extraRefsAtom.set([...extraRefsAtom.get().filter((x) => x !== id), id])
   }
+  return prepared
 }
 
 
@@ -106,8 +153,9 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   if (frame) {
     const { media, notes } = refFrameContents(editor, frame)
     const extra = media.filter((s): s is RefShape => isRefShape(s) && !refs.some((r) => r.id === s.id))
-    const first = refs.length + 1
-    const last = refs.length + extra.length
+    const attached = refs.length + (opts?.loose?.length ?? 0)
+    const first = attached + 1
+    const last = attached + extra.length
     const items = extra.length ? ` Attached ${first === last ? `item ${first} comes` : `items ${first}-${last} come`} from it.` : ''
     const said = notes.length ? ` Notes in it: ${notes.map((n) => `"${n}"`).join('; ')}.` : ''
     if (items || said) context = [context, `[Linked reference frame "${frame.props.name}" (${frame.id}): follow it as the reference for this work.${items}${said}]`].filter(Boolean).join('\n')
@@ -120,7 +168,13 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     const transcript = kind === 'audio' ? await transcribeFile(src).catch(() => '') : ''
     return [{ id: r.id, src, name: mediaName(editor, r), kind, ...(transcript ? { transcript } : {}) }]
   }))).flat()
-  const loose = (opts?.loose ?? []).map((l, i) => ({ id: `loose:${i}` as TLShapeId, src: l.src, name: l.name, kind: 'image' as const }))
+  const prepared = projectReferences(editor)
+  const loose = (opts?.loose ?? []).map((l, i) => {
+    const ref = l.referenceKey ? prepared.find((item) => referenceKey(item) === l.referenceKey && item.src === l.src) : undefined
+    const notes = ref?.notes ?? l.notes
+    return { id: `loose:${i}` as TLShapeId, src: l.src, name: ref ? referenceName(ref) : l.name,
+      kind: 'image' as const, ...(notes ? { notes } : {}) }
+  })
   // #911-A2/#971: composer-only (loose) refs are numbered image-1..N before canvas refs (refChipLabel),
   // so they must be sent first too. Appending them swapped image-1/image-2 for the server and the model.
   const sent = [...loose, ...canvasRefs]
