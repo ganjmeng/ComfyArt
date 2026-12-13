@@ -139,9 +139,14 @@ _SELECT_ARTBOARDS = re.compile(
     r"^\s*(?:(?:[请請]|[帮幫]我)\s*)?(?:[选選][择擇]|[选選]中)|^\s*(?:please\s+)?(?:select|choose)\b",
     re.I,
 )
+_EXPORT_SCOPE = rf"整[张張个個][画畫]布|整[页頁]|(?:全部|所有){_ZH_ARTBOARD}|\b(?:entire|whole)\s+(?:canvas|page)\b|\ball artboards\b"
+_INSPECT_SCOPE = re.compile(
+    rf"(?:核[对對]|[检檢]查|查看|\b(?:check|inspect|review)\s+(?:the\s+)?)\s*(?:{_EXPORT_SCOPE})",
+    re.I,
+)
 _OTHER_EXPORT = re.compile(
     r"(?<![a-z])(?:jpe?g|pdf|svg|pptx?|webp|gif)(?![a-z0-9])"
-    rf"|整[张張个個][画畫]布|整[页頁]|(?:全部|所有){_ZH_ARTBOARD}|\b(?:entire|whole)\s+(?:canvas|page)\b|\ball artboards\b",
+    rf"|{_EXPORT_SCOPE}",
     re.I,
 )
 _CANVAS_REFERENCE = re.compile(r"(?<![A-Za-z0-9_])(?:shape|asset|page):[A-Za-z0-9_-]+")
@@ -677,7 +682,8 @@ def _native_exports(
     clauses = [(raw_clause, clause) for raw_clause in raw_clauses
                if _EXPORT_TARGET.search(clause := _CANVAS_REFERENCE.sub(" ", raw_clause))]
     request = _EXPORT_DIMENSIONS.sub(" ", text)
-    output_specs = _INPUT_SPEC_PHRASE.sub(" ", request)
+    # Inspecting a whole page does not request a whole-page export.
+    output_specs = _INSPECT_SCOPE.sub(" ", _INPUT_SPEC_PHRASE.sub(" ", request))
     incompatible = _OTHER_EXPORT.search(output_specs) or any(float(scale) != 1 for scale in _EXPORT_SCALE.findall(output_specs))
     if clauses:
         approved_clauses = [target for target, clause in clauses if _APPROVED_ARTBOARD_TARGET.search(clause)]
