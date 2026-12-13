@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import type { Editor } from 'tldraw'
+import { useValue, type Editor } from 'tldraw'
 
-import { answerAsk, quoteAnswer, continueRun, outputsOf, sendMessage, toolLabel, toolName, type AskAnswers, type AskQuestion, type BotBlock, type BotMessage } from '../bot'
+import { answerAsk, chatIdAtom, reviewedOptionImage, type AskOption, quoteAnswer, continueRun, outputsOf, sendMessage, toolLabel, toolName, type AskAnswer, type AskAnswers, type AskQuestion, type BotBlock, type BotMessage } from '../bot'
 import { AngleProgress, type AngleSlot } from './AngleProgress'
 import { openBotSettingsWithLlmMode } from './AgentPicker'
 import { refFromUrl, setAgentPlanConfirmed } from '../comfy'
@@ -23,6 +23,7 @@ import { attachSkill, loadSkills, skillCreatorAtom } from '../skills'
 import { openSkillEditor } from './SkillsDialog'
 import { Tip } from './Tip'
 import { autoPillLabel, autoPillTooltip, inputIsAuto, modelChoiceOfResult, skillPinReason } from '../autoPill'
+import { ReviewedArtboardPreview, type ReviewedArtboardImage } from './ReviewedArtboardPreview'
 import { visibleToolError } from './toolErrorLine'
 
 function CustomLlmFailNotice({ text, action }: { text?: string; action?: string }) {
@@ -392,7 +393,7 @@ function planAnswerText(b: BotBlock): string {
   return `${letter}: ${label}`
 }
 
-type QState = { selected: string[]; other: string }
+type QState = { selected: string[]; other: string; reasons?: Record<string, string> }
 
 function needsMultiHint(prompt?: string): boolean {
   return !/可多[选選]|[（(]\s*多[选選]|\b(?:multi[ -]?select|select (?:all that apply|multiple))\b/i.test(prompt ?? '')
@@ -439,6 +440,20 @@ function qAnswerLabels(q: AskQuestion, selected: string[], other?: string): stri
   return [...labels, other].filter(Boolean).join(t('common.listSep'))
 }
 
+function optionReasonLines(q: AskQuestion | undefined, a: AskAnswer | undefined): string[] {
+  if (!q?.collect_option_reasons || !a?.option_reasons) return []
+  const reasons = new Map(Object.entries(a.option_reasons))
+  return (q.options ?? []).flatMap((option) => {
+    const reason = reasons.get(option.id)
+    if (!reason) return []
+    return [t(
+      a.selected.includes(option.id) ? 'chatMessage.selectedOptionReason' : 'chatMessage.unselectedOptionReason',
+      option.label,
+      reason,
+    )]
+  })
+}
+
 function askAnswerLabels(b: BotBlock): string {
   const questions = askQuestions(b)
   if (b.answers && questions.length) {
@@ -464,9 +479,13 @@ function toAnswers(questions: AskQuestion[], states: Record<string, QState>): As
   const answers: AskAnswers = {}
   for (const q of questions) {
     const st = states[q.id] ?? { selected: [], other: '' }
-    const entry: { selected: string[]; other_text?: string } = { selected: st.selected }
+    const entry: AskAnswer = { selected: st.selected }
     if (q.allow_other && st.other.trim()) {
       entry.other_text = st.other.trim()
+    }
+    if (q.collect_option_reasons && st.reasons) {
+      const reasons = Object.entries(st.reasons).map(([id, text]) => [id, text.trim()]).filter(([, text]) => text)
+      if (reasons.length) entry.option_reasons = Object.fromEntries(reasons)
     }
     answers[q.id] = entry
   }
@@ -506,9 +525,12 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
       </div>
     )
   }
-  const plan = planPromptParts(askQuestions(b)[0]?.prompt || b.prompt || '')
+  const questions = askQuestions(b)
+  const first = questions[0]
+  const multipleArtboardReviews = questions.filter((q) => q.reviewed_artboards).length > 1
+  const plan = multipleArtboardReviews ? null : planPromptParts(first?.prompt || b.prompt || '')
   if (plan) {
-    const text = [...plan.lines, plan.question, planAnswerText(b)].join('\n')
+    const text = [...plan.lines, plan.question, planAnswerText(b), ...optionReasonLines(first, b.answers?.[first.id])].join('\n')
     return (
       <div className="ca-chat__user" data-testid="ask-answer-bubble" data-ask={isAskSkipped(b) ? 'skip' : 'answer'}>
         <div className="ca-chat__bubble ca-chat__bubble--ask ca-chat__bubble--plan">{text}
@@ -524,7 +546,6 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
       </div>
     )
   }
-  const questions = askQuestions(b)
   const lines: string[] = []
   const multi = questions.length > 1 || !!(b.answers && Object.keys(b.answers).length > 1)
   if (multi) {
@@ -534,12 +555,14 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
       if (!answer) continue
       lines.push(`${t('chatMessage.qaAsk')}: ${q.prompt}`)
       lines.push(`${t('chatMessage.qaAnswer')}: ${answer}`)
+      lines.push(...optionReasonLines(q, a))
     }
   } else {
     const prompt = questions[0]?.prompt || b.prompt || ''
     const answer = askAnswerLabels(b)
     lines.push(`${t('chatMessage.qaAsk')}: ${prompt}`)
     lines.push(`${t('chatMessage.qaAnswer')}: ${answer}`)
+    lines.push(...optionReasonLines(first, b.answers?.[first.id]))
   }
   return (
     <div className="ca-chat__user" data-testid="ask-answer-bubble" data-ask="answer">
@@ -548,8 +571,129 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
   )
 }
 
-function QuestionBlock({ q, st, onChange }: { q: AskQuestion; st: QState; onChange: (next: QState) => void }) {
+function OptionReasonFields({ options, reasons, onChange }: {
+  options: NonNullable<AskQuestion['options']>
+  reasons?: Record<string, string>
+  onChange: (reasons: Record<string, string>) => void
+}) {
+  return (
+    <details className="ca-q__reasons">
+      <summary>{t('chatMessage.optionReasons')}</summary>
+      {options.map((option) => (
+        <label key={option.id} className="ca-q__reason">
+          <span>{option.label}</span>
+          <textarea
+            rows={2}
+            maxLength={500}
+            value={reasons && Object.hasOwn(reasons, option.id) ? reasons[option.id] : ''}
+            onChange={(e) => onChange({ ...reasons, [option.id]: e.target.value })}
+            onKeyDown={(e) => e.stopPropagation()}
+          />
+        </label>
+      ))}
+    </details>
+  )
+}
+
+type ReviewCard = { chatId: string | null; askId?: string; questionId?: string }
+
+function QuestionOptionButton({ option, letter, selected, recommended, review, inspect, onPick }: {
+  option: AskOption
+  letter: string
+  selected: boolean
+  recommended: boolean
+  review?: ReviewCard
+  inspect?: { onLoad: (image: ReviewedArtboardImage) => void; onOpen: (button: HTMLButtonElement) => void }
+  onPick: () => void
+}) {
+  const { id, image_url: imageUrl, label, description } = option
+  const chatId = review?.chatId
+  const askId = review?.askId
+  const questionId = review?.questionId
+  const [previewUrl, setPreviewUrl] = useState('')
+  const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!chatId || !askId) return
+    const controller = new AbortController()
+    let objectUrl: string | undefined
+    void reviewedOptionImage(chatId, askId, id, controller.signal, questionId).then((blob) => {
+      if (controller.signal.aborted) return
+      objectUrl = URL.createObjectURL(blob)
+      setPreviewUrl(objectUrl)
+    }).catch((err) => {
+      if (!controller.signal.aborted) setError(errorText(err))
+    })
+    return () => {
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [chatId, askId, id, questionId])
+
+  const src = review ? previewUrl : imageUrl
+  const unavailable = !!review && (!chatId || !askId || !!error)
+  const choice = (
+    <button
+      type="button"
+      className="ca-q__opt"
+      data-thumb={review || imageUrl ? '' : undefined}
+      data-on={selected || undefined}
+      aria-pressed={inspect ? selected : undefined}
+      disabled={!!review && (!loaded || unavailable)}
+      onClick={onPick}
+    >
+      {src && !unavailable ? (
+        <img
+          className="ca-q__thumb"
+          data-testid="ask-option-thumb"
+          src={src}
+          alt=""
+          onLoad={review ? ({ currentTarget }) => {
+            setLoaded(true)
+            inspect?.onLoad({ src: currentTarget.src, width: currentTarget.naturalWidth, height: currentTarget.naturalHeight })
+          } : undefined}
+          onError={review ? () => setError(t('botSettings.unavailable')) : undefined}
+        />
+      ) : review ? <span className="ca-q__thumb" /> : null}
+      <span className="ca-q__letter">{letter}</span>
+      <span className="ca-q__copy">
+        <span className="ca-q__text">{label}</span>
+        {description ? <span className="ca-q__desc" data-testid="ask-option-desc">{description}</span> : null}
+        {review && (!loaded || unavailable) && (
+          <span className="ca-q__desc" role="status">
+            {unavailable ? error || t('botSettings.unavailable') : t('assetPicker.loading')}
+          </span>
+        )}
+      </span>
+      {recommended && <span className="ca-q__rec">{t('chatMessage.recommended')}</span>}
+    </button>
+  )
+  if (!inspect) return choice
+  return (
+    <div className="ca-q__review-option">
+      {choice}
+      {loaded && !unavailable && (
+        <button type="button" className="ca-q__inspect" data-testid="inspect-reviewed-artboard"
+          aria-label={t('chatMessage.inspectArtboard', label)} title={t('canvasMenu.viewLarger')}
+          onClick={(event) => inspect.onOpen(event.currentTarget)}>
+          <span className="ca-icon">{Icons.expand}</span>
+        </button>
+      )}
+    </div>
+  )
+}
+
+function QuestionBlock({ q, st, review, onChange }: {
+  q: AskQuestion; st: QState; review?: ReviewCard; onChange: (next: QState) => void
+}) {
   const options = q.options ?? []
+  const inspectable = !!(review && q.reviewed_artboards)
+  const [reviewImages, setReviewImages] = useState(() => new Map<string, ReviewedArtboardImage>())
+  const [preview, setPreview] = useState<{ id: string; trigger: HTMLButtonElement }>()
+  const previewOptions = options.map((option, index) => ({
+    id: option.id, label: option.label, image: reviewImages.get(option.id), letter: LETTERS[index] ?? String(index + 1),
+  }))
+  const active = previewOptions.find((option) => option.id === preview?.id)
   const multi = (q.max_selections ?? 1) > 1
   const allowOther = !!q.allow_other
   const textOnly = !options.length && allowOther
@@ -611,15 +755,19 @@ function QuestionBlock({ q, st, onChange }: { q: AskQuestion; st: QState; onChan
         ) : (
           <>
             {options.map((o, i) => (
-              <button key={o.id} type="button" className="ca-q__opt" data-thumb={o.image_url ? '' : undefined} data-on={st.selected.includes(o.id) || undefined} onClick={() => toggle(o.id)}>
-                {o.image_url ? <img className="ca-q__thumb" data-testid="ask-option-thumb" src={o.image_url} alt="" /> : null}
-                <span className="ca-q__letter">{LETTERS[i] ?? String(i + 1)}</span>
-                <span className="ca-q__copy">
-                  <span className="ca-q__text">{o.label}</span>
-                  {o.description ? <span className="ca-q__desc" data-testid="ask-option-desc">{o.description}</span> : null}
-                </span>
-                {recommended.has(o.id) && <span className="ca-q__rec">{t('chatMessage.recommended')}</span>}
-              </button>
+              <QuestionOptionButton
+                key={review ? JSON.stringify([review.chatId, review.askId, o.id]) : o.id}
+                option={o}
+                letter={LETTERS[i] ?? String(i + 1)}
+                selected={st.selected.includes(o.id)}
+                recommended={recommended.has(o.id)}
+                review={review}
+                inspect={inspectable ? {
+                  onLoad: (image) => setReviewImages((images) => new Map(images).set(o.id, image)),
+                  onOpen: (trigger) => setPreview({ id: o.id, trigger }),
+                } : undefined}
+                onPick={() => toggle(o.id)}
+              />
             ))}
             {showOtherRow && (
               <div className="ca-q__opt" data-other="" data-text="" data-on={otherOn || undefined} data-off={!allowOther || undefined}>
@@ -639,12 +787,24 @@ function QuestionBlock({ q, st, onChange }: { q: AskQuestion; st: QState; onChan
           </>
         )}
       </div>
+      {q.collect_option_reasons && (
+        <OptionReasonFields options={options} reasons={st.reasons} onChange={(reasons) => onChange({ ...st, reasons })} />
+      )}
+      {preview && active?.image && (
+        <ReviewedArtboardPreview options={previewOptions} active={{ ...active, image: active.image }}
+          onPreview={(id) => setPreview({ ...preview, id })}
+          onClose={() => {
+            setPreview(undefined)
+            if (preview.trigger.isConnected) preview.trigger.focus()
+          }} />
+      )}
     </div>
   )
 }
 
 /** #328/#330: reference-style Question card — multi-q + in-card paging. */
 function QuestionCard({ b }: { b: BotBlock }) {
+  const chatId = useValue(chatIdAtom)
   const questions = askQuestions(b)
   const pageCount = askPageCount(b, questions)
   const allowSkip = b.allow_skip !== false
@@ -725,7 +885,15 @@ function QuestionCard({ b }: { b: BotBlock }) {
       </div>
       <div className="ca-q__body" ref={bodyRef} onScroll={syncEnd} data-testid="question-body">
         {shown.map((q) => (
-          <QuestionBlock key={q.id} q={q} st={states[q.id] ?? { selected: [], other: '' }} onChange={(next) => setQ(q.id, next)} />
+          <QuestionBlock
+            key={q.reviewed_artboards ? JSON.stringify([chatId, b.ask_id, q.id]) : q.id}
+            q={q}
+            st={states[q.id] ?? { selected: [], other: '' }}
+            review={q.reviewed_artboards
+              ? { chatId, askId: b.ask_id, questionId: q.id }
+              : undefined}
+            onChange={(next) => setQ(q.id, next)}
+          />
         ))}
       </div>
       {error && <div className="ca-chat__hint">{error}</div>}
