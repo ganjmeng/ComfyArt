@@ -89,7 +89,15 @@ async def ask_user(args: dict) -> dict:
         log.warning("[ComfyArt/ask] ask_user rejected, no card rendered: args=%s error=%s",
                     json.dumps(args, ensure_ascii=False, default=str)[:800], e)
         raise
+    from .. import reviewed_artboard
+    await reviewed_artboard.pin_review(chat_id, spec)
     outcome = await _await_ask(chat_id, state, spec)
+    return question_result(spec, outcome, skill)
+
+
+def question_result(spec: dict, outcome: dict, skill: str) -> dict:
+    from .. import reviewed_artboard
+
     if outcome["status"] != "answered":
         return {"status": outcome["status"],
                 "note": "the user did not answer; proceed conservatively or "
@@ -100,6 +108,7 @@ async def ask_user(args: dict) -> dict:
     result = {"status": "answered",
               "selected": selected,
               "other_text": other_text}
+    result.update(reviewed_artboard.result_fields(spec, outcome))
     if answers is not None:
         result["answers"] = answers
     skipped = (
@@ -260,6 +269,16 @@ ASK_USER_SCHEMA = {
                     "multi_select": {"type": "boolean",
                                      "description": "true when the user may pick several options; the card then allows all of them."},
                     "allow_other": {"type": "boolean"},
+                    "collect_option_reasons": {
+                        "type": "boolean",
+                        "description": "Offer optional user notes for individual choices on a comparison card.",
+                    },
+                    "reviewed_artboards": {
+                        "type": "boolean",
+                        "description": "Bind this question’s choices to distinct native 1x export URLs from this chat. "
+                                       "For multiple native review questions, the answer includes reviewed_artboards keyed by question id. "
+                                       "Use each question’s reviewed_artboard and reviewed_artboard_frame_id for its approved export.",
+                    },
                     "defaults": {
                         "type": "array",
                         "items": {"type": "string"},
@@ -295,7 +314,10 @@ TOOLS: dict[str, dict] = {
             "a few minutes pass. Use when a required parameter or creative "
             "choice is missing. options are choices (A–E); min/max_selections "
             "for multi-select; allow_other for free text; allow_skip (default "
-            "true). Returns {status, selected, other_text, answers?, note}. "
+            "true). For a comparison of concrete alternatives, set collect_option_reasons "
+            "on that question to let the user record why each option was selected or passed over. "
+            "Submitted notes appear in answers[question_id].option_reasons keyed by option ID. "
+            "Returns {status, selected, other_text, answers?, note}. "
             "After the user answers or skips: do NOT emit a separate "
             "pre-generate confirmation sentence; immediately continue the "
             "original task (generation expected when they did not ask to "

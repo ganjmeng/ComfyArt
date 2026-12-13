@@ -250,6 +250,70 @@ function textProps(args: Args): Partial<TextShape['props']> {
   }
 }
 
+type ApprovedArtboardExport = { url: string; revision: string; sha256: string }
+
+async function exportArtboard(editor: Editor, args: Args, chat: string, review?: ApprovedArtboardExport) {
+  const frame = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
+  if (frame?.type !== 'frame' || !editor.getSortedChildIdsForParent(frame.id).length) {
+    throw new Error('export requires a non-empty artboard')
+  }
+  const { width, height } = args
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 ||
+      frame.props.w !== width || frame.props.h !== height) {
+    throw new Error('export width and height must match the artboard at 1x')
+  }
+  const { revision, hasChanged, dispose } = watchArtboardExport(editor, frame)
+  const currentFrame = () => {
+    const current = editor.getShape(frame.id)
+    if (current?.type !== 'frame' || current.props.w !== width || current.props.h !== height) {
+      if (review) throw new CanvasInputError('artboard changed during reviewed delivery')
+      throw new Error('artboard size changed during export')
+    }
+    if (hasChanged() || artboardContentRevision(editor, current) !== revision) {
+      if (review) throw new CanvasInputError('artboard changed during reviewed delivery')
+      throw new Error('artboard content changed during export')
+    }
+    return current
+  }
+  try {
+    if (review && review.revision !== revision) throw new CanvasInputError('artboard changed since review')
+    const { blob } = await exportImage(editor, [frame.id], {
+      format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
+    })
+    const image = await createImageBitmap(blob)
+    const matches = image.width === width && image.height === height
+    image.close()
+    if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
+    const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
+    if (review && digest !== review.sha256) throw new CanvasInputError('rendered PNG differs from the reviewed artboard')
+    currentFrame()
+    const delivery = { width, height, format: 'png', content_revision: revision, sha256: digest }
+    if (review) {
+      const saved = await fetch(review.url, {
+        cache: 'no-store', credentials: 'same-origin', mode: 'same-origin', redirect: 'error',
+      })
+      if (!saved.ok || bytesToHex(sha256(new Uint8Array(await saved.arrayBuffer()))) !== digest) {
+        throw new CanvasInputError('saved PNG differs from the reviewed artboard')
+      }
+      currentFrame()
+      return { id: frame.id, status: 'done', ...delivery, url: review.url }
+    }
+    const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
+    const url = viewUrl(await uploadImage(blob, `${Array.from(name).slice(0, 36).join('')}-${digest}.png`))
+    const current = currentFrame()
+    const saved = { ...delivery, url }
+    editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: saved } })
+    if ((!chat || chatIdAtom.get() === chat) && editor.getAncestorPageId(current) === editor.getCurrentPageId() &&
+        !editor.isShapeHidden(current) && current.opacity > 0) {
+      const bounds = editor.getShapePageBounds(current)
+      if (bounds) editor.zoomToBounds(bounds, { inset: 112, targetZoom: 1 })
+    }
+    return { id: frame.id, status: 'done', ...saved }
+  } finally {
+    dispose()
+  }
+}
+
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
     if (Array.isArray(args.export_revisions_for)) {
@@ -367,51 +431,21 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     })
     return { id }
   },
-  export_artboard: async (editor, args, _onError, chat) => {
-    const frame = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
-    if (frame?.type !== 'frame' || !editor.getSortedChildIdsForParent(frame.id).length) {
-      throw new Error('export requires a non-empty artboard')
+  export_artboard: (editor, args, _onError, chat) => {
+    if ('_verified_reviewed_artboard' in args) {
+      throw new CanvasInputError('reviewed delivery requires the updated server')
     }
-    const { width, height } = args
-    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 ||
-        frame.props.w !== width || frame.props.h !== height) {
-      throw new Error('export width and height must match the artboard at 1x')
+    return exportArtboard(editor, args, chat)
+  },
+  deliver_reviewed_artboard: (editor, args, _onError, chat) => {
+    const review = args._verified_reviewed_artboard
+    const digest = /^[a-f0-9]{64}$/
+    if (typeof review?.url !== 'string' || !review.url.startsWith('/api/view?') ||
+        typeof review.revision !== 'string' || !digest.test(review.revision) ||
+        typeof review.sha256 !== 'string' || !digest.test(review.sha256)) {
+      throw new CanvasInputError('reviewed delivery requires a verified preview')
     }
-    const { revision, hasChanged, dispose } = watchArtboardExport(editor, frame)
-    const currentFrame = () => {
-      const current = editor.getShape(frame.id)
-      if (current?.type !== 'frame' || current.props.w !== width || current.props.h !== height) {
-        throw new Error('artboard size changed during export')
-      }
-      if (hasChanged() || artboardContentRevision(editor, current) !== revision) {
-        throw new Error('artboard content changed during export')
-      }
-      return current
-    }
-    try {
-      const { blob } = await exportImage(editor, [frame.id], {
-        format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
-      })
-      const image = await createImageBitmap(blob)
-      const matches = image.width === width && image.height === height
-      image.close()
-      if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
-      const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
-      currentFrame()
-      const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
-      const url = viewUrl(await uploadImage(blob, `${Array.from(name).slice(0, 36).join('')}-${digest}.png`))
-      const current = currentFrame()
-      const delivery = { url, width, height, format: 'png', content_revision: revision, sha256: digest }
-      editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: delivery } })
-      if ((!chat || chatIdAtom.get() === chat) && editor.getAncestorPageId(current) === editor.getCurrentPageId() &&
-          !editor.isShapeHidden(current) && current.opacity > 0) {
-        const bounds = editor.getShapePageBounds(current)
-        if (bounds) editor.zoomToBounds(bounds, { inset: 112, targetZoom: 1 })
-      }
-      return { id: frame.id, status: 'done', ...delivery }
-    } finally {
-      dispose()
-    }
+    return exportArtboard(editor, args, chat, review)
   },
   update_shapes: (editor, args) => {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
