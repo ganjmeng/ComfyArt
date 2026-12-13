@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="19.884" timestamp="2026-12-13T05:52:48.130693+00:00"><testcase classname="tests.test_crt_browser_panel" name="test_external_crt_overlay_is_removable_native_layer_after_cold_reopen" time="19.115" /></testsuite></testsuites>

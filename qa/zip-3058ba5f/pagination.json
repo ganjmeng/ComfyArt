@@ -1,0 +1,45 @@
+{
+  "resource_pages": [
+    {
+      "id": "crt-synth-panel",
+      "name": "PULSE-84 \u5408\u6210\u5668\u9762\u677f\u4fee\u8ba2",
+      "resources": [
+        {
+          "path": "tool-plan.json",
+          "kind": "text"
+        }
+      ],
+      "next_offset": 1,
+      "has_more": true
+    },
+    {
+      "id": "crt-synth-panel",
+      "name": "PULSE-84 \u5408\u6210\u5668\u9762\u677f\u4fee\u8ba2",
+      "resources": [
+        {
+          "path": "patches/synth-panel.png",
+          "kind": "image"
+        }
+      ],
+      "next_offset": null,
+      "has_more": false
+    }
+  ],
+  "text_pages": [
+    {
+      "offset": 0,
+      "next_offset": 120,
+      "has_more": true
+    },
+    {
+      "offset": 120,
+      "next_offset": 240,
+      "has_more": true
+    },
+    {
+      "offset": 240,
+      "next_offset": null,
+      "has_more": false
+    }
+  ]
+}

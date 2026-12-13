@@ -1,0 +1,36 @@
+{
+  "archive_sha256": {
+    "lovart": "7cc5d66e5e32824dc8969cf01c0e0c7bc0b7f702092792b81b656a592507ee6a",
+    "paid": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+    "source": "03871290fe0dc8db390b782ca0fb044cd58c1d025078112ae06d95a0288a64bb"
+  },
+  "installed_skill_id": "crt-synth-panel",
+  "zip_sha256": "ef638d1591047240611e71cc4ed44cb59a1bdacb5d7f3f99bc4307dec4972801",
+  "canvas_pixels": [
+    2048,
+    1536
+  ],
+  "overlay_shape_count": 1,
+  "asset_sha256": "a651eb67c2b3b2b6ec9ec1f987965421f2f47e7f2362caa2fc7dcadde4ce97be",
+  "overlay_bounds_xyxy": [
+    1349,
+    687,
+    2034,
+    1448
+  ],
+  "new_image_uploads_at_placement": 0,
+  "content_revision": "7fa3c2c0ce2a2ee02090e9d05a64317d042e803d24af55389731f82fa978ebbc",
+  "image_bytes_match_after_cold_browser_restart": true,
+  "export_sha256": "095f8df1a9b12579069d780987040ea23d154a17254a0c8a248143b62ad02625",
+  "hiding_overlay_restores_baseline_png_bytes": true,
+  "restoring_overlay_recovers_delivery_png_bytes": true,
+  "edited_rgb_pixels_inside_patch": 492078,
+  "changed_rgb_pixels_outside_patch": 0,
+  "protected_rgb_changes": {
+    "brand_and_waveform": 0,
+    "oscillator": 0,
+    "sequencer": 0
+  },
+  "provider_quotes": 0,
+  "provider_submits": 0
+}
