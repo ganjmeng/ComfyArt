@@ -308,3 +308,19 @@ async def test_selected_skill_id_reaches_the_agent_and_survives_history(bot_clie
         {"role": "user", "content": provider_text},
         {"role": "user", "content": "Only update the confirmed price."},
     ]) == "event-layout-2"
+
+
+@pytest.mark.parametrize("skill", ["", "external-textile"])
+async def test_audio_only_turn_does_not_claim_images(bot_client, fake_provider, skill):
+    from conftest import wait_bot_done
+
+    chat_id = (await _chat(bot_client))["id"]
+    response = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/send", json={
+        "skill_id": skill, "refs": [{"kind": "audio", "src": "/api/view?filename=v.mp3&type=input",
+                                     "id": "shape:s", "transcript": "warm amber light"}],
+    })
+    assert response.status == 200
+    await wait_bot_done(bot_client, chat_id)
+    prompt = fake_provider.last_turn.user_text
+    assert "warm amber light" in prompt and "attached images" not in prompt
+    assert ("selected skill" in prompt) == bool(skill)

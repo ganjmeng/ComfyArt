@@ -244,6 +244,7 @@ async def bot_send(request: web.Request) -> web.Response:
     from ..bot.ref_orientation import first_image_bytes
     provider_text = send_core.compose_provider_text(
         text, skill_name=skill_name, skill_id=skill_id, memory=str(body.get("memory") or ""),
+        has_non_image_inputs=bool(docs) or any(r["kind"] != "image" for r in refs),
         lines=[*lines, *([context] if context else [])], review=review_on,
         ref_image=first_image_bytes(attachments) if skill_name else None,
         preset_prompt=send_core.parse_preset(body.get("preset")),

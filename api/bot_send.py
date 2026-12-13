@@ -126,16 +126,20 @@ def parse_preset_id(raw) -> str:
 
 def compose_provider_text(text: str, *, skill_name: str = "", skill_id: str = "", memory: str = "",
                           lines: list[str] = (), review: bool | None = None,
+                          has_non_image_inputs: bool = False,
                           ref_image: bytes | None = None, preset_prompt: str = "",
                           preset_id: str = "") -> str:
     # #911: a selected skill with no typed text gets a neutral, model-only line
     # (no image-content words) so the skill runs instead of a describe-and-stop.
-    # No skill + empty text keeps the original line; typed text is never rewritten.
+    # Keep the original image-only prompts and never rewrite typed text.
     # Kept inside this function: some tests exec it standalone.
     # #905: ref_image is forwarded to run_hint so a before-after lock can follow the card.
     selected_skill = skill_id or skill_name
     if text:
         provider_text = text
+    elif has_non_image_inputs:
+        provider_text = ("Process the attached materials with the selected skill." if selected_skill
+                         else "Summarize the attached materials.")
     elif selected_skill:
         provider_text = "Process the attached images with the selected skill."
     else:
