@@ -347,6 +347,7 @@ async def test_resumed_current_png_revalidates_saved_export(monkeypatch, saved_e
 @pytest.mark.parametrize("prompt", [
     "等我確認後再導出。請導出畫板 shape:comparison 為 2048×1152 的 1× PNG。",
     "Export artboard shape:comparison as a PNG. Wait for my confirmation before exporting.",
+    "Wait for my confirmation before exporting. Deliver the artboard as a PNG.",
 ])
 def test_export_wait_ends_after_answer_or_delivery_attempt(prompt):
     assert check(prompt, []).awaiting_input
@@ -354,3 +355,12 @@ def test_export_wait_ends_after_answer_or_delivery_attempt(prompt):
               "text": json.dumps({"status": "answered"})}
     assert check(prompt, [answer]).missing == 1
     assert check(prompt, export_blocks(), canvas_export_revisions=LIVE).passed
+
+
+@pytest.mark.parametrize("goal", [
+    "Generate one image. Deliver the artboard as a PNG.",
+    "生成一张图片。交付画板为 1× PNG。",
+])
+def test_png_delivery_wording_keeps_both_requirements(goal):
+    assert not check(goal, gen_blocks(1)).passed
+    assert check(goal, gen_blocks(1) + export_blocks(), canvas_export_revisions=LIVE).passed

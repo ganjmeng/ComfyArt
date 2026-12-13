@@ -562,7 +562,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
           unavailable_export_ids: Optional[set[str]] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
-    if (_WAIT_FOR_EXPORT.search(goal_text or "") and _EXPORT_REQUEST.search(goal_text or "")
+    if (_WAIT_FOR_EXPORT.search(goal_text or "") and _export_clauses(goal_text or "")
             and not _has_delivery_attempt(blocks) and not _latest_ask_answered(blocks)):
         return SelfCheck(None, awaiting_input=True)
     goal = parse_goal(goal_text)
@@ -570,7 +570,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     generated = None
     if not native_goal:
         generated = _generation_check(goal, blocks, canvas_ids)
-        if not (generated.applies and generated.passed and goal.kind == "image" and _EXPORT_REQUEST.search(goal_text)):
+        if not (generated.applies and generated.passed and goal.kind == "image"):
             return generated
         # A completed image cannot stand in for a separately requested PNG.
         native_goal, exports, required = _native_exports(goal_text, goal, blocks, generation_done=True)
