@@ -10,7 +10,7 @@ import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
 import { CropPreviewError, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate, nearestRatio } from './generate'
-import { durationNote, fitDuration, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
+import { durationNote, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModelId } from './gifFile'
 import { svgModelId } from './svgFile'
 import { t, tl } from './i18n'
@@ -199,8 +199,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const ratioArg = typeof args.ratio === 'string' && ratios.includes(args.ratio) ? args.ratio : ''
   const imageRatio = userRatio || ratioArg || (exactW && exactH ? nearestRatio(exactW / exactH, ratios) : '1:1')
   // #128: round the asked seconds up to the model's next allowed duration (capped at its longest) and say so
-  const lengths = model.durations?.map(Number)
-  const duration = fitDuration(args.duration, lengths)
+  const { duration, lengths } = videoSeconds(args.duration, model)
   const notes = video ? { zh: durationNote(args.duration, duration, lengths, (k, ...a) => tl('zh', k, ...a)), en: durationNote(args.duration, duration, lengths, (k, ...a) => tl('en', k, ...a)) } : null
   const props = video
     ? { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? ratios[0], duration, resolution: videoResolution(args.resolution == null ? '' : String(args.resolution), model.resolutions, model.defaults?.resolution) }
@@ -234,6 +233,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     ...(!video && typeof args.edit_resolution === 'string' ? { editResolution: args.edit_resolution } : {}),
     ...(!video && args.base ? { base: refUrls(editor, [args.base])[0], strength: Number(args.base_strength) || 60 } : {}),
     ...(video && !mode && args.last_frame ? { lastFrame: refUrls(editor, [args.last_frame])[0] } : {}),
+    ...(video && typeof args.generate_audio === 'boolean' ? { generateAudio: args.generate_audio } : {}),
     ...(notes?.en ? { durationAsked: Number(args.duration) } : {}),
     ...(gif ? { gif: { output_format: 'gif', frame_count: clampFrameCount(args.frame_count), frame_duration_ms: clampFrameMs(args.frame_duration_ms) } } : {}),
     ...(svg ? { svg: { output_format: 'svg' as const, n: 1 as const } } : {}),

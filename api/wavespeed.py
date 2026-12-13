@@ -1020,14 +1020,25 @@ def needs_voice_sample(model: str, feature: str, schema: dict, inputs: dict) -> 
     return cloning and "audio" in (schema.get("required") or []) and not inputs.get("audio")
 
 
+def _submitted_seconds(spec: dict, seconds):
+    """Normalize the catalog duration identically for the estimate and the wire."""
+    if spec.get("enum"):
+        return fit_duration(spec["enum"], seconds)
+    value = _clamp(spec, seconds)
+    bounds = duration_range({"duration": spec})
+    if bounds and isinstance(value, (int, float)) and bounds["step"] > 1:
+        lo, hi, step = bounds["min"], bounds["max"], bounds["step"]
+        if hi >= lo:
+            return lo + min(math.ceil((value - lo) / step), math.floor((hi - lo) / step)) * step
+    return value
+
+
 def _av_fields(props: dict, required: set, inputs: dict, payload: dict) -> None:
     """Video/audio knobs: duration, resolution, text, voice, language, lyrics."""
     seconds = inputs.get("duration")
     if seconds:
         if "duration" in props:
-            spec = props["duration"]
-            enum = spec.get("enum")
-            payload["duration"] = fit_duration(enum, seconds) if enum else _clamp(spec, seconds)
+            payload["duration"] = _submitted_seconds(props["duration"], seconds)
         elif "music_length_ms" in props:
             payload["music_length_ms"] = int(float(_clamp(props["music_length_ms"], float(seconds) * 1000)))
     if inputs.get("resolution") and props.get("resolution", {}).get("enum"):
@@ -1435,8 +1446,8 @@ def _submitted_tier(props: dict, inputs: dict, priced: dict) -> dict:
     """#159: map the priced scalar fields through the schema exactly like build_payload/_av_fields do, so the
     quoted tier is the submitted tier (duration rounded up, resolution/aspect_ratio snapped to the enum)."""
     out = dict(priced)
-    if "duration" in out and (enum := (props.get("duration") or {}).get("enum")):
-        out["duration"] = fit_duration(enum, out["duration"])  # #128
+    if "duration" in out and "duration" in props:
+        out["duration"] = _submitted_seconds(props["duration"] or {}, out["duration"])
     merged = {**inputs, **out}
     pixels = canvas_pixels(merged)
     res_enum = (props.get("resolution") or {}).get("enum")
