@@ -301,6 +301,8 @@ def test_png_export_cannot_satisfy_a_separate_paid_stage():
     "Check the whole page. Export this artboard as a 2048 x 1152 PNG.",
     "请把这张画板导出PNG",
     "请导出这张画板，不要重新生成。",
+    "设计一张夏季新品横幅，仅用附件及原生排版，不另生成。在已有空画板上设计。请导出这张画板为 2048×1152 PNG。",
+    "不要另外生成图片，请导出这张画板。",
     "Export this artboard as a 1× PNG.",
     "Export this 2048 x 1152 artboard as a 1.0× PNG.",
     "Please export this artboard without regenerating it.",
@@ -315,6 +317,8 @@ def test_explicit_export_uses_its_own_requirement_in_both_languages(prompt):
 @pytest.mark.parametrize("prompt", [
     "Generate one image.",
     "请生成一张新图片，再导出PNG。",
+    "请导出这张画板，另生成一张图片。",
+    "背景不另生成。请生成一张封面图，并导出这张画板。",
     "Generate one image and export the artboard as a PNG.",
     "请做一张静态左右等分翻新对照终稿。",
     "Export this artboard as a 2× PNG.",
@@ -436,6 +440,8 @@ async def test_changed_frame_between_checks_cannot_emit_a_done_receipt(monkeypat
     "Export two PNGs from artboards shape:comparison and shape:second.",
     "Export two PNGs from the selected artboards.",
     "請導出兩張畫板為 PNG。",
+    "不另生成，请导出两张画板为 PNG。",
+    "不另生成，请导出画板 shape:other 为 PNG。",
 ])
 def test_current_receipt_must_cover_requested_targets(goal):
     result = check(goal, export_blocks(), canvas_export_revisions=LIVE)

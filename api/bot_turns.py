@@ -190,9 +190,9 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
         if kind == "image" and _LOOSE_ID.fullmatch(str(r.get("id") or "")):
             lines.append(
                 f"[Attached image {i + 1}{label}: {target} — {src}. "
-                f"Use place_image(id='{r['id']}', ...) to place this upload directly in a frame, "
-                f"or use the id as a generation ref. For view_canvas and get_canvas, use the "
-                f"real canvas shape id returned after placement.{notes}]")
+                f"Use view_canvas(ids=['{r['id']}']) for original dimensions or detail, "
+                f"place_image(id='{r['id']}', ...) to place in a frame, or the id as a generation ref. "
+                f"Use the returned shape id for get_canvas after placement.{notes}]")
             continue
         lines.append(
             f"[Attached {kind} {i + 1}{label}: {target} — {src}. "

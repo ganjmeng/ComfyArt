@@ -177,10 +177,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         try:
             from ..bot_turns import loose_src_map, resolve_loose_refs
             chat_id = BOT_CHAT_ID.get() or ""
-            if action == "place_image":
+            if action in ("place_image", "view_canvas"):
                 args.pop("_attached_image", None)
-                source = args.get("id")
-                if isinstance(source, str) and source.startswith("loose:"):
+                ids = [args.get("id")] if action == "place_image" else args.get("ids")
+                if isinstance(ids, list) and any(isinstance(i, str) and i.startswith("loose:") for i in ids):
+                    if len(ids) != 1:
+                        raise ValueError("Preview one chat image at a time without canvas shapes")
+                    source = ids[0]
                     if MCP_EXTERNAL.get() or "skill_image" in args:
                         raise ValueError("Use a chat image id only in its chat and without skill_image")
                     url = loose_src_map(chat_id, images_only=True).get(source, "")
@@ -1061,6 +1064,8 @@ SPECS: dict[str, dict] = {
          "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
+        "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
+        "pixel dimensions from that preview. Do not mix uploads and canvas shapes. "
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
