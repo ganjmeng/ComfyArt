@@ -7,6 +7,8 @@ console.log(JSON.stringify({
   none: gifSpec({}),
   gif: placedFile('ws_abc_0.gif', 'poster', false),
   png: placedFile('ws_abc_0.png', 'poster', false),
+  jpg: placedFile('photo.jpg', 'poster', false),
+  jpeg: placedFile('photo.JPEG', 'poster', false),
   flare: GIF_FLARE,
   still: [gifHasStill({ refs: ['shape:1'] }), gifHasStill({ base: 'shape:b' }), gifHasStill({ images: ['https://cdn.test/a.png'] }), gifHasStill({ image: 'https://cdn.test/a.png' }), gifHasStill({ refs: [], base: '', images: [] }), gifHasStill(undefined)],
   refusal: GIF_STILL_REFUSAL.includes('不支持') && GIF_STILL_REFUSAL.includes('do not start'),

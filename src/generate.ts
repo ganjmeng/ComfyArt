@@ -227,8 +227,13 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     const { controls, prep } = applyRefs(picked, refStrengthsOf(shape), refControlsOf(shape))
     const seed = seedOf(shape) ?? undefined
     const negative_prompt = negativeFor(shape, model)
+    const sizeLockMode = shape.meta?.sizeLockMode
     const sizeLock = shape.meta?.sizeLockModel
-      ? { size_lock: true as const, ...(typeof shape.meta?.userRatio === 'string' ? { user_ratio: shape.meta.userRatio } : {}), ...(shape.meta?.sizeLockMode === 'ratio' ? { size_lock_mode: 'ratio' as const } : {}) }
+      ? {
+          size_lock: true as const,
+          ...(typeof shape.meta?.userRatio === 'string' ? { user_ratio: shape.meta.userRatio } : {}),
+          ...(sizeLockMode === 'ratio' || sizeLockMode === 'ratio_cover' ? { size_lock_mode: sizeLockMode } : {}),
+        }
       : {}
     const opaque = shape.meta?.opaqueOutput ? { opaque_output: true as const } : {}
     const gif = gifSpec(shape.meta)

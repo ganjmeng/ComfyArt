@@ -52,7 +52,10 @@ def delivered_turn(case: dict) -> dict:
     return {
         "payload": payload,
         "preset": payload["preset"],
-        "context": compose(text=payload["text"], skill_name=payload["skill"], preset_prompt=payload["preset"]["prompt"]),
+        "context": compose(
+            text=payload["text"], skill_name=payload["skill"], skill_id=payload["skill_id"],
+            preset_prompt=payload["preset"]["prompt"],
+        ),
     }
 
 
@@ -95,7 +98,7 @@ PLACEHOLDER = re.compile(r"\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}")
 def test_every_builtin_preset_is_delivered_and_every_variable_is_defined():
     r = report("en")
     rows = r["allPresets"]
-    assert len(rows) >= 93  # main floor 95; crayon-sketch presets 2->0 (delta 2)
+    assert len(rows) >= 87  # #1133 removes three PPT presets
     assert r["unresolved"] == []  # every {{x}} belongs to that template's own text inputs
     seen: set[str] = set()
     for row in rows:
@@ -238,17 +241,22 @@ def test_short_style_preset_is_delivered_verbatim():
 
 
 @needs_node
-@pytest.mark.parametrize("key", ["brandUnknown", "brandNoPreset", "posterNoPresets"])
-def test_no_template_send_is_unchanged(key):
-    r = report("en")
-    case = r[key]
+@pytest.mark.parametrize(("key", "skill_id"), [
+    ("brandUnknown", "brand-identity-director"),
+    ("brandNoPreset", "brand-identity-director"),
+    ("posterNoPresets", "poster-differentiated-compiler"),
+])
+def test_no_template_send_retains_skill_identity_without_a_preset(key, skill_id):
+    case = report("en")[key]
     assert case["activePreset"] is None and case["presetParam"] is None
-    # no preset selected / unknown preset / skill without presets: byte-identical behavior, no payload key
-    assert "preset" not in case["payload"]
-    assert set(case["payload"]) == {"text", "refs", "docs", "kits", "skill", "memory"}
+    payload = case["payload"]
+    assert set(payload) == {"text", "refs", "docs", "kits", "skill", "skill_id", "memory"}
+    assert payload["skill_id"] == skill_id
     assert case["instructionsUnchanged"] is True
-    ctx = compose(text=case["payload"]["text"], skill_name=case["payload"]["skill"])
-    assert ctx == compose(text=case["payload"]["text"], skill_name=case["payload"]["skill"], preset_prompt="")
+    args = {"text": payload["text"], "skill_name": payload["skill"], "skill_id": payload["skill_id"]}
+    ctx = compose(**args)
+    assert ctx == compose(**args, preset_prompt="")
+    assert f"action='read' and id={skill_id!r}" in ctx
     assert "Selected template instructions" not in ctx and "{{" not in ctx
 
 
