@@ -1,0 +1,9 @@
+Preserve canvas geometry across snapshots, offscreen text, drawing and slide placement
+
+Port four changes by Terry Jia (@jtydhr88) from jtydhr88/ComfyArt.
+The existing MIT LICENSE is byte-identical to the upstream notice.
+
+Upstream-Commit: b6a6e03a5f56121a0eaf5007332524e95ebf7e60
+Upstream-Commit: c18ff09b87f9bb93e9e506078bdde1fe8e7faa65
+Upstream-Commit: cc9ca624a2b49890bb63f9462bb4115cd08dd79c
+Upstream-Commit: 748fced4b9e633d7490265edfa789573f4be3cd4
