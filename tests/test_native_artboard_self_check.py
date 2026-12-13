@@ -404,6 +404,13 @@ def test_each_named_frame_uses_its_own_size_and_revision():
     live = {**LIVE, "shape:second": ArtboardState((1080, 1080), CURRENT_REVISION)}
     result = check(goal, blocks, canvas_export_revisions=live)
     assert result.passed and result.placed == 2
+    grouped = "Export artboards shape:comparison and shape:second as 1080x1080 and 2048x1152 PNGs."
+    assert check(grouped, blocks, canvas_export_revisions=live).passed
+    ordered = "导出画板 shape:comparison 和画板 shape:second，尺寸分别为 2048×1152 和 1080×1080 PNG。"
+    assert check(ordered, blocks, canvas_export_revisions=live).passed
+    for invalid in (grouped.replace("1080x1080", "720x720"), grouped.replace("PNGs", "PNGs respectively"),
+                    grouped.replace("shape:second", "shape:other")):
+        assert not check(invalid, blocks, canvas_export_revisions=live).passed
     assert not check(goal.replace("1080x1080", "2048x1152"), blocks, canvas_export_revisions=live).passed
     assert not check(GOAL, export_blocks(RECEIPT), canvas_export_revisions=LIVE).passed
 

@@ -512,15 +512,15 @@ def _artboard_exports(
     return exported if attempted else None
 
 
-def _named_frames_in_target(target: str) -> set[str]:
+def _named_frames_in_target(target: str) -> list[str]:
     separator = _EXPORT_TARGET_END.search(target)
     end = separator.start() if separator else len(target)
     noun = _EXPORT_ARTBOARD_NOUN.search(target, 0, end)
     # Start at the target noun. A later source artboard is not a list item.
     item = _FIRST_EXPORT_FRAME.match(target, noun.end()) if noun else _FIRST_EXPORT_FRAME.match(target.lstrip())
-    frames = set()
+    frames = []
     while item:
-        frames.add(item.group(1))
+        frames.append(item.group(1))
         item = _NEXT_EXPORT_FRAME.match(target, item.end())
     return frames
 
@@ -632,13 +632,21 @@ def _native_exports(
         dimensions: set[tuple[int, int]] = set()
         named_sizes: dict[str, set[tuple[int, int]]] = {}
         for raw_clause, clause in clauses:
-            sizes = {(int(w), int(h)) for w, h in _EXPORT_DIMENSIONS.findall(clause)}
+            requested = [(int(w), int(h)) for w, h in _EXPORT_DIMENSIONS.findall(clause)]
+            sizes = set(requested)
             dimensions.update(sizes)
-            # One explicit size can apply to the named targets in its own
-            # instruction. Multiple sizes in one clause are not positional.
+            targets = _named_frames_in_target(raw_clause)
             if len(sizes) == 1:
-                for frame in _named_frames_in_target(raw_clause) & required:
+                for frame in targets:
                     named_sizes.setdefault(frame, set()).update(sizes)
+            elif (len(clauses) == 1 and len(sizes) > 1
+                  and len(requested) == len(targets) == len(required) == expected and set(targets) == required):
+                # Only bind by position when the brief explicitly pairs the lists.
+                if re.search(r"\b(?:respectively|in order)\b|分[别別]|依次|按[顺順]序", clause, re.I):
+                    named_sizes.update({frame: {size} for frame, size in zip(targets, requested)})
+                elif sorted(requested) == sorted(exports[f].size for f in targets if f in exports):
+                    # Each named board must contribute once. Preserve repeated dimensions.
+                    named_sizes.update({frame: {exports[frame].size} for frame in targets})
         # Never guess a positional mapping for multiple unnamed sizes.
         shared_size = dimensions
         exports = {frame: state for frame, state in exports.items()
