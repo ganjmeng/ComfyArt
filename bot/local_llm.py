@@ -397,6 +397,11 @@ def _view_canvas_key(name: str, args: dict) -> str:
     # Installed files can change independently of the page, including under the same id and path.
     if isinstance(args, dict) and "skill_image" in args:
         return ""
+    if isinstance(args, dict) and args.get("contact_sheet"):
+        limit = args.get("max_px", 1024)
+        if type(limit) is not int or set(args) - {"ids", "max_px", "contact_sheet"}:
+            return ""
+        return "sheet:" + json.dumps([ids, min(limit, 2048)], separators=(",", ":"))
     if isinstance(args, dict) and "crop" in args:
         return "crop:" + json.dumps(
             [ids, args["crop"], args.get("max_px", 1024)], sort_keys=True, separators=(",", ":"),

@@ -421,3 +421,39 @@ async def test_quote_plan_with_refs_back_panel_and_scene_routes_edit_model_ratio
     assert seen_priced[1][0] in ("openai/gpt-image-2/edit", "openai/gpt-image-2.6-flare/edit")
     assert seen_priced[1][1].get("ratio") == "16:9"
     assert q2.total_credits == 18
+
+
+async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    ids = ["shape:b", "shape:a"]
+    args = {"contact_sheet": True, "ids": ids, "max_px": 201}
+    key = _view_canvas_key("view_canvas", args)
+    assert key != _view_canvas_key("view_canvas", {"ids": ids})
+    assert key != _view_canvas_key("view_canvas", {**args, "ids": ids[::-1]})
+    assert key != _view_canvas_key("view_canvas", {**args, "max_px": 2048})
+
+    async def render(action, options, *_, **kwargs):
+        assert action == "view_canvas" and options["max_px"] == 96
+        shape, = options["ids"]
+        if shape not in ids:
+            return {}
+        png = io.BytesIO()
+        Image.new("RGB", (96, 48), "red" if shape == ids[0] else "blue").save(png, "PNG")
+        return {"png": base64.b64encode(png.getvalue()).decode()}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    result = await view(args)
+    block, = result["_images"]
+    with Image.open(io.BytesIO(base64.b64decode(block["data"]))) as image:
+        assert image.size == (200, 100)
+        assert [tile["id"] for tile in result["tiles"]] == ids
+        assert [image.getpixel((t["x"], t["y"])) for t in result["tiles"]] == [(255, 0, 0), (0, 0, 255)]
+    with pytest.raises(ValueError, match="No preview"):
+        await view({**args, "ids": ids + ["shape:missing"]})
+    for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}, {"ids": ["loose:0", ids[0]]}):
+        with pytest.raises(ValueError, match="distinct"):
+            await view({**args, **invalid})

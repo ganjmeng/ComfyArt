@@ -1,3 +1,5 @@
+import asyncio
+import base64
 import hashlib
 import io
 import logging
@@ -138,9 +140,58 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
+def _compose_sheet(previews, columns, side):
+    rows = math.ceil(len(previews) / columns)
+    sheet = Image.new("RGB", (columns * side, rows * side), "#e5e5e5")
+    tiles = []
+    for i, (shape_id, data) in enumerate(previews):
+        with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
+            if max(image.size) > side - 4:
+                raise ValueError("Canvas preview exceeded its requested size")
+            x = (i % columns) * side + (side - image.width) // 2
+            y = (i // columns) * side + (side - image.height) // 2
+            rgba = image.convert("RGBA")
+            sheet.paste(rgba, (x, y), rgba)
+            tiles.append({"id": shape_id, "x": x, "y": y, "width": image.width, "height": image.height})
+    buffer = io.BytesIO()
+    sheet.save(buffer, format="PNG")
+    return {"width": sheet.width, "height": sheet.height, "tiles": tiles,
+            "_images": [{"data": base64.b64encode(buffer.getvalue()).decode("ascii"), "mime": "image/png"}]}
+
+
+async def _contact_sheet(args, timeout):
+    ids = args.get("ids")
+    if (set(args) - {"ids", "max_px"} or not isinstance(ids, list)
+            or not 2 <= len(ids) <= 6
+            or not all(isinstance(i, str) and re.fullmatch(r"shape:\S+", i) for i in ids)
+            or len(set(ids)) != len(ids)):
+        raise ValueError("Use 2–6 distinct canvas shape ids without crop or skill_image for a contact sheet")
+    limit = args.get("max_px", 1024)
+    if type(limit) is not int or limit < 128:
+        raise ValueError("A contact sheet needs max_px of at least 128")
+    columns = 2 if len(ids) <= 4 else 3
+    side = min(limit, 2048) // columns
+    previews = []
+    # Share one command budget. Do not silently drop a failed tile or shift later positions.
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    for shape_id in ids:
+        remaining = deadline - loop.time()
+        if remaining <= 0:
+            raise ValueError("Contact sheet timed out. Review fewer items together.")
+        reply = await submit_command("view_canvas", {"ids": [shape_id], "max_px": side - 4},
+                                     PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
+        if not reply.get("png"):
+            raise ValueError(f"No preview for {shape_id}")
+        previews.append((shape_id, reply["png"]))
+    return await asyncio.to_thread(_compose_sheet, previews, columns, side)
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "view_canvas" and args.pop("contact_sheet", False) is True:
+            return await _contact_sheet(args, timeout)
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
@@ -1080,6 +1131,9 @@ SPECS: dict[str, dict] = {
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
         "against the original for cut strokes; intentional bleed is fine.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
+         "contact_sheet": {"type": "boolean", "description":
+             "Pack 2–6 distinct shape ids in supplied order into one preview without page gaps. "
+             "tiles gives preview coordinates only. No crop or skill_image. max_px at least 128."},
          "crop": _schema({
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
