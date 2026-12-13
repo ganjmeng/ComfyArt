@@ -26,6 +26,13 @@ def test_backend_payload_uses_rounded_duration():
     assert payload["duration"] == 10
     payload = asyncio.run(ws.build_payload(None, schema, {"duration": 30}))
     assert payload["duration"] == 10
+    for spec, expected in [({}, 6), ({"minimum": 3, "maximum": 9, "step": 2}, 7)]:
+        props = {"duration": spec, "generate_audio": {}}
+        job = {"duration": 6, "params": {"generate_audio": False}}
+        wire = asyncio.run(ws.build_payload(None, {"properties": props}, job))
+        tier = ws._submitted_tier(props, job, {"duration": 6})
+        assert wire["duration"] == tier["duration"] == expected
+        assert wire["generate_audio"] is False
 
 
 @pytest.fixture(scope="module")
@@ -38,6 +45,7 @@ def js(tmp_path_factory):
 
 @needs_node
 def test_frontend_rounds_up_and_caps(js):
+    assert js["numeric"] == [6, 7, 10, 10]
     assert js["fit"] == [5, 5, 5, 5, 10, 10, 15, 15, 15]
     assert js["fitModel"] == [5, 5, 10, 10, 10]
 
@@ -54,7 +62,7 @@ def test_actual_duration_is_stated_zh_en(js):
 
 def test_wiring():
     bot = (ROOT / "src/botCommands.ts").read_text()
-    assert "fitDuration(args.duration, lengths)" in bot and "duration_note: notes" in bot
+    assert "videoSeconds(args.duration, model)" in bot and "duration_note: notes" in bot
     assert "DURATIONS.includes(args.duration)" not in bot  # no silent fallback to 5s
     assert "duration_note" in (ROOT / "src/generate.ts").read_text()
     assert "inputs.duration_note" in (ROOT / "src/comfy.ts").read_text()
