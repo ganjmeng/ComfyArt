@@ -151,10 +151,12 @@ export function installedModels(video: boolean): ModelDef[] {
   return video ? builtin : [...builtin, ...customModels()]
 }
 
-export function agentModels(video: boolean): ModelDef[] {
+export function agentModels(video: boolean, frameInput = false): ModelDef[] {
   const { auto, enabled } = modelPrefsAtom.get()
   // the feature default leads (#134) so fallbacks and "Auto off" start on it; the picker keeps its own order
-  const list = defaultFirst(video ? 'text_to_video' : 'text_to_image', installedModels(video))
+  // Fit an automatic frame job against the same feature that will receive it.
+  const feature = video ? (frameInput ? 'image_to_video' : 'text_to_video') : 'text_to_image'
+  const list = defaultFirst(feature, installedModels(video))
   const picked = auto ? list : list.filter((m) => enabled.includes(m.id))
   return picked.length ? picked : list.length ? list.slice(0, 1) : (video ? VIDEO_MODELS : IMAGE_MODELS).slice(0, 1)
 }

@@ -147,7 +147,9 @@ function sizeLockCandidates(args: Args): string[] {
 }
 
 async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
-  const models = agentModels(video)
+  const frameInput = video && !!(args.first_frame || args.last_frame) && !args.motion_video && !args.speech_audio
+    && ![args.reference_images, args.reference_videos, args.reference_audios].some((refs) => Array.isArray(refs) && refs.length)
+  const models = agentModels(video, frameInput)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
   // #707: a size lock always audits the file. An id that is not on the reference product dropdown
   // goes through the preference gate and is not replaced by the feature default.
