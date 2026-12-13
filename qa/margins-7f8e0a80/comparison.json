@@ -1,0 +1,48 @@
+{
+  "A": {
+    "margins": {
+      "logo": {
+        "left": 30,
+        "top": 32,
+        "right": 25,
+        "bottom": 0
+      },
+      "symbol": {
+        "left": 9,
+        "top": 7,
+        "right": 9,
+        "bottom": 0
+      },
+      "horizontal": {
+        "left": 16,
+        "top": 14,
+        "right": 0,
+        "bottom": 10
+      }
+    },
+    "export_sha256": "ae1046f26b4571fee8a3e3ebfb355a7f602cca61b3a3388f45b395a75efb2605"
+  },
+  "B": {
+    "margins": {
+      "logo": {
+        "left": 23,
+        "top": 19,
+        "right": 24,
+        "bottom": 19
+      },
+      "symbol": {
+        "left": 8,
+        "top": 4,
+        "right": 7,
+        "bottom": 2
+      },
+      "horizontal": {
+        "left": 18,
+        "top": 13,
+        "right": 17,
+        "bottom": 12
+      }
+    },
+    "export_sha256": "1acde6065cda10dc5c72fd8f27f6cd75091450a8b00c4d56e80b608faaeeb306"
+  }
+}
