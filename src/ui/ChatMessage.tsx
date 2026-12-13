@@ -395,7 +395,7 @@ function planAnswerText(b: BotBlock): string {
 type QState = { selected: string[]; other: string }
 
 function needsMultiHint(prompt?: string): boolean {
-  return !/[（(]\s*(?:可?多[选選]|multi[ -]?select|select (?:all that apply|multiple))\s*[)）]/i.test(prompt ?? '')
+  return !/可多[选選]|[（(]\s*多[选選]|\b(?:multi[ -]?select|select (?:all that apply|multiple))\b/i.test(prompt ?? '')
 }
 
 function askQuestions(b: BotBlock): AskQuestion[] {

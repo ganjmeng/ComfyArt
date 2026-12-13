@@ -231,7 +231,7 @@ ASK_USER_SCHEMA = {
         "questions": {
             "type": "array",
             "minItems": 1,
-            "description": "Each choice question needs its own options array, even with allow_other. Omit options only for open text.",
+            "description": "Each choice question needs its own options array, even with allow_other. Use [] only for a free-text field.",
             "items": {
                 "type": "object",
                 "properties": {
@@ -269,7 +269,7 @@ ASK_USER_SCHEMA = {
                     "preselect": {"type": "boolean",
                                   "description": "false keeps the recommended badge but selects nothing."},
                 },
-                "required": ["id", "prompt"],
+                "required": ["id", "prompt", "options"],
                 "additionalProperties": False,
             },
         },
@@ -287,7 +287,7 @@ TOOLS: dict[str, dict] = {
             "on that question. Example question inside questions[] (adapt labels to the brief): "
             '{"id":"q2","prompt":"Which elements?","multi_select":true,"options":'
             '[{"id":"a","label":"Background"},{"id":"b","label":"Foreground"}],"allow_other":true}. '
-            "Only open text can omit options with allow_other=true. Use "
+            "Use options=[] only for an open text field with allow_other=true. Use "
             "optional page/page_count for in-card paging (Next advances the "
             "local page; Submit resolves). Required: non-empty questions[] or "
             "prompt+options — a call with neither is rejected with a fixable "
