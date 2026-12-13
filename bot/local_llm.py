@@ -3506,9 +3506,20 @@ class LocalLlmProvider(AgentProvider):
                     line_key = next((ln.key for p_it, ln in zip(paid, quote.lines) if p_it is it), None)
                 loop.setdefault("submitted", set()).add(line_key or plan_key)
 
-        for ch in chunks:
+        # Only previews that survive this batch's screenshot cap count as seen.
+        # All tool images share the cap. Never re-add views invalidated by a write.
+        previews = []
+        for item, ch in zip(parsed, chunks):
             if ch:
                 messages.extend(ch)
+                for message in ch:
+                    parts = _tool_image_parts(message)
+                    if parts:
+                        key = _view_canvas_key(item["name"], item["args"])
+                        previews.extend(key for part in parts if part.get("type") == "image_url")
+        keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
+        if keep and len(previews) > keep:
+            viewed_canvas.difference_update(set(previews[:-keep]) - set(previews[-keep:]))
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"

@@ -146,7 +146,7 @@ class TestAgentLoop:
         requests = []
         crops = [{"ids": ["shape:board"], "max_px": width,
                   "crop": {"x": 10, "y": 10, "width": 400, "height": 100}}
-                 for width in (320, 390)]
+                 for width in (280, 320, 390)]
         calls = [
             {"id": f"crop-{args['max_px']}", "type": "function",
              "function": {"name": "view_canvas", "arguments": json.dumps(args)}}
@@ -159,7 +159,10 @@ class TestAgentLoop:
             requests.append(json_body)
             if len(requests) == 1:
                 return {"choices": [{"message": {"content": "", "tool_calls": calls}}]}
-            return {"choices": [{"message": {"content": "two crops reviewed"}}]}
+            if len(requests) == 2:
+                retry = [dict(call, id="retry-" + call["id"]) for call in calls[:2]]
+                return {"choices": [{"message": {"content": "", "tool_calls": retry}}]}
+            return {"choices": [{"message": {"content": "three crops reviewed"}}]}
 
         async def fake_call(session, endpoint, name, arguments):
             width = arguments["max_px"]
@@ -168,18 +171,23 @@ class TestAgentLoop:
         monkeypatch.setattr(provider, "_request_json", fake_request)
         monkeypatch.setattr(provider, "_mcp_call_tool", fake_call)
         result = await provider.send(
-            TurnRequest(chat_id="crop-batch", user_text="Review both widths",
+            TurnRequest(chat_id="crop-batch", user_text="Review three widths",
                         mcp_endpoint="http://x/mcp", model="m1"),
             _collect([]), TurnHandle())
 
         assert result.error == ""
-        first, second = requests
+        first, second, third = requests
         assert [message["role"] for message in first["messages"]] == ["system", "user"]
         batch = second["messages"][2:]
-        assert [message["role"] for message in batch] == ["assistant", "tool", "tool", "user", "user"]
-        assert [message["tool_call_id"] for message in batch[1:3]] == ["crop-320", "crop-390"]
-        assert [message["content"][1]["image_url"]["url"] for message in batch[3:]] == [
+        assert [message["role"] for message in batch] == ["assistant"] + ["tool"] * 3 + ["user"] * 3
+        assert [message["tool_call_id"] for message in batch[1:4]] == ["crop-280", "crop-320", "crop-390"]
+        assert batch[4]["content"][1]["text"] == "[older screenshot omitted]"
+        assert [message["content"][1]["image_url"]["url"] for message in batch[5:]] == [
             "https://example.com/crop-320.jpg", "https://example.com/crop-390.jpg"]
+        # Only the omitted crop can be retried. The visible 320px one still deduplicates.
+        assert third["messages"][-1]["role"] == "user"
+        assert third["messages"][-1]["content"][1]["image_url"]["url"] == "https://example.com/crop-280.jpg"
+        assert "[unchanged]" in third["messages"][-2]["content"]
 
     async def test_tool_call_then_answer(self, monkeypatch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")

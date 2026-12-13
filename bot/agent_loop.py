@@ -1266,7 +1266,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     skill_cache: dict[str, str] = {}
     gens: dict[str, dict] = {}
     loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "budget_loop": True, "run": ctx,
-            "identical": IdenticalCallGuard()}
+            "keep_screenshots": policy["keep_screenshots"], "identical": IdenticalCallGuard()}
     gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
     export_hint = False
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
