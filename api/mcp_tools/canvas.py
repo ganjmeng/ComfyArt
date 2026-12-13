@@ -22,6 +22,7 @@ SLOW_S = 90.0
 # #1148: a size lock cannot check ±1% when the catalog did not load. Keep the unlocked pick.
 _RATIO_UNVERIFIED_EN = "catalog unavailable, ratio not verified"
 
+_LETTER_SPACING = {"type": "number", "minimum": -20, "description": "Tracking in px. Use 0 to reset. Preserve the text without inserting spaces."}
 _LINE_HEIGHT = {"type": "number", "minimum": 0.5, "description": "Unitless line spacing relative to font size. Defaults to 1.3 on creation."}
 _ID = {"type": "string", "description": "shape id exactly as get_canvas returns it, e.g. shape:abc"}
 _IDS = {"type": "array", "items": {"type": "string"}}
@@ -84,6 +85,10 @@ def _validate_gradient(gradient: object) -> None:
 
 
 def _validate_text_style(args: dict) -> None:
+    if "letter_spacing" in args:
+        spacing = args["letter_spacing"]
+        if type(spacing) not in (int, float) or not -20 <= spacing < float("inf"):
+            raise ValueError("letter_spacing must be a finite number of at least -20 px")
     if "line_height" in args:
         line = args["line_height"]
         if type(line) not in (int, float) or not 0.5 <= line < float("inf"):
@@ -993,7 +998,7 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
 SPECS: dict[str, dict] = {
     "get_canvas": _tool(
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
-        "x/y/width/height, parent, editable text font_size/font_weight/line_height/text_color, image or video URL and its pixel size, generation prompt, the text of "
+        "x/y/width/height, parent, editable text font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and its pixel size, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
         "brand kit and running generations. page selects another page by id or name. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
@@ -1272,7 +1277,7 @@ SPECS: dict[str, dict] = {
         "color as hex, font family name (brand fonts work), "
         "width wraps the text. x/y are page coordinates, or relative to frame when frame is given.",
         {"text": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT, "font_size": _POINT,
-         "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
+         "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
          "color": {"type": "string"}, "font": {"type": "string"},
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
         ["text"]),
@@ -1326,7 +1331,7 @@ SPECS: dict[str, dict] = {
         ["id", "width", "height"], timeout=SLOW_S),
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
-        "(degrees), name (frames), text, font_size (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
+        "(degrees), name (frames), text, font_size (px), letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
         "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
         "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "
         "text IDs. A text or font update on another shape type rejects the full batch.",
@@ -1334,14 +1339,14 @@ SPECS: dict[str, dict] = {
             "id": _ID, "x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT, "rotation": _POINT,
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
             "font_size": {"type": "number", "exclusiveMinimum": 0},
-            "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
             "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
         ["updates"]),
     "style_text": _tool(
         "Set the font_size in px of an existing editable text layer, keeping its id and copy. "
-        "Optionally set font_weight (CSS integer, 1 to 1000) and line_height (multiplier). Use the id returned by get_canvas.",
+        "Optionally set font_weight (CSS integer, 1 to 1000), letter_spacing (px) and line_height (multiplier). Use the id returned by get_canvas.",
         {"id": _ID, "font_size": {"type": "number", "exclusiveMinimum": 0},
-         "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000}},
+         "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000}},
         ["id", "font_size"]),
     "delete_shapes": _tool("Delete shapes by id.", {"ids": _IDS}, ["ids"]),
     "focus": _tool(
@@ -1463,7 +1468,7 @@ async def _export_artboard(args: dict) -> dict:
 async def _style_text(args: dict) -> dict:
     if "id" not in args or "font_size" not in args:
         raise ValueError("style_text requires id and font_size")
-    update = {key: args[key] for key in ("id", "font_size", "font_weight", "line_height") if key in args}
+    update = {key: args[key] for key in ("id", "font_size", "font_weight", "line_height", "letter_spacing") if key in args}
     return await TOOLS["update_shapes"]["handler"]({"updates": [update]})
 
 
