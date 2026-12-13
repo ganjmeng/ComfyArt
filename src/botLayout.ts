@@ -74,9 +74,14 @@ async function blobBase64(blob: Blob): Promise<string> {
 }
 
 function textProps(args: Args): Partial<TextShape['props']> {
+  const weight = args.font_weight
+  if (weight !== undefined && (!Number.isInteger(weight) || weight < 1 || weight > 1000)) {
+    throw new Error('font_weight must be an integer from 1 to 1000')
+  }
   return {
     text: String(args.text ?? ''),
     ...(args.font_size ? { size: Number(args.font_size) } : {}),
+    ...(weight !== undefined ? { weight } : {}),
     ...(args.color ? { color: String(args.color) } : {}),
     ...(args.font ? { font: String(args.font) } : {}),
     ...(args.align ? { align: String(args.align) } : {}),
