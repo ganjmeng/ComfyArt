@@ -149,27 +149,49 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   if (blockHiddenSkill(skill)) return
   const linked = linkedKit(editor.getDocumentSettings().meta.brandKit)
   if (linked && !kits.some((k) => k.id === linked.id)) kits = [...kits, linked]
+  const prepared = projectReferences(editor)
+  const looseDraft = availableDraftReferences(opts?.loose ?? [], prepared)
+  const resolveCanvasRef = (shape: RefShape) => {
+    const src = srcOf(editor, shape)
+    return src ? [{ shape, src, kind: refKindOf(shape) }] : []
+  }
+  const canvas = refs.flatMap(resolveCanvasRef)
   const frame = refLinkedOf(editor) ? refFrameOf(editor) : null
   if (frame) {
     const { media, notes } = refFrameContents(editor, frame)
-    const extra = media.filter((s): s is RefShape => isRefShape(s) && !refs.some((r) => r.id === s.id))
-    const attached = refs.length + (opts?.loose?.length ?? 0)
+    const attached = looseDraft.length + canvas.length
+    const originalPositions = new Map(looseDraft.map((ref, index) => [referenceSourceKey(ref.src), index + 1]))
+    const chosenPositions = new Map(canvas.map(({ shape }, index) => [shape.id, looseDraft.length + index + 1]))
+    for (const [index, { src, kind }] of canvas.entries()) {
+      if (kind !== 'image') continue
+      const source = referenceSourceKey(src)
+      if (!originalPositions.has(source)) originalPositions.set(source, looseDraft.length + index + 1)
+    }
+    const reused = new Set<number>()
+    for (const item of media.filter(isRefShape).flatMap(resolveCanvasRef)) {
+      // Chosen items keep their order. Only images added by the linked frame are deduplicated.
+      const { shape, src, kind } = item
+      const source = kind === 'image' ? referenceSourceKey(src) : null
+      const position = chosenPositions.get(shape.id) ?? (source !== null ? originalPositions.get(source) : undefined)
+      if (position !== undefined) {
+        if (position <= attached) reused.add(position)
+        continue
+      }
+      canvas.push(item)
+      if (source !== null) originalPositions.set(source, looseDraft.length + canvas.length)
+    }
     const first = attached + 1
-    const last = attached + extra.length
-    const items = extra.length ? ` Attached ${first === last ? `item ${first} comes` : `items ${first}-${last} come`} from it.` : ''
+    const last = looseDraft.length + canvas.length
+    const items = last >= first ? ` Attached ${first === last ? `item ${first} comes` : `items ${first}-${last} come`} from it.` : ''
+    const existing = reused.size ? ` Already attached reference items from it: ${[...reused].sort((a, b) => a - b).join(', ')}.` : ''
     const said = notes.length ? ` Notes in it: ${notes.map((n) => `"${n}"`).join('; ')}.` : ''
-    if (items || said) context = [context, `[Linked reference frame "${frame.props.name}" (${frame.id}): follow it as the reference for this work.${items}${said}]`].filter(Boolean).join('\n')
-    refs = [...refs, ...extra]
+    if (items || existing || said) context = [context, `[Linked reference frame "${frame.props.name}" (${frame.id}): follow it as the reference for this work.${items}${existing}${said}]`].filter(Boolean).join('\n')
   }
-  const canvasRefs = (await Promise.all(refs.map(async (r) => {
-    const src = srcOf(editor, r)
-    if (!src) return []
-    const kind = refKindOf(r)
+  const canvasRefs = await Promise.all(canvas.map(async ({ shape, src, kind }) => {
     const transcript = kind === 'audio' ? await transcribeFile(src).catch(() => '') : ''
-    return [{ id: r.id, src, name: mediaName(editor, r), kind, ...(transcript ? { transcript } : {}) }]
-  }))).flat()
-  const prepared = projectReferences(editor)
-  const loose = (opts?.loose ?? []).map((l, i) => {
+    return { id: shape.id, src, name: mediaName(editor, shape), kind, ...(transcript ? { transcript } : {}) }
+  }))
+  const loose = looseDraft.map((l, i) => {
     const ref = l.referenceKey ? prepared.find((item) => referenceKey(item) === l.referenceKey && item.src === l.src) : undefined
     const notes = ref?.notes ?? l.notes
     return { id: `loose:${i}` as TLShapeId, src: l.src, name: ref ? referenceName(ref) : l.name,
@@ -192,7 +214,7 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     memoryPrompt: mem,
     snapshot: snap.text,
     text,
-    imageCount: refs.length + loose.length,
+    imageCount: sent.length,
   })
   const ctx = [packed.snapshot, context].filter(Boolean).join('\n')
   // #978: the selected template's prompt travels with the skill in the message body — one boundary for every
