@@ -512,14 +512,22 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
     const page = pageOf(editor, args.page)
     const ids = [...editor.getPageShapeIds(page.id)]
-    const shapes = toPageShapes(editor, ids).filter((s) => s.type !== COMMENT).slice(0, MAX_SHAPES).map((s) => describe(editor, s))
+    const offset = args.offset === undefined ? 0 : args.offset
+    if (!Number.isSafeInteger(offset) || offset < 0) throw new CanvasInputError('offset must be a non-negative integer')
+    if (args.ids !== undefined && (!Array.isArray(args.ids) || args.ids.some((id: unknown) => typeof id !== 'string'))) {
+      throw new CanvasInputError('ids must be an array of strings')
+    }
+    const wanted = args.ids ? new Set(args.ids) : null
+    const matches = toPageShapes(editor, ids).filter(s => s.type !== COMMENT && (!wanted || wanted.has(s.id)))
+    const shapes = matches.slice(offset, offset + MAX_SHAPES).map(s => describe(editor, s))
+    const next = offset + shapes.length
     const kit = linkedKit(editor.getDocumentSettings().meta.brandKit)
     return {
       project: editor.getDocumentSettings().name || undefined,
       pages: editor.getPages().map((p) => ({ id: p.id, name: p.name, current: p.id === editor.getCurrentPageId() })),
       page: page.id,
       shapes,
-      truncated: ids.length > MAX_SHAPES || undefined,
+      ...(next < matches.length ? { truncated: true, next_offset: next } : {}),
       selection: editor.getSelectedShapeIds(),
       brand_kit: kit ? { id: kit.id, name: kit.name } : null,
     }

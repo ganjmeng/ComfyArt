@@ -161,6 +161,10 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             scene = await call("get_canvas", {})
             layers = {s["id"]: s for s in scene["shapes"]}
             assert [layers[key]["kind"] for key in (child, *tiles, arrow)] == ["rect", "rect", "rect", "path"]
+            wanted = [s for s in scene["shapes"] if s["id"] in (child, label, arrow)]
+            subset = await call("get_canvas", {"ids": [arrow, label, child, "shape:missing"], "offset": 1})
+            assert subset["shapes"] == wanted[1:]
+            assert not (await call("get_canvas", {"ids": []}))["shapes"]
             text = layers[label]
             assert 71 <= styled <= 73 and text["line_height"] == 1.5 and text["letter_spacing"] == 1.5
             assert (text["font_size"], text["font_weight"], text["name"]) == (24, 650, "Title\nCaption")

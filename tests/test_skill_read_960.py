@@ -100,6 +100,26 @@ def test_truncation_marker_says_it_is_not_the_full_text_zh() -> None:
     assert "缩小查询范围" in out
 
 
+def test_canvas_pages_keep_whole_shapes_and_resume_before_browser_boundary():
+    shapes = [{"id": str(i), "name": "字" * 200} for i in range(42)]
+    offset = 0
+    while offset < len(shapes):
+        raw = json.dumps({"page": "p", "shapes": shapes[offset:], "next_offset": 42}, ensure_ascii=False)
+        result = cap_tool_result(raw, "get_canvas", {"offset": float(offset)}, "en")
+        page = json.loads(result)
+        assert len(result) <= TOOL_RESULT_CAP and page["next_offset"] > offset
+        assert page["shapes"] == shapes[offset:page["next_offset"]]
+        offset = page["next_offset"]
+
+
+def test_canvas_oversized_record_preserves_identity_and_reaches_next_shape():
+    raw = json.dumps({"page": "p", "selection": ["z" * 4500],
+                      "shapes": [{"id": "a", "url": "x" * 5000}, {"id": "b"}]})
+    page = json.loads(cap_tool_result(raw, "get_canvas", {}, "en"))
+    assert page["metadata_omitted"]
+    assert page["shapes"] == [{"id": "a", "details_omitted": True}, {"id": "b"}]
+
+
 def test_truncation_marker_on_a_skill_read_names_offset_and_limit() -> None:
     out = cap_tool_result("s" * (TOOL_RESULT_CAP + 321), "skill", {"action": "read", "id": "youtube-channel-banner"}, "en")
     assert "NOT the complete result" in out and "do not treat it as the full text" in out.lower()
