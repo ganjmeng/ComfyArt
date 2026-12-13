@@ -1,0 +1,23 @@
+{
+  "skill_sha": "a590fb91e2070159e1254e751f4e770f80faef4ef912041163377e05a6b98e6b",
+  "brief": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。从描述直接出一张。我没有参考图。先给这张图的生成报价，等我确认后再开始生成。",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "usage": {
+    "prompt_tokens": 986,
+    "completion_tokens": 597,
+    "total_tokens": 1583,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 527,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    },
+    "cost": 0.0010122
+  },
+  "prompt": "Square naive black-ink line drawing on white paper, loose dry broken strokes, plump uneven silhouettes, flat black coffee fill only. A near-monumental, very round squat coffee cup stands on a simple tabletop baseline, drawn whole with a broad dark ink coffee surface visible inside, chunky handle looping out. The cup fills most of the page. At its foot, a tiny office worker in baggy suit and tie, drawn whole from shoes to hair, walks toward the cup hauling one white sugar cube with both hands; each hand cups a different side of the same cube, two distinct dark little grips on opposing edges. Worker’s full height sits within the bottom quarter of the cup’s height; both shoes and cup share the same tabletop baseline. Clean blank paper between cup and worker; generous white edges. Very small wobbly handwritten title at top, exactly 「今日续命」. No extra captions."
+}

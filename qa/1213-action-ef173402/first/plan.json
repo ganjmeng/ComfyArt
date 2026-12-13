@@ -1,0 +1,23 @@
+{
+  "skill_sha": "a590fb91e2070159e1254e751f4e770f80faef4ef912041163377e05a6b98e6b",
+  "brief": "帮我画一张 1:1 方形的稚拙手绘黑白线稿。一只巨大的咖啡杯放在桌面上，旁边一个小小的上班族双手搬着一块方糖，准备走向杯子。咖啡杯和小人全身都完整入画，杯子的高度至少是小人的三倍，白底留白，线条简练、有手绘感。画面上方只留一句小手写「今日续命」。从描述直接出一张。我没有参考图。先给这张图的生成报价，等我确认后再开始生成。",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "usage": {
+    "prompt_tokens": 425,
+    "completion_tokens": 616,
+    "total_tokens": 1041,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 266,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    },
+    "cost": 0.0008667
+  },
+  "prompt": "**Image prompt (1:1, square):**\n\nA naive, playful hand-drawn black-ink line drawing on white paper, square 1:1 composition, loose dry strokes with small natural breaks, plump uneven silhouettes, no shading, no color.\n\nScene, one verb: *hauling*. On a plain tabletop that runs as a simple horizontal line near the lower third of the page, an enormous coffee cup stands — tall, slightly lopsided, rounded rim, a chunky handle looping out to one side. Beside it, a tiny office worker in a baggy suit, tie flapping, knees bent, leaning forward mid-stride toward the cup. The worker holds a single sugar cube in front of the chest with both hands, each hand cupping a different side of the same cube, fingers visible on the corners; a clear wedge of blank paper separates each arm from the torso so both grips read plainly. The sugar cube is comically large against the little figure and comically small against the cup. Cup height is at least three times the worker's full height. Both the cup and the worker are drawn whole — entire cup with its full handle and base, entire figure from shoes to hair — nothing cropped by the edges. Generous blank paper all around the action, open and airy, no frame, no cover-grid layout, no extra props, no extra captions.\n\nLettering: only one line of small, slightly wobbly handwritten text at the top of the page, exactly 「今日续命」, in the original Chinese characters, small and unassuming, hand-lettered, not bold or decorative.\n\nStyle: black ink on white paper only, simple sketchy contour lines, rounded forms, dry broken strokes, plenty of white space."
+}

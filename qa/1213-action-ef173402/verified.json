@@ -1,0 +1,23 @@
+{
+  "base": "b785bf0d919b0604cca78eeba492a8d0ba9e77d3",
+  "head": "ef173402bb0946e56de302bb370df7e8fd04ff2d",
+  "tree": "f0517411fb20e3e0c0ad1e66d6e4dee81f3eb83f",
+  "dist": "2de1fc6aa080cac3f9f8aa611a296041aa32e84e",
+  "bundle": "dist/assets/ProviderAdmin-BcLo1zjW.js",
+  "bundle_sha256": "5836fcaa3119df7280a27fb3b14616deeb21bd175b33247ff69f302a42387c74",
+  "instructions_sha256": "86e3ba559a8f26c398feb9ee84e7d9bd0dabce93ffa967db0ad04f7bad696701",
+  "presets": [
+    "Style: unless the brief specifies otherwise, use black ink on white paper, rounded forms and loose, dry strokes with small breaks.",
+    "Style: unless the brief specifies otherwise, use a few soft flat colors and uneven rounded shapes to show a playful interaction with an everyday object."
+  ],
+  "source_patch_sha256": "1e89c3805c399b775420bbabd49fcbc27b5bbbe7080f738a402d34d1df643337",
+  "complete_patch_sha256": "6b656381410755ef38ca57b0cdfad39e2317568f356adcd4036dafc69de7b2f0",
+  "checks": {
+    "unit": 112,
+    "browser": 2,
+    "protected_skills": 20,
+    "changed": [
+      "naive-illustration"
+    ]
+  }
+}

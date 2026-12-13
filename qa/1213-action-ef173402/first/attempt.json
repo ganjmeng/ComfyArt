@@ -1,0 +1,13 @@
+{
+  "prompt_sha": "057998cd5789adf2d0305e5325adeffe443c190d36c1444671192f1aed576aa8",
+  "model": "openai/gpt-image-2.6-flare/text-to-image",
+  "price": [
+    0.045,
+    "quote",
+    "live"
+  ],
+  "tier": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k"
+  }
+}
