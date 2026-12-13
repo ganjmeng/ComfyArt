@@ -1007,9 +1007,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                             unavailable_export_ids=unavailable)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
-                     export_reply: str = "") -> TurnResult:
+                     export_reply: str | None = None) -> TurnResult:
         check = await goal_check(final=True)
-        if stop.reason == StopReason.DONE and (check.from_native_export or export_reply) and not check.passed:
+        if stop.reason == StopReason.DONE and (check.from_native_export or export_reply is not None) and not check.passed:
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
         if export_reply and stop.reason == StopReason.DONE and check.from_native_export and check.passed:
             await rec_emit(BotEvent(t="delta", text=export_reply))
@@ -1211,7 +1211,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         continue
                     return await finish(Stop(StopReason.STUCK, "self_check_failed", step=ctx.budget.used.steps))
                 ctx.budget.end_step()
-                return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps), export_reply=export_reply)
+                return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps),
+                                    export_reply=export_reply if check.from_native_export else None)
 
             messages.append(_assistant_history_message(message, content, tool_calls))
             n_before = len(messages)

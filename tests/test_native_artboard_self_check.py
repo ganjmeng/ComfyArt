@@ -364,3 +364,25 @@ def test_export_wait_ends_after_answer_or_delivery_attempt(prompt):
 def test_png_delivery_wording_keeps_both_requirements(goal):
     assert not check(goal, gen_blocks(1)).passed
     assert check(goal, gen_blocks(1) + export_blocks(), canvas_export_revisions=LIVE).passed
+
+
+async def test_mixed_empty_reply_rechecks_generated_image(monkeypatch, saved_export_png):
+    _, receipt = saved_export_png()
+    full_reads = iter([[{"id": "shape:0-0", "type": "image"}], []])
+
+    def mcp(name, args, _index):
+        if name == TOOL:
+            return json.dumps(receipt)
+        assert name == "get_canvas"
+        return json.dumps(live_artboard() if args else {"shapes": next(full_reads)})
+
+    # Supply the completed generation as history without dispatching a paid tool.
+    original = agent_loop.sc_mod.check
+    def check_history(goal, blocks, *args, **kwargs):
+        return original(goal, gen_blocks(1) + list(blocks or []), *args, **kwargs)
+
+    monkeypatch.setattr(agent_loop.sc_mod, "check", check_history)
+    rig = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("")], mcp=mcp)
+    result, _ = await rig.send("Generate one image. Export the artboard as a PNG.")
+    assert stop_of(result)["code"] == "stuck:self_check_failed"
+    assert not rig.paid_mcp()
