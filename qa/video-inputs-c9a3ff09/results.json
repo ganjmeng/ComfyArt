@@ -1,0 +1,46 @@
+{
+  "before": {
+    "build": "2b89708b17b4d3c6206139eccfe4ea6e8e980511",
+    "duration": 10,
+    "audio": "omitted",
+    "aspect": "3:4",
+    "same_endpoints": true,
+    "upload_sha256": "a470e2be05262c2d5235fea43aeaf18cac689243758d9c244d9f2b65cae97865",
+    "media": [
+      "openai/gpt-image-2.6-flare/text-to-image",
+      "bytedance/seedance-2.0/image-to-video"
+    ],
+    "placed": [
+      true,
+      true
+    ]
+  },
+  "after": {
+    "build": "c9a3ff0984742eed7147e3f1bab56d338b90b569",
+    "duration": 6,
+    "audio": false,
+    "aspect": "3:4",
+    "same_endpoints": true,
+    "upload_sha256": "a470e2be05262c2d5235fea43aeaf18cac689243758d9c244d9f2b65cae97865",
+    "media": [
+      "openai/gpt-image-2.6-flare/text-to-image",
+      "bytedance/seedance-2.0/image-to-video"
+    ],
+    "placed": [
+      true,
+      true
+    ]
+  },
+  "archive": {
+    "sha256": "ada87be8c058a39c55f6c7eca333e737847ce1796b796fdab5dcc3529a407f49",
+    "probe": [
+      {
+        "codec_type": "video",
+        "width": 834,
+        "height": 1112,
+        "duration": "6.041667",
+        "nb_frames": "145"
+      }
+    ]
+  }
+}
