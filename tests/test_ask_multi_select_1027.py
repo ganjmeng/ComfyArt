@@ -53,3 +53,11 @@ def test_legacy_single_question_form_too():
 def test_pick_one_of_many_is_not_multi():
     # 多选一 means "pick one of several"
     assert bot_asks.validate_spec(_q("风格多选一："))["questions"][0]["max_selections"] == 1
+
+
+def test_missing_multi_options_points_to_nested_field_even_with_custom_input():
+    with pytest.raises(ValueError, match=r"questions\[1\]\.options"):
+        bot_asks.validate_spec({"questions": [
+            _q("Format")["questions"][0],
+            {"id": "q2", "prompt": "Choose", "multi_select": True, "allow_other": True},
+        ]})

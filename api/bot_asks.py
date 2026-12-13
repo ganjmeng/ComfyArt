@@ -224,7 +224,8 @@ def _parse_question(raw: dict, index: int) -> dict:
     if not raw_options:
         if wants_multi(raw.get("multi_select"), prompt):
             raise ValueError(
-                f"questions[{index}] is multi-select and requires 2..{_MAX_OPTIONS} selectable options"
+                f"questions[{index}] is multi-select and requires 2..{_MAX_OPTIONS} selectable options. "
+                f"Add questions[{index}].options even with allow_other=true. Keep the other questions and their options"
             )
         if not allow_other:
             raise ValueError(
@@ -898,7 +899,7 @@ _ASK_USER_RECOVERY = {
     "zh": (
         "ask_user 没有执行：没有渲染卡片，也没有记录任何回答。"
         "必须传非空 questions[] 或 prompt + options（2..12 项）；每题都要有 id 和 prompt，"
-        "选项不足 2 个时用 allow_other 自由文本，不要传空数组或空 prompt。最小示例："
+        "只有纯文本题可用 allow_other 省略选项，多选题必须在本题内列出选项，不要传空数组或空 prompt。最小示例："
         '{"questions":[{"id":"q1","prompt":"问题？","options":[{"id":"A","label":"A"},{"id":"B","label":"B"}],'
         '"allow_other":true}],"allow_skip":true,"page_count":1}。'
         "如果技能原文要求卡 1／卡 2，请按技能里的 questions[]（id、prompt、options、placeholder）原样传入。"
@@ -907,7 +908,7 @@ _ASK_USER_RECOVERY = {
     "en": (
         "ask_user did not run: no card was shown and no answer was recorded. "
         "Pass a non-empty questions[] or prompt + options (2..12); every question needs id and prompt, "
-        "and a question with fewer than 2 options needs allow_other for free text. Never send an empty array or an empty prompt. Minimal example: "
+        "only open text can omit options with allow_other. Multi-select needs its own options. Never send an empty array or an empty prompt. Minimal example: "
         '{"questions":[{"id":"q1","prompt":"Your question?","options":[{"id":"A","label":"A"},{"id":"B","label":"B"}],'
         '"allow_other":true}],"allow_skip":true,"page_count":1}. '
         "When a skill asks for card 1 / card 2, pass that skill's questions[] (id, prompt, options, placeholder) verbatim. "

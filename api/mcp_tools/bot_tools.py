@@ -284,7 +284,10 @@ TOOLS: dict[str, dict] = {
             "prompt+options (legacy) or questions[] for one card with several "
             "questions. For each choice, set questions[i].options to 2–12 objects with id and label. "
             "Never put these choices in the top-level options. For multiple answers set multi_select=true "
-            "on that question. Only open text can omit options with allow_other=true. Use "
+            "on that question. Example question inside questions[] (adapt labels to the brief): "
+            '{"id":"q2","prompt":"Which elements?","multi_select":true,"options":'
+            '[{"id":"a","label":"Background"},{"id":"b","label":"Foreground"}],"allow_other":true}. '
+            "Only open text can omit options with allow_other=true. Use "
             "optional page/page_count for in-card paging (Next advances the "
             "local page; Submit resolves). Required: non-empty questions[] or "
             "prompt+options — a call with neither is rejected with a fixable "
