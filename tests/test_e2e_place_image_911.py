@@ -97,7 +97,12 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
 
             placed = await call("place_image", exact)
             assert not placed["isError"]
-            new_id = json.loads(placed["content"][0]["text"])["id"]
+            receipt = json.loads(placed["content"][0]["text"])
+            new_id = receipt.pop("id")
+            assert receipt == pytest.approx({
+                "crop_width_px": 409.6, "crop_height_px": 460.8,
+                "scale_x": 160 / 409.6, "scale_y": 180 / 460.8,
+            })
             after = await page.evaluate("""([source, clone]) => {
               const editor = window.__caEditor;
               const image = editor.getShape(source);
@@ -119,7 +124,9 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 "crop": {"left": 0.2, "top": 0.1, "right": 1, "bottom": 1},
             })
             assert not recrop["isError"]
-            recrop_id = json.loads(recrop["content"][0]["text"])["id"]
+            second = json.loads(recrop["content"][0]["text"])
+            recrop_id = second.pop("id")
+            assert second == pytest.approx(receipt)
             saved = False
             for _ in range(40):
                 response = await page.request.get(urljoin(page.url, f"/api/comfyart/projects/{project}"))
