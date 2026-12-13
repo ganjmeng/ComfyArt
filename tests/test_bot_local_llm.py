@@ -81,12 +81,16 @@ class TestToolPlumbing:
     def test_build_tools_shape(self):
         from ComfyArt.api.mcp_tools.bot_tools import ASK_USER_SCHEMA
 
+        preview = {"name": "view_canvas", "description": "Preview pixels."}
         tools = LocalLlmProvider._build_tools([
             {"name": "get_canvas", "description": " d ",
              "inputSchema": {"type": "object", "properties": {}}},
             {"name": "bare"},
             {"name": "ask_user", "inputSchema": ASK_USER_SCHEMA},
+            preview,
         ])
+        assert tools[3]["function"]["description"].startswith("Preview pixels. Only the latest 2 tool screenshots")
+        assert preview["description"] == "Preview pixels."
         assert tools[0]["function"]["name"] == "get_canvas"
         assert tools[0]["function"]["description"] == "d"
         assert tools[1]["function"]["parameters"] == {
