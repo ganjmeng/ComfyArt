@@ -1,0 +1,31 @@
+{
+  "fixture_original_sha256": [
+    "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+    "7a70828ca67ba8ba3dfb0a862041539be8495a47fb85403aef8ce6abc962586c"
+  ],
+  "sent_reference_sha256": [
+    "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+    "7a70828ca67ba8ba3dfb0a862041539be8495a47fb85403aef8ce6abc962586c"
+  ],
+  "sent_refs": [
+    {
+      "id": "loose:0",
+      "name": "portrait.png",
+      "notes": "Use the original portrait composition."
+    },
+    {
+      "id": "shape:45IS905yP-tSgu91HTwF1",
+      "name": "palette.png",
+      "notes": null
+    }
+  ],
+  "linked_portrait_shape_sent_again": false,
+  "linked_portrait_url": "/api/view?filename=portrait.png&subfolder=comfyart&type=input",
+  "portrait_canvas_chips_while_attached": 0,
+  "portrait_suggestions_while_attached": 0,
+  "frame_context": "[Linked reference frame \"References\" (shape:F9dxYjlCecYUofavdfxhv): follow it as the reference for this work. Attached item 2 comes from it. Already attached reference items from it: 1. Notes in it: \"Keep the amber accents from the frame.\".]",
+  "browser_upload_posts": 2,
+  "browser_explicit_send_posts": 1,
+  "supplier_quotes": 0,
+  "supplier_jobs": 0
+}

@@ -1,0 +1,28 @@
+{
+  "original_png_sha256": [
+    "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+    "7a70828ca67ba8ba3dfb0a862041539be8495a47fb85403aef8ce6abc962586c"
+  ],
+  "request_refs": [
+    {
+      "id": "loose:0",
+      "src": "/api/view?filename=subject-portrait.png&subfolder=comfyart&type=input",
+      "name": "subject-portrait.png copy",
+      "kind": "image",
+      "notes": "Use the portrait only as a reference for pencil texture."
+    },
+    {
+      "id": "loose:1",
+      "src": "/api/view?filename=crayon-result.png&subfolder=comfyart&type=input",
+      "name": "crayon-result.png",
+      "kind": "image"
+    }
+  ],
+  "viewport_width": 390,
+  "input_mode": "Chromium touchscreen taps",
+  "originals_from_archive": true,
+  "reopened_reference_library_and_note": true,
+  "canvas_references_after_reopen": 0,
+  "browser_asset_reuploads": 0,
+  "supplier_submissions": 0
+}

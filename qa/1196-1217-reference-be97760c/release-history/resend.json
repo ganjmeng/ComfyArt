@@ -1,0 +1,14 @@
+{
+  "pin": {
+    "head": "be97760cabfdb284c9c7ed2d33ee3e2059c44b8c",
+    "tree": "3883987316659f190e1942781306c923f9f27fc0",
+    "dist": "968d9ee963b20be4098dd55df850ad31ffd6d463"
+  },
+  "browser": "156.0.8078.79",
+  "original_send_skill_id": "gallery-field-card-qa",
+  "resend_skill_id": "gallery-field-card-qa",
+  "resend_read_id": "gallery-field-card-qa",
+  "resend_attachment_title": "First pack",
+  "mock_generation_posts": 0,
+  "real_model_requests": 0
+}

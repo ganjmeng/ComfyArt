@@ -1,0 +1,31 @@
+{
+  "reference_file_names": [
+    "composition.png",
+    "color.png"
+  ],
+  "reference_content_sha256": [
+    "8c2e05d6154e8e6fc7628e2219f576403d2ee3ee13322fb54064a82f4e5b4c4f",
+    "22dd8ae27c5bbf7922633c92bc4a654914598803cd6279bce37673436a960b41"
+  ],
+  "canvas_bounds": [
+    [
+      281,
+      308.5,
+      473,
+      550.5
+    ],
+    [
+      513,
+      308.5,
+      705,
+      550.5
+    ]
+  ],
+  "horizontal_gap_px": 40,
+  "unique_center_hits": 2,
+  "reopened": true,
+  "canvas_images_after_attach": 0,
+  "local_uploads": 2,
+  "supplier_quotes": 0,
+  "supplier_submits": 0
+}
