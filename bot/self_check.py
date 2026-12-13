@@ -47,6 +47,22 @@ _EXPORT_TARGET = re.compile(rf"{_ZH_ARTBOARD}|\bartboards?\b|(?<![a-z])pngs?(?![
 _ARTBOARD_LABEL = rf"(?:{_ZH_ARTBOARD}|\bartboards?\b)\s*[:：]?\s*"
 _SHAPE_ID = r"shape:[A-Za-z0-9_-]+"
 _ARTBOARD_ID = rf"`?({_SHAPE_ID})`?"
+_TEXT_LITERAL = r"""(?:「[^」]*」|『[^』]*』|“[^”]*”|‘[^’]*’|"[^"]*"|(?<![A-Za-z0-9_])'[^']*'(?![A-Za-z0-9_]))"""
+_TEXT_LITERALS = re.compile(_TEXT_LITERAL)
+_TEXT_EDIT_TOKENS = re.compile(rf"{_TEXT_LITERAL}|(?P<separator>[，,。.!?！？；;\n])")
+_TEXT_EDIT_ID = rf"`?(?P<shape_id>{_SHAPE_ID})`?"
+_TEXT_EDIT_ZH = re.compile(
+    r"\s*(?:[请請]|麻[烦煩])?\s*[把将將]\s*"
+    rf"(?:(?:[^「『“‘\"'，,。.!?！？；;\n]{{0,100}}?){_ZH_ARTBOARD}\s*`?(?P<frame_id>{_SHAPE_ID})`?\s*[内內中上]的?\s*)?"
+    rf"(?:可[编編][辑輯])?文字(?:[图圖][层層]|形[状狀])?\s*{_TEXT_EDIT_ID}\s*(?:[从從]\s*{_TEXT_LITERAL}\s*)?"
+    rf"(?:改成|改[为為]|替[换換]成|替[换換][为為])\s*(?P<new_text>{_TEXT_LITERAL})",
+)
+_TEXT_EDIT_EN = re.compile(
+    r"\s*(?:please\s+)?(?:change|replace|set)\s+(?:the\s+)?(?:editable\s+)?text\s+"
+    rf"(?:(?:shape|layer)\s+)?(?:of\s+)?{_TEXT_EDIT_ID}\s*"
+    rf"(?:(?:from\s+)?{_TEXT_LITERAL}\s*)?(?:to|with)\s*(?P<new_text>{_TEXT_LITERAL})",
+    re.I,
+)
 _EXPORT_ARTBOARD_NOUN = re.compile(_ARTBOARD_LABEL, re.I)
 _FIRST_EXPORT_FRAME = re.compile(
     r"(?:[（(]\s*)?"
@@ -207,6 +223,12 @@ class ArtboardState:
     saved_png: Optional[tuple[str, str]] = field(default=None, compare=False)
 
 
+@dataclass(frozen=True)
+class TextReplacement:
+    text: str
+    frame_id: Optional[str] = None
+
+
 @dataclass
 class SelfCheck:
     goal: Optional[Goal]
@@ -228,6 +250,8 @@ class SelfCheck:
     # None denotes a generation check. Zero denotes an attempted export with no valid receipt.
     exported_artboards: Optional[int] = None
     artboard_exports: dict[str, ArtboardState] = field(default_factory=dict, repr=False)
+    text_replacements: dict[str, TextReplacement] = field(default_factory=dict, repr=False)
+    unverified_text_ids: list[str] = field(default_factory=list)
     stale_export_ids: list[str] = field(default_factory=list)
     unavailable_export_ids: list[str] = field(default_factory=list)
 
@@ -251,7 +275,8 @@ class SelfCheck:
     def passed(self) -> bool:
         if not self.goal:
             return True
-        return self.deliverable_count >= self.goal.count and self.placed >= self.goal.count
+        return (self.deliverable_count >= self.goal.count and self.placed >= self.goal.count
+                and not self.unverified_text_ids)
 
     @property
     def missing(self) -> int:
@@ -277,6 +302,8 @@ class SelfCheck:
                "missing": self.missing, "placed_ids": list(self.placed_ids)}
         if self.exported_artboards is not None:
             out["exported_artboards"] = self.exported_artboards
+        if self.unverified_text_ids:
+            out["unverified_text_ids"] = list(self.unverified_text_ids)
         if self.stale_export_ids:
             out["stale_export_ids"] = list(self.stale_export_ids)
         if self.unavailable_export_ids:
@@ -529,6 +556,22 @@ def _export_counts(clause: str, *patterns: re.Pattern) -> list[int]:
     return [_num((match.group(1) or match.group(2)).replace("兩", "两")) for pattern in patterns for match in pattern.finditer(clause)]
 
 
+def _requested_text_replacements(text: str) -> tuple[dict[str, TextReplacement], str]:
+    """Extract direct replacements and keep their quoted copy out of export parsing."""
+    replacements = {}
+    clauses = []
+    start = 0
+    separators = [token.start() for token in _TEXT_EDIT_TOKENS.finditer(text) if token.lastgroup == "separator"]
+    for end in [*separators, len(text)]:
+        clause = text[start:end]
+        if match := _TEXT_EDIT_ZH.match(clause) or _TEXT_EDIT_EN.match(clause):
+            replacements[match["shape_id"]] = TextReplacement(match["new_text"][1:-1], match.groupdict().get("frame_id"))
+            clause = _TEXT_LITERALS.sub(" ", match[0]) + clause[match.end():]
+        clauses.append(clause + text[end:end + 1])
+        start = end + 1
+    return replacements, "".join(clauses)
+
+
 def _native_exports(
     goal_text: str, goal: Optional[Goal], blocks: list[dict], *, generation_done: bool = False,
     review_frames: Optional[ReviewReader] = None,
@@ -621,10 +664,12 @@ def _native_exports(
 def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
           canvas_artboards: Optional[dict[str, tuple[int, int]]] = None,
           canvas_export_revisions: Optional[dict[str, ArtboardState]] = None,
+          verified_text_ids: Optional[set[str]] = None,
           unavailable_export_ids: Optional[set[str]] = None,
           review_frames: Optional[ReviewReader] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
+    replacements, goal_text = _requested_text_replacements(goal_text or "")
     if (_WAIT_FOR_EXPORT.search(goal_text or "") and _export_clauses(goal_text or "")
             and not _has_delivery_attempt(blocks) and not _latest_ask_answered(blocks)):
         return SelfCheck(None, awaiting_input=True)
@@ -640,8 +685,11 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
                                                         review_frames=review_frames)
         if not native_goal:
             return generated
-    return _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids,
-                         generated.generated if generated else 0)
+    result = _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids,
+                           generated.generated if generated else 0)
+    result.text_replacements = replacements
+    result.unverified_text_ids = [sid for sid in replacements if sid not in (verified_text_ids or ())]
+    return result
 
 
 def _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids, generated):
@@ -823,10 +871,16 @@ def missing_note(sc: SelfCheck, lang: str) -> str:
                     if lk == "zh" else
                     "Artboard export check incomplete. Export the selected artboard from the latest review.")
         if lk == "zh":
+            text_note = "未核实指定的文字修改。" if sc.unverified_text_ids else ""
+            if text_note and not sc.missing:
+                return f"已核实 {sc.placed} 张 PNG。" + text_note
             note = f"画板导出核对未通过。已核实 {sc.placed} 张，仍缺 {sc.missing} 张。"
-            return note + ("请重新导出已修改的画板。" if sc.stale_export_ids else "")
+            return note + text_note + ("请重新导出已修改的画板。" if sc.stale_export_ids else "")
+        text_note = " The requested text changes could not be verified." if sc.unverified_text_ids else ""
+        if text_note and not sc.missing:
+            return f"Verified {sc.placed} PNG exports." + text_note
         note = f"Artboard export check incomplete. Verified {sc.placed}, still missing {sc.missing}."
-        return note + (" Export the changed artboards again." if sc.stale_export_ids else "")
+        return note + text_note + (" Export the changed artboards again." if sc.stale_export_ids else "")
     unit = {"image": "张", "video": "段", "text": "条"}[sc.goal.kind]
     if sc.in_flight:
         return _PENDING_TEXT[lk].format(exp=sc.goal.count, kind=_KIND_LABEL[lk][sc.goal.kind], unit=unit,
