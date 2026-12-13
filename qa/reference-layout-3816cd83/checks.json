@@ -1,0 +1,134 @@
+{
+  "prior/en": {
+    "point": {
+      "page": false,
+      "x": 2363.716460370354,
+      "y": 2152.322536042545,
+      "chat": null
+    },
+    "single": {
+      "page": false,
+      "x": 1515.7866941678726,
+      "y": 1088.0166751685629,
+      "chat": null
+    },
+    "group": {
+      "page": false,
+      "x": 2755.2586836342207,
+      "y": 1041.051503557989,
+      "chat": "test-group"
+    },
+    "explicit": {
+      "page": false,
+      "x": 2263.672829125909,
+      "y": 1446.5995727837892,
+      "chat": null
+    },
+    "requests": [
+      {
+        "text": "Analyze the visual style of this image for a designer: palette (with hex), lighting, texture, typography, mood and medium. Answer in concise Chinese bullet points.",
+        "lang": "en",
+        "count": 1
+      },
+      {
+        "text": "Analyze the composition of this image for a designer: layout grid, focal point, balance, depth, negative space and camera angle. Answer in concise Chinese bullet points.",
+        "lang": "en",
+        "count": 1
+      }
+    ],
+    "reopened": {
+      "page": false,
+      "x": 2363.716460370354,
+      "y": 2152.322536042545,
+      "chat": null
+    }
+  },
+  "final/en": {
+    "point": {
+      "page": true,
+      "x": 1060,
+      "y": 1080,
+      "chat": null
+    },
+    "single": {
+      "page": true,
+      "x": 0,
+      "y": 1097.051503557989,
+      "chat": null
+    },
+    "group": {
+      "page": false,
+      "x": 2755.2586836342207,
+      "y": 1041.051503557989,
+      "chat": "test-group"
+    },
+    "explicit": {
+      "page": true,
+      "x": 800,
+      "y": 410,
+      "chat": null
+    },
+    "requests": [
+      {
+        "text": "Analyze the visual style of this image for a designer: palette (with hex), lighting, texture, typography, mood and medium. Answer in concise English bullet points.",
+        "lang": "en",
+        "count": 1
+      },
+      {
+        "text": "Analyze the composition of this image for a designer: layout grid, focal point, balance, depth, negative space and camera angle. Answer in concise English bullet points.",
+        "lang": "en",
+        "count": 1
+      }
+    ],
+    "reopened": {
+      "page": true,
+      "x": 1060,
+      "y": 1080,
+      "chat": null
+    }
+  },
+  "final/zh": {
+    "point": {
+      "page": true,
+      "x": 1060,
+      "y": 1080,
+      "chat": null
+    },
+    "single": {
+      "page": true,
+      "x": 0,
+      "y": 1097.051503557989,
+      "chat": null
+    },
+    "group": {
+      "page": false,
+      "x": 2755.2586836342207,
+      "y": 1041.051503557989,
+      "chat": "test-group"
+    },
+    "explicit": {
+      "page": true,
+      "x": 800,
+      "y": 410,
+      "chat": null
+    },
+    "requests": [
+      {
+        "text": "Analyze the visual style of this image for a designer: palette (with hex), lighting, texture, typography, mood and medium. Answer in concise Chinese bullet points.",
+        "lang": "zh",
+        "count": 1
+      },
+      {
+        "text": "Analyze the composition of this image for a designer: layout grid, focal point, balance, depth, negative space and camera angle. Answer in concise Chinese bullet points.",
+        "lang": "zh",
+        "count": 1
+      }
+    ],
+    "reopened": {
+      "page": true,
+      "x": 1060,
+      "y": 1080,
+      "chat": null
+    }
+  }
+}
