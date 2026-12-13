@@ -13,6 +13,10 @@ _pending: dict[str, asyncio.Future] = {}
 _pages: dict[str, str] = {}
 
 
+class BrowserReplyUncertain(ValueError):
+    """A command was sent to the browser, but no completion reply arrived."""
+
+
 def _open_pages() -> dict[str, str]:
     live = PromptServer.instance.sockets
     for client in [c for c in _pages if c not in live]:
@@ -68,13 +72,14 @@ async def submit_command(action: str, payload: dict, project: str,
     _pending[command_id] = future
     try:
         PromptServer.instance.send_sync(COMMAND_EVENT, {"id": command_id, "action": action, "project": project, "chat": chat, "args": payload}, client)
-        return await asyncio.wait_for(future, timeout)
-    except asyncio.TimeoutError:
-        if client not in _open_pages():
-            raise ValueError(f"the ComfyArt tab of project {project} closed before {action!r} finished")
-        raise ValueError(
-            f"the ComfyArt page did not finish {action!r} within {timeout:.0f}s; it may still complete — "
-            f"check get_canvas before retrying")
+        try:
+            return await asyncio.wait_for(future, timeout)
+        except asyncio.TimeoutError as exc:
+            if client not in _open_pages():
+                raise BrowserReplyUncertain(f"the ComfyArt tab of project {project} closed before {action!r} finished") from exc
+            raise BrowserReplyUncertain(
+                f"the ComfyArt page did not finish {action!r} within {timeout:.0f}s; it may still complete — "
+                "check get_canvas before retrying") from exc
     finally:
         _pending.pop(command_id, None)
 

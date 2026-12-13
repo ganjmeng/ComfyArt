@@ -10,7 +10,7 @@ import { Modal } from './Modal'
 /** #498 Usage modal open state (left-bottom Settings › balance). */
 export const usageOpenAtom = atom('usage open', false)
 
-type UsageRow = { id: string; detail: string; tool: string; amount_usd: number; created_at: number }
+type UsageRow = { id: string; detail: string; tool: string; amount_usd: number | null; created_at: number }
 
 type UsagePage = { items: UsageRow[]; total: number; page: number; page_size: number }
 
@@ -37,7 +37,7 @@ export function UsageDialog() {
   const load = useCallback(async (p: number) => {
     setLoading(true)
     try {
-      const res = await api(`/comfyart/usage?page=${p}&page_size=${PAGE_SIZE}`).catch(() => null)
+      const res = await api(`/comfyart/usage?page=${p}&page_size=${PAGE_SIZE}&include_unknown=1`).catch(() => null)
       if (!res?.ok) { setData({ items: [], total: 0, page: p, page_size: PAGE_SIZE }); return }
       setData(await res.json() as UsagePage)
     } finally {
@@ -92,7 +92,9 @@ export function UsageDialog() {
                 <tr key={row.id} data-testid="usage-row">
                   <td className="ca-usage__detail" title={row.detail}>{row.detail || row.tool || '—'}</td>
                   <td className="ca-usage__date">{formatWhen(row.created_at)}</td>
-                  <td className="ca-usage__cost">{formatSpend(row.amount_usd)}</td>
+                  <td className="ca-usage__cost">
+                    {row.amount_usd === null ? t('settings.usageUnknownCost') : formatSpend(row.amount_usd)}
+                  </td>
                 </tr>
               ))}
             </tbody>

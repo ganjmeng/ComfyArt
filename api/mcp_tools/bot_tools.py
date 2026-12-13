@@ -230,6 +230,8 @@ ASK_USER_SCHEMA = {
         "page_count": {"type": "integer"},
         "questions": {
             "type": "array",
+            "minItems": 1,
+            "description": "Each choice question needs its own options array, even with allow_other. Omit options only for open text.",
             "items": {
                 "type": "object",
                 "properties": {
@@ -237,6 +239,8 @@ ASK_USER_SCHEMA = {
                     "prompt": {"type": "string"},
                     "options": {
                         "type": "array",
+                        "maxItems": 12,
+                        "description": "Supply 2–12 choices with distinct id and label for this question. Required for multi_select.",
                         "items": {
                 "type": "object",
                 "properties": {
@@ -278,7 +282,9 @@ TOOLS: dict[str, dict] = {
         "description": (
             "Pause and ask the user in the chat panel. Pass either a single "
             "prompt+options (legacy) or questions[] for one card with several "
-            "questions (text / single-select / multi-select can mix) and "
+            "questions. For each choice, set questions[i].options to 2–12 objects with id and label. "
+            "Never put these choices in the top-level options. For multiple answers set multi_select=true "
+            "on that question. Only open text can omit options with allow_other=true. Use "
             "optional page/page_count for in-card paging (Next advances the "
             "local page; Submit resolves). Required: non-empty questions[] or "
             "prompt+options — a call with neither is rejected with a fixable "

@@ -64,11 +64,14 @@ def _guard(fn):
 
 
 @_guard
-def record_submit(task: str, provider: str, model: str, feature: str = "", quoted_usd: float | None = None) -> dict:
+def record_submit(task: str, provider: str, model: str, feature: str = "", quoted_usd: float | None = None,
+                  *, cover_size: tuple[int, int] | None = None) -> dict:
     """Persist the request id right after submit, before the first poll."""
     doc = _load()
     row = {"task_id": task, "provider": provider, "model": model, "feature": feature, "quoted_usd": quoted_usd,
            "submitted_at": time.time(), "status": "submitted", "generation_succeeded": None}
+    if cover_size is not None:
+        row["cover_size"] = cover_size
     doc["runs"][task] = row
     _save(doc)
     log.info("#712: saved request id %s (%s %s) before polling", task, provider, model)
@@ -87,18 +90,23 @@ def mark_succeeded(task: str, outputs: int) -> None:
 
 @_guard
 def record_failure(task: str | None, provider: str, model: str, reason: str, kind: str = "failed",
-                   cost_usd: float | None = None, feature: str = "") -> dict:
-    """A failed generation: generation_succeeded=false, plus one row in ``failures`` (cost + task id)."""
+                   cost_usd: float | None = None, feature: str = "", possibly_billed: bool = False) -> dict:
+    """A failed generation: generation_succeeded=false, plus one row in ``failures`` (cost + task id).
+
+    ``possibly_billed`` is true when a submit may have been accepted and its charge
+    is unknown, including when its task ID could not be recovered.
+    """
     doc = _load()
     fail = {"task_id": task, "provider": provider, "model": model, "feature": feature, "kind": kind,
-            "reason": reason, "cost_usd": cost_usd, "at": time.time(), "generation_succeeded": False}
+            "reason": reason, "cost_usd": cost_usd, "at": time.time(), "generation_succeeded": False,
+            "possibly_billed": bool(possibly_billed)}
     if task:
         row = doc["runs"].setdefault(task, {"task_id": task, "provider": provider, "model": model, "feature": feature,
                                             "submitted_at": time.time()})
         if row.get("generation_succeeded") is False:
             return fail  # already recorded once for this task
         row.update(status="failed", generation_succeeded=False, kind=kind, reason=reason, cost_usd=cost_usd,
-                   finished_at=time.time())
+                   possibly_billed=bool(possibly_billed), finished_at=time.time())
     doc["failures"].append(fail)
     _save(doc)
     log.warning("#712: generation failed (task %s, %s %s, kind %s, cost %s): %s",
@@ -118,6 +126,24 @@ def failures() -> list[dict]:
         return list(_load()["failures"])
     except Exception:  # noqa: BLE001
         return []
+
+
+@_guard
+def mark_possibly_billed(reason: str) -> dict | None:
+    """Flag an existing failure row when a later read shows the charge is unknown.
+
+    Matches the stored reason exactly. Does not append a second row.
+    """
+    wanted = str(reason or "")
+    if not wanted:
+        return None
+    doc = _load()
+    for fail in reversed(doc["failures"]):
+        if str(fail.get("reason") or "") == wanted:
+            fail["possibly_billed"] = True
+            _save(doc)
+            return fail
+    return None
 
 
 def pending() -> dict:

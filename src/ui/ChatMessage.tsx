@@ -394,6 +394,10 @@ function planAnswerText(b: BotBlock): string {
 
 type QState = { selected: string[]; other: string }
 
+function needsMultiHint(prompt?: string): boolean {
+  return !/[（(]\s*(?:可?多[选選]|multi[ -]?select|select (?:all that apply|multiple))\s*[)）]/i.test(prompt ?? '')
+}
+
 function askQuestions(b: BotBlock): AskQuestion[] {
   if (b.questions?.length) return b.questions
   return [{
@@ -586,10 +590,10 @@ function QuestionBlock({ q, st, onChange }: { q: AskQuestion; st: QState; onChan
           <div className="ca-q__plans" data-testid="question-plan-body">
             {plan.lines.map((line) => <div key={line} className="ca-q__plan" data-testid="question-plan-line">{line}</div>)}
           </div>
-          <div className="ca-q__prompt">{plan.question}{multi && <span className="ca-q__hint">{t('chatMessage.multipleChoice')}</span>}</div>
+          <div className="ca-q__prompt">{plan.question}{multi && needsMultiHint(plan.question) && <span className="ca-q__hint">{t('chatMessage.multipleChoice')}</span>}</div>
         </>
       ) : (
-        <div className="ca-q__prompt">{q.prompt}{multi && <span className="ca-q__hint">{t('chatMessage.multipleChoice')}</span>}</div>
+        <div className="ca-q__prompt">{q.prompt}{multi && needsMultiHint(q.prompt) && <span className="ca-q__hint">{t('chatMessage.multipleChoice')}</span>}</div>
       )}
       <div className="ca-q__opts">
         {textOnly ? (
@@ -755,7 +759,7 @@ function Ask({ b }: { b: BotBlock }) {
   const submit = (selected: string[]) => void answerAsk(b.ask_id!, selected, other.trim()).catch((e) => setError(errorText(e)))
   return (
     <div className="ca-ask">
-      <div className="ca-ask__title">{b.prompt}{multi && <span className="ca-menu__key">{t('chatMessage.multipleChoice')}</span>}</div>
+      <div className="ca-ask__title">{b.prompt}{multi && needsMultiHint(b.prompt) && <span className="ca-menu__key">{t('chatMessage.multipleChoice')}</span>}</div>
       <div className="ca-panel__chips">
         {options.map((o) => (
           <button key={o.id} type="button" className="ca-panel__chip" title={o.description} data-on={picked.includes(o.id) || undefined} onClick={() => (b.kind === 'run_approval' ? submit([o.id]) : toggle(o.id))}>{o.label}</button>

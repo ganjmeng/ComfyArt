@@ -217,6 +217,17 @@ async def test_timeout_stays_unknown_and_is_not_resent(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_unknown_final_allows_the_other_approved_final(monkeypatch):
+    out = await _send(monkeypatch, finals=["1", "2"], timeout_panel="1")
+    ledger = _ledger(out["cid"])
+
+    assert ledger["confirmed_plan"]["final_ids"] == ["1", "2"]
+    assert ledger["final:1"]["status"] == "unknown"
+    assert len(_generates(out["sent"])) == 3, out["tools"]
+    assert ledger["final:2"]["status"] == "submitted"
+
+
+@pytest.mark.asyncio
 async def test_failed_final_is_not_delivered_and_retry_does_not_resend(monkeypatch):
     out = await _send(monkeypatch, finals=PANELS, wait_finals=True, fail_panel="6")
     ledger = _ledger(out["cid"])

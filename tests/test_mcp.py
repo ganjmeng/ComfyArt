@@ -127,10 +127,19 @@ async def test_slow_page_times_out_without_claiming_it_is_closed(bot_client):
     await _open(bot_client)
     try:
         await mcp_commands.submit_command("get_canvas", {}, "p", timeout=0.05)
-    except ValueError as e:
+    except mcp_commands.BrowserReplyUncertain as e:
         assert "may still complete" in str(e)
     else:
         raise AssertionError("expected a timeout")
+
+
+async def test_missing_page_returns_a_prerequisite_error_without_a_send(bot_client):
+    response = await bot_client.post("/comfyart/mcp?project=absent", json=_rpc(
+        "tools/call", {"name": "generate_image", "arguments": {"prompt": "a test image"}}))
+    outcome = (await response.json())["result"]
+    assert outcome["isError"] is True
+    assert mcp_commands.mandatory_browser_stop(outcome["content"][0]["text"])
+    assert not [data for event, data in SENT if event == mcp_commands.COMMAND_EVENT]
 
 
 async def test_generation_asks_first_when_the_chat_runs_in_ask_mode(bot_client):

@@ -58,7 +58,7 @@ async def page(app_url, tmp_path, monkeypatch):  # noqa: F811
         await pg.wait_for_timeout(1500)
         if await pg.locator(".ca-modal").count():
             await pg.locator(".ca-modal button").nth(-2).click()
-        await pg.locator("input[type=file][accept*=image]").first.set_input_files(str(src))
+        await pg.locator(".ca-dock input[type=file][multiple]").set_input_files(str(src))
         await pg.locator(".tl-image").first.wait_for()
         await pg.wait_for_timeout(800)
         await pg.keyboard.press("Escape")

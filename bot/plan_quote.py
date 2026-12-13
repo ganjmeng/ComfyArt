@@ -78,8 +78,8 @@ _PROMPT_ONE = {
 # A skill whose output row declares always_confirm shows the card under the line too.
 # Below the line the card must not claim the confirm limit was reached.
 _PROMPT_ALWAYS = {
-    "zh": "这次生成 {total} 积分。这个技能每次付费生成都需要你确认，确定开始吗？",
-    "en": "This generation is {total} credits. Every paid generation in this skill needs your confirmation. Start now?",
+    "zh": "这次生成 {total}。这个技能每次付费生成都需要你确认，确定开始吗？",
+    "en": "This generation is {total}. Every paid generation in this skill needs your confirmation. Start now?",
 }
 # Shown when a confirm card passed its declared lifetime before Start.
 EXPIRED_TEXT = {
@@ -350,6 +350,7 @@ class Line:
     source: str = SOURCE_QUOTE
     reason: str = ""
     credits: int = 0
+    raw_key: tuple | None = None
 
 
 @dataclass
@@ -376,6 +377,10 @@ class Quote:
     quote_id: str = ""
     # Seconds a confirm card stays valid, from the skill output row. 0 = no deadline.
     confirm_ttl_s: float = 0.0
+
+    @property
+    def image_units(self) -> int:
+        return sum(line.units for line in self.lines if line.key[0] == "generate_image")
 
     def ask_spec(self) -> dict:
         lang = _lang(self.lang)
@@ -463,6 +468,7 @@ def normalize_steps(raw: object) -> list[dict]:
             "tool": tool,
             "model": model,
             "arguments": args,
+            "_raw_key": step.get("_raw_key"),
         })
     return out
 
@@ -686,7 +692,7 @@ def _needs_ask(total: float, threshold: float, unknown_price: bool) -> bool:
 
 async def build_quote(steps: object, lang: str, *, threshold: float,
                       pricer: Pricer, models_for: ModelsFor, router: Optional[Router] = None,
-                      active_skill: Optional[str] = None) -> Optional[Quote]:
+                      active_skill: Optional[str] = None, force_confirm: bool = False) -> Optional[Quote]:
     """A quote for 2+ steps. #418: a single step gets a quote only when it needs asking
     (unknown price, threshold 0, or spend >= threshold); otherwise None (no card, run as before).
     #904: a known 0-credit plan never asks, and a blocked step makes no paid call."""
@@ -770,16 +776,16 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         lines.append(Line(
             text=text, price="", amount=amount_n, approx=approx or unpriced,
             unpriced=unpriced, key=canon_key(step["tool"], step["arguments"], step["model"], plan=True, plan_position=position),
-            units=units, source=source, reason=reason, credits=0,
+            units=units, source=source, reason=reason, credits=0, raw_key=step.get("_raw_key"),
         ))
     total = round(sum(ln.amount for ln in lines), 4)
     # #904: only a billable line with an unknown price (#968 source=unpriced) forces the card.
     # A blocked/refused step has units 0 (it makes no paid call), so it must not force one.
     unknown_price = any(ln.unpriced and ln.units > 0 for ln in lines)
     ask = _needs_ask(total, threshold, unknown_price)
-    if _forces_quote_card(prepared, active_skill=active_skill) and any(ln.units > 0 for ln in lines):
+    if (force_confirm or _forces_quote_card(prepared, active_skill=active_skill)) and any(ln.units > 0 for ln in lines):
         ask = True
-    always = _always_confirm(prepared, active_skill=active_skill)
+    always = force_confirm or _always_confirm(prepared, active_skill=active_skill)
     if len(lines) == 1 and not ask and not lines[0].unpriced:
         # #904: a known 0-credit (or under-line) single call runs as before. A single refusal
         # line keeps the quote object it had before #904 (the line names the reason, #956).
@@ -808,8 +814,8 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
         prompt = (_PROMPT_ONE if len(lines) == 1 else _PROMPT)[lang].format(
             n=len(lines), total=total_credits, threshold=ui_credits(threshold))
         # Under the line, an always_confirm skill does not claim the limit was reached.
-        if always and total < float(threshold) and lines and not any_estimate:
-            prompt = _PROMPT_ALWAYS[lang].format(total=total_credits)
+        if always and total < float(threshold):
+            prompt = _PROMPT_ALWAYS[lang].format(total=total_text)
     if any(ln.reason == "list_price" for ln in lines):
         question = "确定开始吗？" if lang == "zh" else "Start?"
         gap = "" if lang == "zh" else " "  # en: "…lower. Start?", never "…lower.Start?"
