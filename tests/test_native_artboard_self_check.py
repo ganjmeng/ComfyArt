@@ -326,6 +326,39 @@ def test_a_prior_artboard_cannot_replace_generation_authoring_or_another_format(
     assert not sc.applies or not sc.passed
 
 
+def test_composing_on_a_blank_board_requires_live_layers_and_a_current_export():
+    prompt = "請用原圖做一張展覽海報，尺寸 2048 × 1152。"
+    start = {"page": "page:one", "shapes": [{"type": "frame", "id": FRAME}]}
+    blocks = [{"type": "tool_result", "name": "get_canvas", "status": "success", "text": json.dumps(start)}]
+    parents = {}
+    for name in ("place_image", "add_text"):
+        child = "shape:" + name
+        parents[child] = (FRAME, "image" if name == "place_image" else "ca-text")
+        blocks.extend([
+            {"type": "tool_use", "name": name, "id": name, "input": {"frame": FRAME}},
+            {"type": "tool_result", "name": name, "id": name, "status": "success", "text": json.dumps({"id": child})},
+        ])
+
+    def evaluate(goal=prompt, live=parents, steps=None):
+        return check(goal, steps or blocks + export_blocks(), canvas_export_revisions=LIVE, live_layers=live)
+
+    assert evaluate().passed and evaluate().placed_ids == [FRAME]
+    assert evaluate(prompt.replace("原圖", "JPG 原圖")).passed
+    assert not evaluate(prompt + "需要 2×。").from_native_export
+    assert not evaluate("請做兩張海報。").passed
+    for live in (None, {"shape:add_text": (FRAME, "ca-text")}, {**parents, "shape:add_text": ("shape:other", "ca-text")}):
+        missing = evaluate(live=live)
+        assert missing.from_native_export and not missing.passed and not missing.placed_ids
+    assert not evaluate(prompt.replace("2048", "1024")).from_native_export
+    assert not evaluate("Generate one image.").from_native_export
+    assert not evaluate(steps=export_blocks() + blocks).from_native_export
+    blocks[0]["text"] = json.dumps({**start, "truncated": True})
+    assert not evaluate().from_native_export
+    start["shapes"].append({"id": "shape:old", "frame": FRAME})
+    blocks[0]["text"] = json.dumps(start)
+    assert not evaluate().from_native_export
+
+
 def test_ordinary_design_can_include_an_export_of_an_artboard_authored_this_run():
     prompt = "请做一张静态左右等分翻新对照终稿。"
     frame = {"type": "tool_result", "name": "create_frame", "status": "success", "text": json.dumps({"id": FRAME})}
