@@ -336,7 +336,7 @@ export const PHASE2_DEFERRED_SKILL_ID_SET: ReadonlySet<string> = new Set(PHASE2_
 /** #673 — HIDE LIST (not a delete). Built-in skills listed here are kept in BUILTIN_SKILLS (data, assets, lookup by id
  *  all intact, so saved sessions / cards that reference them still open) but are NOT listed anywhere a user or the agent
  *  picks a skill for new work: home featured waterfall + quick-start + category chips, Skills page, 「+ → 技能」 menu,
- *  composer 「/」 picker, and the agent `skill` tool (list + read).
+ *  composer 「/」 picker, and the agent `skill` directory. Explicit reads by id or name still work.
  *  TO RE-LIST A SKILL: once it is washed and design/QA PASS, delete its id from this array. Nothing else to change.
  *  #735 — C-group 5 removed; #812 — D-group 4 removed (washed + pinned). List empty. */
 export const HIDDEN_BUILTIN_SKILL_IDS: readonly string[] = [
@@ -931,24 +931,54 @@ export function parseMarkdown(text: string): { name: string; description: string
   return { name, description, instructions: (m ? m[2] : text).trim() }
 }
 
-async function readSkill(id: string, paths: string[]): Promise<Skill | null> {
+async function readSkillDefinition(id: string): Promise<Skill | null> {
   const md = await read(`${id}/SKILL.md`)
   if (md === null) return null
   const { name, description, instructions } = parseMarkdown(md)
-  const files: Record<string, string> = {}
-  for (const p of paths.filter((p) => p.startsWith('files/'))) files[p.slice(6)] = (await read(`${id}/${p}`)) ?? ''
-  const images = paths.includes('images.json') ? JSON.parse((await read(`${id}/images.json`)) ?? '{}') as Record<string, string> : {}
-  const learned = paths.includes('learned.json') ? JSON.parse((await read(`${id}/learned.json`)) ?? '[]') as string[] : undefined
-  return { id, name: name || id, ...(description ? { description } : {}), instructions, files, images, custom: true, ...(learned ? { learned } : {}) }
+  return { id, name: name || id, ...(description ? { description } : {}), instructions, custom: true }
 }
 
-export async function loadSkills(): Promise<Skill[]> {
+async function readSkillImages(id: string, paths: string[]) {
+  if (!paths.includes('images.json')) return {}
+  return (JSON.parse((await read(`${id}/images.json`)) ?? '{}') as Record<string, string> | null) ?? {}
+}
+
+function skillTextPaths(paths: string[]) {
+  return paths.filter((path) => path.startsWith('files/')).map((path) => path.slice(6))
+}
+
+async function readSkill(id: string, paths: string[]): Promise<Skill | null> {
+  const skill = await readSkillDefinition(id)
+  if (!skill) return null
+  const files: Record<string, string> = {}
+  for (const path of skillTextPaths(paths)) files[path] = (await read(`${id}/files/${path}`)) ?? ''
+  const images = await readSkillImages(id, paths)
+  const learned = paths.includes('learned.json') ? JSON.parse((await read(`${id}/learned.json`)) ?? '[]') as string[] : undefined
+  return { ...skill, files, images, ...(learned ? { learned } : {}) }
+}
+
+async function installedSkillFolders() {
   const byId = new Map<string, string[]>()
   for (const f of await listFiles('')) {
     const [id, ...rest] = f.split('/')
-    byId.set(id, [...(byId.get(id) ?? []), rest.join('/')])
+    const path = rest.join('/')
+    const paths = byId.get(id)
+    if (paths) paths.push(path)
+    else byId.set(id, [path])
   }
-  const custom = await Promise.all([...byId].filter(([, paths]) => paths.includes('SKILL.md')).map(([id, paths]) => readSkill(id, paths)))
+  for (const [id, paths] of byId) if (!paths.includes('SKILL.md')) byId.delete(id)
+  return byId
+}
+
+async function loadSkillDefinitions(folders: Map<string, string[]>, keys?: string[]) {
+  const ids = [...folders.keys()].filter((id) => !keys || keys.includes(id))
+  const custom = await Promise.all(ids.map(readSkillDefinition))
+  return [...custom.filter((s): s is Skill => !!s), ...BUILTIN_SKILLS.filter((s) => !keys || keys.includes(s.id))]
+}
+
+export async function loadSkills(): Promise<Skill[]> {
+  const folders = await installedSkillFolders()
+  const custom = await Promise.all([...folders].map(([id, paths]) => readSkill(id, paths)))
   return [...custom.filter((s): s is Skill => !!s), ...BUILTIN_SKILLS]
 }
 
@@ -1118,8 +1148,23 @@ export async function importFolder(list: FileList | File[]): Promise<{ skill: Sk
 
 /** #463 — list the files of a skill ZIP (directories dropped). Pure: used by tests too. */
 export function zipEntries(bytes: Uint8Array): SkillEntry[] {
-  const out = unzipSync(bytes)
-  return Object.entries(out).filter(([path]) => !path.endsWith('/')).map(([path, data]) => ({ path, file: new Blob([data as BlobPart]) }))
+  let expandedBytes = 0
+  // The filter sees the ZIP directory before fflate allocates an output buffer.
+  unzipSync(bytes, {
+    filter: ({ name, size, originalSize, compression }) => {
+      if (name.endsWith('/')) return false
+      if (unsafeEntryPath(name) || !Number.isSafeInteger(originalSize) || originalSize < 0 ||
+        (compression === 0 && size !== originalSize)) {
+        throw new SkillImportError('unreadable')
+      }
+      expandedBytes += originalSize
+      return false
+    },
+  })
+  if (expandedBytes > SKILL_IMPORT_MAX_BYTES) throw new SkillImportError('tooLarge')
+
+  const out = unzipSync(bytes, { filter: ({ name }) => !name.endsWith('/') })
+  return Object.entries(out).map(([path, data]) => ({ path, file: new Blob([data as BlobPart]) }))
 }
 
 export const isZip = (f: File) => /\.zip$/i.test(f.name) || /zip/.test(f.type)
@@ -1149,7 +1194,12 @@ export async function importZip(file: File, onProgress?: (p: ImportProgress) => 
   let entries: SkillEntry[]
   const bytes = await readWithProgress(file, onProgress).catch(() => { throw new SkillImportError('unreadable') })
   onProgress?.({ phase: 'extract' })
-  try { entries = zipEntries(bytes) } catch { throw new SkillImportError('unreadable') }
+  try {
+    entries = zipEntries(bytes)
+  } catch (error) {
+    if (error instanceof SkillImportError) throw error
+    throw new SkillImportError('unreadable')
+  }
   return importEntries(entries, file.name.replace(/\.zip$/i, ''), { strict: true })
 }
 
@@ -1186,34 +1236,65 @@ export function skillEditToolHint(skill: Pick<Skill, 'id' | 'name'>): string {
 /** #705: marker the agent loop treats as a hard stop (bot/agent_loop.py NON_RETRYABLE_MARK). */
 export const SKILL_NON_RETRYABLE = '[non-retryable]'
 
-/** #960: skill reads are paged so the agent's 4000-char tool-result cap can never drop the tail
- *  (card specs used to land past the cut). A page is the real text from `offset`, never a summary;
- *  `next_offset` is exactly how to continue. 3000 keeps the page plus its envelope under the cap
- *  and keeps the YouTube card 1 spec (ends at ~2900 chars) whole on page 1. */
+/** #960: offsets refer to the original UTF-16 text, including for bundled files. */
 export const SKILL_READ_PAGE = 3000
 export const SKILL_READ_MAX_PAGE = 3000
+// The MCP result has a 4000-character cap. Keep room for the cached-read prefix.
+const SKILL_READ_WIRE_LIMIT = 3650
 const SKILL_READ_PAGE_NOTE = 'This is one page of the real skill text, not a summary. When has_more is true, '
   + 'call skill action="read" again with the same id/name (and the same path for a bundled file) plus '
   + 'offset=next_offset to read the rest. One page is never the whole skill; read until has_more is false.'
 const SKILL_READ_PAST_END = 'offset is at or past the end of the text; total_chars is its full length.'
 
-function skillReadPage(text: string, args: Record<string, unknown>) {
-  const total = text.length
+function skillReadRange(args: Record<string, unknown>) {
   const wantsOffset = Math.floor(Number(args.offset))
   const wantsLimit = Math.floor(Number(args.limit))
-  const explicit = Number.isFinite(wantsOffset) || Number.isFinite(wantsLimit)
-  if (!explicit && total <= SKILL_READ_PAGE) return null
-  const offset = Math.min(total, Math.max(0, Number.isFinite(wantsOffset) ? wantsOffset : 0))
   const limit = Math.max(1, Math.min(SKILL_READ_MAX_PAGE, Number.isFinite(wantsLimit) && wantsLimit > 0 ? wantsLimit : SKILL_READ_PAGE))
-  const end = Math.min(total, offset + limit)
   return {
+    explicit: Number.isFinite(wantsOffset) || Number.isFinite(wantsLimit),
+    offset: Math.max(0, Number.isFinite(wantsOffset) ? wantsOffset : 0),
+    limit,
+  }
+}
+
+function skillReadFits(result: Record<string, unknown>) {
+  // Indented JSON is a conservative bound on the MCP serializer's whitespace.
+  return JSON.stringify(result, null, 1).length <= SKILL_READ_WIRE_LIMIT
+}
+
+function skillReadBoundary(text: string, offset: number) {
+  const here = text.charCodeAt(offset)
+  const previous = text.charCodeAt(offset - 1)
+  return here >= 0xdc00 && here <= 0xdfff && previous >= 0xd800 && previous <= 0xdbff ? offset - 1 : offset
+}
+
+function skillReadPage(text: string, range: ReturnType<typeof skillReadRange>, fields: Record<string, unknown>) {
+  const total = text.length
+  const offset = skillReadBoundary(text, Math.min(total, range.offset))
+  const smallestEnd = Math.min(total, offset + ((text.codePointAt(offset) ?? 0) > 0xffff ? 2 : 1))
+  const largestEnd = Math.max(smallestEnd, skillReadBoundary(text, Math.min(total, offset + range.limit)))
+  const at = (end: number) => ({
+    ...fields,
     content: text.slice(offset, end),
     offset,
     total_chars: total,
     next_offset: end < total ? end : null,
     has_more: end < total,
     note: offset >= total && total > 0 ? SKILL_READ_PAST_END : SKILL_READ_PAGE_NOTE,
+  })
+  const fullPage = at(largestEnd)
+  if (skillReadFits(fullPage)) return fullPage
+  if (!skillReadFits(at(smallestEnd))) {
+    throw new Error('Skill read metadata exceeds the tool result limit. Use the installed id and a shorter resource path.')
   }
+  let low = smallestEnd
+  let high = largestEnd - 1
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2)
+    if (skillReadFits(at(skillReadBoundary(text, mid)))) low = mid
+    else high = mid - 1
+  }
+  return at(skillReadBoundary(text, low))
 }
 
 
@@ -1236,13 +1317,69 @@ export function agentVisibleSkillOutput(
   return { ...rest, ...(table ? { ratio_pixels: Object.keys(table) } : {}) }
 }
 
+function bundledImage(images: Record<string, string>, path: string): string | undefined {
+  return Object.hasOwn(images, path) ? images[path] : undefined
+}
+
+/** Resolve a stored skill image by its installed id and exact bundle-relative path. */
+export async function skillImageSource(id: string, path: string) {
+  const paths = (await installedSkillFolders()).get(id)
+  const src = paths && bundledImage(await readSkillImages(id, paths), path)
+  const viewPath = '/api/view?'
+  if (typeof src !== 'string' || !src.startsWith(viewPath)) throw new Error('skill image must be an installed local image')
+  const params = new URLSearchParams(src.slice(viewPath.length))
+  const ref = { filename: params.get('filename') ?? '', type: params.get('type') ?? '', subfolder: params.get('subfolder') ?? '' }
+  if (ref.type !== 'input' || ref.subfolder !== 'comfyart' || !IMAGE_FILE.test(ref.filename) || /[\\/\0]/.test(ref.filename)) {
+    throw new Error('skill image must be an installed local image')
+  }
+  return ref
+}
+
+function skillDirectoryPage<T>(
+  key: 'skills' | 'resources', directory: T[], args: Record<string, unknown>, fields?: Record<string, unknown>,
+) {
+  const integer = (value: unknown, fallback: number) => typeof value === 'number' && Number.isSafeInteger(value) ? value : fallback
+  const offset = Math.max(0, Math.min(directory.length, integer(args.offset, 0)))
+  const limit = Math.max(1, Math.min(20, integer(args.limit, 20)))
+  const response = (items: T[]) => {
+    const next = offset + items.length < directory.length ? offset + items.length : null
+    return { ...fields, [key]: items, next_offset: next, has_more: next !== null }
+  }
+  const items: T[] = []
+  for (const item of directory.slice(offset, offset + limit)) {
+    if (!skillReadFits(response([...items, item]))) break
+    items.push(item)
+  }
+  const page = response(items)
+  if (!skillReadFits(page) || (page.has_more && !items.length)) {
+    throw new Error(`${SKILL_NON_RETRYABLE} Skill directory entry exceeds the tool result limit.`)
+  }
+  return page
+}
+
+function skillResourcePage(skill: Skill, files: string[], images: Record<string, string>, args: Record<string, unknown>) {
+  const text = [...files].sort().map((path) => ({ path, kind: 'text' }))
+  const media = Object.keys(images).sort().map((path) => ({ path, kind: 'image' }))
+  return skillDirectoryPage('resources', [...text, ...media], args, { id: skill.id, name: skill.name })
+}
+
 export async function skillTool(args: Record<string, unknown>): Promise<unknown> {
-  const skills = await loadSkills()
-  const listed = listedSkills(skills)
-  if (args.action === 'list') return { skills: listed.map((s) => ({ id: s.id, name: s.name, description: s.description ?? '', custom: !!s.custom })) }
+  if (args.action === 'list') {
+    const listed = listedSkills(await loadSkillDefinitions(await installedSkillFolders()))
+    const query = typeof args.query === 'string' ? args.query.trim().toLowerCase() : ''
+    const results = listed
+      .filter((s) => !query || s.id.toLowerCase().includes(query) || s.name.toLowerCase().includes(query))
+      .map((s) => {
+        const description = s.description ?? ''
+        const preview = description.length > 180 ? description.slice(0, skillReadBoundary(description, 180)) + '…' : description
+        return { id: s.id, name: s.name, description: preview, custom: !!s.custom }
+      })
+    return skillDirectoryPage('skills', results, args)
+  }
   const id = args.id ? String(args.id) : ''
   if (args.action === 'save') {
     if (!args.name && !id) throw new Error('save needs a name or id')
+    const skills = await loadSkills()
     let existing: Skill | undefined
     if (id) {
       existing = skills.find((s) => s.custom && s.id === id)
@@ -1262,7 +1399,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     else skill = await createSkill(skill)
     return { saved: name, id: skill.id, description: description ?? '' }
   }
-  if (args.action !== 'read') throw new Error('action must be list, read or save')
+  if (args.action !== 'read' && args.action !== 'resources') throw new Error('action must be list, read, resources or save')
   // #705: an empty read used to fall through to `unknown skill undefined` and the agent retried it in a loop.
   if (!id && !(typeof args.name === 'string' && args.name.trim())) {
     throw new Error(`${SKILL_NON_RETRYABLE} skill read needs a non-empty id or name (e.g. id="linkedin-banner"); do not retry this call — use action="list" for ids`)
@@ -1270,26 +1407,47 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   // #733: a read resolves by id OR display name (either field); hiding (#673) only affects entry points / pick-lists,
   // never the agent's own read by id or name.
   const keys = [id, typeof args.name === 'string' ? args.name.trim() : ''].filter(Boolean)
-  const norm = (v: string) => v.trim().toLowerCase()
-  const skill = skills.find((s) => keys.includes(s.id)) ?? skills.find((s) => keys.includes(s.name))
-    ?? skills.find((s) => keys.some((k) => norm(k) === norm(s.id) || norm(k) === norm(s.name)))
-  if (!skill) throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — available: ${listed.map((s) => `${s.name} (${s.id})`).join(', ')}`)
+  const folders = await installedSkillFolders()
+  let [skill] = await loadSkillDefinitions(folders, keys)
+  if (!skill) {
+    const skills = await loadSkillDefinitions(folders)
+    const norm = (v: string) => v.trim().toLowerCase()
+    const match = skills.find((s) => keys.includes(s.name))
+      ?? skills.find((s) => keys.some((k) => norm(k) === norm(s.id) || norm(k) === norm(s.name)))
+    if (!match) {
+      throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — use skill action="list" with query to find an installed id`)
+    }
+    skill = match
+  }
+  const paths = skill.custom ? folders.get(skill.id) ?? [] : []
+  const files = skill.custom ? skillTextPaths(paths) : Object.keys(skill.files ?? {})
+  const images = () => skill.custom ? readSkillImages(skill.id, paths) : Promise.resolve(skill.images ?? {})
+  if (args.action === 'resources') return skillResourcePage(skill, files, await images(), args)
+  const range = skillReadRange(args)
+  const identity = { id: skill.id, name: skill.name }
   if (args.path) {
-    const content = skill.files?.[String(args.path)]
-    if (content == null) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${Object.keys(skill.files ?? {}).join(', ') || '(none)'}`)
-    const page = skillReadPage(content, args)
-    if (page) return { id: skill.id, name: skill.name, path: args.path, ...page }
-    return { id: skill.id, name: skill.name, path: args.path, content }
+    const path = String(args.path)
+    const image = bundledImage(await images(), path)
+    if (image) return { id: skill.id, name: skill.name, path, kind: 'image', skill_image: { id: skill.id, path } }
+    if (!files.includes(path)) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${files.join(', ') || '(none)'}`)
+    const content = skill.custom ? (await read(`${skill.id}/files/${path}`)) ?? '' : skill.files![path]
+    const fields = { ...identity, path: args.path }
+    const whole = { ...fields, content }
+    if (!range.explicit && content.length <= SKILL_READ_PAGE && skillReadFits(whole)) return whole
+    return skillReadPage(content, range, fields)
   }
   const preset = typeof args.preset === 'string' ? args.preset.trim() : ''
   const output = agentVisibleSkillOutput(SKILL_OUTPUT[skill.id], preset)
-  const page = skillReadPage(skill.instructions, args)
-  if (page) {
-    // files stay (the agent needs the path names); images are display assets that were already
-    // past the old cut for long skills, and dropping them keeps the page under the result cap.
-    return { id: skill.id, name: skill.name, description: skill.description ?? '', files: Object.keys(skill.files ?? {}), ...page, ...(output ? { output } : {}) }
+  const base = { ...identity, ...(output ? { output } : {}) }
+  const metadata = { ...base, description: skill.description ?? '', files }
+  const fields = !skill.custom || skillReadFits({ ...metadata, content: ' '.repeat(1000) })
+    ? metadata
+    : { ...base, resources_note: 'Use skill action="resources" with this installed id to list bundle paths.' }
+  if (!range.explicit && skill.instructions.length <= SKILL_READ_PAGE) {
+    const whole = { ...fields, instructions: skill.instructions, images: Object.values(await images()) }
+    if (skillReadFits(whole)) return whole
   }
-  return { id: skill.id, name: skill.name, description: skill.description ?? '', instructions: skill.instructions, files: Object.keys(skill.files ?? {}), images: Object.values(skill.images ?? {}), ...(output ? { output } : {}) }
+  return skillReadPage(skill.instructions, range, fields)
 }
 
 /** #460/#461 — Explore wall + conversational creator (form kept as fallback). */

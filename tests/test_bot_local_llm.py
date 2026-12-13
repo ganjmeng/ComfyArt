@@ -358,7 +358,7 @@ class TestLoopGuard:
         read = ("skill", {"action": "read", "name": "poster"})
         result, events, llm, mcp = await self._run(monkeypatch, [
             read, ("generate_image", {"prompt": "x"}),
-            ("skill", {"action": "read", "name": "Poster"}),
+            read,
             ("skill", {"action": "read", "name": "social"})])
         assert result.error == ""
         reads = [a["name"] for n, a in mcp if n == "skill"]
