@@ -1,0 +1,151 @@
+{
+  "head": "f7008ed4c673f2891376d192c40627ea49a14c8d",
+  "tree": "b5eea80e81fabf29ab872eb7f67b9179f6494193",
+  "dist": "960fe0ecf980908c3a9e98e4073676f287ad0b28",
+  "tests": 76,
+  "chromium_replay": 1,
+  "receipt": {
+    "source": "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97",
+    "baseline": "5aae0ad50da89d443aeb3df5df577a75a6699954d59b26cb42b2ff2afe1c82c1",
+    "installed_skill_id": "paper-continuity",
+    "bundle": "e181088891f79d029d5107396607464f37c216e32cdcca3a1c93b0c55e6291c4",
+    "repair_layers": [
+      {
+        "id": "paper-continuity",
+        "path": "assets/carton-ink.png"
+      },
+      {
+        "id": "paper-continuity",
+        "path": "assets/bottle-label-ink.png"
+      }
+    ],
+    "approved": {
+      "id": "shape:PsH5lqrT2RTcy1kxzD5VR",
+      "status": "done",
+      "width": 1664,
+      "height": 2224,
+      "format": "png",
+      "content_revision": "bff34a1b7f73e6f0ff18b2fd5069cd01c52945c7a3a0cce0d1d5d6ae245ce17d",
+      "sha256": "917a23cece71e4b82081c3d05031770e25ad25bb717ba0ca4facc2d73ee348c9",
+      "url": "/api/view?filename=Serum+%C2%B7+Ivory+package-917a23cece71e4b82081c3d05031770e25ad25bb717ba0ca4facc2d73ee348c9.png&subfolder=comfyart&type=input"
+    },
+    "hard_control": {
+      "id": "shape:cZuXzwVg4-qjEoeJoxi5s",
+      "status": "done",
+      "width": 1664,
+      "height": 2224,
+      "format": "png",
+      "content_revision": "903c298e8ed2ced921ea6467a7ff5d7f573bfd81a4f35674eebea8f1d340e308",
+      "sha256": "c884142f79d81c4f9edaaaebb7696572288e2439d26678765d8b374d5026b175",
+      "url": "/api/view?filename=Serum+%C2%B7+Ivory+package-c884142f79d81c4f9edaaaebb7696572288e2439d26678765d8b374d5026b175.png&subfolder=comfyart&type=input"
+    },
+    "cold_delivery": {
+      "id": "shape:PsH5lqrT2RTcy1kxzD5VR",
+      "status": "done",
+      "width": 1664,
+      "height": 2224,
+      "format": "png",
+      "content_revision": "bff34a1b7f73e6f0ff18b2fd5069cd01c52945c7a3a0cce0d1d5d6ae245ce17d",
+      "sha256": "917a23cece71e4b82081c3d05031770e25ad25bb717ba0ca4facc2d73ee348c9",
+      "url": "/api/view?filename=Serum+%C2%B7+Ivory+package-917a23cece71e4b82081c3d05031770e25ad25bb717ba0ca4facc2d73ee348c9.png&subfolder=comfyart&type=input"
+    },
+    "delivery_uploads": 0,
+    "provider_submissions": 0,
+    "actual_spend_usd": 0,
+    "copy_layers": [
+      "\u62a4\u80a4\u7cbe\u534e\u6cb9",
+      "Serum",
+      "\u62a4\u80a4\u7cbe\u534e\u6cb9",
+      "Serum"
+    ],
+    "layer_content_preserved_after_reopen": true,
+    "mobile": {
+      "320": {
+        "carton": {
+          "Chinese_ink_height": 12,
+          "Serum_ink_height": 10
+        },
+        "bottle-label": {
+          "Chinese_ink_height": 12,
+          "Serum_ink_height": 9
+        }
+      },
+      "390": {
+        "carton": {
+          "Chinese_ink_height": 15,
+          "Serum_ink_height": 11
+        },
+        "bottle-label": {
+          "Chinese_ink_height": 14,
+          "Serum_ink_height": 11
+        }
+      }
+    },
+    "paper_measurements": {
+      "panels": {
+        "carton": {
+          "p90_luma_jump_base_hard_local": {
+            "top": [
+              4.22,
+              7.72,
+              4.22
+            ],
+            "right": [
+              4.86,
+              9.84,
+              4.86
+            ],
+            "bottom": [
+              4.64,
+              5.29,
+              4.64
+            ]
+          },
+          "dark_pixels_original_and_restored": [
+            [
+              5590,
+              0
+            ],
+            [
+              2125,
+              0
+            ]
+          ]
+        },
+        "bottle-label": {
+          "p90_luma_jump_base_hard_local": {
+            "top": [
+              4.71,
+              5.35,
+              4.71
+            ],
+            "middle": [
+              4.85,
+              5.35,
+              4.86
+            ],
+            "bottom": [
+              3.79,
+              5.42,
+              3.79
+            ]
+          },
+          "dark_pixels_original_and_restored": [
+            [
+              5374,
+              0
+            ],
+            [
+              1928,
+              0
+            ]
+          ]
+        }
+      },
+      "paper_changed_pixels_hard": 100074,
+      "paper_changed_pixels_local": 45305,
+      "outside_alpha_pixels_changed": 0,
+      "protected_pixels_changed": 0
+    }
+  }
+}

@@ -1,0 +1,3 @@
+# Native review replay · #911 #1226 #1106
+
+Parent 4ab5ac5d fails at the two inspect controls and missing reviewed_artboard_frame_id. On the pinned release import the paper-continuity ZIP, export A and B at 1664 × 2224, supply the two local export URLs as ask_user options with reviewed_artboards=true. Inspect carton and label at 1:1, annotate both options and select B. Reopen in a clean browser and pass the returned reviewed_artboard with B’s ID and dimensions to export_artboard. Compare the download SHA-256 against approved, verify zero new uploads on delivery. Scripted model, historical paid source and real Chromium rendering. No fresh generation or aesthetic sign-off. See tests/test_review_decisions.py for the compact regression.
