@@ -70,6 +70,37 @@ def test_user_named_model_wins():
     assert SENT[-1][1]["model"] == "alibaba/qwen-image-3.0/text-to-image"
 
 
+@pytest.mark.parametrize("named", [None, "ideogram-ai/remove-background"])
+def test_cutout_quote_matches_the_configured_or_explicit_submit_model(monkeypatch, named):
+    from ComfyArt.api import wavespeed
+
+    catalog = wavespeed.load_config()
+    catalog["features"]["remove_background"]["default"] = "bria/remove-background"
+    monkeypatch.setattr(wavespeed, "load_config", lambda: catalog)
+    args = {"id": "shape:approved"}
+    if named:
+        args["model"] = named
+    model = named or "bria/remove-background"
+    assert canvas.quote_route("remove_background", args) == (model, {})
+    assert run("remove_background", **args)["ids"] == ["shape:g1"]
+    assert SENT == [("remove_background", {"id": "shape:approved", "model": model})]
+
+
+@pytest.mark.parametrize("args,kind", [
+    ({"id": "shape:a", "model": "wavespeed-ai/qwen-image-2.0/text-to-image"}, "unregisteredModel"),
+    ({}, "missingReference"),
+])
+def test_cutout_invalid_route_is_blocked_before_approval_or_submit(monkeypatch, args, kind):
+    async def unexpected_approval(label):
+        pytest.fail(f"Invalid cutout reached approval: {label}")
+
+    monkeypatch.setattr(canvas, "maybe_ask_run_approval", unexpected_approval)
+    model, meta = canvas.quote_route("remove_background", args)
+    response = run("remove_background", **args)
+    assert model == "" and response == meta["param_blocked"]
+    assert response["kind"] == kind and response["submitted"] is False and not SENT
+
+
 def test_reply_states_model_and_reason_zh_en():
     note = run("generate_image", prompt="Photorealistic portrait")["model_choice"]["note"]
     assert note.startswith("用了 bytedance/seedream-v5.0-pro，因为") and "Used bytedance/seedream-v5.0-pro because" in note
