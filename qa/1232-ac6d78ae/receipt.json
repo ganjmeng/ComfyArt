@@ -1,0 +1,84 @@
+{
+  "pins": {
+    "head": "ac6d78ae922a0899652eb1b751152e95d1e3fdc7",
+    "tree": "e58d62115b9a724c76f736af25fae09e3c47578e",
+    "dist": "95260d00d85cd6c9d640585fe471fdc2ae2d67b8"
+  },
+  "browser": "156.0.8078.79",
+  "source_jpeg_sha256": "395aae432cfebaedbf8677feb87cdaad4e2966de45d6aebc28ae2534fa3b7a75",
+  "asset_reused": "asset:205690393",
+  "frame": "shape:gcjp6e1PJbhwQ1mDIicIj",
+  "dimensions": [
+    960,
+    840
+  ],
+  "initial_export": {
+    "id": "shape:gcjp6e1PJbhwQ1mDIicIj",
+    "status": "done",
+    "url": "/api/view?filename=Dihua+Street-2e94c988af4ae299c1f86ff4d7b0d9f37e5381e324240704096c4201259b17e7.png&subfolder=comfyart&type=input",
+    "width": 960,
+    "height": 840,
+    "format": "png",
+    "content_revision": "eb46cfbb98f9bd8b0a95899fbb76a825b7e985012ad39ae7729bc4de459f80d3",
+    "sha256": "2e94c988af4ae299c1f86ff4d7b0d9f37e5381e324240704096c4201259b17e7"
+  },
+  "cold_toolbar_download": {
+    "format": "PNG",
+    "pixels": [
+      960,
+      840
+    ],
+    "sha256": "2e94c988af4ae299c1f86ff4d7b0d9f37e5381e324240704096c4201259b17e7"
+  },
+  "toolbar_matches_mcp_bytes": true,
+  "cold_saved_records_match": true,
+  "editable_text_id": "shape:6aX4-zqQVI03gqOJAJJJZ",
+  "edited_export": {
+    "id": "shape:gcjp6e1PJbhwQ1mDIicIj",
+    "status": "done",
+    "url": "/api/view?filename=Dihua+Street-0fb10143f7512af715f5aa39cead2e23b6b923c9d6fbfaae7b5a9379dfd606b0.png&subfolder=comfyart&type=input",
+    "width": 960,
+    "height": 840,
+    "format": "png",
+    "content_revision": "1ee2b7103134b16d31c6f4df5f4cae6660c82c6e97bfa26a5d485ea87991063c",
+    "sha256": "0fb10143f7512af715f5aa39cead2e23b6b923c9d6fbfaae7b5a9379dfd606b0"
+  },
+  "initial_text": "Dihua Street",
+  "edited_text": "Dihua Street · Taipei",
+  "edited_pixel_bounds": [
+    357,
+    57,
+    515,
+    106
+  ],
+  "initial_url_retained_after_edit_and_reexport": true,
+  "cold_first_export": {
+    "zoom": 0.2,
+    "png": {
+      "format": "PNG",
+      "pixels": [
+        960,
+        840
+      ],
+      "sha256": "2e94c988af4ae299c1f86ff4d7b0d9f37e5381e324240704096c4201259b17e7"
+    },
+    "matches_initial_mcp_bytes": true
+  },
+  "zoom_comparison": {
+    "initial_zoom": 0.8702380952380953,
+    "reduced_zoom": 0.2,
+    "same_revision": true,
+    "same_png": true,
+    "reduced_zoom_png": {
+      "format": "PNG",
+      "pixels": [
+        960,
+        840
+      ],
+      "sha256": "0fb10143f7512af715f5aa39cead2e23b6b923c9d6fbfaae7b5a9379dfd606b0"
+    }
+  },
+  "model_requests": 0,
+  "supplier_quotes": 0,
+  "supplier_submissions": 0
+}
