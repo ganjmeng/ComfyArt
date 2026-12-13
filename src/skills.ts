@@ -336,7 +336,7 @@ export const PHASE2_DEFERRED_SKILL_ID_SET: ReadonlySet<string> = new Set(PHASE2_
 /** #673 — HIDE LIST (not a delete). Built-in skills listed here are kept in BUILTIN_SKILLS (data, assets, lookup by id
  *  all intact, so saved sessions / cards that reference them still open) but are NOT listed anywhere a user or the agent
  *  picks a skill for new work: home featured waterfall + quick-start + category chips, Skills page, 「+ → 技能」 menu,
- *  composer 「/」 picker, and the agent `skill` tool (list + read).
+ *  composer 「/」 picker, and the agent `skill` directory. Explicit reads by id or name still work.
  *  TO RE-LIST A SKILL: once it is washed and design/QA PASS, delete its id from this array. Nothing else to change.
  *  #735 — C-group 5 removed; #812 — D-group 4 removed (washed + pinned). List empty. */
 export const HIDDEN_BUILTIN_SKILL_IDS: readonly string[] = [
@@ -569,7 +569,7 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
   'promo-ecommerce': { width: 2048, height: 2048, ratio: '1:1', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS },
   'taobao-product': { width: 1024, height: 1024, ratio: '1:1', images: 4, refs: 'product image (main image is 1:1)' },
   'banner-design-director': { width: 2048, height: 1152, ratio: '16:9', images: 1, refs: 'uploaded refs; pass every one' },
-  'ppt-visual': { width: 2048, height: 1152, ratio: '16:9', images: 3, refs: 'uploaded refs; pass every one', provisional: 'page count pending visual review; current 3', calls: [{width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'cover'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'section'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'comparison'}] },
+  'ppt-visual': { width: 2048, height: 1152, ratio: '16:9', images: 1, images_max: 1, media: 'image', agent_plan: true, no_template_default: true, always_confirm: true, confirm_ttl_s: 600, ask_allow_other: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'optional brand or product reference; pass via refs when provided' },
   'web-product-visual-design': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'uploaded refs; pass every one' },
   'product-website': { width: 2048, height: 1152, ratio: '16:9', images: 3, refs: 'uploaded refs; pass every one', provisional: 'page count pending visual review; current 3', calls: [{width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'hero'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'spec grid'}, {width: 2048, height: 1152, ratio: '16:9', images: 1, label: 'supporting section'}] },
   // #1123: plaza default. No hardcoded 2×16:9 pack; each frame picks a canvas from ratio_pixels.
@@ -592,12 +592,12 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
   'rednote-cover-maker': { width: 1536, height: 2048, ratio: '3:4', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'uploaded refs (product/person) when provided' },
   'marketing-campaign-generator': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'brand/product refs, same on every call' },
   'mobile-app-visual-design': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'uploaded refs and confirmed direction board on follow-up screens' },
-  'crt-interface': { width: 2048, height: 1536, ratio: '4:3', images: 1, refs: 'uploaded refs' },
+  'crt-interface': { width: 2048, height: 1536, ratio: '4:3', images: 1, images_max: 1, media: 'image', agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'optional person or product reference; mascot identity anchor only; pass via refs' },
   'product-tvc-advertisement-generator': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, media: 'video' },
   'motion-poster-generator': { width: 1536, height: 2048, ratio: '3:4', images: 1, agent_plan: true, no_template_default: true, no_placeholder_quote: true, always_confirm: true, confirm_ttl_s: 600, ask_allow_other: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'static key visual shape id on Stage 2 animate_image and generate_video', media: 'video' },
   'flash-cut-video': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'landscape 16:9 screenshot', media: 'video' },
   'anim-2d': { width: 2048, height: 1152, ratio: '16:9', images: 1, refs: 'primary visual', media: 'video', provisional: 'still ratio pending visual review; current 16:9' },
-  'animated-poster': { width: 1536, height: 2048, ratio: '3:4', images: 1, refs: 'source artwork', media: 'video', provisional: 'still ratio pending visual review; current 3:4' },
+  'animated-poster': { width: 1536, height: 2048, ratio: '3:4', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'optional reference image; pass on every image and animation call when present', media: 'video' },
   'logo-animation': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'confirmed 16:9 keyframe or logo image (image 1)', media: 'video' },
   'style-transfer': { width: 1024, height: 1024, ratio: '1:1', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'style reference image (and optional content image)' },
   'person-swap': { width: 1536, height: 2048, ratio: '3:4', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'scene/pose first, then face and outfit' },
@@ -736,11 +736,11 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     examples: ex673('photo-split-poster', [1]), featured: feat673('photo-split-poster', [1, 2]),
     presets: [P('hard', '硬切对半', 'Hard split', 'Style: hard horizontal split poster, photo above, geometric abstract below, palette sampled from the photo.'), P('soft', '柔边对半', 'Soft split', 'Style: soft-edge split poster, photo above, abstract geometry below, shared palette from the photo.')],
     inputs: NEARMISS_INPUTS },
-  { id: 'ppt-visual', name: t('skills.pptVisual'), instructions: 'You are a production premium PPT / deck visual designer. Ship modular presentation pages with a shared style library — not print posters and not marketing campaign KVs.\n1) Brief: read deckBrief for topic, page types and style; optional refs set the look library.\n2) Page types: cover, section divider, comparison (and closing when asked) as coherent 16:9 deck frames with one type scale and module system.\n3) Website-chip intent: this lights the website category; keep product-deck language, not printable poster art.\n4) Copy: short on-slide lines in quotes; clear hierarchy; generous margins for projection.\n5) Refs: when refs are uploaded, pass shape ids in refs (ref_modes content) on every generate_image call.',
+  { id: 'ppt-visual', name: t('skills.pptVisual'), instructions: 'You are a production premium PPT / deck visual designer. Deliver one projection-grade 16:9 presentation cover with a shared style library — not a print poster and not a marketing-campaign KV.\nCard rules (every ask_user in this skill): one round only, nothing preselected, allow_other true on every question, and never mark an option recommended. Write the questions and the options from this brief. Do not hardcode fixed question copy, option lists, option or question counts, pixel sizes, or model names.\n1) Turn 1 ($0, zero quote, zero generation): before any quote_plan or generate_image, call ask_user once. Compose the questions dynamically around visual style direction, color palette, page-count range and the first cover’s layout focus, and how specs or on-slide copy should be handled. When the brief includes a comparison page, ask whether to use sample values, real values supplied by the user, or a framework without numbers if the source is still unclear. Stop and wait for submission.\n2) Single 16:9 cover quote: after the user submits, call quote_plan for only one cover slide, count 1, ratio 16:9 unless the user explicitly named another ratio from the Output lock table. Read pixels from that table (AGENT_PLAN_RATIO_PIXELS). Never force a 3-slide batch and never a 3:4 portrait asset. Wait for explicit confirmation before any image.\n3) Generate and stop: after confirmation, call generate_image once with skill ppt-visual, count 1, and ratio 16:9 (or the confirmed table ratio), then wait_generation, then stop. Do not generate video and do not continue automatically.\n4) Cover craft: a true 16:9 projection-grade high-end presentation cover with an editorial grid, crisp typographic hierarchy, generous margins and negative space, a hero product or subject, and a restrained short title plus subtitle rendered accurately inside quotes. Use one cohesive palette, for example midnight navy with a cobalt accent glow when the user has not named one. No print-poster feel, no garbled lettering, no watermarks, and no model names.\n5) Refs and later pages: a brand or product reference image is optional. When one is provided, pass its shape id in refs (ref_modes content) on quote_plan and generate_image. Only if the user later asks for a section slide or a comparison slide, carry the locked cover in refs and quote that page on its own.',
     category: 'website', cover: cover673('ppt-visual'),
     examples: ex673('ppt-visual', [1]), featured: feat673('ppt-visual', [1, 2]),
-    presets: [P('cover', '封面页', 'Cover slide', 'Style: premium deck cover slide 16:9, strong hierarchy, short title in quotes, shared module system.'), P('section', '章节页', 'Section slide', 'Style: section divider slide, modular system coherent with cover, 16:9 projection-safe.'), P('compare', '对比页', 'Comparison slide', 'Style: comparison module slide, clear columns, premium deck language, shared style library.')],
-    inputs: NEARMISS_INPUTS },
+    plazaComposerDefault: true,
+    inputs: REF_CARD_INPUTS_687 },
   { id: 'promo-ecommerce', name: t('skills.promoEcommerce'), instructions: 'You are a production e-commerce promo key-visual designer. Focus first on delivering the core big-sale KV (not a plain white-bg listing main image and not a full multi-platform marketing-campaign system); only extend reusable promo chrome (frames, price tags, badges) or extra aspect ratios when the user asks.\n1) Alignment (Turn 1, $0): before any quote or image generation, read the user brief and any uploaded product photos, then call ask_user once (concise dynamic questions tailored to this brief, zero pre-selection, preselect false, always include a free-text option, never hardcode fixed topics or option counts) to confirm key visual decisions not yet settled: main headline and subordinate event sub-label, visual mood/palette, aspect ratio(s), and product/ingredient/scene presentation. Stop after ask_user and wait for the user.\n2) Text-only & real-photo refs: real product photos are optional — if none are uploaded, design an illustrative product hero faithfully matching the brief specs (bottle/form, finish, volume, gift items) and note honestly in the close-out that real product photography should be verified before listing. Whenever the user uploads product photos or requests multi-ratio / chrome extensions after an anchor KV, pass those shape ids serially in refs (ref_modes content) on both quote_plan and generate_image to lock packaging structure and wordmarks.\n3) Promo hierarchy & copy honesty: establish clear commercial hierarchy — main headline > offer/benefit hook > subordinate event/festival name (never oversized giant festival numerals overshadowing the product or headline) > compact secondary selling points. Copy the user brand name, accents, prices, and gift conditions character for character in quotes; never invent discounts, coupons, or unrequested search bars/fake UI.\n4) Execution: follow the Output lock — pass skill promo-ecommerce, count 1 per generate_image call, and the confirmed ratio from the Output lock table (default 1:1 2048x2048). Show stages with update_plan, quote with quote_plan and wait for Start before generating. Do not hardcode models.\n5) Close-out: after placing the image(s), summarize the delivered visual and parameters concisely, note any honest limitation (e.g., illustrative product when no real photo was supplied), and offer optional next steps without auto-running.',
     plazaComposerDefault: true,
     category: 'ecommerce', cover: cover673('promo-ecommerce'),
@@ -753,17 +753,17 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     examples: ex812('yingzao', [1, 2]), featured: feat812('yingzao', [1, 2]),
     presets: [P('street', '街巷编辑', 'Street edit', 'Style: local street editorial poster from a real photo, Chinese display type in quotes.'), P('food', '在地食物', 'Local food', 'Style: local food travel editorial poster, honest photo base, display type in quotes.')],
     inputs: [I('placePhoto', ['在地照片', 'Place photo'], 'image', true), I('editNotes', ['编辑说明', 'Edit notes'], 'text', false, ['标题与语气', 'Title and tone']), VISUAL] },
-  { id: 'crt-interface', name: t('skills.crtInterface'), instructions: 'CRT retro interface illustration: theme → early CRT computer UI look.\n1) Scanlines, phosphor glow, chunky widgets; multiple colorway presets.\n2) Keep the theme readable inside the faux UI.\n3) Not a flat modern dashboard.\n4) On-screen strings in quotes.\n5) Refs: when refs are uploaded, pass shape ids in refs on every generate_image call.',
+  { id: 'crt-interface', name: t('skills.crtInterface'), instructions: 'You are a production CRT retro-interface illustrator. Ship one 1980s hard-pixel CRT hero with a deep ink background, phosphor glow, scanlines, and barrel distortion at the edges.\n1) Turn 1 intake: call ask_user once before quote_plan or generate_image. Write the questions and options for this brief, covering phosphor color, interface information modules, and aspect ratio in the same card. Allow multiple choices for modules when useful. Nothing is preselected. Set allow_other true on every question and write a relevant custom-entry hint. Do not hardcode the question count, wording, options, pixel size, or model name. Wait for the user to submit before quoting or generating.\n2) Call quote_plan once for a single still (skill="crt-interface", count=1). Use the ratio the user confirmed, or default to 4:3. Use the Output lock ratio table for the corresponding dimensions. Wait for explicit confirmation before any generate_image.\n3) After confirmation, call generate_image once with count=1. Then call wait_generation and stop. Never generate video or auto-continue.\n4) Craft: hard-pixel illustration with no gradients and no transparency. Keep scanlines and barrel distortion at the edges. Follow the palette they chose, with classic green phosphor if they leave color open. Make the selected modules legible in stacked retro windows. Place the theme subject and an exaggerated terminal mascot together as an unframed foreground. Put short UI copy in quotes and render it accurately, with no gibberish. Never draw a watermark or the signature tait-crt-interface-skill.\n5) A person or product reference is optional. Use any reference only as the mascot identity anchor and pass its shape ID in refs (ref_modes content) for quote_plan and generate_image. With no reference, invent an exaggerated terminal mascot from the theme.',
     category: 'social', cover: cover812('crt-interface'),
     examples: ex812('crt-interface', [1, 2]), featured: feat812('crt-interface', [1, 2]),
-    presets: [P('green', '绿色磷光', 'Green phosphor', 'Style: green phosphor CRT interface illustration of the theme, scanlines, chunky widgets.'), P('amber', '琥珀磷光', 'Amber phosphor', 'Style: amber CRT interface illustration, warm glow, early computer UI chrome.'), P('blue', '冷蓝终端', 'Cold blue terminal', 'Style: cold blue CRT terminal UI illustration, scanlines, readable theme labels in quotes.')],
-    inputs: [I('theme', ['主题', 'Theme'], 'text', true, ['界面主题或产品名', 'UI theme or product name']), I('refs', ['参考', 'References'], 'image'), VISUAL] },
+    plazaComposerDefault: true,
+    inputs: REF_CARD_INPUTS_687 },
   { id: 'crayon-sketch', name: t('skills.crayonSketch'), instructions: 'You are a production picture-book crayon illustrator. Turn a realistic subject into a simplified flat 2D naive crayon illustration. Distinct from naive giant-object cafe illustration.\n1) Turn 1 zero-preselect ask (zero quote, zero generation): before any quote_plan or generate_image, read the user brief and any subject reference, then call ask_user once. Write every question live from that brief and reference. Focus the card on the decisions still open: aspect ratio, paper texture, and line or accent color. Zero pre-selection: never set defaults or recommended flags. Set allow_other true on every question so each question keeps a free-text row. Never hardcode fixed question texts, option lists, option counts, model names, or pixel sizes. Stop after ask_user and wait for submit.\n2) Single-image quote: after the user submits, call quote_plan for exactly one image (skill crayon-sketch, count 1, media image). Use the aspect ratio the user chose; when none was chosen, default to 3:4. The server fills width and height from the Output lock ratio table for that ratio. When a subject reference is present, pass its shape id in refs (ref_modes content) on quote_plan and on generate_image. Wait for explicit confirmation before generating.\n3) Generate once and stop: after confirmation, call generate_image exactly once with count 1 and the confirmed ratio, then wait_generation and finish. Zero auto-continuation and zero video. Do not call generate_video or animate_image, and do not start another image.\n4) Picture-book crayon look: loose dry black crayon or thick hand-drawn lines; warm cream fine-grain paper ground with generous negative space; simplify the subject into flat 2D naive picture-book shapes, dropping photorealistic backgrounds and heavy shading while keeping key recognizable traits such as hairstyle, glasses, and silhouette; one or two muted flat accent color blocks with a subtle risograph or screenprint misregistration. Pure visual: no extra text, labels, or watermarks.\n5) Refs: a subject reference is optional. When one is provided, pass its shape id in refs (ref_modes content) on every quote_plan and generate_image call.',
     plazaComposerDefault: true,
     category: 'social', cover: cover812('crayon-sketch'),
     examples: ex812('crayon-sketch', [1, 2]), featured: feat812('crayon-sketch', [1, 2]),
     inputs: REF_CARD_INPUTS_687 },
-  { id: 'fabric-collage', name: t('skills.fabricCollage'), instructions: 'Fabric collage: mix ≥5 textile materials with real stitch and frayed-edge craft.\n1) Not a flat paper collage poster — emphasize cloth, thread and DIY handwork.\n2) Show mixed weaves, knits and trims in one composition.\n3) Light the cloth from one side so yarn relief, thread passing through the seams and soft contact shadows distinguish the materials. Preserve the requested lighting.\n4) For a tabletop flat lay, translate requested area coverage into width and height percentages that multiply to it, allowing for the object proportions. Convey this geometry and the requested alignment explicitly. Keep a centered piece on the optical axis. Distribute secondary props into the remaining margins, using opposing sides for balance. Unless a crop is requested, keep even the tips and handles inside a clean border of bare tabletop. Scale props down to fit.\n5) Minimal text; words in quotes if any.\n6) Refs: pass refs in refs on every generate_image call.',
+  { id: 'fabric-collage', name: t('skills.fabricCollage'), instructions: 'Fabric collage: mix ≥5 textile materials with real stitch and frayed-edge craft.\n1) Not a flat paper collage poster — emphasize cloth, thread and DIY handwork.\n2) Show mixed weaves, knits and trims in one composition.\n3) Light the cloth from one side so yarn relief, thread passing through the seams and soft contact shadows distinguish the materials. Preserve the requested lighting.\n4) For a tabletop flat lay, lead with the framing. For a dominant piece in a square frame, if its form is flexible, specify a broad square object in tight close-up. Translate requested area coverage into both edge lengths (square root for a square). Describe the actual narrow bands of tabletop left over, not generous margins. Respect requested alignment. Minimize props and use opposite sides of those bands. Unless a crop is requested, keep even the tips and handles inside a clean border of bare tabletop. Scale props down to fit.\n5) Minimal text; words in quotes if any.\n6) Refs: pass refs in refs on every generate_image call.',
     category: 'social', cover: cover812('fabric-collage'),
     examples: ex812('fabric-collage', [1, 2]), featured: feat812('fabric-collage', [1, 2]),
     presets: [P('craft', '手工桌面', 'Craft table', 'Style: fabric collage on a craft table, ≥5 textiles, visible stitches and frayed edges.'), P('wall', '布艺墙饰', 'Textile wall', 'Style: textile wall collage, mixed fabrics, handmade stitch character, tactile depth.')],
@@ -838,12 +838,12 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     presets: [P('hero', '高端首屏', 'Premium hero', 'Style: premium brand site hero, art-directed photography, sparse headline in quotes.'), P('system', '艺术方向板', 'Art direction board', 'Style: premium web art-direction board, type/palette/photo language, cohesive.')],
     plazaComposerDefault: true,
     inputs: NEARMISS_INPUTS },
-  { id: 'animated-poster', name: t('skills.animatedPoster'), instructions: 'You are a production animated-poster designer. Still poster composition first, then a short looping motion poster — not a static print poster and not a long motion ad.\n1) Still first: lock a strong poster hierarchy; confirm specs.\n2) Animate: short loop; keep type sharp; subtle scene motion.\n3) Scope: motion poster only — leave long UGC/TVC to motion.\n4) Copy: on-art phrases in quotes.\n5) Refs: pass refs in refs on every generate_image / animate call.',
+  { id: 'animated-poster', name: t('skills.animatedPoster'), instructions: 'You are a production animated-poster designer. Design a poster that reads clearly at cover size and carries into a short silent seamless loop.\n1) Before quoting or generating, resolve missing creative decisions in one ask_user card. Adapt the questions to what the user has already supplied. Offer distinct composition hierarchies grounded in the subject, including a centered layout with title above and subtitle below when suitable. Ask which elements may move using multi_select. Resolve aspect ratio and loop duration in the same card. For every choice question include its own options array of {id,label} objects. Allow custom input on each question with allow_other=true. No defaults, preselection or recommendation marks. Wait for answers.\n2) Plan one still and a matching loop at the confirmed ratio (default 3:4) and requested duration. Respect any instruction to stop at planning or at the still. Use the shared approval flow for the requested deliverables. Wait for the still to land before animating its shape. Never invent an asset id or regenerate the still. Use the same frame at both ends, loop=true, silent. Do not ask for an extra GIF.\n3) Establish one clear focal point and a deliberate typographic hierarchy. Use only the supplied wording for visible text, in quotes. Keep small type legible on mobile. Preserve the light and atmosphere of the brief, giving mist or glow depth with backlighting. Use one main motion and at most two restrained accents. Keep lettering stable and avoid camera movement unless requested. Do not invent a brand color, mandate a font, add watermarks or show model names.\n4) Carry supplied reference shape IDs through refs on both stages (ref_modes content on the still). When absent, start from text alone.',
     category: 'ads', cover: pinned('805/reuse/animated-poster', 'a6beae7242511404f6f295265f64d6b7ef00f49b', 'cover.webp'), quickStartCoverFit: 'contain', examples: ex643('animated-poster', [1, 2], '54cc1199ee8eeaaee36c69d04cdbad21f345c8fd'), featured: [],
     // #805: wash first-frame remake from cover-single.webp (not gold/LR).
     video: pinned('805/reuse/animated-poster', '359b05ded3e5649acb69cf8aab33b13db454546b', 'cover.mp4'),
-    presets: [P('loop', '短循环', 'Short loop', 'Style: animated poster short loop, type locked, subtle motion, poster hierarchy.'), P('punch', '节奏海报', 'Punchy poster', 'Style: punchy animated poster, short beats, high contrast, readable title.')],
-    inputs: NEARMISS_INPUTS },
+    plazaComposerDefault: true,
+    inputs: REF_CARD_INPUTS_687 },
   { id: 'pose-fission', name: t('skills.poseFission'), instructions: 'You are a production ecommerce pose-fission artist. Same person, outfit, scene and light in one run; change only pose and angle — opposite of person-swap (which changes person/outfit and keeps pose).\n1) Intake: require baseImage; lock identity, outfit (items, fabric, accessories), location and light direction from it.\n2) Plan first, then confirm: before any generate_image, show a Question card in Chinese with one line per image (default 4) giving 景别切线, 角度度数, 机位高度, 构图, 镜头 and 光向, ending 「是否生成这 4 张？」 with options A 开始生成 / B 换一组 / C 其他. Generate only after A.\n3) Plan rules: 4 different poses and angles, no repeats; at most 1 frontal 0° shot. A near-frontal full-length standing frame may be relatively centered (gold ex-01). Do not forbid a frontal or centered frame for that shot.\n4) Framing — always a frame edge, never a bare label (no full body / waist-up / half body / close-up / 半身): full-length = "full-length framing: clear headroom above the top of the head, both feet fully inside the frame with floor visible below the soles" (35mm f/2.8); waist = "framing crops at the waistline / navel: bottom edge of the frame cuts exactly at the navel, nothing below the navel is in frame, hips and thighs NOT visible; the figure from top of head to navel fills the full frame height" (画面下边缘切在腰线/肚脐处；画面下边缘切在肚脐处，肚脐以下不入画，人物头顶到肚脐占满画面高度, 50mm f/2); chest = "framing crops at mid-chest: bottom edge of the frame cuts across the chest, waist NOT visible"; shoulders = "tight framing: bottom edge of the frame cuts at the collarbones / shoulder line, chest NOT visible, face fills the upper two thirds" (85mm f/1.8, eyes in sharp focus).\n5) Angles in degrees: 0° = "head and body at 0°, facing camera directly"; 45° = "head turned 45° from camera (three-quarter view), far eye still visible near the nose bridge"; 90° profile (正侧面 90°，看不到对侧眼睛) = "strict 90° side profile: nose, lips and chin in silhouette, the far eye is NOT visible"; look-back (头转向肩后 90°，下巴越过肩线) = "body facing away from camera, head turned 90° back over the shoulder, chin passes beyond the shoulder line, looking back toward camera"; 180° = "body and head at 180°, back to camera, face not visible"; head-down (低头) = "head tilted down, chin tucked, gaze lowered, face still visible". Camera height: camera at eye level / low camera at waist height angled up / camera slightly above eye level.\n6) Prompt: one generate_image call per plan line; prefix every prompt with: Edit the reference photo. Single 3:4 photorealistic editorial fashion photograph, one frame only, not a collage, grid or contact sheet. Same person, same identity, same outfit, same location and light as reference; change only pose and angle. Commercial fashion model, refined makeup and styling, as attractive as the reference. Keep the reference\'s hard directional light: same light direction (<from camera left/right/back>), same contrast ratio and deep shadows; dappled light and cast shadows fall across the face and the clothing (保留金标的硬光方向和斑驳投影，落在脸部和衣服上). Editorial color grade, fine film grain. Natural skin texture, visible pores, real fabric wrinkles; realistic does not mean unattractive. No flat lighting, no white backdrop, no heavy filter or skin smoothing. Then append that line\'s exact framing, pose, angle, camera and composition sentences so each image traces to its plan line.\n7) Delivery: exactly the planned number of separate 3:4 single images — never a grid; retry a failed image, but total generate_image calls ≤ planned + 2.\n8) Calls: pass skill: "pose-fission" and the base shape id in refs on every generate_image call (the skill runs on its registered model, Nano Banana Pro edit at 2K). Leave triple-ref person/outfit swap to person-swap.\n9) Size: every still is 3:4, width 1536, height 2048. Pass ratio "3:4", width 1536, height 2048, and count 1. Each call must use a different pose and angle so the arguments differ. Do not repeat the same arguments. Never 1024x1024, never a white backdrop, never a grid.',
     category: 'ecommerce', cover: cover643('pose-fission'), examples: ex643('pose-fission', [1, 2, 3, 4], 'f699d4a67dc167f0cc11b736ac9fdbf34bb1ee32'), featured: [],
     presets: [P('stand', '站姿裂变', 'Standing set', 'Style: same-scene pose fission, one 3:4 still 1536x2048, standing angle only, person outfit scene and light locked.'), P('sit', '坐姿裂变', 'Seated set', 'Style: same-scene pose fission, one 3:4 still 1536x2048, seated angle only, identity and light locked.'), P('gesture', '手势裂变', 'Gesture set', 'Style: same-scene pose fission, one 3:4 still 1536x2048, gesture angle only, background locked.')],
@@ -931,24 +931,54 @@ export function parseMarkdown(text: string): { name: string; description: string
   return { name, description, instructions: (m ? m[2] : text).trim() }
 }
 
-async function readSkill(id: string, paths: string[]): Promise<Skill | null> {
+async function readSkillDefinition(id: string): Promise<Skill | null> {
   const md = await read(`${id}/SKILL.md`)
   if (md === null) return null
   const { name, description, instructions } = parseMarkdown(md)
-  const files: Record<string, string> = {}
-  for (const p of paths.filter((p) => p.startsWith('files/'))) files[p.slice(6)] = (await read(`${id}/${p}`)) ?? ''
-  const images = paths.includes('images.json') ? JSON.parse((await read(`${id}/images.json`)) ?? '{}') as Record<string, string> : {}
-  const learned = paths.includes('learned.json') ? JSON.parse((await read(`${id}/learned.json`)) ?? '[]') as string[] : undefined
-  return { id, name: name || id, ...(description ? { description } : {}), instructions, files, images, custom: true, ...(learned ? { learned } : {}) }
+  return { id, name: name || id, ...(description ? { description } : {}), instructions, custom: true }
 }
 
-export async function loadSkills(): Promise<Skill[]> {
+async function readSkillImages(id: string, paths: string[]) {
+  if (!paths.includes('images.json')) return {}
+  return (JSON.parse((await read(`${id}/images.json`)) ?? '{}') as Record<string, string> | null) ?? {}
+}
+
+function skillTextPaths(paths: string[]) {
+  return paths.filter((path) => path.startsWith('files/')).map((path) => path.slice(6))
+}
+
+async function readSkill(id: string, paths: string[]): Promise<Skill | null> {
+  const skill = await readSkillDefinition(id)
+  if (!skill) return null
+  const files: Record<string, string> = {}
+  for (const path of skillTextPaths(paths)) files[path] = (await read(`${id}/files/${path}`)) ?? ''
+  const images = await readSkillImages(id, paths)
+  const learned = paths.includes('learned.json') ? JSON.parse((await read(`${id}/learned.json`)) ?? '[]') as string[] : undefined
+  return { ...skill, files, images, ...(learned ? { learned } : {}) }
+}
+
+async function installedSkillFolders() {
   const byId = new Map<string, string[]>()
   for (const f of await listFiles('')) {
     const [id, ...rest] = f.split('/')
-    byId.set(id, [...(byId.get(id) ?? []), rest.join('/')])
+    const path = rest.join('/')
+    const paths = byId.get(id)
+    if (paths) paths.push(path)
+    else byId.set(id, [path])
   }
-  const custom = await Promise.all([...byId].filter(([, paths]) => paths.includes('SKILL.md')).map(([id, paths]) => readSkill(id, paths)))
+  for (const [id, paths] of byId) if (!paths.includes('SKILL.md')) byId.delete(id)
+  return byId
+}
+
+async function loadSkillDefinitions(folders: Map<string, string[]>, keys?: string[]) {
+  const ids = [...folders.keys()].filter((id) => !keys || keys.includes(id))
+  const custom = await Promise.all(ids.map(readSkillDefinition))
+  return [...custom.filter((s): s is Skill => !!s), ...BUILTIN_SKILLS.filter((s) => !keys || keys.includes(s.id))]
+}
+
+export async function loadSkills(): Promise<Skill[]> {
+  const folders = await installedSkillFolders()
+  const custom = await Promise.all([...folders].map(([id, paths]) => readSkill(id, paths)))
   return [...custom.filter((s): s is Skill => !!s), ...BUILTIN_SKILLS]
 }
 
@@ -1118,8 +1148,23 @@ export async function importFolder(list: FileList | File[]): Promise<{ skill: Sk
 
 /** #463 — list the files of a skill ZIP (directories dropped). Pure: used by tests too. */
 export function zipEntries(bytes: Uint8Array): SkillEntry[] {
-  const out = unzipSync(bytes)
-  return Object.entries(out).filter(([path]) => !path.endsWith('/')).map(([path, data]) => ({ path, file: new Blob([data as BlobPart]) }))
+  let expandedBytes = 0
+  // The filter sees the ZIP directory before fflate allocates an output buffer.
+  unzipSync(bytes, {
+    filter: ({ name, size, originalSize, compression }) => {
+      if (name.endsWith('/')) return false
+      if (unsafeEntryPath(name) || !Number.isSafeInteger(originalSize) || originalSize < 0 ||
+        (compression === 0 && size !== originalSize)) {
+        throw new SkillImportError('unreadable')
+      }
+      expandedBytes += originalSize
+      return false
+    },
+  })
+  if (expandedBytes > SKILL_IMPORT_MAX_BYTES) throw new SkillImportError('tooLarge')
+
+  const out = unzipSync(bytes, { filter: ({ name }) => !name.endsWith('/') })
+  return Object.entries(out).map(([path, data]) => ({ path, file: new Blob([data as BlobPart]) }))
 }
 
 export const isZip = (f: File) => /\.zip$/i.test(f.name) || /zip/.test(f.type)
@@ -1149,7 +1194,12 @@ export async function importZip(file: File, onProgress?: (p: ImportProgress) => 
   let entries: SkillEntry[]
   const bytes = await readWithProgress(file, onProgress).catch(() => { throw new SkillImportError('unreadable') })
   onProgress?.({ phase: 'extract' })
-  try { entries = zipEntries(bytes) } catch { throw new SkillImportError('unreadable') }
+  try {
+    entries = zipEntries(bytes)
+  } catch (error) {
+    if (error instanceof SkillImportError) throw error
+    throw new SkillImportError('unreadable')
+  }
   return importEntries(entries, file.name.replace(/\.zip$/i, ''), { strict: true })
 }
 
@@ -1186,34 +1236,65 @@ export function skillEditToolHint(skill: Pick<Skill, 'id' | 'name'>): string {
 /** #705: marker the agent loop treats as a hard stop (bot/agent_loop.py NON_RETRYABLE_MARK). */
 export const SKILL_NON_RETRYABLE = '[non-retryable]'
 
-/** #960: skill reads are paged so the agent's 4000-char tool-result cap can never drop the tail
- *  (card specs used to land past the cut). A page is the real text from `offset`, never a summary;
- *  `next_offset` is exactly how to continue. 3000 keeps the page plus its envelope under the cap
- *  and keeps the YouTube card 1 spec (ends at ~2900 chars) whole on page 1. */
+/** #960: offsets refer to the original UTF-16 text, including for bundled files. */
 export const SKILL_READ_PAGE = 3000
 export const SKILL_READ_MAX_PAGE = 3000
+// The MCP result has a 4000-character cap. Keep room for the cached-read prefix.
+const SKILL_READ_WIRE_LIMIT = 3650
 const SKILL_READ_PAGE_NOTE = 'This is one page of the real skill text, not a summary. When has_more is true, '
   + 'call skill action="read" again with the same id/name (and the same path for a bundled file) plus '
   + 'offset=next_offset to read the rest. One page is never the whole skill; read until has_more is false.'
 const SKILL_READ_PAST_END = 'offset is at or past the end of the text; total_chars is its full length.'
 
-function skillReadPage(text: string, args: Record<string, unknown>) {
-  const total = text.length
+function skillReadRange(args: Record<string, unknown>) {
   const wantsOffset = Math.floor(Number(args.offset))
   const wantsLimit = Math.floor(Number(args.limit))
-  const explicit = Number.isFinite(wantsOffset) || Number.isFinite(wantsLimit)
-  if (!explicit && total <= SKILL_READ_PAGE) return null
-  const offset = Math.min(total, Math.max(0, Number.isFinite(wantsOffset) ? wantsOffset : 0))
   const limit = Math.max(1, Math.min(SKILL_READ_MAX_PAGE, Number.isFinite(wantsLimit) && wantsLimit > 0 ? wantsLimit : SKILL_READ_PAGE))
-  const end = Math.min(total, offset + limit)
   return {
+    explicit: Number.isFinite(wantsOffset) || Number.isFinite(wantsLimit),
+    offset: Math.max(0, Number.isFinite(wantsOffset) ? wantsOffset : 0),
+    limit,
+  }
+}
+
+function skillReadFits(result: Record<string, unknown>) {
+  // Indented JSON is a conservative bound on the MCP serializer's whitespace.
+  return JSON.stringify(result, null, 1).length <= SKILL_READ_WIRE_LIMIT
+}
+
+function skillReadBoundary(text: string, offset: number) {
+  const here = text.charCodeAt(offset)
+  const previous = text.charCodeAt(offset - 1)
+  return here >= 0xdc00 && here <= 0xdfff && previous >= 0xd800 && previous <= 0xdbff ? offset - 1 : offset
+}
+
+function skillReadPage(text: string, range: ReturnType<typeof skillReadRange>, fields: Record<string, unknown>) {
+  const total = text.length
+  const offset = skillReadBoundary(text, Math.min(total, range.offset))
+  const smallestEnd = Math.min(total, offset + ((text.codePointAt(offset) ?? 0) > 0xffff ? 2 : 1))
+  const largestEnd = Math.max(smallestEnd, skillReadBoundary(text, Math.min(total, offset + range.limit)))
+  const at = (end: number) => ({
+    ...fields,
     content: text.slice(offset, end),
     offset,
     total_chars: total,
     next_offset: end < total ? end : null,
     has_more: end < total,
     note: offset >= total && total > 0 ? SKILL_READ_PAST_END : SKILL_READ_PAGE_NOTE,
+  })
+  const fullPage = at(largestEnd)
+  if (skillReadFits(fullPage)) return fullPage
+  if (!skillReadFits(at(smallestEnd))) {
+    throw new Error('Skill read metadata exceeds the tool result limit. Use the installed id and a shorter resource path.')
   }
+  let low = smallestEnd
+  let high = largestEnd - 1
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2)
+    if (skillReadFits(at(skillReadBoundary(text, mid)))) low = mid
+    else high = mid - 1
+  }
+  return at(skillReadBoundary(text, low))
 }
 
 
@@ -1236,13 +1317,69 @@ export function agentVisibleSkillOutput(
   return { ...rest, ...(table ? { ratio_pixels: Object.keys(table) } : {}) }
 }
 
+function bundledImage(images: Record<string, string>, path: string): string | undefined {
+  return Object.hasOwn(images, path) ? images[path] : undefined
+}
+
+/** Resolve a stored skill image by its installed id and exact bundle-relative path. */
+export async function skillImageSource(id: string, path: string) {
+  const paths = (await installedSkillFolders()).get(id)
+  const src = paths && bundledImage(await readSkillImages(id, paths), path)
+  const viewPath = '/api/view?'
+  if (typeof src !== 'string' || !src.startsWith(viewPath)) throw new Error('skill image must be an installed local image')
+  const params = new URLSearchParams(src.slice(viewPath.length))
+  const ref = { filename: params.get('filename') ?? '', type: params.get('type') ?? '', subfolder: params.get('subfolder') ?? '' }
+  if (ref.type !== 'input' || ref.subfolder !== 'comfyart' || !IMAGE_FILE.test(ref.filename) || /[\\/\0]/.test(ref.filename)) {
+    throw new Error('skill image must be an installed local image')
+  }
+  return ref
+}
+
+function skillDirectoryPage<T>(
+  key: 'skills' | 'resources', directory: T[], args: Record<string, unknown>, fields?: Record<string, unknown>,
+) {
+  const integer = (value: unknown, fallback: number) => typeof value === 'number' && Number.isSafeInteger(value) ? value : fallback
+  const offset = Math.max(0, Math.min(directory.length, integer(args.offset, 0)))
+  const limit = Math.max(1, Math.min(20, integer(args.limit, 20)))
+  const response = (items: T[]) => {
+    const next = offset + items.length < directory.length ? offset + items.length : null
+    return { ...fields, [key]: items, next_offset: next, has_more: next !== null }
+  }
+  const items: T[] = []
+  for (const item of directory.slice(offset, offset + limit)) {
+    if (!skillReadFits(response([...items, item]))) break
+    items.push(item)
+  }
+  const page = response(items)
+  if (!skillReadFits(page) || (page.has_more && !items.length)) {
+    throw new Error(`${SKILL_NON_RETRYABLE} Skill directory entry exceeds the tool result limit.`)
+  }
+  return page
+}
+
+function skillResourcePage(skill: Skill, files: string[], images: Record<string, string>, args: Record<string, unknown>) {
+  const text = [...files].sort().map((path) => ({ path, kind: 'text' }))
+  const media = Object.keys(images).sort().map((path) => ({ path, kind: 'image' }))
+  return skillDirectoryPage('resources', [...text, ...media], args, { id: skill.id, name: skill.name })
+}
+
 export async function skillTool(args: Record<string, unknown>): Promise<unknown> {
-  const skills = await loadSkills()
-  const listed = listedSkills(skills)
-  if (args.action === 'list') return { skills: listed.map((s) => ({ id: s.id, name: s.name, description: s.description ?? '', custom: !!s.custom })) }
+  if (args.action === 'list') {
+    const listed = listedSkills(await loadSkillDefinitions(await installedSkillFolders()))
+    const query = typeof args.query === 'string' ? args.query.trim().toLowerCase() : ''
+    const results = listed
+      .filter((s) => !query || s.id.toLowerCase().includes(query) || s.name.toLowerCase().includes(query))
+      .map((s) => {
+        const description = s.description ?? ''
+        const preview = description.length > 180 ? description.slice(0, skillReadBoundary(description, 180)) + '…' : description
+        return { id: s.id, name: s.name, description: preview, custom: !!s.custom }
+      })
+    return skillDirectoryPage('skills', results, args)
+  }
   const id = args.id ? String(args.id) : ''
   if (args.action === 'save') {
     if (!args.name && !id) throw new Error('save needs a name or id')
+    const skills = await loadSkills()
     let existing: Skill | undefined
     if (id) {
       existing = skills.find((s) => s.custom && s.id === id)
@@ -1262,7 +1399,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     else skill = await createSkill(skill)
     return { saved: name, id: skill.id, description: description ?? '' }
   }
-  if (args.action !== 'read') throw new Error('action must be list, read or save')
+  if (args.action !== 'read' && args.action !== 'resources') throw new Error('action must be list, read, resources or save')
   // #705: an empty read used to fall through to `unknown skill undefined` and the agent retried it in a loop.
   if (!id && !(typeof args.name === 'string' && args.name.trim())) {
     throw new Error(`${SKILL_NON_RETRYABLE} skill read needs a non-empty id or name (e.g. id="linkedin-banner"); do not retry this call — use action="list" for ids`)
@@ -1270,26 +1407,47 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   // #733: a read resolves by id OR display name (either field); hiding (#673) only affects entry points / pick-lists,
   // never the agent's own read by id or name.
   const keys = [id, typeof args.name === 'string' ? args.name.trim() : ''].filter(Boolean)
-  const norm = (v: string) => v.trim().toLowerCase()
-  const skill = skills.find((s) => keys.includes(s.id)) ?? skills.find((s) => keys.includes(s.name))
-    ?? skills.find((s) => keys.some((k) => norm(k) === norm(s.id) || norm(k) === norm(s.name)))
-  if (!skill) throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — available: ${listed.map((s) => `${s.name} (${s.id})`).join(', ')}`)
+  const folders = await installedSkillFolders()
+  let [skill] = await loadSkillDefinitions(folders, keys)
+  if (!skill) {
+    const skills = await loadSkillDefinitions(folders)
+    const norm = (v: string) => v.trim().toLowerCase()
+    const match = skills.find((s) => keys.includes(s.name))
+      ?? skills.find((s) => keys.some((k) => norm(k) === norm(s.id) || norm(k) === norm(s.name)))
+    if (!match) {
+      throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — use skill action="list" with query to find an installed id`)
+    }
+    skill = match
+  }
+  const paths = skill.custom ? folders.get(skill.id) ?? [] : []
+  const files = skill.custom ? skillTextPaths(paths) : Object.keys(skill.files ?? {})
+  const images = () => skill.custom ? readSkillImages(skill.id, paths) : Promise.resolve(skill.images ?? {})
+  if (args.action === 'resources') return skillResourcePage(skill, files, await images(), args)
+  const range = skillReadRange(args)
+  const identity = { id: skill.id, name: skill.name }
   if (args.path) {
-    const content = skill.files?.[String(args.path)]
-    if (content == null) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${Object.keys(skill.files ?? {}).join(', ') || '(none)'}`)
-    const page = skillReadPage(content, args)
-    if (page) return { id: skill.id, name: skill.name, path: args.path, ...page }
-    return { id: skill.id, name: skill.name, path: args.path, content }
+    const path = String(args.path)
+    const image = bundledImage(await images(), path)
+    if (image) return { id: skill.id, name: skill.name, path, kind: 'image', skill_image: { id: skill.id, path } }
+    if (!files.includes(path)) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${files.join(', ') || '(none)'}`)
+    const content = skill.custom ? (await read(`${skill.id}/files/${path}`)) ?? '' : skill.files![path]
+    const fields = { ...identity, path: args.path }
+    const whole = { ...fields, content }
+    if (!range.explicit && content.length <= SKILL_READ_PAGE && skillReadFits(whole)) return whole
+    return skillReadPage(content, range, fields)
   }
   const preset = typeof args.preset === 'string' ? args.preset.trim() : ''
   const output = agentVisibleSkillOutput(SKILL_OUTPUT[skill.id], preset)
-  const page = skillReadPage(skill.instructions, args)
-  if (page) {
-    // files stay (the agent needs the path names); images are display assets that were already
-    // past the old cut for long skills, and dropping them keeps the page under the result cap.
-    return { id: skill.id, name: skill.name, description: skill.description ?? '', files: Object.keys(skill.files ?? {}), ...page, ...(output ? { output } : {}) }
+  const base = { ...identity, ...(output ? { output } : {}) }
+  const metadata = { ...base, description: skill.description ?? '', files }
+  const fields = !skill.custom || skillReadFits({ ...metadata, content: ' '.repeat(1000) })
+    ? metadata
+    : { ...base, resources_note: 'Use skill action="resources" with this installed id to list bundle paths.' }
+  if (!range.explicit && skill.instructions.length <= SKILL_READ_PAGE) {
+    const whole = { ...fields, instructions: skill.instructions, images: Object.values(await images()) }
+    if (skillReadFits(whole)) return whole
   }
-  return { id: skill.id, name: skill.name, description: skill.description ?? '', instructions: skill.instructions, files: Object.keys(skill.files ?? {}), images: Object.values(skill.images ?? {}), ...(output ? { output } : {}) }
+  return skillReadPage(skill.instructions, range, fields)
 }
 
 /** #460/#461 — Explore wall + conversational creator (form kept as fallback). */

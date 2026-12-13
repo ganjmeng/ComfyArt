@@ -27,7 +27,8 @@ from ComfyArt.bot.local_llm import (
 from ComfyArt.bot.providers import TurnHandle, TurnRequest
 from ComfyArt.bot.skill_output import apply_generate, single_image_skip
 
-PPT = "ppt-visual"
+# Exercise the three-image contract after PPT moved to a single cover.
+PACK = "product-website"
 SINGLE = "yingzao"
 
 
@@ -184,7 +185,7 @@ def test_notaskid_failure_is_not_resubmitted_and_ledger_has_one_failure():
     submits: list[dict] = []
     try:
         provider = _provider()
-        turn, run = _run(provider, chat, PPT, ("q-confirmed", 1))
+        turn, run = _run(provider, chat, PACK, ("q-confirmed", 1))
 
         async def go():
             await _dispatch(provider, turn, run, [{"id": "a", "prompt": "slide one"}], ["notask"], submits)
@@ -213,7 +214,7 @@ def test_interrupted_submit_is_possibly_billed_and_not_resubmitted(failure):
     submits: list[dict] = []
     try:
         provider = _provider()
-        turn, run = _run(provider, chat, PPT, ("q-confirmed", 1))
+        turn, run = _run(provider, chat, PACK, ("q-confirmed", 1))
 
         async def go():
             first = await _dispatch(provider, turn, run, [{"id": "a", "prompt": "slide one"}], [failure], submits)
@@ -245,7 +246,7 @@ def test_retry_after_a_new_confirmation_submits_exactly_once():
     submits: list[dict] = []
     try:
         provider = _provider()
-        turn, run = _run(provider, chat, PPT, ("q-first", 1))
+        turn, run = _run(provider, chat, PACK, ("q-first", 1))
 
         async def go():
             await _dispatch(provider, turn, run, [{"id": "a", "prompt": "slide one"}], ["notask"], submits)
@@ -340,7 +341,7 @@ async def test_real_start_records_the_ask_id_and_priced_units(monkeypatch, quote
     message = chat_store.create_message(chat_id=chat, role="assistant", blocks=[])
     state = ACTIVE_TURNS[chat] = _TurnState(TurnHandle(), chat, message["id"])
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
-    turn, run = _run(provider, chat, PPT)
+    turn, run = _run(provider, chat, PACK)
     store = run.store = SqliteRunStore()
     store.create_run(run_id=run.run_id, chat_id=chat, message_id=message["id"], mode=run.mode, goal=run.goal,
                      owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
@@ -388,9 +389,9 @@ async def test_real_start_records_the_ask_id_and_priced_units(monkeypatch, quote
 
 async def test_noninteractive_quote_result_does_not_create_an_approval():
     chat = "c-1144-unconfirmed"
-    _install(chat, PPT, 1)
+    _install(chat, PACK, 1)
     provider = _provider()
-    turn, run = _run(provider, chat, PPT)
+    turn, run = _run(provider, chat, PACK)
     submits: list[dict] = []
     try:
         await _dispatch(provider, turn, run, [
@@ -406,11 +407,11 @@ async def test_noninteractive_quote_result_does_not_create_an_approval():
 @pytest.mark.parametrize("approval", ["prior-message", "same-message"])
 async def test_strict_quote_scope_refusal_is_not_counted_as_completed(monkeypatch, approval):
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
-    turn, run = _run(provider, "c-1160-strict-scope", PPT)
+    turn, run = _run(provider, "c-1160-strict-scope", PACK)
     gate = _PlanGate(turn.chat_id)
     submits = []
     quote = {"quote_id": "quote-a", "quote_steps": [{
-        "tool": "generate_image", "arguments": {"skill": PPT, "prompt": "A", "count": 1},
+        "tool": "generate_image", "arguments": {"skill": PACK, "prompt": "A", "count": 1},
     }]}
     monkeypatch.setitem(ACTIVE_TURNS, turn.chat_id, SimpleNamespace(blocks=[]))
 
@@ -451,7 +452,7 @@ async def test_strict_quote_scope_refusal_is_not_counted_as_completed(monkeypatc
 @pytest.mark.parametrize(("case", "skill", "copy"), [
     pytest.param("unsupported-ratio", "banner-design-director", "未提交", id="unsupported-ratio"),
     pytest.param("pending-shot-plan", shot_plan.SKILL_ID, shot_plan.REFUSE, id="pending-shot-plan"),
-    pytest.param("failed-quote", PPT, "offline quote failure", id="failed-quote"),
+    pytest.param("failed-quote", PACK, "offline quote failure", id="failed-quote"),
 ])
 async def test_pre_submit_error_does_not_add_a_completed_step(monkeypatch, case, skill, copy):
     provider = _provider()
@@ -498,7 +499,7 @@ async def test_unapproved_quote_remains_visible_without_a_completed_step(monkeyp
     from test_single_gen_confirm_418 import _one
 
     provider = _provider()
-    turn, run = _run(provider, "c-1160-unapproved-quote", PPT)
+    turn, run = _run(provider, "c-1160-unapproved-quote", PACK)
     submits = []
     trace = SimpleNamespace(events=[])
     monkeypatch.setitem(ACTIVE_TURNS, turn.chat_id, SimpleNamespace(blocks=[]))
@@ -545,7 +546,7 @@ async def test_single_image_skip_does_not_create_a_second_completed_step():
 async def test_distinct_stage_after_an_implicit_approval_needs_a_new_start(
         monkeypatch, choice, first_count, next_count):
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
-    turn, run = _run(provider, "c-1147-implicit-stages", PPT)
+    turn, run = _run(provider, "c-1147-implicit-stages", PACK)
     checked, submits = [], []
     threshold = 0.01
 
@@ -597,7 +598,7 @@ async def test_implicit_quote_prior_stage_frames_are_not_quoted_again(monkeypatc
     from ComfyArt.api.run_store_sqlite import SqliteRunStore
 
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
-    turn, run = _run(provider, "c-1160-implicit-stages", PPT)
+    turn, run = _run(provider, "c-1160-implicit-stages", PACK)
     gate = _PlanGate(turn.chat_id)
     submits, confirmations = [], []
     monkeypatch.setitem(ACTIVE_TURNS, turn.chat_id, SimpleNamespace(blocks=[]))
@@ -630,7 +631,7 @@ async def test_implicit_quote_prior_stage_frames_are_not_quoted_again(monkeypatc
                          owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
                          state=saved)
         saved = store.get_run(run.run_id)["state"]
-        _, run = _run(provider, turn.chat_id, PPT)
+        _, run = _run(provider, turn.chat_id, PACK)
         run.paid = saved["paid"]
         run.load_persisted_counters(saved)
         gate = _PlanGate(turn.chat_id, run.confirmed_plan_scope)
@@ -650,7 +651,7 @@ async def test_implicit_quote_prior_stage_frames_are_not_quoted_again(monkeypatc
 
     # A later explicit Start can approve Alpha again, including when it is a separate tool message.
     await _dispatch(provider, turn, run, [], [], submits, quote_id="explicit-alpha", gate=gate, quote_steps=[
-        {"tool": "generate_image", "arguments": {"skill": PPT, "prompt": "Alpha", "count": 1}},
+        {"tool": "generate_image", "arguments": {"skill": PACK, "prompt": "Alpha", "count": 1}},
     ])
     before_repeat = len(submits)
     retry = await _dispatch(provider, turn, run, [{**renamed, "id": "explicit-repeat"}], ["ok"], submits, gate=gate)
@@ -662,7 +663,7 @@ async def test_implicit_quote_prior_stage_frames_are_not_quoted_again(monkeypatc
 async def test_pricing_refusal_does_not_use_an_approved_image_unit():
     chat = "c-1144-price-refusal"
     provider = _provider()
-    turn, run = _run(provider, chat, PPT, ("q-confirmed", 1))
+    turn, run = _run(provider, chat, PACK, ("q-confirmed", 1))
     submits: list[dict] = []
 
     async def failed_price(name, args):
@@ -686,7 +687,7 @@ async def test_pricing_refusal_does_not_use_an_approved_image_unit():
 async def test_replaying_a_paid_call_reuses_its_result_after_the_quote_is_spent():
     chat = "c-1144-paid-replay"
     provider = _provider()
-    turn, run = _run(provider, chat, PPT, ("q-confirmed", 1))
+    turn, run = _run(provider, chat, PACK, ("q-confirmed", 1))
     submits: list[dict] = []
     call = {"id": "same-tool-call", "prompt": "hero"}
 
@@ -710,7 +711,7 @@ async def _approve_two_rows(monkeypatch, turn, run, provider, gate):
     monkeypatch.setattr(provider, "_threshold", lambda: 0)
     monkeypatch.setattr(provider, "_quote_route", lambda *args: ("test/image-model", {}))
     monkeypatch.setattr(provider, "_confirm_plan", confirm)
-    steps = [{"tool": "generate_image", "arguments": {"skill": PPT, "prompt": name, "count": 1}}
+    steps = [{"tool": "generate_image", "arguments": {"skill": PACK, "prompt": name, "count": 1}}
              for name in ("A", "B")]
     await _dispatch(provider, turn, run, [], [], [], quote_id="model-quote", quote_steps=steps, gate=gate)
     assert run.confirmed_image_quote == ("approved-rows", 2)
@@ -718,9 +719,9 @@ async def _approve_two_rows(monkeypatch, turn, run, provider, gate):
 
 async def test_successful_row_cannot_spend_another_rows_approval(monkeypatch):
     chat = "c-1144-row-allowance"
-    _install(chat, PPT, 2)
+    _install(chat, PACK, 2)
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
-    turn, run = _run(provider, chat, PPT)
+    turn, run = _run(provider, chat, PACK)
     gate = _PlanGate(chat)
     submits: list[dict] = []
     try:
@@ -745,9 +746,9 @@ async def test_restored_approval_keeps_rows_and_pending_frames(monkeypatch, inte
         pass
 
     chat = "c-1144-restored-rows"
-    _install(chat, PPT, 2)
+    _install(chat, PACK, 2)
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
-    turn, run = _run(provider, chat, PPT)
+    turn, run = _run(provider, chat, PACK)
     store = run.store = SqliteRunStore()
     store.create_run(run_id=run.run_id, chat_id=chat, message_id="", mode=run.mode, goal=run.goal,
                      owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
@@ -765,7 +766,7 @@ async def test_restored_approval_keeps_rows_and_pending_frames(monkeypatch, inte
             await _dispatch(provider, turn, run, first, ["ok"], submits, gate=gate)
             run.checkpoint()
         saved = store.get_run(run.run_id)["state"]
-        _, restored = _run(provider, chat, PPT)
+        _, restored = _run(provider, chat, PACK)
         restored.paid = saved["paid"]
         restored.load_persisted_counters(saved)
         assert [row["remaining"] for row in restored.confirmed_image_rows] == [0, 1]
@@ -792,7 +793,7 @@ async def test_restored_approval_keeps_rows_and_pending_frames(monkeypatch, inte
 async def test_legacy_remaining_total_does_not_authorize_a_new_call():
     chat = "c-1144-legacy-rows"
     provider = _provider()
-    turn, run = _run(provider, chat, PPT)
+    turn, run = _run(provider, chat, PACK)
     run.load_persisted_counters({
         "confirmed_image_quote": ["old-approval", 2],
         "count_table_sent": {"old-approval": 1},
@@ -845,9 +846,9 @@ async def test_repeated_quote_refusals_stop_without_changing_unknown_billing(mon
 
 async def test_browser_relay_timeout_remains_pending_and_cannot_repeat(monkeypatch):
     chat = "c-1144-relay-timeout"
-    _install(chat, PPT, 2)
+    _install(chat, PACK, 2)
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
-    turn, run = _run(provider, chat, PPT)
+    turn, run = _run(provider, chat, PACK)
     gate = _PlanGate(chat)
     submits: list[dict] = []
     try:
@@ -892,7 +893,7 @@ async def test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay(b
         return response
 
     monkeypatch.setattr(provider, "_mcp_call_tool", capture)
-    turn, run = _run(provider, chat, PPT, ("confirmed-test", 1))
+    turn, run = _run(provider, chat, PACK, ("confirmed-test", 1))
     turn.mcp_endpoint = str(bot_client.make_url(f"/comfyart/mcp?bot_chat={chat}"))
     store = run.store = SqliteRunStore()
     store.create_run(run_id=run.run_id, chat_id=chat, message_id="", mode=run.mode, goal=run.goal,
@@ -933,7 +934,7 @@ async def test_lost_browser_reply_is_unknown_from_mcp_through_usage_and_replay(b
 async def test_budget_increase_does_not_authorize_retry_after_unquoted_failure(monkeypatch):
     chat = "c-1144-over-budget"
     provider = _provider()
-    turn, run = _run(provider, chat, PPT)
+    turn, run = _run(provider, chat, PACK)
     submits, approvals = [], []
     run.budget.limits.credits = 0
 
@@ -956,7 +957,7 @@ async def test_budget_increase_does_not_authorize_retry_after_unquoted_failure(m
 
 async def test_rejected_admission_does_not_raise_the_credit_ceiling():
     provider = _provider()
-    _turn, run = _run(provider, "c-1144-refused-budget", PPT)
+    _turn, run = _run(provider, "c-1144-refused-budget", PACK)
     approvals: list[float] = []
     run.budget.limits.credits = 0.02
 
@@ -984,7 +985,7 @@ async def test_stop_during_paid_admission_does_not_reserve_or_submit(monkeypatch
     from ComfyArt.api.run_store_sqlite import SqliteRunStore
 
     provider = _provider()
-    turn, run = _run(provider, "c-1147-stop-admission", PPT, ("image-approval", 1))
+    turn, run = _run(provider, "c-1147-stop-admission", PACK, ("image-approval", 1))
     handle = TurnHandle()
     submits, budget_asks = [], []
     run.budget.limits.credits = 0.02
@@ -1023,7 +1024,7 @@ async def test_usage_preserves_the_billing_outcome(monkeypatch, outcome, status,
     from ComfyArt.api.run_store_sqlite import SqliteRunStore
 
     provider = _provider()
-    turn, run = _run(provider, "c-1147-usage", PPT)
+    turn, run = _run(provider, "c-1147-usage", PACK)
     store = run.store = SqliteRunStore()
     store.create_run(run_id=run.run_id, chat_id=turn.chat_id, message_id="", mode=run.mode, goal=run.goal,
                      owner_id=run.owner_id, workspace_id=run.workspace_id, project_id=run.project_id,
@@ -1052,7 +1053,7 @@ async def test_usage_preserves_the_billing_outcome(monkeypatch, outcome, status,
         assert item["amount_usd"] is None and item["status"] == "unknown" and default_items == []
         run.checkpoint()
         saved = store.get_run(run.run_id)["state"]
-        _, restored = _run(provider, turn.chat_id, PPT)
+        _, restored = _run(provider, turn.chat_id, PACK)
         restored.paid = saved["paid"]
         restored.load_persisted_counters(saved)
         replay = await _dispatch(provider, turn, restored, call, [], submits)
@@ -1072,7 +1073,7 @@ def test_failed_frame_of_n_is_not_resent_and_attempts_stay_within_n():
     submits: list[dict] = []
     try:
         provider = _provider()
-        turn, run = _run(provider, chat, PPT, ("q-confirmed", n))
+        turn, run = _run(provider, chat, PACK, ("q-confirmed", n))
 
         async def go():
             await _dispatch(provider, turn, run, [
@@ -1121,7 +1122,7 @@ def test_successful_single_image_and_n_frame_flows_keep_the_prompt():
     multi_submits: list[dict] = []
     try:
         provider = _provider()
-        turn, run = _run(provider, multi_chat, PPT, ("q-three", 3))
+        turn, run = _run(provider, multi_chat, PACK, ("q-three", 3))
         prompts = ["page 1", "page 2", "page 3"]
         asyncio.run(_dispatch(
             provider, turn, run,
@@ -1145,9 +1146,9 @@ def test_restored_quote_of_three_sends_nothing_more(fresh_user_dir, legacy):  # 
     token = BOT_CHAT_ID.set(chat)
     submits: list[dict] = []
     try:
-        blocks = _install(chat, PPT, 3)
+        blocks = _install(chat, PACK, 3)
         provider = _provider()
-        turn, run = _run(provider, chat, PPT, ("q-confirmed", 3))
+        turn, run = _run(provider, chat, PACK, ("q-confirmed", 3))
         store = SqliteRunStore()
         run.store = store
         run.blocks = list(blocks)
@@ -1168,7 +1169,7 @@ def test_restored_quote_of_three_sends_nothing_more(fresh_user_dir, legacy):  # 
             del saved["state"]["confirmed_image_quote"]
 
         fresh = provider._paid_run_context(turn, window=270_000, lang="zh", policy=provider._run_policy())
-        fresh.current_skill = PPT
+        fresh.current_skill = PACK
         fresh.pricer = run.pricer
         fresh.blocks = list(saved["state"]["blocks"])
         fresh.load_persisted_counters(saved["state"])

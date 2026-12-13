@@ -27,8 +27,8 @@ export interface WsInputs {
   user_ratio?: string
   /** #707: the downloaded file must match width×height. Not sent to the provider. */
   size_lock?: boolean
-  /** P1 hotfix (#911): 'ratio' for Sunburst pins (ratio <= 1%, long side >= target). Not sent to the provider. */
-  size_lock_mode?: 'ratio'
+  /** Check the native ratio, or opt in to proportional fitting. Not sent to the provider. */
+  size_lock_mode?: 'ratio' | 'ratio_cover'
   /** The skill row declares opaque output: flatten alpha onto white, void full-frame noise. Not sent to the provider. */
   opaque_output?: boolean
   ratio?: string

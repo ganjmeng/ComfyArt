@@ -1,10 +1,14 @@
-import { Box, createShapeId, type Editor, type TLFrameShape, type TLShape, type TLShapeId } from 'tldraw'
+import { sha256 } from '@noble/hashes/sha2.js'
+import { bytesToHex } from '@noble/hashes/utils.js'
+import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
-import { settingsAtom } from './bot'
+import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
+import { chatIdAtom, settingsAtom } from './bot'
 import { placeInChatFrame } from './chatFrame'
+import { uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
 import { genInfoOf } from './generate'
-import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset } from './jobs'
+import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
 import { buildSlides } from './slides'
@@ -14,11 +18,56 @@ import { HTML, type HtmlShape } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
-import { skillTool } from './skills'
+import { skillImageSource, skillTool } from './skills'
 import { t } from './i18n'
 
 export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
+
+function imagePlacement(editor: Editor, args: Args, source: { w: number; h: number }) {
+  const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
+  if (frame?.type !== 'frame') throw new Error('destination must be a frame')
+  const { x, y, width, height } = args
+  if (![x, y, width, height].every(Number.isFinite) || x < 0 || y < 0 || width <= 0 || height <= 0 ||
+      x + width > frame.props.w || y + height > frame.props.h) {
+    throw new Error('the destination rectangle must be inside the frame')
+  }
+  const { left, top, right, bottom } = args.crop ?? {}
+  if (![left, top, right, bottom].every(Number.isFinite) || left < 0 || top < 0 || right > 1 || bottom > 1 ||
+      left >= right || top >= bottom) {
+    throw new Error('crop must be ordered normalized bounds inside the original image')
+  }
+  const cropWidth = source.w * (right - left)
+  const cropHeight = source.h * (bottom - top)
+  if (![cropWidth, cropHeight].every(Number.isFinite) || cropWidth <= 0 || cropHeight <= 0 ||
+      Math.abs(width - height * cropWidth / cropHeight) > 0.5) {
+    throw new Error('the destination aspect ratio must match the cropped image')
+  }
+  const crop = { topLeft: { x: left, y: top }, bottomRight: { x: right, y: bottom } }
+  return { frame, x, y, props: { w: width, h: height, crop } }
+}
+
+async function placeBundledImage(editor: Editor, args: Args) {
+  const { id, path } = args.skill_image ?? {}
+  if (args.id !== undefined || typeof id !== 'string' || !id || typeof path !== 'string' || !path) {
+    throw new Error('pass either a canvas id or a skill_image with an installed skill id and relative path')
+  }
+  const frameBefore = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
+  if (frameBefore?.type !== 'frame') throw new Error('destination must be a frame')
+  const revision = artboardContentRevision(editor, frameBefore)
+  const ref = await skillImageSource(id, path)
+  const media = await toMedia(ref, 'image')
+  const placed = imagePlacement(editor, args, media)
+  if (placed.frame !== frameBefore || artboardContentRevision(editor, placed.frame) !== revision) {
+    throw new Error('destination frame changed while reading the skill image')
+  }
+  let shapeId!: TLShapeId
+  editor.run(() => {
+    shapeId = placeMedia(editor, media, path.split('/').pop() || ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)
+    editor.updateShape<TLImageShape>({ id: shapeId, type: 'image', props: placed.props })
+  })
+  return { id: shapeId }
+}
 
 const MAX_SHAPES = 300
 const VIEW_MAX_PX = 1024
@@ -74,9 +123,14 @@ async function blobBase64(blob: Blob): Promise<string> {
 }
 
 function textProps(args: Args): Partial<TextShape['props']> {
+  const weight = args.font_weight
+  if (weight !== undefined && (!Number.isInteger(weight) || weight < 1 || weight > 1000)) {
+    throw new Error('font_weight must be an integer from 1 to 1000')
+  }
   return {
     text: String(args.text ?? ''),
     ...(args.font_size ? { size: Number(args.font_size) } : {}),
+    ...(weight !== undefined ? { weight } : {}),
     ...(args.color ? { color: String(args.color) } : {}),
     ...(args.font ? { font: String(args.font) } : {}),
     ...(args.align ? { align: String(args.align) } : {}),
@@ -86,6 +140,19 @@ function textProps(args: Args): Partial<TextShape['props']> {
 
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
+    if (Array.isArray(args.export_revisions_for)) {
+      const frames = [...new Set(args.export_revisions_for)].slice(0, MAX_SHAPES).flatMap((id) => {
+        const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
+        return frame?.type === 'frame' ? [frame] : []
+      })
+      const exportRevisions = Object.fromEntries(frames.map((frame) => [frame.id, {
+        width: frame.props.w, height: frame.props.h, content_revision: artboardContentRevision(editor, frame),
+      }]))
+      return {
+        export_revisions: exportRevisions,
+        shapes: frames.map((frame) => ({ id: frame.id, type: frame.type, width: frame.props.w, height: frame.props.h })),
+      }
+    }
     const page = pageOf(editor, args.page)
     const ids = [...editor.getPageShapeIds(page.id)]
     const shapes = toPageShapes(editor, ids).filter((s) => s.type !== COMMENT).slice(0, MAX_SHAPES).map((s) => describe(editor, s))
@@ -170,6 +237,65 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     editor.createShape<TLFrameShape>({ id, type: 'frame', x: Number(args.x ?? center.x - w / 2), y: Number(args.y ?? center.y - h / 2), props: { w, h, name: String(args.name ?? t('common.artboard')) } })
     if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
     return { id }
+  },
+  place_image: (editor, args) => {
+    if (args.skill_image !== undefined) return placeBundledImage(editor, args)
+    const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
+    const asset = source?.type === 'image' && source.props.assetId ? editor.getAsset(source.props.assetId) : undefined
+    if (source?.type !== 'image' || asset?.type !== 'image' || !asset.props.src) throw new Error('source must be an image with an available canvas asset')
+    const { frame, x, y, props } = imagePlacement(editor, args, asset.props)
+    const id = createShapeId()
+    editor.createShape<TLImageShape>({
+      id, type: 'image', parentId: frame.id, x, y,
+      props: { ...props, assetId: asset.id, altText: source.props.altText },
+    })
+    return { id }
+  },
+  export_artboard: async (editor, args, _onError, chat) => {
+    const frame = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
+    if (frame?.type !== 'frame' || !editor.getSortedChildIdsForParent(frame.id).length) {
+      throw new Error('export requires a non-empty artboard')
+    }
+    const { width, height } = args
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 ||
+        frame.props.w !== width || frame.props.h !== height) {
+      throw new Error('export width and height must match the artboard at 1x')
+    }
+    const { revision, hasChanged, dispose } = watchArtboardExport(editor, frame)
+    const currentFrame = () => {
+      const current = editor.getShape(frame.id)
+      if (current?.type !== 'frame' || current.props.w !== width || current.props.h !== height) {
+        throw new Error('artboard size changed during export')
+      }
+      if (hasChanged() || artboardContentRevision(editor, current) !== revision) {
+        throw new Error('artboard content changed during export')
+      }
+      return current
+    }
+    try {
+      const { blob } = await exportImage(editor, [frame.id], {
+        format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
+      })
+      const image = await createImageBitmap(blob)
+      const matches = image.width === width && image.height === height
+      image.close()
+      if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
+      const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
+      currentFrame()
+      const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
+      const url = viewUrl(await uploadImage(blob, `${Array.from(name).slice(0, 36).join('')}-${digest}.png`))
+      const current = currentFrame()
+      const delivery = { url, width, height, format: 'png', content_revision: revision, sha256: digest }
+      editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: delivery } })
+      if ((!chat || chatIdAtom.get() === chat) && editor.getAncestorPageId(current) === editor.getCurrentPageId() &&
+          !editor.isShapeHidden(current) && current.opacity > 0) {
+        const bounds = editor.getShapePageBounds(current)
+        if (bounds) editor.zoomToBounds(bounds, { inset: 112, targetZoom: 1 })
+      }
+      return { id: frame.id, status: 'done', ...delivery }
+    } finally {
+      dispose()
+    }
   },
   update_shapes: (editor, args) => {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
