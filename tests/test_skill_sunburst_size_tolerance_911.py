@@ -307,6 +307,48 @@ async def test_qa6_skill_full_flow_delivers_the_file(ws, sunburst_catalog, skill
 
 # ---------- explicit cover fit (shared raster delivery) ----------
 
+@pytest.mark.parametrize("name,metadata,extra,expect_cover", [
+    ("CRT Retro Interface", None, {}, True),
+    ("unlisted-canvas", {"still_delivery": RATIO_COVER}, {}, True),
+    ("unlisted-canvas", {"still_delivery": "resize_everything"}, {}, False),
+    ("unlisted-canvas", {"still_delivery": {"mode": RATIO_COVER}}, {}, False),
+    ("unlisted-canvas", {"still_delivery": RATIO_COVER, "media": "video"}, {}, False),
+    ("crt-interface", {}, {}, False),
+    ("crt-interface", None, {"exact_size_pin": True}, False),
+    ("unknown-canvas", None, {"size_lock_mode": RATIO_COVER}, False),
+])
+async def test_relay_cover_follows_output_metadata(monkeypatch, name, metadata, extra, expect_cover):
+    from ComfyArt.api.mcp_tools import canvas
+    from ComfyArt.bot import skill_output
+
+    if metadata is not None:
+        # Register another row using the same alias index as the built-in rows.
+        row = dict(skill_output.OUTPUTS["crt-interface"], names=(name,))
+        row.pop("still_delivery", None)
+        row.update(metadata)
+        monkeypatch.setitem(skill_output.OUTPUTS, name, row)
+        monkeypatch.setitem(skill_output._BY_NAME, name, name)
+    sent = []
+
+    async def submit(action, args, *_args, **_kwargs):
+        sent.append(args)
+        return {}
+
+    async def catalog():
+        return FIXTURE
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    monkeypatch.setattr(wavespeed, "catalog", catalog)
+    await canvas._relay_run("generate_image", {
+        "skill": name, "prompt": "A ceramic vessel", "ratio": "4:3",
+        **extra,
+    }, "", 10)
+    [args] = sent
+    assert args["size_lock"] and args["width"] > 0 and args["height"] > 0
+    assert (args.get("size_lock_mode") == RATIO_COVER) is expect_cover
+    assert "skill" not in args and "still_delivery" not in args
+
+
 def _assert_landscape_cover_delivery(out, body):
     import folder_paths
 

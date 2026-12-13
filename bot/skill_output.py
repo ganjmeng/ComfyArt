@@ -361,6 +361,7 @@ OUTPUTS: dict[str, dict] = {
     "crt-interface": {
         "width": 2048, "height": 1536, "ratio": "4:3", "images": 1, "images_max": 1,
         "media": "image",
+        "still_delivery": "ratio_cover",
         "agent_plan": True,
         "no_template_default": True,
         "no_placeholder_quote": True,
