@@ -1,0 +1,34 @@
+{
+  "R": {
+    "native_1x_export_sha256": "0929df2c1e4db62126d7396e22f7809188b03e16dc50818818a4a3b61e63dd7c",
+    "zip_sha256": "60fe02c2d4001ea5593f6bd262a7ceddac48eeef8ff49256bf8641babfc2107b",
+    "cold_toolbar_download_and_fresh_export_match": true
+  },
+  "J": {
+    "native_1x_export_sha256": "e6713416316537c558d092bb1ec01aca0f92c6e553a25c5c9c3498c81c3ad3a7",
+    "zip_sha256": "b7efec316045c32203a805ce372084ad8a86702d212b3422db3c100057131175",
+    "cold_toolbar_download_and_fresh_export_match": true
+  },
+  "AChangedBox": [
+    98,
+    1828,
+    1265,
+    1908
+  ],
+  "W": {
+    "native_1x_export_sha256": "149e6207d0c97f1a28e4d42328ada4680819c8293d6e93503c2edd12f554387d",
+    "zip_sha256": "6ea437c04c04267320b288d4dccb6210c5c47667eb89c3e9ecb91d80e7e0fda3",
+    "cold_toolbar_download_and_fresh_export_match": true
+  },
+  "K": {
+    "native_1x_export_sha256": "061262e9d6d3bb548d939d9fe9bfe36eddeb9318e788b12179a11ef60b947a7b",
+    "zip_sha256": "031485e1c6c96fea6d80e8b10eb9061b15877aac774afa1da8b2b0be6ca6fe3d",
+    "cold_toolbar_download_and_fresh_export_match": true
+  },
+  "BChangedBox": [
+    528,
+    476,
+    1008,
+    560
+  ]
+}
