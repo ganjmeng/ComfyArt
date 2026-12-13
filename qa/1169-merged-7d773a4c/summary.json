@@ -1,0 +1,21 @@
+{
+  "base": "b6d3407490e91311a8a18e9ef0ba7698e92748d3",
+  "after_1154_tree": "a7c6ba5982c5d945db5530900244bac21465c76d",
+  "after_1154_dist": "e2feae71c79a32bb6847c407eb1e697d21825c47",
+  "pre_test_tree": "ddb1613b0e48623080b55c6e815c5edb2669ea87",
+  "final_tree": "f5096f21ae5232794e32792efdb21bef90e2f82c",
+  "final_src": "be7d7f807442884be930f40e13b2b35448e7f14f",
+  "final_tests": "8fbc4c585bad8ade2bd2df9444e9cbf5e75682ed",
+  "final_dist": "5f7ea5d11be7219e3847d8687d745646b2c0d4ba",
+  "generated_conflicts": 13,
+  "passed_checks_by_run": {
+    "1154/unit": 20,
+    "1154/browser/browser": 2,
+    "1169/unit": 24,
+    "1169/browser/browser": 8,
+    "1169/final/browser": 32
+  },
+  "final_upscale_posts": 6,
+  "live_provider": false,
+  "full_gate": false
+}
