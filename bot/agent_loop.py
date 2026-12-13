@@ -1008,6 +1008,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
                      export_reply: str | None = None) -> TurnResult:
         check = await goal_check(final=True)
+        if stop.code == "stuck:repeat" and handle.stop_requested:
+            stop = Stop(StopReason.USER_STOP, step=stop.step)
         if stop.reason == StopReason.DONE and (check.from_native_export or export_reply is not None) and not check.passed:
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
         if export_reply and stop.reason == StopReason.DONE and check.from_native_export and check.passed:
@@ -1067,6 +1069,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "budget_loop": True, "run": ctx,
             "identical": IdenticalCallGuard()}
     gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
+    export_hint = False
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
         if resumed is None:
@@ -1104,6 +1107,17 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 await emit(BotEvent(t="run_compress", input={"run_id": ctx.run_id, "count": ctx.compressions}))
             request_messages = prune_images(
                 _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
+            if export_hint and request_messages and request_messages[0].get("role") == "system":
+                # One request only. Preserve the tool JSON, user messages and saved transcript.
+                system = request_messages[0]
+                hint = ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
+                        "直接用用户的语言简短回复，无需再调用 get_canvas 或重复导出。应用会核对画板修订。"
+                        "有未完成或不确定的事项时，继续处理或询问用户。" if ctx.lang == "zh" else
+                        "Check the saved PNG against the requested dimensions, count and all deliverables. "
+                        "If all are satisfied, reply briefly in the user's language without calling get_canvas "
+                        "or exporting again. The app checks the artboard revision. Otherwise continue or ask.")
+                request_messages = [{**system, "content": system["content"] + "\n\n" + hint}, *request_messages[1:]]
+            export_hint = False
             try:
                 if replay is not None:
                     # Crash mid-step: re-dispatch the exact same tool calls (same step + tool_call_id), so the
@@ -1320,6 +1334,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                               ctx.run_id, stall, ctx.budget.used.steps)
                 else:
                     return await finish(Stop(StopReason.STUCK, stall, step=ctx.budget.used.steps))
+            if len(tool_calls) == len(obs) == 1 and obs[0].tool == "export_artboard" and not obs[0].failed:
+                exports = sc_mod._artboard_exports(ctx.blocks[b_before:])
+                export_hint = bool(exports and any(state.content_revision for state in exports.values()))
             ctx.checkpoint(messages)
             await emit_budget()
     except LeaseLost:

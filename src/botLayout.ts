@@ -3,7 +3,7 @@ import { bytesToHex } from '@noble/hashes/utils.js'
 import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
-import { settingsAtom } from './bot'
+import { chatIdAtom, settingsAtom } from './bot'
 import { placeInChatFrame } from './chatFrame'
 import { uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
@@ -251,7 +251,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     })
     return { id }
   },
-  export_artboard: async (editor, args) => {
+  export_artboard: async (editor, args, _onError, chat) => {
     const frame = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
     if (frame?.type !== 'frame' || !editor.getSortedChildIdsForParent(frame.id).length) {
       throw new Error('export requires a non-empty artboard')
@@ -287,6 +287,11 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       const current = currentFrame()
       const delivery = { url, width, height, format: 'png', content_revision: revision, sha256: digest }
       editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: delivery } })
+      if ((!chat || chatIdAtom.get() === chat) && editor.getAncestorPageId(current) === editor.getCurrentPageId() &&
+          !editor.isShapeHidden(current) && current.opacity > 0) {
+        const bounds = editor.getShapePageBounds(current)
+        if (bounds) editor.zoomToBounds(bounds, { inset: 112, targetZoom: 1 })
+      }
       return { id: frame.id, status: 'done', ...delivery }
     } finally {
       dispose()

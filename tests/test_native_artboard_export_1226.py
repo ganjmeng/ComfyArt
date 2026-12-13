@@ -93,14 +93,24 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 assert not result["isError"], result
                 return json.loads(content["text"])
 
-            frame = (await call("create_frame", {"name": ".SONA / Receipt", "width": 220, "height": 205}))["id"]
+            await call("add_shape", {"kind": "rect", "x": -4000, "y": 0, "width": 120, "height": 80})
+            frame = (await call("create_frame", {"x": 4000, "y": 0, "name": ".SONA / Receipt", "width": 220, "height": 205}))["id"]
             args = {"id": frame, "width": 220, "height": 205, "background": False}
             await call("export_artboard", args, error="non-empty artboard")
             child = (await call("add_shape", {
                 "frame": frame, "kind": "rect", "x": 7, "y": 9, "width": 120, "height": 80, "fill": "#1E3445",
             }))["id"]
+            async def centered():
+                return await page.evaluate("""id => {
+                  const e = window.__caEditor
+                  const v = e.getViewportPageBounds(), b = e.getShapePageBounds(id)
+                  return v.contains(b) && Math.abs(v.center.x-b.center.x)<2 && Math.abs(v.center.y-b.center.y)<2
+                }""", frame)
+
             await call("export_artboard", {**args, "height": 206}, error="must match the artboard at 1x")
+            assert not await centered()
             result = await call("export_artboard", args)
+            assert await centered()
             assert (result["id"], result["width"], result["height"], result["format"]) == (frame, 220, 205, "png")
             media = await page.request.get(urljoin(page.url, result["url"]), max_redirects=0)
             assert media.ok
@@ -121,6 +131,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=child)
             reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", [frame, child])
             assert reopened == [records[frame], records[child]]
+            assert await centered()
             query = {"export_revisions_for": [frame]}
             live = (await call("get_canvas", query))["export_revisions"][frame]
             assert live["content_revision"] == result["content_revision"]
