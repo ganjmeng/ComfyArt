@@ -89,8 +89,7 @@ def test_u2_u6_roster_is_agent_plan_skills_in_user_ratios():
     assert set(derived) <= set(U2_U6)
     for sid in ("animated-poster", "crt-interface"):
         assert sid in USER_RATIOS and sid in OUTPUTS
-        # Not agent_plan on this branch, so the live roster does not name them.
-        # The predicate is the same one the parametrize calls.
+        # Both skills now use their registered agent-plan rows.
         assert (sid in derived) is bool(OUTPUTS[sid].get("agent_plan"))
 
 
@@ -361,7 +360,7 @@ def test_u4_multi_round_keeps_the_model_ratio(sid):
 
 
 def test_u7_ppt_visual_locked_brief_does_not_force(monkeypatch):
-    """#1134 ppt-visual is not in USER_RATIOS. A 16:9 only in the locked brief or template stays off the frame."""
+    """For a simulated unregistered row, locked brief and template ratios stay off the frame."""
     sid = "ppt-visual"
     outputs = dict(OUTPUTS)
     names = outputs[sid]["names"]
@@ -588,10 +587,10 @@ def _as_agent_plan(sid: str) -> dict:
 @pytest.mark.parametrize("sid", ["animated-poster", "crt-interface"])
 def test_u2_u6_cover_skills_once_registered_as_agent_plan(sid, monkeypatch):
     assert sid in USER_RATIOS
-    assert not OUTPUTS[sid].get("agent_plan")
-    outputs = dict(OUTPUTS)
-    outputs[sid] = _as_agent_plan(sid)
-    monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
+    if not OUTPUTS[sid].get("agent_plan"):
+        outputs = dict(OUTPUTS)
+        outputs[sid] = _as_agent_plan(sid)
+        monkeypatch.setattr(skill_output, "OUTPUTS", outputs)
     assert sid in agent_plan_user_ratio_ids()
 
     text = KUROBREW_BRIEF + " 首屏 16:9"

@@ -224,7 +224,8 @@ def _parse_question(raw: dict, index: int) -> dict:
     if not raw_options:
         if wants_multi(raw.get("multi_select"), prompt):
             raise ValueError(
-                f"questions[{index}] is multi-select and requires 2..{_MAX_OPTIONS} selectable options"
+                f"questions[{index}] is multi-select and requires 2..{_MAX_OPTIONS} selectable options. "
+                f"Add questions[{index}].options even with allow_other=true. Keep the other questions and their options"
             )
         if not allow_other:
             raise ValueError(
@@ -282,6 +283,19 @@ def _parse_question(raw: dict, index: int) -> dict:
         q["defaults"] = defaults
     if raw.get("placeholder"):
         q["placeholder"] = str(raw["placeholder"])
+    if raw.get("collect_option_reasons") is True:
+        if not options:
+            raise ValueError(f"questions[{index}] needs choices to collect option reasons")
+        q["collect_option_reasons"] = True
+    if raw.get("reviewed_artboards") is True:
+        if len(options) < 2 or max_selections != 1:
+            raise ValueError("an artboard review needs at least two exports and one selectable option")
+        q["reviewed_artboards"] = True
+        q["allow_other"] = False
+        q.pop("placeholder", None)
+        q["collect_option_reasons"] = True
+        q["preselect"] = False
+        q.pop("defaults", None)
     if raw.get("preselect") is False:
         # The recommended badge stays; nothing is selected until the user picks.
         q["preselect"] = False
@@ -898,7 +912,7 @@ _ASK_USER_RECOVERY = {
     "zh": (
         "ask_user 没有执行：没有渲染卡片，也没有记录任何回答。"
         "必须传非空 questions[] 或 prompt + options（2..12 项）；每题都要有 id 和 prompt，"
-        "选项不足 2 个时用 allow_other 自由文本，不要传空数组或空 prompt。最小示例："
+        "仅纯文本题可用 options=[] 和 allow_other=true，多选题必须在本题内列出选项，不要传空 prompt。最小示例："
         '{"questions":[{"id":"q1","prompt":"问题？","options":[{"id":"A","label":"A"},{"id":"B","label":"B"}],'
         '"allow_other":true}],"allow_skip":true,"page_count":1}。'
         "如果技能原文要求卡 1／卡 2，请按技能里的 questions[]（id、prompt、options、placeholder）原样传入。"
@@ -907,7 +921,7 @@ _ASK_USER_RECOVERY = {
     "en": (
         "ask_user did not run: no card was shown and no answer was recorded. "
         "Pass a non-empty questions[] or prompt + options (2..12); every question needs id and prompt, "
-        "and a question with fewer than 2 options needs allow_other for free text. Never send an empty array or an empty prompt. Minimal example: "
+        "only open text can use options=[] with allow_other=true. Multi-select needs its own options. Never send an empty prompt. Minimal example: "
         '{"questions":[{"id":"q1","prompt":"Your question?","options":[{"id":"A","label":"A"},{"id":"B","label":"B"}],'
         '"allow_other":true}],"allow_skip":true,"page_count":1}. '
         "When a skill asks for card 1 / card 2, pass that skill's questions[] (id, prompt, options, placeholder) verbatim. "
@@ -1183,6 +1197,24 @@ def _validate_one_answer(q: dict, selected: list[str], other_text: str,
         raise ValueError("text answer required")
 
 
+def normalize_option_reasons(question: dict, raw: object) -> dict[str, str]:
+    """Keep short user notes attached to the option IDs in this question."""
+    if not question.get("collect_option_reasons"):
+        raise ValueError("option reasons were not requested for this question")
+    if not isinstance(raw, dict):
+        raise ValueError("option_reasons must be an object")
+    valid_ids = {option["id"] for option in question["options"]}
+    reasons = {}
+    for option_id, value in raw.items():
+        if option_id not in valid_ids:
+            raise ValueError(f"unknown option id in option_reasons: {option_id!r}")
+        if not isinstance(value, str) or len(value) > 500:
+            raise ValueError("each option reason must be text of at most 500 characters")
+        if value.strip():
+            reasons[option_id] = value.strip()
+    return reasons
+
+
 def validate_answer(spec: dict, selected: list[str],
                     other_text: str,
                     answers: Optional[dict] = None) -> None:
@@ -1211,7 +1243,7 @@ def validate_answer(spec: dict, selected: list[str],
                     raise ValueError(f"unknown question id {qid!r}")
                 if not isinstance(ans, dict):
                     raise ValueError(f"answers[{qid}] must be an object")
-                if (ans.get("selected") or []) or ans.get("other_text"):
+                if (ans.get("selected") or []) or ans.get("other_text") or ans.get("option_reasons"):
                     all_empty = False
                     break
             if all_empty and set(answers) <= set(by_id):
@@ -1226,6 +1258,8 @@ def validate_answer(spec: dict, selected: list[str],
                 raise ValueError(f"answers[{qid}] must be an object")
             sel = [str(s) for s in (ans.get("selected") or [])]
             oth = str(ans.get("other_text") or "")
+            if ans.get("option_reasons") and not (sel or oth.strip()):
+                raise ValueError("answer the question before submitting option reasons")
             _validate_one_answer(by_id[qid], sel, oth, allow_skip_empty=False)
         return
     # Legacy single selected/other_text against top-level fields (validate_spec

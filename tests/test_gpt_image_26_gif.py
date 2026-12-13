@@ -342,6 +342,7 @@ def test_frontend_gif_file_names_and_clamps(tmp_path):
     assert got["none"] is None
     assert got["gif"] == {"name": "poster.gif", "mimeType": "image/gif", "isAnimated": True}
     assert got["png"]["mimeType"] == "image/png" and got["png"]["isAnimated"] is False
+    assert got["jpg"] == got["jpeg"] == {"name": "poster", "mimeType": "image/jpeg", "isAnimated": False}
     assert got["flare"] == FLARE_26
     assert got["still"] == [True, True, True, True, False, False]
     assert got["refusal"] is True

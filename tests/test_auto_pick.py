@@ -72,8 +72,11 @@ def test_user_named_model_wins():
 
 def test_reply_states_model_and_reason_zh_en():
     note = run("generate_image", prompt="Photorealistic portrait")["model_choice"]["note"]
-    assert note.startswith("用了 bytedance/seedream-v5.0-pro，因为") and "Used bytedance/seedream-v5.0-pro because" in note
-    assert "say in your reply" in __import__("ComfyArt.bot.guide", fromlist=["AGENT_GUIDE"]).AGENT_GUIDE
+    shown = auto_models.short_name("bytedance/seedream-v5.0-pro")
+    assert note.startswith(f"用了 {shown}，因为") and f"Used {shown} because" in note
+    assert "bytedance/seedream-v5.0-pro" not in note
+    guide = __import__("ComfyArt.bot.guide", fromlist=["AGENT_GUIDE"]).AGENT_GUIDE
+    assert "say in your reply" in guide and "never write a raw WaveSpeed model id" in guide
 
 
 def test_missing_model_raises_unregistered(monkeypatch, caplog):
@@ -133,8 +136,10 @@ def test_two_refs_auto_uses_nano_banana_and_says_why():
     choice = run("generate_image", prompt="the mug from <Picture 1> on the desk from <Picture 2>", refs=["shape:a", "shape:b"])["model_choice"]
     assert choice["model"] == "google/nano-banana-2.1/edit" and choice["auto"] and choice["category"] == "multi_reference"
     assert SENT[-1][1]["edit_model"] == "google/nano-banana-2.1/edit" and "model" not in SENT[-1][1]
-    assert choice["note"].startswith("用了 google/nano-banana-2.1/edit，因为给了 2 张参考图")
-    assert "Used google/nano-banana-2.1/edit because 2 reference images were given" in choice["note"]
+    shown = auto_models.short_name("google/nano-banana-2.1/edit")
+    assert choice["note"].startswith(f"用了 {shown}，因为给了 2 张参考图")
+    assert f"Used {shown} because 2 reference images were given" in choice["note"]
+    assert "google/nano-banana-2.1/edit" not in choice["note"]
     # same task, same model, every turn
     assert {run("generate_image", prompt="p", refs=["shape:a", "shape:b", "shape:c"])["model_choice"]["model"] for _ in range(3)} == {"google/nano-banana-2.1/edit"}
 
@@ -183,7 +188,9 @@ def test_disabled_on_page_falls_back_to_default(monkeypatch):
     monkeypatch.setattr(canvas, "submit_command", page)
     choice = run("generate_image", prompt="Minimal logo for a tea brand")["model_choice"]
     assert choice["model"] == flare and choice["fallback"] == "recraft-ai/recraft-v3"
-    assert f"用了 {flare}" in choice["note"] and "已在模型设置里关闭" in choice["note"] and "turned off in model settings" in choice["note"]
+    shown = auto_models.short_name(flare)
+    assert f"用了 {shown}" in choice["note"] and "已在模型设置里关闭" in choice["note"] and "turned off in model settings" in choice["note"]
+    assert flare not in choice["note"]
     src = (__import__("pathlib").Path(__file__).resolve().parent.parent / "src" / "botCommands.ts").read_text()
     assert "(args.auto_model ? models[0] : undefined)" in src
 
@@ -203,7 +210,8 @@ def test_english_whole_words_chinese_substring(prompt, category):
 def test_default_reason_wording():
     note = run("generate_image", prompt="a cup of coffee")["model_choice"]["note"]
     flare = default("text_to_image")
-    assert note == f"用了 {flare}，这是通用生图的默认模型。/ Used {flare}, the default model for general image generation."
+    shown = auto_models.short_name(flare)
+    assert note == f"用了 {shown}，这是通用生图的默认模型。/ Used {shown}, the default model for general image generation."
 
 
 def test_named_model_with_refs_says_why():

@@ -20,7 +20,7 @@ from conftest import node_ready
 ROOT = Path(__file__).resolve().parent.parent
 needs_node = pytest.mark.skipif(not node_ready(), reason="COMFYART_SKIP_NODE_TESTS=1 and no node_modules")
 EMU = 914400
-COLORS = {(1600, 1200): (200, 30, 30), (800, 600): (30, 160, 60), (400, 300): (30, 60, 200)}
+COLORS = {(3200, 2400): (30, 60, 200), (1600, 1200): (200, 30, 30), (800, 600): (30, 160, 60)}
 
 
 @pytest.fixture(scope="module")
@@ -50,7 +50,7 @@ def exported(tmp_path_factory):
 def test_export_is_offline(exported):
     data, _ = exported
     assert data["net"] == []
-    for fmt in ("png", "pdf", "jpeg", "svg", "pptx", "pptx-text", "default"):
+    for fmt in ("png", "png-1x", "pdf", "pdf-2x", "jpeg", "jpeg-1x", "svg", "pptx", "pptx-text", "default"):
         assert data["result"][fmt]["errors"] == [], fmt
         assert data["result"][fmt]["closed"] is True, fmt
 
@@ -63,29 +63,46 @@ def test_png_export_opens_with_scaled_size(exported):
     img.load()
     assert img.format == "PNG" and img.size == (1600, 1200)  # 800x600 frame at the default 2x
     assert img.convert("RGB").getpixel((10, 10)) == COLORS[(1600, 1200)]
-    assert {"ids": ["shape:f1"], "format": "png", "scale": 2, "background": False} in data["toImageCalls"]
+    assert {"ids": ["shape:f1"], "format": "png", "scale": 2, "background": False, "pixelRatio": 1} in data["toImageCalls"]
 
 
 @needs_node
-def test_pdf_export_is_one_page_with_frame_size(exported):
+@pytest.mark.parametrize(("fmt", "ext", "image_format"), [("png", "png", "PNG"), ("jpeg", "jpg", "JPEG")])
+def test_raster_export_1x_matches_the_frame_size(exported, fmt, ext, image_format):
     data, out = exported
-    assert data["result"]["pdf"]["files"] == ["Export_ test_1.pdf"]
-    raw = (out / "pdf-Export_ test_1.pdf").read_bytes()
+    name = f"Export_ test_1.{ext}"
+    assert data["result"][f"{fmt}-1x"]["files"] == [name]
+    with Image.open(out / f"{fmt}-1x-{name}") as img:
+        assert img.format == image_format and img.size == (800, 600)
+    assert {"ids": ["shape:f1"], "format": fmt, "scale": 1,
+            "background": fmt == "jpeg", "pixelRatio": 1} in data["toImageCalls"]
+
+
+@needs_node
+@pytest.mark.parametrize(("name", "scale", "expected"), [("pdf", 1, (800, 600)), ("pdf-2x", 2, (1600, 1200))])
+def test_pdf_export_is_one_page_with_matching_image_dimensions(exported, name, scale, expected):
+    data, out = exported
+    assert data["result"][name]["files"] == ["Export_ test_1.pdf"]
+    raw = (out / f"{name}-Export_ test_1.pdf").read_bytes()
     assert raw.startswith(b"%PDF-1.4") and raw.rstrip().endswith(b"%%EOF")
     assert re.findall(rb"/Type /Page\b", raw) == [b"/Type /Page"]
-    assert b"/Count 1" in raw and b"/MediaBox [0 0 800 600]" in raw
+    assert b"/Count 1" in raw and f"/MediaBox [0 0 {expected[0]} {expected[1]}]".encode() in raw
     # xref offsets point at the objects they name, so readers can open it
     xref = int(re.search(rb"startxref\n(\d+)", raw).group(1))
     assert raw[xref:xref + 4] == b"xref"
     offsets = [int(m) for m in re.findall(rb"(\d{10}) 00000 n", raw)]
     for n, off in enumerate(offsets, start=1):
         assert raw[off:off + len(f"{n} 0 obj")] == f"{n} 0 obj".encode()
-    length = int(re.search(rb"/DCTDecode /Length (\d+)", raw).group(1))
-    start = raw.index(b"stream\n", raw.index(b"/DCTDecode")) + len(b"stream\n")
-    img = Image.open(io.BytesIO(raw[start:start + length]))
-    img.load()
-    assert img.format == "JPEG" and img.size == (800, 600)
-    assert {"ids": ["shape:f1"], "format": "jpeg", "scale": 1, "background": True} in data["toImageCalls"]
+    image = re.search(rb"/Subtype /Image /Width (\d+) /Height (\d+)[^\n]*/DCTDecode /Length (\d+) >>\nstream\n", raw)
+    assert image
+    width, height, length = map(int, image.groups())
+    start = image.end()
+    with Image.open(io.BytesIO(raw[start:start + length])) as img:
+        assert img.format == "JPEG"
+        assert img.size == (width, height) == expected
+    assert data["result"][name]["calls"] == [
+        {"ids": ["shape:f1"], "format": "jpeg", "scale": scale, "pixelRatio": 1, "background": True},
+    ]
 
 
 @needs_node
@@ -103,9 +120,11 @@ def test_pptx_export_one_slide_per_frame(exported):
         assert abs(cx / EMU - 13.333) < 0.01 and abs(cy / cx - 600 / 800) < 0.001  # 4:3 from the first frame
         media = sorted(n for n in names if n.startswith("ppt/media/") and not n.endswith("/"))
         sizes = sorted(Image.open(io.BytesIO(z.read(n))).size for n in media)
-        assert sizes == [(400, 300), (800, 600)]
-    calls = [c["ids"] for c in data["toImageCalls"] if c["ids"][0] in ("shape:f1", "shape:f2") and c["scale"] == 1 and c["format"] == "png"]
-    assert calls == [["shape:f1"], ["shape:f2"]]  # sorted top-to-bottom
+        assert sizes == [(800, 600), (1600, 1200)]
+    assert data["result"]["pptx"]["calls"] == [  # sorted top-to-bottom
+        {"ids": ["shape:f1"], "format": "png", "scale": 1, "background": True},
+        {"ids": ["shape:f2"], "format": "png", "scale": 1, "background": True},
+    ]
 
 
 # --- #169: JPG, SVG, editable-text PPTX, dialog default 2x ---------------------------------------------------------
@@ -119,7 +138,7 @@ def test_jpg_export_opens_with_scaled_size_and_background(exported):
     assert img.format == "JPEG" and img.size == (1600, 1200)
     assert all(abs(a - b) <= 4 for a, b in zip(img.getpixel((10, 10)), COLORS[(1600, 1200)]))
     # JPG has no alpha, so the dialog always asks for the canvas background
-    assert {"ids": ["shape:f1"], "format": "jpeg", "scale": 2, "background": True} in data["toImageCalls"]
+    assert {"ids": ["shape:f1"], "format": "jpeg", "scale": 2, "background": True, "pixelRatio": 1} in data["toImageCalls"]
 
 
 @needs_node
@@ -129,7 +148,7 @@ def test_svg_export_is_vector_svg(exported):
     root = ET.fromstring((out / "svg-Export_ test_1.svg").read_bytes())
     assert root.tag == "{http://www.w3.org/2000/svg}svg"
     assert (root.get("width"), root.get("height"), root.get("viewBox")) == ("800", "600", "0 0 800 600")
-    assert any(c["format"] == "svg" and c["ids"] == ["shape:f1"] for c in data["toImageCalls"])
+    assert {"ids": ["shape:f1"], "format": "svg", "scale": 2, "background": False} in data["toImageCalls"]
 
 
 @needs_node
@@ -194,6 +213,12 @@ def test_pptx_one_ppr_per_paragraph_first_child(exported):
 
 @needs_node
 def test_export_dialog_defaults_to_2x(exported):
-    data, _ = exported
+    data, out = exported
     assert data["defaults"] == ["png", 2]  # format and scale chips as the dialog first opens
-    assert data["result"]["default"]["calls"] == [{"ids": ["shape:f1"], "format": "png", "scale": 2, "background": False}]
+    filename = "Export_ test_1.png"
+    assert data["result"]["default"]["files"] == [filename]
+    with Image.open(out / f"default-{filename}") as img:
+        assert img.format == "PNG" and img.size == (1600, 1200)
+    assert data["result"]["default"]["calls"] == [
+        {"ids": ["shape:f1"], "format": "png", "scale": 2, "background": False, "pixelRatio": 1},
+    ]

@@ -1,4 +1,5 @@
 // #826 tip: real Tldraw canvas + ImageToolbar + generator card. Local fixture pixels only.
+import { getAssetUrlsByImport } from '@tldraw/assets/imports.vite'
 import { createRoot } from 'react-dom/client'
 import { AssetRecordType, Tldraw, createShapeId, type Editor, type TLComponents } from 'tldraw'
 import { ImageToolbar } from '../../../src/ui/ImageToolbar'
@@ -14,6 +15,7 @@ import { initLocale, t } from '../../../src/i18n'
 
 const q = new URLSearchParams(location.search)
 const state = q.get('state') === 'failed' || q.get('state') === 'rejected' ? q.get('state')! : 'path'
+const assetUrls = getAssetUrlsByImport()
 
 const components: TLComponents = {
   ContextMenu: null, Toolbar: null, StylePanel: null, MainMenu: null, PageMenu: null,
@@ -82,7 +84,7 @@ export async function mount() {
   frame.className = 'ca-fixture-frame'
   root.append(frame)
   createRoot(frame).render(
-    <Tldraw shapeUtils={[ComfyImageShapeUtil, GeneratorShapeUtil]} components={components} onMount={place}>
+    <Tldraw assetUrls={assetUrls} shapeUtils={[ComfyImageShapeUtil, GeneratorShapeUtil]} components={components} onMount={place}>
       <ImageToolbar onError={() => {}} />
     </Tldraw>,
   )

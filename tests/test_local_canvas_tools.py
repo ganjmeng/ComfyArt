@@ -12,6 +12,8 @@ from __future__ import annotations
 import asyncio
 import json
 
+import pytest
+
 from conftest import SENT
 from server import PromptServer
 
@@ -177,7 +179,7 @@ async def test_create_slides_error_empty_slides(bot_client):
 
 async def test_add_text_happy(bot_client):
     await _open(bot_client)
-    args = {"text": "BIG SALE", "font": "Inter", "color": "#FF5A1F", "font_size": 96}
+    args = {"text": "BIG SALE", "font": "Inter", "color": "#FF5A1F", "font_size": 96, "font_weight": 700}
     call = await _call(bot_client, "add_text", args)
     commands = await _answer_commands(
         bot_client, lambda c: {"ok": True, "result": {"id": "shape:t1"}}
@@ -185,6 +187,7 @@ async def test_add_text_happy(bot_client):
     data = await (await call).json()
     assert commands[0]["action"] == "add_text"
     assert commands[0]["args"]["text"] == "BIG SALE"
+    assert commands[0]["args"]["font_weight"] == 700
     assert data["result"]["isError"] is False
     assert _payload(data) == {"id": "shape:t1"}
 
@@ -200,6 +203,16 @@ async def test_add_text_error_missing_frame(bot_client):
     assert "no shape" in _text(data)
 
 
+async def test_add_text_invalid_weight_is_actionable_before_browser_dispatch(bot_client):
+    await _open(bot_client)
+    args = {"text": "Title", "font_weight": 1001}
+    call = await _call(bot_client, "add_text", args)
+    data = await (await call).json()
+    assert data["result"]["isError"] is True
+    assert "font_weight must be an integer from 1 to 1000" in _text(data)
+    assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
+
+
 async def test_add_shape_happy(bot_client):
     await _open(bot_client)
     args = {"kind": "rect", "width": 200, "height": 100, "fill": "#112233"}
@@ -212,6 +225,70 @@ async def test_add_shape_happy(bot_client):
     assert commands[0]["args"]["kind"] == "rect"
     assert data["result"]["isError"] is False
     assert _payload(data) == {"id": "shape:v1"}
+
+
+@pytest.mark.parametrize("gradient_type", ["linear", "radial"])
+async def test_add_shape_forwards_editable_gradient(bot_client, gradient_type):
+    await _open(bot_client)
+    gradient = {"type": gradient_type, "stops": [
+        {"offset": 0, "color": "#123F"},
+        {"offset": 0.6, "color": "#11223380"},
+        {"offset": 1, "color": "#11223300"},
+    ]}
+    if gradient_type == "linear":
+        gradient["angle"] = -90
+    args = {"kind": "rect", "width": 200, "height": 40, "gradient": gradient}
+    call = await _call(bot_client, "add_shape", args)
+    [command] = await _answer_commands(
+        bot_client, lambda _: {"ok": True, "result": {"id": "shape:fade"}}
+    )
+    assert command["action"] == "add_shape" and command["args"] == args
+    assert _payload(await (await call).json()) == {"id": "shape:fade"}
+
+
+_VALID_FADE = [{"offset": 0, "color": "#112233"}, {"offset": 1, "color": "#11223300"}]
+_GRADIENT_PLACEMENT = {"kind": "rect", "frame": "shape:board", "x": 12, "y": -4, "width": 200,
+                       "height": 40, "gradient": {"type": "linear", "stops": _VALID_FADE}}
+
+
+@pytest.mark.parametrize("change, error", [
+    ({"items": []}, "single shape"),
+    ({"fill": "#000"}, "instead of fill"),
+    ({}, "requires"),
+    ({"frame": "page:one"}, "artboard id"), ({"width": 0}, "positive width and height"),
+    ({"x": float("nan")}, "geometry must be finite"), ({"height": True}, "geometry must be finite"),
+    ({"gradient": {"type": "linear", "stops": []}}, "gradient.stops"),
+])
+async def test_dedicated_gradient_rejects_invalid_inputs_before_browser(bot_client, change, error):
+    await _open(bot_client)
+    args = {**_GRADIENT_PLACEMENT, **change}
+    if change == {}:
+        del args["gradient"]
+    call = await _call(bot_client, "add_gradient_shape", args)
+    data = await (await call).json()
+    assert data["result"]["isError"] and error in _text(data)
+    assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
+
+
+@pytest.mark.parametrize("gradient, error", [
+    (None, "gradient must be an object"),
+    ({"type": "image", "stops": _VALID_FADE}, "gradient.type"),
+    ({"type": "linear", "angle": True, "stops": _VALID_FADE}, "gradient.angle"),
+    ({"type": "linear", "angle": float("inf"), "stops": _VALID_FADE}, "gradient.angle"),
+    ({"type": "linear", "angle": 361, "stops": _VALID_FADE}, "gradient.angle"),
+    ({"type": "linear", "stops": _VALID_FADE[:1]}, "gradient.stops"),
+    ({"type": "linear", "stops": _VALID_FADE * 9}, "gradient.stops"),
+    ({"type": "linear", "stops": [_VALID_FADE[0], {"offset": 1.1, "color": "#1234"}]}, "offset"),
+    ({"type": "linear", "stops": [_VALID_FADE[0], {"offset": float("nan"), "color": "#1234"}]}, "offset"),
+    ({"type": "linear", "stops": [_VALID_FADE[0], {"offset": 1, "color": "url(example.png)"}]}, "hex color"),
+])
+async def test_add_shape_rejects_invalid_gradient_before_browser(bot_client, gradient, error):
+    await _open(bot_client)
+    call = await _call(bot_client, "add_shape", {"kind": "rect", "gradient": gradient})
+    data = await (await call).json()
+    assert data["result"]["isError"] is True
+    assert error in _text(data)
+    assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
 
 
 async def test_add_shape_error_bad_kind(bot_client):
@@ -258,14 +335,15 @@ async def test_create_frame_error_missing_child(bot_client):
 
 async def test_update_shapes_happy(bot_client):
     await _open(bot_client)
-    args = {"updates": [{"id": "shape:t1", "text": "SALE", "color": "#FF0000"}]}
+    args = {"updates": [{"id": "shape:t1", "text": "SALE", "color": "#FF0000",
+                         "font_size": 22.5, "font_weight": 650}]}
     call = await _call(bot_client, "update_shapes", args)
     commands = await _answer_commands(
         bot_client, lambda c: {"ok": True, "result": {"updated": ["shape:t1"]}}
     )
     data = await (await call).json()
     assert commands[0]["action"] == "update_shapes"
-    assert commands[0]["args"]["updates"][0]["text"] == "SALE"
+    assert commands[0]["args"] == args
     assert data["result"]["isError"] is False
     assert _payload(data) == {"updated": ["shape:t1"]}
 

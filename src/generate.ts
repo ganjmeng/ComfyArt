@@ -12,7 +12,7 @@ import { PALETTE_MODE, applyRefs, refControlsOf, refHints, refLimit, refModesOf,
 import { paletteImage, palettePrompt } from './palette'
 import { annotated, randomSeed, type Built } from './workflows'
 import { MAX_VIDEO_REF_KINDS, VIDEO_AREAS, videoSize, type Scene } from './videoGraphs'
-import { durationNote, SHOTS, STYLES, VIDEO_RATIOS, videoResolution } from './genOptions'
+import { durationNote, videoSeconds, SHOTS, STYLES, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, gifHasStill, gifModelId, gifSpec, type GifSpec } from './gifFile'
 import { svgModelId, svgSpec, type SvgSpec } from './svgFile'
 
@@ -182,8 +182,8 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   ].filter(Boolean).join(' ')
   if (isVideo(workflow) && isCloudModel(workflow)) {
     // #128: the confirm dialog states the actual duration when the agent asked for one the model doesn't take
-    const note = durationNote(shape.meta?.durationAsked, duration, modelOf(workflow)?.durations?.map(Number))
-    const base = { prompt, ratio, duration, ...(note ? { duration_note: note } : {}), resolution: videoResOf(shape.props), seed: seedOf(shape) ?? undefined, negative_prompt: negativeFor(shape, modelOf(workflow)) }
+    const note = durationNote(shape.meta?.durationAsked, duration, videoSeconds(shape.meta?.durationAsked, modelOf(workflow) ?? {}).lengths)
+    const base = { ...videoAudio(shape), prompt, ratio, duration, ...(note ? { duration_note: note } : {}), resolution: videoResOf(shape.props), seed: seedOf(shape) ?? undefined, negative_prompt: negativeFor(shape, modelOf(workflow)) }
     const scenes = scenesOf(shape).filter((sc) => sc.prompt.trim())
     if (scenes.length) {
       // storyboard: the backend runs one cloud task per scene with the current model
@@ -227,8 +227,13 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     const { controls, prep } = applyRefs(picked, refStrengthsOf(shape), refControlsOf(shape))
     const seed = seedOf(shape) ?? undefined
     const negative_prompt = negativeFor(shape, model)
+    const sizeLockMode = shape.meta?.sizeLockMode
     const sizeLock = shape.meta?.sizeLockModel
-      ? { size_lock: true as const, ...(typeof shape.meta?.userRatio === 'string' ? { user_ratio: shape.meta.userRatio } : {}), ...(shape.meta?.sizeLockMode === 'ratio' ? { size_lock_mode: 'ratio' as const } : {}) }
+      ? {
+          size_lock: true as const,
+          ...(typeof shape.meta?.userRatio === 'string' ? { user_ratio: shape.meta.userRatio } : {}),
+          ...(sizeLockMode === 'ratio' || sizeLockMode === 'ratio_cover' ? { size_lock_mode: sizeLockMode } : {}),
+        }
       : {}
     const opaque = shape.meta?.opaqueOutput ? { opaque_output: true as const } : {}
     const gif = gifSpec(shape.meta)
@@ -331,12 +336,17 @@ function applyModelChoice(graph: PromptGraph, shape: GeneratorShape) {
   }
 }
 
+function videoAudio(shape: GeneratorShape) {
+  const audio = shape.meta?.generateAudio
+  return typeof audio === 'boolean' ? { params: { generate_audio: audio } } : {}
+}
+
 function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
   const { ratio, workflow, duration } = shape.props
   const refs = refsOf(shape)
   if (isVideo(workflow)) {
     if (!isCloudModel(workflow)) return null
-    const base = { ratio, duration, resolution: videoResOf(shape.props) }
+    const base = { ...videoAudio(shape), ratio, duration, resolution: videoResOf(shape.props) }
     const scenes = scenesOf(shape).filter((sc) => sc.prompt.trim())
     if (scenes.length) {
       const feature = refs[0] ? 'image_to_video' : 'text_to_video'

@@ -89,6 +89,8 @@ def _wrap_paid_handler(name: str, original):
         if staged_result is not None:
             return staged_result
         refused = paid_guard.before_call(chat_id, name, arguments, external=external)
+        if isinstance(refused, dict):
+            return refused
         if refused:
             raise paid_guard.PaidRefused(refused)
         payload = await original(arguments)
@@ -134,6 +136,8 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
         return {"content": _payload_to_content(staged_result), "isError": False}
     # Paid handlers are also wrapped for direct calls; use _paid_inner here to avoid double-counting.
     refused = paid_guard.before_call(chat_id, name, arguments, external=external) if chat_id else None
+    if isinstance(refused, dict):
+        return {"content": _payload_to_content(refused), "isError": False}
     if refused:
         return {"content": [{"type": "text", "text": refused}], "isError": True}
     try:

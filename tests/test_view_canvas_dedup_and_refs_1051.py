@@ -24,12 +24,23 @@ from test_agent_budget_391 import Rig, calls, stop_of, store  # noqa: F401
 def test_view_canvas_key_ignores_max_px_and_order():
     assert _view_canvas_key("get_canvas", {"ids": ["shape:a"]}) == ""
     assert _view_canvas_key("view_canvas", {}) == "page"
+    assert not _view_canvas_key("view_canvas", {"skill_image": {"id": "kit", "path": "photo.png"}})
     assert _view_canvas_key("view_canvas", {"ids": [], "max_px": 900}) == "page"
     k1 = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"], "max_px": 1024})
     k2 = _view_canvas_key("view_canvas", {"ids": ["shape:b", "shape:a", "shape:a"], "max_px": 900})
     k3 = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:c"], "max_px": 1024})
     assert k1 == k2 == "ids:shape:a,shape:b"
     assert k1 != k3
+
+
+def test_view_canvas_crop_key_includes_region_and_preview_size():
+    crop = {"x": 507, "y": 508, "width": 1546, "height": 423}
+    mobile = {"ids": ["shape:banner"], "crop": crop, "max_px": 320}
+    key = _view_canvas_key("view_canvas", mobile)
+    assert key == _view_canvas_key("view_canvas", {**mobile, "crop": dict(reversed(list(crop.items())))})
+    assert key != _view_canvas_key("view_canvas", {**mobile, "max_px": 390})
+    assert key != _view_canvas_key("view_canvas", {**mobile, "crop": {**crop, "x": 508}})
+    assert key != _view_canvas_key("view_canvas", {"ids": mobile["ids"]})
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])
@@ -142,7 +153,23 @@ async def test_view_canvas_error_is_not_cached(monkeypatch):
     )
     assert calls_n == 2
     assert any(m["role"] == "user" for m in out2)
-    assert "ids:shape:x" in viewed
+    assert _view_canvas_key("view_canvas", item["args"]) in viewed
+
+    # A nearby size is a retry. Half width is a separate legibility check, once per revision.
+    for limit, attached in [(900, False), (512, True), (512, False), (1024, False), (2048, True), (4096, False)]:
+        messages = await provider._emit_mcp(
+            {**item, "args": {"ids": ["shape:x"], "max_px": limit}},
+            session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",
+            skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+        )
+        assert any(m["role"] == "user" for m in messages) is attached
+
+    await provider._emit_mcp(
+        {**item, "name": "update_shapes", "args": {"updates": [{"id": "shape:x", "x": 20}]}},
+        session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",
+        skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+    )
+    assert not viewed
 
 
 async def test_readonly_limit_uses_summary_nudge(monkeypatch, store):
@@ -262,6 +289,8 @@ def test_append_wait_refs_hint_adds_valid_json_hint_for_placed_shapes(lang):
     })
     out = _append_wait_refs_hint(raw, lang)
     parsed = json.loads(out)
+    assert parsed["results"] == json.loads(raw)["results"]
+    assert ("未返回成品像素" if lang == "zh" else "no output pixels") in parsed["review_hint"]
     assert "refs_hint" in parsed
     assert "shape:hero_placed_1" in parsed["refs_hint"]
     assert "arguments.refs" in parsed["refs_hint"]

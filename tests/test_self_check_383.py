@@ -39,6 +39,26 @@ def test_parse_goal(text, kind, count):
     assert (g.kind, g.count) == (kind, count)
 
 
+@pytest.mark.parametrize("text,count", [
+    ("Generate 1920 x 1080 px images", 1),
+    ("Generate 1920 by 1080 pixel images", 1),
+    ("Generate 2 1920×1080px images", 2),
+    ("Generate two 1920 × 1080 images", 2),
+    ("Make 16:9 images", 1),
+    ("Make two 16 : 9 images", 2),
+    ("生成 1920×1080 海报", 1),
+    ("生成 2 张 1920×1080 像素海报", 2),
+    ("生成 16：9 海报", 1),
+    ("Generate option 1: 3 posters", 3),
+])
+def test_generation_dimensions_do_not_set_delivery_count(text, count):
+    delivered = check(text, gen_blocks(count), canvas_ids=ids(count))
+    assert delivered.goal.count == count and delivered.passed
+
+    short = check(text, gen_blocks(count), canvas_ids=ids(count - 1))
+    assert not short.passed and short.missing == 1
+
+
 @pytest.mark.parametrize("text", ["什么是 LoRA？", "What is a seed?"])
 def test_pure_qa_is_not_checked(text):
     sc = check(text, [{"type": "text", "text": "A seed is ..."}])

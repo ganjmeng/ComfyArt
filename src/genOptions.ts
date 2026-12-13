@@ -1,3 +1,4 @@
+import type { ModelDef } from './models'
 import { t } from './i18n'
 import { VIDEO_AREAS } from './videoGraphs'
 
@@ -18,6 +19,21 @@ export const STYLES: [string, string, string][] = [
 export const RATIOS = ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16', '9:21', '4:5', '5:4', '21:9']
 export const VIDEO_RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9']
 export const DURATIONS = [5, 10, 15]
+
+/** A numeric duration field is not a choice between the fallback presets. */
+export function videoSeconds(want: unknown, model: Pick<ModelDef, 'durations' | 'durationRange' | 'inputs'>) {
+  const lengths = model.durations?.map(Number)
+  const range = model.durationRange
+  const n = Number(want)
+  if (lengths?.length || (!range && !model.inputs?.includes('duration')) || !Number.isSafeInteger(n) || n <= 0) {
+    return { duration: fitDuration(want, lengths), lengths }
+  }
+  if (!range) return { duration: n, lengths }
+  const { min, max, step } = range
+  const last = min + Math.floor((max - min) / step) * step
+  const duration = Math.min(last, min + Math.ceil((Math.max(n, min) - min) / step) * step)
+  return { duration, lengths: [min, last] }
+}
 
 /** #128: the shortest allowed duration not below the requested seconds, capped at the longest one. */
 export function fitDuration(want: unknown, allowed?: number[]): number {

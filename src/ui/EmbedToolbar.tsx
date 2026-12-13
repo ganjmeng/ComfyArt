@@ -6,6 +6,7 @@ import { errorText, placeMedia, toMedia } from '../jobs'
 import { download, downloadUrl } from '../psd'
 import { AUDIO, HTML, LOTTIE, MODEL, snapshots, type HtmlShape, type ModelShape } from '../shapes/EmbedShapes'
 import { ColorPicker } from './ColorPicker'
+import { htmlDownload, HtmlEmbedFrame } from './HtmlEmbedFrame'
 import { Icons } from './icons'
 import { useSelectionRect } from './selection'
 import { t } from '../i18n'
@@ -21,7 +22,8 @@ export function HtmlPreview() {
   if (html === null) return null
   return (
     <div className="ca-modal ca-htmlpreview" onPointerDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) htmlPreviewAtom.set(null) }}>
-      <iframe title={t('embedToolbar.preview')} sandbox="allow-scripts" srcDoc={html} />
+      <span className="ca-htmlpreview__title">{t('embedToolbar.preview')}</span>
+      <HtmlEmbedFrame title={t('embedToolbar.preview')} source={html} />
       <button type="button" className="ca-panel__icon ca-htmlpreview__close" title={t('embedToolbar.closePreview')} onClick={() => htmlPreviewAtom.set(null)}>{Icons.close}</button>
     </div>
   )
@@ -83,7 +85,7 @@ export function EmbedToolbar({ onError }: { onError: (msg: string) => void }) {
         className="ca-bar__btn ca-bar__btn--icon"
         title={t('common.download')}
         onClick={() => (shape.type === HTML
-          ? download(new Blob([(shape as HtmlShape).props.html], { type: 'text/html' }), p.name.endsWith('.html') ? p.name : `${p.name}.html`)
+          ? download(htmlDownload((shape as HtmlShape).props.html), p.name.endsWith('.html') ? p.name : `${p.name}.html`)
           : void downloadUrl(p.src!, p.name).catch(fail))}
       >
         <span className="ca-icon">{Icons.download}</span>

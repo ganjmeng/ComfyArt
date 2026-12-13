@@ -8,6 +8,8 @@ DB lease, so a restart or a "continue" resumes from the last step without repeat
 from __future__ import annotations
 
 import asyncio
+from asyncio import to_thread
+from hashlib import file_digest
 
 import aiohttp
 import json
@@ -22,6 +24,7 @@ from . import self_check as sc_mod
 from .guide import PAID_TOOLS
 from .plan_quote import canon_key
 from . import reasoning_boost
+from .assistant_history import _is_ask_user, _parse_json, ask_result_unanswered
 from .assistant_history import assistant_history_message as _assistant_history_message
 from .assistant_history import hide_unanswered_ask_choices as _hide_unanswered_ask_choices
 from .run_budget import ui_credits
@@ -37,7 +40,6 @@ from .run_budget import (
     StopReason,
     READONLY_LIMIT_NUDGE,
     TRY_ANOTHER_APPROACH,
-    artifact_ids,
     confirm_policy,
     message_tokens,
     messages_tokens,
@@ -49,6 +51,8 @@ _log = logging.getLogger("ComfyArt.agent_run")
 
 _SUMMARY_HEAD = "Earlier steps of this run (compressed):"
 _SUMMARY_CAP = 2_000
+_SUMMARY_RESERVE = 160
+_ASK_ANSWER_LINE = "- Recorded user answer: "
 _BLOCK_TEXT_CAP = 4_000
 
 _STOP_TEXT = {
@@ -167,8 +171,8 @@ _SKILL_START_RE = re.compile(r"Use the ComfyArt skill (['\"])(.+?)\1 for this ta
 
 
 def current_skill_from_messages(messages: list) -> str:
-    """#705: the skill a run was started from (api/bot_send.compose_provider_text puts it in the first user turn)."""
-    for m in messages or []:
+    """Recover the latest explicit skill selection in the model's messages."""
+    for m in reversed(messages or []):
         if m.get("role") != "user":
             continue
         c = m.get("content")
@@ -193,7 +197,8 @@ def current_skill_from_chat(chat_id: str) -> str:
     try:
         from ..api.skill_param_guard import context_from_chat
         from .skill_output import resolve
-        return resolve(context_from_chat(chat_id).skill) or ""
+        context = context_from_chat(chat_id)
+        return context.skill_id or resolve(context.skill) or ""
     except Exception:  # noqa: BLE001 — lookup must never break a turn
         return ""
 
@@ -282,6 +287,7 @@ class RunContext:
     paid_sent: set = field(default_factory=set)     # #419: keys whose paid request went out (kept even if it fails)
     selfcheck_nudged: bool = False
     messages: list = field(default_factory=list)  # live transcript (same list the loop appends to)
+    summary_indices: list[int] = field(default_factory=list)  # runtime message provenance, kept off the wire
     pricer: Any = None
     confirmer: Any = None
     current_skill: str = ""                         # #705: skill the run was started from (auto-fills empty reads)
@@ -297,10 +303,8 @@ class RunContext:
     # Keys and remaining units for each paid image line on that approval.
     confirmed_image_rows: list[dict] | None = None
     confirmed_plan_scope: dict | None = None
-    # Confirmed-quote id -> generate_image units already dispatched. A new quote id
-    # starts at 0. A failed submit still counts; skip and refuse never reach this.
-    # #1144: every skill, not only a COUNT_TABLE skill. #1136 (unmerged) reads the
-    # same dict; its note_dispatched_generate must not increment a second time.
+    # Image units reserved by the shared admission gate, keyed by confirmed quote id.
+    # Failed submits count; skipped and refused calls do not reserve units.
     count_table_sent: dict = field(default_factory=dict)
     single_image_gens: int = 0
     # Quote id or unquoted attempts -> frame outcomes, including pending transfers.
@@ -319,7 +323,8 @@ class RunContext:
             gens = int(self.single_image_gens or 0)
         except (TypeError, ValueError):
             gens = 0
-        return {"messages_compact": self.messages if messages is None else messages, "artifacts": self.artifacts, "paid": self.paid,
+        return {"messages_compact": self.messages if messages is None else messages,
+                "run_summary_indices": self.summary_indices, "artifacts": self.artifacts, "paid": self.paid,
                 "blocks": self.blocks[-400:], "done": self.done, "budget": self.budget.snapshot(),
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,
                 "selfcheck_nudged": self.selfcheck_nudged, "window": self.window, "lang": self.lang,
@@ -477,21 +482,158 @@ def _groups(messages: list[dict]) -> tuple[list[dict], list[list[dict]]]:
     return head, groups
 
 
-def _summarize(groups: list[list[dict]]) -> str:
+def _restore_summary_indices(state: dict, messages: list[dict], goal: str) -> list[int]:
+    if not state.get("messages_compact"):
+        return []
+    indices = state.get("run_summary_indices")
+    prefix = f"{_SUMMARY_HEAD}\n"
+
+    def has_summary_format(message: dict) -> bool:
+        content = message.get("content")
+        return message.get("role") == "user" and isinstance(content, str) and content.startswith(prefix)
+
+    if indices is None and state.get("compressions"):
+        # Old checkpoints have no provenance. Recover only the summary suffix after
+        # the known original goal and before the first retained tool call.
+        head, groups = _groups(messages)
+        goal_index = None
+        for i, message in enumerate(head):
+            if message.get("role") != "user":
+                continue
+            content = message.get("content")
+            text = content[0].get("text") if isinstance(content, list) and content else content
+            if text == goal:
+                goal_index = i
+        if groups and goal_index is not None:
+            start = len(head)
+            while start > goal_index + 1 and has_summary_format(head[start - 1]):
+                start -= 1
+            indices = range(start, len(head))
+
+    return [i for i in indices or () if type(i) is int and 0 <= i < len(messages) and has_summary_format(messages[i])]
+
+
+def _native_review_fields(answer: dict, question_id: str) -> dict:
+    reviews = answer.get("reviewed_artboards")
+    review = reviews.get(question_id) if isinstance(reviews, dict) else answer
+    if not isinstance(review, dict):
+        return {}
+    binding = review.get("reviewed_artboard")
+    frame = review.get("reviewed_artboard_frame_id")
+    if (not isinstance(binding, dict) or binding.get("question_id") != question_id
+            or not isinstance(frame, str) or not frame.startswith("shape:") or not frame[6:]):
+        return {}
+    ask_id = binding.get("ask_id")
+    if not isinstance(ask_id, str) or not ask_id:
+        return {}
+    return {
+        "reviewed_artboard": {"ask_id": ask_id, "question_id": question_id},
+        "reviewed_artboard_frame_id": frame,
+    }
+
+
+def _summarize_ask_answers(function: dict, content: str) -> list[str]:
+    answer = _parse_json(content)
+    if not answer or answer.get("status") != "answered" or ask_result_unanswered(answer):
+        return []
+    spec = _parse_json(function.get("arguments")) or {}
+    questions = spec.get("questions") if isinstance(spec.get("questions"), list) else []
+    by_id = {str(q["id"]): q for q in questions if isinstance(q, dict) and "id" in q}
+    rows = answer.get("answers")
+    if not isinstance(rows, dict) or not rows:
+        rows = {next(iter(by_id), "_"): answer}
     lines = []
+    for key, row in rows.items():
+        if not isinstance(row, dict):
+            continue
+        question = by_id.get(key, spec)
+        options = question.get("options") if isinstance(question.get("options"), list) else []
+        labels = {o["id"]: o["label"] for o in options if isinstance(o, dict)
+                  and isinstance(o.get("id"), str) and isinstance(o.get("label"), str)}
+        ids = row.get("selected") if isinstance(row.get("selected"), list) else []
+        selected = [{"id": value, **({"label": labels[value]} if value in labels else {})}
+                    for value in ids if isinstance(value, str) and value]
+        other = row.get("other_text")
+        other = other if isinstance(other, str) and other.strip() else ""
+        if selected or other:
+            record = {"question_id": key, "selected": selected, "other_text": other}
+            native_review = question.get("reviewed_artboards") is True
+            if native_review and len(selected) == 1 and selected[0]["id"] in labels:
+                record.update(_native_review_fields(answer, key))
+            reasons = row.get("option_reasons")
+            if (native_review or question.get("collect_option_reasons") is True) and isinstance(reasons, dict):
+                option_reasons = [
+                    {"id": option_id, "label": label, "selected": option_id in ids, "reason": reason}
+                    for option_id, label in labels.items()
+                    if isinstance(reason := reasons.get(option_id), str) and reason.strip() and len(reason) <= 500
+                ]
+                if option_reasons:
+                    record["option_reasons"] = option_reasons
+            if question.get("prompt"):
+                record["prompt"] = " ".join(str(question["prompt"]).split())[:120]
+            lines.append(_ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":")))
+    return lines
+
+
+def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap: int = _SUMMARY_CAP) -> str:
+    previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
+    answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
+    lines = [line for line in previous_lines if not line.startswith(_ASK_ANSWER_LINE)]
     for g in groups:
+        asks = {}
         for m in _hide_unanswered_ask_choices(list(g)):
             if m.get("role") == "assistant":
                 for tc in m.get("tool_calls") or []:
                     fn = tc.get("function") or {}
-                    lines.append(f"- {fn.get('name')}({str(fn.get('arguments') or '')[:120]})")
+                    name = fn.get("name")
+                    if _is_ask_user(name) and tc.get("id"):
+                        asks[tc["id"]] = fn
+                        lines.append("- ask_user")
+                    else:
+                        arguments = " ".join(str(fn.get("arguments") or "").split())
+                        lines.append(f"- {name}({arguments[:120]})")
             elif m.get("role") == "tool":
                 c = str(m.get("content") or "")
+                ask = asks.get(m.get("tool_call_id"))
+                if ask:
+                    answers.extend(_summarize_ask_answers(ask, c))
+                    continue
                 lines.append("  → " + " ".join(c.split())[:160])
-            elif m.get("role") == "user" and isinstance(m.get("content"), str) and m["content"].startswith(_SUMMARY_HEAD):
-                lines.append(m["content"][len(_SUMMARY_HEAD):].strip())
     from .local_llm import truncate_to_tokens
-    return truncate_to_tokens("\n".join(lines), _SUMMARY_CAP)
+    # Keep recent, complete user answers before spending room on generic tool excerpts.
+    retained = []
+    answer_room = cap // 2
+    for line in dict.fromkeys(reversed(answers)):
+        record = _parse_json(line.removeprefix(_ASK_ANSWER_LINE))
+        core = line
+        if record and "option_reasons" in record:
+            del record["option_reasons"]
+            core = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
+        size = text_tokens(core + "\n")
+        if size <= cap and (not retained or size <= answer_room):
+            retained.append((core, line, size))
+            cap -= size
+            answer_room -= size
+    # Keep the selected labels before spending any remaining space on option reasons.
+    answer_lines = []
+    for core, full, size in retained:
+        extra = text_tokens(full + "\n") - size if full != core else 0
+        if extra <= cap:
+            answer_lines.append(full)
+            cap -= extra
+        else:
+            answer_lines.append(core)
+    kept = []
+    # Give newly folded results room even after the previous summary filled its budget.
+    for line in reversed(lines):
+        size = text_tokens(line + "\n")
+        if size > cap:
+            if not kept:
+                kept.append(truncate_to_tokens(line, cap))
+            break
+        kept.append(line)
+        cap -= size
+    return "\n".join([*reversed(answer_lines), *reversed(kept)])
 
 
 def prune_images(messages: list[dict], keep: int) -> list[dict]:
@@ -499,35 +641,71 @@ def prune_images(messages: list[dict], keep: int) -> list[dict]:
     return _prune_screenshots(messages, keep)
 
 
-def compress(messages: list[dict], *, window: int, policy: RunPolicy) -> tuple[list[dict], bool]:
+def compress(messages: list[dict], *, window: int, policy: RunPolicy,
+             summary_indices: Optional[list[int]] = None) -> tuple[list[dict], bool]:
     """Return (messages, compressed). Keeps system/goal/history head, the plan, and the last
     `verbatim_steps` steps verbatim; older steps fold into one summary. Images beyond the newest
-    `keep_screenshots` become placeholders; image tokens are counted with `image_tokens`."""
+    `keep_screenshots` become placeholders; image tokens are counted with `image_tokens`.
+    When supplied, summary_indices identifies the runtime's summaries and is updated in place."""
     img = policy["image_tokens"]
     limit = window * policy["compress_percent"] // 100
     pruned = prune_images(messages, policy["keep_screenshots"])
-    if messages_tokens(pruned, img) <= limit:
+    positions = set(summary_indices or ())
+    if messages_tokens(pruned, img) <= limit and len(positions) <= 1:
         return messages, False
     head, groups = _groups(pruned)
-    keep = policy["verbatim_steps"]
+    previous = tuple(m for i, m in enumerate(head) if i in positions)
+    head = [m for i, m in enumerate(head) if i not in positions]
+    prior_answers = any(f"\n{_ASK_ANSWER_LINE}" in m["content"] for m in previous)
+    keep = min(policy["verbatim_steps"], len(groups))
     while True:
         old, recent = groups[:-keep] if keep else groups, groups[-keep:] if keep else []
-        summary = [{"role": "user", "content": f"{_SUMMARY_HEAD}\n{_summarize(old)}"}] if old else []
-        out = head + summary + [m for g in recent for m in g]
-        if messages_tokens(out, img) <= limit or keep <= 1:
+        tail = [m for g in recent for m in g]
+        room = limit - messages_tokens(head + tail, img)
+        folded_ask = any(_is_ask_user((call.get("function") or {}).get("name"))
+                         for group in old for message in group for call in message.get("tool_calls") or [])
+        answer_room = min(_SUMMARY_CAP, limit // 10) if prior_answers or folded_ask else 0
+        if room >= answer_room or keep <= 1:
             break
         keep -= 1
+    summary = []
+    if previous or old:
+        row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
+        # Even a huge retained tool result should leave room for a record of prior steps.
+        reserve = max(answer_room, min(_SUMMARY_RESERVE, limit // 10))
+        cap = min(_SUMMARY_CAP, max(room, reserve) - message_tokens(row, img))
+        if cap > 0:
+            condensed = _summarize(old, previous=previous, cap=cap)
+            if condensed:
+                row["content"] += condensed
+                summary.append(row)
+    if summary_indices is not None:
+        summary_indices[:] = [len(head)] if summary else []
+    out = head + summary + tail
     # Still over (huge recent tool results): truncate the largest tool contents.
     from .local_llm import truncate_to_tokens
     guard = 0
     while messages_tokens(out, img) > limit and guard < 50:
         guard += 1
         idx = max((i for i, m in enumerate(out) if m.get("role") in ("tool", "user") and isinstance(m.get("content"), str)
-                   and i >= len(head)), key=lambda i: message_tokens(out[i], img), default=None)
+                   and i >= len(head) + len(summary) and text_tokens(m["content"]) > 60),
+                  key=lambda i: message_tokens(out[i], img), default=None)
         if idx is None:
             break
         c = out[idx]["content"]
         out[idx] = {**out[idx], "content": truncate_to_tokens(c, max(50, text_tokens(c) // 2)) + " …[compressed]"}
+    # A tight refit must never leave a partial decision or a broken JSON binding.
+    if summary and messages_tokens(out, img) > limit:
+        room = limit - messages_tokens(head + out[len(head) + 1:], img)
+        row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
+        cap = room - message_tokens(row, img)
+        condensed = _summarize(old, previous=previous, cap=cap) if cap > 0 else ""
+        if condensed and message_tokens({**row, "content": row["content"] + condensed}, img) <= room:
+            out[len(head)]["content"] = row["content"] + condensed
+        else:
+            del out[len(head)]
+            if summary_indices is not None:
+                summary_indices.clear()
     return out, True
 
 
@@ -538,10 +716,10 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy) -> tuple[l
 
 def _remaining_steps(ctx: RunContext) -> int:
     """Projected steps left: missing deliverables x observed steps per deliverable (+1 to wrap up)."""
-    goal = sc_mod.parse_goal(ctx.goal)
+    check = sc_mod.check(ctx.goal, ctx.blocks)
+    goal = check.goal if check.from_native_export else sc_mod.parse_goal(ctx.goal)
     if not goal:
         return 1
-    check = sc_mod.check(ctx.goal, ctx.blocks)
     missing = max(0, goal.count - check.placed)
     if missing == 0:
         return 1
@@ -740,6 +918,34 @@ def submitted_count(ctx: RunContext, before: set) -> int:
     return len({k for k in (ctx.paid_sent or set()) if k not in before})
 
 
+def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
+    if check.exported_artboards and not check.canvas_checked:
+        return ("暂时无法核对当前画板修订。画板连接恢复后可继续核对。" if lang == "zh"
+                else "The current artboard revision is unavailable. Continue after reconnecting the canvas.")
+    note = sc_mod.missing_note(check, lang)
+    if check.unavailable_export_ids:
+        return note + ("已保存的 PNG 缺失或内容已变，请从当前画板重新导出。" if lang == "zh"
+                       else " A saved PNG is missing or has changed. Export it from the current artboard again.")
+    if check.exported_artboards and check.missing and not check.stale_export_ids:
+        return note + ("请从当前画板重新导出待核实的 PNG。" if lang == "zh"
+                       else " Export the unverified PNGs from the current artboards again.")
+    return note
+
+
+def _unavailable_saved_exports(saved: dict[str, tuple[str, str]]) -> set[str]:
+    from ..api._common import view_path
+
+    unavailable = set()
+    for frame, (url, expected_sha) in saved.items():
+        try:
+            with open(view_path(url), "rb") as png:
+                if file_digest(png, "sha256").hexdigest() != expected_sha:
+                    unavailable.add(frame)
+        except (OSError, ValueError):
+            unavailable.add(frame)
+    return unavailable
+
+
 def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: int = 0) -> dict:
     """Both languages, so the card follows a UI language switch. tone: neutral|warn|error|ok."""
     key = stop.code if stop.code in CARD_COPY else stop.reason.value
@@ -764,8 +970,13 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
         reason = (stop.detail or _STALL_LABEL[lk].get(stop.sub, "") or stop.code).strip().splitlines()
         plain = (_budget_reason(ctx, stop.dimension, lk) if key == "budget" else
                  _stuck_reason(ctx, stop.sub, lk) if key == "stuck" else (reason[0] if reason else "")[:160])
-        out[lk] = {"title": title,
-                   "body": _card_body(key, lk, n=n, m=m, x=x, kind=kind, step=step, miss=miss, reason=plain),
+        body = _card_body(key, lk, n=n, m=m, x=x, kind=kind, step=step, miss=miss, reason=plain)
+        if check.from_native_export and key == "done":
+            board = "artboard" if n == 1 else "artboards"
+            body = f"已导出 {n} 张画板。" if lk == "zh" else f"Exported {n} {board}."
+        elif check.from_native_export and key == "stuck:self_check_failed":
+            body = _native_export_pause_note(check, lk)
+        out[lk] = {"title": title, "body": body,
                    "primary": primary, "secondary": secondary}
         if (stop.reason in (StopReason.BUDGET, StopReason.STUCK) and key not in ("budget", "stuck")
                 and key != "stuck:timeout"):
@@ -778,8 +989,8 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
 
 def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
                   check: Optional[sc_mod.SelfCheck] = None) -> dict:
-    goal = sc_mod.parse_goal(ctx.goal)
     check = check or sc_mod.check(ctx.goal, ctx.blocks)
+    goal = check.goal
     from .local_llm import _done_items
     zh = ctx.lang == "zh"
     return {
@@ -820,7 +1031,8 @@ def stop_text(stop: Stop, lang: str, done: list[str], hard_cap: int = 0, check: 
     if check is not None and check.applies and not check.passed:
         if stop.sub == "self_check_failed":
             text = ""
-        text = sc_mod.scrub_done_claims((text + " " + sc_mod.missing_note(check, lang)).strip())
+        note = _native_export_pause_note(check, lang) if check.from_native_export else sc_mod.missing_note(check, lang)
+        text = sc_mod.scrub_done_claims((text + " " + note).strip())
     return text
 
 
@@ -875,6 +1087,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         # the checkpoint or the same confirmed quote is submitted again.
         ctx.load_persisted_counters(st)
         messages = list(st.get("messages_compact") or messages)
+        ctx.summary_indices = _restore_summary_indices(st, messages, resumed["goal"])
         replay = _dangling_tool_calls(messages)
         if turn.user_text.strip():
             messages.append({"role": "user", "content": turn.user_text})
@@ -913,6 +1126,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     paid_before = set(ctx.paid or {})  # #419: paid calls submitted before this turn are not "submitted" by it
     first_tokens = ctx.budget.used.tokens
 
+    def fit_request(messages: list[dict], window: int) -> list[dict]:
+        fitted, _ = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices.copy())
+        return prune_images(fitted, policy["keep_screenshots"])
+
     async def rec_emit(ev: BotEvent) -> None:
         if ev.t == "tool_use":
             ctx.blocks.append({"type": "tool_use", "name": ev.name, "input": ev.input or {}, "id": ev.id})
@@ -929,27 +1146,73 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def emit_budget() -> None:
         await emit(BotEvent(t="run_budget", input={"run_id": ctx.run_id, **ctx.budget.ui()}))
 
-    async def canvas_ids() -> Optional[set]:
-        """#383: read the live canvas (free, read-only, no block) so a shape that was reported
-        but is no longer on the canvas does not count. None when the read is unavailable."""
-        pre = sc_mod.check(ctx.goal, ctx.blocks)
-        if not pre.applies or not pre.placed_ids:
-            return None
+    async def goal_check(*, final: bool = False) -> sc_mod.SelfCheck:
+        """Verify tool receipts against the live canvas without adding a chat block."""
+        def review_frames():
+            from ..api.reviewed_artboard import current_frames
+
+            return current_frames(turn.chat_id)
+
+        pre = sc_mod.check(ctx.goal, ctx.blocks, review_frames=review_frames)
+        if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
+            return pre
+        args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
+        if pre.text_replacements:
+            args["_verify_texts"] = [
+                {"id": sid, "text": replacement.text,
+                 **({"frame_id": replacement.frame_id} if replacement.frame_id else {})}
+                for sid, replacement in pre.text_replacements.items()
+            ]
         try:
-            raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
+            raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", args)
             data = json.loads(raw)
         except Exception:  # noqa: BLE001 - fall back to the tool-reported shapes
-            return None
+            return pre
         shapes = data.get("shapes") if isinstance(data, dict) else None
         if not isinstance(shapes, list):
-            return None
-        return {str(s.get("id")) for s in shapes if isinstance(s, dict) and s.get("id")}
+            return pre
+        shapes = [s for s in shapes if isinstance(s, dict) and s.get("id")]
+        # A size-only canvas reply cannot attest to the contents of a saved PNG.
+        revisions = data.get("export_revisions")
+        states = {
+            frame: sc_mod.ArtboardState((item["width"], item["height"]), item["content_revision"])
+            for frame, item in revisions.items()
+            if isinstance(item, dict) and type(item.get("width")) is int and type(item.get("height")) is int
+            and sc_mod.valid_content_revision(item.get("content_revision"))
+        } if isinstance(revisions, dict) else None
+        verified = data.get("verified_text_ids")
+        verified_ids = {sid for sid in verified if isinstance(sid, str)} if isinstance(verified, list) else None
+        unavailable = None
+        if final and states:
+            saved = {frame: export.saved_png for frame, export in pre.artboard_exports.items()
+                     if export.saved_png is not None and states.get(frame) == export}
+            if saved:
+                unavailable = await to_thread(_unavailable_saved_exports, saved)
+        layers = None
+        if pre.from_native_export and (pre.generated or pre.goal.layout_layers):
+            # The revision response only contains frames, not their children or generated images.
+            try:
+                full, _ = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
+                shapes = json.loads(full)["shapes"]
+            except Exception:
+                return pre
+            if not isinstance(shapes, list):
+                return pre
+            layers = {s["id"]: (s["frame"], s["type"]) for s in shapes if isinstance(s, dict)
+                      and all(isinstance(s.get(k), str) for k in ("id", "frame", "type"))}
+        return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes if isinstance(s, dict) and s.get("id")},
+                            canvas_export_revisions=states, verified_text_ids=verified_ids, live_layers=layers,
+                            unavailable_export_ids=unavailable, review_frames=review_frames)
 
-    async def goal_check() -> sc_mod.SelfCheck:
-        return sc_mod.check(ctx.goal, ctx.blocks, await canvas_ids())
-
-    async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "") -> TurnResult:
-        check = await goal_check()
+    async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
+                     export_reply: str | None = None) -> TurnResult:
+        check = await goal_check(final=True)
+        if stop.code == "stuck:repeat" and handle.stop_requested:
+            stop = Stop(StopReason.USER_STOP, step=stop.step)
+        if stop.reason == StopReason.DONE and (check.from_native_export or export_reply is not None) and not check.passed:
+            stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
+        if export_reply and stop.reason == StopReason.DONE and check.from_native_export and check.passed:
+            await rec_emit(BotEvent(t="delta", text=export_reply))
         # Every stop except done can be continued / retried from its checkpoint.
         status = "done" if stop.reason == StopReason.DONE else "paused"
         detail = stop.sub or stop.reason.value
@@ -1005,6 +1268,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "budget_loop": True, "run": ctx,
             "identical": IdenticalCallGuard()}
     gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
+    export_hint = False
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
         if resumed is None:
@@ -1035,13 +1299,29 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                                  step=ctx.budget.used.steps), remaining=remaining)
                     return await finish(Stop(StopReason.BUDGET, "paused", dimension=dim,
                                              step=ctx.budget.used.steps), remaining=remaining)
-            new_messages, did = compress(messages, window=window, policy=policy)
+            new_messages, did = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)
             if did:
                 ctx.compressions += 1
                 messages[:] = new_messages
                 await emit(BotEvent(t="run_compress", input={"run_id": ctx.run_id, "count": ctx.compressions}))
             request_messages = prune_images(
                 _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
+            if export_hint and request_messages and request_messages[0].get("role") == "system":
+                # One request only. Preserve the tool JSON, user messages and saved transcript.
+                system = request_messages[0]
+                hint = ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
+                        "用用户的语言简短回复，遵循用户指定的回复格式、长度和必答内容，依据实际结果回答。若指定了格式，只输出所要求的内容，不另加导出确认、前言或结语。"
+                        "原生导出不套用生成后的审图、完成摘要和下一步建议模板。"
+                        "无需再调用 get_canvas 或重复导出。应用会核对画板修订。"
+                        "有未完成或不确定的事项时，继续处理或询问用户。" if ctx.lang == "zh" else
+                        "Check the saved PNG against the requested dimensions, count and all deliverables. "
+                        "If all are satisfied, reply briefly in the user's language, following their requested format, "
+                        "length and required details. Ground the reply in actual results. If a format is specified, give only "
+                        "the requested content, without a separate export confirmation, preamble or sign-off. Skip the post-generation "
+                        "review, Done and next-step template for native exports. Do not call get_canvas "
+                        "or export again. The app checks the artboard revision. Otherwise continue or ask.")
+                request_messages = [{**system, "content": system["content"] + "\n\n" + hint}, *request_messages[1:]]
+            export_hint = False
             try:
                 if replay is not None:
                     # Crash mid-step: re-dispatch the exact same tool calls (same step + tool_call_id), so the
@@ -1061,8 +1341,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     try:
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", {**body, **boost}, emit, handle, model=model, window=window,
-                            refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
-                                                            policy["keep_screenshots"]), attempts=attempts)
+                            refit=fit_request, attempts=attempts)
                     except LlmHttpError as e:
                         if not boost or e.status != 400 or not attempts.allow():
                             raise
@@ -1072,8 +1351,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         # Endpoint/model without that reasoning setting: same request, plain.
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", body, emit, handle, model=model, window=window,
-                            refit=lambda m, w: prune_images(compress(m, window=w, policy=policy)[0],
-                                                            policy["keep_screenshots"]), attempts=attempts)
+                            refit=fit_request, attempts=attempts)
             except LlmOutputTruncated as e:
                 from .llm_call_guard import truncated_text
                 return await finish(Stop(StopReason.ERROR, "output_truncated", step=ctx.budget.used.steps,
@@ -1091,7 +1369,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 # #493: the model stated a smaller window; later steps compress against it. The failed
                 # request is not charged and adds no step (only this one response is counted below).
                 window = ctx.window = fitted
-                messages[:] = compress(messages, window=window, policy=policy)[0]
+                messages[:] = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)[0]
             usage = merge_usage(usage, data.get("usage"))
             message = (data.get("choices") or [{}])[0].get("message") or {}
             content = provider._extract_text(message.get("content") or "")
@@ -1119,12 +1397,17 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                       request_tokens=billed_input)
             if reasoning.strip():
                 await emit(BotEvent(t="thinking", text=reasoning.strip()))
+            export_reply = ""
             if content:
-                await rec_emit(BotEvent(t="delta", text=content))
+                # Publish a native export closing reply only after the final live canvas check.
+                if not tool_calls and sc_mod.check(ctx.goal, ctx.blocks).from_native_export:
+                    export_reply = content
+                else:
+                    await rec_emit(BotEvent(t="delta", text=content))
             if not tool_calls:
                 check = await goal_check()
                 if check.applies and not check.passed:
-                    if not ctx.selfcheck_nudged:
+                    if not check.from_native_export and not ctx.selfcheck_nudged:
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
                         messages.append(_assistant_history_message(message, content or ""))
@@ -1143,7 +1426,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         continue
                     return await finish(Stop(StopReason.STUCK, "self_check_failed", step=ctx.budget.used.steps))
                 ctx.budget.end_step()
-                return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps))
+                return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps),
+                                    export_reply=export_reply if check.from_native_export else None)
 
             messages.append(_assistant_history_message(message, content, tool_calls))
             n_before = len(messages)
@@ -1190,10 +1474,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                            result=str(b.get("text") or ""),
                                            failed=_result_failed(b)))
             for o in obs:
-                if not o.failed:
-                    for a in sorted(artifact_ids(o.result)):
-                        if a not in ctx.artifacts:
-                            ctx.artifacts.append(a)
+                for a in sorted(o.artifacts()):
+                    if a not in ctx.artifacts:
+                        ctx.artifacts.append(a)
             from ..api.mcp_commands import mandatory_browser_stop
             blocked = next((mandatory_browser_stop(o.result) for o in obs if mandatory_browser_stop(o.result)), "")
             if blocked:
@@ -1253,6 +1536,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                               ctx.run_id, stall, ctx.budget.used.steps)
                 else:
                     return await finish(Stop(StopReason.STUCK, stall, step=ctx.budget.used.steps))
+            if len(tool_calls) == len(obs) == 1 and obs[0].tool == "export_artboard" and not obs[0].failed:
+                exports = sc_mod._artboard_exports(ctx.blocks[b_before:])
+                export_hint = bool(exports and any(state.content_revision for state in exports.values()))
             ctx.checkpoint(messages)
             await emit_budget()
     except LeaseLost:

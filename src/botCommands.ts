@@ -1,5 +1,5 @@
 import { agentError, agentErrorText, deliveryCharge } from './wsErrors'
-import { react, type Editor, type TLImageShape, type TLShapeId, type TLVideoShape } from 'tldraw'
+import { react, type Editor, type TLImageShape, type TLShape, type TLShapeId, type TLVideoShape } from 'tldraw'
 
 import * as actions from './actions'
 import { generateAudio, imageTo3d, musicModels, viewsTo3d, voices } from './assetGen'
@@ -7,15 +7,15 @@ import { clampMusicSeconds, musicMissing } from './music'
 import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
 import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
-import { LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
+import { CanvasInputError, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate, nearestRatio } from './generate'
-import { durationNote, fitDuration, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
+import { durationNote, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModelId } from './gifFile'
 import { svgModelId } from './svgFile'
 import { t, tl } from './i18n'
 import { VIDEO_TARGETS } from './videoGraphs'
-import { type ErrorSink, errorText, fileSrc, GAP, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
+import { type ErrorSink, errorText, fileSrc, GAP, mediaAsset, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
 import { agentModels, IMAGE_MODELS, modelPrefsAtom, type ModelDef } from './models'
 import { pickSizeModel, SIZE_LOCK_REFUSED } from './sizeLockPref'
 import { modesFor } from './refModes'
@@ -147,7 +147,9 @@ function sizeLockCandidates(args: Args): string[] {
 }
 
 async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
-  const models = agentModels(video)
+  const frameInput = video && !!(args.first_frame || args.last_frame) && !args.motion_video && !args.speech_audio
+    && ![args.reference_images, args.reference_videos, args.reference_audios].some((refs) => Array.isArray(refs) && refs.length)
+  const models = agentModels(video, frameInput)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
   // #707: a size lock always audits the file. An id that is not on the reference product dropdown
   // goes through the preference gate and is not replaced by the feature default.
@@ -199,8 +201,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const ratioArg = typeof args.ratio === 'string' && ratios.includes(args.ratio) ? args.ratio : ''
   const imageRatio = userRatio || ratioArg || (exactW && exactH ? nearestRatio(exactW / exactH, ratios) : '1:1')
   // #128: round the asked seconds up to the model's next allowed duration (capped at its longest) and say so
-  const lengths = model.durations?.map(Number)
-  const duration = fitDuration(args.duration, lengths)
+  const { duration, lengths } = videoSeconds(args.duration, model)
   const notes = video ? { zh: durationNote(args.duration, duration, lengths, (k, ...a) => tl('zh', k, ...a)), en: durationNote(args.duration, duration, lengths, (k, ...a) => tl('en', k, ...a)) } : null
   const props = video
     ? { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? ratios[0], duration, resolution: videoResolution(args.resolution == null ? '' : String(args.resolution), model.resolutions, model.defaults?.resolution) }
@@ -225,13 +226,16 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     ...(lockId && (wantsRefs || args.base) ? { featureModels: { image_edit: lockId } } : {}),
     ...(lockId ? { sizeLockModel: lockId } : {}),
     // P1 hotfix (#911): Sunburst pins lock ratio + long side, not exact pixels (set by the backend pin).
-    ...(lockId && args.size_lock_mode === 'ratio' ? { sizeLockMode: 'ratio' } : {}),
+    ...(lockId && (args.size_lock_mode === 'ratio' || args.size_lock_mode === 'ratio_cover')
+      ? { sizeLockMode: args.size_lock_mode }
+      : {}),
     // A skill row that declares opaque output: the server flattens alpha and voids full-frame noise.
     ...(!video && args.opaque_output ? { opaqueOutput: true } : {}),
     // #708: a skill-pinned edit model's tier (e.g. pose-fission → nano-banana-pro/edit at 2k)
     ...(!video && typeof args.edit_resolution === 'string' ? { editResolution: args.edit_resolution } : {}),
     ...(!video && args.base ? { base: refUrls(editor, [args.base])[0], strength: Number(args.base_strength) || 60 } : {}),
     ...(video && !mode && args.last_frame ? { lastFrame: refUrls(editor, [args.last_frame])[0] } : {}),
+    ...(video && typeof args.generate_audio === 'boolean' ? { generateAudio: args.generate_audio } : {}),
     ...(notes?.en ? { durationAsked: Number(args.duration) } : {}),
     ...(gif ? { gif: { output_format: 'gif', frame_count: clampFrameCount(args.frame_count), frame_duration_ms: clampFrameMs(args.frame_duration_ms) } } : {}),
     ...(svg ? { svg: { output_format: 'svg' as const, n: 1 as const } } : {}),
@@ -271,9 +275,20 @@ async function started(editor: Editor, holder: TLShapeId | undefined) {
   return { ids: [holder], note: 'call wait_generation with these ids' }
 }
 
-function shapesWithSrc(editor: Editor, srcs: string[]): string[] {
+function shapesWithSrc(editor: Editor, srcs: string[]): TLShape[] {
   const all = editor.store.query.records('shape').get()
-  return srcs.flatMap((src) => all.filter((s) => fileSrc(editor, s) === src).map((s) => s.id))
+  return srcs.flatMap((src) => all.filter((shape) => fileSrc(editor, shape) === src))
+}
+
+function deliveredImageSize(editor: Editor, srcs: string[], shapes: TLShape[]) {
+  const assets = shapes.map((shape) => mediaAsset(editor, shape))
+  const first = assets[0]
+  if (first?.type !== 'image') return undefined
+  const { w, h } = first.props
+  if (!(Number.isInteger(w) && Number.isInteger(h) && w > 0 && h > 0)) return undefined
+  if (!assets.every((asset) => asset?.type === 'image' && !asset.meta.svgDownload && asset.props.w === w && asset.props.h === h)) return undefined
+  const placedSources = new Set(assets.map((asset) => asset?.props.src))
+  return srcs.every((src) => placedSources.has(src)) ? { width: w, height: h } : undefined
 }
 
 function waitResults(editor: Editor, ids: string[], timeout: number) {
@@ -284,10 +299,15 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
       const r = results[id]
       if (!r) return { id, status: unknown.has(id) ? 'unknown id' : 'running' }
       // P1 #911: a delivered result is a success. A size note is info only; it never turns this into a failure.
-      if (!r.error) return {
-        id, status: 'done', placed: r.srcs.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
-        urls: r.srcs, shapes: shapesWithSrc(editor, r.srcs),
-        ...(r.notice ? { size_info: r.notice, note: `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
+      if (!r.error) {
+        const shapes = shapesWithSrc(editor, r.srcs)
+        const deliveredSize = deliveredImageSize(editor, r.srcs, shapes)
+        return {
+          id, status: 'done', placed: r.srcs.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
+          urls: r.srcs, shapes: shapes.map((shape) => shape.id),
+          ...(deliveredSize ? { delivered_size: deliveredSize } : {}),
+          ...(r.notice ? { size_info: r.notice, note: `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
+        }
       }
       // Intentional cost-confirm cancel is not a failure (#127).
       if (/已取消该生成，未扣费|Cancelled this generation; nothing was charged|已取消：未确认费用|Cancelled: cost not confirmed/.test(r.error)) {
@@ -410,6 +430,7 @@ const HANDLERS: Record<string, Handler> = {
 }
 
 export function registerCommandBus(editor: Editor, project: string, isStale: () => boolean, onError: ErrorSink) {
+  const commandError = (e: unknown) => e instanceof CanvasInputError ? e.message : errorText(e)
   const announce = () => api('/comfyart/mcp_page', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: CLIENT_ID, project }) }).catch((e) => onError(errorText(e)))
   void announce()
   // Same generate_image handler the agent command bus calls. Tests use it to drive auto args
@@ -426,7 +447,7 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
           try {
             return { ok: true, result: await handler(editor, args ?? {}, onError, '') }
           } catch (e) {
-            return { ok: false, error: errorText(e) }
+            return { ok: false, error: commandError(e) }
           }
         },
       }
@@ -449,7 +470,7 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
           setPendingModel(msg.action === 'generate_image' || msg.action === 'generate_video' ? undefined : msg.args?.model)
           try { return handler(editor, msg.args ?? {}, onError, msg.chat ?? '') } finally { setPendingModel(undefined) }
         })
-        .then((result) => reply({ ok: true, result }), (e) => reply({ ok: false, error: errorText(e) }))
+        .then((result) => reply({ ok: true, result }), (e) => reply({ ok: false, error: commandError(e) }))
         .finally(() => popAgentCommand())
     }),
   ]

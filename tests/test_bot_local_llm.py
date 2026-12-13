@@ -79,15 +79,24 @@ class TestHistory:
 
 class TestToolPlumbing:
     def test_build_tools_shape(self):
+        from ComfyArt.api.mcp_tools.bot_tools import ASK_USER_SCHEMA
+
         tools = LocalLlmProvider._build_tools([
             {"name": "get_canvas", "description": " d ",
              "inputSchema": {"type": "object", "properties": {}}},
             {"name": "bare"},
+            {"name": "ask_user", "inputSchema": ASK_USER_SCHEMA},
         ])
         assert tools[0]["function"]["name"] == "get_canvas"
         assert tools[0]["function"]["description"] == "d"
         assert tools[1]["function"]["parameters"] == {
             "type": "object", "properties": {}}
+
+        params = tools[2]["function"]["parameters"]
+        assert "anyOf" in ASK_USER_SCHEMA and "anyOf" not in params
+        choice, free_text = params["properties"]["questions"]["items"]["anyOf"]
+        assert choice["properties"]["options"]["minItems"] == 2
+        assert free_text["properties"]["allow_other"]["const"] is True
 
     async def test_list_tools_filters_to_core(self, monkeypatch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
@@ -128,6 +137,46 @@ class TestWaitLoop:
 
 
 class TestAgentLoop:
+    async def test_parallel_canvas_crops_send_tool_replies_before_images(self, monkeypatch):
+        provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
+        requests = []
+        crops = [{"ids": ["shape:board"], "max_px": width,
+                  "crop": {"x": 10, "y": 10, "width": 400, "height": 100}}
+                 for width in (320, 390)]
+        calls = [
+            {"id": f"crop-{args['max_px']}", "type": "function",
+             "function": {"name": "view_canvas", "arguments": json.dumps(args)}}
+            for args in crops
+        ]
+
+        async def fake_request(session, method, url, *, headers, json_body=None, timeout=120):
+            if not url.endswith("/chat/completions"):
+                return {"result": {"tools": [{"name": "view_canvas"}]}}
+            requests.append(json_body)
+            if len(requests) == 1:
+                return {"choices": [{"message": {"content": "", "tool_calls": calls}}]}
+            return {"choices": [{"message": {"content": "two crops reviewed"}}]}
+
+        async def fake_call(session, endpoint, name, arguments):
+            width = arguments["max_px"]
+            return json.dumps({"width": width}), [f"https://example.com/crop-{width}.jpg"]
+
+        monkeypatch.setattr(provider, "_request_json", fake_request)
+        monkeypatch.setattr(provider, "_mcp_call_tool", fake_call)
+        result = await provider.send(
+            TurnRequest(chat_id="crop-batch", user_text="Review both widths",
+                        mcp_endpoint="http://x/mcp", model="m1"),
+            _collect([]), TurnHandle())
+
+        assert result.error == ""
+        first, second = requests
+        assert [message["role"] for message in first["messages"]] == ["system", "user"]
+        batch = second["messages"][2:]
+        assert [message["role"] for message in batch] == ["assistant", "tool", "tool", "user", "user"]
+        assert [message["tool_call_id"] for message in batch[1:3]] == ["crop-320", "crop-390"]
+        assert [message["content"][1]["image_url"]["url"] for message in batch[3:]] == [
+            "https://example.com/crop-320.jpg", "https://example.com/crop-390.jpg"]
+
     async def test_tool_call_then_answer(self, monkeypatch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
         chat_responses = [
@@ -260,7 +309,7 @@ def _tc(i, name, args):
 
 
 class TestLoopGuard:
-    async def _run(self, monkeypatch, steps, user_text="做一张海报", lang=""):
+    async def _run(self, monkeypatch, steps, user_text="做一张海报", lang="", *, image_receipt=False):
         # #391: these pin the legacy loop guard; agent.budget_loop off is the fallback path
         monkeypatch.setenv("COMFYART_AGENT_BUDGET_LOOP", "0")
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
@@ -281,6 +330,8 @@ class TestLoopGuard:
 
         async def fake_call(session, endpoint, name, arguments):
             mcp_calls.append((name, dict(arguments)))
+            if name == "generate_image" and image_receipt:
+                return json.dumps({"ids": [f"job-{len(mcp_calls)}"]}), []
             return f"ok {name}", []
 
         monkeypatch.setattr(provider, "_request_json", fake_request)
@@ -297,7 +348,7 @@ class TestLoopGuard:
     async def test_identical_call_three_times_stops(self, monkeypatch):
         gen = ("generate_image", {"prompt": "cat"})
         result, events, llm, mcp = await self._run(
-            monkeypatch, [("skill", {"action": "list"}), gen, gen, gen, gen])
+            monkeypatch, [("skill", {"action": "list"}), gen, gen, gen, gen], image_receipt=True)
         assert len(llm) == 4  # no further LLM spend after the stop
         assert [c[0] for c in mcp] == ["skill", "generate_image",
                                        "generate_image"]
@@ -315,7 +366,7 @@ class TestLoopGuard:
         assert result.error == (
             "The task got stuck repeating a step and was stopped; no further "
             "charges. Done so far: Read skill: poster-design, "
-            "Generate image ×2.")
+            "Generate image.")
         assert result.error.startswith(
             "The task got stuck repeating a step and was stopped; no further "
             "charges.")
@@ -326,7 +377,7 @@ class TestLoopGuard:
         result, events, llm, mcp = await self._run(
             monkeypatch, [read, gen, gen, gen], user_text="poster", lang="zh")
         assert result.error == ("任务卡在重复步骤，已停止，未继续扣费。"
-                                "已完成：读取技能：海报设计、生成图像 ×2。")
+                                "已完成：读取技能：海报设计、生成图像。")
 
     async def test_no_ui_language_falls_back_to_message_text(self, monkeypatch):
         gen = ("generate_image", {"prompt": "cat"})
@@ -356,7 +407,7 @@ class TestLoopGuard:
         read = ("skill", {"action": "read", "name": "poster"})
         result, events, llm, mcp = await self._run(monkeypatch, [
             read, ("generate_image", {"prompt": "x"}),
-            ("skill", {"action": "read", "name": "Poster"}),
+            read,
             ("skill", {"action": "read", "name": "social"})])
         assert result.error == ""
         reads = [a["name"] for n, a in mcp if n == "skill"]

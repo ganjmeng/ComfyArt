@@ -81,6 +81,14 @@ async def test_view_canvas_png_becomes_an_image_block(bot_client):
     assert content[1] == {"type": "image", "data": "QUJD", "mimeType": "image/png"}
     assert "png" not in content[0]["text"]
 
+    # An older browser might return the full page instead of the requested attachment.
+    args = {"skill_image": {"id": "kit", "path": "photo.png"}}
+    call = asyncio.create_task(bot_client.post("/comfyart/mcp", json=_rpc(
+        "tools/call", {"name": "view_canvas", "arguments": args})))
+    await _answer_commands(bot_client, lambda c: {"ok": True, "result": {"width": 4, "png": "QUJD"}})
+    result = (await (await call).json())["result"]
+    assert result["isError"] and all(item["type"] != "image" for item in result["content"])
+
 
 async def test_list_models_is_served_by_the_backend(bot_client, monkeypatch):
     from ComfyArt.api import wavespeed

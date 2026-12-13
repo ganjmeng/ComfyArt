@@ -15,6 +15,20 @@ export type WsErrorKind = typeof KINDS[number]
 export const OWN_ERROR_ALLOWLIST = new Set([
   'mask file not found',
   'src must be a /api/view URL',
+  'source must be an image with an available canvas asset',
+  'destination must be a frame',
+  'the destination rectangle must be inside the frame',
+  'crop must be ordered normalized bounds inside the original image',
+  'the destination aspect ratio must match the cropped image',
+  'font_size, font_weight and line_height require an editable text shape',
+  'font_size must be a finite positive number',
+  'font_weight must be an integer from 1 to 1000',
+  'line_height must be a finite multiplier of at least 0.5',
+  'export requires a non-empty artboard',
+  'export width and height must match the artboard at 1x',
+  'exported PNG dimensions do not match the artboard',
+  'artboard content changed during export',
+  'artboard size changed during export',
 ])
 
 /** Log the raw upstream text for debugging; never show it on the card. */

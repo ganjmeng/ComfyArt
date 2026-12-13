@@ -150,6 +150,8 @@ _ORDINAL_BEFORE_RE = re.compile(r"(?:第|the)\s*$", re.I)
 _CLAUSE_END_RE = re.compile(
     r"[，。；、：！？,;:.!?\n]|再加|另外|还有|以及|分别|\bplus\b", re.I)
 _SHAPE_ID_RE = re.compile(r"shape:[A-Za-z0-9_\-]+")
+_ATTACHED_IMAGE_ID_RE = re.compile(
+    r'^\s*\[Attached image [0-9]+(?: ".*?")?: (?:shape id (?:(loose:[0-9]+)|\S+)|not on the canvas) — ')
 _PRODUCT_RE = re.compile(r"产品|商品|电商|\bproducts?\b", re.I)
 REF_FIELDS = {
     "generate_image": ("refs", "base"),
@@ -232,20 +234,25 @@ def requested_count(user_text: str) -> int:
 
 
 def product_refs(provider_text: str) -> list[str]:
-    """Image shape ids the user supplied for a product task.
+    """Image references the user supplied for a product task.
 
-    Attached images arrive as "[Attached image 1: shape id shape:x ...]"; users
-    can also name an id in the text. Audio/video attachments don't count."""
+    Loose uploads count only in the image attachment's id field. The user can
+    also name a canvas shape id in the text. Audio/video attachments don't count."""
     text = provider_text or ""
     skill = re.search(r"Use the ComfyArt skill '([^']+)'", text)
     body = _SKILL_HINT_RE.sub("", text)
     if not ((skill and skill.group(1) == "product") or _PRODUCT_RE.search(body)):
         return []
     ids: list[str] = []
-    for line in body.splitlines():
+    # Attachment lines are joined with LF. Unicode separators can occur inside the quoted notes.
+    for line in body.split("\n"):
         if re.match(r"\s*\[Attached (audio|video)", line):
             continue
-        for sid in _SHAPE_ID_RE.findall(line):
+        refs = _SHAPE_ID_RE.findall(line)
+        attached = _ATTACHED_IMAGE_ID_RE.match(line)
+        if attached and attached[1]:
+            refs.insert(0, attached[1])
+        for sid in refs:
             if sid not in ids:
                 ids.append(sid)
     return ids
@@ -463,8 +470,8 @@ def fallback_allowed(chat_id: str, name: str, args: dict) -> bool:
     return used + gen_units(name, args) <= guard.cap
 
 
-def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) -> Optional[str]:
-    """None to let the call run; otherwise the error text (nothing submitted)."""
+def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) -> str | dict | None:
+    """Return a refusal without submitting, or None to let the tool run."""
     guard = TURNS.get(chat_id)
     if guard is None and chat_id.startswith(NOTURN_PREFIX):
         guard = ensure_noturn(chat_id)
@@ -482,6 +489,12 @@ def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) 
     if guard.plan_item in guard.declined_items:
         return DECLINED_TEXT.get(guard.lang, DECLINED_TEXT["en"])
     if not passes_ref(name, args, guard.refs):
+        if name == "generate_image":
+            from .skill_param_guard import preflight
+
+            missing = preflight(args, chat_id)
+            if missing and "refs" in missing["missing"]:
+                return missing
         return REF_BLOCK_TEXT.format(ids=", ".join(guard.refs), tool=name,
                                      field=REF_FIELDS[name][0])
     used = guard.used.get(guard.plan_item, 0)

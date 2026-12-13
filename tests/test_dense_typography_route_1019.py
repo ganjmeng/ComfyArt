@@ -99,13 +99,21 @@ def test_a_negated_guideline_is_not_dense_typography():
     ("Keep the walls and outfit, without captions, graphics, or typography sheets.", "", FALLBACK),
     ("Edit the portrait without changing the background.", "不加图标、插画或密集排版。", FALLBACK),
     ("No graphics, outlines, or decorative icons, and create a typography sheet.", "", GPT),
+    ("不要拼贴或贴图，做一张品牌规范页。", "", GPT),
     ("No borders or illustrations, and make a typography sheet.", "", GPT),
     ("No borders or illustrations, I want a typography sheet.", "", GPT),
+    ("Keep the portrait without changing the face and create a typography sheet.", "", GPT),
+    ("Without changing the face or pose, make it a typography sheet.", "", GPT),
+    ("Do not generate borders, icons or typography.", "", FALLBACK),
+    ("不要边框和插画，制作品牌规范页。", "", GPT),
+    ("不要边框或插画，做品牌规范页。", "", GPT),
+    ("No borders or illustrations, generate a typography sheet.", "", GPT),
+    ("Without changing the face or pose, turn this into a typography sheet.", "", GPT),
     ("Without borders or illustrations, present a typography sheet.", "", GPT),
     ("No borders or illustrations — make a typography sheet.", "", GPT),
     ("No borders or illustrations, the typography sheet should use two columns.", "", GPT),
     ("No borders, the typography sheet should not be generated.", "", FALLBACK),
-    ("不要拼贴或贴图，做一张品牌规范页。", "", GPT),
+    ("不要边框或插画，生成品牌规范页。", "", GPT),
     ("不要花边或阴影，我想要一张品牌规范页。", "", GPT),
     ("Avoid badges and design guidelines.", "", FALLBACK),
     ("No branding, design guidelines, or icons.", "", FALLBACK),
@@ -259,6 +267,7 @@ def test_image_instructions_do_not_invent_color_dates_or_the_title_language():
         assert "Do not invent hex or other color values when none were provided." in text
         assert "标志 / LOGO" in text
         assert "Do not invent dates or other facts that were not provided." in text
+        assert "With no refs or base" in text
     # These lines are the shared prompt, not a brand brief or a lock.
     assert "STRUCTURE LOCK" not in IMAGE_PROMPT_RULES
     assert "brand-identity" not in IMAGE_PROMPT_RULES

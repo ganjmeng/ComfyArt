@@ -1,12 +1,19 @@
+import hashlib
+import io
 import logging
+import re
+from pathlib import Path
 
+from PIL import Image
+
+from .._common import view_path
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
-from ._context import BOT_CHAT_ID, PROJECT
+from ._context import BOT_CHAT_ID, MCP_EXTERNAL, PROJECT
 from .bot_tools import maybe_ask_run_approval
 
 log = logging.getLogger("comfyart")
@@ -15,6 +22,7 @@ SLOW_S = 90.0
 # #1148: a size lock cannot check ±1% when the catalog did not load. Keep the unlocked pick.
 _RATIO_UNVERIFIED_EN = "catalog unavailable, ratio not verified"
 
+_LINE_HEIGHT = {"type": "number", "minimum": 0.5, "description": "Unitless line spacing relative to font size. Defaults to 1.3 on creation."}
 _ID = {"type": "string", "description": "shape id exactly as get_canvas returns it, e.g. shape:abc"}
 _IDS = {"type": "array", "items": {"type": "string"}}
 _POINT = {"type": "number"}
@@ -33,9 +41,92 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+_SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"])
+
+_GRADIENT_TYPES = ("linear", "radial")
+_VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
+_GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
+_GRADIENT_HEX = r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+_MAX_GRADIENT_STOPS = 16
+_GRADIENT = _schema({
+    "type": {"type": "string", "enum": list(_GRADIENT_TYPES)},
+    "angle": {"type": "number", "minimum": -360, "maximum": 360,
+              "description": "Linear direction in degrees. 0 goes left to right, 90 top to bottom (default)."},
+    "stops": {"type": "array", "minItems": 2, "maxItems": _MAX_GRADIENT_STOPS,
+              "items": _schema({
+                  "offset": {"type": "number", "minimum": 0, "maximum": 1},
+                  "color": {"type": "string", "pattern": _GRADIENT_HEX,
+                            "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."},
+              }, ["offset", "color"])},
+}, ["type", "stops"])
+
+
+def _validate_gradient(gradient: object) -> None:
+    if not isinstance(gradient, dict) or gradient.keys() - {"type", "angle", "stops"}:
+        raise ValueError("gradient must be an object with type, stops and optional angle")
+    if gradient.get("type") not in _GRADIENT_TYPES:
+        raise ValueError("gradient.type must be linear or radial")
+    if "angle" in gradient:
+        angle = gradient["angle"]
+        if type(angle) not in (int, float) or not -360 <= angle <= 360:
+            raise ValueError("gradient.angle must be a number from -360 to 360")
+    stops = gradient.get("stops")
+    if not isinstance(stops, list) or not 2 <= len(stops) <= _MAX_GRADIENT_STOPS:
+        raise ValueError(f"gradient.stops must contain 2 to {_MAX_GRADIENT_STOPS} stops")
+    for stop in stops:
+        if not isinstance(stop, dict) or stop.keys() != {"offset", "color"}:
+            raise ValueError("each gradient stop must have an offset and color")
+        offset, color = stop["offset"], stop["color"]
+        if type(offset) not in (int, float) or not 0 <= offset <= 1:
+            raise ValueError("gradient stop offset must be a number from 0 to 1")
+        if not isinstance(color, str) or not re.fullmatch(_GRADIENT_HEX, color):
+            raise ValueError("gradient stop color must be a hex color such as #11223300")
+
+
+def _validate_text_style(args: dict) -> None:
+    if "line_height" in args:
+        line = args["line_height"]
+        if type(line) not in (int, float) or not 0.5 <= line < float("inf"):
+            raise ValueError("line_height must be a finite multiplier of at least 0.5")
+    if "font_weight" not in args:
+        return
+    weight = args["font_weight"]
+    if type(weight) not in (int, float) or not 1 <= weight <= 1000 or weight % 1 != 0:
+        raise ValueError("font_weight must be an integer from 1 to 1000")
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "get_canvas" and MCP_EXTERNAL.get():
+            args.pop("_verify_texts", None)
+        if action == "add_text":
+            _validate_text_style(args)
+        if action == "update_shapes" and isinstance(args.get("updates"), list):
+            for update in args["updates"]:
+                if not isinstance(update, dict):
+                    continue
+                _validate_text_style(update)
+                if "font_size" in update:
+                    size = update["font_size"]
+                    if type(size) not in (int, float) or not 0 < size < float("inf"):
+                        raise ValueError("font_size must be a finite positive number")
+        if action == "add_gradient_shape":
+            if any(field not in args for field in _GRADIENT_SHAPE_FIELDS):
+                raise ValueError("add_gradient_shape requires kind, frame, x, y, width, height and gradient")
+            if not isinstance(args["frame"], str) or not re.fullmatch(r"shape:[^\s]+", args["frame"]):
+                raise ValueError("frame must be an artboard id from get_canvas")
+            if "fill" in args:
+                raise ValueError("use gradient instead of fill")
+            if args["kind"] not in _VECTOR_KINDS:
+                raise ValueError("kind must be one of rect, ellipse, polygon, star")
+            if any(type(args[key]) not in (int, float) or not -float("inf") < args[key] < float("inf")
+                   for key in ("x", "y", "width", "height")) or min(args["width"], args["height"]) <= 0:
+                raise ValueError("gradient shape geometry must be finite with positive width and height")
+        if action == "add_gradient_shape" or (action == "add_shape" and "gradient" in args):
+            if "items" in args:
+                raise ValueError("gradient requires a single shape without items")
+            _validate_gradient(args["gradient"])
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
@@ -282,7 +373,17 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             # Exact-pixel metadata was verified for THIS model. A disabled page
             # preference must refuse, never fall through to another default.
             args.update(model=running_model, auto_model=False, size_lock=True, size_candidates=[running_model])
-    args.pop("skill", None)
+    skill = args.pop("skill", None)
+    if action == "generate_image":
+        from ...bot.skill_output import output_of
+        from ..image_delivery import RATIO_COVER
+        # Only the registered output row can opt in, never a tool argument.
+        if args.get("size_lock_mode") == RATIO_COVER:
+            args.pop("size_lock_mode")
+        row = output_of(skill) or {}
+        if (row.get("still_delivery") == RATIO_COVER and row.get("media", "image") == "image"
+                and args.get("size_lock") and not args.get("exact_size_pin")):
+            args["size_lock_mode"] = RATIO_COVER
     # #825: page stashes model_choice on the gen card / GenInfo (Auto · name + hover reason).
     if choice and isinstance(choice, dict):
         args = {**args, "model_choice": {**choice, "note": note(choice) if choice.get("model") else (choice.get("fallback_reason") or {}).get("en", "")}}
@@ -344,6 +445,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if choice.get("requested_model"):
             result["requested_model"] = choice["requested_model"]
             result["model_fallback_reason"] = choice["fallback_reason"]
+    if action == "view_canvas" and "skill_image" in args:
+        # Older clients ignore the new selector and render the page instead.
+        if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
+            raise ValueError("This client cannot preview that installed image. Refresh the canvas.")
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
@@ -759,8 +864,11 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         from ..skill_param_guard import prepare_for_quote
         try:
             clean = resolve_loose_refs(clean, BOT_CHAT_ID.get() or "")
-        except ValueError:
-            return None
+        except ValueError as exc:
+            return "", {"param_blocked": {
+                "status": "error", "kind": "invalidReference", "error": str(exc),
+                "submitted": False, "generation_succeeded": False,
+            }}
         validated, blocked = prepare_for_quote(clean, BOT_CHAT_ID.get() or "", position)
         if blocked is not None:
             return "", {"param_blocked": blocked}
@@ -885,14 +993,31 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
 SPECS: dict[str, dict] = {
     "get_canvas": _tool(
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
-        "x/y/width/height, parent, image or video URL and its pixel size, generation prompt, the text of "
+        "x/y/width/height, parent, editable text font_size/font_weight/line_height/text_color, image or video URL and its pixel size, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
-        "brand kit and running generations. page selects another page by id or name.",
-        {"page": {"type": "string"}}),
+        "brand kit and running generations. page selects another page by id or name. "
+        "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
+        {"page": {"type": "string"}, "export_revisions_for": _IDS}),
     "view_canvas": _tool(
-        "Render real pixels of the current page (default), of some shapes or frames (ids), so you can "
-        "see layout and results. max_px caps the long side (default 1024).",
-        {"ids": _IDS, "max_px": {"type": "integer"}}, timeout=SLOW_S),
+        "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
+        "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
+        "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
+        "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
+        "With crop, pass one upright "
+        "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
+        "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "
+        "An uncropped, unflipped image shows source detail alone. Use its artboard for the layout. "
+        "Crop happens before scaling to max_px and saves no export. "
+        "For a mark on plain paper, crop tightly to its placed rectangle and set crop.contrast_against to "
+        "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "
+        "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
+        "against the original for cut strokes; intentional bleed is fine.",
+        {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
+         "crop": _schema({
+             "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+             "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
+             "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+         }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
     "list_models": _tool(
         "WaveSpeed cloud models grouped by feature (text_to_image, image_edit, upscale_image, ...): id, "
         "starting price in USD per run and a one-line description. Pass an id as model to the matching tool, "
@@ -982,7 +1107,9 @@ SPECS: dict[str, dict] = {
          **_PLACE},
         ["prompt"], approval="生成图像"),
     "generate_video": _tool(
-        "Start generating a video. Returns ids at once; call wait_generation with them. first_frame / "
+        "Generate a video, including loops with a requested duration. For a loop from a still, use the same "
+        "placed image ID for first_frame and last_frame and pass duration in seconds. If the still is pending, "
+        "wait for its shape ID before quoting or starting this step. Returns ids at once; call wait_generation with them. first_frame / "
         "last_frame are image shape ids. References make a video that follows characters, products, scenes, "
         "motion or sound instead of starting from a frame: reference_images (up to 9 image shape ids, "
         "<Picture 1>…), reference_videos (up to 3 video shape ids, <Video 1>…), reference_audios (up to 3 "
@@ -991,10 +1118,11 @@ SPECS: dict[str, dict] = {
         "describe the shot; a tag only mentioned in passing is ignored. motion_video (a video shape id) "
         "makes the person in first_frame copy that video's body motion. speech_audio (an audio shape id) "
         "makes the person in first_frame say that audio with matching lip movement; the video lasts as long "
-        "as the audio. duration in seconds (5, 10 or 15); pass what the user asked for: it is rounded up to the "
+        "as the audio. For silent video pass generate_audio=false where supported. Pass requested seconds; discrete durations round up to the "
         "model's next allowed length (capped at its longest) and a duration_note in the result must be told "
         "to the user.",
         {"prompt": {"type": "string"}, "model": {"type": "string"}, "ratio": {"type": "string"},
+         "generate_audio": {"type": "boolean"},
          "duration": {"type": "integer"}, "first_frame": {"type": "string"}, "last_frame": {"type": "string"},
          "reference_images": _IDS, "reference_videos": _IDS, "reference_audios": _IDS,
          "motion_video": {"type": "string"}, "speech_audio": {"type": "string"}, **_PLACE},
@@ -1005,7 +1133,8 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "prompt": {"type": "string"}}, ["id", "prompt"], approval="编辑图片"),
     "animate_image": _tool(
         "Turn an image shape into an animated image (a looping WebP of a few seconds, motion described by "
-        "prompt), placed as an image. loop makes the last frame match the first. For a real video use "
+        "prompt), placed as an image. loop makes the last frame match the first. No duration control. If WebP and exact timing are both required, "
+        "explain the limit and confirm before changing format. For a timed video loop use "
         "generate_video with first_frame. Returns ids for wait_generation.",
         {"id": _ID, "prompt": {"type": "string"}, "loop": {"type": "boolean"}}, ["id", "prompt"],
         approval="动态图片"),
@@ -1139,33 +1268,81 @@ SPECS: dict[str, dict] = {
                                                        "image": {"type": "string"}}, ["title"])}},
         ["slides"], approval="制作 PPT"),
     "add_text": _tool(
-        "Add an editable text shape. font_size in px, color as hex, font family name (brand fonts work), "
+        "Add an editable text shape. font_size in px, font_weight as a CSS integer (400 regular, 700 bold), "
+        "color as hex, font family name (brand fonts work), "
         "width wraps the text. x/y are page coordinates, or relative to frame when frame is given.",
         {"text": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT, "font_size": _POINT,
+         "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
          "color": {"type": "string"}, "font": {"type": "string"},
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
         ["text"]),
     "add_shape": _tool(
-        "Add a vector shape: kind rect, ellipse, polygon (sides) or star (sides = points). fill and "
-        "stroke as hex. x/y are page coordinates, or relative to frame when frame is given.",
-        {"kind": {"type": "string", "enum": ["rect", "ellipse", "polygon", "star"]}, "x": _POINT, "y": _POINT,
-         "width": _POINT, "height": _POINT, "sides": {"type": "integer"}, "fill": {"type": "string"},
-         "stroke": {"type": "string"}, "frame": _PLACE["frame"]},
+        "Add an editable vector (gradient for single shapes only). x/y are page coordinates or local to frame. For repeated shapes in a frame, "
+        "send 1-64 items instead of top-level geometry. Each uses the shared kind and sides, with optional "
+        "fill/stroke hex overrides. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
+        {"kind": {"type": "string", "enum": list(_VECTOR_KINDS)}, **_REGION,
+         "sides": {"type": "integer"}, "fill": {"type": "string"}, "stroke": {"type": "string"},
+         "frame": _PLACE["frame"], "gradient": _GRADIENT,
+         "items": {"type": "array", "minItems": 1, "maxItems": 64,
+             "items": _schema({**_REGION, "fill": {"type": "string"}, "stroke": {"type": "string"}}, list(_REGION))}},
         ["kind"]),
+    "add_gradient_shape": _tool(
+        "Add an editable vector gradient inside an existing artboard. Use this for photo edge fades, "
+        "vignettes and other gradient overlays. Supply the existing frame id, frame-local x/y, "
+        "positive width and height, and a complete gradient with stops. Use add_shape for solid shapes.",
+        {"kind": {"type": "string", "enum": list(_VECTOR_KINDS)}, "frame": _PLACE["frame"],
+         "x": _POINT, "y": _POINT,
+         "width": {"type": "number", "exclusiveMinimum": 0},
+         "height": {"type": "number", "exclusiveMinimum": 0}, "gradient": _GRADIENT,
+         "sides": {"type": "integer"}, "stroke": {"type": "string"}},
+        _GRADIENT_SHAPE_FIELDS),
     "create_frame": _tool(
         "Create an artboard frame (name, width, height). children: shape ids to move inside it.",
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
          "children": _IDS},
         ["width", "height"]),
+    "place_image": _tool(
+        "Place a new editable copy of an existing canvas image inside a frame without changing its source. "
+        "Supply a canvas shape id or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
+        "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
+        "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
+        "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id.",
+        {"id": _ID, "skill_image": _SKILL_IMAGE,
+         "frame": _PLACE["frame"], **_REGION,
+         "crop": _schema(
+             {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
+             ["left", "top", "right", "bottom"],
+         )},
+        ["frame", "x", "y", "width", "height", "crop"]),
+    "export_artboard": _tool(
+        "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
+        "The required integer width and height must match the existing artboard and the physical PNG pixels. "
+        "Optional background=true includes the canvas background. For a protected artboard review, pass "
+        "its reviewed_artboard binding. Returns the PNG URL, SHA-256, content revision and editable artboard id.",
+        {"id": _ID, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+         "background": {"type": "boolean"},
+         "reviewed_artboard": _schema({"ask_id": {"type": "string"}, "question_id": {"type": "string"}},
+                                     ["ask_id", "question_id"])},
+        ["id", "width", "height"], timeout=SLOW_S),
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
-        "(degrees), name (frames), text (text shapes), color (hex; text color or shape fill), opacity "
-        "(0-1), frame (move into a frame id, or '' for the page).",
+        "(degrees), name (frames), text, font_size (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
+        "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
+        "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "
+        "text IDs. A text or font update on another shape type rejects the full batch.",
         {"updates": {"type": "array", "items": _schema({
             "id": _ID, "x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT, "rotation": _POINT,
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
+            "font_size": {"type": "number", "exclusiveMinimum": 0},
+            "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
             "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
         ["updates"]),
+    "style_text": _tool(
+        "Set the font_size in px of an existing editable text layer, keeping its id and copy. "
+        "Optionally set font_weight (CSS integer, 1 to 1000) and line_height (multiplier). Use the id returned by get_canvas.",
+        {"id": _ID, "font_size": {"type": "number", "exclusiveMinimum": 0},
+         "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000}},
+        ["id", "font_size"]),
     "delete_shapes": _tool("Delete shapes by id.", {"ids": _IDS}, ["ids"]),
     "focus": _tool(
         "Show shapes to the user: switch page if needed, select them and zoom to them.",
@@ -1180,8 +1357,12 @@ SPECS: dict[str, dict] = {
          "old": {"type": "string"}, "new": {"type": "string"}},
         ["action"]),
     "skill": _tool(
-        "Installed skills (instruction packs). action list (returns id, name and description); read with id or name "
-        "(and optional path for a bundled file); save with name and instructions to store a reusable workflow the "
+        "Installed skills (instruction packs). List returns one page of ids, names and description previews; "
+        "use query to filter by id or name. Continue with the same query and offset=next_offset while has_more. "
+        "Read with id or name "
+        "(and optional path for a bundled file); resources with the same id or name lists paths and types, "
+        "using offset=next_offset for more entries. Read the installed image path for skill_image and source_width/source_height before sizing place_image. Inspect it first with view_canvas(skill_image=...). "
+        "Save with name and instructions to store a reusable workflow the "
         "user wants to keep, plus an optional one-line description. To edit an existing skill, save with its id "
         "(several skills can share a name); instructions and description you leave out are kept. "
         "A long read is paged: it returns content plus offset, total_chars, next_offset and has_more. When "
@@ -1189,11 +1370,10 @@ SPECS: dict[str, dict] = {
         "a bundled file) to read the rest; a page is the real text, never a summary, and one page is never the "
         "whole skill. "
         "When a task matches a skill, read it first and follow it.",
-        {"action": {"type": "string", "enum": ["list", "read", "save"]}, "id": {"type": "string"}, "name": {"type": "string"},
-         "path": {"type": "string"},
-         "offset": {"type": "integer", "description": "Character offset into the skill text for a paged read; "
-                                                       "use next_offset from the previous page."},
-         "limit": {"type": "integer", "description": "Characters to return from offset (max 3000)."},
+        {"action": {"type": "string", "enum": ["list", "read", "resources", "save"]}, "id": {"type": "string"}, "name": {"type": "string"},
+         "path": {"type": "string"}, "query": {"type": "string", "description": "Case-insensitive list filter for id or display name."},
+         "offset": {"type": "integer", "description": "Use next_offset from the previous page. List/resources count entries; read uses a UTF-16 text offset."},
+         "limit": {"type": "integer", "description": "Maximum entries for list/resources (20) or UTF-16 text units for read (3000)."},
          "instructions": {"type": "string"}, "description": {"type": "string"}},
         ["action"]),
     "custom_workflow": _tool(
@@ -1235,12 +1415,66 @@ async def _list_models(args: dict) -> dict:
     return out
 
 
+def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None = None) -> tuple[bytes, str]:
+    try:
+        data = Path(view_path(url)).read_bytes()
+        with Image.open(io.BytesIO(data)) as png:
+            matches = png.format == "PNG" and png.size == size
+            if matches:
+                png.verify()
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as e:
+        raise ValueError("exported artboard PNG could not be read") from e
+    if not matches:
+        raise ValueError("saved PNG dimensions do not match the artboard")
+    digest = hashlib.sha256(data).hexdigest()
+    if expected is not None and expected != digest:
+        raise ValueError("saved PNG bytes do not match the rendered artboard")
+    return data, digest
+
+
+async def _export_artboard(args: dict) -> dict:
+    from .. import reviewed_artboard
+    from ...bot.self_check import _local_export_url, valid_content_revision
+
+    args = dict(args)
+    args.pop(reviewed_artboard.BRIDGE, None)
+    pin = None
+    if reviewed_artboard.BINDING in args:
+        authorization = args.pop(reviewed_artboard.BINDING)
+        result, pin = await reviewed_artboard.export(BOT_CHAT_ID.get() or "", args, authorization, SLOW_S)
+    else:
+        result = await _relay_run("export_artboard", args, "", SLOW_S)
+    size = (args.get("width"), args.get("height"))
+    if (not isinstance(result, dict) or result.get("status") != "done" or result.get("format") != "png" or
+            result.get("id") != args.get("id") or (result.get("width"), result.get("height")) != size or
+            not _local_export_url(result.get("url"))):
+        raise ValueError("artboard export returned no verified PNG")
+    if not valid_content_revision(result.get("content_revision")):
+        raise ValueError("artboard export returned no valid content revision; reopen the canvas and export again")
+    if pin and (result["url"] != pin["url"] or result["content_revision"] != pin["revision"]
+                or result.get("sha256") != pin["sha256"]):
+        raise ValueError("The artboard export no longer matches the approved review")
+    if not valid_content_revision(result["sha256"]):
+        raise ValueError("saved PNG bytes do not match the rendered artboard")
+    verified_artboard_png(result["url"], size, result["sha256"])
+    return result
+
+
+async def _style_text(args: dict) -> dict:
+    if "id" not in args or "font_size" not in args:
+        raise ValueError("style_text requires id and font_size")
+    update = {key: args[key] for key in ("id", "font_size", "font_weight", "line_height") if key in args}
+    return await TOOLS["update_shapes"]["handler"]({"updates": [update]})
+
+
 TOOLS: dict[str, dict] = {
     name: {"description": spec["description"], "inputSchema": spec["inputSchema"],
            "handler": _relay(name, **spec["relay"])}
     for name, spec in SPECS.items()
 }
 TOOLS["list_models"]["handler"] = _list_models
+TOOLS["export_artboard"]["handler"] = _export_artboard
+TOOLS["style_text"]["handler"] = _style_text
 TOOLS["wait_generation"] = {
     "description": (
         "Wait for generations started by generate_image, generate_video and the edit tools. ids are the "
