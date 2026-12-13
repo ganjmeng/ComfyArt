@@ -7,6 +7,7 @@ import { t } from './i18n_stub'
 const kinds = ['insufficientCredit', 'moderation', 'rateLimit', 'invalidKey', 'network', 'failed']
 const raw = { error: { message: 'WaveSpeed request failed (500) Internal Error xyz', kind: 'failed' } }
 const RAW_MULTILINE = 'KSampler #3: Exception — see console at https://wavespeed.ai/dashboard/history\n  at run (backend.py:12)\nInternal Error xyz'
+const ownValidation = [...OWN_ERROR_ALLOWLIST].sort()
 const out: Record<string, unknown> = {}
 for (const lang of ['zh', 'en'] as const) {
   setLang(lang)
@@ -17,6 +18,9 @@ for (const lang of ['zh', 'en'] as const) {
     plain: wsBodyError({ error: 'src must be a /api/view URL' }, 'x'),
     rawString: wsBodyError({ error: RAW_MULTILINE }, 'x'),
     rawMessage: wsBodyError({ error: { message: RAW_MULTILINE } }, 'x'),
+    ownValidationString: ownValidation.map((message) => wsBodyError({ error: message }, 'x')),
+    ownValidationMessage: ownValidation.map((message) => wsBodyError({ error: { message } }, 'x')),
+    ownValidationWithRawSuffix: ownValidation.map((message) => wsBodyError({ error: { message: `${message}\n${RAW_MULTILINE}` } }, 'x')),
     generic: t('wsErr.generic'),
     failed: t('wsErr.failed'),
     unknown: wsErrorText('nope'),
@@ -43,5 +47,5 @@ for (const lang of ['zh', 'en'] as const) {
   }
 }
 out.fmtUsd = [0.1, 0.14, 1.5, 0.32, 0.004, 0.009, 0, 0.01, 2.005, 12].map(fmtUsd)
-out.allowlist = [...OWN_ERROR_ALLOWLIST].sort()
+out.allowlist = ownValidation
 console.log(JSON.stringify(out))
