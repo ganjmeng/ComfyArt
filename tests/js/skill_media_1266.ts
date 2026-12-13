@@ -64,6 +64,7 @@ async function main() {
   const alias = await tool('alias', { action: 'read', name: 'identity KIT' })
   assert.equal(alias.id, first)
   const result = await tool('image', { action: 'read', id: second, path })
+  assert.deepEqual([result.source_width, result.source_height], [2, 2])
   assert.deepEqual(result.skill_image, { id: second, path })
   assert.equal((await tool('text', { action: 'read', id: second, path: textPath })).content, 'Use warm white type.')
 
@@ -97,7 +98,7 @@ async function main() {
   const filename = new URL(asset.props.src, location.origin).searchParams.get('filename')!
   assert.equal(Buffer.from(await storedImages.get(filename)!.arrayBuffer()).toString('base64'), secondPng)
   assert.equal(storedImages.size, ids.length, 'placement reuses imported bytes without a new upload')
-  assert.equal(requests.length, 1, 'placement resolves only the selected image')
+  assert.deepEqual(requests, [requests[0], requests[0]], 'read and placement resolve only the selected image')
   console.log('Skill store reads', JSON.stringify(Object.fromEntries(
     Object.entries(measuredReads).map(([operation, reads]) => [operation, reads.length]),
   )))
@@ -159,6 +160,7 @@ async function main() {
   const imageList = [...skillFiles.keys()].find((key) => key.endsWith(`/${second}/images.json`))!
   const originalFiles = skillFiles.get(imageList)!
   skillFiles.set(imageList, JSON.stringify({ [path]: 'https://example.invalid/private.png' }))
+  await assert.rejects(skillTool({ action: 'read', id: second, path }), /installed local image/)
   await assert.rejects(place(args), /installed local image/)
   assert.equal(requests.length, reads, 'an untrusted stored URL was never resolved')
   skillFiles.set(imageList, originalFiles)
