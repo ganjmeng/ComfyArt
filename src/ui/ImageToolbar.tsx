@@ -163,6 +163,7 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Tab' || !shape || modeAtom.get()) return
+      if (e.target instanceof Element && e.target.closest('.ca-q')) return
       if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]')) return
       e.preventDefault()
       e.stopPropagation()

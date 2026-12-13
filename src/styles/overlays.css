@@ -260,6 +260,24 @@
   height: auto; min-height: var(--ca-opt-h, 28px);
   align-items: flex-start; padding-top: 8px; padding-bottom: 8px;
 }
+/* Compare image choices in reading order. Fit the actual panel width, including
+   when the sidebar is resized independently of the viewport. */
+.ca-q__opts[data-image-grid] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(116px, 48%)), 1fr));
+  gap: 6px 4px;
+}
+.ca-q__opts[data-image-grid] .ca-q__opt[data-thumb] {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr);
+  align-content: start; gap: 5px 6px; min-width: 0; padding: 4px;
+}
+.ca-q__opts[data-image-grid] .ca-q__thumb {
+  grid-column: 1 / -1; box-sizing: border-box;
+  width: 100%; height: auto; aspect-ratio: 16 / 9; min-height: 74px; max-height: 108px;
+}
+.ca-q__opts[data-image-grid] .ca-q__rec { grid-column: 2; overflow-wrap: anywhere; }
+.ca-q__opts[data-image-grid] .ca-q__opt[data-other] { grid-column: 1 / -1; }
+.ca-q__opts[data-image-grid] button:focus-visible { outline: 2px solid var(--ca-text); outline-offset: -2px; }
 .ca-q__review-option { position: relative; }
 .ca-q__inspect {
   position: absolute; inset-inline-start: 14px; inset-block-start: 7px; z-index: 1;

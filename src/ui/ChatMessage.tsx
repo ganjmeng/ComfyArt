@@ -638,7 +638,7 @@ function QuestionOptionButton({ option, letter, selected, recommended, review, i
       className="ca-q__opt"
       data-thumb={review || imageUrl ? '' : undefined}
       data-on={selected || undefined}
-      aria-pressed={inspect ? selected : undefined}
+      aria-pressed={inspect || imageUrl ? selected : undefined}
       disabled={!!review && (!loaded || unavailable)}
       onClick={onPick}
     >
@@ -687,6 +687,8 @@ function QuestionBlock({ q, st, review, onChange }: {
   q: AskQuestion; st: QState; review?: ReviewCard; onChange: (next: QState) => void
 }) {
   const options = q.options ?? []
+  // Keep long descriptions and reviewed artboard controls in full-width rows.
+  const imageGrid = !review && options.length > 1 && options.every((o) => o.image_url && !o.description)
   const inspectable = !!(review && q.reviewed_artboards)
   const [reviewImages, setReviewImages] = useState(() => new Map<string, ReviewedArtboardImage>())
   const [preview, setPreview] = useState<{ id: string; trigger: HTMLButtonElement }>()
@@ -739,7 +741,7 @@ function QuestionBlock({ q, st, review, onChange }: {
       ) : (
         <div className="ca-q__prompt">{q.prompt}{multi && needsMultiHint(q.prompt) && <span className="ca-q__hint">{t('chatMessage.multipleChoice')}</span>}</div>
       )}
-      <div className="ca-q__opts">
+      <div className="ca-q__opts" data-image-grid={imageGrid || undefined}>
         {textOnly ? (
           <div className="ca-q__opt" data-text="" data-on={st.other.trim() ? true : undefined}>
             <span className="ca-q__letter">A</span>
