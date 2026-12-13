@@ -918,6 +918,19 @@ MEDIA_FIELDS = ("video", "audio", "last_image")
 MEDIA_LISTS = ("reference_images", "reference_videos", "reference_audios")
 
 
+def _validate_last_image(props: dict, inputs: dict) -> None:
+    """An explicit end frame must survive schema filtering and custom overrides."""
+    if not inputs.get("last_image"):
+        return
+    fields = {str(k).lstrip("@").lower(): v for k, v in (inputs.get("fields") or {}).items()} if inputs.get("custom") else {}
+    target = fields.get("last", "last_image")
+    if not isinstance(target, str) or target not in props:
+        raise WaveSpeedError("this model has no field for the requested last_image", 400)
+    if (target in ("image", "images", "prompt") or (inputs.get("params") or {}).get(target) is not None
+            or any(k != "last" and v == target for k, v in fields.items())):
+        raise WaveSpeedError("the last_image field conflicts with another input", 400)
+
+
 async def _media_fields(session: aiohttp.ClientSession, props: dict, inputs: dict, payload: dict) -> None:
     for k in MEDIA_FIELDS:
         if inputs.get(k) and k in props:
@@ -1195,6 +1208,7 @@ async def build_payload(session: aiohttp.ClientSession, schema: dict, inputs: di
     """Map ComfyArt's logical inputs onto whatever fields this model's schema accepts."""
     validate_user_ratio(schema, inputs, model)
     props = schema.get("properties") or {}
+    _validate_last_image(props, inputs)
     payload: dict = {}
     images = [v for v in ([inputs.get("image")] if inputs.get("image") else []) + list(inputs.get("images") or []) if v]
     if images:
