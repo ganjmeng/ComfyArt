@@ -34,7 +34,7 @@ _ZH_EXPORT_LAYOUT = (
 )
 _EXPORT_REQUEST = re.compile(
     r"(?:^|[，,。.!?；;\n]|[并並]|然[后後]|最[后後]|\b(?:and|then)\s+)\s*"
-    r"(?:(?:完成|[调調]整|修改|[编編][辑輯]|[处處]理)[后後]\s*)?"
+    r"(?:(?:完成|[调調]整|修改|[编編][辑輯]|[处處]理|[审審][图圖]|[检檢]查|核[对對])[后後]\s*)?"
     r"(?:(?:[请請]|麻[烦煩])?(?:[帮幫]我|[给給]我)\s*|(?:[请請]|麻[烦煩])\s*"
     r"|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
     r"(?:(?:使用|[调調]用|用)\s*`?export_artboard`?\s*|(?:use|call)\s+`?export_artboard`?\s+(?:to\s+)?)?"

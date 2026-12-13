@@ -329,6 +329,7 @@ def test_png_export_cannot_satisfy_a_separate_paid_stage():
     "Check the whole page. Export this artboard as a 2048 x 1152 PNG.",
     "请把这张画板导出PNG",
     "请导出这张画板，不要重新生成。",
+    "请用两张素材做对照图，审图后导出一张 2048×1152 PNG。",
     "设计一张夏季新品横幅，仅用附件及原生排版，不另生成。在已有空画板上设计。请导出这张画板为 2048×1152 PNG。",
     "不要另外生成图片，请导出这张画板。",
     "Export this artboard as a 1× PNG.",
@@ -468,6 +469,8 @@ async def test_changed_frame_between_checks_cannot_emit_a_done_receipt(monkeypat
     "Export two PNGs from artboards shape:comparison and shape:second.",
     "Export two PNGs from the selected artboards.",
     "請導出兩張畫板為 PNG。",
+    "请用一张素材做封面，審圖後再導出兩張 PNG。",
+    "用两张素材做对照图，检查后导出一张 1080×1080 PNG。",
     "不另生成，请导出两张画板为 PNG。",
     "不另生成，请导出画板 shape:other 为 PNG。",
 ])
