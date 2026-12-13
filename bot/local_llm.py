@@ -1,4 +1,7 @@
 import asyncio
+import base64
+import hashlib
+import io
 import json
 import logging
 import os
@@ -415,6 +418,30 @@ def _view_canvas_key(name: str, args: dict) -> str:
         if norm:
             return "ids:" + ",".join(norm)
     return "page"
+
+
+def _crop_fingerprint(args: dict, reply: dict, image: str):
+    """Only compare full-resolution pixels, before planner image compression."""
+    from PIL import Image
+
+    crop = args.get("crop")
+    target = reply.get("id")
+    if (not isinstance(crop, dict) or not isinstance(target, str) or not target.startswith("shape:")
+            or args.get("ids") != [target] or not image.startswith("data:image/png;base64,")):
+        return None
+    rect = {k: crop.get(k) for k in ("x", "y", "width", "height")}
+    x, y, w, h = rect.values()
+    sw, sh = reply.get("source_width"), reply.get("source_height")
+    if (not all(type(n) is int for n in (x, y, w, h, sw, sh))
+            or min(x, y) < 0 or min(w, h) < 1 or max(w, h) > 2048 or x + w > sw or y + h > sh
+            or reply.get("crop") != rect or (reply.get("width"), reply.get("height")) != (w, h)):
+        return None
+    try:
+        with Image.open(io.BytesIO(base64.b64decode(image.split(",", 1)[1], validate=True)), formats=["PNG"]) as png:
+            if png.size == (w, h):
+                return (target, sw, sh, x, y, w, h), hashlib.sha256(png.convert("RGBA").tobytes()).digest()
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return None
 
 
 def _already_viewed(key: str, viewed: Optional[set]) -> bool:
@@ -2946,7 +2973,7 @@ class LocalLlmProvider(AgentProvider):
     async def _emit_mcp(self, item: dict, *, session, turn, emit, handle,
                         done: list, lang: str, skill_cache: dict, llm_model: str,
                         run=None, cache_hits: int = 0,
-                        viewed_canvas: Optional[set] = None) -> list[dict]:
+                        viewed_canvas: Optional[set] = None, crop_baselines: Optional[dict] = None) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
         skill_key = item["skill_key"]
@@ -3024,6 +3051,18 @@ class LocalLlmProvider(AgentProvider):
             result_text, user_notice = explained
             tool_failed = True
         successful_tool = not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]"))
+        if (crop_baselines is not None and successful_tool and view_key.startswith("crop:")
+                and len(images) == 1 and (reply := _json_obj(result_text))):
+            sample = await asyncio.to_thread(_crop_fingerprint, args, reply, images[0])
+            if sample is not None:
+                key, digest = sample
+                # A canvas edit invalidates preview deduplication, but keep the first sample this turn.
+                if key not in crop_baselines:
+                    crop_baselines[key] = digest
+                    reply["crop_pixels"] = "baseline"
+                else:
+                    reply["crop_pixels"] = "unchanged" if crop_baselines[key] == digest else "changed"
+                result_text = json.dumps(reply, ensure_ascii=False)
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
         if viewed_canvas is not None and successful_tool and not view_unchanged:
@@ -3207,7 +3246,7 @@ class LocalLlmProvider(AgentProvider):
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
-                viewed_canvas=viewed_canvas)
+                viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
