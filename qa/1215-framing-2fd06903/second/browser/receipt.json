@@ -1,0 +1,33 @@
+{
+  "tree": "f26880c2f9abe6e1bffc2c94ef508e84fd184d9d",
+  "project": "fabric-collage-1215",
+  "closed_and_relaunched": true,
+  "shape": {
+    "id": "shape:ay_HsxpUa3Z4mRPdhLSnl",
+    "asset": "asset:-818108521",
+    "src": "/api/view?filename=original.png&subfolder=comfyart&type=input",
+    "type": "image",
+    "name": "original.png",
+    "size": [
+      1024,
+      1024
+    ]
+  },
+  "source_sha256": "11a2a13af522ae88f7cfc94693fa7364ac71c69c0bf4e215333974667d072bd9",
+  "download_sha256": "11a2a13af522ae88f7cfc94693fa7364ac71c69c0bf4e215333974667d072bd9",
+  "identical_pixels": true,
+  "screen_full": {
+    "x": 579.125,
+    "y": 139.125,
+    "width": 1024,
+    "height": 1024
+  },
+  "screen_320": {
+    "x": 930.8755493164062,
+    "y": 490.87554931640625,
+    "width": 319.99993896484375,
+    "height": 320
+  },
+  "quotes": 0,
+  "submits": 0
+}
