@@ -8,11 +8,14 @@ from shutil import which
 from urllib.parse import urljoin
 
 import pytest
+from PIL import Image
 
 from conftest import write_settings
 from test_a_class_fullapp_e2e_911 import _bind_open_project
-from test_e2e_comment_edit import SOURCE, app_url, mock_ws, pw  # noqa: F401
+from test_e2e_comment_edit import _png, app_url, mock_ws, pw  # noqa: F401
 from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
+
+SOURCE = _png(lambda d: d.rectangle((96, 96, 223, 255), fill=(80, 130, 200)))
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not (ROOT / "dist/index.html").is_file(), reason="needs built dist/")
@@ -110,6 +113,23 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert final[2]["props"]["crop"] == {"topLeft": {"x": 0.2, "y": 0.1}, "bottomRight": {"x": 1, "y": 1}}
             source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
             assert source.ok and await source.body() == SOURCE
+            # The two crops share a source but occupy different pixels in the PSD.
+            await page.evaluate("""([left, right]) => {
+              const ed = window.__caEditor;
+              ed.updateShape({id: right, type: 'image', props: {flipX: true}});
+              ed.select(left, right);
+              ed.zoomToSelection({animation: {duration: 0}});
+            }""", [new_id, recrop_id])
+            await page.locator('.ca-toolbar button[title="Download"], .ca-toolbar button[title="下载"]').click()
+            async with page.expect_download() as pending:
+                await page.get_by_role("button", name=re.compile("PSD")).click()
+            psd = await (await pending.value).path()
+            with Image.open(psd) as image:
+                assert image.format == "PSD" and image.n_frames == 2
+                w, h = image.size
+                rgb = image.convert("RGB")
+                for x in (0.23, 0.86):
+                    assert rgb.getpixel((round(w * x), h // 3)) == (80, 130, 200)
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()
