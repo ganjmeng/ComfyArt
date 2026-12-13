@@ -1,0 +1,14 @@
+{
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "requests": 2,
+  "preselected": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "multi": true,
+  "submitted": false,
+  "quotes": 0,
+  "generated": 0
+}
