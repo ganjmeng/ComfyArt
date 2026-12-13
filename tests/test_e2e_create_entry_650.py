@@ -1,6 +1,6 @@
 """#650 / #694 e2e (mock only, $0): Skills page Create split button (rendered 96×36: text 68 + caret 28),
 creator opening title + 3 starter pills per gold (zh/en), empty creator input, and Import a Skill end-to-end
-from the dropdown (zip → new skill's editor opens, listed under 我的/Personal).
+from the dropdown (ZIP or SKILL.md → new skill's editor opens, listed under 我的/Personal).
 Set SHOTS_650=/dir for screenshots."""
 from __future__ import annotations
 
@@ -95,28 +95,35 @@ async def _listing(route):
 
 
 @pytest.mark.parametrize("lang", ["en"])
-async def test_import_skill_from_dropdown_end_to_end_650(app_url, lang, tmp_path):  # noqa: F811
-    z = tmp_path / "poster-650.zip"
-    z.write_bytes(_zip())
+@pytest.mark.parametrize("file_name", ["poster-650.zip", "SKILL.md"])
+async def test_import_skill_from_dropdown_end_to_end_650(app_url, lang, tmp_path, file_name):  # noqa: F811
+    source = tmp_path / file_name
+    archive = _zip()
+    shot_suffix = "" if source.suffix == ".zip" else "-markdown"
+    if shot_suffix:
+        with zipfile.ZipFile(io.BytesIO(archive)) as package:
+            source.write_bytes(package.read("poster-650/SKILL.md"))
+    else:
+        source.write_bytes(archive)
     async with pw.async_playwright() as p:
         browser, pg = await _page(p, app_url, lang)
         await pg.route("**/api/userdata?dir=*", _listing)  # the shared stub host lists nothing; serve ComfyUI's real listing from disk
         await pg.get_by_test_id("skills-create-menu").click()
         await pg.get_by_test_id("skills-import").click()
         await pg.get_by_test_id("skill-import-dialog").wait_for()
-        await _shot(pg, "ours-import-dialog")
-        await pg.get_by_test_id("skill-import-zip-input").set_input_files(str(z))
+        await _shot(pg, "ours-import-dialog" + shot_suffix)
+        await pg.get_by_test_id("skill-import-zip-input").set_input_files(str(source))
         await pg.get_by_test_id("skill-import-dialog").wait_for(state="detached", timeout=15_000)
         assert not await pg.get_by_test_id("skill-import-error").count()
         await pg.wait_for_timeout(1500)
-        await _shot(pg, "ours-import-after")
+        await _shot(pg, "ours-import-after" + shot_suffix)
         landing_ok = not await pg.get_by_text("Skill not found").count()
         await pg.keyboard.press("Escape")
         await pg.wait_for_timeout(1500)
-        await _shot(pg, "ours-import-after-close")
+        await _shot(pg, "ours-import-after-close" + shot_suffix)
         await pg.get_by_text("Poster 650").first.wait_for(timeout=10_000)
         await pg.wait_for_timeout(500)
-        await _shot(pg, "ours-import-success")
+        await _shot(pg, "ours-import-success" + shot_suffix)
         await browser.close()
         if not landing_ok:  # #692: the skill is saved and listed, but the post-import editor landing says "Skill not found"
             pytest.xfail("#692 post-import landing shows 'Skill not found' (skill itself is saved + listed)")

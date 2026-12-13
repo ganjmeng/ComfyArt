@@ -16,7 +16,8 @@ import { loadMemory } from './memory'
 import { loadModels } from './models'
 import { loadProject, NEW_PARAM } from './projects'
 import { saveStateAtom, startAutosave } from './autosave'
-import { restoreHandoff, takeHandoff } from './home/handoff'
+import { hasComposerHandoff, restoreHandoff, takeHandoff } from './home/handoff'
+import { startProjectReferenceDraft } from './projectReferenceDraft'
 import { markDark, themeAtom } from './theme'
 import { overrides } from './overrides'
 import { CommentShapeUtil, CommentTool } from './shapes/CommentShape'
@@ -179,6 +180,7 @@ export function App({ id, onCanvasReady }: { id: string; onCanvasReady?: () => v
     let stopChatFrames = () => { }
     let stopCommands = () => { }
     let stopAutosave = () => { }
+    let stopReferenceDraft = () => { }
     const stopBot = startBot(id, () => staleRef.current)
     Promise.all([loadProject(id), loadLibrary()])
       .then(([snap]) => {
@@ -219,10 +221,12 @@ export function App({ id, onCanvasReady }: { id: string; onCanvasReady?: () => v
           history.replaceState(null, '', url)
         }
         // #286: creating the project is the first save; if it fails, give the prompt back instead of sending it
-        void created.then((s) => {
+        void created.then(async (s) => {
           if (!alive) return
           if (s?.state === 'error') restoreHandoff(setError, [t('app.createFailed'), s.error].filter(Boolean).join(' '))
-          else takeHandoff(editor, setError).catch((e) => setError(errorText(e)))
+          else await takeHandoff(editor, setError)
+        }).catch((e) => { if (alive) setError(errorText(e)) }).finally(() => {
+          if (alive) stopReferenceDraft = startProjectReferenceDraft(editor, id, !hasComposerHandoff(url))
         })
       })
       .catch((e) => {
@@ -245,6 +249,7 @@ export function App({ id, onCanvasReady }: { id: string; onCanvasReady?: () => v
       stopChatFrames()
       stopCommands()
       stopBot()
+      stopReferenceDraft()
       channel.close()
       stopAutosave()
     }

@@ -1,6 +1,6 @@
 /** #978 behavior harness: real src/skills.ts data + real src/agent.ts sendToAgent, with only the bot boundary
  *  stubbed (`tests/js/preset978/stubs.ts`). Proves the selected template's prompt reaches the send body with this
- *  run's values and that no-template / no-preset skills send exactly what they sent before. $0, no network. */
+ *  run's values and that runs without a preset keep Skill identity without injecting a template. $0, no network. */
 import { sendToAgent } from '../../../src/agent'
 import {
   BUILTIN_SKILLS, interpolatePresetPrompt, presetInputValues, skillDefaults, skillRunParams,

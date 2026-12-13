@@ -58,6 +58,8 @@ export interface Skill {
   /** #1047 plaza default: Try this skill with no template opens an empty project and attaches
    *  the skill chip in the composer. An explicit collection template still opens SkillRunDialog. */
   plazaComposerDefault?: boolean
+  /** Show a separate template action on a plaza card with a direct Composer entry. */
+  plazaTemplateEntry?: boolean
   /** #541/#575 「效果示例」 carousel media (commit-pinned stills and/or short mp4). Unset → the section is not rendered.
    *  #641: an explicit empty list renders 「暂无示例」 when `presetChips` is set. */
   examples?: string[]
@@ -443,6 +445,8 @@ export interface SkillOutput extends SkillOutputStage {
   always_confirm?: boolean
   /** Seconds the confirm card stays valid. */
   confirm_ttl_s?: number
+  /** Keep a free-text option and clear preselection on each intake question. */
+  ask_allow_other?: boolean
   ratio_pixels?: Record<string, [number, number]>
 }
 /** #979: industry templates only — 3×1024×1024 direction proposals, then 1×2048×1152 guideline board. */
@@ -590,7 +594,7 @@ export const SKILL_OUTPUT: Record<string, SkillOutput> = {
   'mobile-app-visual-design': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'uploaded refs and confirmed direction board on follow-up screens' },
   'crt-interface': { width: 2048, height: 1536, ratio: '4:3', images: 1, images_max: 1, media: 'image', agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'optional person or product reference; mascot identity anchor only; pass via refs' },
   'product-tvc-advertisement-generator': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, media: 'video' },
-  'motion-poster-generator': { width: 1536, height: 2048, ratio: '3:4', images: 1, refs: 'source_image (the static artwork)', media: 'video', provisional: 'still ratio pending visual review; current 3:4' },
+  'motion-poster-generator': { width: 1536, height: 2048, ratio: '3:4', images: 1, agent_plan: true, no_template_default: true, no_placeholder_quote: true, always_confirm: true, confirm_ttl_s: 600, ask_allow_other: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'static key visual shape id on Stage 2 animate_image and generate_video', media: 'video' },
   'flash-cut-video': { width: 2048, height: 1152, ratio: '16:9', images: 1, agent_plan: true, no_placeholder_quote: true, ratio_pixels: AGENT_PLAN_RATIO_PIXELS, refs: 'landscape 16:9 screenshot', media: 'video' },
   'anim-2d': { width: 2048, height: 1152, ratio: '16:9', images: 1, refs: 'primary visual', media: 'video', provisional: 'still ratio pending visual review; current 16:9' },
   'animated-poster': { width: 1536, height: 2048, ratio: '3:4', images: 1, refs: 'source artwork', media: 'video', provisional: 'still ratio pending visual review; current 3:4' },
@@ -637,7 +641,9 @@ export const BUILTIN_SKILLS: Skill[] = orderBuiltins([
     plazaComposerDefault: true,
     category: 'ecommerce', cover: cover('product-tvc-advertisement-generator'), quickStartCover: quickStartCover('product-tvc-advertisement-generator'), featured: feedCovers('product-tvc-advertisement-generator'), video: video('product-tvc-advertisement-generator'), presets: [P('beauty', '美妆', 'Beauty', 'Style: beauty product commercial film — truthful product form, texture and editorial advertisement pacing, not a static packshot.', washProduct784('01'), washProduct784('01', 'video')), P('fashion', '服装', 'Fashion', 'Style: fashion commercial film — garment silhouette, fabric movement and runway/lifestyle energy, honest visual story.', washProduct784('02'), washProduct784('02', 'video')), P('foodbev', '食品饮料', 'Food & Beverage', 'Style: food and beverage commercial film — real packaging and appetite cues in a natural setting, honest claims only.', washProduct784('03'), washProduct784('03', 'video')), P('electronics', '数码', 'Electronics', 'Style: electronics commercial film — verified product appearance, materials and details, crisp tech lighting.', washProduct784('04'), washProduct784('04', 'video')), P('home', '家居', 'Home Decor', 'Style: home decor commercial film — interior atmosphere with the product naturally placed, warm cinematic light.', washProduct784('05'), washProduct784('05', 'video')), P('outdoor', '户外', 'Outdoor', 'Style: outdoor commercial film — active use in nature, motion and environment locked to the product category.', washProduct784('06'), washProduct784('06', 'video')), P('software', '软件', 'SaaS', 'Style: software / SaaS commercial film — professional product story with verified UI or device moments, no invented features.', washProduct784('07'), washProduct784('07', 'video'))],
     inputs: [I('productImage', ['商品图片', 'Product images'], 'image', true), I('productInfo', ['商品资料', 'Product details'], 'text', false, ['补充商品名称、真实卖点和使用场景', 'Product name, real selling points and use cases']), VISUAL] },
-  { id: 'motion-poster-generator', name: t('skills.motionPoster'), instructions: 'You are a production motion-poster designer. Deliver one short motion video from a static poster: either a poster-motion clip or a start-to-end frame animation. Keep the subject, on-art text, logos, composition and information hierarchy. Do not reshoot a different ad and do not swap in a new person.\n1) Poster motion: require source_image, the static artwork. Find elements that can move safely and confirm a plan before animating. When motion_brief is filled, follow it exactly; when it is empty, plan the motion automatically with no per-layer setup. Confirm length, ratio and sound, then animate, and finish on a full, legible still frame.\n2) Start and end frames: source_image is the final held frame. When start_frame is provided, use it as the opening frame of the same shot; otherwise design an earlier moment of that shot. Keep subject, viewpoint, style and colors consistent across both frames. Confirm both frames, any adjustments, length, ratio and sound, then generate one continuous move. Do not cut to an unrelated image. End on a full still frame. Text, logos and hierarchy stay put.\n3) Look: apply visual_direction when the user wrote one; otherwise keep the artwork look. Never invent a second brand, a new headline, or a layout change.\n4) Craft: type stays sharp and in quotes; motion must not smear letters, logos or the information hierarchy. The last frame is a complete, readable still.\n5) Refs: pass every provided shape id in refs (ref_modes content) on every generate_image and animate_image call. Describing the artwork in the prompt does not send the image. Never invent motion when source_image is missing.',
+  { id: 'motion-poster-generator', name: t('skills.motionPoster'), instructions: 'You are a production motion-poster designer. Deliver one short motion video from a static key visual while keeping the subject, on-art text, logos, composition and information hierarchy. Do not reshoot a different ad and do not swap in a new person.\nTEMPLATE PATH: when a poster-motion or start-to-end template is selected, follow that template prompt. Poster motion uses source_image as the static artwork and motion_brief when it is filled. Start-to-end uses source_image as the final held frame and start_frame when one is provided. Keep layout, lettering and hierarchy, and finish on a full legible still.\nDEFAULT PATH (no template):\n1) Turn 1 intake gate ($0, zero generation): when the user gives text and no source image is attached, do not call quote_plan, generate_image, generate_video or animate_image. Call ask_user once with a zero-preselection card: no defaults, no recommended flag, and allow_other: true on every question. Cover only what is still open — how to establish the static key visual (generate one first versus use an existing image), aspect ratio and duration, and whether the clip carries audio or stays muted. Write the questions and options for this brief. Do not hardcode a fixed question list, option list, duration, ratio or vendor. Wait for the answers.\n2) Stage 1 static key visual: when the user chooses to generate the static key visual first, submit one quote_plan and generate exactly 1 still in the confirmed aspect ratio (skill motion-poster-generator, count 1). Do not call a video tool in this step. When the user supplies an existing key visual instead, use that image and skip still generation.\n3) Motion-boundary gate before any video: after the static key visual exists, stop before generate_video or animate_image. Outside the card, briefly explain the risks of animating a flattened image: occlusion, tearing and typography warping. Then call ask_user with a zero-preselection card (no defaults, no recommended flag, allow_other: true on every question) confirming title and subject occlusion handling, main-subject motion amplitude, and background atmosphere or grain motion. Wait for an explicit answer. Never jump from the still to video in the same step.\n4) Stage 2 animation only after that confirmation: call animate_image or generate_video and pass the static key visual shape id in refs (ref_modes: ["content"]). Keep the subject, on-art text, logos and hierarchy. Motion must not smear letters or logos. Finish on a full, legible still frame.\n5) Close after the clip is placed: say what moved and what stayed still, plus one optional next step. Do not start another paid generation without confirmation.',
+    plazaComposerDefault: true,
+    plazaTemplateEntry: true,
     category: 'ads', cover: cover('motion-poster-generator'), quickStartCover: quickStartCover('motion-poster-generator'), featured: feedCovers('motion-poster-generator'), video: video('motion-poster-generator'),
     /* #806: playable template clips. t1 1112×834 (~4:3), t2 720×1280 (9:16). Stills stay on wash-748. */
     presets: [
@@ -954,13 +960,57 @@ export async function loadListedSkills(): Promise<Skill[]> {
 export async function saveSkill(skill: Skill) {
   const paths = await listFiles(skill.id)
   const current = paths.includes('SKILL.md') ? await readSkill(skill.id, paths) : null
-  if (current) await write(`${skill.id}/versions/${Date.now()}.json`, JSON.stringify(current))
+  const definition = `${skill.id}/SKILL.md`
+  const markdown = toMarkdown(skill)
   const files = skill.files ?? {}
-  await write(`${skill.id}/SKILL.md`, toMarkdown(skill))
-  await write(`${skill.id}/images.json`, JSON.stringify(skill.images ?? {}))
-  if (skill.learned) await write(`${skill.id}/learned.json`, JSON.stringify(skill.learned))
-  for (const [path, content] of Object.entries(files)) await write(`${skill.id}/files/${path}`, content)
-  for (const p of paths.filter((p) => p.startsWith('files/') && !(p.slice(6) in files))) await remove(`${skill.id}/${p}`)
+  const resources: [string, string][] = [['images.json', JSON.stringify(skill.images ?? {})]]
+  if (skill.learned) resources.push(['learned.json', JSON.stringify(skill.learned)])
+  for (const [path, content] of Object.entries(files)) resources.push([`files/${path}`, content])
+
+  if (current) {
+    await write(`${skill.id}/versions/${Date.now()}.json`, JSON.stringify(current))
+    await write(definition, markdown)
+  }
+  const staged: string[] = []
+  let publishing = false
+  try {
+    for (const [path, content] of resources) {
+      const location = `${skill.id}/${path}`
+      if (!current && !paths.includes(path)) staged.push(location)
+      await write(location, content)
+    }
+    for (const p of paths.filter((p) => p.startsWith('files/') && !(p.slice(6) in files))) await remove(`${skill.id}/${p}`)
+    if (!current) {
+      // The library lists a new skill as soon as its definition exists.
+      publishing = true
+      await write(definition, markdown)
+    }
+  } catch (error) {
+    if (!current) {
+      const stored = publishing ? await read(definition).catch(() => undefined) : null
+      if (stored === markdown) return
+      if (stored === null) await Promise.allSettled(staged.map(remove))
+    }
+    throw error
+  }
+}
+
+let pendingSkillCreation = Promise.resolve()
+function withSkillCreation<T>(work: () => Promise<T>): Promise<T> {
+  // Keep ID allocation and publication together, including across tabs on the same origin.
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
+  if (locks) return locks.request('comfyart-personal-skill-creation', work)
+  const result = pendingSkillCreation.then(work)
+  pendingSkillCreation = result.then(() => undefined, () => undefined)
+  return result
+}
+
+export function createSkill(skill: Skill): Promise<Skill> {
+  return withSkillCreation(async () => {
+    const created = { ...skill, id: await freeSkillId(skill.id) }
+    await saveSkill(created)
+    return created
+  })
 }
 
 export async function deleteSkill(id: string) {
@@ -1011,17 +1061,19 @@ export interface ImportOptions {
   strict?: boolean
 }
 
-/** Shared by folder import and ZIP import (#463): finds the shallowest SKILL.md and imports its siblings.
- *  Everything is validated and read before the first write, so a failed import writes nothing. */
-/** First id not taken by an existing skill folder: `id`, else `id-2`, `id-3`, … */
+const RESERVED_SKILL_IDS = new Set([...BUILTIN_SKILLS.map((skill) => skill.id), ...Object.keys(SKILL_OUTPUT)])
+
+/** First id available to a personal skill: `id`, else `id-2`, `id-3`, … */
 export async function freeSkillId(id: string): Promise<string> {
-  const taken = new Set((await listFiles('')).map((f) => f.split('/')[0]))
-  if (!taken.has(id)) return id
+  const taken = new Set([...RESERVED_SKILL_IDS, ...(await listFiles('')).map((f) => f.split('/')[0].toLowerCase())])
+  const key = id.toLowerCase()
+  if (!taken.has(key)) return id
   let n = 2
-  while (taken.has(`${id}-${n}`)) n++
+  while (taken.has(`${key}-${n}`)) n++
   return `${id}-${n}`
 }
 
+/** Folder and ZIP import read the shallowest SKILL.md and its sibling resources. */
 export async function importEntries(all: SkillEntry[], fallbackName = '', opts: ImportOptions = {}): Promise<{ skill: Skill; skipped: string[] }> {
   if (opts.strict) {
     if (all.some((e) => unsafeEntryPath(e.path))) throw new SkillImportError('unreadable')
@@ -1034,7 +1086,7 @@ export async function importEntries(all: SkillEntry[], fallbackName = '', opts: 
   let parsed: { name: string; description: string; instructions: string }
   try { parsed = parseMarkdown(await md.file.text()) } catch { throw opts.strict ? new SkillImportError('unreadable') : new Error(t('skills.noSkillMdInFolder')) }
   const folder = root.replace(/\/$/, '').split('/').pop() || fallbackName
-  let id = slug(folder || parsed.name)
+  const preferredId = slug(folder || parsed.name)
   const extra: Record<string, string> = {}
   const imageEntries: [string, SkillEntry][] = []
   const skipped: string[] = []
@@ -1046,17 +1098,18 @@ export async function importEntries(all: SkillEntry[], fallbackName = '', opts: 
     else if (IMAGE_FILE.test(path)) imageEntries.push([path, e])
     else skipped.push(path)
   }
-  // #463: a duplicate name in the drop dialog becomes a new skill (`id-2`, `id-3`, …) with the same display name;
-  // the existing skill is never touched. Folder import (non-strict) keeps main's direct overwrite.
-  if (opts.strict) id = await freeSkillId(id)
-  const images: Record<string, string> = {}
-  for (const [path, e] of imageEntries) {
-    const name = path.split('/').pop() ?? path
-    images[path] = await uploadSkillImage(e.file instanceof File ? e.file : new File([e.file], name), id)
-  }
-  const skill: Skill = { id, name: parsed.name || folder, ...(parsed.description ? { description: parsed.description } : {}), instructions: parsed.instructions, files: extra, images, custom: true }
-  await saveSkill(skill)
-  return { skill, skipped }
+  return withSkillCreation(async () => {
+    // Strict imports allocate a new ID. Managed folders may update a personal skill.
+    const id = opts.strict || RESERVED_SKILL_IDS.has(preferredId) ? await freeSkillId(preferredId) : preferredId
+    const images: Record<string, string> = {}
+    for (const [path, e] of imageEntries) {
+      const name = path.split('/').pop() ?? path
+      images[path] = await uploadSkillImage(e.file instanceof File ? e.file : new File([e.file], name), id)
+    }
+    const skill: Skill = { id, name: parsed.name || folder || id, ...(parsed.description ? { description: parsed.description } : {}), instructions: parsed.instructions, files: extra, images, custom: true }
+    await saveSkill(skill)
+    return { skill, skipped }
+  })
 }
 
 export async function importFolder(list: FileList | File[]): Promise<{ skill: Skill; skipped: string[] }> {
@@ -1098,6 +1151,13 @@ export async function importZip(file: File, onProgress?: (p: ImportProgress) => 
   onProgress?.({ phase: 'extract' })
   try { entries = zipEntries(bytes) } catch { throw new SkillImportError('unreadable') }
   return importEntries(entries, file.name.replace(/\.zip$/i, ''), { strict: true })
+}
+
+/** Files picked or dropped by the import dialog use the shared strict importer. */
+export function importSkillFile(file: File, onProgress?: (p: ImportProgress) => void): Promise<{ skill: Skill; skipped: string[] }> {
+  if (!/^SKILL\.md$/i.test(file.name)) return importZip(file, onProgress)
+  onProgress?.({ phase: 'extract' })
+  return importEntries([{ path: file.name, file }], '', { strict: true })
 }
 
 /** #463 — after a successful import: open the NEW skill's page (a duplicate lands on its -2/-3 id).
@@ -1196,9 +1256,10 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     const name = args.name ? String(args.name) : existing!.name
     const instructions = args.instructions != null ? String(args.instructions) : existing!.instructions
     const description = args.description != null ? String(args.description).replace(/\s+/g, ' ').trim() : existing?.description
-    const skill: Skill = { ...existing, id: existing?.id ?? await freeSkillId(slug(name)), name, instructions, custom: true }
+    let skill: Skill = { ...existing, id: existing?.id ?? slug(name), name, instructions, custom: true }
     if (description) skill.description = description; else delete skill.description
-    await saveSkill(skill)
+    if (existing) await saveSkill(skill)
+    else skill = await createSkill(skill)
     return { saved: name, id: skill.id, description: description ?? '' }
   }
   if (args.action !== 'read') throw new Error('action must be list, read or save')
@@ -1563,15 +1624,20 @@ export function skillFeaturedCases(skills: Skill[]): SkillFeaturedCase[] {
 export function skillRunParams(skill: Skill, values: SkillValues, presetId?: string | null): Record<string, string | string[]> {
   const lines: string[] = []
   const refs: string[] = []
+  const refRoles: string[] = []
   for (const f of skill.inputs ?? []) {
     const v = values[f.key]?.trim()
     if (!v) continue
-    if (f.type === 'image') { refs.push(v); continue }
+    if (f.type === 'image') {
+      refs.push(v)
+      refRoles.push(loc(f.label))
+      continue
+    }
     const shown = f.type === 'select' ? loc(f.options?.find((o) => o.value === v)?.label ?? { zh: v }) : v
     lines.push(`${loc(f.label)}: ${shown}`)
   }
   const preset = presetId ? skill.presets?.find((p) => p.id === presetId) : undefined
-  return { skill: skill.id, mode: 'agent', ask: lines.join('\n') || skill.name, ...(preset ? { preset: preset.id } : {}), ...(refs.length ? { ref: refs } : {}) }
+  return { skill: skill.id, mode: 'agent', ask: lines.join('\n') || skill.name, ...(preset ? { preset: preset.id } : {}), ...(refs.length ? { ref: refs, refRole: refRoles } : {}) }
 }
 
 /** #748 §C — left tiles: explicit skill.media[] wins; else derived from presets (image/video; preset.stack → stack children). */
