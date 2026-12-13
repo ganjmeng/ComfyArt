@@ -22,6 +22,7 @@ export function HtmlPreview() {
   if (html === null) return null
   return (
     <div className="ca-modal ca-htmlpreview" onPointerDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) htmlPreviewAtom.set(null) }}>
+      <span className="ca-htmlpreview__title">{t('embedToolbar.preview')}</span>
       <HtmlEmbedFrame title={t('embedToolbar.preview')} source={html} />
       <button type="button" className="ca-panel__icon ca-htmlpreview__close" title={t('embedToolbar.closePreview')} onClick={() => htmlPreviewAtom.set(null)}>{Icons.close}</button>
     </div>
