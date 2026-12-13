@@ -1,0 +1,35 @@
+{
+  "pins": {
+    "head": "cf2e633b41fb2db1142337f2db2a901107f78871",
+    "tree": "858d760d8d1cb6186a3d36fe6e1705ee1f186df0",
+    "dist": "efb36a84241f2a5ae960708da2558e9dd38190cd"
+  },
+  "lovart_paid_original": {
+    "sha256": "7cc5d66e5e32824dc8969cf01c0e0c7bc0b7f702092792b81b656a592507ee6a",
+    "pixels": [
+      2048,
+      1536
+    ],
+    "format": "PNG"
+  },
+  "comfyart_paid_original": {
+    "sha256": "31d31d88fb0942db746a2b0731d1a7e7af8b82e40eac13390162ca1fe69b36a9",
+    "pixels": [
+      2224,
+      1664
+    ],
+    "format": "PNG"
+  },
+  "current_replay_export": {
+    "sha256": "0fefe71c9b170448ed8d1091f39bad5502343454d3a8b536cd26431352b5f5a7",
+    "pixels": [
+      2048,
+      1536
+    ],
+    "format": "PNG"
+  },
+  "replayed_historical_source": true,
+  "real_model_requests": 0,
+  "real_supplier_requests": 0,
+  "new_spend_usd": 0
+}
