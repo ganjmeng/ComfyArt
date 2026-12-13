@@ -56,7 +56,7 @@ function hzOverlap(left: number, w: number, o: Rect, gap: number) {
   return left < o.r + gap && left + w > o.l - gap
 }
 
-function maxBottom(left: number, w: number, host: Host, obstacles: Rect[], edge: number): number {
+export function maxBottom(left: number, w: number, host: Host, obstacles: Rect[], edge: number): number {
   let bottom = host.height - edge
   for (const o of obstacles) {
     if (hzOverlap(left, w, o, CLEAR)) bottom = Math.min(bottom, o.t - CLEAR)

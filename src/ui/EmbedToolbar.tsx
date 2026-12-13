@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { atom, useEditor, useValue, type TLShape } from 'tldraw'
 
 import { uploadImage } from '../comfy'
@@ -8,7 +8,8 @@ import { AUDIO, HTML, LOTTIE, MODEL, snapshots, type HtmlShape, type ModelShape 
 import { ColorPicker } from './ColorPicker'
 import { htmlDownload, HtmlEmbedFrame } from './HtmlEmbedFrame'
 import { Icons } from './icons'
-import { useSelectionRect } from './selection'
+import { maxBottom, obstacleRects } from './panelPlace'
+import { useElementSize, useSelectionRect } from './selection'
 import { t } from '../i18n'
 
 const GAP = 22
@@ -38,15 +39,17 @@ export function EmbedToolbar({ onError }: { onError: (msg: string) => void }) {
   const editing = useValue('embed editing', () => !!shape && editor.getEditingShapeId() === shape.id, [editor, shape?.id])
   const rect = useSelectionRect()
   const bar = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
-  useLayoutEffect(() => {
-    if (bar.current && bar.current.offsetWidth !== width) setWidth(bar.current.offsetWidth)
-  })
+  const { w, h } = useElementSize(bar, { w: 0, h: 44 })
   if (!shape || !rect) return null
-  const host = editor.getContainer().getBoundingClientRect()
-  const left = Math.min(Math.max((rect.l + rect.r) / 2 - width / 2, EDGE), host.width - width - EDGE)
-  let top = rect.t - GAP - 44
-  if (top < EDGE) top = rect.b + GAP
+  const container = editor.getContainer()
+  const host = container.getBoundingClientRect()
+  const left = Math.max(EDGE, Math.min((rect.l + rect.r - w) / 2, host.width - w - EDGE))
+  const floor = maxBottom(left, w, host, obstacleRects(container, host), EDGE) - h
+  const above = rect.t - GAP - h
+  const below = rect.b + GAP
+  // When neither full gap fits, keep the controls near the top edge of the selection.
+  const preferred = above < EDGE && below <= floor ? below : above
+  const top = Math.max(EDGE, Math.min(preferred, floor))
   const p = shape.props as { name: string; src?: string }
   const fail = (e: unknown) => onError(errorText(e))
 

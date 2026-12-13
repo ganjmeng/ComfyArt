@@ -146,3 +146,24 @@ async def test_image_toolbar_separator(app_url, fake_tools, width, theme):  # no
         # the separator sits right before the last control (download)
         assert await bar.evaluate("b => { const k = [...b.children]; return k.indexOf(b.querySelector(':scope > .ca-bar__sep')) === k.length - 2 }")
         await browser.close()
+
+
+async def test_tall_embed_controls_clear_dock(app_url, fake_tools):  # noqa: F811
+    async with pw.async_playwright() as p:
+        browser, pg = await _page(p, app_url, "en", "light")
+        try:
+            await _dismiss(pg)
+            await pg.set_viewport_size({"width": 1440, "height": 1000})
+            await pg.wait_for_function("window.__caEditor.getViewportScreenBounds().height > 900")
+            await pg.evaluate("""() => {
+              const ed = window.__caEditor
+              ed.createShape({type: 'ca-html', x: 0, y: 0, props: {w: 390, h: 844, html: '<p>Test</p>', name: 'Mobile'}})
+              ed.select(ed.getCurrentPageShapes().find(s => s.type === 'ca-html').id)
+              ed.zoomToSelection({animation: {duration: 0}})
+            }""")
+            await pg.locator(".ca-dock").wait_for()
+            bar = pg.locator(".ca-toolbar").filter(has_text="Mobile")
+            await pg.wait_for_function("window.__caEditor.getCameraState() === 'idle'")
+            await bar.get_by_title("Download", exact=True).click(trial=True, timeout=3000)
+        finally:
+            await browser.close()
