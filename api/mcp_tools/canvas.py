@@ -1012,7 +1012,9 @@ SPECS: dict[str, dict] = {
          **_PLACE},
         ["prompt"], approval="生成图像"),
     "generate_video": _tool(
-        "Start generating a video. Returns ids at once; call wait_generation with them. first_frame / "
+        "Generate a video, including loops with a requested duration. For a loop from a still, use the same "
+        "placed image ID for first_frame and last_frame and pass duration in seconds. If the still is pending, "
+        "wait for its shape ID before quoting or starting this step. Returns ids at once; call wait_generation with them. first_frame / "
         "last_frame are image shape ids. References make a video that follows characters, products, scenes, "
         "motion or sound instead of starting from a frame: reference_images (up to 9 image shape ids, "
         "<Picture 1>…), reference_videos (up to 3 video shape ids, <Video 1>…), reference_audios (up to 3 "
@@ -1035,7 +1037,8 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "prompt": {"type": "string"}}, ["id", "prompt"], approval="编辑图片"),
     "animate_image": _tool(
         "Turn an image shape into an animated image (a looping WebP of a few seconds, motion described by "
-        "prompt), placed as an image. loop makes the last frame match the first. For a real video use "
+        "prompt), placed as an image. loop makes the last frame match the first. No duration control. If WebP and exact timing are both required, "
+        "explain the limit and confirm before changing format. For a timed video loop use "
         "generate_video with first_frame. Returns ids for wait_generation.",
         {"id": _ID, "prompt": {"type": "string"}, "loop": {"type": "boolean"}}, ["id", "prompt"],
         approval="动态图片"),

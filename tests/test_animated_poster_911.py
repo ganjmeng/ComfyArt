@@ -14,6 +14,8 @@ def test_plaza_starts_with_a_brief_and_an_unselected_motion_card():
     assert "plazaComposerDefault: true" in entry and "inputs: REF_CARD_INPUTS_687" in entry
     assert "presets:" not in entry
     assert "ask_user" in entry and "loop duration" in entry
+    assert all(key in entry for key in ("generate_video", "duration", "first_frame", "last_frame"))
+    assert "loop=true" not in entry
     questions = [
         {"id": key, "prompt": prompt, "defaults": ["a"], "multi_select": key == "motion",
          "options": [{"id": "a", "label": a, "recommended": True}, {"id": "b", "label": b}]}
