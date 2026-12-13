@@ -228,6 +228,7 @@ class ArtboardState:
     size: tuple[int, int]
     content_revision: Optional[str] = None
     saved_png: Optional[tuple[str, str]] = field(default=None, compare=False)
+    export_call: str = field(default="", compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -261,6 +262,7 @@ class SelfCheck:
     unverified_text_ids: list[str] = field(default_factory=list)
     stale_export_ids: list[str] = field(default_factory=list)
     unavailable_export_ids: list[str] = field(default_factory=list)
+    failed_placement_ids: list[str] = field(default_factory=list)
 
     @property
     def from_native_export(self) -> bool:
@@ -315,6 +317,8 @@ class SelfCheck:
             out["stale_export_ids"] = list(self.stale_export_ids)
         if self.unavailable_export_ids:
             out["unavailable_export_ids"] = list(self.unavailable_export_ids)
+        if self.failed_placement_ids:
+            out["failed_placement_ids"] = list(self.failed_placement_ids)
         if self.pending:
             out["pending"] = self.pending
             out["pending_ids"] = list(self.pending_ids)
@@ -537,7 +541,7 @@ def _artboard_exports(
                 and (valid_content_revision(revision) or not needs_review and "content_revision" not in data)
                 and isinstance(data.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", data["sha256"])
                 and _local_export_url(data.get("url"))):
-            exported[frame] = ArtboardState((w, h), revision, (data["url"], data["sha256"]))
+            exported[frame] = ArtboardState((w, h), revision, (data["url"], data["sha256"]), cid)
     return exported if attempted else None
 
 
@@ -662,6 +666,72 @@ def _composed_frames(blocks: list[dict], candidates: set[str]) -> dict[str, dict
             if tool == name and isinstance(child, str) and child.startswith("shape:"):
                 additions[frame][child] = "image" if name == "place_image" else "ca-text"
     return composed
+
+
+def _same_placement(first: dict, retry: dict) -> bool:
+    # One source can supply a background strip and a separate product photo.
+    # Permit corrected dimensions, but require both centers to remain in the overlapping area.
+    for axis, dim in (("x", "width"), ("y", "height")):
+        x, w = first.get(axis), first.get(dim)
+        y, h = retry.get(axis), retry.get(dim)
+        if all(type(n) in (int, float) for n in (x, w, y, h)) and min(w, h) > 0:
+            if abs((2 * x + w) - (2 * y + h)) > min(w, h):
+                return False
+    return True
+
+
+def _failed_placements(blocks: list[dict], exports: dict[str, ArtboardState]) -> set[str]:
+    """A current PNG can still be missing an image. Require a successful retry before export."""
+    from .local_llm import _json_obj, _tool_base
+
+    if not exports:
+        return set()
+    pending = {}
+    failed = {frame: [] for frame in exports}
+    blocked = set()
+    for index, block in enumerate(blocks):
+        if not isinstance(block, dict):
+            continue
+        name = _tool_base(str(block.get("name") or ""))
+        kind, cid = block.get("type"), block.get("id")
+        if kind == "tool_use" and name == "export_artboard":
+            args = block.get("input")
+            frame = args.get("id") if isinstance(args, dict) else None
+            if isinstance(frame, str) and frame in failed and exports[frame].export_call == cid and not failed[frame]:
+                # A successful retry alone cannot fix an already saved PNG.
+                blocked.discard(frame)
+            continue
+        if name != "place_image" or not isinstance(cid, str) or not cid:
+            continue
+        if kind == "tool_use":
+            args = block.get("input") if isinstance(block.get("input"), dict) else {}
+            frame = args.get("frame")
+            if not isinstance(frame, str) or frame not in failed:
+                continue
+            source = args.get("id")
+            skill = args.get("skill_image")
+            if isinstance(skill, dict):
+                source = (skill.get("id"), skill.get("path"))
+                if not all(isinstance(part, str) and part for part in source):
+                    source = None
+            elif not isinstance(source, str) or not source:
+                source = None
+            pending[cid] = (frame, source, index, args)
+        elif kind == "tool_result" and cid in pending:
+            frame, source, start, args = pending.pop(cid)
+            data = _json_obj(str(block.get("text") or "")) or {}
+            child = data.get("id")
+            if (block.get("status") in ("error", "cancelled") or data.get("error")
+                    or data.get("status") in ("error", "failed", "cancelled")):
+                failed[frame].append((source, index, args))
+                blocked.add(frame)
+            elif (source and block.get("status") == "success" and isinstance(child, str)
+                  and re.fullmatch(_SHAPE_ID, child)):
+                failed[frame] = [
+                    item for item in failed[frame]
+                    if item[0] != source or item[1] >= start or not _same_placement(item[2], args)
+                ]
+    return blocked
 
 
 def _native_exports(
@@ -796,19 +866,22 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
         if not native_goal:
             return generated
     result = _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids,
-                           generated.generated if generated else 0, live_layers)
+                           generated.generated if generated else 0, live_layers, _failed_placements(blocks or [], exports))
     result.text_replacements = replacements
     result.unverified_text_ids = [sid for sid in replacements if sid not in (verified_text_ids or ())]
     return result
 
 
-def _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids, generated, live_layers):
+def _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids, generated,
+                  live_layers, failed_placements):
     live_revisions = canvas_export_revisions or {}
     live_ids = []
     stale_ids = []
     unavailable_ids = []
     missing_files = unavailable_export_ids or set()
     for frame, exported_state in exports.items():
+        if frame in failed_placements:
+            continue
         if exported_state.content_revision is None:
             # Legacy receipts cannot prove that the current content was exported.
             continue
@@ -825,6 +898,7 @@ def _export_check(native_goal, exports, required, canvas_export_revisions, unava
     sc = SelfCheck(native_goal, generated=generated, exported_artboards=len(exported),
                    canvas_checked=canvas_export_revisions is not None,
                    artboard_exports=exports,
+                   failed_placement_ids=[frame for frame in exported if frame in failed_placements],
                    stale_export_ids=_delivery_ids(stale_ids, required, native_goal.count),
                    unavailable_export_ids=_delivery_ids(unavailable_ids, required, native_goal.count))
     sc.placed_ids = _delivery_ids(live_ids, required, native_goal.count)
@@ -986,6 +1060,11 @@ def missing_note(sc: SelfCheck, lang: str) -> str:
     lk = "zh" if lang == "zh" else "en"
     assert sc.goal
     if sc.from_native_export:
+        if sc.failed_placement_ids:
+            return (f"画板导出核对未通过。已核实 {sc.placed} 张，仍缺 {sc.missing} 张。图片放置失败，请重新放置图片并再次导出画板。"
+                    if lk == "zh" else
+                    f"Artboard export check incomplete. Verified {sc.placed}, still missing {sc.missing}. "
+                    "Image placement failed. Place the image again and re-export the artboard.")
         if sc.goal.reviewed and not sc.exported_artboards:
             return ("画板导出核对未通过。请从最近一次评审中导出选定的画板。"
                     if lk == "zh" else
