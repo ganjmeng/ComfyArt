@@ -64,6 +64,11 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                     "id": fid, "width": 150, "height": 80, "source_width": 260, "source_height": 180,
                     "crop": crop, "bounds": {"x": 150, "y": 215, "width": 150, "height": 80},
                 }
+                measured = {**crop, "width": 80, "contrast_against": "#f4ece0"}
+                tight, _ = await call("view_canvas", {**params, "crop": measured, "max_px": 20})
+                assert tight["contrast_margins_px"] == {"left": 0, "top": 0, "right": 20, "bottom": 40}
+                blank, _ = await call("view_canvas", {**params, "crop": {**measured, "y": 90}})
+                assert blank["contrast_margins_px"] is None
                 mobile, [mobile_png] = await call("view_canvas", {**params, "max_px": 75})
                 assert (mobile["width"], mobile["height"]) == (75, 40)
                 with Image.open(BytesIO(mobile_png)) as image:

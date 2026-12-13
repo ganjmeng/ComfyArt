@@ -125,6 +125,33 @@ async function blobBase64(blob: Blob): Promise<string> {
   return btoa(s)
 }
 
+// Measure before downscaling: thin strokes can disappear in a mobile preview.
+function contrastMargins(image: ImageBitmap, x: number, y: number, w: number, h: number, paper: string) {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = Math.min(h, 256)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.fillStyle = paper
+  const rgb = parseInt(paper.slice(1), 16)
+  const r = rgb >> 16, g = (rgb >> 8) & 255, b = rgb & 255
+  let left = w, top = h, right = w, bottom = h
+  for (let row = 0; row < h; row += canvas.height) {
+    const rows = Math.min(canvas.height, h - row)
+    ctx.fillRect(0, 0, w, rows)
+    ctx.drawImage(image, x, y + row, w, rows, 0, 0, w, rows)
+    const { data } = ctx.getImageData(0, 0, w, rows)
+    for (let i = 0; i < data.length; i += 4) {
+      if (Math.max(Math.abs(data[i] - r), Math.abs(data[i + 1] - g), Math.abs(data[i + 2] - b)) < 64) continue
+      const px = (i / 4) % w, py = row + Math.floor(i / 4 / w)
+      left = Math.min(left, px)
+      top = Math.min(top, py)
+      right = Math.min(right, w - px - 1)
+      bottom = Math.min(bottom, h - py - 1)
+    }
+  }
+  return left === w ? null : { left, top, right, bottom }
+}
+
 async function viewArtboardCrop(editor: Editor, args: Args) {
   const { ids } = args
   const frame = Array.isArray(ids) && ids.length === 1 && typeof ids[0] === 'string'
@@ -146,6 +173,10 @@ async function viewArtboardCrop(editor: Editor, args: Args) {
   if (w * h > CROP_SOURCE_MAX_PIXELS || Math.max(w, h) > 8192) {
     throw new CropPreviewError('1x crop source exceeds the preview limit of 16 megapixels or 8192 pixels on one side')
   }
+  const paper = args.crop.contrast_against
+  if (paper !== undefined && (typeof paper !== 'string' || !/^#[0-9a-f]{6}$/i.test(paper))) {
+    throw new CropPreviewError('crop.contrast_against must be a #RRGGBB color')
+  }
   const limit = args.max_px === undefined ? VIEW_MAX_PX : args.max_px
   if (!Number.isSafeInteger(limit) || limit <= 0) throw new CropPreviewError('max_px must be a positive integer')
   const { blob } = await exportImage(editor, [frame.id], {
@@ -163,6 +194,7 @@ async function viewArtboardCrop(editor: Editor, args: Args) {
     ctx.drawImage(image, x, y, width, height, 0, 0, canvas.width, canvas.height)
     return {
       id: frame.id, width: canvas.width, height: canvas.height,
+      ...(paper === undefined ? {} : { contrast_margins_px: contrastMargins(image, x, y, width, height, paper) }),
       source_width: w, source_height: h, crop: { x, y, width, height },
       bounds: { x: Math.round(e + x), y: Math.round(f + y), width, height },
       png: await blobBase64(await canvasBlob(canvas, 'image/png')),
