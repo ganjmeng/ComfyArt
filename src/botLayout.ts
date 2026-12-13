@@ -128,6 +128,9 @@ function describe(editor: Editor, shape: TLShape) {
   const job = jobOf(shape)
   const media = mediaAsset(editor, shape)
   const text = shape.type === TEXT ? (shape as TextShape).props : null
+  const image = shape.type === 'image' ? shape.props : null
+  // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
+  const crop = image?.crop
   return {
     id: shape.id,
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
@@ -136,6 +139,14 @@ function describe(editor: Editor, shape: TLShape) {
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
     ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
+    ...(crop ? { crop: {
+      left: image.flipX ? 1 - crop.bottomRight.x : crop.topLeft.x,
+      top: image.flipY ? 1 - crop.bottomRight.y : crop.topLeft.y,
+      right: image.flipX ? 1 - crop.topLeft.x : crop.bottomRight.x,
+      bottom: image.flipY ? 1 - crop.topLeft.y : crop.bottomRight.y,
+    } } : {}),
+    ...(image?.flipX ? { flip_x: true } : {}),
+    ...(image?.flipY ? { flip_y: true } : {}),
     ...(media?.props.src ? { url: media.props.src, pixels: `${media.props.w}x${media.props.h}` } : fileSrc(editor, shape) ? { url: fileSrc(editor, shape) } : {}),
     ...(gen?.prompt ? { prompt: gen.prompt.slice(0, 300) } : {}),
     ...(shape.type === GENERATOR ? { prompt: (shape as GeneratorShape).props.prompt.slice(0, 300) } : {}),
