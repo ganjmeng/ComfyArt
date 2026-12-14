@@ -17,7 +17,7 @@ from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, re
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
-from ._context import BOT_CHAT_ID, MCP_EXTERNAL, PROJECT
+from ._context import APPROVED_IMAGE_ADMISSION, BOT_CHAT_ID, MCP_EXTERNAL, PROJECT
 from .bot_tools import maybe_ask_run_approval
 
 log = logging.getLogger("comfyart")
@@ -302,6 +302,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if "items" in args:
                 raise ValueError("gradient requires a single shape without items")
             _validate_gradient(args["gradient"])
+        banner_stage = None
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
@@ -320,20 +321,28 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     if not url.startswith("/api/view?") or not parse_qs(urlsplit(url).query).get("filename"):
                         raise ValueError("No matching image upload in this chat")
                     args["_attached_image"] = url
-            args = resolve_loose_refs(args, chat_id)
+            admission = APPROVED_IMAGE_ADMISSION.get() if action == "generate_image" else None
+            source = admission.placement if admission else None
+            if admission and (admission.reference_free or (source and source.sole_reference)):
+                if (type(args.get("count", 1)) is not int or args.get("count", 1) != 1
+                        or any(args.get(key) for key in ("base", "image", "images", "reference_images", "params"))
+                        or (admission.reference_free and (source or args.get("refs") or args.get("ref_modes")))):
+                    return approved_image_refusal("approved_source_changed")
+            if source and source.sole_reference:
+                if args.get("refs") != [source.ref_id or source.shape_id] or args.get("ref_modes") != ["content"]:
+                    return approved_image_refusal("approved_source_changed")
+                if not source.shape_id:
+                    args["refs"] = [source.src]
+            else:
+                args = resolve_loose_refs(args, chat_id)
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
         if action == "generate_image":
-            # youtube-channel-banner: dry-run 精确排版 copy before any paid base call; then
-            # one 16:9 2k image per step + the stage's fixed clause (no-text base etc.).
-            from ..banner_compose import preflight_base_text, stage_args
-            blocked = preflight_base_text(args)
-            if blocked is not None:
-                return blocked
+            from ..banner_compose import BannerPreparationRefused, prepare_generate
             try:
-                args = stage_args(args)
-            except ValueError as e:
-                return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
+                args, banner_stage = prepare_generate(args)
+            except BannerPreparationRefused as exc:
+                return exc.result
             # #825: still→GIF is refused before approval, quote, confirm, and submit.
             blocked_gif = still_block(ensure_gif_args(dict(args)))
             if blocked_gif is not None:
@@ -365,7 +374,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if product_packaging.applies(args):
                 args = product_packaging.lock_request(args)
         fallback_for = str(args.pop("fallback_for", "") or "")
-        if approval:
+        if approval and (action != "generate_image" or APPROVED_IMAGE_ADMISSION.get() is None):
             label = str(args.get("prompt") or args.get("to") or "")[:80]
             blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
             if blocked is not None:
@@ -384,6 +393,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if action == "skill":
             from ...bot.skill_output import apply_agent_visible_skill_read
             return apply_agent_visible_skill_read(result, args)
+        if banner_stage and isinstance(result, dict) and result.get("ids") and not result.get("cancelled"):
+            return {**result, "banner_stage": banner_stage}
         return result
     return handler
 
@@ -401,6 +412,22 @@ def _ratio_unverified(choice: dict) -> dict:
     return {**choice, "reason": {**reason, "zh": zh, "en": en}}
 
 
+_APPROVED_IMAGE_REFUSALS = {
+    "approved_model_changed": ("model_changed", "已确认的图片模型已变更或不可用，请重新报价。", "The approved image model changed or is unavailable. Request a new quote."),
+    "approved_price_changed": ("price_changed", "已确认的图片价格已变更或不可用，请重新报价。", "The approved image price changed or is unavailable. Request a new quote."),
+    "approved_source_changed": ("source_changed", "选中的方向图已变更或不可用。", "The selected source image changed or is unavailable."),
+    "approved_image_unsubmitted": ("failed", "未能启动这次图片生成。", "This image request could not start."),
+    "approved_image_cancelled": ("cancelled", "已停止本次图片生成。", "This image request stopped."),
+}
+
+
+def approved_image_refusal(kind: str, lang: str = "en") -> dict:
+    status, zh, en = _APPROVED_IMAGE_REFUSALS[kind]
+    return {"status": status, "kind": kind, "submitted": False, "generation_succeeded": False, "charged": False,
+            **({"cancelled": True} if status == "cancelled" else {}),
+            "error": f"{zh}未提交，未扣费。" if lang == "zh" else f"{en} Nothing was submitted or charged."}
+
+
 def _unregistered_copy() -> str:
     """#712: the same zh/en copy as src/locales wsErr.unregisteredModel (the UI shows it for kind=unregisteredModel)."""
     import json as _json
@@ -413,7 +440,9 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     from .. import product_packaging
     from .. import multi_angle
     multi_meta = None
+    admission = APPROVED_IMAGE_ADMISSION.get() if action == "generate_image" else None
     if action == "generate_image":
+        args.pop("approved_model", None)
         args, blocked_multi = multi_angle.prepare(args)
         if blocked_multi is not None:
             return blocked_multi
@@ -582,6 +611,18 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         args = {**args, "model_choice": {**choice, "note": note(choice) if choice.get("model") else (choice.get("fallback_reason") or {}).get("en", "")}}
         if choice.get("auto") and not (multi_meta is not None and multi_meta["stage_spec"]["exact_pixels"]):
             args["auto_model"] = True
+    if admission is not None:
+        editing = bool(args.get("refs") or args.get("base"))
+        model_field = "edit_model" if editing else "model"
+        model = named_or_none(args.get(model_field)) or (choice or {}).get(model_field) or (choice or {}).get("model")
+        if model != admission.model:
+            return approved_image_refusal("approved_model_changed")
+        args.update({model_field: model, "approved_model": model, "auto_model": False})
+        if args.get("size_lock"):
+            args["size_candidates"] = [model]
+        if admission.placement is not None:
+            placed = admission.placement
+            args["_approved_placement"] = {"shape_id": placed.shape_id, "asset_id": placed.asset_id, "src": placed.src}
     if multi_meta is not None:
         blocked_quote = multi_angle.require_confirmed_quote(multi_meta)
         if blocked_quote is not None:
@@ -872,9 +913,8 @@ _RATIO_ONLY_2K_SKILLS = frozenset({
 
 # #959: the quote must run the same _pin_args post-processing as the submit for these
 # skills, because their per-image plan supplies the ratio the ratio-only 2k fill needs.
-# Scope is product-to-packaging in this card; other pinned skills keep their previous
-# quote inputs (portrait-studio already matched: its pin names resolution itself).
-_QUOTE_PIN_POSTPROCESS_SKILLS = frozenset({"product-to-packaging"})
+# Other pinned skills keep their existing quote inputs.
+_QUOTE_PIN_POSTPROCESS_SKILLS = frozenset({"product-to-packaging", "youtube-channel-banner"})
 
 
 def _pin_args(args: dict, choice: dict) -> dict:
@@ -1034,8 +1074,41 @@ def _auto_choice(action: str, args: dict, catalog: dict | None = None, cfg: dict
     return select_model(action, args, catalog=catalog, cfg=cfg)
 
 
+def _preflight_skill(step, active_skill):
+    """Only opt in tools that require an all-or-nothing input check."""
+    from ..banner_compose import SKILL
+
+    if not isinstance(step, dict) or step.get("tool") != "generate_image":
+        return None
+    args = step.get("arguments")
+    skill = (args.get("skill") if isinstance(args, dict) else None) or active_skill
+    return skill if skill == SKILL else None
+
+
+def needs_quote_preflight(steps, active_skill):
+    return any(_preflight_skill(step, active_skill) for step in steps)
+
+
+def preflight_quote(steps, positions, *, active_skill, chat_id, lang):
+    from ...bot.plan_quote import QuotePreparationRefused
+
+    checked = {}
+    for i, (step, position) in enumerate(zip(steps, positions)):
+        skill = _preflight_skill(step, active_skill)
+        if not skill:
+            continue
+        routed = quote_route(step["tool"], {**step["arguments"], "skill": skill},
+                             position=position, chat_id=chat_id, lang=lang)
+        blocked = (routed[1] or {}).get("param_blocked") if routed else None
+        if blocked:
+            raise QuotePreparationRefused(blocked)
+        checked[i] = routed
+    return checked
+
+
 def quote_route(action: str, args: dict, user_text: str | None = None, catalog: dict | None = None,
-                position: int | None = None) -> tuple[str, dict] | None:
+                position: int | None = None, *, chat_id: str | None = None,
+                lang: str | None = None) -> tuple[str, dict] | None:
     """#910: the model a paid call will actually run on and the inputs to price it with, so a quote card names and
     prices the routed model (not the dearest model of the feature). Same pick as the tool: an unregistered model
     falls back to Auto (#734), refs/base run on image_edit, a skill pin brings its resolution/ratio. The references
@@ -1053,15 +1126,20 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     quoted_snapshot = None
     if action == "generate_image":
         # #956 / #957: same validation as the tool; quotes use validated actual params.
+        from ..banner_compose import BannerPreparationRefused, prepare_generate
         from ..bot_turns import resolve_loose_refs
         from ..skill_param_guard import prepare_for_quote
         try:
-            clean = resolve_loose_refs(clean, BOT_CHAT_ID.get() or "")
+            clean = resolve_loose_refs(clean, chat_id if chat_id is not None else BOT_CHAT_ID.get() or "")
         except ValueError as exc:
             return "", {"param_blocked": {
                 "status": "error", "kind": "invalidReference", "error": str(exc),
                 "submitted": False, "generation_succeeded": False,
             }}
+        try:
+            clean, _ = prepare_generate(clean, chat_id=chat_id, lang=lang)
+        except BannerPreparationRefused as exc:
+            return "", {"param_blocked": exc.result}
         validated, blocked = prepare_for_quote(clean, BOT_CHAT_ID.get() or "", position)
         if blocked is not None:
             return "", {"param_blocked": blocked}
@@ -1093,9 +1171,7 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         return None
     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
             and str(clean.get("skill") or "") in _QUOTE_PIN_POSTPROCESS_SKILLS):
-        # #959: the submit runs _pin_args after the image lock; the quote prices the same args.
-        # product-to-packaging's lock sets ratio 3:4/4:3 and the pin then fills the 2k tier;
-        # skipping this priced every image at the 1k default.
+        # Quote the same ratio and tier that the relay gets after stage/size preparation.
         clean = _pin_args(clean, choice)
     model = str(choice.get("edit_model") or choice.get("model") or "")
     if not model:
@@ -1278,8 +1354,8 @@ SPECS: dict[str, dict] = {
                                    "playful/panels/shelf). The output contract is per template; omit only when the "
                                    "user did not pick one (the skill's default template is used)."},
          "stage": {"type": "integer",
-                   "description": "1-based delivery stage of the selected template's output contract; "
-                                  "the Output lock names each stage's count and size. Default 1."},
+                   "description": "1-based delivery stage. Follow the selected template's Output lock. Default 1. "
+                                  "Declare the producer stage explicitly when the plan requires a verified source."},
          "multi_angle_stage": {"type": "string", "enum": ["preview", "final"],
                                "description": "multi-angle only: preview lineart, then final after composition answer"},
          "composition_id": {"type": "string", "description": "multi-angle final: one answered panel number 1..9"},

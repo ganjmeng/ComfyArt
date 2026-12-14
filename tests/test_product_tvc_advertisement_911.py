@@ -162,6 +162,8 @@ def test_strip_ask_preselect_for_agent_plan_and_non_agent_plan():
     assert cleaned["questions"][0]["allow_other"] is True
     assert [o["id"] for o in cleaned["questions"][0]["options"]] == ["A", "B"]
 
-    # Non-agent_plan skill must remain untouched
-    legacy = strip_ask_preselect(raw, "youtube-channel-banner")
+    # Non-agent_plan skill must remain untouched.
+    # youtube-channel-banner is agent_plan on this tip, so strip_ask_preselect
+    # returns a cleaned copy; use a skill that is still a static lock row.
+    legacy = strip_ask_preselect(raw, "before-after")
     assert legacy is raw

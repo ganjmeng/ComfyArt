@@ -19,12 +19,12 @@ ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not (ROOT / "node_modules/.bin/rolldown").exists() or not shutil.which("node"), reason="needs node + npm install")
 
 
-@lru_cache(maxsize=1)
-def report() -> dict:
+@lru_cache(maxsize=2)
+def report(*args: str) -> dict:
     out = Path(os.environ.get("TMPDIR", "/tmp")) / f"skilltool463-{os.getpid()}.mjs"
     subprocess.run([str(ROOT / "node_modules/.bin/rolldown"), "-c", "tests/js/import463/rolldown.config.mjs"], cwd=ROOT, check=True,
                    capture_output=True, env={**os.environ, "OUT": str(out)})
-    return json.loads(subprocess.run(["node", str(out)], check=True, capture_output=True, text=True, timeout=60).stdout)
+    return json.loads(subprocess.run(["node", str(out), *args], check=True, capture_output=True, text=True, timeout=60).stdout)
 
 
 def test_edit_chat_saves_same_id_and_leaves_namesake_byte_identical() -> None:

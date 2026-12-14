@@ -189,7 +189,8 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   }
   const canvasRefs = await Promise.all(canvas.map(async ({ shape, src, kind }) => {
     const transcript = kind === 'audio' ? await transcribeFile(src).catch(() => '') : ''
-    return { id: shape.id, src, name: mediaName(editor, shape), kind, ...(transcript ? { transcript } : {}) }
+    const assetId = shape.type === 'image' ? shape.props.assetId : undefined
+    return { id: shape.id, src, name: mediaName(editor, shape), kind, ...(assetId ? { asset_id: assetId } : {}), ...(transcript ? { transcript } : {}) }
   }))
   const loose = looseDraft.map((l, i) => {
     const ref = l.referenceKey ? prepared.find((item) => referenceKey(item) === l.referenceKey && item.src === l.src) : undefined

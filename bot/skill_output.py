@@ -160,11 +160,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("banner-design-director", "横幅设计", "Banner Design"),
         refs="uploaded refs; pass every one"),
     # PROVISIONAL 982: page counts pending visual review.
-    "product-website": _out(2048, 1152, "16:9", 3,
-        ("product-website", "产品网站设计师", "Product Website Designer"),
-        refs="uploaded refs; pass every one",
-        calls=[_call(2048, 1152, "16:9", "hero"), _call(2048, 1152, "16:9", "spec grid"),
-               _call(2048, 1152, "16:9", "supporting section")]),
     # #1137: interior-architectural-visualization left this table for a single 16:9 agent_plan hero in OUTPUTS.
     # --- portrait 3:4 (product: 1024x1360 / 2k) ---
     # PROVISIONAL 982: 4:5 vs 3:4 pending visual review; current 4:5.
@@ -182,13 +177,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         refs="primary visual", media="video"),
     # --- follow-ref (server reads image 1; see FOLLOW_REF_SIZES) ---
     # --- multi-asset kits (3 calls) ---
-    # PROVISIONAL 982: asset set pending visual review; current avatar+cover+1:1.
-    "creator-identity": _out(1024, 1024, "1:1", 3,
-        ("creator-identity", "创作者视觉识别系统", "Creator Visual Identity System"),
-        refs="creator refs",
-        calls=[_call(1024, 1024, "1:1", "avatar 1:1"),
-               _call(2048, 1152, "16:9", "channel cover 16:9"),
-               _call(1024, 1024, "1:1", "social template 1:1")]),
     # PROVISIONAL 982: asset set pending visual review; current 3x 9:16.
     "live-promo-decor": _out(1152, 2048, "9:16", 3,
         ("live-promo-decor", "电商直播素材", "Live Commerce Promo Decor"),
@@ -416,6 +404,22 @@ OUTPUTS: dict[str, dict] = {
         "refs": "Stage 1 direction board and any user reference images",
         "names": ("poster-differentiated-compiler", "海报设计", "Poster Design"),
     },
+    # #1099 (#911 #25): agent-planned creator visual identity workflow.
+    # Turn 1 alignment card (0 paid calls) -> 16:9 direction board(s) + direction card ->
+    # individual platform assets with the chosen board (and any upload) in refs.
+    "creator-identity": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "mixed_frame_ratios": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "generated_choice_stage": 1,
+        "refs": "Stage 1 direction board and any user-uploaded photo or logo",
+        "names": ("creator-identity", "创作者视觉识别系统", "Creator Visual Identity System"),
+    },
     # #1064: plaza default path (no template selected). Cross-platform cover/thumbnail
     # workflow: 0-cost spec gate -> 0-cost composition direction gate -> confirmed generation.
     "cover-design-director": {
@@ -429,6 +433,34 @@ OUTPUTS: dict[str, dict] = {
         "refs": "user reference or subject photos when provided",
         "names": ("cover-design-director", "封面设计", "Cover Design Director",
                   "YouTube 缩略图", "YouTube Thumbnail"),
+    },
+    # #1105 / #911 #29: plaza default path. YouTube channel-banner workflow:
+    # 0-cost alignment -> Stage 1 16:9 direction board -> Stage 2 text-free base
+    # + compose_banner_text 2560x1440 (or direct-image text).
+    "youtube-channel-banner": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "refs": "direction board and any user-uploaded brand assets",
+        "names": ("youtube-channel-banner", "YouTube频道横幅", "YouTube Channel Banner"),
+    },
+    # #1103 (#911 #26): plaza default path. 0-cost inquiry -> product anchor (when no upload)
+    # -> section visuals that pass the anchor shape id in refs; default 16:9 via the ratio table.
+    "product-website": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "refs": "product anchor or uploaded product photo shape id (ref_modes content)",
+        "single_image_source_stage": 1,
+        "names": ("product-website", "产品网站设计师", "Product Website Designer"),
     },
     # #979: five templates, five plans (collection entry).
     # #1047: no template selected is the plaza default path. The skill brief and the
@@ -643,9 +675,7 @@ OUTPUTS.update(TYPE_OUTPUTS_982)
 # has a deterministic default, but run_hint and the skill read say so.
 PROVISIONAL_982: dict[str, str] = {
     "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
-    "product-website": "page count pending visual review; current 3",
     "anim-2d": "still ratio pending visual review; current 16:9",
-    "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
     "live-promo-decor": "asset set pending visual review; current 3x 9:16",
 }
 for _provisional_sid, _provisional_note in PROVISIONAL_982.items():
@@ -923,12 +953,15 @@ USER_RATIOS["crt-interface"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["creator-identity"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["product-website"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["animated-poster"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["motion-poster-generator"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["ppt-visual"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["youtube-channel-banner"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
@@ -1187,32 +1220,41 @@ def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
     return bool(_SCOPE_BEFORE.search(before) or _SCOPE_AFTER.search(after))
 
 
+def uses_mixed_frame_ratios(skill: object) -> bool:
+    """Whether the plan declares frame-specific ratios across its phases."""
+    row = OUTPUTS.get(resolve(skill)) or {}
+    return bool(row.get("agent_plan") and row.get("mixed_frame_ratios"))
+
+
 def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, bool, bool]:
     """(picked, enforce, frame_only).
 
-    The server enforces a ratio for a first-card option label, or a scope
-    word that modifies that ratio in the same clause (全部用 16:9, all images
-    16:9, 16:9 for every image). 所有产品 / all my products does not. A frame
-    word next to the ratio (首屏, hero, 第N张, 第一张, 第N帧, first frame) wins over a
-    scope word in another clause. A bare number is not enforced here;
-    apply_generate enforces it only for one image this round on a USER_RATIOS
-    skill. A direction word is not a pick.
+    A card option or a scope word modifying the ratio can apply to the whole
+    plan. A ratio constrained to one frame does not. Mixed-frame plans also
+    accept a standalone ratio as an answer, while a ratio within an unscoped
+    instruction never overrides a different valid frame ratio.
     """
     table = _agent_plan_pixels(sid)
     text = own_user_text(user_text)
     found = _ratios_in_text(text, table)
-    labeled = [item for item in found if _ratio_is_label(text, item[1], item[2])]
-    if labeled:
-        ratio, start, end = labeled[-1]
-        from_label = True
-    elif found:
-        ratio, start, end = found[0]
-        from_label = False
-    else:
+    if not found:
         return None, False, False
-    frame_only = (not from_label) and _bound_to_frame(text, start, end)
-    scoped = (not from_label) and (not frame_only) and _scope_modifies_ratio(text, start, end)
-    return ratio, from_label or scoped, frame_only
+    labeled = [ratio for ratio, start, end in found if _ratio_is_label(text, start, end)]
+    if labeled:
+        return labeled[-1], True, False
+    ratio, start, end = found[0]
+    if uses_mixed_frame_ratios(sid):
+        if _RATIO_RE.fullmatch(text.strip()):
+            return ratio, True, False
+        global_ratios = {value for value, left, right in found
+                         if _scope_modifies_ratio(text, left, right) and not _bound_to_frame(text, left, right)}
+        if len(global_ratios) == 1:
+            return next(iter(global_ratios)), True, False
+        if len({item[0] for item in found}) > 1:
+            return None, False, False
+        return ratio, False, True
+    frame_only = _bound_to_frame(text, start, end)
+    return ratio, not frame_only and _scope_modifies_ratio(text, start, end), frame_only
 
 
 def _user_ratio_hint(sid: str, user_text: object) -> tuple[str | None, bool]:
@@ -1309,7 +1351,7 @@ def _round_is_single(sid: str, confirmed_images: int | None) -> bool:
 
 def apply_generate(args: dict | None, current_skill: str = "", user_text: str | None = None,
                    ref_image: bytes | None = None, current_preset: str = "",
-                   confirmed_images: int | None = None) -> dict:
+                   confirmed_images: int | None = None, *, goal_text: str | None = None) -> dict:
     """Fill the skill id and its declared pixels.
 
     #982: skills without a declared canvas (and without a registered pin) get the
@@ -1407,11 +1449,12 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     scoped_plan = _scope_agent_plan_ratio(sid, plan)
     keep_model_ratio = False
     picked = None
-    if scoped_plan and user_text is not None:
+    ratio_text = goal_text if goal_text is not None and uses_mixed_frame_ratios(sid) else user_text
+    if scoped_plan and ratio_text is not None:
         # Direction words are not a pick. Without a scope word, a ratio the model
         # passed from this row's table is kept and only the pixels are filled.
         # A missing or out-of-table model ratio falls back to the named user ratio.
-        named, enforce, frame_only = agent_plan_named_ratio(sid, user_text)
+        named, enforce, frame_only = agent_plan_named_ratio(sid, ratio_text)
         asked = str(args.get("ratio") or "").strip()
         # Only a card label or a scope word replaces the model's ratio.
         # A number in the text does not, except one image this round for a
@@ -1549,6 +1592,12 @@ def _agent_plan_row(sid: str, plan: dict | None) -> dict | None:
     if plan is not None and str(plan.get("preset") or ""):
         return None
     return row
+
+
+def generated_choice_stage(skill: str, preset: str = "") -> int | None:
+    """The producer stage for a plan with a server-verified generated choice."""
+    row = _agent_plan_row(resolve(skill) or "", {"preset": preset})
+    return row.get("generated_choice_stage") if row else None
 
 
 _INTERNAL_MARK = re.compile(
@@ -1882,12 +1931,27 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
     )
 
 
+def single_image_source_stage(skill: str, preset: str = "") -> int | None:
+    """Producer stage for a plan that depends on one verified content image."""
+    row = _agent_plan_row(resolve(skill) or "", {"preset": preset})
+    return row.get("single_image_source_stage") if row else None
+
+
 def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
              preset_id: str = "") -> str:
     """Declared Output lock, plus an explicit PROVISIONAL note when design has not
     finished visual review (#982 design 6874380577)."""
     hint = _run_hint_declared(name, user_text, ref_image, preset_id)
     sid = resolve(name)
+    source_stage = single_image_source_stage(sid or "", preset_id)
+    if source_stage is not None:
+        hint += (f" This plan uses one verified image source. If no image was attached to this Send, "
+                 f"quote one standalone generate_image at stage={source_stage}, count=1, without references. "
+                 "After Start and wait_generation, use only the verified placed shape ID as the content source. "
+                 "When this Send includes one source image, use that attachment ID and skip generating a source. "
+                 "If it includes multiple image attachments, ask the user to resend with the single primary image. "
+                 f"Quote the next stage separately at stage={source_stage + 1} and set refs to the one source "
+                 "ID and ref_modes to [content] for each dependent output.")
     note = str((OUTPUTS.get(sid) or {}).get("provisional") or "") if sid else ""
     if hint and note:
         hint += f" PROVISIONAL: {note}; visual review pending, do not treat it as final."

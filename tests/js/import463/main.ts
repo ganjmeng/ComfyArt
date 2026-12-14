@@ -23,6 +23,22 @@ async function safe<T>(fn: () => Promise<T> | T): Promise<T | { error: string }>
 
 async function main() {
   const out: Record<string, unknown> = {}
+  if (process.argv[2] === "reference") {
+    out.referencePackages = await safe(async () => {
+      reset()
+      const md = '---\nname: Paper and Shadow\n---\nOffer folded paper directions. Ask before using the chosen board for the book cover.'
+      const packages = [new File([md], 'SKILL.md'), zipFile({ 'atelier/SKILL.md': md }, 'atelier.zip')]
+      const results = []
+      for (const file of packages) {
+        const { skill } = await S.importSkillFile(file)
+        const read = await S.skillTool({ action: 'read', id: skill.id }) as { instructions: string }
+        results.push({ id: skill.id, custom: skill.custom, instructions: read.instructions })
+      }
+      return results
+    })
+    console.log(JSON.stringify(out))
+    return
+  }
   for (const lang of ['zh', 'en'] as const) {
     setLang(lang)
     const r: Record<string, unknown> = {}
