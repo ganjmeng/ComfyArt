@@ -1,0 +1,9 @@
+{
+  "model": "gpt-6.3-astra",
+  "sources": {"ash": "ComfyArt", "elm": "Lovart"},
+  "priorities": ["240", "960"],
+  "reviews": [
+    {"order":["ash","elm"],"picks":{"240":"B","960":"B"}},
+    {"order":["elm","ash"],"picks":{"240":"A","960":"A"}}
+  ]
+}

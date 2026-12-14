@@ -1,0 +1,26 @@
+{
+  "iris": {
+    "path": "911/lovart-ai/pose-fission/result-02.png",
+    "sha256": "1eb79fe50bfaa66280c38f0898ce4cee1d406679198b9df89ab33a506d8efd60",
+    "pixels": [
+      3584,
+      4800
+    ]
+  },
+  "ash": {
+    "path": "qa/pr1077-b8219f1f/originals/01-ws_7cf2267e0789_0.png",
+    "pixels": [
+      1664,
+      2224
+    ],
+    "sha256": "2d8d52b57cf93173e1ccc9a86b48309a69ed5c7698d47312491e96e05ee24dc7"
+  },
+  "elm": {
+    "path": "911/style-transfer/lovart/stage1-raw-1.png",
+    "pixels": [
+      1344,
+      2016
+    ],
+    "sha256": "6931a16e1d318a8cf6c957f47e913fb9868a55466719f2566c7f22a30e95a292"
+  }
+}

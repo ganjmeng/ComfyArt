@@ -1,0 +1,80 @@
+{
+  "votes": {
+    "240": [
+      "Lovart",
+      "Lovart"
+    ],
+    "960": [
+      "Lovart",
+      "Lovart"
+    ]
+  },
+  "exports": {
+    "iris": {
+      "overview": [
+        null,
+        null
+      ],
+      "original": [
+        3584,
+        4800
+      ],
+      "display": [
+        400,
+        535.7142857142857
+      ],
+      "export": [
+        3584,
+        4800
+      ],
+      "same_rgba": true,
+      "sha256": "7d4cd48270f1338cb833d14cae1b62493bbd13fc3d1f280902cf2411015953b3",
+      "cold_byte_equal": true,
+      "rgba_sha256": "be286317559bde73c69bbf12b890a11081ed27a614897ddf9ecae7c620837d07"
+    },
+    "ash": {
+      "overview": [
+        1664,
+        2224
+      ],
+      "original": [
+        1664,
+        2224
+      ],
+      "display": [
+        400,
+        534.6153846153846
+      ],
+      "export": [
+        1664,
+        2224
+      ],
+      "same_rgba": true,
+      "sha256": "781ed26e9e34ec70bb7838cb4826b808aa22f8f9dc658d8ec9ee7d0b9d6a3d61",
+      "cold_byte_equal": true,
+      "rgba_sha256": "a006c8f05bb21a87a500f6f329edc827f3e9a0fa233ebe79dd61115230bcdef8"
+    },
+    "elm": {
+      "overview": [
+        1344,
+        2016
+      ],
+      "original": [
+        1344,
+        2016
+      ],
+      "display": [
+        400,
+        600
+      ],
+      "export": [
+        1344,
+        2016
+      ],
+      "same_rgba": true,
+      "sha256": "a82bf6f6c851cb0f9d152ead79053d5f6ff8a3fd49d36040bb558b376a707dcb",
+      "cold_byte_equal": true,
+      "rgba_sha256": "53398ee9159ff772f33d543dbbb11801a88ca2d9226f0bc057823dbe1c7e7eba"
+    }
+  }
+}
