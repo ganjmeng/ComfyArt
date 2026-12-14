@@ -89,27 +89,22 @@ PHOTO_SPLIT = {"photo-split-poster"}
 PACKS = set()
 PHONE = set()
 # #1135: crt-interface left this table for a single 4:3 agent_plan hero.
-VIDEO = {
-    "anim-2d",
-}
 FOLLOW_REF = set()
 MULTI_ASSET = {"creator-identity", "live-promo-decor"}
 TYPED = (SQUARE_1024 | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS | PHONE
-         | VIDEO | FOLLOW_REF | MULTI_ASSET)
+         | FOLLOW_REF | MULTI_ASSET)
 
 # #982 design 6874380577: not final. These are the current provisional values;
 # the test below says "this is what is provisional now", not "this is correct".
 PROVISIONAL = {
     "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
     "product-website": "page count pending visual review; current 3",
-    "anim-2d": "still ratio pending visual review; current 16:9",
     "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
     "live-promo-decor": "asset set pending visual review; current 3x 9:16",
 }
 PROVISIONAL_CURRENT = {
     "photo-split-poster": (1638, 2048, "4:5", 1),
     "product-website": (2048, 1152, "16:9", 3),
-    "anim-2d": (2048, 1152, "16:9", 1),
     "creator-identity": (1024, 1024, "1:1", 3),
     "live-promo-decor": (1152, 2048, "9:16", 3),
 }
@@ -122,10 +117,6 @@ CALLS = {
     "product-website": [
         (2048, 1152, "16:9"), (2048, 1152, "16:9"), (2048, 1152, "16:9")],
 }
-VIDEO_STILL = {
-    "anim-2d": (2048, 1152, "16:9"),
-}
-
 # Still missing after this card: only the six pinned skills. Their pins own size
 # (#708/#911/#912); a separate gap card covers their product defaults.
 PINNED_MISSING = [
@@ -154,10 +145,10 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
         "taobao-product",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "premium-website", "ppt-visual", "crt-interface", "motion-poster-generator", "animated-poster", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "premium-website", "ppt-visual", "crt-interface", "motion-poster-generator", "animated-poster", "anim-2d", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
-    assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video", "logo-animation", "motion-poster-generator", "animated-poster"}
+    assert VIDEO_SKILLS == {"anim-2d", "product-tvc-advertisement-generator", "flash-cut-video", "logo-animation", "motion-poster-generator", "animated-poster"}
 
 
 def test_logo_default_is_four_1254_square_material_studies():
@@ -345,19 +336,6 @@ def test_crt_is_agent_plan_4_3_not_a_flat_fill():
     assert is_single(sid) is True
 
 
-@pytest.mark.parametrize("sid,want", sorted(VIDEO_STILL.items()))
-def test_video_skills_have_a_still_default_not_a_one_image_film(sid, want):
-    args = apply_generate({"skill": sid, "prompt": "a still"}, sid)
-    assert (args["width"], args["height"], args["ratio"], args["count"]) == (*want, 1)
-    assert OUTPUTS[sid]["media"] == "video"
-    assert is_single(sid) is False
-    # A second still is legitimate for storyboard/style candidates; never skip it.
-    assert single_image_skip("generate_image", sid, "en", 1) is None
-    hint = run_hint(sid)
-    assert "video skill" in hint and "generate_video" in hint and "animate_image" in hint
-    assert f"width={want[0]}" in hint and f"height={want[1]}" in hint
-
-
 @pytest.mark.parametrize("sid", sorted(CALLS))
 def test_multi_call_defaults_state_each_canvas(sid):
     row = OUTPUTS[sid]
@@ -494,7 +472,7 @@ def test_explicit_size_wins_only_for_a_custom_floor():
 def test_provisional_rows_are_explicit_not_final():
     """Design 6874380577: these values are TODO, not a product contract."""
     assert set(PROVISIONAL) == set(PROVISIONAL_CURRENT)
-    assert len(PROVISIONAL) == 5  # #1138 animated-poster moved to agent_plan
+    assert len(PROVISIONAL) == 4  # #1097 anim-2d moved to agent_plan
     for sid, note in PROVISIONAL.items():
         row = OUTPUTS[sid]
         assert row.get("provisional") == note, sid

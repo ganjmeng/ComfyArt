@@ -175,11 +175,6 @@ TYPE_OUTPUTS_982: dict[str, dict] = {
         ("yingzao", "营造·在地编辑海报", "Yingzao Local Editorial Poster"),
         refs="photo (image 1); no invented architecture"),
     # #1135: crt-interface left this table for a single 4:3 agent_plan hero in OUTPUTS.
-    # --- video skills: still/image-call default only; film uses generate_video/animate_image ---
-    # PROVISIONAL 982: still ratio pending visual review; current 16:9.
-    "anim-2d": _out(2048, 1152, "16:9", 1,
-        ("anim-2d", "2D动画转换器", "2D Animation Converter"),
-        refs="primary visual", media="video"),
     # --- follow-ref (server reads image 1; see FOLLOW_REF_SIZES) ---
     # --- multi-asset kits (3 calls) ---
     # PROVISIONAL 982: asset set pending visual review; current avatar+cover+1:1.
@@ -457,6 +452,21 @@ OUTPUTS: dict[str, dict] = {
         "names": ("product-tvc-advertisement-generator", "产品广告片", "Product TVC Advertisement",
                   "Product Commercial", "电商产品图", "E-commerce Product Images"),
     },
+    # #1097 (#911 #24): agent-planned live-action video -> flat 2D cel-shaded cartoon conversion.
+    # Turn 1 (no source video yet) is one zero-preselect ask_user card and zero paid calls; the paid
+    # step is a quoted generate_video that passes the source video shape id in reference_videos.
+    # The film's ratio and duration follow the source video, so there is no fixed pixel lock here.
+    "anim-2d": {
+        "width": 2048, "height": 1152, "ratio": "16:9", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "media": "video", "source_media": "video",
+        "names": ("anim-2d", "2D动画转换器", "2D Animation Converter"),
+    },
     # #1089 (#911 #20): agent-planned Taobao product visuals workflow
     # (Turn 1 zero-preselect alignment -> 2K studio product anchor -> serial refs visual direction board / requested count -> zero-preselect direction card).
     "taobao-product": {
@@ -644,7 +654,6 @@ OUTPUTS.update(TYPE_OUTPUTS_982)
 PROVISIONAL_982: dict[str, str] = {
     "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
     "product-website": "page count pending visual review; current 3",
-    "anim-2d": "still ratio pending visual review; current 16:9",
     "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
     "live-promo-decor": "asset set pending visual review; current 3x 9:16",
 }
@@ -679,6 +688,7 @@ CALL_PLAN_SKILLS = frozenset(sid for sid, row in OUTPUTS.items() if row.get("cal
 # #982: the six video skills. Their image call is a still/storyboard only; the
 # film itself is generate_video / animate_image, so they are never single-image.
 VIDEO_SKILLS = frozenset(sid for sid, row in OUTPUTS.items() if row.get("media") == "video")
+SOURCE_VIDEO_SKILLS = frozenset(sid for sid in VIDEO_SKILLS if OUTPUTS[sid].get("source_media") == "video")
 
 
 def call_plan(sid: str, ratio: object = "", width: object = 0, height: object = 0) -> dict:
@@ -1723,6 +1733,16 @@ def apply_agent_visible_skill_read(result: object, args: object = None) -> objec
 
 def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, frame_only: bool = False) -> str:
     """No template on an agent-planned row: constraints only. The brief and the cards decide the plan."""
+    if sid in SOURCE_VIDEO_SKILLS:
+        return (
+            "Output lock: no template selected. The deliverable is one video converted from the user's own source "
+            "video, so no still/storyboard image is generated. Without an uploaded source video, ask one "
+            "zero-preselect ask_user card (free-text allowed) and make no paid call. With it, quote the paid step "
+            "with quote_plan, wait for Start, then call generate_video with "
+            f"skill={sid!r} and reference_videos=[the source video shape id], and start the prompt by naming "
+            "<Video 1> as the base footage and motion source. The video's own ratio and duration follow the "
+            "source video, so specify the verified source duration and ratio where supported."
+        )
     visible = agent_visible_output(row, "") or row
     table = visible.get("ratio_pixels") or {}
     # Ratios only: listing ``2048x2048`` here used to be read as pixels the user asked for

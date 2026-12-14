@@ -142,7 +142,8 @@ def test_frontend_wiring():
     assert "resolution: shape.props.resolution || '768p'" not in gen and gen.count("videoResOf(shape.props)") == 2
     assert "if (video) props = { ...props, resolution: videoResOf(" in gen  # createGenerator
     bot = (ROOT / "src/botCommands.ts").read_text()
-    assert "resolution: videoResolution(" in bot and "model.defaults?.resolution" in bot  # agent generate_video
+    assert "resolution: nativeVideo?.approval.resolution" in bot
+    assert "?? videoResolution(" in bot and "model.defaults?.resolution" in bot  # the legacy agent default
     gs = (ROOT / "src/ui/GenSettings.tsx").read_text()
     assert "update({ resolution: vres })" in gs and "value={shownVideoRes(p, caps)}" in gs and "caps?.defaults?.resolution" in gs
     comfy = (ROOT / "src/comfy.ts").read_text()
