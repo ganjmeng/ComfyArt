@@ -93,8 +93,8 @@ def test_no_template_skill_read_omits_placeholder_and_collection_presets():
         assert visible["agent_plan"] is True
         assert visible["no_placeholder_quote"] is True
         assert visible["ratio_pixels"] == list(stored["ratio_pixels"])
-        # #1066: shared AGENT_PLAN_RATIO_PIXELS includes the 9:21 phone frame.
-        assert visible["ratio_pixels"] == ["1:1", "16:9", "9:16", "3:4", "4:3", "4:5", "9:21", "2:3", "3:2"]
+        # #1066 + #1095: shared AGENT_PLAN_RATIO_PIXELS includes the 9:21 phone frame and 21:9 banner frame.
+        assert visible["ratio_pixels"] == ["1:1", "16:9", "9:16", "3:4", "4:3", "4:5", "9:21", "2:3", "3:2", "21:9"]
         for key in ("width", "height", "ratio", "images", "presets"):
             assert key not in visible, key
         blob = json.dumps(visible, ensure_ascii=False)
@@ -115,7 +115,7 @@ def test_no_template_skill_read_omits_placeholder_and_collection_presets():
     py = agent_visible_output(OUTPUTS[SKILL], "")
     assert "width" not in py and "height" not in py and "ratio" not in py
     assert "images" not in py and "presets" not in py
-    assert py["ratio_pixels"] == ["1:1", "16:9", "9:16", "3:4", "4:3", "4:5", "9:21", "2:3", "3:2"]
+    assert py["ratio_pixels"] == ["1:1", "16:9", "9:16", "3:4", "4:3", "4:5", "9:21", "2:3", "3:2", "21:9"]
     assert "2048" not in json.dumps(py["ratio_pixels"])
     assert agent_visible_output(OUTPUTS[SKILL], "eco") == OUTPUTS[SKILL]
     assert OUTPUTS[SKILL]["ratio_pixels"]["1:1"] == (2048, 2048)

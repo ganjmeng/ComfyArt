@@ -13,7 +13,7 @@ Covered:
   logo-material-explorer: 4x1254x1254 (1:1), 2k tier, logo ref preserved.
   character-sheet-design (expression): 1x2048x1152 (16:9), preset=expression.
   poster-differentiated-compiler: 1x1024x1360 (3:4), poster's instruction default.
-  banner-design-director: 1x1824x1024 (16:9), the wide type default.
+  product-website: 2048x1152 (16:9), the wide type default for the first call.
   meta-ads-creative-director: 3 calls (1:1/4:5/9:16), the multi-ratio pack.
 """
 from __future__ import annotations
@@ -36,7 +36,7 @@ pw = pytest.importorskip("playwright.async_api")
 LOGO = "logo-material-explorer"
 CHARACTER = "character-sheet-design"
 POSTER = "yingzao"  # #1062: poster-differentiated-compiler moved to agent_plan; yingzao keeps static 3:4 default
-BANNER = "banner-design-director"
+PRODUCT_SITE = "product-website"
 META = "meta-ads-creative-director"
 MOBILE = "mobile-app-visual-design"
 SUBJECT = Path(__file__).parent / "fixtures" / "ma_subject_691.png"
@@ -265,15 +265,16 @@ async def test_fullapp_poster_default_is_provider_2k_3to4(app_url, mock_ws,  # n
             await browser.close()
 
 
-async def test_fullapp_banner_default_is_16to9_2048x1152(app_url, mock_ws,  # noqa: F811
+async def test_fullapp_product_site_default_is_16to9_2048x1152(app_url, mock_ws,  # noqa: F811
                                                         local_agent, ws_forward, monkeypatch):
     _add_flare_models(monkeypatch)
     _provider, state = local_agent
-    state["respond"] = _still_script(state, BANNER, "a wide campaign banner")
+    state["respond"] = _still_script(state, PRODUCT_SITE, "a wide product website hero")
 
     async with pw.async_playwright() as p:
-        browser, pg = await _open_skill(p, app_url, "en", BANNER, ws_forward,  # noqa: F811
-                                        dialog_ref=SUBJECT, dialog_text="a wide campaign banner")
+        browser, pg = await _open_skill(p, app_url, "en", PRODUCT_SITE, ws_forward,  # noqa: F811
+                                        dialog_ref=SUBJECT, dialog_text="a wide product website hero",
+                                        composer_name="Product Website Designer")
         try:
             await _send_default(pg)
             await _wait(lambda: len(mock_ws["submits"]) >= 1, timeout=150.0)
