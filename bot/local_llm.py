@@ -532,6 +532,9 @@ def _canvas_page(text: str, offset: int) -> str | None:
     def encode(data):
         return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
+    # On oversized replies prioritize complete shape records over cross-record hints.
+    # Pagination can remove one side of a pair.
+    scene.pop("text_box_overlaps", None)
     shapes = scene.pop("shapes")
     # Large selections or page lists must not crowd out the first layer.
     first_page = {**scene, "shapes": shapes[:1]}

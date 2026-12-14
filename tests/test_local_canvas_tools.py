@@ -14,6 +14,7 @@ import json
 
 import pytest
 
+from ComfyArt.api.mcp_tools import canvas
 from conftest import SENT
 from server import PromptServer
 
@@ -51,6 +52,39 @@ def _text(data: dict) -> str:
 
 def _payload(data: dict) -> dict:
     return json.loads(_text(data))
+
+
+async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch):
+    first = {"id": "shape:a", "type": "ca-text", "name": "Title", "frame": "shape:f",
+             "x": 10, "y": 20, "width": 100, "height": 40}
+    shapes = [first, {**first, "id": "shape:b", "name": "Product", "y": 55}]
+    scene = {"page": "page:1", "shapes": shapes}
+
+    async def submit(*args, **kwargs):
+        return dict(scene)
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    get_canvas = canvas.TOOLS["get_canvas"]["handler"]
+    assert await get_canvas({}) == {**scene, "text_box_overlaps": [["shape:a", "shape:b"]]}
+    for change in ({"frame": "shape:g"}, {"x": 110}, {"y": 60}, {"height": 1},
+                   {"name": " "}, {"type": "geo"}, {"frame": None}):
+        shapes[1] = {**first, "id": "shape:b", **change}
+        assert await get_canvas({}) == scene
+    shapes[:] = [{**first, "id": f"shape:{i}"} for i in range(6)]
+    assert len((await get_canvas({}))["text_box_overlaps"]) == 8
+    scene.clear()
+    scene.update(export_revisions={}, shapes=shapes)
+    assert await get_canvas({"export_revisions_for": ["shape:f"]}) == scene
+
+
+def test_canvas_pagination_drops_cross_page_overlap_hints():
+    from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
+
+    shapes = [{"id": sid, "name": "x" * (TOOL_RESULT_CAP // 2)} for sid in ("shape:a", "shape:b")]
+    raw = json.dumps({"page": "page:1", "shapes": shapes, "text_box_overlaps": [["shape:a", "shape:b"]]})
+    page = json.loads(cap_tool_result(raw, "get_canvas", {}, "en"))
+    assert page["shapes"] == shapes[:1] and page["next_offset"] == 1
+    assert "text_box_overlaps" not in page
 
 
 # --- vectorize_image ---------------------------------------------------------------------------------
