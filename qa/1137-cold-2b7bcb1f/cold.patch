@@ -1,0 +1,67 @@
+--- a/replay.py
++++ b/replay.py
+@@ -259,6 +259,64 @@
+                     and evidence["closing_checks"]["wait_receipt_matches_png"]), (
+                 f"Done and wait receipt must report {expected_size} from the same placed PNG. "
+                 f"Visible Done: {close_text}. Wait receipt delivered_size: {script.waited.get('delivered_size')!r}")
++            async def export_selection(page, name):
++                await page.keyboard.press("Escape")
++                await page.evaluate("id => {window.__caEditor.select(id)}", placed["id"])
++                await page.locator(".ca-top").get_by_role("button", name="导出", exact=True).click()
++                dialog = page.locator(".ca-modal").filter(has_text="导出选项")
++                await dialog.get_by_role("button", name="1x", exact=True).click(timeout=5000)
++                async with page.expect_download(timeout=15000) as pending:
++                    await dialog.get_by_role("button", name="导出", exact=True).click()
++                await (await pending.value).save_as(OUT / name)
++            await export_selection(page, "before.png")
++            project = await page.evaluate("new URL(location.href).searchParams.get('project')")
++            assert project
++            for _ in range(70):
++                saved = await page.request.get(urljoin(page.url, f"/api/comfyart/projects/{project}"))
++                if saved.ok and placed["id"] in (await saved.json())["document"]["store"]:
++                    break
++                await page.wait_for_timeout(150)
++            else:
++                raise AssertionError("image was not persisted")
++            await browser.close()
++            browser = await p.chromium.launch(executable_path=os.environ["INTERIOR_REPLAY_CHROMIUM"])
++            ctx = await browser.new_context(viewport={"width": 1440, "height": 900}, locale="zh-CN", accept_downloads=True)
++            await ctx.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
++            await ctx.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
++            page = await ctx.new_page()
++            await page.add_init_script("localStorage.setItem('comfyart.lang','zh')")
++            await page.goto(local_app + "?project=" + project)
++            await page.wait_for_function("id => !!window.__caEditor?.getShape(id)", arg=placed["id"])
++            await page.locator(".lm-loader").wait_for(state="hidden")
++            [again] = await shared.canvas_images(page)
++            assert again == placed
++            evidence["cold_shape"] = again["display"]
++            fetched = await page.request.get(urljoin(page.url, again["src"]))
++            assert await fetched.body() == RAW.read_bytes()
++            point = await page.evaluate("""id => {
++                const ed = window.__caEditor
++                ed.select(id)
++                ed.zoomToSelection({animation:{duration:0}})
++                const {x,y}=ed.pageToScreen(ed.getShapePageBounds(id).center)
++                return {x,y}
++            }""", placed["id"])
++            await page.mouse.click(point["x"], point["y"], button="right")
++            await page.get_by_role("menuitem", name="放大查看", exact=True).click(timeout=6000)
++            lightbox = page.locator(".ca-lightbox")
++            async with page.expect_download(timeout=10000) as pending:
++                await lightbox.locator("a[download]").press("Enter", timeout=6000)
++            await (await pending.value).save_as(OUT / "original.png")
++            assert (OUT / "original.png").read_bytes() == RAW.read_bytes()
++            await page.keyboard.press("Escape")
++            await lightbox.wait_for(state="hidden")
++            await export_selection(page, "reopened.png")
++            before = Image.open(OUT / "before.png")
++            after = Image.open(OUT / "reopened.png")
++            assert before.size == after.size == tuple(placed["display"]) == (2048,1152)
++            assert before.convert("RGBA").tobytes() == after.convert("RGBA").tobytes()
++            evidence["cold"] = {"pixels":list(after.size), "original_download_exact":True,
++                "source_exact":True,"shape_exact":True,"before_after_rgba_exact":True,
++                "export_matches_original_size":after.size == Image.open(RAW).size}
+             evidence["passed"] = True
+         finally:
+             evidence.update(terminal=terminals, mock=mock_ws, planner_requests=requests, script=script.issued,

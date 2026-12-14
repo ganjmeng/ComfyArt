@@ -1,0 +1,70 @@
+{
+  "assets": "07cc76f1e9eea9692111ddab723735dd967155c0",
+  "inputs": {
+    "Lovart": {
+      "size": [
+        2048,
+        1152
+      ],
+      "sha256": "612132cbe2fdc26ab0abf41219ca4add3f78abf3f7e8a780072334698b364847",
+      "rgba_sha256": "80addcb0811f56468e9c5b004e047050cf84324f76e413800b42e5e7d98216fa"
+    },
+    "ComfyArt": {
+      "size": [
+        2560,
+        1440
+      ],
+      "sha256": "8f954933ab456f4aacdc545bf3fb903ef199dce9c2c03ff4d2299ad2f8079228",
+      "rgba_sha256": "52f29d53ee1acb1a388ace0fb6b021b5046b8007eb1bc890bdbaa0305acb260b"
+    }
+  },
+  "downloads": {
+    "delivered": {
+      "size": [
+        2560,
+        1440
+      ],
+      "sha256": "8f954933ab456f4aacdc545bf3fb903ef199dce9c2c03ff4d2299ad2f8079228",
+      "rgba_sha256": "52f29d53ee1acb1a388ace0fb6b021b5046b8007eb1bc890bdbaa0305acb260b"
+    },
+    "original": {
+      "size": [
+        2560,
+        1440
+      ],
+      "sha256": "8f954933ab456f4aacdc545bf3fb903ef199dce9c2c03ff4d2299ad2f8079228",
+      "rgba_sha256": "52f29d53ee1acb1a388ace0fb6b021b5046b8007eb1bc890bdbaa0305acb260b"
+    },
+    "before": {
+      "size": [
+        2048,
+        1152
+      ],
+      "sha256": "94b441f0ddc9555fe1e1a6b10ad13570984612f14a28e40b52227e2c92092c37",
+      "rgba_sha256": "1e28c2b15527cf7af4d2e1b05e5e9abe53bf5d23346e01d00ff2eee9c6f5d66b"
+    },
+    "reopened": {
+      "size": [
+        2048,
+        1152
+      ],
+      "sha256": "94b441f0ddc9555fe1e1a6b10ad13570984612f14a28e40b52227e2c92092c37",
+      "rgba_sha256": "1e28c2b15527cf7af4d2e1b05e5e9abe53bf5d23346e01d00ff2eee9c6f5d66b"
+    }
+  },
+  "cold": {
+    "pixels": [
+      2048,
+      1152
+    ],
+    "original_download_exact": true,
+    "source_exact": true,
+    "shape_exact": true,
+    "before_after_rgba_exact": true,
+    "export_matches_original_size": false
+  },
+  "browser_restart": true,
+  "server_restart": false,
+  "provider": "archived PNG on loopback",
+  "new_generations": 0
+}
