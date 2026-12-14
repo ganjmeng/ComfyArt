@@ -211,6 +211,7 @@ async def _contact_sheet(args, timeout):
     side = limit // columns
     sizes = _tile_sizes(crops, args["tile_width"], columns, limit) if "tile_width" in args else None
     previews = []
+    tile_info = []
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
@@ -227,10 +228,15 @@ async def _contact_sheet(args, timeout):
         if not reply.get("png"):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
+        info = {"crop": crops[i]} if crops else {}
+        if not crops and reply.get("id") == shape_id:
+            w, h = reply.get("source_width"), reply.get("source_height")
+            if all(type(n) is int and 0 < n < 2**53 for n in (w, h)):
+                info.update(source_width=w, source_height=h)
+        tile_info.append(info)
     result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes)
-    if crops:
-        for tile, rect in zip(result["tiles"], crops):
-            tile["crop"] = rect
+    for tile, info in zip(result["tiles"], tile_info):
+        tile.update(info)
     return result
 
 
@@ -1212,7 +1218,9 @@ SPECS: dict[str, dict] = {
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
-             "tiles gives preview coordinates only. No crop or skill_image. max_px at least 128."},
+             "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "
+             "source_width and source_height give the original size for tile_crops. Estimate positions "
+             "relative to the tile, allowing for padding. No crop or skill_image. max_px at least 128."},
          "tile_width": {"type": "integer", "minimum": 1, "description":
              "With tile_crops, preview each crop at this exact width in pixels, preserving aspect ratio. "
              "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},

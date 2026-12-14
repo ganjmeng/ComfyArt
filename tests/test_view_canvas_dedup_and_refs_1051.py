@@ -445,6 +445,10 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
 
     requested_crops = []
     preview_metadata = {}
+    sources = [
+        {"id": ids[0], "source_width": 192, "source_height": 96},
+        {"id": ids[1], "source_width": 384, "source_height": 192},
+    ]
 
     async def render(action, options, *_, **kwargs):
         assert action == "view_canvas" and options["max_px"] == 96
@@ -457,6 +461,8 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         if "crop" in options:
             requested_crops.append((shape, options["crop"]))
             reply.update({"id": shape, "crop": options["crop"], **preview_metadata})
+        else:
+            reply.update(sources[ids.index(shape)])
         return reply
 
     monkeypatch.setattr(canvas, "submit_command", render)
@@ -467,6 +473,18 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         assert image.size == (200, 100)
         assert [tile["id"] for tile in result["tiles"]] == ids
         assert [image.getpixel((t["x"], t["y"])) for t in result["tiles"]] == [(255, 0, 0), (0, 0, 255)]
+    assert [(tile["width"], tile["height"]) for tile in result["tiles"]] == [(96, 48)] * 2
+    assert [(tile["source_width"], tile["source_height"]) for tile in result["tiles"]] == [
+        (192, 96), (384, 192),
+    ]
+    for metadata in ({}, {"id": ids[1], "source_width": 384}, sources[0],
+                     {**sources[1], "source_width": True}, {**sources[1], "source_height": 0},
+                     {**sources[1], "source_width": 2**53}):
+        sources[1] = metadata
+        first, second = (await view(args))["tiles"]
+        assert (first["source_width"], first["source_height"]) == (192, 96)
+        assert (second["width"], second["height"]) == (96, 48)
+        assert {"source_width", "source_height"}.isdisjoint(second)
     with pytest.raises(ValueError, match="No preview"):
         await view({**args, "ids": ids + ["shape:missing"]})
     for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}, {"ids": ["loose:0", ids[0]]}):
