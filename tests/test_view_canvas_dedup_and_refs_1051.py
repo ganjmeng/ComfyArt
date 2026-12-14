@@ -538,7 +538,12 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     await call("update_shapes")
     color, size = "blue", 1
     scaled = json.loads(await call(**args, max_px=1))
-    assert not {"crop_pixels", "crop_area_percent", "crop_margins_px"}.intersection(scaled)
+    assert scaled["crop_area_percent"] == first["crop_area_percent"]
+    assert scaled["crop_margins_px"] == first["crop_margins_px"]
+    assert "crop_pixels" not in scaled and len(baselines) == 1
+    mismatched = json.loads(await call(**args, max_px=2))
+    assert not {"crop_pixels", "crop_area_percent", "crop_margins_px"}.intersection(mismatched)
+    await call("update_shapes")
     size = 2
     assert json.loads(await call(**args))["crop_pixels"] == "changed"
     assert json.loads(await call(ids=["shape:b"], crop=crop))["crop_pixels"] == "baseline"
