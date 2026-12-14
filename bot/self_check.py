@@ -350,6 +350,18 @@ _MISSING_VISUAL_INPUT = re.compile(
 )
 
 
+# Only strip counted references introduced as inputs. "Generate three reference
+# images" is itself a delivery request.
+_REFERENCE_INPUT = re.compile(
+    rf"(?:对照|對照|基于|基於|使用|用|根据|根據)\s*(?:这|這)?\s*{_ZH_COUNT}\s*[张張幅]\s*"
+    r"(?:参考|參考)(?:[图圖]片?|照片)?"
+    r"|\b(?:using|use|based on|compare|against|with)\s+(?:(?:these|the)\s+)?"
+    r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+reference (?:images?|photos?)\b",
+    re.I,
+)
+_REVIEW_TASK = re.compile(r"[检檢]查|核[对對]|[审審][图圖]|比[对對]|对照|對照|\b(?:check|review|compare)\b", re.I)
+
+
 # An explicit, standalone HTML deliverable takes precedence over incidental
 # mentions of graphics (e.g. a design review app), not counted media requests.
 _HTML_ONLY = re.compile(
@@ -386,7 +398,12 @@ def _delivery_scope(text: str) -> str:
 
 def _requests_generation(text: str) -> bool:
     if not _REVIEW_ONLY.search(text):
-        return bool(_GEN_VERB.search(text))
+        if not _REVIEW_TASK.search(text):
+            return bool(_GEN_VERB.search(text))
+        # A review may still ask for copy, e.g. "检查后写两条文案".
+        if any(not _NO_GENERATION.search(text[:m.start()]) for m in re.finditer(
+                rf"写\s*(?:{_ZH_COUNT}\s*)?(?:条|个)?(?:文案|标语)", text)):
+            return True
     return any(not _NO_GENERATION.search(text[:verb.start()]) for verb in _REVIEW_ACTION.finditer(text))
 
 
@@ -395,8 +412,10 @@ def parse_goal(text: str) -> Optional[Goal]:
     # Keep surrounding count words and nouns separate when removing geometry.
     t = _GEN_GEOMETRY.sub(" ", _delivery_scope(text or ""))
     t = _MISSING_VISUAL_INPUT.sub(" ", t)
+    requested = _requests_generation(t)
+    t = _REFERENCE_INPUT.sub(" ", t)
     html_only = _HTML_ONLY.search(t)
-    if not _requests_generation(t) and not html_only:
+    if not requested and not html_only:
         return None
     has_image = bool(re.search(_KINDS["image"][0], t) or re.search(rf"\b(?:{_KINDS['image'][1]})\b", t, re.I))
     has_video = bool(re.search(_KINDS["video"][0], t) or re.search(rf"\b(?:{_KINDS['video'][1]})\b", t, re.I))
