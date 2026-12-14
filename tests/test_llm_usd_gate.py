@@ -852,6 +852,34 @@ def test_header_only_under_250mp_is_unreadable_before_the_long_edge_check():
     assert user_notice(bound.code, "zh").startswith("这张参考图无法直接读取")
 
 
+@pytest.mark.parametrize("mode", ["RGBA", "LA", "P", "RGB"])
+def test_planner_preview_composites_transparency_before_resizing(mode):
+    from PIL import Image
+    from ComfyArt.api.bot_media import planner_jpeg
+
+    # The hidden black must disappear, while white ink stays visible on the sheet background.
+    source = Image.new(mode, (6272, 64))
+    if mode == "P":
+        source.putpalette([0, 0, 0, 255, 255, 255])
+        source.info["transparency"] = 0
+        source.paste(1, (3136, 0, 6272, 64))
+    elif mode == "RGB":
+        source.info["transparency"] = (0, 0, 0)
+        source.paste("white", (3136, 0, 6272, 64))
+    else:
+        source.paste((0,) * (len(mode) - 1) + (128,), (1568, 0, 3136, 64))
+        source.paste((255,) * len(mode), (3136, 0, 6272, 64))
+    buf = io.BytesIO()
+    source.save(buf, "PNG")
+    preview = planner_jpeg(buf.getvalue())
+    with Image.open(io.BytesIO(base64.b64decode(preview["data"]))) as image:
+        assert image.size == (1568, 16)
+        assert image.getpixel((32, 8)) == (229, 229, 229)
+        assert image.getpixel((1200, 8)) == (255, 255, 255)
+        if mode in ("RGBA", "LA"):
+            assert image.getpixel((500, 8)) == (114, 114, 114)
+
+
 def test_planner_jpegs_up_to_250mp_downscale_and_300mp_is_blocked():
     """108MP and ~201MP JPEGs are sent as a <=1568 JPEG. 300MP is image_too_large."""
     import io
