@@ -1,0 +1,56 @@
+{
+  "review": {
+    "320": {
+      "votes": [
+        "Lovart",
+        "Lovart"
+      ],
+      "unanimous": "Lovart",
+      "same_position": false
+    },
+    "1000": {
+      "votes": [
+        "Lovart",
+        "Lovart"
+      ],
+      "unanimous": "Lovart",
+      "same_position": false
+    }
+  },
+  "downloads": {
+    "maple": {
+      "original": [
+        1536,
+        2048
+      ],
+      "display": [
+        1536,
+        2048
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "4a03f5368561f573a511a10fbf4b2b2704eee5a5019289ec79131e6b5cfd468f",
+        "before.png": "4a03f5368561f573a511a10fbf4b2b2704eee5a5019289ec79131e6b5cfd468f",
+        "original.png": "b94e9565314c2bb84f6ace5bd5782aa0f57550135eed609eba7f870b70d59f88"
+      }
+    },
+    "ash": {
+      "original": [
+        1664,
+        2224
+      ],
+      "display": [
+        1664,
+        2224
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "41215d0c4a4562ea847bf0d168afad3e03acd88596be0e1a0f212157ef8bbcea",
+        "before.png": "41215d0c4a4562ea847bf0d168afad3e03acd88596be0e1a0f212157ef8bbcea",
+        "original.png": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192"
+      }
+    }
+  }
+}

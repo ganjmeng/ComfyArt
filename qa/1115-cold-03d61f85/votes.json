@@ -1,0 +1,11 @@
+{
+  "model":"gpt-6.3-astra",
+  "sources":{"maple":"Lovart","ash":"ComfyArt"},
+  "priorities":["320","1000"],
+  "reviews":[
+    {"order":["maple","ash"],"picks":{"320":"A","1000":"A"},"strict":{"A":false,"B":false},
+     "basis":"A 袖口和插兜更自然，但脸、腰带和地面变化。B 左侧手臂变直，印花小，腰间露白。"},
+    {"order":["ash","maple"],"picks":{"320":"B","1000":"B"},"strict":{"A":false,"B":true},
+     "basis":"B 落肩、腰褶、印花比例和肘部更接近参考。A 左肘内收，腰间疑似残留内搭。"}
+  ]
+}

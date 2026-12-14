@@ -1,0 +1,18 @@
+{
+  "maple": {
+    "path": "911/lovart-ai/clothing-swap/result-original.png",
+    "sha256": "b94e9565314c2bb84f6ace5bd5782aa0f57550135eed609eba7f870b70d59f88",
+    "pixels": [
+      1536,
+      2048
+    ]
+  },
+  "ash": {
+    "path": "qa/1119-clothing-real-ordered-d3400216/supplier-original.png",
+    "sha256": "6288ae5793193d4dd5172bfb04c50d50c78f69a26ea8905ae946b6d57a022192",
+    "pixels": [
+      1664,
+      2224
+    ]
+  }
+}
