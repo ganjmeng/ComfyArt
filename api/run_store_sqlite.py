@@ -154,11 +154,10 @@ class SqliteRunStore(RunStore):
                         AgentRun.status_detail == "generated_choice")
         if restore(expected) is None or expected["status"] != "offered":
             return None
-        rows = expected["rows"]
-        if ((option_id is None and len(rows) != 1)
-                or (option_id is not None and not any(row["option_id"] == option_id for row in rows))):
+        # restore(answer) validates the selected option against the persisted offer.
+        if option_id is None and (len(expected["rows"]) != 1 or "board_panels" in expected):
             return None
-        answer = {**expected, "status": "selected" if option_id else "revise",
+        answer = {**expected, "status": "selected" if option_id is not None else "revise",
                   "selected": option_id, "answered_at": answered_at}
         if restore(answer) is None:
             return None

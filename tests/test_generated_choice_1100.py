@@ -127,8 +127,8 @@ async def test_prepared_choice_commits_exact_live_answer_before_resolving_it(bot
 
 
 @requires_node
-@pytest.mark.parametrize("candidates", ["A", "AB"])
-async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client, monkeypatch, candidates):
+@pytest.mark.parametrize("candidates,panels", [("A", None), ("AB", None), ("A", ["Top sky", "Middle sea", "Bottom ice"])])
+async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client, monkeypatch, candidates, panels):
     from test_mcp import _open
     from test_single_image_source import _call, _dispatch, _start_quote, _step
 
@@ -148,6 +148,8 @@ async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
 
     async def price(steps, lang, *, active_skill, force_confirm):
+        if panels and steps[0]["arguments"]["stage"] == 2:
+            assert "panel B (Middle sea)" in steps[0]["arguments"]["prompt"]
         assert active_skill == run.current_skill and force_confirm
         lines = [Line(step["text"], "", 0.03, False, False,
                       canon_key(step["tool"], step["arguments"], step["model"], plan=True),
@@ -158,7 +160,10 @@ async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client
 
     monkeypatch.setattr(provider, "_quote_steps", price)
     steps = [_step(f"Direction {letter}", skill=run.current_skill, stage=1) for letter in candidates]
-    proposal = _call("quote_plan", {"steps": steps, "reference_mode": "choose"})
+    declaration = {"steps": steps, "reference_mode": "choose"}
+    if panels:
+        declaration["board_panels"] = panels
+    proposal = _call("quote_plan", declaration)
     gate = _PlanGate(turn.chat_id)
     batch = await _start_quote(bot_client, run, _dispatch(provider, run, turn, handle, gate, proposal), first=True)
     saved = run.store.get_run(run.run_id)["state"]
@@ -172,12 +177,20 @@ async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client
     assert generated_choice.selected_source(run) is None
     waiter, ask, route = await _offer(run, turn, handle)
     expected_options = list(candidates) if len(candidates) > 1 else ["A", "revise"]
+    if panels:
+        expected_options = ["A", "B", "C"]
+        assert [o["label"] for o in ask.spec["options"]] == panels
+        assert {o["image_url"] for o in ask.spec["options"]} == {_placement("A")["src"]}
     assert [option["id"] for option in ask.spec["options"]] == expected_options
-    selected = candidates[-1]
+    selected = "B" if panels else candidates[-1]
     assert (await bot_client.post(route, json={"selected": [selected]})).status == 202
-    assert (await waiter)["selected"] == [selected]
+    result = await waiter
+    assert result["selected"] == [selected]
+    if panels:
+        assert result["panel"] == panels[1]
+        run.generated_choice = generated_choice.restore(run.store.get_run(run.run_id)["state"]["generated_choice"])
     source = generated_choice.selected_source(run)
-    assert source == _placement(selected)
+    assert source == _placement(candidates[-1])
 
     async def verify(_run, _turn, _handle):
         return ImagePlacement(source["shape_id"], source["asset_id"], source["src"], source["digest"])
@@ -190,6 +203,19 @@ async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client
     assert run.confirmed_image_quote == (approved, 1)
     assert run.confirmed_image_rows[-1]["choice_role"] == "consumer"
     assert generated_choice.selected_source(run) == source
+
+    if panels:
+        sent = []
+
+        async def capture(_session, _endpoint, _name, args):
+            sent.append(args)
+            return json.dumps(approved_image_refusal("approved_price_changed")), []
+
+        run.pricer = None
+        monkeypatch.setattr(provider, "_mcp_call_tool", capture)
+        await _dispatch(provider, run, turn, handle, gate, _call("generate_image", consumer["arguments"], "final"))
+        assert len(sent) == 1 and sent[0]["refs"] == [source["shape_id"]]
+        assert sent[0]["prompt"].count("panel B (Middle sea)") == 1
 
 
 @pytest.mark.parametrize("refusal", ["approved_price_changed", "approved_model_changed", "disconnect"])
@@ -524,3 +550,27 @@ def test_reference_proposals_cannot_rebind_or_mix_source_steps():
         assert not valid("choose", [step, dict(step, arguments=args)])
     run.input_image_source = {"ref_id": "shape:existing"}
     assert not valid("choose", [step])
+
+
+def test_board_panel_keeps_one_proof_and_the_chosen_direction_on_restore():
+    from types import SimpleNamespace
+    from ComfyArt.bot.local_llm import _bind_selected_panel
+
+    run = SimpleNamespace(generated_choice=None, owns_lease=lambda: True, checkpoint=lambda **kw: None)
+    panels = ["Top sky", "Middle sea", "Bottom ice"]
+    for bad in (["A"], ["A", "a"], ["A", " "], "AB", ["A", 2]):
+        assert not generated_choice.configure(run, "batch", _rows("A"), board_panels=bad)
+    assert not generated_choice.configure(run, "batch", _rows("A", "B"), board_panels=panels)
+    assert not generated_choice.configure(run, "batch", _rows("A"), board_panels=panels, single=True)
+    assert generated_choice.configure(run, "batch", _rows("A"), board_panels=panels)
+    assert generated_choice.record_placement(run, "batch", "A", **_placement("A"))
+    assert generated_choice.selected_source(run) is None
+    saved = dict(run.generated_choice, status="selected", ask_id="ask", message_id="msg",
+                 expires_at=100, answered_at=99, selected="B")
+    assert generated_choice.restore(dict(saved, selected="D")) is None
+    assert generated_choice.restore(dict(saved, board_panels=["Top", "Top"])) is None
+    run.generated_choice = generated_choice.restore(json.loads(json.dumps(saved)))
+    assert generated_choice.selected_source(run) == _placement("A")
+    args = _bind_selected_panel(run, {"prompt": "Poster", "refs": ["shape:placed-A"]})
+    assert "panel B (Middle sea)" in args["prompt"]
+    assert _bind_selected_panel(run, args) == args

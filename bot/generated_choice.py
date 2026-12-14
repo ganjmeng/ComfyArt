@@ -44,6 +44,27 @@ def _placement(value: object) -> bool:
             and value["shape_id"] != value["holder_id"] and value["asset_id"].startswith("asset:"))
 
 
+def valid_panels(labels: object) -> bool:
+    from ..api.bot_asks import _MAX_OPTIONS
+
+    return (isinstance(labels, list) and 2 <= len(labels) <= _MAX_OPTIONS
+            and all(isinstance(s, str) and s == s.strip() and 0 < len(s) <= 120 and s.isprintable()
+                    for s in labels)
+            and len({s.casefold() for s in labels}) == len(labels))
+
+
+def _directions(record):
+    if "board_panels" in record:
+        return [(chr(65 + i), label, record["rows"][0]) for i, label in enumerate(record["board_panels"])]
+    return [(row["option_id"], row["label"], row) for row in record["rows"]]
+
+
+def selected_panel(record):
+    if not record or "board_panels" not in record or record.get("status") != "selected" or not restore(record):
+        return None
+    return next(label for key, label, _ in _directions(record) if key == record["selected"])
+
+
 def restore(value: object) -> dict | None:
     if (not isinstance(value, dict) or type(value.get("version")) is not int
             or value["version"] != _VERSION or not isinstance(value.get("batch_id"), str) or not value["batch_id"]):
@@ -64,6 +85,8 @@ def restore(value: object) -> dict | None:
         return None
     if any(len({row[key] for row in rows}) != len(rows) for key in ("row_id", "option_id")):
         return None
+    if "board_panels" in value and (single or len(rows) != 1 or not valid_panels(value["board_panels"])):
+        return None
     placements = [row["placement"] for row in rows if "placement" in row]
     if any(len({proof[key] for proof in placements}) != len(placements) for key in _PROOF_KEYS):
         return None
@@ -83,7 +106,7 @@ def restore(value: object) -> dict | None:
         answered_at = value.get("answered_at")
         if type(answered_at) not in (int, float) or not math.isfinite(answered_at) or answered_at >= deadline:
             return None
-    if phase == "selected" and sum(row["option_id"] == value.get("selected") for row in rows) != 1:
+    if phase == "selected" and value.get("selected") not in [key for key, _, _ in _directions(value)]:
         return None
     return value
 
@@ -98,10 +121,13 @@ def _checkpoint(run: RunContext, record: dict, **status) -> None:
         raise
 
 
-def configure(run: RunContext, batch_id: str, rows: list[dict], *, user_refs=(), producer_stage=1, single: bool = False) -> bool:
+def configure(run: RunContext, batch_id: str, rows: list[dict], *, user_refs=(), producer_stage=1,
+              single: bool = False, board_panels=None) -> bool:
     """Stage the producer batch after checking the lease. The caller checkpoints it with the approved quote."""
     from ..api.bot_asks import _MAX_OPTIONS
 
+    if board_panels is not None and (single or len(rows) != 1 or not valid_panels(board_panels)):
+        return False
     if type(single) is not bool or (single and len(rows) != 1):
         return False
     if not isinstance(batch_id, str) or not batch_id or not 1 <= len(rows) <= _MAX_OPTIONS or not run.owns_lease():
@@ -121,7 +147,7 @@ def configure(run: RunContext, batch_id: str, rows: list[dict], *, user_refs=(),
     if current and current.get("status") != "revise":
         signature = [(row["row_id"], row["label"]) for row in rows]
         return (current["batch_id"] == batch_id and current["user_refs"] == refs
-                and current["producer_stage"] == producer_stage
+                and current["producer_stage"] == producer_stage and current.get("board_panels") == board_panels
                 and [(row["row_id"], row["label"]) for row in current["rows"]] == signature)
     if current and current["batch_id"] == batch_id:
         return False
@@ -129,6 +155,8 @@ def configure(run: RunContext, batch_id: str, rows: list[dict], *, user_refs=(),
                   for i, row in enumerate(rows)]
     run.generated_choice = {"version": _VERSION, "batch_id": batch_id, "rows": candidates,
                             "user_refs": refs, "producer_stage": producer_stage, "status": "collecting"}
+    if board_panels:
+        run.generated_choice["board_panels"] = list(board_panels)
     if single:
         run.generated_choice["mode"] = "single"
     return True
@@ -178,7 +206,7 @@ def selected_source(run: RunContext | None) -> dict | None:
         return dict(current["rows"][0]["placement"])
     if current["status"] != "selected":
         return None
-    return next((dict(row["placement"]) for row in current["rows"] if row["option_id"] == current["selected"]), None)
+    return next(dict(row["placement"]) for key, _, row in _directions(current) if key == current["selected"])
 
 
 async def ask(run: RunContext, turn: TurnRequest, handle: TurnHandle) -> dict:
@@ -198,7 +226,7 @@ async def ask(run: RunContext, turn: TurnRequest, handle: TurnHandle) -> dict:
             or run.chat_id != turn.chat_id or not run.owns_lease()):
         return {"status": "unavailable"}
     if source := selected_source(run):
-        return _answer(record["selected"], source)
+        return _answer(record, source)
     if record["status"] == "revise" or any("placement" not in row for row in record["rows"]):
         return {"status": "unavailable"}
     previous = bot_asks.PENDING.get(record.get("ask_id"))
@@ -208,8 +236,8 @@ async def ask(run: RunContext, turn: TurnRequest, handle: TurnHandle) -> dict:
         bot_asks.resolve_ask(previous.id, "cancelled")
 
     en = turn.lang == "en"
-    options = [{"id": row["option_id"], "label": row["label"], "image_url": row["placement"]["src"]}
-               for row in record["rows"]]
+    options = [{"id": key, "label": label, "image_url": row["placement"]["src"]}
+               for key, label, row in _directions(record)]
     if len(options) == 1:
         options.append({"id": "revise", "label": "Revise this direction" if en else "返回修改方向"})
     spec = bot_asks.validate_spec({"prompt": "Which direction should we use?" if en else "请选择要采用的方向",
@@ -248,10 +276,12 @@ async def ask(run: RunContext, turn: TurnRequest, handle: TurnHandle) -> dict:
     if outcome.get("status") == "answered" and run.generated_choice.get("status") == "revise":
         return {"status": "revise", "selected": []}
     if outcome.get("status") == "answered" and (source := selected_source(run)):
-        return _answer(run.generated_choice["selected"], source)
+        return _answer(run.generated_choice, source)
     return {"status": outcome["status"]}
 
 
-def _answer(option, source):
-    return {"status": "answered", "selected": [option],
+def _answer(record, source):
+    panel = selected_panel(record)
+    return {"status": "answered", "selected": [record["selected"]],
+            **({"panel": panel} if panel else {}),
             "source": {key: source[key] for key in ("shape_id", "asset_id", "src")}}

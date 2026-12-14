@@ -1022,7 +1022,9 @@ _PLAN_QUOTE_RULE = (
     "Skip quote_plan for a standalone image. For a skill that generates a reference before delivery, "
     "quote stage 1 separately even for one image. On quote_plan set reference_mode to choose for "
     "user-approved directions or single for one reference generated without inputs or selection. "
-    "Use one generate_image step per candidate with stage=1 and count=1. Wait for Start and "
+    "Use one generate_image step per image with stage=1 and count=1. For multiple directions "
+    "within one board, quote one image with choose and board_panels listing positions and short "
+    "descriptions in reading order. Keep the same order in the image prompt. Wait for Start and "
     "wait_generation. For choose, call ask_user even for one board and wait for the answer. "
     "Omit reference_mode on later quotes. Use stage=2 with the verified shape first in refs "
     "and matching content ref_modes. Never substitute another image. "
@@ -1415,12 +1417,19 @@ _QUOTE_PLAN_TOOL = {
         "parameters": {
             "type": "object",
             "properties": {
+                "board_panels": {
+                    "type": "array", "minItems": 2, "maxItems": 12,
+                    "items": {"type": "string", "maxLength": 120},
+                    "description": "Only for choose with one composite image. List distinct panel positions "
+                                   "and visual directions in reading order, in the user's language. "
+                                   "For separate images omit this field.",
+                },
                 "reference_mode": {
                     "type": "string",
                     "enum": ["choose", "single"],
                     "description": (
                         "Set only on the Stage 1 quote for generated reference images. "
-                        "Every step must be generate_image, one step per candidate with count=1. "
+                        "Every step must be generate_image, one step per image with count=1. "
                         "Use choose when the user must select or approve a direction, even on "
                         "one board. After wait_generation, call ask_user and wait for their choice. "
                         "Use single for exactly one source with no attached references and no "
@@ -2222,6 +2231,18 @@ def _choice_stage(run, skill: str, project_id: str) -> int | None:
     if not state and project_id in ("", "local"):
         return None  # The local sentinel has no registered canvas identity to bind.
     return state.get("producer_stage") or generated_choice_stage(skill, getattr(run, "current_preset", ""))
+
+
+def _bind_selected_panel(run, args):
+    from .generated_choice import selected_panel
+
+    record = getattr(run, "generated_choice", None)
+    label = selected_panel(record)
+    prompt = args.get("prompt")
+    if not label or not isinstance(prompt, str) or not prompt.strip():
+        return args
+    suffix = f'Use only panel {record["selected"]} ({label}) of the first reference. Deliver one composition.'
+    return args if prompt.endswith(suffix) else dict(args, prompt=f"{prompt}\n{suffix}")
 
 
 def _reference_proposal_valid(mode, steps, run, skill, project, *, choice_stage, source_stage, attachments):
@@ -3222,7 +3243,7 @@ class LocalLlmProvider(AgentProvider):
                 except Exception:
                     _log.warning("[ComfyArt/local-llm] quote step prep failed; pricing as written", exc_info=True)
                     prepared = dict(raw_args)
-                new["arguments"] = prepared
+                new["arguments"] = _bind_selected_panel(run, prepared)
                 if prepared.get("model"):
                     new["model"] = prepared["model"]
             out.append(new)
@@ -3706,7 +3727,7 @@ class LocalLlmProvider(AgentProvider):
                                       goal_text=_image_goal_text(turn, run))
                 preview, early_refuse = bind_generate(run, args, consume=False)
                 if not early_refuse:
-                    args = preview
+                    args = _bind_selected_panel(run, preview)
             if _tool_base(name) == "ask_user" and current_skill:
                 from .skill_output import strip_ask_preselect
                 args = strip_ask_preselect(args, current_skill)
@@ -3796,12 +3817,17 @@ class LocalLlmProvider(AgentProvider):
         source_stage = _single_source_stage(run_for_plan, active_skill)
         choice_stage = source_stage or _choice_stage(run_for_plan, active_skill, turn.project_id)
         declarations = [it["args"] for it in parsed if it["name"] == QUOTE_TOOL
-                        and "reference_mode" in it["args"]]
+                        and ("reference_mode" in it["args"] or "board_panels" in it["args"])]
         if declarations:
             args = declarations[0]
-            mode = args["reference_mode"]
+            from .generated_choice import valid_panels
+            mode = args.get("reference_mode")
+            steps = args.get("steps")
+            panels = args.get("board_panels")
             if (sum(it["name"] == QUOTE_TOOL for it in parsed) != 1
                     or any(it["name"] in PAID_TOOLS for it in parsed)
+                    or ("board_panels" in args and (mode != "choose" or not valid_panels(panels)
+                                                    or not isinstance(steps, list) or len(steps) != 1))
                     or not _reference_proposal_valid(
                         mode, args.get("steps"), run_for_plan, active_skill, turn.project_id,
                         choice_stage=choice_stage, source_stage=source_stage, attachments=turn.attachments)):
@@ -4080,7 +4106,8 @@ class LocalLlmProvider(AgentProvider):
                                               for i, line in enumerate(quote.lines)]
                                 user_refs = [a.get("id") for a in turn.attachments if isinstance(a, dict)]
                                 if not configure(run, confirmation_id, candidates, user_refs=user_refs,
-                                                 producer_stage=choice_stage, single=bool(source_stage)):
+                                                 producer_stage=choice_stage, single=bool(source_stage),
+                                                 board_panels=declarations[0].get("board_panels") if declarations else None):
                                     quote_error, decision = invalid_plan, "error"
                                     break
                             if choice_role and not approved_images:
@@ -4266,7 +4293,7 @@ class LocalLlmProvider(AgentProvider):
                     chunks[i] = await self._emit_result(
                         it, refuse, emit=emit, done=done, lang=lang, is_error=True)
                     continue
-                it["args"] = bound
+                it["args"] = _bind_selected_panel(run_for_plan, bound)
                 it["quote_args"] = quote_args
             await run_mcp(i)
             if name in PAID_TOOLS and chunks[i] and not model_call_failed(
