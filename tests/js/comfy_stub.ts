@@ -18,3 +18,4 @@ export const waitForImages = async () => { calls.push('wait'); return [] }
 // #462: skill save/load round-trip needs text read + delete.
 export const readUserText = async (p: string) => (p in files ? files[p] : null)
 export const deleteUserFile = async (p: string) => { delete files[p] }
+export async function mediaMeta() { throw new Error('Unexpected media lookup in offline skill tests') }

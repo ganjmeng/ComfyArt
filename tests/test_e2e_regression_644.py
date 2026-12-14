@@ -122,13 +122,13 @@ async def test_live_home_and_skills_regression_20(app_url, lang, theme):  # noqa
                 await card.scroll_into_view_if_needed()
                 await card.hover()
                 await card.get_by_test_id("skills-card-try").click()
-                if sid == "taobao-product":
+                if sid in ("taobao-product", "before-after"):
                     from tests.packaging_plaza_e2e import back_to_skills_wall
 
                     chip = pg.get_by_test_id("composer-skill-chip")
                     await chip.wait_for(timeout=20000)
-                    assert "淘宝商品视觉" in await chip.inner_text()
-                    assert await pg.locator('[data-testid="skill-run-dialog"][data-skill="taobao-product"]').count() == 0
+                    assert ("淘宝商品视觉" if sid == "taobao-product" else "前后对比视觉") in await chip.inner_text()
+                    assert await pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]').count() == 0
                     await _shot(pg, f"skill-composer-{sid}-{lang}-{theme}")
                     await back_to_skills_wall(pg)
                     continue
@@ -142,7 +142,7 @@ async def test_live_home_and_skills_regression_20(app_url, lang, theme):  # noqa
         await browser.close()
 
 
-TEMPLATES_EXPECTED = {"taobao-product": 8, "before-after": 8, "clothing-swap": 2}
+TEMPLATES_EXPECTED = {"taobao-product": 8, "clothing-swap": 2}
 
 
 async def _assert_template_label(pg, dlg, lang):
