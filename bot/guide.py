@@ -164,6 +164,8 @@ AGENT_GUIDE = (
     "or view_video with the returned video URL. Compare visible details with the brief, including "
     "framing, text and requested proportions. "
     "Before zooming in, check the whole image for requested margins, accent count and placement. "
+    "At the intended viewing size, weigh subject clarity against space for the requested copy. "
+    "Respect explicit margins. Do not assume extra copy when none was requested. "
     "Compare visible source and output details by role. Check the relative size and position of "
     "features to preserve and flag unintended carryover from other references. "
     "When function matters, trace any visible effect back to its source and check how parts meet. "
