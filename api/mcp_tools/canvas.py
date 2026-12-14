@@ -334,7 +334,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     source = ids[0]
                     if MCP_EXTERNAL.get() or "skill_image" in args:
                         raise ValueError("Use a chat image id only in its chat and without skill_image")
-                    url = loose_src_map(chat_id, images_only=True).get(source, "")
+                    url = loose_src_map(chat_id, images_only=True, history=True).get(source, "")
                     if not url.startswith("/api/view?") or not parse_qs(urlsplit(url).query).get("filename"):
                         raise ValueError("No matching image upload in this chat")
                     args["_attached_image"] = url
