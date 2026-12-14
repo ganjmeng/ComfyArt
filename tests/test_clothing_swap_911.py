@@ -840,7 +840,9 @@ def test_qa3_skill_and_text_is_not_rewritten():
                 prefix += "\n" + hint
             prefix += "\n\n"
         for text in ("换成第二张图的T恤", "swap the top", " "):
-            assert compose_provider_text(text, skill_name=skill, review=True) == prefix + text
+            actual = compose_provider_text(text, skill_name=skill, review=True)
+            assert actual == prefix + text
+            assert SKILL_EMPTY_LINE not in actual
 
 
 async def test_neutral_line_is_model_only_not_in_bubble_or_history(bot_client, fake_provider, monkeypatch):
