@@ -184,6 +184,8 @@ AGENT_GUIDE = (
     "occlusion before delivery. A difference alone does not imply a defect. "
     "For a series, use view_canvas(contact_sheet=true, ids=[...]) in delivery order to compare "
     "repetition, numbering, typography and subject continuity across the set. Zoom in separately for small copy. "
+    "For small identity details across views, use tile_crops in the same order as ids to compare "
+    "corresponding parts side by side before reusing a reference. Allow for angle and lighting. "
     "For area, compare width fraction times height fraction. When present, crop_area_percent and "
     "crop_margins_px measure the selected rectangle relative to its source. Check the whole image "
     "to verify the rectangle follows the subject and any required details are fully in frame. "

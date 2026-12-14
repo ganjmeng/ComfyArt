@@ -434,6 +434,17 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     assert key != _view_canvas_key("view_canvas", {"ids": ids})
     assert key != _view_canvas_key("view_canvas", {**args, "ids": ids[::-1]})
     assert key != _view_canvas_key("view_canvas", {**args, "max_px": 2048})
+    crops = [
+        {"x": 10, "y": 20, "width": 96, "height": 48},
+        {"x": 30, "y": 40, "width": 96, "height": 48},
+    ]
+    cropped_args = {**args, "tile_crops": crops}
+    cropped_key = _view_canvas_key("view_canvas", cropped_args)
+    assert cropped_key and cropped_key != key
+    assert cropped_key != _view_canvas_key("view_canvas", {**cropped_args, "tile_crops": crops[::-1]})
+
+    requested_crops = []
+    preview_metadata = {}
 
     async def render(action, options, *_, **kwargs):
         assert action == "view_canvas" and options["max_px"] == 96
@@ -442,7 +453,11 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
             return {}
         png = io.BytesIO()
         Image.new("RGB", (96, 48), "red" if shape == ids[0] else "blue").save(png, "PNG")
-        return {"png": base64.b64encode(png.getvalue()).decode()}
+        reply = {"png": base64.b64encode(png.getvalue()).decode()}
+        if "crop" in options:
+            requested_crops.append((shape, options["crop"]))
+            reply.update({"id": shape, "crop": options["crop"], **preview_metadata})
+        return reply
 
     monkeypatch.setattr(canvas, "submit_command", render)
     view = canvas._relay("view_canvas")
@@ -457,6 +472,21 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}, {"ids": ["loose:0", ids[0]]}):
         with pytest.raises(ValueError, match="distinct"):
             await view({**args, **invalid})
+    cropped = await view(cropped_args)
+    assert requested_crops == list(zip(ids, crops))
+    assert [(tile["id"], tile["crop"]) for tile in cropped["tiles"]] == list(zip(ids, crops))
+    for invalid in (
+        {"tile_crops": crops[:1]},
+        {"tile_crops": [{**crops[0], "x": -1}, crops[1]]},
+        {"contact_sheet": False},
+    ):
+        with pytest.raises(ValueError):
+            await view({**cropped_args, **invalid})
+    for field, value in (("id", ids[1]), ("crop", crops[1])):
+        preview_metadata[field] = value
+        with pytest.raises(ValueError):
+            await view(cropped_args)
+        preview_metadata.clear()
 
 
 async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch):
