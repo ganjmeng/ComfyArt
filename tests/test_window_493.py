@@ -425,3 +425,22 @@ async def test_493_p2_no_number_new_window_below_original():
                                        _noop, TurnHandle(), model="m", window=32_500, refit=_refit)
     assert used == 32_000 and used < 32_500
     assert len(seq.sent) == 2
+
+
+async def test_overflow_keeps_fitting_reference_and_tool_preview():
+    provider = LocalLlmProvider(base_url=lambda: BASE)
+    seq = _Seq(provider, [LlmHttpError(400, OVERFLOW_8K), OK])
+
+    def visual(label, data):
+        return {"role": "user", "content": [
+            {"type": "text", "text": label},
+            {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + data * 40000}},
+        ]}
+
+    current = [visual("Keep the source proportions", "A"), visual("Images returned by view_canvas", "B")]
+    body = {"model": "m", "messages": [{"role": "user", "content": "old " * 9000}, *current]}
+    await provider._llm_request_fit(None, URL, body, _noop, TurnHandle(),
+                                    model="m", window=270_000, refit=_refit)
+    assert seq.sent[1]["messages"] == current
+    assert local_llm._message_tokens(current) == sum(local_llm._content_tokens(m["content"]) for m in current)
+    assert local_llm._message_tokens(current) >= 2048

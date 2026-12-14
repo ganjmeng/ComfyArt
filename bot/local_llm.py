@@ -1569,12 +1569,11 @@ def truncate_to_tokens(text: str, limit: int) -> str:
 
 
 def _content_tokens(content: object) -> int:
-    if isinstance(content, str):
-        return count_tokens(content)
     if isinstance(content, list):
-        return sum(count_tokens(str(part.get("text") or ""))
-                   for part in content
-                   if isinstance(part, dict) and part.get("type") == "text")
+        # Reserve the same image allowance on initial fit and overflow retry.
+        # Counting serialized Base64 can evict a reference that fits beside its preview.
+        from .run_budget import content_tokens
+        return content_tokens(content)
     return count_tokens(str(content or ""))
 
 
@@ -1931,7 +1930,7 @@ def refit_messages(messages: list[dict], window: int, max_input: int = 0) -> lis
 
 
 def _message_tokens(messages: list[dict]) -> int:
-    return sum(count_tokens(str(m.get("content") or "")) for m in messages)
+    return sum(_content_tokens(m.get("content")) for m in messages)
 
 
 def _owner_kw(turn) -> dict:
