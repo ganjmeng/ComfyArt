@@ -64,7 +64,8 @@ def test_summary_keeps_palette_and_negative_constraints_after_first_sentence():
         ("Design a poster.", "Use only two colours: black and cream", "Do not use gradients", "."),
     ):
         history = [
-            {"role": "user", "text": f"{goal} {palette}{stop} {negative}{stop}"},
+            {"role": "user", "text": (f"{goal} {palette}{stop} {negative}{stop} "
+                                      "The rejected draft says: use a neon palette. Use gold gradients?")},
             {"role": "assistant", "text": "Try rainbow colours."},
             {"role": "user", "text": "z" * 400_000},
             *recent,
@@ -73,9 +74,22 @@ def test_summary_keeps_palette_and_negative_constraints_after_first_sentence():
         summary = msgs[0]["content"]
         assert msgs[0]["role"] == "system"
         assert palette in summary and negative in summary
-        assert "rainbow" not in summary
+        assert not any(word in summary for word in ("rainbow", "neon", "gold"))
         assert count_tokens(summary) <= summary_token_cap(40_000)
         assert [m["content"] for m in msgs[-6:]] == [m["text"] for m in recent]
+
+
+def test_repeated_visual_instructions_leave_room_for_failures_and_last_edit():
+    clauses = " ".join(f"Do not use gradients on panel {i}." for i in range(500))
+    history = [
+        {"role": "user", "text": "Design a poster. " + clauses},
+        {"role": "assistant", "result": {"failures": [
+            {"attempt": "render", "reason": "insufficient balance"}]}},
+        *_turns(6, "review"),
+    ]
+    summary = LocalLlmProvider._history_messages(history, context_window=2_000)[0]["content"]
+    assert "insufficient balance" in summary
+    assert "Do not use gradients on panel 499" in summary
 
 
 def test_summary_is_at_most_2000_tokens_and_keeps_the_record():

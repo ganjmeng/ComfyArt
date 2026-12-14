@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import time
+from collections import deque
 from itertools import groupby
 from pathlib import Path
 from typing import Callable, Optional
@@ -1464,6 +1465,11 @@ _REQ_RES = (
     re.compile(r"\$\d+(?:\.\d+)?"),
 )
 # #1434: keep the whole short clause, including negation and palette lists.
+_VISUAL_REQUEST_RE = re.compile(
+    r"(?:请)?(?:整张|全图|画面)?(?:只用|仅用|限用|使用|采用|保持|保留|不要|禁止|避免|去掉|不用|无|配色|限色|色板|画风)|"
+    r"(?:please\s+)?(?:use|keep|avoid|remove|no|do not|don't|only|limit|palette|colou?rs?)\b",
+    re.I,
+)
 _VISUAL_BRIEF_RE = re.compile(
     r"色板|配色|限色|风格|画风|[一二两三四五六七八九十\d]+\s*(?:种颜|种)?色|"
     r"渐变|阴影|纹理|描边|滤镜|"
@@ -1645,11 +1651,16 @@ def _requirements(text: str) -> list[str]:
     found = []
     for pattern in _REQ_RES:
         found.extend(m.group(0).strip() for m in pattern.finditer(text))
-    for clause in re.split(r"[。！？!?；;\n]|\.(?=\s|$)", text):
-        clause = clause.strip()
-        if 0 < len(clause) <= 120 and not _looks_raw(clause) and _VISUAL_BRIEF_RE.search(clause):
-            found.append(clause)
     return found
+
+
+def _visual_requests(text: str):
+    for clause in re.split(r"[。！!；;\n]|(?<=[？?])|\.(?=\s|$)", text):
+        clause = clause.strip()
+        if len(clause) > 120 or clause.endswith(("?", "？")):
+            continue
+        if _VISUAL_REQUEST_RE.match(clause) and _VISUAL_BRIEF_RE.search(clause):
+            yield clause
 
 
 def _decisions(text: str) -> list[str]:
@@ -1874,6 +1885,7 @@ def _summarize_turns(turns: list[list[dict]]) -> str:
     """Goals, requirements, decisions, image refs, shapes and failures. Nothing else."""
     goals: list[str] = []
     reqs: list[str] = []
+    visual = deque(maxlen=6)
     decisions: list[str] = []
     shapes: list[dict] = []
     failures: list[dict] = []
@@ -1906,6 +1918,10 @@ def _summarize_turns(turns: list[list[dict]]) -> str:
                 if goal:
                     goals.append(goal)
                 reqs.extend(_requirements(text))
+                for request in _visual_requests(text):
+                    if request in visual:
+                        visual.remove(request)
+                    visual.append(request)
             else:
                 failures.extend(_failures_in_text(text))
             decisions.extend(_decisions(text))
@@ -1937,6 +1953,9 @@ def _summarize_turns(turns: list[list[dict]]) -> str:
             reason = _one_sentence(_strip_screenshots(str(fail.get("reason") or "")), 160)
             if attempt or reason:
                 lines.append(f"- {attempt}: {reason}")
+    # Keep references and failures ahead of supplemental visual constraints.
+    if visual:
+        lines.append("Visual requirements: " + "; ".join(visual))
     if shapes:
         lines.append("Shapes:")
         lines.extend("- " + _shape_line(s) for s in shapes)

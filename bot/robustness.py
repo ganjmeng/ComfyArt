@@ -77,7 +77,7 @@ SUMMARY_PROMPT = (
     "You get the previous summary (may be empty) and the turns that just left the context. Return the "
     "updated summary. Always keep these five sections, as short bullet lines:\n"
     "Goals: what the user wants overall.\n"
-    "Requirements: counts, sizes, ratios, styles, budget and other constraints.\n"
+    "Requirements: counts, sizes, ratios, styles, palette, colour count, prohibited effects, budget and other constraints.\n"
     "Decisions: choices already made (models, prompts, layout) and anything the user approved or rejected.\n"
     "Canvas objects: shape ids created or changed and what each one is.\n"
     "Failures: what failed, the error, and whether it was retried or still open.\n"

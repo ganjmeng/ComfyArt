@@ -153,7 +153,7 @@ async def test_summary_prompt_keeps_goals_requirements_decisions_shapes_failures
     out = await p._summarize_llm(None, "http://x/v1", "m", "旧摘要", "user: 新的一轮")
     assert out == "- ok" and sent["timeout"] <= 20
     system = sent["body"]["messages"][0]["content"]
-    for item in ("Goals", "Requirements", "Decisions", "Canvas objects", "Failures"):
+    for item in ("Goals", "Requirements", "palette", "prohibited effects", "Decisions", "Canvas objects", "Failures"):
         assert item in system
     assert "旧摘要" in sent["body"]["messages"][1]["content"]
 
