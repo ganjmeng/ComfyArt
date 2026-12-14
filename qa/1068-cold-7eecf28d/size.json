@@ -1,0 +1,38 @@
+{
+  "moss": {
+    "requested": {
+      "width": 1536,
+      "height": 2048
+    },
+    "provider_output": {
+      "width": 1536,
+      "height": 2048
+    },
+    "delivered": {
+      "width": 1536,
+      "height": 2048
+    },
+    "match": true,
+    "relative_ratio_error": "0",
+    "ratio_ok": true,
+    "notice": null
+  },
+  "reed": {
+    "requested": {
+      "width": 1536,
+      "height": 2048
+    },
+    "provider_output": {
+      "width": 1664,
+      "height": 2224
+    },
+    "delivered": {
+      "width": 1664,
+      "height": 2224
+    },
+    "match": false,
+    "relative_ratio_error": "1/417",
+    "ratio_ok": true,
+    "notice": null
+  }
+}

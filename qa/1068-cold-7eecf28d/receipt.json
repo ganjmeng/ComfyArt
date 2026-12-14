@@ -1,0 +1,56 @@
+{
+  "review": {
+    "180": {
+      "votes": [
+        "ComfyArt",
+        "Lovart"
+      ],
+      "unanimous": null,
+      "same_position": true
+    },
+    "1000": {
+      "votes": [
+        "Lovart",
+        "Lovart"
+      ],
+      "unanimous": "Lovart",
+      "same_position": false
+    }
+  },
+  "downloads": {
+    "moss": {
+      "original": [
+        1536,
+        2048
+      ],
+      "display": [
+        1536,
+        2048
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "e5896cd209baf411efe5a8e7b78721b402b9f77cb611e60ae25f58ef78b7ff8b",
+        "before.png": "e5896cd209baf411efe5a8e7b78721b402b9f77cb611e60ae25f58ef78b7ff8b",
+        "original.png": "0a51bc438ecd357db5274e44c6ebcb2c16fec9791be0527a3136b439f749d70b"
+      }
+    },
+    "reed": {
+      "original": [
+        1664,
+        2224
+      ],
+      "display": [
+        1664,
+        2224
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "62c19fe69d1f9aec47373cd5b1a0164659a38d940e376c40266ba88db63aa84e",
+        "before.png": "62c19fe69d1f9aec47373cd5b1a0164659a38d940e376c40266ba88db63aa84e",
+        "original.png": "88c17bfb9bb83d65da4264bae659775aba0011692674160340dd91b3fd78b59b"
+      }
+    }
+  }
+}

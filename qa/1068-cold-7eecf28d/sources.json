@@ -1,0 +1,18 @@
+{
+  "moss": {
+    "path": "911/rednote-cover-maker-lovart/original-cover-1536x2048.png",
+    "sha256": "0a51bc438ecd357db5274e44c6ebcb2c16fec9791be0527a3136b439f749d70b",
+    "pixels": [
+      1536,
+      2048
+    ]
+  },
+  "reed": {
+    "path": "qa/pr1069-70360897/ws_42b79c551c43_0.png",
+    "sha256": "88c17bfb9bb83d65da4264bae659775aba0011692674160340dd91b3fd78b59b",
+    "pixels": [
+      1664,
+      2224
+    ]
+  }
+}

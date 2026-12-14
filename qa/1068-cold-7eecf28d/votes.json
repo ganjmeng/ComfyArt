@@ -1,0 +1,9 @@
+{
+  "model": "gpt-6.3-astra",
+  "sources": {"moss": "Lovart", "reed": "ComfyArt"},
+  "priorities": ["180", "1000"],
+  "reviews": [
+    {"order":["moss","reed"],"picks":{"180":"B","1000":"A"}},
+    {"order":["reed","moss"],"picks":{"180":"B","1000":"B"}}
+  ]
+}
