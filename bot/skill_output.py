@@ -221,10 +221,18 @@ OUTPUTS: dict[str, dict] = {
         "width": 1584, "height": 396, "images": 1,
         "names": ("linkedin-banner", "LinkedIn横幅", "LinkedIn Banner"),
     },
-    # #911: clothing-swap follows the person photo (image 1); see FOLLOW_REF_SIZES.
-    # This row is only the fallback when image 1's size cannot be read.
+    # #911 / #1115: clothing-swap follows the person photo (image 1); see FOLLOW_REF_SIZES.
+    # This row is the fallback when image 1's size cannot be read (default 3:4).
+    # Agent-planned plaza path: quote_plan confirm + dual refs; size still follows image 1.
     "clothing-swap": {
         "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "follow_ref_fallback": True,
         "names": ("clothing-swap", "AI服装换装", "AI Clothing Swap"),
     },
     # #996 / #982: 4 separate 1:1 material studies of the same uploaded logo at
@@ -929,6 +937,7 @@ USER_RATIOS["animated-poster"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["motion-poster-generator"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["ppt-visual"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["clothing-swap"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
@@ -1405,6 +1414,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         if args.get(RATIO_REFUSAL_994):
             return args
     scoped_plan = _scope_agent_plan_ratio(sid, plan)
+    follow_ref_fallback = row.get("follow_ref_fallback")
     keep_model_ratio = False
     picked = None
     if scoped_plan and user_text is not None:
@@ -1424,7 +1434,9 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             enforce = True
         if enforce and named:
             picked = named
-        elif asked in _frame_ratio_pixels(sid):
+        elif asked in _frame_ratio_pixels(sid) and not (
+            follow_ref_fallback and ref_image is not None and not named
+        ):
             keep_model_ratio = True
         elif named:
             picked = named
@@ -1481,6 +1493,10 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
         asked_ratio = str(args.get("ratio") or "").strip()
         if call:
             width, height, ratio = call["width"], call["height"], call.get("ratio")
+        elif follow_ref_fallback and not keep_model_ratio:
+            # #1115: this row declares fallback pixels if its first reference cannot be read.
+            # Other follow-ref rows can still leave a bare image call un-sized.
+            width, height, ratio = int(row["width"]), int(row["height"]), row.get("ratio")
         elif agent is not None and asked_ratio in _frame_ratio_pixels(sid):
             # Agent-planned path: each call names its ratio from the declared table.
             # USER_RATIOS supplies the table until the row grows ratio_pixels.
@@ -1820,7 +1836,8 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
     # agent_plan; they do not need a special case here.
     if row.get("agent_plan") and sid not in PRESET_PLAN_SKILLS:
         picked, frame_only = _user_ratio_hint(sid, user_text)
-        return _agent_plan_hint(sid, row, picked, frame_only=frame_only)
+        if not row.get("follow_ref_fallback") or picked:
+            return _agent_plan_hint(sid, row, picked, frame_only=frame_only)
     if sid in TYPE_OUTPUTS_982:
         requested = requested_ratio_994(user_text)
         if requested:
@@ -1840,7 +1857,7 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
         return _video_hint(sid, row)
     if sid in PRESET_PLAN_SKILLS:
         return _preset_hint(sid, preset_id, user_text)
-    if row.get("agent_plan"):
+    if row.get("agent_plan") and not row.get("follow_ref_fallback"):
         picked, frame_only = _user_ratio_hint(sid, user_text)
         return _agent_plan_hint(sid, row, picked, frame_only=frame_only)
     if sid in FOLLOW_REF_SIZES:
