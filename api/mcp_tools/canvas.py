@@ -187,6 +187,30 @@ async def _contact_sheet(args, timeout):
     return await asyncio.to_thread(_compose_sheet, previews, columns, side)
 
 
+def _text_box_overlaps(shapes: list) -> list[list[str]]:
+    """Compare page bounds within this browser batch, not glyphs or line spacing."""
+    frames = {}
+    pairs = []
+    for shape in shapes[:300]:  # get_canvas browser batch limit
+        if not isinstance(shape, dict) or shape.get("type") != "ca-text":
+            continue
+        frame, sid, name = shape.get("frame"), shape.get("id"), shape.get("name")
+        if not all(isinstance(v, str) and v.strip() for v in (frame, sid, name)):
+            continue
+        x, y, w, h = (shape.get(key) for key in ("x", "y", "width", "height"))
+        # describe() rounds to integer pixels. Height 1 is the initial layout placeholder.
+        if not all(type(v) is int for v in (x, y, w, h)) or w <= 0 or h <= 1:
+            continue
+        siblings = frames.setdefault(frame, [])
+        for other, left, top, right, bottom in siblings:
+            if other != sid and x < right and left < x + w and y < bottom and top < y + h:
+                pairs.append([other, sid])
+                if len(pairs) == 8:
+                    return pairs
+        siblings.append((sid, x, y, x + w, y + h))
+    return pairs
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
@@ -298,6 +322,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
+            overlaps = _text_box_overlaps(result["shapes"])
+            if overlaps:
+                return {**result, "text_box_overlaps": overlaps}
         if action == "skill":
             from ...bot.skill_output import apply_agent_visible_skill_read
             return apply_agent_visible_skill_read(result, args)
@@ -1110,6 +1138,8 @@ SPECS: dict[str, dict] = {
         "brand kit and running generations. page selects another page by id or name. "
         "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
+        "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
+        "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
          "export_revisions_for": _IDS}),
