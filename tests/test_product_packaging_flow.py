@@ -510,7 +510,7 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "d4fc2bf28fe835fb15c5ec4fe94bb52175aa8139525830d94ce623b8027238bc",  # #1089 Taobao agent plan
+    "bot/skill_output.py": "c1bb2d3a3d9fec0bb134a12299489773bcf3d9d28a3b20a4b5e2e36735d68a12",  # #1193 source and poster ratios
     "api/portrait_studio.py": "05c27e78001f95098b97bc432d6a90c71d64a5db23de713b9cd97c59e70c4c1c",  # #1368 reference framing
     "bot/self_check.py": "05385aa09ffeb5e1372fdf22b4ee00738487446c2d15969ad97a7acd41b1b9b4",  # #1364 post-review export targets
 }
@@ -651,8 +651,8 @@ LOCALE_EXTRAS = {
 }
 # Canonical locale JSON minus the extras above, including the two standalone import labels pinned in #463.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "cc9c1548966a429b50c6ab478eb45ae17c4294aa4308043a9727604caa11300e",
-    "src/locales/en.json": "6a9909ca4072681c53b4d7f4aa03c99a25251eba8e14e2bac69022a799e62e0e",
+    "src/locales/zh.json": "e14d6cec2d82bb375cf5c72ee466734e9016dd117fe829d9b744b6c218331feb",
+    "src/locales/en.json": "1d3ada7b6602205487be38ee66ac1acfddb3bd9126e2d8482479067bf60c358a",
 }
 
 
