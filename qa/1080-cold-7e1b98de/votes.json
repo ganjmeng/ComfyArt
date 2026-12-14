@@ -1,0 +1,9 @@
+{
+  "model": "gpt-6.3-astra",
+  "sources": {"sable": "ComfyArt", "cedar": "Lovart"},
+  "priorities": ["320","1000"],
+  "reviews": [
+    {"order":["sable","cedar"],"picks":{"320":"A","1000":"B"},"strict":{"A":false,"B":false}},
+    {"order":["cedar","sable"],"picks":{"320":"A","1000":"A"},"strict":{"A":true,"B":false}}
+  ]
+}

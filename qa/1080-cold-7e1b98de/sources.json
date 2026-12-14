@@ -1,0 +1,18 @@
+{
+  "sable": {
+    "path": "qa/pr1082-d52cf104/originals/ws_21ab8ba8e81c_0.png",
+    "sha256": "a3fbfb775d0ac93545c509e2e16ce2f2eaec3884dd18eb98338d8cb81ceaa46c",
+    "pixels": [
+      1792,
+      2400
+    ]
+  },
+  "cedar": {
+    "path": "911/person-swap/lovart/stage1-raw-1.png",
+    "sha256": "9e4e36847bac6689be2f1f6dad27ab1cccaf452108ad5abfa1f4065f0ffb4f53",
+    "pixels": [
+      1536,
+      2048
+    ]
+  }
+}
