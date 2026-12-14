@@ -3158,18 +3158,32 @@ class LocalLlmProvider(AgentProvider):
         return rows
 
     async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None,
-                           force_confirm: bool = False, input_source: tuple[str, str] | None = None):
+                           force_confirm: bool = False, chat_id: str | None = None,
+                           input_source: tuple[str, str] | None = None):
         from .plan_quote import build_quote
+        from ..api.mcp_tools.canvas import preflight_quote
+
+        def route_args(tool, args):
+            # Both paths route the frozen file. The approval key keeps the attachment ID.
+            if input_source and tool == "generate_image" and args.get("refs") == [input_source[0]]:
+                return {**args, "refs": [input_source[1]]}
+            return args
 
         def route(tool, args, position):
-            # Route using the frozen file while the approved line keeps the attachment ID.
-            if input_source and tool == "generate_image" and args.get("refs") == [input_source[0]]:
-                args = {**args, "refs": [input_source[1]]}
-            return self._quote_route(tool, args, position)
+            return self._quote_route(tool, route_args(tool, args), position)
+
+        def preflight(prepared, positions):
+            if input_source:
+                prepared = [
+                    {**step, "arguments": route_args(step["tool"], step["arguments"])}
+                    for step in prepared
+                ]
+            return preflight_quote(prepared, positions, active_skill=active_skill, chat_id=chat_id, lang=lang)
 
         return await build_quote(steps, lang, threshold=self._threshold(),
                                  pricer=self._price_one, models_for=self._models_for,
                                  router=route if input_source else self._quote_route,
+                                 preflight=preflight if chat_id is not None else None,
                                  active_skill=active_skill, force_confirm=force_confirm)
 
     @staticmethod
@@ -3958,6 +3972,7 @@ class LocalLlmProvider(AgentProvider):
         decision = ""
         quote = None
         quote_error = ""
+        preflight_refusal = None
         confirmation_id = ""
         narrowed = False
         retry_approved = False
@@ -3987,6 +4002,8 @@ class LocalLlmProvider(AgentProvider):
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (
                 single and (not gate.strict or paid[0].get("needs_image_confirmation"))):
+            from .plan_quote import QuotePreparationRefused
+            from ..api.mcp_tools.canvas import needs_quote_preflight
             if quote_item is not None:
                 steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, loop.get("run"))
             else:
@@ -4027,12 +4044,16 @@ class LocalLlmProvider(AgentProvider):
                                          _fail_sentence(failed_quote["last"], lang) if retry_image_quote else
                                          _QUOTE_COUNT_USED["zh" if lang == "zh" else "en"])
                 quote_options = {"active_skill": active_skill}
+                if needs_quote_preflight(steps, active_skill):
+                    quote_options["chat_id"] = chat_id
                 if requires_start:
                     quote_options["force_confirm"] = True
                 attached = getattr(run, "input_image_source", None) or {}
                 if choice_role == "consumer" and attached.get("ref_id", "").startswith("loose:"):
                     quote_options["input_source"] = (attached["ref_id"], attached["src"])
                 quote = await self._quote_steps(steps, lang, **quote_options)
+            except QuotePreparationRefused as exc:
+                preflight_refusal = exc.result
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
                 quote_error = f"[error] {type(e).__name__}: {e}"
@@ -4096,6 +4117,9 @@ class LocalLlmProvider(AgentProvider):
                                         break
                                     if narrowed:
                                         fresh = await self._quote_steps(rest, lang, **quote_options)
+                            except QuotePreparationRefused as exc:
+                                preflight_refusal = exc.result
+                                break
                             except Exception as e:
                                 _log.exception("[ComfyArt/local-llm] plan requote failed")
                                 quote_error = f"[error] {type(e).__name__}: {e}"
@@ -4259,6 +4283,11 @@ class LocalLlmProvider(AgentProvider):
                 # The refusal is visible, but it does not complete a step.
                 chunks[i] = await self._emit_result(
                     it, quota_error, emit=emit, done=[], lang=lang, is_error=True)
+                continue
+            if preflight_refusal is not None and (name == QUOTE_TOOL or name in PAID_TOOLS):
+                chunks[i] = await self._emit_result(
+                    it, json.dumps(preflight_refusal, ensure_ascii=False), emit=emit, done=done, lang=lang,
+                    is_error=preflight_refusal["status"] != "needs_input")
                 continue
             if name == QUOTE_TOOL:
                 if it is quote_item:

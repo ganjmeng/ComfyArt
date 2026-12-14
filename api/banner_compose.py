@@ -33,6 +33,7 @@ import os
 import re
 import sys
 from dataclasses import dataclass, field
+from functools import lru_cache, partial
 from pathlib import Path
 
 SKILL = "youtube-channel-banner"
@@ -142,7 +143,7 @@ def _glyph_ink_height(path: Path, px: int, text: str) -> int:
     return 0 if box is None else box[3] - box[1]
 
 
-def _px_for_min_ink(path: Path, text: str, min_ink: int) -> int:
+def _px_for_min_ink(path: Path, text: str, min_ink: int, *, measure=_glyph_ink_height) -> int:
     """Smallest font size whose measured ink height is at least `min_ink`."""
     text = " ".join(str(text or "").split())
     if not text:
@@ -150,7 +151,7 @@ def _px_for_min_ink(path: Path, text: str, min_ink: int) -> int:
     lo, hi = 6, 240
     while lo < hi:
         mid = (lo + hi) // 2
-        if _glyph_ink_height(path, mid, text) >= min_ink:
+        if measure(path, mid, text) >= min_ink:
             hi = mid
         else:
             lo = mid + 1
@@ -444,7 +445,7 @@ def _plan(channel: str, tagline: str, schedule: str, scale: float, allow_wrap: b
 
 
 def _line_px_for(text: str, scale: float, base_px: int, title_ink: int, parts: list[str] | None = None,
-                 path: Path = FONT_REGULAR, min_ink: int | None = None) -> int:
+                 path: Path = FONT_REGULAR, min_ink: int | None = None, *, floor_px=_px_for_min_ink) -> int:
     """Font size: scaled size, never below the ink floor for this copy (each wrapped row)."""
     need = LINE_MIN_INK if min_ink is None else min_ink
     if min_ink is None and path == FONT_REGULAR:
@@ -453,7 +454,7 @@ def _line_px_for(text: str, scale: float, base_px: int, title_ink: int, parts: l
     texts = [t for t in texts if t]
     if not texts:
         return 6
-    floor = max(_px_for_min_ink(path, t, need) for t in texts)
+    floor = max(floor_px(path, t, need) for t in texts)
     return max(floor, int(round(base_px * scale)))
 
 
@@ -519,6 +520,9 @@ def layout(channel: str, tagline: str = "", schedule: str = "", *, colors: dict 
     cy = (ty0 + ty1) / 2
     tall = (STRICT_CORE[3] - STRICT_MARGIN) - (STRICT_CORE[1] + STRICT_MARGIN)
     target_h = ty1 - ty0
+    # Reuse identical raster measurements only within this layout, never across users.
+    measure = lru_cache(maxsize=512)(_glyph_ink_height)
+    line_px = partial(_line_px_for, floor_px=partial(_px_for_min_ink, measure=measure))
     steps = [round(1.0 - 0.02 * i, 2) for i in range(int((1.0 - MIN_SCALE) / 0.02) + 1)]
     # One row per line in the target box; wrap first in the target box; then wrap in
     # the strict-core height. Tagline and schedule may shrink toward their ink floors;
@@ -542,14 +546,14 @@ def layout(channel: str, tagline: str = "", schedule: str = "", *, colors: dict 
             for _ in range(6):
                 by = {row[0]: row for row in rows}
                 ch_parts = by["channel"][1] if "channel" in by else []
-                title_ink = max((_glyph_ink_height(FONT_BOLD, ch_px, p) for p in ch_parts), default=LINE_MIN_INK)
+                title_ink = max((measure(FONT_BOLD, ch_px, p) for p in ch_parts), default=LINE_MIN_INK)
                 need = _schedule_min_ink(title_ink)
-                new_ch = _line_px_for(channel, scale, CHANNEL_PX, title_ink, parts=ch_parts,
+                new_ch = line_px(channel, scale, CHANNEL_PX, title_ink, parts=ch_parts,
                                       path=FONT_BOLD, min_ink=LINE_MIN_INK) if ch_parts else ch_px
-                new_sch = (_line_px_for(schedule, scale, SCHEDULE_PX, title_ink,
+                new_sch = (line_px(schedule, scale, SCHEDULE_PX, title_ink,
                                         parts=by["schedule"][1], min_ink=need)
                            if "schedule" in by else sched_px)
-                new_tag = (_line_px_for(tagline, scale, TAGLINE_PX, title_ink,
+                new_tag = (line_px(tagline, scale, TAGLINE_PX, title_ink,
                                         parts=by["tagline"][1], min_ink=need)
                            if "tagline" in by else tag_px)
                 if new_tag is not None and new_sch is not None:
@@ -558,9 +562,9 @@ def layout(channel: str, tagline: str = "", schedule: str = "", *, colors: dict 
                     new_ch = new_tag + 1
                 # Title ink must stay the largest: at least 36px, and above the tallest tagline row.
                 if ch_parts and "tagline" in by and new_tag is not None:
-                    tag_inks = [_glyph_ink_height(FONT_REGULAR, new_tag, p) for p in by["tagline"][1]]
+                    tag_inks = [measure(FONT_REGULAR, new_tag, p) for p in by["tagline"][1]]
                     if tag_inks:
-                        new_ch = max(new_ch, _line_px_for(channel, scale, CHANNEL_PX, title_ink,
+                        new_ch = max(new_ch, line_px(channel, scale, CHANNEL_PX, title_ink,
                                                           parts=ch_parts, path=FONT_BOLD,
                                                           min_ink=max(LINE_MIN_INK, max(tag_inks) + 1)))
                 if (new_ch, new_tag, new_sch) == (ch_px, tag_px, sched_px):
@@ -805,7 +809,7 @@ def shorten_copy_result(lang: str | None = None) -> dict:
     }
 
 
-def preflight_base_text(args: dict) -> dict | None:
+def preflight_base_text(args: dict, *, stage: str | None = None, lang: str | None = None) -> dict | None:
     """Dry-run the 2560×1440 layout for a youtube-channel-banner base generate, before any model call.
 
     Returns a shorten-copy card when the chosen copy will not fit at the line-3 floor.
@@ -813,10 +817,11 @@ def preflight_base_text(args: dict) -> dict | None:
     """
     if str(args.get("skill") or "") != SKILL:
         return None
-    try:
-        stage = resolve_banner_stage(args)
-    except ValueError:
-        return None
+    if stage is None:
+        try:
+            stage = resolve_banner_stage(args)
+        except ValueError:
+            return None
     if stage != "base":
         return None
     channel = str(args.get("channel_name") or "")
@@ -824,11 +829,11 @@ def preflight_base_text(args: dict) -> dict | None:
     schedule = str(args.get("schedule") or "")
     for value in (channel, tagline, schedule):
         if len(value) > MAX_FIELD_CHARS:
-            return shorten_copy_result()
+            return shorten_copy_result(lang)
     try:
         layout(channel, tagline, schedule)
     except LayoutError:
-        return shorten_copy_result()
+        return shorten_copy_result(lang)
     return None
 
 
@@ -924,14 +929,14 @@ def _latest_answered_card2(chat_id: str) -> dict | None:
     return found
 
 
-def _latest_answered_card_positions(chat_id: str) -> tuple[int | None, int | None, dict | None, dict | None]:
+def _latest_answered_card_positions(chat_id: str, *, blocks: list | None = None) -> tuple[int | None, int | None, dict | None, dict | None]:
     """Indices of the latest answered card 1 and card 2 in `_ask_blocks` order, plus both blocks."""
     card1_i: int | None = None
     card2_i: int | None = None
     card1_block: dict | None = None
     card2_block: dict | None = None
-    for i, block in enumerate(_ask_blocks(chat_id)):
-        if block.get("status") != "answered":
+    for i, block in enumerate(_ask_blocks(chat_id) if blocks is None else blocks):
+        if not isinstance(block, dict) or block.get("type") != "ask" or block.get("status") != "answered":
             continue
         if _is_card1_block(block):
             card1_i = i
@@ -1072,7 +1077,7 @@ def stage_from_card1(block: dict) -> str | None:
     return _map_delivery(answer.get("selected"), answer.get("other_text"), options)
 
 
-def infer_omitted_stage() -> str:
+def infer_omitted_stage(chat_id: str | None = None) -> str:
     """When banner_stage is omitted: card-order, then yt_delivery or yt_text_mode.
 
     Reads this chat's ask blocks (chat_store messages and the live ACTIVE_TURNS
@@ -1086,7 +1091,7 @@ def infer_omitted_stage() -> str:
     second banner in the same chat starts with a new card 1, so that card
     decides. No chat, or no answered card 1, still defaults to board.
     """
-    chat_id = _banner_chat_id()
+    chat_id = _banner_chat_id() if chat_id is None else chat_id
     if not chat_id:
         return "board"
     card1_i, card2_i, card1_block, card2_block = _latest_answered_card_positions(chat_id)
@@ -1103,7 +1108,7 @@ def infer_omitted_stage() -> str:
     raise ValueError(_MISSING_DELIVERY_ERROR)
 
 
-def resolve_banner_stage(args: dict) -> str | None:
+def resolve_banner_stage(args: dict, *, chat_id: str | None = None) -> str | None:
     """Effective banner_stage for this generate_image call, or None for other skills."""
     if str(args.get("skill") or "") != SKILL:
         return None
@@ -1112,10 +1117,10 @@ def resolve_banner_stage(args: dict) -> str | None:
         if stage not in STAGES:
             raise ValueError(f"banner_stage must be one of {', '.join(STAGES)}")
         return stage
-    return infer_omitted_stage()
+    return infer_omitted_stage() if chat_id is None else infer_omitted_stage(chat_id)
 
 
-def stage_args(args: dict) -> dict:
+def stage_args(args: dict, *, stage: str | None = None) -> dict:
     """generate_image args for one youtube-channel-banner model step.
 
     Forces one 16:9 image at 2k (2048×1152, the review-assets d7672d03 size) and appends the
@@ -1133,7 +1138,8 @@ def stage_args(args: dict) -> dict:
     unchanged.
     """
     args = dict(args)
-    stage = resolve_banner_stage(args)
+    if stage is None:
+        stage = resolve_banner_stage(args)
     args.pop("banner_stage", None)
     if stage is None:
         return args
@@ -1153,3 +1159,70 @@ def stage_args(args: dict) -> dict:
               "channel_name", "tagline", "schedule"):
         args.pop(k, None)
     return args
+
+
+class BannerPreparationRefused(ValueError):
+    """A banner stage needs input or cannot run at the current decision."""
+
+    def __init__(self, result: dict):
+        self.result = result
+        super().__init__(str(result.get("error") or result.get("prompt") or "Banner stage refused"))
+
+
+def _current_stage_conflict(chat_id: str, stage: str, args: dict, *, lang: str) -> str:
+    from .bot_asks import YT_DELIVERY, _youtube_board_receipt_from_blocks
+    from .bot_turns import ACTIVE_TURNS
+
+    state = ACTIVE_TURNS.get(chat_id)
+    if state is None:
+        return ""
+    card1_i, card2_i, card1, card2 = _latest_answered_card_positions(chat_id, blocks=state.blocks)
+    delivery = None
+    if card1 and any(q.get("id") == YT_DELIVERY["id"] for q in _block_questions(card1)):
+        answer = _question_answer(card1, YT_DELIVERY)
+        if answer.get("selected") or str(answer.get("other_text") or "").strip():
+            delivery = stage_from_card1(card1)
+
+    board_start = card1_i + 1 if card1_i is not None else 0
+    if card2_i is not None and card2_i >= board_start:
+        expected = stage_from_card2(card2)
+        saw_board, board = _youtube_board_receipt_from_blocks(state.blocks[board_start:card2_i])
+        if stage in ("base", "direct") and (delivery == "board" or saw_board):
+            refs = args.get("refs")
+            if not board or not board.shape_id or not isinstance(refs, list) or board.shape_id not in refs:
+                return ("请引用本次已放置的方向板后再继续。" if lang == "zh" else
+                        "Reference the direction board placed for this run before continuing.")
+    else:
+        expected = delivery
+        _, board = _youtube_board_receipt_from_blocks(state.blocks[board_start:])
+        if (delivery == "board" and stage != "board") or board:
+            return ("请先完成方向板，并等待用户确认方向与上字方式。" if lang == "zh" else
+                    "Finish the direction board and wait for the user to choose a direction and text method.")
+
+    if expected is None or stage == expected:
+        return ""
+    return ("请使用用户已确认的交付方式和上字方式。" if lang == "zh" else
+            "Use the delivery and text method the user confirmed.")
+
+
+def prepare_generate(args: dict, *, chat_id: str | None = None,
+                     lang: str | None = None) -> tuple[dict, str | None]:
+    """Resolve and validate banner args, keeping the effective stage outside the provider payload."""
+    if str(args.get("skill") or "") != SKILL:
+        return args, None
+    lang = lang or shorten_copy_lang()
+    current_chat = _banner_chat_id() if chat_id is None else chat_id
+    try:
+        stage = resolve_banner_stage(args, chat_id=chat_id)
+        conflict = _current_stage_conflict(current_chat, stage, args, lang=lang)
+        if conflict:
+            raise ValueError(conflict)
+    except ValueError as exc:
+        raise BannerPreparationRefused({
+            "status": "failed", "submitted": False, "charged": False, "generation_succeeded": False,
+            "kind": "bannerStageRefused", "error": str(exc),
+        }) from None
+    blocked = preflight_base_text(args, stage=stage, lang=lang)
+    if blocked is not None:
+        raise BannerPreparationRefused(blocked)
+    return stage_args(args, stage=stage), stage
