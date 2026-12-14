@@ -1,0 +1,11 @@
+{
+  "model": "gpt-6.3-astra",
+  "sources": {"dune":"ComfyArt","lake":"Lovart"},
+  "columns": ["hero","carton","label","unboxing","set"],
+  "reviews": [
+    {"order":["dune","lake"],"320":["B","B","B","B","B"],"1000":["B","B","B","B","B"],"strict":[false,false],
+     "notes":"木台和投影呼应原照，棕带、叶纹和内托展示突出。dune 瓶标更稳定。两套开箱宽度与外盒难对应。"},
+    {"order":["lake","dune"],"320":["A","B","B","A","A"],"1000":["A","A","B","A","A"],"strict":[false,false],
+     "notes":"小图 dune 盒标利落，放大后 lake 盒面压印和背面层级占优。跨图延续偏好 dune。两套结构均未自洽。"}
+  ]
+}

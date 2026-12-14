@@ -1,0 +1,186 @@
+{
+  "votes": {
+    "320": {
+      "hero": [
+        "Lovart",
+        "Lovart"
+      ],
+      "carton": [
+        "Lovart",
+        "ComfyArt"
+      ],
+      "label": [
+        "Lovart",
+        "ComfyArt"
+      ],
+      "unboxing": [
+        "Lovart",
+        "Lovart"
+      ],
+      "set": [
+        "Lovart",
+        "Lovart"
+      ]
+    },
+    "1000": {
+      "hero": [
+        "Lovart",
+        "Lovart"
+      ],
+      "carton": [
+        "Lovart",
+        "Lovart"
+      ],
+      "label": [
+        "Lovart",
+        "ComfyArt"
+      ],
+      "unboxing": [
+        "Lovart",
+        "Lovart"
+      ],
+      "set": [
+        "Lovart",
+        "Lovart"
+      ]
+    }
+  },
+  "downloads": {
+    "dune1": {
+      "original": [
+        1664,
+        2224
+      ],
+      "display": [
+        1664,
+        2224
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "a8f7f12cef01b905a2bd082d5c5417b9a977f46950945a449c7d52d357fa3c35",
+        "before.png": "a8f7f12cef01b905a2bd082d5c5417b9a977f46950945a449c7d52d357fa3c35",
+        "original.png": "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97"
+      }
+    },
+    "lake1": {
+      "original": [
+        1536,
+        2048
+      ],
+      "display": [
+        1536,
+        2048
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "8dfed6ed7de8827b702330ea6620420c0c7ea96400bee944ecc43df8eb268ccc",
+        "before.png": "8dfed6ed7de8827b702330ea6620420c0c7ea96400bee944ecc43df8eb268ccc",
+        "original.png": "754dada3f9fc3313a45958eb17fce2a33c58fb011b914a5fd3a8d5922903e40e"
+      }
+    },
+    "dune2": {
+      "original": [
+        2224,
+        1664
+      ],
+      "display": [
+        2224,
+        1664
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "6ec118b8d474abd682687c7f982c41159b8d97cdc68c98ce2091370179798377",
+        "before.png": "6ec118b8d474abd682687c7f982c41159b8d97cdc68c98ce2091370179798377",
+        "original.png": "3af45d5494284968057ceeb445687241283200d1f0b5d162819b9ac6bb67e0b9"
+      }
+    },
+    "lake2": {
+      "original": [
+        2048,
+        1536
+      ],
+      "display": [
+        2048,
+        1536
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "9de1a93b9c79445133bf0c5aca4939bda6bc1fa16b4d6fd7cfca315e013fccc6",
+        "before.png": "9de1a93b9c79445133bf0c5aca4939bda6bc1fa16b4d6fd7cfca315e013fccc6",
+        "original.png": "cda11007f9b9060d52abc594afe9b4f721c6f02261c8b4ca2a1bb6061ba3ca83"
+      }
+    },
+    "dune3": {
+      "original": [
+        2224,
+        1664
+      ],
+      "display": [
+        2224,
+        1664
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "96d51aa04934eb8e6c9cbcfa47d0ebf7431a5c09097a1b29cdf4ebbc4027eaa2",
+        "before.png": "96d51aa04934eb8e6c9cbcfa47d0ebf7431a5c09097a1b29cdf4ebbc4027eaa2",
+        "original.png": "3476b76166ea19a11ffa9b257ff9a2c669811d28d29f6a26f9bfa3de7eeaeaf5"
+      }
+    },
+    "lake3": {
+      "original": [
+        2048,
+        1536
+      ],
+      "display": [
+        2048,
+        1536
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "b72dfc23c5dab9c72914318bde0c282804d51d0b934cf4f786185b06a58f536d",
+        "before.png": "b72dfc23c5dab9c72914318bde0c282804d51d0b934cf4f786185b06a58f536d",
+        "original.png": "72e2e44efc07a8a04e3cc0ab56572848c662ffe385b5a733def51e2137658a4e"
+      }
+    },
+    "dune4": {
+      "original": [
+        2224,
+        1664
+      ],
+      "display": [
+        2224,
+        1664
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "b6c13ed0a22190f6f0f86290e10e24ce284e241383f6c3247ef09f4aa7e67f27",
+        "before.png": "b6c13ed0a22190f6f0f86290e10e24ce284e241383f6c3247ef09f4aa7e67f27",
+        "original.png": "8ce4bb7cc8d4c1c52c65b2c0697f45d4d619666f3679584709e9ee8f4f2f40af"
+      }
+    },
+    "lake4": {
+      "original": [
+        2048,
+        1536
+      ],
+      "display": [
+        2048,
+        1536
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "0e7e391a3ae84c3e1017f34b114e18456fa4b38262d86f6974e369958a1194ab",
+        "before.png": "0e7e391a3ae84c3e1017f34b114e18456fa4b38262d86f6974e369958a1194ab",
+        "original.png": "53563b1ebba17dcef41ddc074b9eb99d41d95703d8b09ab17a00986350afe49b"
+      }
+    }
+  }
+}
