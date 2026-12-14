@@ -359,13 +359,44 @@ _HTML_ONLY = re.compile(
 )
 
 
+_REVIEW_ONLY = re.compile(
+    r"(?:^|[，,。！？.!?；;：:\n])\s*(?:[请請]\s*|please\s+)?(?:[只仅僅](?:需|要)?\s*(?:[审審][图圖]|[评評][审審]|[审審]核|[检檢]查|核[对對])"
+    r"|\b(?:review only|only review|critique only|only critique)\b)", re.I,
+)
+_ORIGINAL_BRIEF = re.compile(r"(?:^|[，,。！？.!?；;\n])\s*(?:原[简簡][报報](?:如下)?|\boriginal brief)\s*[:：。\n]", re.I)
+_RESUME_REQUEST = re.compile(
+    r"(?:^|[。！？.!?；;\n])\s*(?:原[简簡][报報][结結]束|本[轮輪次]|当前任务|當前任務"
+    r"|(?:end of (?:original )?brief|current (?:request|task)|this turn)\b)", re.I,
+)
+# In a review, canvas/design nouns and writing feedback do not imply making media.
+_REVIEW_ACTION = re.compile(
+    r"生成|(?<![插漫图动])画(?!布|板|面|像|风|质|稿|中)|做|出图|出一|出两|出几|制作|创作|设计(?!稿|图|方案|风格|\s*(?:[，,。！？.!?；;]|$))"
+    r"|\b(?:generate|create|make|draw|render|produce|design(?=\s+\w))\b", re.I,
+)
+
+
+def _delivery_scope(text: str) -> str:
+    """Exclude a labelled reference brief, keeping any explicit return to the current task."""
+    marker = _ORIGINAL_BRIEF.search(text)
+    if marker and _REVIEW_ONLY.search(text, 0, marker.start()):
+        resume = _RESUME_REQUEST.search(text, marker.end() - 1)
+        return text[:marker.start()] + (text[resume.start():] if resume else "")
+    return text
+
+
+def _requests_generation(text: str) -> bool:
+    if not _REVIEW_ONLY.search(text):
+        return bool(_GEN_VERB.search(text))
+    return any(not _NO_GENERATION.search(text[:verb.start()]) for verb in _REVIEW_ACTION.finditer(text))
+
+
 def parse_goal(text: str) -> Optional[Goal]:
     """Deliverable kind + count from the user's request. None for chat / Q&A (no check)."""
     # Keep surrounding count words and nouns separate when removing geometry.
-    t = _GEN_GEOMETRY.sub(" ", text or "")
+    t = _GEN_GEOMETRY.sub(" ", _delivery_scope(text or ""))
     t = _MISSING_VISUAL_INPUT.sub(" ", t)
     html_only = _HTML_ONLY.search(t)
-    if not _GEN_VERB.search(t) and not html_only:
+    if not _requests_generation(t) and not html_only:
         return None
     has_image = bool(re.search(_KINDS["image"][0], t) or re.search(rf"\b(?:{_KINDS['image'][1]})\b", t, re.I))
     has_video = bool(re.search(_KINDS["video"][0], t) or re.search(rf"\b(?:{_KINDS['video'][1]})\b", t, re.I))
@@ -865,7 +896,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
           review_frames: Optional[ReviewReader] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
-    replacements, goal_text = _requested_text_replacements(goal_text or "")
+    replacements, goal_text = _requested_text_replacements(_delivery_scope(goal_text or ""))
     if (_WAIT_FOR_EXPORT.search(goal_text or "") and _export_clauses(goal_text or "")
             and not _has_delivery_attempt(blocks) and not _latest_ask_answered(blocks)):
         return SelfCheck(None, awaiting_input=True)

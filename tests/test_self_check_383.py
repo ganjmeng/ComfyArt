@@ -18,6 +18,41 @@ def test_missing_inputs_do_not_request_images():
     assert parse_goal("设计一张线框图").count == 1
 
 
+@pytest.mark.parametrize("brief", [
+    "核对画布上的印样。只审图，不生成、修改或上传。原简报如下。制作一张海报。",
+    "核对画布上的印样。只审图，不生成、修改或上传。",
+    "只审图，检查插画的设计，不要生成。",
+    "只审图，检查画面是否清晰，不生成图片，写出改进建议。",
+    "Review only. Check the poster design. Do not generate images.",
+    "Review only. Original brief: Create one poster and one video.",
+])
+def test_review_only_skips_generation_check(brief):
+    assert parse_goal(brief) is None
+    assert not check(brief, []).applies
+
+
+@pytest.mark.parametrize("brief", [
+    "先审图，再生成两张海报",
+    "不要只审图，请执行原简报：制作两张海报。",
+    "只审图，不生成。然后生成两张海报",
+    "只审图，不生成。原简报：制作一张海报。\n本轮要求：请生成两张海报。",
+    "Review only. Original brief: Create one poster. Current request: Design two posters.",
+])
+def test_explicit_generation_after_review_is_checked(brief):
+    goal = parse_goal(brief)
+    assert goal is not None and (goal.kind, goal.count) == ("image", 2)
+    assert check(brief, []).missing == 2
+
+
+def test_review_with_explicit_export_or_html_delivery_is_checked():
+    png = check("只审图，不生成。原简报：制作一张海报。原简报结束。导出画板为 PNG。", [])
+    assert png.from_native_export and png.missing == 1
+
+    brief = "只审图。原简报：设计一张海报。\n本轮只交付 HTML。"
+    assert parse_goal(brief).kind == "html"
+    assert check(brief, []).missing == 1
+
+
 def test_explicit_html_delivery_requires_a_live_page():
     brief = "设计图评审平台，仅交付可离线操作的 HTML，包含两个视图。"
     placed = [{"type": "tool_result", "name": "place_html", "text": '{"id":"shape:h"}'}]
