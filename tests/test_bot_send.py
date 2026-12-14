@@ -324,3 +324,26 @@ async def test_audio_only_turn_does_not_claim_images(bot_client, fake_provider, 
     prompt = fake_provider.last_turn.user_text
     assert "warm amber light" in prompt and "attached images" not in prompt
     assert ("selected skill" in prompt) == bool(skill)
+
+
+async def test_kit_preview_positions_count_document_pages_and_skip_missing_images(monkeypatch):
+    monkeypatch.setattr(bot_send, "ATTACH_MAX_COUNT", 4)
+    monkeypatch.setattr(bot_send, "read_document", lambda _: ("brief", 1, [{"data": "page"}]))
+    reads = []
+
+    def render(src):
+        reads.append(src)
+        if src == "missing":
+            raise FileNotFoundError(src)
+        return {"data": src}
+
+    monkeypatch.setattr(bot_send, "render_attachment", render)
+    refs = bot_send.parse_refs([{"src": "pose"}])
+    kits = bot_send.parse_kits([{"name": "A", "images": ["missing"]},
+                                {"name": "B", "images": ["outfit", "extra"]}])
+    images, lines = await bot_send.prepare_attachments(refs, kits, [{"name": "brief", "src": "doc"}])
+    assert reads == ["pose", "missing", "outfit"]
+    assert [im["data"] for im in images] == ["pose", "page", "outfit"]
+    assert "could not be attached: missing" in lines[-2]
+    assert "attached image 3: outfit" in lines[-1]
+    assert "not attached (limit): extra" in lines[-1]
