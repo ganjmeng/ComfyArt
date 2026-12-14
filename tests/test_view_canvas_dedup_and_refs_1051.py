@@ -478,20 +478,24 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         (192, 96), (384, 192),
     ]
     original = sources[1]
-    for metadata in ({}, {"id": ids[1], "source_width": 384}, sources[0],
-                     {**sources[1], "source_width": True}, {**sources[1], "source_height": 0},
-                     {**sources[1], "source_width": 2**53}):
+    for metadata in ({}, {"source_width": 384, "source_height": 192}, {"id": ids[1]}, {"id": ids[1], "source_width": 384},
+                     {**original, "source_width": True}, {**original, "source_height": 0},
+                     {**original, "source_width": 2**53}):
         sources[1] = metadata
         first, second = (await view(args))["tiles"]
         assert (first["source_width"], first["source_height"]) == (192, 96)
         assert (second["width"], second["height"]) == (96, 48)
         assert {"source_width", "source_height"}.isdisjoint(second)
+    for metadata in (sources[0], {**original, "crop": crops[1]}):
+        sources[1] = metadata
+        with pytest.raises(ValueError, match="Unexpected preview"):
+            await view(args)
+    sources[1] = original
     with pytest.raises(ValueError, match="No preview"):
         await view({**args, "ids": ids + ["shape:missing"]})
     for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}, {"ids": ["loose:0", ids[0]]}):
         with pytest.raises(ValueError, match="distinct"):
             await view({**args, **invalid})
-    sources[1] = original
     cropped = await view(cropped_args)
     assert requested_crops == list(zip(ids, crops))
     assert [(tile["id"], tile["crop"]) for tile in cropped["tiles"]] == list(zip(ids, crops))

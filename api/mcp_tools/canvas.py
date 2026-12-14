@@ -243,6 +243,9 @@ async def _contact_sheet(args, timeout):
         if crops:
             options["crop"] = crops[i]
         reply = await submit_command("view_canvas", options, PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
+        # Whole previews may omit source metadata, but must not contradict the requested tile.
+        if not crops and (reply.get("id") not in (None, shape_id) or reply.get("crop") is not None):
+            raise ValueError(f"Unexpected preview for {shape_id}: expected the whole shape")
         if crops and (reply.get("id") != shape_id or reply.get("crop") != crops[i]):
             raise ValueError(f"Unconfirmed crop for {shape_id}")
         if not reply.get("png"):
