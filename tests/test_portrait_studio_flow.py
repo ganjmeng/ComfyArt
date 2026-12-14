@@ -474,19 +474,18 @@ def test_shot_crops_follow_the_reference_notes():
     assert "waist up" not in ps.SHOT_LINE["half"] and "mid-thigh" not in ps.SHOT_LINE["three_quarter"]
 
 
-_SHARED_POSE_POINTS = ("S-curve spine", "one shoulder slightly higher than the other",
-                       "chin slightly forward and down to tighten the jawline",
-                       "hands in pockets or hanging naturally at the sides", "avoid finger distortion",
-                       "negative space kept at the sides of the waist")
-
-
 @pytest.mark.parametrize("shot", ps.SHOT_KEYS)
-def test_every_pose_line_is_the_shared_reference_posing(shot):
-    """notes.txt 摆姿: S 型脊柱 + 一肩微高一肩微低 + 下巴前伸微低拉紧下颌线；插兜 / 自然垂落侧手，规避手指畸变，腰侧保留负空间."""
+def test_pose_matches_visible_framing(shot):
     pose = ps.POSE_LINE[shot]
-    for point in _SHARED_POSE_POINTS:
-        assert point in pose, (shot, point)
-    assert pose.startswith(ps.POSE_HEAD + " " + ps.POSE_SHARED)
+    assert "one shoulder slightly higher than the other" in pose
+    assert "chin slightly forward and down to tighten the jawline" in pose
+    if shot == "closeup":
+        assert "headroom" in pose and "neckline" in pose
+        assert all(word not in pose for word in ("hands", "waist", "only the shoulders"))
+    else:
+        for point in ("S-curve spine", "hands in pockets or hanging naturally at the sides",
+                      "avoid finger distortion", "negative space kept at the sides of the waist"):
+            assert point in pose
     for line in (pose, ps.SHOT_LINE[shot]):
         low = line.lower()
         for banned in ("cross", "eyes to the lens", "weight on one leg", "lens", "confident"):

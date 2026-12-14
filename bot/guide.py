@@ -7,6 +7,8 @@ IMAGE_PROMPT_RULES = (
     "(e.g. 标志 / LOGO). "
     "Do not invent dates or other facts that were not provided. "
     "For a follow-up view, reuse the actual canvas image ID in refs even if no new image is attached. "
+    "When using a reference, name the visible details to preserve separately from the requested changes. "
+    "For a new framing, keep key details clear of crop edges without forcing off-frame elements into view. "
     "With no refs or base, describe the intended appearance directly without claiming a supplied image. "
     "Use a complete visual prompt and real IDs or URLs only, never placeholders."
 )
