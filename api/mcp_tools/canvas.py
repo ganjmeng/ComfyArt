@@ -145,16 +145,19 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
-def _compose_sheet(previews, columns, side):
+def _compose_sheet(previews, columns, side, sizes=None):
     rows = math.ceil(len(previews) / columns)
-    sheet = Image.new("RGB", (columns * side, rows * side), "#e5e5e5")
+    cell_w, cell_h = (sizes[0][0] + 4, max(h for _, h in sizes) + 4) if sizes else (side, side)
+    sheet = Image.new("RGB", (columns * cell_w, rows * cell_h), "#e5e5e5")
     tiles = []
     for i, (shape_id, data) in enumerate(previews):
         with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
-            if max(image.size) > side - 4:
+            if sizes and image.size != sizes[i]:
+                raise ValueError(f"Unexpected tile size for {shape_id}, expected {sizes[i]}")
+            if not sizes and max(image.size) > side - 4:
                 raise ValueError("Canvas preview exceeded its requested size")
-            x = (i % columns) * side + (side - image.width) // 2
-            y = (i // columns) * side + (side - image.height) // 2
+            x = (i % columns) * cell_w + (cell_w - image.width) // 2
+            y = (i // columns) * cell_h + (cell_h - image.height) // 2
             rgba = image.convert("RGBA")
             sheet.paste(rgba, (x, y), rgba)
             tiles.append({"id": shape_id, "x": x, "y": y, "width": image.width, "height": image.height})
@@ -164,9 +167,27 @@ def _compose_sheet(previews, columns, side):
             "_images": [{"data": base64.b64encode(buffer.getvalue()).decode("ascii"), "mime": "image/png"}]}
 
 
+def _tile_sizes(crops, width, columns, limit):
+    if not crops or type(width) is not int or width < 1:
+        raise ValueError("tile_width requires tile_crops and a positive integer width")
+    if (width + 4) * columns > limit:
+        raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
+    sizes = []
+    for crop in crops:
+        w, h = crop["width"], crop["height"]
+        if max(w, h) >= 2**53 or width > w:
+            raise ValueError("Use safe integer crop dimensions and do not enlarge the source crop")
+        # Keep the same order of operations as previewPixels for landscape crops.
+        height = max(1, int(h * (width / w) + 0.5))
+        sizes.append((width, height))
+    if (max(h for _, h in sizes) + 4) * math.ceil(len(crops) / columns) > limit:
+        raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
+    return sizes
+
+
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
-    if (set(args) - {"ids", "max_px", "tile_crops"} or not isinstance(ids, list)
+    if (set(args) - {"ids", "max_px", "tile_crops", "tile_width"} or not isinstance(ids, list)
             or not 2 <= len(ids) <= 6
             or not all(isinstance(i, str) and re.fullmatch(r"shape:\S+", i) for i in ids)
             or ("tile_crops" not in args and len(set(ids)) != len(ids))):
@@ -186,7 +207,9 @@ async def _contact_sheet(args, timeout):
     if type(limit) is not int or limit < 128:
         raise ValueError("A contact sheet needs max_px of at least 128")
     columns = 2 if len(ids) <= 4 else 3
-    side = min(limit, 2048) // columns
+    limit = min(limit, 2048)
+    side = limit // columns
+    sizes = _tile_sizes(crops, args["tile_width"], columns, limit) if "tile_width" in args else None
     previews = []
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
     loop = asyncio.get_running_loop()
@@ -195,7 +218,7 @@ async def _contact_sheet(args, timeout):
         remaining = deadline - loop.time()
         if remaining <= 0:
             raise ValueError("Contact sheet timed out. Review fewer items together.")
-        options = {"ids": [shape_id], "max_px": side - 4}
+        options = {"ids": [shape_id], "max_px": max(sizes[i]) if sizes else side - 4}
         if crops:
             options["crop"] = crops[i]
         reply = await submit_command("view_canvas", options, PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
@@ -204,7 +227,7 @@ async def _contact_sheet(args, timeout):
         if not reply.get("png"):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
-    result = await asyncio.to_thread(_compose_sheet, previews, columns, side)
+    result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes)
     if crops:
         for tile, rect in zip(result["tiles"], crops):
             tile["crop"] = rect
@@ -240,8 +263,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         args = dict(args)
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
-        if action == "view_canvas" and "tile_crops" in args:
-            raise ValueError("tile_crops requires contact_sheet=true")
+        if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
+            raise ValueError("tile_crops and tile_width require contact_sheet=true")
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
@@ -1190,6 +1213,9 @@ SPECS: dict[str, dict] = {
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
              "tiles gives preview coordinates only. No crop or skill_image. max_px at least 128."},
+         "tile_width": {"type": "integer", "minimum": 1, "description":
+             "With tile_crops, preview each crop at this exact width in pixels, preserving aspect ratio. "
+             "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},
          "tile_crops": {"type": "array", "items": _schema(_CROP_RECT, list(_CROP_RECT)),
              "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
              "Use each source's own dimensions. Returned tiles[].crop is in source pixels."},
