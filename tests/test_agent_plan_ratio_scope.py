@@ -76,7 +76,10 @@ def test_discovery_finds_every_generic_agent_plan_skill():
         assert row.get("agent_plan") is True
         assert sid not in PRESET_PLAN_SKILLS
         assert sid not in TYPE_OUTPUTS_982
-        assert row.get("ratio_pixels") == AGENT_PLAN_RATIO_PIXELS
+        sizes = row["ratio_pixels"]
+        assert {ratio: sizes.get(ratio) for ratio in AGENT_PLAN_RATIO_PIXELS} == AGENT_PLAN_RATIO_PIXELS, sid
+        for ratio in sizes.keys() - AGENT_PLAN_RATIO_PIXELS.keys():
+            assert sizes[ratio] == USER_RATIOS.get(sid, {}).get(ratio), (sid, ratio)
 
 
 def test_u2_u6_roster_is_agent_plan_skills_in_user_ratios():

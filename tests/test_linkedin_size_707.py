@@ -167,7 +167,7 @@ def _run(tool, **args):
 
 
 def test_relay_auto_submits_qwen_and_does_not_claim_a_file(relay):
-    out = _run("generate_image", prompt="Professional LinkedIn banner, headline in quotes", skill="linkedin-banner")
+    out = _run("generate_image", prompt="Professional LinkedIn banner, headline in quotes", skill="linkedin-banner", ratio="4:1")
     assert SENT and SENT[0][0] == "generate_image"
     sent = SENT[0][1]
     assert sent["model"] == QWEN
@@ -181,7 +181,7 @@ def test_relay_auto_submits_qwen_and_does_not_claim_a_file(relay):
 
 
 def test_relay_named_flare_does_not_submit(relay):
-    out = _run("generate_image", prompt="banner", skill="linkedin-banner", model=FLARE, width=1820, height=1024)
+    out = _run("generate_image", prompt="banner", skill="linkedin-banner", model=FLARE, ratio="4:1", width=1820, height=1024)
     assert SENT == []
     assert out["submitted"] is False
     assert out["requested_size"] == {"width": 1584, "height": 396}  # skill size replaces the invented 1820×1024
@@ -190,7 +190,7 @@ def test_relay_named_flare_does_not_submit(relay):
 
 
 def test_relay_refs_use_the_edit_schema_not_flare(relay):
-    out = _run("generate_image", prompt="banner", skill="linkedin-banner", refs=["shape:face"])
+    out = _run("generate_image", prompt="banner", skill="linkedin-banner", ratio="4:1", refs=["shape:face"])
     assert SENT[0][1]["edit_model"] == QWEN_EDIT
     assert SENT[0][1].get("model") != FLARE
     assert out["provider_submit"] == {"size": "1584*396"}
@@ -237,7 +237,10 @@ def test_hidden_size_allowlist_only_covers_qwen_image_20():
 ])
 def test_relay_exact_skills_with_refs_submit_qwen_edit_size(relay, skill, w, h):
     """#828 exact-size skills with a reference image go through generate_image and submit W*H on the edit model."""
-    out = _run("generate_image", prompt="skill canvas with a reference", skill=skill, refs=["shape:face"])
+    kwargs = {"prompt": "skill canvas with a reference", "skill": skill, "refs": ["shape:face"]}
+    if skill == "linkedin-banner":
+        kwargs["ratio"] = "4:1"  # #1116: official 4:1 fills 1584×396; no placeholder
+    out = _run("generate_image", **kwargs)
     assert SENT and SENT[-1][0] == "generate_image"
     sent = SENT[-1][1]
     assert sent["edit_model"] == QWEN_EDIT
@@ -263,7 +266,7 @@ def test_relay_non_allowlisted_hidden_size_is_blocked(relay, monkeypatch):
         return catalog
 
     monkeypatch.setattr(wavespeed, "catalog", catalog_fn)
-    out = _run("generate_image", prompt="banner", skill="linkedin-banner", model=mid, refs=["shape:face"])
+    out = _run("generate_image", prompt="banner", skill="linkedin-banner", model=mid, ratio="4:1", refs=["shape:face"])
     assert SENT == []
     assert out["submitted"] is False
     assert out["model"] == mid
@@ -433,7 +436,10 @@ def test_relay_every_auto_models_pin_is_honoured_with_refs(relay, monkeypatch):
     ("linkedin-banner", 1584, 396, "1584*396"),
 ])
 def test_relay_unpinned_exact_skills_with_refs_still_qwen(relay, skill, w, h, size):
-    out = _run("generate_image", prompt="skill canvas", skill=skill, refs=["shape:ref1"])
+    kwargs = {"prompt": "skill canvas", "skill": skill, "refs": ["shape:ref1"]}
+    if skill == "linkedin-banner":
+        kwargs["ratio"] = "4:1"
+    out = _run("generate_image", **kwargs)
     sent = SENT[-1][1]
     assert sent["edit_model"] == QWEN_EDIT
     assert sent.get("model") not in {FLARE, PRO_EDIT, NANO_EDIT}
@@ -588,7 +594,7 @@ def test_size_lock_preference_cases():
 
 
 def test_failed_banner_is_not_retried_on_flare(relay):
-    out = _run("generate_image", prompt="banner", skill="linkedin-banner", fallback_for=QWEN)
+    out = _run("generate_image", prompt="banner", skill="linkedin-banner", ratio="4:1", fallback_for=QWEN)
     assert SENT == []
     assert out["submitted"] is False
     assert FLARE not in out["note"]
