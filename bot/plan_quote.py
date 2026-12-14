@@ -34,7 +34,9 @@ ModelsFor = Callable[[str], Awaitable[list[tuple[str, Optional[float]]]]]
 # api.mcp_tools.canvas.quote_route, so an Auto step is named and priced as the model it will run on.
 # #959: the third argument is the step's 0-based place in the quoted plan, so a per-image skill
 # previews image 1..n instead of pricing every step as image 1.
-Router = Callable[..., Optional[tuple[str, dict]]]
+Route = Optional[tuple[str, dict]]
+Router = Callable[..., Route]
+Preflight = Callable[[list[dict], list[int]], dict[int, Route]]
 
 QUOTE_TOOL = "quote_plan"
 
@@ -545,20 +547,26 @@ class _StepPrice:
     quote_key: str = ""
 
 
+class QuotePreparationRefused(ValueError):
+    """A step needs input before any line of this plan can be priced."""
+
+    def __init__(self, result: dict):
+        self.result = result
+        super().__init__(str(result.get("error") or result.get("prompt") or "Plan needs input"))
+
+
 async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
-                      router: Optional[Router] = None, position: int = 0) -> _StepPrice:
+                      routed: Route) -> _StepPrice:
     """(line amount, approx, model id to show, optional model_choice for the quote copy,
     optional param-block, paid units, source, reason). Unknown prices use the dearest model of that type.
     #910: with a router, the step is shown and priced as the model it is routed to (Auto included), with its
     reference images counted, so the card's model and price are the ones that will run.
-    #959: `position` is the step's place in the quoted plan (see _plan_positions).
     #968: the pricer's source is carried through; an `estimate` line is marked 约 and an explicit
     `unpriced` answer never borrows another model's number."""
     tool, args, model = step["tool"], step["arguments"], step["model"]
     inputs = price_inputs(args)
     units = units_of(tool, args)
     feature = feature_of_step(tool, args)
-    routed = _route(router, tool, args, position) if router is not None and not step.get("svg_blocked") else None
     choice = None
     quoted_plan = None
     quoted_snapshot = None
@@ -692,7 +700,8 @@ def _needs_ask(total: float, threshold: float, unknown_price: bool) -> bool:
 
 async def build_quote(steps: object, lang: str, *, threshold: float,
                       pricer: Pricer, models_for: ModelsFor, router: Optional[Router] = None,
-                      active_skill: Optional[str] = None, force_confirm: bool = False) -> Optional[Quote]:
+                      active_skill: Optional[str] = None, force_confirm: bool = False,
+                      preflight: Optional[Preflight] = None) -> Optional[Quote]:
     """A quote for 2+ steps. #418: a single step gets a quote only when it needs asking
     (unknown price, threshold 0, or spend >= threshold); otherwise None (no card, run as before).
     #904: a known 0-credit plan never asks, and a blocked step makes no paid call."""
@@ -707,7 +716,9 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
     priced_currency = ""
     priced_keys: list[str] = []
     positions = _plan_positions(prepared)
-    for step, position in zip(prepared, positions):
+    # Validate the whole plan before pricing. Equal arguments can have different positions.
+    checked = preflight(prepared, positions) if preflight else {}
+    for i, (step, position) in enumerate(zip(prepared, positions)):
         if step.get("svg_blocked"):
             lines.append(Line(
                 text=step["svg_blocked"]["message"], price="", amount=0.0, approx=True,
@@ -715,7 +726,10 @@ async def build_quote(steps: object, lang: str, *, threshold: float,
                 units=0, source=SOURCE_UNPRICED, reason="svg_blocked",
             ))
             continue
-        priced = await _price_step(step, pricer, models_for, router, position)
+        routed = checked.get(i)
+        if i not in checked and router is not None:
+            routed = _route(router, step["tool"], step["arguments"], position)
+        priced = await _price_step(step, pricer, models_for, routed)
         show, routed_choice, blocked, units = priced.show, priced.choice, priced.blocked, priced.units
         if blocked:
             # #956 / #957: required params are missing; name the real refusal and price nothing.

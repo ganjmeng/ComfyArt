@@ -91,7 +91,7 @@ async def test_banner_quote_and_relay_use_current_card_decisions(monkeypatch, st
     reference = "shape:unrelated" if mode == "wrong-board" else "shape:direction-board"
     flags = {"refs": [reference], "ref_modes": ["content"]} if mode in {"A", "B", "wrong-board", "without-board", "unmapped", "skipped-second"} else {}
     args = _stage_args(stage, base="shape:ignored-legacy-base", **flags)
-    model, quoted = canvas.quote_route("generate_image", args, catalog=FIXTURE, banner_chat_id=state.chat_id)
+    model, quoted = canvas.quote_route("generate_image", args, catalog=FIXTURE, chat_id=state.chat_id)
     token = BOT_CHAT_ID.set(state.chat_id)
     try:
         payload = await canvas.TOOLS["generate_image"]["handler"](args)
@@ -171,21 +171,30 @@ async def test_board_receipt_survives_inferred_stage_through_local_relay(monkeyp
 
         final = _stage_args(None, refs=["shape:direction-board"], ref_modes=["content"])
         final.pop("banner_stage")
-        model, payload = canvas.quote_route("generate_image", final, banner_chat_id=state.chat_id)
+        model, payload = canvas.quote_route("generate_image", final, chat_id=state.chat_id)
         assert model == SUNBURST_EDIT, payload
         assert payload["images"] == ["ref-1"] and payload["ratio"] == "16:9"
         assert bot_asks.latest_youtube_board_receipt(state.chat_id).shape_id == "shape:direction-board"
+        route = canvas.quote_route
+        positions = []
+
+        def tracked(*args, **kwargs):
+            positions.append(kwargs.get("position"))
+            return route(*args, **kwargs)
+
+        monkeypatch.setattr(canvas, "quote_route", tracked)
         quote = await provider._quote_steps(
             [{"tool": "generate_image", "text": "Final banner", "arguments": final}],
-            "en", banner_chat_id=state.chat_id,
+            "en", chat_id=state.chat_id,
         )
+        assert positions == [0]  # the price pass reuses the preflight route
         assert quote.ask and quote.image_units == 1
         [(priced_model, priced_inputs)] = prices
         assert priced_model == SUNBURST_EDIT and priced_inputs["images"] == ["ref-1"]
         assert "banner_stage" not in priced_inputs
 
         wrong = {**final, "refs": ["shape:unrelated"]}
-        blocked_model, blocked = canvas.quote_route("generate_image", wrong, banner_chat_id=state.chat_id)
+        blocked_model, blocked = canvas.quote_route("generate_image", wrong, chat_id=state.chat_id)
         assert blocked_model == "" and blocked["param_blocked"]["submitted"] is False
         await dispatch("generate_image", wrong, "wrong")
         assert [action for action, _ in captured] == ["generate_image", "wait_generation"]
