@@ -58,12 +58,12 @@ EXPECTED = [
     ('pose-fission', 'base', {'ratio': '3:4'}, 'skill', {'count': 1, 'edit_model': 'google/nano-banana-pro/edit', 'edit_resolution': '2k', 'ratio': '3:4'}),
     ('pose-fission', 'base', {'height': 1536, 'width': 1024}, 'skill', {'count': 1, 'edit_model': 'google/nano-banana-pro/edit', 'edit_resolution': '2k', 'ratio': '3:4'}),
     ('pose-fission', 'base', {'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}, 'skill', {'count': 1, 'edit_model': 'google/nano-banana-pro/edit', 'edit_resolution': '2k', 'ratio': '3:4'}),
-    ('pose-fission', 'none', {}, 'need_person_photo', {'count': 1, 'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}),
+    ('pose-fission', 'none', {}, 'need_person_photo', {'count': 1}),  # #1113: agent_plan row, no placeholder canvas
     ('pose-fission', 'none', {'height': 2048, 'ratio': '3:4', 'width': 1536}, 'need_person_photo', {'count': 1, 'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}),
-    ('pose-fission', 'none', {'height': 1024, 'ratio': '1:1', 'width': 1024}, 'need_person_photo', {'count': 1, 'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}),
-    ('pose-fission', 'none', {'height': 1152, 'ratio': '16:9', 'width': 2048}, 'need_person_photo', {'count': 1, 'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}),
+    ('pose-fission', 'none', {'height': 1024, 'ratio': '1:1', 'width': 1024}, 'need_person_photo', {'count': 1, 'height': 2048, 'ratio': '1:1', 'size_lock': True, 'width': 2048}),  # #1113: 1:1 from the agent_plan table
+    ('pose-fission', 'none', {'height': 1152, 'ratio': '16:9', 'width': 2048}, 'need_person_photo', {'count': 1, 'height': 1152, 'ratio': '16:9', 'size_lock': True, 'width': 2048}),  # #1113: 16:9 from the agent_plan table
     ('pose-fission', 'none', {'ratio': '3:4'}, 'need_person_photo', {'count': 1, 'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}),
-    ('pose-fission', 'none', {'height': 1536, 'width': 1024}, 'need_person_photo', {'count': 1, 'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}),
+    ('pose-fission', 'none', {'height': 1536, 'width': 1024}, 'need_person_photo', {'count': 1, 'height': 1536, 'size_lock': True, 'width': 1024}),  # #1113: no placeholder canvas
     ('pose-fission', 'none', {'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}, 'need_person_photo', {'count': 1, 'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}),
     ('pose-fission', 'refs', {}, 'skill', {'count': 1, 'edit_model': 'google/nano-banana-pro/edit', 'edit_resolution': '2k', 'ratio': '3:4'}),
     ('pose-fission', 'refs', {'height': 2048, 'ratio': '3:4', 'width': 1536}, 'skill', {'count': 1, 'edit_model': 'google/nano-banana-pro/edit', 'edit_resolution': '2k', 'ratio': '3:4'}),

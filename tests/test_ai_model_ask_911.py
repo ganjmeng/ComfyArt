@@ -520,11 +520,11 @@ def test_apply_generate_does_not_fill_skill_outside_ai_model_sessions(monkeypatc
     assert "width" not in studio and "height" not in studio
     assert "size_lock" not in studio
 
-    # Pre-existing OUTPUTS path: skill + size_lock, not the ai-model pin fill.
+    # #1113: pose-fission is an agent_plan row: skill is filled, no invented size.
     pf = apply_generate({"prompt": "x"}, "pose-fission")
     assert pf["skill"] == "pose-fission"
-    assert pf.get("size_lock") is True
-    assert pf.get("width") == 1536 and pf.get("height") == 2048
+    assert "size_lock" not in pf
+    assert "width" not in pf and "height" not in pf
 
 
 def test_apply_generate_does_not_override_explicit_model_on_ai_model():

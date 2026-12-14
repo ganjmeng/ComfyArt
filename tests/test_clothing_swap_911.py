@@ -30,10 +30,10 @@ BOT_SEND = ROOT / "api/bot_send.py"
 PORTRAIT_SHOTS_708_CONST_SHA256 = "97edb7c18215e4a283b86633908872f3b3c4146d9bb748d71c0d3510798cfc8b"
 CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485261625c0627fe"
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
-OTHER_SKILL_ENTRIES_SHA256 = "2ad60841e1fad345056a950d214a5c50677beea4d4cc12d3a7ac195621f84541"
+OTHER_SKILL_ENTRIES_SHA256 = "f8d258b480cc26863c3c82be7851c827ff23506f1859ccb0059762451f6f0e30"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
 # #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, #1081 commerce-strategist, #1084 lifestyle-scene, #1086 promo-ecommerce, #1127 logo-animation, #1129 restaurant-website, #1137 interior-architectural-visualization, #1131 crayon-sketch, #1123 premium-website, #1125 motion-poster-generator, #1135 crt-interface, #1133 ppt-visual, and #1138 animated-poster are excluded below.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "d7c654e4c7a2a10be12301a347e7b86d63f02c9d50a43b830d4b87328b397fc7"
+UNCHANGED_SKILL_ENTRIES_SHA256 = "6f4c939910d4840e01e562c63be6f02c6da853a4ec4fef768e58f286f97cec61"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -732,8 +732,9 @@ def test_qa5_other_skills_do_not_follow_ref():
     assert follows_ref("clothing-swap") and follows_ref("AI服装换装")
     for sid in ("pose-fission", "before-after", "game-art", "linkedin-banner", "studio-model", "ai-model", ""):
         assert not follows_ref(sid)
+    # #1113: pose-fission is an agent_plan row; a landscape ref never sets its canvas.
     pose = apply_generate({"prompt": "x"}, "pose-fission", ref_image=_png(1920, 1080))
-    assert (pose["width"], pose["height"], pose["ratio"]) == (1536, 2048, "3:4")
+    assert "width" not in pose and "height" not in pose and "ratio" not in pose
     assert "_ref_ratio" not in pose
 
 
