@@ -142,6 +142,39 @@ class SqliteRunStore(RunStore):
         with db.session() as s:
             return s.scalar(select(AgentRun.id).where(scope)) is not None
 
+    def answer_generated_choice(self, run_id, lease_owner, *, owner_id, workspace_id, chat_id,
+                                project_id, step, expected, option_id, answered_at):
+        """Consume the exact pending offer under the active owner and current checkpoint."""
+        from ..bot.generated_choice import restore
+
+        now = self._clock()
+        scope = _owned_lease(run_id, lease_owner, now, owner_id=owner_id, workspace_id=workspace_id,
+                             chat_id=chat_id, project_id=project_id)
+        awaiting = and_(scope, AgentRun.step == step, AgentRun.status == "awaiting_confirm",
+                        AgentRun.status_detail == "generated_choice")
+        if restore(expected) is None or expected["status"] != "offered":
+            return None
+        rows = expected["rows"]
+        if ((option_id is None and len(rows) != 1)
+                or (option_id is not None and not any(row["option_id"] == option_id for row in rows))):
+            return None
+        answer = {**expected, "status": "selected" if option_id else "revise",
+                  "selected": option_id, "answered_at": answered_at}
+        if restore(answer) is None:
+            return None
+        with db.session() as s, s.begin():
+            saved = s.scalar(select(AgentRun.state).where(awaiting))
+            try:
+                state = json.loads(saved) if saved else {}
+            except ValueError:
+                return None
+            if (not isinstance(state, dict) or state.get("input_image_source") is not None
+                    or state.get("generated_choice") != expected):
+                return None
+            state["generated_choice"] = answer
+            res = s.execute(update(AgentRun).where(awaiting, AgentRun.state == saved).values(
+                state=json.dumps(state, ensure_ascii=False), status="running", status_detail="", updated_at=now))
+            return state["generated_choice"] if res.rowcount == 1 else None
 
     def acquire_lease(self, run_id, lease_owner, ttl_s):
         now = self._clock()

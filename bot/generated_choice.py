@@ -1,12 +1,14 @@
-"""Verified single image sources for a leased run."""
+"""Verified input, generated source, or human-selected placement for a leased run."""
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 from .agent_loop import LeaseLost
 
 if TYPE_CHECKING:
     from .agent_loop import RunContext
+    from .providers import TurnHandle, TurnRequest
 
 _VERSION = 1
 _PROOF_KEYS = ("holder_id", "task_id", "shape_id", "asset_id", "src")
@@ -48,10 +50,13 @@ def restore(value: object) -> dict | None:
         return None
     phase = value.get("status")
     rows = value.get("rows")
-    if value.get("mode") != "single" or phase not in ("collecting", "bound"):
-        return None
-    if (not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict)
-            or ("placement" in rows[0]) != (phase == "bound")):
+    single = value.get("mode") == "single"
+    if single:
+        if (phase not in ("collecting", "bound") or not isinstance(rows, list) or len(rows) != 1
+                or not isinstance(rows[0], dict) or ("placement" in rows[0]) != (phase == "bound")
+                or any(k in value for k in ("selected", "ask_id", "answered_at", "expires_at"))):
+            return None
+    elif "mode" in value or phase not in ("collecting", "offered", "selected", "revise") or not isinstance(rows, list) or not rows:
         return None
     if any(not isinstance(row, dict)
            or any(not isinstance(row.get(key), str) or not row[key] for key in ("row_id", "option_id", "label"))
@@ -59,12 +64,26 @@ def restore(value: object) -> dict | None:
         return None
     if any(len({row[key] for row in rows}) != len(rows) for key in ("row_id", "option_id")):
         return None
+    placements = [row["placement"] for row in rows if "placement" in row]
+    if any(len({proof[key] for proof in placements}) != len(placements) for key in _PROOF_KEYS):
+        return None
     refs = value.get("user_refs")
     if not isinstance(refs, list) or any(not isinstance(ref, str) or not ref for ref in refs):
         return None
     if type(value.get("producer_stage")) is not int or value["producer_stage"] < 1:
         return None
-    if phase == "bound" and not _digest(rows[0]["placement"].get("digest")):
+    if single:
+        return value if phase == "collecting" or _digest(placements[0].get("digest")) else None
+    deadline = value.get("expires_at")
+    if phase != "collecting" and (not value.get("ask_id") or not value.get("message_id")
+                                  or type(deadline) not in (int, float) or not math.isfinite(deadline)
+                                  or any("placement" not in row for row in rows)):
+        return None
+    if phase in ("selected", "revise"):
+        answered_at = value.get("answered_at")
+        if type(answered_at) not in (int, float) or not math.isfinite(answered_at) or answered_at >= deadline:
+            return None
+    if phase == "selected" and sum(row["option_id"] == value.get("selected") for row in rows) != 1:
         return None
     return value
 
@@ -79,11 +98,13 @@ def _checkpoint(run: RunContext, record: dict, **status) -> None:
         raise
 
 
-def configure(run: RunContext, batch_id: str, rows: list[dict], *, user_refs=(), producer_stage=1,
-              single: bool = False) -> bool:
+def configure(run: RunContext, batch_id: str, rows: list[dict], *, user_refs=(), producer_stage=1, single: bool = False) -> bool:
     """Stage the producer batch after checking the lease. The caller checkpoints it with the approved quote."""
-    if (not single or not isinstance(batch_id, str) or not batch_id or len(rows) != 1
-            or not run.owns_lease()):
+    from ..api.bot_asks import _MAX_OPTIONS
+
+    if type(single) is not bool or (single and len(rows) != 1):
+        return False
+    if not isinstance(batch_id, str) or not batch_id or not 1 <= len(rows) <= _MAX_OPTIONS or not run.owns_lease():
         return False
     if type(producer_stage) is not int or producer_stage < 1:
         return False
@@ -94,12 +115,16 @@ def configure(run: RunContext, batch_id: str, rows: list[dict], *, user_refs=(),
         return False
     refs = list(dict.fromkeys(ref for ref in user_refs if isinstance(ref, str) and ref))
     current = run.generated_choice
-    if current:
+    if getattr(run, "input_image_source", None) is not None or (current is not None and (
+            not restore(current) or (current.get("mode") == "single") != single)):
+        return False
+    if current and current.get("status") != "revise":
         signature = [(row["row_id"], row["label"]) for row in rows]
         return (current["batch_id"] == batch_id and current["user_refs"] == refs
-                and (current.get("mode") == "single") == single
                 and current["producer_stage"] == producer_stage
                 and [(row["row_id"], row["label"]) for row in current["rows"]] == signature)
+    if current and current["batch_id"] == batch_id:
+        return False
     candidates = [{"row_id": row["row_id"], "label": row["label"], "option_id": chr(ord("A") + i)}
                   for i, row in enumerate(rows)]
     run.generated_choice = {"version": _VERSION, "batch_id": batch_id, "rows": candidates,
@@ -114,7 +139,8 @@ def record_placement(run: RunContext, batch_id: str, row_id: str, *, holder_id: 
                      client_id: str = "") -> bool:
     """Attach a placement obtained from the protected provider and wait receipts."""
     current = run.generated_choice
-    if not current or current["batch_id"] != batch_id or not run.owns_lease():
+    if (getattr(run, "input_image_source", None) is not None or not restore(current)
+            or current["batch_id"] != batch_id or not run.owns_lease()):
         return False
     proof = {"holder_id": holder_id, "task_id": task_id, "shape_id": shape_id, "asset_id": asset_id, "src": src}
     if not _placement(proof):
@@ -142,9 +168,90 @@ def record_placement(run: RunContext, batch_id: str, row_id: str, *, holder_id: 
 
 def selected_source(run: RunContext | None) -> dict | None:
     attached = getattr(run, "input_image_source", None)
-    if attached and attached.get("ref_id"):
-        return dict(attached)
     current = getattr(run, "generated_choice", None)
-    if current and current.get("mode") == "single" and current["status"] == "bound":
+    if attached is not None:
+        source = restore_input_source(attached)
+        return dict(source) if current is None and source and "ref_id" in source else None
+    if not restore(current):
+        return None
+    if current["status"] == "bound":
         return dict(current["rows"][0]["placement"])
-    return None
+    if current["status"] != "selected":
+        return None
+    return next((dict(row["placement"]) for row in current["rows"] if row["option_id"] == current["selected"]), None)
+
+
+async def ask(run: RunContext, turn: TurnRequest, handle: TurnHandle) -> dict:
+    """Offer a verified batch and persist the selected source before acknowledging the answer."""
+    import time
+
+    from ..api import bot_asks, chat_store
+    from ..api.bot_turns import ACTIVE_TURNS
+    from ..api.mcp_tools.bot_tools import _await_ask
+
+    record = run.generated_choice
+    state = ACTIVE_TURNS.get(turn.chat_id)
+    chat = chat_store.get_chat(turn.chat_id)
+    if (not restore(record) or "mode" in record or getattr(run, "input_image_source", None) is not None
+            or state is None or state.handle is not handle or handle.stop_requested
+            or chat is None or (chat.get("project") or "local") != run.project_id
+            or run.chat_id != turn.chat_id or not run.owns_lease()):
+        return {"status": "unavailable"}
+    if source := selected_source(run):
+        return _answer(record["selected"], source)
+    if record["status"] == "revise" or any("placement" not in row for row in record["rows"]):
+        return {"status": "unavailable"}
+    previous = bot_asks.PENDING.get(record.get("ask_id"))
+    if previous is not None:
+        if previous.generated_choice_owner is state and not previous.abandoned:
+            return {"status": "pending"}
+        bot_asks.resolve_ask(previous.id, "cancelled")
+
+    en = turn.lang == "en"
+    options = [{"id": row["option_id"], "label": row["label"], "image_url": row["placement"]["src"]}
+               for row in record["rows"]]
+    if len(options) == 1:
+        options.append({"id": "revise", "label": "Revise this direction" if en else "返回修改方向"})
+    spec = bot_asks.validate_spec({"prompt": "Which direction should we use?" if en else "请选择要采用的方向",
+                                   "options": options, "preselect": False})
+    expires = time.time() + bot_asks.ASK_TIMEOUT_S
+    spec.update(kind=bot_asks.GENERATED_CHOICE_KIND, expires_at=expires, lang="en" if en else "zh")
+    pending = bot_asks.PendingAsk(turn.chat_id, state.message_id, spec, owner_id=run.owner_id,
+                                  workspace_id=run.workspace_id, project_id=run.project_id)
+    expected = {**record, "status": "offered", "ask_id": pending.id, "message_id": state.message_id,
+                "expires_at": expires}
+    step = run.budget.used.steps
+
+    def choose(answer_chat, answer_ask, option, now):
+        if (ACTIVE_TURNS.get(turn.chat_id) is not state or handle.stop_requested or answer_ask is not pending
+                or answer_chat["id"] != run.chat_id or answer_chat["user"] != chat["user"]
+                or (answer_chat.get("project") or "local") != run.project_id
+                or run.generated_choice != expected or run.budget.used.steps != step):
+            return False
+        updated = run.store.answer_generated_choice(
+            run.run_id, run.lease_owner, owner_id=run.owner_id, workspace_id=run.workspace_id,
+            chat_id=run.chat_id, project_id=run.project_id, step=step, expected=expected,
+            option_id=None if option == "revise" else option, answered_at=now)
+        if updated is None:
+            return False
+        run.generated_choice = updated
+        return True
+
+    pending.choose_generated_source = choose
+    pending.generated_choice_owner = state
+    _checkpoint(run, expected, status="awaiting_confirm", detail=bot_asks.GENERATED_CHOICE_KIND)
+    try:
+        outcome = await _await_ask(turn.chat_id, state, spec, timeout=max(0.0, expires - time.time()), prepared=pending)
+    finally:
+        if bot_asks.PENDING.get(pending.id) is pending:
+            bot_asks.resolve_ask(pending.id, "cancelled")
+    if outcome.get("status") == "answered" and run.generated_choice.get("status") == "revise":
+        return {"status": "revise", "selected": []}
+    if outcome.get("status") == "answered" and (source := selected_source(run)):
+        return _answer(run.generated_choice["selected"], source)
+    return {"status": outcome["status"]}
+
+
+def _answer(option, source):
+    return {"status": "answered", "selected": [option],
+            "source": {key: source[key] for key in ("shape_id", "asset_id", "src")}}

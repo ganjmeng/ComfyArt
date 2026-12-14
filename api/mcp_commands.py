@@ -155,6 +155,7 @@ def issue_image_admission(chat_id: str, project_id: str, model: str, max_usd: fl
     turn = ACTIVE_TURNS.get(chat_id)
     user = _image_receipt_user(chat_id, project_id)
     if (_live_image_receipts(chat_id) is None or user is None
+            or (reference_free and placement is not None)
             or (placement and placement.client and not _registered_page(placement.client, project_id, user))
             or not active() or not isinstance(model, str) or not model
             or type(max_usd) not in (float, int) or not math.isfinite(max_usd) or max_usd < 0):

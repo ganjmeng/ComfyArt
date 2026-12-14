@@ -394,8 +394,6 @@ def parse_goal(text: str) -> Optional[Goal]:
 
 # Tool results that mean a generation was attempted this turn (paid tools + their wait_generation).
 _ATTEMPT_TOOLS = frozenset({"wait_generation"})
-
-
 _UNRESOLVED_WAIT = ("running", "unknown id")
 
 
@@ -996,10 +994,11 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
                 shapes = _shape_ids(r.get("shapes"))
                 outputs = max(1, len(shapes))
                 if rid in completed:
-                    # A repeated receipt may include more outputs, but cannot settle another job.
-                    if not paired and not failed_wait:
-                        completed[rid] = max(completed[rid], outputs)
-                    continue
+                    if not failed_wait:
+                        completed[rid] = max(outputs, completed[rid])
+                        if paired:
+                            paired_ids.update(dict.fromkeys(shapes))
+                    continue  # a repeated receipt cannot settle another pending holder
                 done_ids = [rid] if rid else []
                 done_ids += [str(x) for x in shapes]
                 hit = [i for i in dict.fromkeys(done_ids) if i in submitted]
@@ -1025,7 +1024,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
             continue
         if name in attempt_tools or (goal.kind == "html" and name == "place_html"):
             attempted = True  # a generation was submitted (or errored) this turn: the check applies
-        if b.get("status") in ("error", "cancelled"):
+        if block_failed:
             continue
         if not isinstance(data, dict):
             continue

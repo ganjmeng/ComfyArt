@@ -32,3 +32,7 @@ jobs:
         run: python -m pytest tests/test_product_packaging_flow.py -q
         env:
           COMFYART_SKIP_NODE_TESTS: "1"
+      - name: Reference selection and resume through the authenticated API
+        run: python -m pytest tests/test_generated_choice_1100.py tests/test_single_image_source.py -q
+        env:
+          COMFYART_SKIP_NODE_TESTS: "1"

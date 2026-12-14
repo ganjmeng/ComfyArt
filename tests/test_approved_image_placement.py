@@ -59,13 +59,13 @@ async def test_late_command_guard_accounting_stays_with_its_turn(bot_client, mon
         bot_turns.ACTIVE_TURNS[chat] = bot_turns._TurnState(TurnHandle(), chat, "replacement-message")
         guard = begin_guard()
         original_done = guard.done.copy()
-        original_used = sum(guard.used.values())
+        original_used = guard.used_units()
         release.set()
         response = await asyncio.wait_for(request, 2)
         envelope = (await response.json())["result"]
         assert not envelope["isError"] and json.loads(envelope["content"][0]["text"]) == result
         assert (guard.done == original_done) is protected
-        assert sum(guard.used.values()) == (original_used if protected else 1 - original_used)
+        assert guard.used_units() == (original_used if protected else 1 - original_used)
         assert guard.voided == ({holder} if not protected and name == "wait_generation" else set())
     finally:
         if not request.done():

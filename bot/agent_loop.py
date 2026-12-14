@@ -315,7 +315,9 @@ class RunContext:
     single_image_gens: int = 0
     # Quote id or unquoted attempts -> frame outcomes, including pending transfers.
     quote_submit_charge: dict = field(default_factory=dict)
+    hard_quantity_limit: int = 0
     chat_id: str = ""
+    live_paid_guard: Any = field(default=None, repr=False)
 
     # -- persistence -------------------------------------------------------------
     def state(self, messages: Optional[list] = None) -> dict:
@@ -341,13 +343,14 @@ class RunContext:
                 "confirmed_image_rows": self.confirmed_image_rows,
                 "confirmed_plan_scope": self.confirmed_plan_scope,
                 "generated_choice": self.generated_choice,
-                "input_image_source": self.input_image_source}
+                "input_image_source": self.input_image_source,
+                "hard_quantity_limit": self.hard_quantity_limit}
 
-    def load_persisted_counters(self, state: Optional[dict]) -> None:
+    def load_persisted_counters(self, state: Optional[dict]) -> bool:
         """Restore quote-attempt counters from a checkpoint. A missing key stays 0.
 
         Without this, resume builds a new RunContext and the same confirmed quote
-        can be submitted again.
+        can be submitted again. Return False if the saved source cannot be trusted.
         """
         st = state or {}
         try:
@@ -391,9 +394,39 @@ class RunContext:
             self.confirmed_image_rows = [dict(row) for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
         scope = st.get("confirmed_plan_scope")
         self.confirmed_plan_scope = scope if isinstance(scope, dict) else None
+        quantity = st.get("hard_quantity_limit")
+        if type(quantity) is int and quantity >= 0:
+            self.hard_quantity_limit = quantity
+        else:
+            from ..api.paid_guard import hard_quantity_limit
+            self.hard_quantity_limit = hard_quantity_limit(self.goal)
+        return self._restore_sources(st.get("generated_choice"), st.get("input_image_source"))
+
+    def _restore_sources(self, choice: object, attached: object) -> bool:
+        """Never downgrade a damaged source-dependent plan to an unrestricted run."""
         from .generated_choice import restore, restore_input_source
-        self.generated_choice = restore(st.get("generated_choice"))
-        self.input_image_source = restore_input_source(st.get("input_image_source"))
+
+        self.generated_choice = self.input_image_source = None
+        if choice is not None and attached is not None:
+            return False
+        rows = self.confirmed_image_rows or []
+        consumer = any(row.get("choice_role") == "consumer" for row in rows)
+        if choice is not None:
+            record = restore(choice)
+            if record is None or (consumer and record["status"] not in ("selected", "bound")):
+                return False
+            self.generated_choice = record
+            return True
+        if any(row.get("choice_role") == "producer" for row in rows):
+            return False
+        if attached is None:
+            return not consumer
+        source = restore_input_source(attached)
+        if (source is None or source["project"] != self.project_id or source["chat"] != self.chat_id
+                or (consumer and not source.get("ref_id"))):
+            return False
+        self.input_image_source = source
+        return True
 
     def owns_lease(self) -> bool:
         return bool(self.store and self.chat_id and self.store.owns_lease(
@@ -423,7 +456,7 @@ class RunContext:
         return eid
 
     def heartbeat_s(self) -> float:
-        hb = float(self.policy["lease_heartbeat_s"])
+        hb = float(self.policy.get("lease_heartbeat_s") or 0)
         return hb if hb > 0 else max(1.0, float(self.policy["lease_s"]) / 3)
 
     def usage_event(self, **kw) -> None:
@@ -1160,7 +1193,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                          compressions=st.get("compressions") or 0, selfcheck_nudged=bool(st.get("selfcheck_nudged")))
         # #1144: a fresh RunContext starts the quote counters at 0. Copy them from
         # the checkpoint or the same confirmed quote is submitted again.
-        ctx.load_persisted_counters(st)
+        ctx.chat_id = turn.chat_id
+        if not ctx.load_persisted_counters(st):
+            store.release_lease(ctx.run_id, lease_owner)
+            return TurnResult(error="invalid saved image source")
         messages = list(st.get("messages_compact") or messages)
         ctx.summary_indices = _restore_summary_indices(st, messages, resumed["goal"])
         replay = _dangling_tool_calls(messages)
@@ -1169,6 +1205,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     else:
         replay = None
         from .self_check import parse_goal
+        from ..api.paid_guard import hard_quantity_limit
         goal = parse_goal(turn.goal_text or turn.user_text)
         tier = "chat" if goal is None else ("batch_or_long" if goal.count > 1 else "single_gen")
         limits = BudgetLimits.from_policy(policy, window=window, tier=tier)
@@ -1184,15 +1221,19 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                          owner_id=turn.owner_id, workspace_id=turn.workspace_id,
                          project_id=turn.project_id or "local", window=window)
         ctx.goal = turn.goal_text  # set by the chat turn (api/bot_turns); empty = no #383 check
-        from .generated_choice import restore_input_source
-        ctx.input_image_source = restore_input_source(turn.input_image_source)
+        ctx.hard_quantity_limit = hard_quantity_limit(turn.goal_text)
+        ctx.chat_id = turn.chat_id
+        if not ctx._restore_sources(None, getattr(turn, "input_image_source", None)):
+            return TurnResult(error="invalid input image source")
         if store:
             store.create_run(run_id=run_id, chat_id=turn.chat_id, message_id="", mode=ctx.mode,
                              goal=ctx.goal, owner_id=turn.owner_id, workspace_id=turn.workspace_id,
                              project_id=ctx.project_id,
                              state=ctx.state(messages))
             store.acquire_lease(run_id, lease_owner, policy["lease_s"])
-    ctx.chat_id = turn.chat_id
+    if ctx.hard_quantity_limit:
+        from ..api.paid_guard import TURNS
+        ctx.live_paid_guard = TURNS.get(turn.chat_id)
     ctx.messages = messages
     ctx.current_skill = (ctx.current_skill or current_skill_from_messages(messages)
                              or current_skill_from_chat(getattr(turn, "chat_id", "") or ""))
@@ -1686,6 +1727,52 @@ _PRICE_ERROR_NOTE = {
     "zh": "[non-retryable] 价格检查失败（{err}），本次付费调用未发出，未扣费。",
     "en": "[non-retryable] The price check failed ({err}); this paid call was not sent and nothing was charged.",
 }
+_HARD_QUANTITY_NOTE = {
+    "zh": "本次运行的总量上限为 {limit}，剩余额度不足或仍被未确认结果的请求占用。本次没有提交。",
+    "en": "This run has a total limit of {limit} paid units. There is not enough unreserved capacity. Nothing was submitted.",
+}
+
+
+def hard_quantity_refusal(ctx: RunContext | None, units: int = 1) -> str | None:
+    """Check existing paid reservations, including unresolved calls and proved refunds."""
+    limit = getattr(ctx, "hard_quantity_limit", 0)
+    if not limit:
+        return None
+    from ..api.paid_guard import units_per_holder
+
+    note = _HARD_QUANTITY_NOTE["zh" if ctx.lang == "zh" else "en"].format(limit=limit)
+    remaining = limit
+    for row in ctx.paid.values():
+        if not isinstance(row, dict):
+            return note
+        if row.get("status") == "failed":
+            continue
+        reserved = row.get("quantity_units")
+        if type(reserved) is not int or reserved <= 0:
+            # Legacy paid rows record dollars and holders, neither of which
+            # proves the number of originally reserved units.
+            return note
+        if row.get("status") in ("done", "void"):
+            held = row.get("ids") or row.get("artifacts") or []
+            holders = [holder for holder in held if isinstance(holder, str) and holder]
+            refunded = set(holders).intersection(row.get("voided") or [])
+            reserved -= min(reserved, units_per_holder(reserved, holders) * len(refunded))
+        remaining -= reserved
+        if remaining < units:
+            return note
+    return note if remaining < units else None
+
+
+def _stop_live_quantity_guard(ctx: RunContext, name: str, args: dict, units: int) -> None:
+    """Keep the existing current-turn stop for already-counted live submissions."""
+    from ..api import paid_guard
+
+    guard = ctx.live_paid_guard
+    if (guard is not None and paid_guard.TURNS.get(ctx.chat_id) is guard
+            and guard.limit_is_total and guard.used_units() + units > guard.cap):
+        paid_guard.before_call(ctx.chat_id, name, args)
+
+
 def paid_key(ctx: RunContext, name: str, args: dict, call_id: str = "") -> str:
     """Per-call idempotency id: the step plus the model's tool_call id. Two calls with identical
     params are two calls (4 images = 4 calls); only the SAME call replayed after a checkpoint is
@@ -1722,6 +1809,13 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         # neither asked about nor called. Exactly one quote per decline.
         why = f"{ctx.pending_stop.reason.value}:{ctx.pending_stop.sub}"
         return "skip", (_STOP_TEXT.get(why) or {}).get(lk, ""), 0.0
+    quantity_units = 0
+    if getattr(ctx, "hard_quantity_limit", 0):
+        from ..api.paid_guard import gen_units
+        quantity_units = gen_units(name, args)
+        if refusal := hard_quantity_refusal(ctx, quantity_units):
+            _stop_live_quantity_guard(ctx, name, args, quantity_units)
+            return "skip", f"[tool error] {refusal}", 0.0
     price = 0.0
     if ctx.pricer is not None:
         try:
@@ -1750,6 +1844,11 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         if not agreed:
             ctx.pending_stop = Stop(StopReason.USER_STOP, "quote_declined", step=ctx.budget.used.steps)
             return "skip", _STOP_TEXT["user_stop:quote_declined"][lk], 0.0
+    # Pricing or an over-budget card may have awaited another paid call.
+    # Recheck before consuming any approval row and journaling the reservation.
+    if quantity_units and (refusal := hard_quantity_refusal(ctx, quantity_units)):
+        _stop_live_quantity_guard(ctx, name, args, quantity_units)
+        return "skip", f"[tool error] {refusal}", 0.0
     if on_admitted is not None:
         refusal = on_admitted()
         if refusal:
@@ -1758,6 +1857,8 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         # Confirmed and admitted: raise the ceiling by exactly this quote.
         ctx.budget.limits.credits = round(ctx.budget.used.credits + price, 6)
     ctx.paid[key] = {"status": "pending", "price": price}
+    if quantity_units:
+        ctx.paid[key]["quantity_units"] = quantity_units
     ctx.paid_sent.add(key)
     # The pending marker AND its pending usage event are durable (one transaction) before the paid
     # call goes out: a crash never re-calls, and money never moves without a metering row.
@@ -1799,12 +1900,35 @@ def paid_void(ctx: RunContext, ids: list) -> None:
     ctx.checkpoint()
 
 
+def _scoped_paid_outcome(text: str, failed: bool) -> tuple[bool, bool]:
+    from .local_llm import _generation_submitted, _payload_of, _submit_charge
+
+    payload = _payload_of(text) or {}
+    uncertain = payload.get("status") == "unknown" or _submit_charge(text) == "possibly_billed"
+    if (payload.get("submitted") is False or payload.get("cancelled") is True
+            or payload.get("status") in ("cancelled", "declined")):
+        accepted = (_generation_submitted(payload) or payload.get("charged") is True
+                    or any(payload.get(key) for key in ("task_id", "prompt_id", "id")))
+        return True, uncertain or bool(accepted)
+    # Generic paid tools can return the relay exception rather than the
+    # structured generate_image uncertainty payload. Local transport errors
+    # also occur after handing off the MCP request, so the unit stays reserved.
+    if failed:
+        uncertain = (uncertain or payload.get("charged") is True or text.startswith("[error]")
+                     or text.removeprefix("[tool error] ").startswith("BrowserReplyUncertain:"))
+    return failed, uncertain
+
+
 def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, failed: bool,
               messages_ref: Optional[list] = None, call_id: str = "", *, billing_unknown: bool = False) -> None:
     from .run_budget import artifact_ids, generation_ids
     key = paid_key(ctx, name, args, call_id)
     ids = sorted(artifact_ids(text))
-    eid = (ctx.paid.get(key) or {}).get("event_id")
+    reservation = ctx.paid.get(key) or {}
+    eid = reservation.get("event_id")
+    quantity_units = reservation.get("quantity_units")
+    if quantity_units and not billing_unknown:
+        failed, billing_unknown = _scoped_paid_outcome(text, failed)
     status = "unknown" if billing_unknown else "failed" if failed else "done"
     if status == "failed":
         ctx.paid.pop(key, None)
@@ -1812,6 +1936,8 @@ def paid_done(ctx: RunContext, name: str, args: dict, text: str, price: float, f
         ctx.paid[key] = {"status": status, "price": price if status == "done" else None,
                          "result": text[:_BLOCK_TEXT_CAP], "artifacts": ids,
                          "tool": name, "ids": generation_ids(text), **({"event_id": eid} if eid is not None else {})}
+        if quantity_units:
+            ctx.paid[key]["quantity_units"] = quantity_units
     if status == "done":
         ctx.budget.charge_credits(price)
     ctx.paid_calls += 1

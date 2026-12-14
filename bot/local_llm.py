@@ -2063,11 +2063,31 @@ def _raw_keys(steps) -> set:
     return {st["_raw_key"] for st in (steps or []) if isinstance(st, dict) and st.get("_raw_key")}
 
 
+def _image_goal_text(turn, run) -> str:
+    goal = getattr(turn, "goal_text", "")
+    resumed_id = getattr(turn, "resume_run_id", "")
+    if not goal and resumed_id and resumed_id == getattr(run, "run_id", None):
+        return getattr(run, "goal", "") or ""
+    return goal
+
+
+_CHOICE_SOURCE_NEEDED = {
+    "zh": "请先在画布候选卡选择一张方向图，再为后续图像报价或提交。",
+    "en": "Choose a generated direction on the canvas card before pricing or submitting the next image.",
+}
+_CHOICE_SOURCE_WRONG = {
+    "zh": "用户已选定方向。请使用 {shape} 作为首个内容参考，再重新报价或提交。",
+    "en": "A direction is already selected. Put {shape} first as a content reference, then requote or submit again.",
+}
 _CHOICE_SOURCE_CHANGED = {
     "zh": "无法核对这张来源图的画布素材。这次没有提交。",
     "en": "Couldn't verify the source image on the canvas. Nothing was submitted.",
 }
 _CHOICE_PRODUCER_INVALID = {
+    "zh": "方向板需要在同一份报价中逐项确认，每个独立报价行只生成一张图。",
+    "en": "Price the direction boards in one approval, with one image on each distinct line.",
+}
+_SINGLE_PRODUCER_INVALID = {
     "zh": "请单独报价并确认一张基准图。基准图落板后，为后续稿件逐项报价，每项一张。",
     "en": "Quote one source image on its own. After it is placed, quote each dependent image on a separate line.",
 }
@@ -2149,6 +2169,9 @@ def _release_choice_attempt(run, row: dict, name: str, args: dict, frame_args: d
     if row.get("choice_status") != "reserved" or frames.get(fingerprint) != "pending":
         return False
     del frames[fingerprint]
+    used = _charge_book(run, quote_id).get("implicit_frames") or {}
+    for key in [key for key, attempt in used.items() if attempt == fingerprint]:
+        del used[key]
     run.count_table_sent[quote_id] = max(0, run.count_table_sent.get(quote_id, 0) - units_of(name, args))
     if is_single(args.get("skill"), args.get("preset")):
         run.single_image_gens = max(0, run.single_image_gens - 1)
@@ -2156,38 +2179,77 @@ def _release_choice_attempt(run, row: dict, name: str, args: dict, frame_args: d
     return True
 
 
+def _mixed_image_sources(run) -> bool:
+    return (getattr(run, "generated_choice", None) is not None
+            and getattr(run, "input_image_source", None) is not None)
+
+
 def _single_source_stage(run, skill: str) -> int | None:
     from .skill_output import single_image_source_stage
 
-    state = getattr(run, "generated_choice", None) or {}
-    if state.get("mode") == "single":
-        return state["producer_stage"]
+    # The persisted batch determines the mode even if the active skill changes.
+    state = getattr(run, "generated_choice", None)
+    if state:
+        return state["producer_stage"] if state.get("mode") == "single" else None
     if attached := getattr(run, "input_image_source", None):
         return attached["producer_stage"]
     return single_image_source_stage(skill, getattr(run, "current_preset", ""))
 
 
-def _choice_role(stage: int | None, name: str, args: dict) -> str:
+def _choice_stage(run, skill: str, project_id: str) -> int | None:
+    from .skill_output import generated_choice_stage
+
+    state = getattr(run, "generated_choice", None) or {}
+    if not state and project_id in ("", "local"):
+        return None  # The local sentinel has no registered canvas identity to bind.
+    return state.get("producer_stage") or generated_choice_stage(skill, getattr(run, "current_preset", ""))
+
+
+def _choice_role(run, stage: int | None, name: str, args: dict, *, single: bool = False) -> str:
     if stage is None:
         return ""
-    if _tool_base(name) != "generate_image":
-        return "unsupported" if name in PAID_TOOLS else ""
-    producer = type(args.get("stage")) is int and args["stage"] == stage
-    return "producer" if producer else "consumer"
+    state = getattr(run, "generated_choice", None)
+    if _tool_base(str(name or "")) != "generate_image":
+        return "unsupported" if (state or single) and name in PAID_TOOLS else ""
+    if single:
+        return "producer" if type(args.get("stage")) is int and args["stage"] == stage else "consumer"
+    call_stage = _positive_int(args.get("stage"))
+    if not call_stage:
+        return "consumer" if state and state.get("status") == "selected" else "producer"
+    if call_stage == stage:
+        return "producer"
+    return "consumer"
 
 
 def _choice_source_refusal(run, args: dict, lang: str) -> str:
     from .generated_choice import selected_source
 
-    source = selected_source(run)
     lang = "zh" if lang == "zh" else "en"
+    if _mixed_image_sources(run):
+        return _CHOICE_SOURCE_CHANGED[lang]
+    attached = getattr(run, "input_image_source", None)
+    if attached and attached.get("ambiguous") is True:
+        return _SINGLE_SOURCE_AMBIGUOUS[lang]
+    source = selected_source(run)
     if not source:
-        return _SINGLE_SOURCE_NEEDED[lang]
-    shape = source.get("ref_id") or source["shape_id"]
-    if (args.get("refs") != [shape] or args.get("ref_modes") != ["content"]
-            or type(args.get("count", 1)) is not int or args.get("count", 1) != 1
-            or any(args.get(key) for key in ("base", "image", "images", "reference_images", "params"))):
-        return _SINGLE_SOURCE_WRONG[lang].format(shape=shape)
+        return (_SINGLE_SOURCE_NEEDED if _single_source_stage(run, getattr(run, "current_skill", ""))
+                else _CHOICE_SOURCE_NEEDED)[lang]
+    if attached or run.generated_choice.get("mode") == "single":
+        shape = source.get("ref_id") or source["shape_id"]
+        if (args.get("refs") != [shape] or args.get("ref_modes") != ["content"]
+                or type(args.get("count", 1)) is not int or args.get("count", 1) != 1
+                or any(args.get(key) for key in ("base", "image", "images", "reference_images", "params"))):
+            return _SINGLE_SOURCE_WRONG[lang].format(shape=shape)
+        return ""
+    shape = source["shape_id"]
+    refs, modes = args.get("refs"), args.get("ref_modes")
+    user_refs = set(run.generated_choice.get("user_refs") or [])
+    if (not isinstance(refs, list) or not refs or refs[0] != shape or refs.count(shape) != 1
+            or any(not isinstance(ref, str) or ref not in user_refs for ref in refs[1:])
+            or (modes is not None and (not isinstance(modes, list) or len(modes) != len(refs)
+                                       or modes[0] != "content"))
+            or any(args.get(key) for key in ("base", "image", "images", "reference_images"))):
+        return _CHOICE_SOURCE_WRONG[lang].format(shape=shape)
     return ""
 
 
@@ -2214,6 +2276,12 @@ def _quote_call_keys(name: str, args: dict, model_args: dict | None, chat_id: st
     if chat_id and name == "generate_image":
         from ..api import product_packaging
         anchor = product_packaging.anchor_for(chat_id)
+    if name == "generate_image":
+        from .skill_output import uses_mixed_frame_ratios
+        if uses_mixed_frame_ratios(args.get("skill")):
+            # The same proposal can normalize differently after a Start or a resume.
+            # For mixed-frame plans only the prepared geometry authorizes execution.
+            model_args = None
     key = canon_key(name, args, plan=True, anchor=anchor)
     raw_key = canon_key(name, model_args, plan=True, anchor=anchor) if model_args is not None else None
     return key, raw_key
@@ -3100,7 +3168,8 @@ class LocalLlmProvider(AgentProvider):
                         user_text=_ut,
                         ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
-                        confirmed_images=confirmed_quote_budget(run)[1])
+                        confirmed_images=confirmed_quote_budget(run)[1],
+                        goal_text=_image_goal_text(turn, run))
                     sid = resolve(prepared.get("skill") or current_skill)
                     limit = (output_of(sid) or {}).get("images_max")
                     if sid and limit is not None:
@@ -3153,9 +3222,9 @@ class LocalLlmProvider(AgentProvider):
 
         source = selected_source(run)
         user, active = _choice_owner(run, turn, handle)
-        if not source or not user or not active():
+        if not source or _mixed_image_sources(run) or not user or not active():
             return None
-        if source.get("ref_id"):
+        if getattr(run, "input_image_source", None):
             if (source["chat"], source["project"], source["user"]) != (turn.chat_id, turn.project_id, user):
                 return None
             client = image_placement_client(turn.chat_id, turn.project_id, user=user)
@@ -3178,35 +3247,43 @@ class LocalLlmProvider(AgentProvider):
         if not client or not active():
             return None
         placement = ImagePlacement(source["shape_id"], source["asset_id"], source["src"], source.get("digest") or "",
-                                   client, sole_reference=True)
+                                   client, sole_reference=run.generated_choice.get("mode") == "single")
         verified = await verify_image_placement(turn.chat_id, turn.project_id, placement, user=user, active=active)
         return placement if verified else None
 
-    async def _check_choice_quote(self, run, turn, handle, lang: str, stage: int | None, steps: list[dict]):
+    async def _check_choice_quote(self, run, turn, handle, lang: str, stage: int | None, steps: list[dict],
+                                  *, single: bool | None = None):
+        from ..api.bot_asks import _MAX_OPTIONS
+
+        if _mixed_image_sources(run):
+            return "", _CHOICE_SOURCE_CHANGED[lang]
         if stage is None:
             return "", ""
         if (getattr(run, "input_image_source", None) or {}).get("ambiguous") is True:
             return "", _SINGLE_SOURCE_AMBIGUOUS[lang]
+        if single is None:
+            single = bool(_single_source_stage(run, getattr(run, "current_skill", "")))
+        invalid = (_SINGLE_PRODUCER_INVALID if single else _CHOICE_PRODUCER_INVALID)[lang]
         try:
             primary_steps = normalize_steps(steps)
         except ValueError:
-            return "", _CHOICE_PRODUCER_INVALID[lang]
+            return "", invalid
         calls = [(step["tool"], step["arguments"]) for step in primary_steps]
         keys = [canon_key(step["tool"], step["arguments"], step["model"], plan=True) for step in primary_steps]
-        roles = {_choice_role(stage, name, args) for name, args in calls}
+        roles = {_choice_role(run, stage, name, args, single=single) for name, args in calls}
         protected = roles - {""}
         if not protected:
             return "", ""
         if roles == {"producer"}:
-            if (len(calls) != 1 or getattr(run, "input_image_source", None)
-                    or not _single_source_producer(calls[0][1])):
-                return "producer", _CHOICE_PRODUCER_INVALID[lang]
+            if single and (len(calls) != 1 or getattr(run, "input_image_source", None)
+                           or not _single_source_producer(calls[0][1])):
+                return "producer", invalid
             batch = getattr(run, "generated_choice", None) or {}
             retry = batch.get("status") == "collecting" and _choice_requote_rows(run, "producer", keys)
-            if batch and not retry:
-                return "producer", _CHOICE_PRODUCER_INVALID[lang]
+            if (batch and batch.get("status") != "revise" and not retry) or not 1 <= len(calls) <= _MAX_OPTIONS:
+                return "producer", invalid
             if len(set(keys)) != len(calls) or any(units_of(name, args) != 1 for name, args in calls):
-                return "producer", _CHOICE_PRODUCER_INVALID[lang]
+                return "producer", invalid
             user, active = _choice_owner(run, turn, handle)
             return "producer", "" if user and active() else _CHOICE_SOURCE_CHANGED[lang]
         if roles == {"consumer"}:
@@ -3217,13 +3294,13 @@ class LocalLlmProvider(AgentProvider):
             if any(key in old for key in keys) or (
                     any(row.get("choice_role") == "consumer" and row.get("choice_status") == "requote" for row in rows)
                     and not _choice_requote_rows(run, "consumer", keys)):
-                return "consumer", _CHOICE_PRODUCER_INVALID[lang]
+                return "consumer", invalid
             for _name, args in calls:
                 if problem := _choice_source_refusal(run, args, lang):
                     return "consumer", problem
             placement = await self._verify_chosen_image(run, turn, handle)
             return "consumer", "" if placement else _CHOICE_SOURCE_CHANGED[lang]
-        return "", _CHOICE_PRODUCER_INVALID[lang]
+        return "", invalid
 
     def _record_choice_placements(self, run, turn, handle, holders) -> None:
         from .generated_choice import record_placement
@@ -3249,7 +3326,7 @@ class LocalLlmProvider(AgentProvider):
                                        restore_accepted_image_receipts)
 
         user, active = _choice_owner(run, turn, handle)
-        if (not user or not active() or turn.resume_run_id != run.run_id
+        if (_mixed_image_sources(run) or not user or not active() or turn.resume_run_id != run.run_id
                 or not holders or len(holders) != len(set(holders))):
             return False
         if all(accepted_image_receipt(turn.chat_id, turn.project_id, holder, user=user) for holder in holders):
@@ -3259,13 +3336,16 @@ class LocalLlmProvider(AgentProvider):
                 or saved["project_id"] != turn.project_id):
             return False
         state = saved["state"]
+        if state.get("generated_choice") and state.get("input_image_source"):
+            return False
         prior_choice = state.get("generated_choice") or {}
         choice = getattr(run, "generated_choice", None) or {}
         attached = getattr(run, "input_image_source", None) or {}
         same_source = bool(attached.get("ref_id") and attached == state.get("input_image_source"))
-        same_batch = bool(choice.get("batch_id") and choice.get("batch_id") == prior_choice.get("batch_id"))
-        producer_ids = {row["row_id"] for row in choice.get("rows", [])} if same_batch and prior_choice.get("status") == "collecting" else set()
-        consumers = same_source or (same_batch and prior_choice.get("status") == "bound")
+        same_batch = bool(choice.get("batch_id") and choice == prior_choice)
+        producer_ids = ({row["row_id"] for row in choice["rows"]}
+                        if same_batch and prior_choice.get("status") == "collecting" else set())
+        consumers = same_source or (same_batch and prior_choice.get("status") in ("bound", "selected"))
         saved_rows = {row.get("choice_holder"): row for row in state.get("confirmed_image_rows") or []
                       if row.get("choice_status") == "accepted" and row.get("remaining") == 0
                       and ((row.get("choice_role") == "producer" and row.get("choice_row_id") in producer_ids)
@@ -3297,7 +3377,10 @@ class LocalLlmProvider(AgentProvider):
         view_unchanged = _already_viewed(view_key, viewed_canvas)
         price = 0.0
         choice_role = item.get("choice_role")
-        source_stage = item.get("single_source_stage")
+        source_stage = _single_source_stage(run, getattr(run, "current_skill", ""))
+        if _mixed_image_sources(run) and (name in PAID_TOOLS or name in ("wait_generation", "ask_user")):
+            return await self._emit_result(item, f"[tool error] {_CHOICE_SOURCE_CHANGED[lang]}", emit=emit,
+                                           done=[], lang=lang, is_error=True)
         choice_row = None
         placement = None
         if choice_role and not item.get("replay"):
@@ -3308,14 +3391,15 @@ class LocalLlmProvider(AgentProvider):
                     placement = await self._verify_chosen_image(run, turn, handle)
                     if placement is None:
                         problem = _CHOICE_SOURCE_CHANGED[lang]
-            if source_stage and choice_role == "producer" and not _single_source_producer(args):
-                problem = _CHOICE_PRODUCER_INVALID[lang]
+            if (source_stage and choice_role == "producer"
+                    and (getattr(run, "input_image_source", None) or not _single_source_producer(args))):
+                problem = _SINGLE_PRODUCER_INVALID[lang]
             if choice_role in ("producer", "consumer") and run is not None:
                 choice_row = _approved_image_row(run, item.get("quote_args", args), item.get("model_args"),
                                                  turn.chat_id, units_of(name, args))
             user, active = _choice_owner(run, turn, handle)
             if not (choice_row and choice_row.get("choice_role") == choice_role and active() and user):
-                problem = problem or _CHOICE_PRODUCER_INVALID[lang]
+                problem = problem or (_SINGLE_PRODUCER_INVALID if source_stage else _CHOICE_PRODUCER_INVALID)[lang]
             if problem:
                 return await self._emit_result(item, f"[tool error] {problem}", emit=emit, done=[], lang=lang, is_error=True)
         if run is not None and name in PAID_TOOLS:
@@ -3378,7 +3462,14 @@ class LocalLlmProvider(AgentProvider):
                     result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
                 elif name == "wait_generation":
                     holders = _shape_ids(args.get("ids") or args.get("id"))
-                    protected_wait = bool(holders and _single_source_stage(run, getattr(run, "current_skill", "")))
+                    protected_wait = bool(holders and source_stage)
+                    if holders and not protected_wait and getattr(run, "generated_choice", None):
+                        from ..api.mcp_commands import accepted_image_receipt
+
+                        wait_user, _active = _choice_owner(run, turn, handle)
+                        protected_wait = (any(row.get("choice_holder") in holders for row in (run.confirmed_image_rows or []))
+                                          or bool(wait_user and any(accepted_image_receipt(
+                                              turn.chat_id, turn.project_id, holder, user=wait_user) for holder in holders)))
                     if protected_wait and turn.resume_run_id and not self._recover_choice_wait(run, turn, handle, holders):
                         result_text = f"[tool error] {_CHOICE_WAIT_UNAVAILABLE[lang]}"
                         tool_failed = True
@@ -3390,6 +3481,13 @@ class LocalLlmProvider(AgentProvider):
                         if protected_wait and getattr(run, "generated_choice", None):
                             self._record_choice_placements(run, turn, handle, holders)
                         result_text = _append_wait_refs_hint(result_text, lang)
+                elif name == "ask_user" and not source_stage and getattr(run, "generated_choice", None):
+                    from . import generated_choice
+
+                    if generated_choice.selected_source(run) is None:
+                        result_text = json.dumps(await generated_choice.ask(run, turn, handle), ensure_ascii=False)
+                    else:
+                        result_text, images = await self._mcp_call_tool(session, turn.mcp_endpoint, name, args)
                 elif choice_row is not None:
                     from ..api.mcp_commands import (accepted_image_receipt, discard_image_admission,
                                                      issue_image_admission)
@@ -3564,7 +3662,8 @@ class LocalLlmProvider(AgentProvider):
                 args = apply_generate(args, current_skill, user_text=_ut,
                                       ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
                                       current_preset=getattr(run, "current_preset", "") if run is not None else "",
-                                      confirmed_images=confirmed_quote_budget(run)[1])
+                                      confirmed_images=confirmed_quote_budget(run)[1],
+                                      goal_text=_image_goal_text(turn, run))
                 preview, early_refuse = bind_generate(run, args, consume=False)
                 if not early_refuse:
                     args = preview
@@ -3655,7 +3754,8 @@ class LocalLlmProvider(AgentProvider):
             and _has_implicit_frame_history(run_for_plan))
         active_skill = _resolve_active_skill(run_for_plan, messages, chat_id)
         source_stage = _single_source_stage(run_for_plan, active_skill)
-        choice_stage = source_stage
+        choice_stage = source_stage or _choice_stage(run_for_plan, active_skill, turn.project_id)
+        invalid_plan = (_SINGLE_PRODUCER_INVALID if source_stage else _CHOICE_PRODUCER_INVALID)[lang]
 
         async def run_mcp(i: int) -> None:
             ran.append(i)
@@ -3683,10 +3783,8 @@ class LocalLlmProvider(AgentProvider):
                     continue
             next_image = (completed_implicit and it["name"] == "generate_image"
                           and _approved_image_row(run_for_plan, it["args"], it.get("model_args"), chat_id, 0) is None)
-            role = _choice_role(choice_stage, it["name"], it["args"])
+            role = _choice_role(run_for_plan, choice_stage, it["name"], it["args"], single=bool(source_stage))
             it["choice_role"] = role
-            if role and source_stage:
-                it["single_source_stage"] = source_stage
             if source_stage and quote_item is None and role:
                 row = _approved_image_row(run_for_plan, it["args"], it.get("model_args"), chat_id,
                                           units_of(it["name"], it["args"])) if role != "unsupported" else None
@@ -3706,8 +3804,9 @@ class LocalLlmProvider(AgentProvider):
                 if not any(row.get("choice_role") == "consumer" for row in rows):
                     # A selected board does not extend the producer approval to new work.
                     it["needs_image_confirmation"] = True
-            if quote_item is None and not it.get("refuse") and not next_image and not it.get("needs_image_confirmation") and gate.blocks(
-                    it["name"], it["args"], it.get("model_args")):
+            if (quote_item is None and not it.get("refuse") and not next_image
+                    and not it.get("needs_image_confirmation")
+                    and gate.blocks(it["name"], it["args"], it.get("model_args"))):
                 lk = "zh" if lang == "zh" else "en"
                 chunks[i] = await self._emit_result(
                     it, _PLAN_REFUSE[lk], emit=emit, done=done, lang=lang, is_error=True)
@@ -3747,9 +3846,9 @@ class LocalLlmProvider(AgentProvider):
         narrowed = False
         retry_approved = False
         run = loop.get("run")
-        choice_stage = source_stage
+        choice_stage = source_stage or _choice_stage(run, active_skill, turn.project_id)
         for it in paid:
-            it["choice_role"] = _choice_role(choice_stage, it["name"], it["args"])
+            it["choice_role"] = _choice_role(run, choice_stage, it["name"], it["args"], single=bool(source_stage))
         if run is not None and turn is not None:
             from ..api import multi_angle as _ma_plan
             existing_plan = _ma_plan.load_confirmed_plan(turn.chat_id)
@@ -3763,7 +3862,13 @@ class LocalLlmProvider(AgentProvider):
         covered = (quote_item is None and bool(paid) and gate.strict
                    and not any(it.get("needs_image_confirmation") or gate.blocks(
                        it["name"], it["args"], it.get("model_args")) for it in paid))
-        if covered:
+        from .agent_loop import hard_quantity_refusal
+        quota_error = hard_quantity_refusal(run) if quote_item is not None or paid else None
+        if quota_error:
+            # An exhausted run cannot accept a new priced generation. The paid
+            # admission check still reserves the exact units for each call.
+            quote_error, decision = quota_error, "error"
+        elif covered:
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (
                 single and (not gate.strict or paid[0].get("needs_image_confirmation"))):
@@ -3775,15 +3880,16 @@ class LocalLlmProvider(AgentProvider):
                     st = self._implicit_step(it, lang)
                     st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
                     steps.append(st)
-            choice_role, source_error = await self._check_choice_quote(run, turn, handle, lang, choice_stage, steps)
+            choice_role, source_error = await self._check_choice_quote(
+                run, turn, handle, lang, choice_stage, steps, single=bool(source_stage))
             if choice_role and not source_error:
                 for it in paid:
                     if it["choice_role"] != choice_role:
-                        source_error = _CHOICE_PRODUCER_INVALID[lang]
+                        source_error = invalid_plan
                     elif choice_role == "consumer":
                         source_error = _choice_source_refusal(run, it["args"], lang)
                     elif source_stage and choice_role == "producer" and not _single_source_producer(it["args"]):
-                        source_error = _CHOICE_PRODUCER_INVALID[lang]
+                        source_error = _SINGLE_PRODUCER_INVALID[lang]
                     if source_error:
                         break
             if source_error:
@@ -3800,7 +3906,7 @@ class LocalLlmProvider(AgentProvider):
                 retry_image_quote = bool(failed_quote and any(
                     isinstance(step, dict) and step.get("tool") == "generate_image" for step in steps))
                 requires_start = bool(choice_role) or retry_image_quote or any(it.get("needs_image_confirmation") for it in paid)
-                confirmation_required = (_CHOICE_PRODUCER_INVALID[lang] if choice_role else
+                confirmation_required = (invalid_plan if choice_role else
                                          _fail_sentence(failed_quote["last"], lang) if retry_image_quote else
                                          _QUOTE_COUNT_USED["zh" if lang == "zh" else "en"])
                 quote_options = {"active_skill": active_skill}
@@ -3915,7 +4021,7 @@ class LocalLlmProvider(AgentProvider):
                                 user_refs = [a.get("id") for a in turn.attachments if isinstance(a, dict)]
                                 if not configure(run, confirmation_id, candidates, user_refs=user_refs,
                                                  producer_stage=choice_stage, single=bool(source_stage)):
-                                    quote_error, decision = _CHOICE_PRODUCER_INVALID[lang], "error"
+                                    quote_error, decision = invalid_plan, "error"
                                     break
                             if choice_role and not approved_images:
                                 quote_error, decision = confirmation_required, "error"
@@ -4031,6 +4137,11 @@ class LocalLlmProvider(AgentProvider):
             if chunks[i] is not None:
                 continue
             name = it["name"]
+            if quota_error and (name == QUOTE_TOOL or name in PAID_TOOLS):
+                # The refusal is visible, but it does not complete a step.
+                chunks[i] = await self._emit_result(
+                    it, quota_error, emit=emit, done=[], lang=lang, is_error=True)
+                continue
             if name == QUOTE_TOOL:
                 if it is quote_item:
                     it["args"] = {**it["args"], "steps": [
@@ -4291,8 +4402,10 @@ class LocalLlmProvider(AgentProvider):
             _log.warning("[ComfyArt/local-llm] no distinct #133 fallback for %s; not submitting it again", failed)
             return
         target = str(choice["model"])
-        from ..api.paid_guard import fallback_allowed
-        if not fallback_allowed(chat_id, tool, call_args):
+        from ..api.paid_guard import fallback_allowed, gen_units
+        from .agent_loop import hard_quantity_refusal
+        quota_blocked = tool in PAID_TOOLS and hard_quantity_refusal(run, gen_units(tool, call_args))
+        if quota_blocked or not fallback_allowed(chat_id, tool, call_args):
             _log.warning("[ComfyArt/local-llm] fallback to %s blocked by the cost rules", target)
             await self._speak(messages, emit, _cost_block_note(failed, target, lang))
             return
@@ -4360,12 +4473,14 @@ class LocalLlmProvider(AgentProvider):
         try:
             policy = self._run_policy()
             from .agent_loop import current_preset_from_messages
-            from .skill_output import single_image_source_stage
+            from .skill_output import generated_choice_stage, single_image_source_stage
 
             initial_messages = [{"role": "user", "content": turn.user_text}]
             initial_skill = _resolve_active_skill(None, initial_messages, turn.chat_id)
             initial_preset = current_preset_from_messages(initial_messages)
-            budgeted = (policy.enabled or bool(turn.resume_run_id)
+            choice_required = (project not in ("", "local")
+                               and generated_choice_stage(initial_skill, initial_preset) is not None)
+            budgeted = (policy.enabled or bool(turn.resume_run_id) or choice_required
                         or single_image_source_stage(initial_skill, initial_preset) is not None)
             store = self._run_store() if budgeted else None
             if turn.resume_run_id and store is None:

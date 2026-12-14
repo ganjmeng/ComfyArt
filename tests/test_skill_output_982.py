@@ -92,7 +92,7 @@ VIDEO = {
     "anim-2d",
 }
 FOLLOW_REF = set()
-MULTI_ASSET = {"creator-identity", "live-promo-decor"}
+MULTI_ASSET = {"live-promo-decor"}
 TYPED = (SQUARE_1024 | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS | PHONE
          | VIDEO | FOLLOW_REF | MULTI_ASSET)
 
@@ -101,19 +101,15 @@ TYPED = (SQUARE_1024 | WIDE_16_9 | PORTRAIT_3_4 | PHOTO_SPLIT | PACKS | PHONE
 PROVISIONAL = {
     "photo-split-poster": "4:5 vs 3:4 pending visual review; current 4:5",
     "anim-2d": "still ratio pending visual review; current 16:9",
-    "creator-identity": "asset set pending visual review; current avatar+cover+1:1",
     "live-promo-decor": "asset set pending visual review; current 3x 9:16",
 }
 PROVISIONAL_CURRENT = {
     "photo-split-poster": (1638, 2048, "4:5", 1),
     "anim-2d": (2048, 1152, "16:9", 1),
-    "creator-identity": (1024, 1024, "1:1", 3),
     "live-promo-decor": (1152, 2048, "9:16", 3),
 }
 
 CALLS = {
-    "creator-identity": [
-        (1024, 1024, "1:1"), (2048, 1152, "16:9"), (1024, 1024, "1:1")],
     "live-promo-decor": [
         (1152, 2048, "9:16"), (1152, 2048, "9:16"), (1152, 2048, "9:16")],
 }
@@ -149,7 +145,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
         "taobao-product",
-        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "premium-website", "ppt-visual", "crt-interface", "motion-poster-generator", "animated-poster", "product-website", LOGO, CHARACTER,
+        "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "premium-website", "ppt-visual", "crt-interface", "motion-poster-generator", "animated-poster", "creator-identity", "product-website", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video", "logo-animation", "motion-poster-generator", "animated-poster"}
@@ -489,7 +485,7 @@ def test_explicit_size_wins_only_for_a_custom_floor():
 def test_provisional_rows_are_explicit_not_final():
     """Design 6874380577: these values are TODO, not a product contract."""
     assert set(PROVISIONAL) == set(PROVISIONAL_CURRENT)
-    assert len(PROVISIONAL) == 4  # #1103 product-website moved to agent_plan
+    assert len(PROVISIONAL) == 3  # #1099 and #1103 moved two skills to agent_plan
     for sid, note in PROVISIONAL.items():
         row = OUTPUTS[sid]
         assert row.get("provisional") == note, sid

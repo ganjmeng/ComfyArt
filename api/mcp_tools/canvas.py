@@ -267,6 +267,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     args["_attached_image"] = url
             admission = APPROVED_IMAGE_ADMISSION.get() if action == "generate_image" else None
             source = admission.placement if admission else None
+            if admission and (admission.reference_free or (source and source.sole_reference)):
+                if (type(args.get("count", 1)) is not int or args.get("count", 1) != 1
+                        or any(args.get(key) for key in ("base", "image", "images", "reference_images", "params"))
+                        or (admission.reference_free and (source or args.get("refs") or args.get("ref_modes")))):
+                    return approved_image_refusal("approved_source_changed")
             if source and source.sole_reference:
                 if args.get("refs") != [source.ref_id or source.shape_id] or args.get("ref_modes") != ["content"]:
                     return approved_image_refusal("approved_source_changed")
