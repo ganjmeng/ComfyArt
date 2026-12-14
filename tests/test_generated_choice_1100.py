@@ -127,8 +127,11 @@ async def test_prepared_choice_commits_exact_live_answer_before_resolving_it(bot
 
 
 @requires_node
-@pytest.mark.parametrize("candidates,panels", [("A", None), ("AB", None), ("A", ["Top sky", "Middle sea", "Bottom ice"])])
-async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client, monkeypatch, candidates, panels):
+@pytest.mark.parametrize("candidates,board,zipped", [
+    ("A", False, False), ("AB", False, True), ("A", True, False), ("A", True, True),
+])
+async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client, monkeypatch, candidates, board, zipped):
+    panels = ["Top sky", "Middle sea", "Bottom ice"] if board else None
     from test_mcp import _open
     from test_single_image_source import _call, _dispatch, _start_quote, _step
 
@@ -140,7 +143,7 @@ async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client
     md, archive = report("reference")["referencePackages"]
     assert md["custom"] and archive["custom"] and md["id"] != archive["id"]
     assert md["instructions"] == archive["instructions"] and "folded paper" in md["instructions"]
-    skill = md if len(candidates) == 1 else archive
+    skill = archive if zipped else md
     turn = replace(turn, user_text=compose_provider_text("Explore paper folds", skill_id=skill["id"], review=True))
     run.current_skill = _resolve_active_skill(None, [{"role": "user", "content": turn.user_text}])
     assert run.current_skill == skill["id"]
@@ -603,7 +606,7 @@ async def test_same_batch_repaint_cannot_authorize_panel_descriptions(monkeypatc
     turn = TurnRequest("board", "Choose a direction", project_id="design")
     run = provider._paid_run_context(turn, window=32000, lang="en", policy=resolve_policy(env={}))
     run.chat_id = turn.chat_id
-    run.generated_choice = {"status": "collecting", "producer_stage": 1}
+    run.generated_choice = {"status": "collecting", "producer_stage": 1, "board_panels": ["Top", "Bottom"]}
     views = []
 
     async def ask(*args, **kwargs):
@@ -611,7 +614,15 @@ async def test_same_batch_repaint_cannot_authorize_panel_descriptions(monkeypatc
         return {"status": "pending"}
 
     async def mcp(session, endpoint, name, args):
-        return "{}", ["fixture"] if name == "view_canvas" else []
+        import base64
+        import io
+        from PIL import Image
+
+        if name != "view_canvas":
+            return "{}", []
+        png = io.BytesIO()
+        Image.new("RGB", size).save(png, "PNG")
+        return "{}", ["data:image/png;base64," + base64.b64encode(png.getvalue()).decode()]
 
     async def emit(event):
         pass
@@ -620,9 +631,13 @@ async def test_same_batch_repaint_cannot_authorize_panel_descriptions(monkeypatc
     monkeypatch.setattr(provider, "_mcp_call_tool", mcp)
     loop = dict(run=run, repeat=0, last_key="", cache_hits=0, gens={})
     messages = []
-    for batch in (["view_canvas"], ["update_shapes", "view_canvas", "ask_user"], ["ask_user"]):
+    for size, batch in [
+        ((1, 1), ["view_canvas"]), ((1, 1), ["ask_user"]),
+        ((128, 96), ["update_shapes", "view_canvas", "ask_user"]), ((128, 96), ["ask_user"]),
+        ((512, 1), ["update_shapes", "view_canvas"]), ((512, 1), ["ask_user"]),
+    ]:
         calls = [_call(name, {"ids": ["shape:board"]}, f"{len(messages)}-{name}") for name in batch]
         await provider._dispatch_tools(calls, session=None, turn=turn, emit=emit, handle=TurnHandle(),
                                        messages=messages, done=[], lang="en", skill_cache={}, llm_model="fixture",
                                        usage=None, loop=loop, gate=_PlanGate())
-    assert views == [set(), {"single:1024:shape:board"}], messages
+    assert views == [set(), set(), {"single:1024:shape:board"}, set()], messages

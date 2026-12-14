@@ -444,6 +444,23 @@ def _crop_fingerprint(args: dict, reply: dict, image: str):
         return None
 
 
+def _board_views(previews, viewed):
+    """Check the retained planner copy, since max_px is only an upper bound."""
+    from ..api.bot_media import PLANNER_LONG_EDGE
+    from .llm_usd_gate import _inline_image
+
+    usable = set()
+    # After a repaint an older part can still have the same key.
+    for key, part in dict(previews).items():
+        if key not in viewed or not key.startswith("single:"):
+            continue
+        size = _inline_image(part["image_url"]["url"])
+        # Exclude thumbnails and thin strips. The user can still choose by plan.
+        if size and min(size) >= 32 and 128 <= max(size) <= PLANNER_LONG_EDGE:
+            usable.add(key)
+    return usable
+
+
 def _already_viewed(key: str, viewed: Optional[set]) -> bool:
     """Allow half and full size checks without resending pixels for small zoom changes."""
     if not key or not viewed:
@@ -3814,7 +3831,10 @@ class LocalLlmProvider(AgentProvider):
             previews[:] = [(key, part) for key, part in previews if id(part) in retained]
             viewed_canvas.intersection_update(key for key, _ in previews)
         # A preview requested in this same batch could not have informed the model's labels.
-        prior_views = viewed_canvas.copy() if any(it["name"] == "ask_user" for it in parsed) else set()
+        prior_views = set()
+        choice = getattr(run_for_plan, "generated_choice", None)
+        if choice and choice.get("board_panels") and any(it["name"] == "ask_user" for it in parsed):
+            prior_views = await asyncio.to_thread(_board_views, previews, viewed_canvas.copy())
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)

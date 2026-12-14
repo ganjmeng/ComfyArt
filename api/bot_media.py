@@ -2,9 +2,9 @@ import base64
 import hashlib
 import io
 import math
+import pathlib
 import threading
 import warnings
-from pathlib import Path
 
 import av
 from PIL import Image, ImageDraw
@@ -77,7 +77,7 @@ class ImageUnreadable(Exception):
     """The chat attachment is not a local image file, or its pixels do not decode."""
 
 
-def original_still_digest(path: Path) -> str:
+def original_still_digest(path: pathlib.Path) -> str:
     """Verify a local still and hash the same original bytes without resizing."""
     with path.open("rb") as handle:
         with _planner_pixels_lock, warnings.catch_warnings():
