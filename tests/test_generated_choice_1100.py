@@ -9,6 +9,7 @@ import aiohttp
 import pytest
 from conftest import write_settings
 from test_agent_budget_391 import Clock
+from test_skill_tool_463 import pytestmark as requires_node
 
 from ComfyArt.api import bot_asks, chat_store
 from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState
@@ -125,13 +126,24 @@ async def test_prepared_choice_commits_exact_live_answer_before_resolving_it(bot
     assert not generated_choice.configure(resumed, "consumer-start", _rows("a", "b"))
 
 
+@requires_node
 @pytest.mark.parametrize("candidates", ["A", "AB"])
 async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client, monkeypatch, candidates):
     from test_mcp import _open
     from test_single_image_source import _call, _dispatch, _start_quote, _step
 
+    from test_skill_tool_463 import report
+    from ComfyArt.api.bot_send import compose_provider_text
+    from ComfyArt.bot.local_llm import _resolve_active_skill
+
     run, turn, handle, _ = await _run(bot_client, monkeypatch, project="paper-and-shadow-project")
-    run.current_skill = "paper-and-shadow"
+    md, archive = report("reference")["referencePackages"]
+    assert md["custom"] and archive["custom"] and md["id"] != archive["id"]
+    assert md["instructions"] == archive["instructions"] and "folded paper" in md["instructions"]
+    skill = md if len(candidates) == 1 else archive
+    turn = replace(turn, user_text=compose_provider_text("Explore paper folds", skill_id=skill["id"], review=True))
+    run.current_skill = _resolve_active_skill(None, [{"role": "user", "content": turn.user_text}])
+    assert run.current_skill == skill["id"]
     await _open(bot_client, turn.project_id, "paper-and-shadow-page")
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
 
