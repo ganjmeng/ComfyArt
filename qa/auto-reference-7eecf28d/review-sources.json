@@ -1,0 +1,36 @@
+{
+  "review": {
+    "path": "qa/pr1082-d52cf104/originals/ws_21ab8ba8e81c_0.png",
+    "sha256": "a3fbfb775d0ac93545c509e2e16ce2f2eaec3884dd18eb98338d8cb81ceaa46c",
+    "pixels": [
+      1792,
+      2400
+    ],
+    "references": [
+      {
+        "path": "911/person-swap/ref1-pose-scene.png",
+        "sha256": "e8f2f1115480f39850af94c02c18f183ee8c8815455e7837a3e757f31bdf4ddf",
+        "pixels": [
+          864,
+          1152
+        ]
+      },
+      {
+        "path": "911/person-swap/ref2-target-face.png",
+        "sha256": "1ca4563947ecac9dfd1f11570aad06b52aee669f0f8bb69cd5c2a57f84154c64",
+        "pixels": [
+          864,
+          1152
+        ]
+      },
+      {
+        "path": "911/person-swap/ref3-real-outfit.png",
+        "sha256": "d5e5e0fcfd6222327abc2083dc1bf0f00f963db80ff32e5422606946595fa789",
+        "pixels": [
+          864,
+          1152
+        ]
+      }
+    ]
+  }
+}

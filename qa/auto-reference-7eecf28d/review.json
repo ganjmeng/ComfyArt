@@ -1,0 +1,110 @@
+{
+  "review": {
+    "original": [
+      1792,
+      2400
+    ],
+    "display": [
+      400,
+      535.7142857142857
+    ],
+    "export": [
+      1792,
+      2400
+    ],
+    "same_rgba": true,
+    "sha256": "113397a2cf415be47a13801805c3c2312255ab580aeb4324aa66c627bce505b7",
+    "cold_byte_equal": true,
+    "rgba_sha256": "d2d9ff94ff6d45eddc8cd55f4f17acd55e7d5c152f1904824ae47f9863b3afa1",
+    "steps": [
+      {
+        "tool": "get_canvas",
+        "error": false,
+        "source_sizes": [
+          "864x1152",
+          "864x1152",
+          "864x1152",
+          "1792x2400"
+        ]
+      },
+      {
+        "tool": "view_canvas",
+        "error": false,
+        "previews": [
+          [
+            1400,
+            1400
+          ]
+        ],
+        "targets": [
+          "reference-1",
+          "reference-2",
+          "reference-3",
+          "target"
+        ],
+        "max_px": 1400
+      },
+      {
+        "tool": "create_frame",
+        "error": false
+      },
+      {
+        "tool": "place_image",
+        "error": false,
+        "source": "target",
+        "scale": [
+          1,
+          1
+        ]
+      },
+      {
+        "tool": "view_canvas",
+        "error": false,
+        "previews": [
+          [
+            784,
+            1050
+          ]
+        ],
+        "targets": [
+          "frame"
+        ],
+        "max_px": 1050
+      },
+      {
+        "tool": "view_canvas",
+        "error": false,
+        "previews": [
+          [
+            688,
+            424
+          ]
+        ],
+        "targets": [
+          "reference-2",
+          "target"
+        ],
+        "max_px": 1000,
+        "tile_width": 340,
+        "tile_crops": [
+          {
+            "x": 55,
+            "y": 18,
+            "width": 754,
+            "height": 930
+          },
+          {
+            "x": 720,
+            "y": 390,
+            "width": 350,
+            "height": 432
+          }
+        ]
+      },
+      {
+        "tool": "export_artboard",
+        "error": false
+      }
+    ]
+  }
+}
