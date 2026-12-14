@@ -1026,6 +1026,10 @@ _PLAN_QUOTE_RULE = (
     "within one board, quote one image with choose and board_panels listing positions and short "
     "descriptions in reading order. Keep the same order in the image prompt. Wait for Start and "
     "wait_generation. For choose, call ask_user even for one board and wait for the answer. "
+    "For board_panels with Review ON, inspect the placed board alone using view_canvas with its "
+    "shape ID, then in a separate call use ask_user.options with IDs A, B, ... in reading order. "
+    "Describe the visible positions and distinguishing features, correcting planned descriptions. "
+    "If panels are missing, extra or unclear, stop and explain instead of guessing or regenerating. "
     "Omit reference_mode on later quotes. Use stage=2 with the verified shape first in refs "
     "and matching content ref_modes. Never substitute another image. "
     "Do not tell the user a per-step or running cost; the confirm card is the "
@@ -3546,7 +3550,9 @@ class LocalLlmProvider(AgentProvider):
                     from . import generated_choice
 
                     if generated_choice.selected_source(run) is None:
-                        result_text = json.dumps(await generated_choice.ask(run, turn, handle), ensure_ascii=False)
+                        answer = await generated_choice.ask(
+                            run, turn, handle, options=args.get("options"), previews=item.get("board_views", ()))
+                        result_text = json.dumps(answer, ensure_ascii=False)
                     else:
                         result_text, images = await self._mcp_call_tool(session, turn.mcp_endpoint, name, args)
                 elif choice_row is not None:
@@ -3807,6 +3813,8 @@ class LocalLlmProvider(AgentProvider):
                         if part.get("type") == "image_url"}
             previews[:] = [(key, part) for key, part in previews if id(part) in retained]
             viewed_canvas.intersection_update(key for key, _ in previews)
+        # A preview requested in this same batch could not have informed the model's labels.
+        prior_views = viewed_canvas.copy() if any(it["name"] == "ask_user" for it in parsed) else set()
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
@@ -3844,11 +3852,14 @@ class LocalLlmProvider(AgentProvider):
 
         async def run_mcp(i: int) -> None:
             ran.append(i)
+            if parsed[i]["name"] == "ask_user":
+                parsed[i]["board_views"] = frozenset(prior_views)
             chunks[i] = await self._emit_mcp(
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
                 viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
+            prior_views.intersection_update(viewed_canvas)
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):

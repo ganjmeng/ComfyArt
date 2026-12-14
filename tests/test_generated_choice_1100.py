@@ -56,8 +56,8 @@ def _placement(key):
             "src": f"/api/view?filename={key}.png&type=output&subfolder=fixture", "digest": key.lower() * 64}
 
 
-async def _offer(run, turn, handle):
-    waiter = asyncio.create_task(generated_choice.ask(run, turn, handle))
+async def _offer(run, turn, handle, **kwargs):
+    waiter = asyncio.create_task(generated_choice.ask(run, turn, handle, **kwargs))
     for _ in range(40):
         pending = [ask for ask in bot_asks.list_pending_for_chat(turn.chat_id)
                    if getattr(ask.generated_choice_owner, "handle", None) is handle]
@@ -149,7 +149,7 @@ async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client
 
     async def price(steps, lang, *, active_skill, force_confirm):
         if panels and steps[0]["arguments"]["stage"] == 2:
-            assert "panel B (Middle sea)" in steps[0]["arguments"]["prompt"]
+            assert "panel B (Middle sky)" in steps[0]["arguments"]["prompt"]
         assert active_skill == run.current_skill and force_confirm
         lines = [Line(step["text"], "", 0.03, False, False,
                       canon_key(step["tool"], step["arguments"], step["model"], plan=True),
@@ -175,11 +175,13 @@ async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client
     for row, letter in zip(choice["rows"], candidates):
         assert generated_choice.record_placement(run, batch, row["row_id"], **_placement(letter))
     assert generated_choice.selected_source(run) is None
-    waiter, ask, route = await _offer(run, turn, handle)
+    observed = ["Top ice", "Middle sky", "Bottom sea"]
+    options = [{"id": key, "label": label, "image_url": "untrusted"} for key, label in zip("ABC", observed)]
+    waiter, ask, route = await _offer(run, turn, handle, options=options, previews={"single:1024:shape:placed-A"})
     expected_options = list(candidates) if len(candidates) > 1 else ["A", "revise"]
     if panels:
         expected_options = ["A", "B", "C"]
-        assert [o["label"] for o in ask.spec["options"]] == panels
+        assert [o["label"] for o in ask.spec["options"]] == observed
         assert {o["image_url"] for o in ask.spec["options"]} == {_placement("A")["src"]}
     assert [option["id"] for option in ask.spec["options"]] == expected_options
     selected = "B" if panels else candidates[-1]
@@ -187,8 +189,10 @@ async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client
     result = await waiter
     assert result["selected"] == [selected]
     if panels:
-        assert result["panel"] == panels[1]
+        assert result["panel"] == observed[1]
         run.generated_choice = generated_choice.restore(run.store.get_run(run.run_id)["state"]["generated_choice"])
+        assert run.generated_choice["board_panels"] == panels
+        assert run.generated_choice["observed_panels"] == observed
     source = generated_choice.selected_source(run)
     assert source == _placement(candidates[-1])
 
@@ -215,7 +219,7 @@ async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client
         monkeypatch.setattr(provider, "_mcp_call_tool", capture)
         await _dispatch(provider, run, turn, handle, gate, _call("generate_image", consumer["arguments"], "final"))
         assert len(sent) == 1 and sent[0]["refs"] == [source["shape_id"]]
-        assert sent[0]["prompt"].count("panel B (Middle sea)") == 1
+        assert sent[0]["prompt"].count("panel B (Middle sky)") == 1
 
 
 @pytest.mark.parametrize("refusal", ["approved_price_changed", "approved_model_changed", "disconnect"])
@@ -574,3 +578,51 @@ def test_board_panel_keeps_one_proof_and_the_chosen_direction_on_restore():
     args = _bind_selected_panel(run, {"prompt": "Poster", "refs": ["shape:placed-A"]})
     assert "panel B (Middle sea)" in args["prompt"]
     assert _bind_selected_panel(run, args) == args
+
+
+def test_panel_corrections_require_the_board_and_freeze_at_offer():
+    record = {"status": "collecting", "board_panels": ["Left ice", "Right sea"],
+              "rows": [{"placement": _placement("A")}]}
+    options = [{"id": "A", "label": "Left sea"}, {"id": "B", "label": "Right ice"}]
+    offer = generated_choice._panel_offer
+    assert offer(record, options, {"page", "single:1024:shape:placed-B"}) is record
+    view = {"single:1024:shape:placed-A"}
+    for invalid in (None, options[:1], options[::-1], [options[0], dict(options[1], label="Left sea")]):
+        assert offer(record, invalid, view) is None
+    corrected = offer(record, options, view)
+    assert corrected["observed_panels"] == ["Left sea", "Right ice"]
+    assert "observed_panels" not in record
+    saved = dict(corrected, status="offered")
+    assert offer(saved, options[::-1], view) is saved
+
+
+async def test_same_batch_repaint_cannot_authorize_panel_descriptions(monkeypatch):
+    from test_single_image_source import _call
+
+    provider = LocalLlmProvider(base_url=lambda: "")
+    turn = TurnRequest("board", "Choose a direction", project_id="design")
+    run = provider._paid_run_context(turn, window=32000, lang="en", policy=resolve_policy(env={}))
+    run.chat_id = turn.chat_id
+    run.generated_choice = {"status": "collecting", "producer_stage": 1}
+    views = []
+
+    async def ask(*args, **kwargs):
+        views.append(kwargs["previews"])
+        return {"status": "pending"}
+
+    async def mcp(session, endpoint, name, args):
+        return "{}", ["fixture"] if name == "view_canvas" else []
+
+    async def emit(event):
+        pass
+
+    monkeypatch.setattr(generated_choice, "ask", ask)
+    monkeypatch.setattr(provider, "_mcp_call_tool", mcp)
+    loop = dict(run=run, repeat=0, last_key="", cache_hits=0, gens={})
+    messages = []
+    for batch in (["view_canvas"], ["update_shapes", "view_canvas", "ask_user"], ["ask_user"]):
+        calls = [_call(name, {"ids": ["shape:board"]}, f"{len(messages)}-{name}") for name in batch]
+        await provider._dispatch_tools(calls, session=None, turn=turn, emit=emit, handle=TurnHandle(),
+                                       messages=messages, done=[], lang="en", skill_cache={}, llm_model="fixture",
+                                       usage=None, loop=loop, gate=_PlanGate())
+    assert views == [set(), {"single:1024:shape:board"}], messages

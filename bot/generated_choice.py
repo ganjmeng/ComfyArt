@@ -55,7 +55,8 @@ def valid_panels(labels: object) -> bool:
 
 def _directions(record):
     if "board_panels" in record:
-        return [(chr(65 + i), label, record["rows"][0]) for i, label in enumerate(record["board_panels"])]
+        labels = record.get("observed_panels", record["board_panels"])
+        return [(chr(65 + i), label, record["rows"][0]) for i, label in enumerate(labels)]
     return [(row["option_id"], row["label"], row) for row in record["rows"]]
 
 
@@ -86,6 +87,11 @@ def restore(value: object) -> dict | None:
     if any(len({row[key] for row in rows}) != len(rows) for key in ("row_id", "option_id")):
         return None
     if "board_panels" in value and (single or len(rows) != 1 or not valid_panels(value["board_panels"])):
+        return None
+    if "observed_panels" in value and (
+            phase not in ("offered", "selected") or "board_panels" not in value
+            or not valid_panels(value["observed_panels"])
+            or len(value["observed_panels"]) != len(value["board_panels"])):
         return None
     placements = [row["placement"] for row in rows if "placement" in row]
     if any(len({proof[key] for proof in placements}) != len(placements) for key in _PROOF_KEYS):
@@ -209,7 +215,23 @@ def selected_source(run: RunContext | None) -> dict | None:
     return next(dict(row["placement"]) for key, _, row in _directions(current) if key == current["selected"])
 
 
-async def ask(run: RunContext, turn: TurnRequest, handle: TurnHandle) -> dict:
+def _panel_offer(record, options, previews):
+    """Only the first offer may adopt descriptions from a retained view of this board."""
+    if "board_panels" not in record or record["status"] != "collecting":
+        return record
+    shape = record["rows"][0]["placement"]["shape_id"]
+    if not any(key.startswith("single:") and key.split(":", 2)[-1] == shape for key in previews):
+        return record
+    if not isinstance(options, list) or len(options) != len(record["board_panels"]):
+        return None
+    labels = [o.get("label") for i, o in enumerate(options)
+              if isinstance(o, dict) and o.get("id") == chr(65 + i)]
+    if len(labels) != len(options) or not valid_panels(labels):
+        return None
+    return {**record, "observed_panels": labels}
+
+
+async def ask(run: RunContext, turn: TurnRequest, handle: TurnHandle, *, options=None, previews=()) -> dict:
     """Offer a verified batch and persist the selected source before acknowledging the answer."""
     import time
 
@@ -235,13 +257,21 @@ async def ask(run: RunContext, turn: TurnRequest, handle: TurnHandle) -> dict:
             return {"status": "pending"}
         bot_asks.resolve_ask(previous.id, "cancelled")
 
+    record = _panel_offer(record, options, previews)
+    if record is None:
+        return {"status": "needs_clarification",
+                "note": "Use one option per visible panel in order (A, B, ...), with distinct positions and "
+                        "descriptions. If the panel count differs from the plan, stop and report the mismatch."}
     en = turn.lang == "en"
     options = [{"id": key, "label": label, "image_url": row["placement"]["src"]}
                for key, label, row in _directions(record)]
     if len(options) == 1:
         options.append({"id": "revise", "label": "Revise this direction" if en else "返回修改方向"})
-    spec = bot_asks.validate_spec({"prompt": "Which direction should we use?" if en else "请选择要采用的方向",
-                                   "options": options, "preselect": False})
+    prompt = "Which direction should we use?" if en else "请选择要采用的方向"
+    if "board_panels" in record and "observed_panels" not in record:
+        prompt = ("These labels are from the plan. Check the board before choosing a direction." if en
+                  else "选项来自原计划，尚未核对画面。请对照方向板选择。")
+    spec = bot_asks.validate_spec({"prompt": prompt, "options": options, "preselect": False})
     expires = time.time() + bot_asks.ASK_TIMEOUT_S
     spec.update(kind=bot_asks.GENERATED_CHOICE_KIND, expires_at=expires, lang="en" if en else "zh")
     pending = bot_asks.PendingAsk(turn.chat_id, state.message_id, spec, owner_id=run.owner_id,
