@@ -18,6 +18,7 @@ export const nearestRatio = (ratio: number) => ratio
 
 export const fileSrc = () => null
 export const placeMedia = () => 'shape:media'
+export async function mediaMeta() { throw new Error('Unexpected media lookup in preset send test') }
 export async function toMedia() { return { w: 1, h: 1, ref: {}, name: '' } }
 
 export const describeItem = () => ''

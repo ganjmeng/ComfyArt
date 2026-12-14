@@ -797,39 +797,6 @@ EMPTY_TEXT_LINE = "Look at the attached images and tell me what you see."
 SKILL_EMPTY_LINE = "Process the attached images with the selected skill."
 
 
-# Captured from api/bot_send.py on base dbed74e1; a literal copy so a shallow clone
-# needs no git object. Package context makes its relative `run_hint` import resolve.
-COMPOSE_PROVIDER_TEXT_BASE = r"""def compose_provider_text(text: str, *, skill_name: str = "", memory: str = "",
-                          lines: list[str] = (), review: bool | None = None) -> str:
-    provider_text = text or "Look at the attached images and tell me what you see."
-    if skill_name:
-        from ..bot.skill_output import run_hint
-        hint = run_hint(skill_name)
-        provider_text = (
-            f"Use the ComfyArt skill {skill_name!r} for this task: first call "
-            f"the comfyart MCP tool skill with action='read' and "
-            f"name={skill_name!r}, then follow those instructions."
-            + (f"\n{hint}" if hint else "")
-            + "\n\n"
-            + provider_text)
-    if lines:
-        provider_text += "\n\n" + "\n".join(lines)
-    if memory:
-        provider_text = memory + "\n\n" + provider_text
-    # #364: Agent Review (审核) — ON inserts post-image 审图思考; OFF skips it
-    if review is not None:
-        provider_text = f"[Review: {'ON' if review else 'OFF'}]\n\n" + provider_text
-    return provider_text
-"""
-
-
-def _main_compose():
-    """compose_provider_text as it was on the base, exec'd standalone (no package import)."""
-    ns: dict = {"__name__": "ComfyArt.api.bot_send", "__package__": "ComfyArt.api"}
-    exec(COMPOSE_PROVIDER_TEXT_BASE, ns)  # noqa: S102 — test harness
-    return ns["compose_provider_text"]
-
-
 def test_qa1_skill_and_empty_text_gets_neutral_line():
     from ComfyArt.api.bot_send import compose_provider_text
 
@@ -844,25 +811,36 @@ def test_qa1_skill_and_empty_text_gets_neutral_line():
         assert word not in SKILL_EMPTY_LINE.lower()
 
 
-def test_qa2_no_skill_and_empty_text_is_byte_identical_to_base():
+def test_qa2_no_skill_and_empty_text_preserves_image_prompt_and_review_policy():
     from ComfyArt.api.bot_send import compose_provider_text
 
-    base = _main_compose()
-    for kw in ({}, {"review": True}, {"review": False}, {"memory": "MEM", "lines": ["[ctx]"]}):
-        assert compose_provider_text("", **kw) == base("", **kw)
-    assert EMPTY_TEXT_LINE in compose_provider_text("")
-    assert SKILL_EMPTY_LINE not in compose_provider_text("")
+    assert compose_provider_text("") == EMPTY_TEXT_LINE
+    assert compose_provider_text("", review=True) == "[Review: ON]\n\n" + EMPTY_TEXT_LINE
+    assert compose_provider_text("", review=False) == (
+        "[Review: OFF]\n\n"
+        "After wait_generation delivers images or video, confirm only count and placement. "
+        "Skip visual commentary. Never present requested details as observed facts.\n\n" + EMPTY_TEXT_LINE
+    )
+    assert compose_provider_text("", memory="MEM", lines=["[ctx]"]) == "MEM\n\n" + EMPTY_TEXT_LINE + "\n\n[ctx]"
 
 
 def test_qa3_skill_and_text_is_not_rewritten():
     from ComfyArt.api.bot_send import compose_provider_text
+    from ComfyArt.bot.skill_output import run_hint
 
-    base = _main_compose()
-    for text in ("换成第二张图的T恤", "swap the top", " "):
-        for skill in ("clothing-swap", "studio-model", ""):
-            ours = compose_provider_text(text, skill_name=skill, review=True)
-            assert ours == base(text, skill_name=skill, review=True), (text, skill)
-            assert SKILL_EMPTY_LINE not in ours
+    for skill in ("clothing-swap", "studio-model", ""):
+        prefix = "[Review: ON]\n\n"
+        if skill:
+            prefix += (
+                f"Use the ComfyArt skill {skill!r} for this task: first call "
+                f"the comfyart MCP tool skill with action='read' and "
+                f"name={skill!r}, then follow those instructions."
+            )
+            if hint := run_hint(skill):
+                prefix += "\n" + hint
+            prefix += "\n\n"
+        for text in ("换成第二张图的T恤", "swap the top", " "):
+            assert compose_provider_text(text, skill_name=skill, review=True) == prefix + text
 
 
 async def test_neutral_line_is_model_only_not_in_bubble_or_history(bot_client, fake_provider, monkeypatch):
