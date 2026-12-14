@@ -476,7 +476,7 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
             return "{}", []
         png = io.BytesIO()
         Image.new("RGB", (size, size), color).save(png, "PNG", compress_level=level)
-        meta = dict(id=options["ids"][0], crop=crop, width=size, height=size, source_width=20, source_height=20)
+        meta = dict(id=options["ids"][0], crop=crop, width=size, height=size, source_width=20, source_height=10)
         return json.dumps(meta), ["data:image/png;base64," + base64.b64encode(png.getvalue()).decode()]
 
     monkeypatch.setattr(provider, "_mcp_call_tool", render)
@@ -491,11 +491,15 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
                                        viewed_canvas=viewed, crop_baselines=baselines)
         return out[0]["content"]
 
-    assert json.loads(await call(**args))["crop_pixels"] == "baseline"
+    first = json.loads(await call(**args))
+    assert first["crop_pixels"] == "baseline"
+    assert first["crop_area_percent"] == 2
+    assert first["crop_margins_px"] == {"left": 3, "top": 4, "right": 15, "bottom": 4}
     assert await call(**args) == _VIEW_CANVAS_UNCHANGED_NOTE["en"]
     await call("update_shapes")
     color, size = "blue", 1
-    assert "crop_pixels" not in json.loads(await call(**args, max_px=1))
+    scaled = json.loads(await call(**args, max_px=1))
+    assert not {"crop_pixels", "crop_area_percent", "crop_margins_px"}.intersection(scaled)
     size = 2
     assert json.loads(await call(**args))["crop_pixels"] == "changed"
     assert json.loads(await call(ids=["shape:b"], crop=crop))["crop_pixels"] == "baseline"
