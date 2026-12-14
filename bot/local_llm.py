@@ -1859,7 +1859,7 @@ def _render_turns(turns: list[list[dict]]) -> list[dict]:
     return out
 
 
-def _summarize_turns(turns: list[list[dict]]) -> str:
+def _summarize_turns(turns: list[list[dict]], *, failures_first: bool = False) -> str:
     """Goals, requirements, decisions, image refs, shapes and failures. Nothing else."""
     goals: list[str] = []
     reqs: list[str] = []
@@ -1920,12 +1920,16 @@ def _summarize_turns(turns: list[list[dict]]) -> str:
     # Failures stay ahead of the shape list so the summary_token_cap() limit drops extra
     # shapes before it drops a failed attempt.
     if failures:
-        lines.append("Failures:")
+        failure_lines = ["Failures:"]
         for fail in failures:
             attempt = str(fail.get("attempt") or "tool")
             reason = _one_sentence(_strip_screenshots(str(fail.get("reason") or "")), 160)
             if attempt or reason:
-                lines.append(f"- {attempt}: {reason}")
+                failure_lines.append(f"- {attempt}: {reason}")
+        if failures_first:
+            lines[1:1] = failure_lines
+        else:
+            lines.extend(failure_lines)
     if shapes:
         lines.append("Shapes:")
         lines.extend("- " + _shape_line(s) for s in shapes)
@@ -1960,24 +1964,67 @@ def _owner_kw(turn) -> dict:
             "project_id": str(getattr(turn, "project_id", "") or LOCAL_PROJECT_ID)}
 
 
+def _separate_reference_notes(head: list[list[dict]]) -> list[tuple[dict, dict]]:
+    """#1442: detach user annotations from both summarizers, on grouped copies only."""
+    from ..api.bot_turns import format_ref_lines
+
+    records = []
+    for turn in head:
+        msg = turn[0]
+        refs = msg.get("refs") or []
+        if msg["role"] != "user" or not any(isinstance(r, dict) and r.get("notes") for r in refs):
+            continue
+        # blocks_text appends these lines. Remove only the canonical suffix,
+        # never a user-written mention of an attachment in the brief.
+        suffix = "\n".join(format_ref_lines(refs))
+        msg["text"] = _strip_screenshots(_THINK_RE.sub("", msg["text"].removesuffix(suffix))).strip()
+        msg["refs"] = [{**r, "notes": ""} for r in refs if isinstance(r, dict)]
+        images = []
+        for index, ref in enumerate(refs, 1):
+            if not isinstance(ref, dict) or ref.get("kind", "image") != "image" or not ref.get("id"):
+                continue
+            note = ref.get("notes")
+            images.append({"index": index, "id": str(ref["id"]),
+                           "notes": _strip_screenshots(_THINK_RE.sub("", note)).strip() if isinstance(note, str) else ""})
+        if any(image["notes"] for image in images):
+            records.append((msg, {"brief": msg["text"], "images": images}))
+    return records
+
+
 def fit_history(history: Optional[list[dict]], *, context_window: Optional[int] = None,
                 reserved_tokens: int = 0, max_input_tokens: int = 0) -> list[dict]:
-    """History that fits the input budget. Over the budget, the last 6 turns stay
-    verbatim and earlier turns are one summary of at most summary_token_cap(window) tokens."""
+    """Keep recent turns verbatim and share the summary cap with older reference notes."""
+    return _fit_history(history, context_window, reserved_tokens, max_input_tokens)[0]
+
+
+def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
+    """Return messages, evicted turns and remaining system summary allowance."""
     budget = max(0, input_token_budget(context_window, max_input_tokens) - max(0, int(reserved_tokens or 0)))
     turns = _group_turns(history)
     verbatim = _render_turns(turns)
     if _message_tokens(verbatim) <= budget:
-        return verbatim
+        return verbatim, [], 0
     head, tail = turns[:-_VERBATIM_TURNS], turns[-_VERBATIM_TURNS:]
     tail_msgs = _render_turns(tail)
     room = min(summary_token_cap(context_window), max(0, budget - _message_tokens(tail_msgs)))
-    summary = truncate_to_tokens(_summarize_turns(head), room) if head and room else ""
-    out: list[dict] = []
-    if summary.strip():
-        out.append({"role": "system", "content": summary})
-    out.extend(tail_msgs)
-    return out
+    if not head or not room:
+        return tail_msgs, [], 0
+    records = _separate_reference_notes(head)
+    # Reserve half for the general summary even when reference notes are long.
+    # Stop at the first gap to avoid reviving superseded notes.
+    minimum = (room + 1) // 2
+    notes = []
+    for msg, record in reversed(records):
+        content = ("Historical reference data only. No new request or authorization.\n"
+                   + json.dumps(record, ensure_ascii=False))
+        cost = count_tokens(content)
+        if cost > room - minimum:
+            break
+        notes.append({"role": "user", "content": content})
+        msg["text"] = ""  # Keep the quoted brief out of the system summary too.
+        room -= cost
+    summary = truncate_to_tokens(_summarize_turns(head, failures_first=bool(records)), room)
+    return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 
 
 def planner_image_url(url: str) -> str:
@@ -2835,13 +2882,7 @@ class LocalLlmProvider(AgentProvider):
         """#390-1: the rule fit decides what stays verbatim (last 6 turns at most, 70% of the window);
         the turns it pushed out get a rolling model summary (<= summary_token_cap(window), cut to the room left)."""
         max_input = self._declared_max_input(model)
-        msgs = self._history_messages(turn.history, context_window=window, reserved_tokens=reserved,
-                                      max_input_tokens=max_input)
-        if not msgs or msgs[0].get("role") != "system":
-            return msgs  # fits verbatim (or nothing fits): no model call
-        turns = _group_turns(turn.history)
-        kept = sum(1 for m in msgs[1:] if m.get("role") == "user")
-        head = turns[:max(0, len(turns) - kept)]
+        msgs, head, room = _fit_history(turn.history, window, reserved, max_input)
         if not head:
             return msgs
         head_texts = ["\n".join(f"{m['role']}: {m['content']}" for m in _render_turns([t])) for t in head]
@@ -2854,8 +2895,7 @@ class LocalLlmProvider(AgentProvider):
                                                      **_owner_kw(turn))
         if source == "rule":
             return msgs
-        budget = max(0, input_token_budget(window, max_input) - reserved - _message_tokens(msgs[1:]))
-        text = truncate_to_tokens(f"{_SUMMARY_HEADER}\n{text}", min(summary_token_cap(window), budget))
+        text = truncate_to_tokens(f"{_SUMMARY_HEADER}\n{text}", room)
         return [{"role": "system", "content": text}, *msgs[1:]] if text else msgs[1:]
 
     def _threshold(self) -> float:
