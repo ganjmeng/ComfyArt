@@ -1,0 +1,13 @@
+{
+  "model": "gpt-6.3-astra",
+  "widths": [240, 900],
+  "labels": {"iris":"Lovart 02", "fern":"ComfyArt 02", "dune":"Lovart 03", "first":"ComfyArt 03 original", "retake":"ComfyArt 03 first retake", "lake":"ComfyArt 03 viewpoint retake"},
+  "02": [
+    {"order":["fern","iris"], "picks":["A","A"], "passes":[]},
+    {"order":["iris","fern"], "picks":["B","B"], "passes":[]}
+  ],
+  "03": [
+    {"order":["dune","retake","lake","first"], "picks":["B","B"], "passes":[]},
+    {"order":["first","lake","retake","dune"], "picks":["D","D"], "passes":[]}
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "votes": {
+    "02": {
+      "240": [
+        "ComfyArt 02",
+        "ComfyArt 02"
+      ],
+      "900": [
+        "ComfyArt 02",
+        "ComfyArt 02"
+      ]
+    },
+    "03": {
+      "240": [
+        "ComfyArt 03 first retake",
+        "Lovart 03"
+      ],
+      "900": [
+        "ComfyArt 03 first retake",
+        "Lovart 03"
+      ]
+    }
+  },
+  "downloads": {
+    "fern": {
+      "original": [
+        1792,
+        2400
+      ],
+      "display": [
+        1792,
+        2400
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "6330adfc13ddf87f3b43d99e93fffd59fab82c536e161fa830aca730b38fe64b",
+        "before.png": "6330adfc13ddf87f3b43d99e93fffd59fab82c536e161fa830aca730b38fe64b",
+        "original.png": "c85dedecc93925933bd2f8de6e9c0252ab4c02fdb50910893698ffa7d0506bfd"
+      },
+      "export": [
+        1792,
+        2400
+      ]
+    },
+    "lake": {
+      "original": [
+        1792,
+        2400
+      ],
+      "display": [
+        1792,
+        2400
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "778101d8151b25f608eb16587ae588702bde4111cb57a3a761c6c4c925a99230",
+        "before.png": "778101d8151b25f608eb16587ae588702bde4111cb57a3a761c6c4c925a99230",
+        "original.png": "fff268ea21557ecc01a78e1b483bfb61d868f009aafdcad1a402d03fd51df09f"
+      },
+      "export": [
+        1792,
+        2400
+      ]
+    },
+    "iris": {
+      "original": [
+        3584,
+        4800
+      ],
+      "display": [
+        400,
+        535.7142857142857
+      ],
+      "export": [
+        400,
+        535
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": false,
+      "hashes": {
+        "after.png": "c606c9e397b69b0bdb0c5ed57c2c8b8e1b731fc64cdc37cb5349efc9a1764b55",
+        "before.png": "c606c9e397b69b0bdb0c5ed57c2c8b8e1b731fc64cdc37cb5349efc9a1764b55",
+        "original.png": "1eb79fe50bfaa66280c38f0898ce4cee1d406679198b9df89ab33a506d8efd60"
+      }
+    },
+    "dune": {
+      "original": [
+        3584,
+        4800
+      ],
+      "display": [
+        400,
+        535.7142857142857
+      ],
+      "export": [
+        400,
+        535
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": false,
+      "hashes": {
+        "after.png": "2e855db790646fab658246d2bb0634909df59dd9d8100d3167cd09861f23798f",
+        "before.png": "2e855db790646fab658246d2bb0634909df59dd9d8100d3167cd09861f23798f",
+        "original.png": "62c790f0b127d5fbfa518ffe0a93d14afc582de943f0f6f1fffa4e30b59f42a2"
+      }
+    },
+    "first": {
+      "original": [
+        1792,
+        2400
+      ],
+      "display": [
+        1792,
+        2400
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "b919e44b280964df47cbf9d6455780088dc9805b48fd5548b2dfec549eeb4b9e",
+        "before.png": "b919e44b280964df47cbf9d6455780088dc9805b48fd5548b2dfec549eeb4b9e",
+        "original.png": "12d838c3608366c87e77ec0b7508328c1000134a98bdb4601e200b90de243145"
+      },
+      "export": [
+        1792,
+        2400
+      ]
+    },
+    "retake": {
+      "original": [
+        1792,
+        2400
+      ],
+      "display": [
+        1792,
+        2400
+      ],
+      "cold_rgba_equal": true,
+      "source_rgba_equal": true,
+      "hashes": {
+        "after.png": "859d9d66edb3d7c494f0c8c15b932e9c5cdda60bdf5058d5b6daa72d644486f9",
+        "before.png": "859d9d66edb3d7c494f0c8c15b932e9c5cdda60bdf5058d5b6daa72d644486f9",
+        "original.png": "093c42f2da8f13bc8e307f02f8a76fa14ef3d31bf8b15f94fdd83c153b316e13"
+      },
+      "export": [
+        1792,
+        2400
+      ]
+    }
+  }
+}

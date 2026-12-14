@@ -1,0 +1,25 @@
+--- fixture/reopen.py
++++ fixture/reopen.py
+@@ -84 +84,13 @@
+-                    await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files(str(src))
++                    if src.stat().st_size > 10 * 1024 * 1024:
++                        await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files(str(src))
++                        await page.get_by_text(re.compile(r"10 MB")).first.wait_for(timeout=6000)
++                        assert not await canvas(page)
++                        await page.get_by_test_id("project-reference-toggle").click()
++                        await page.get_by_test_id("project-reference-file").set_input_files(str(src))
++                        card = page.get_by_test_id("project-reference-card")
++                        await card.hover()
++                        await card.get_by_test_id("project-reference-menu").click()
++                        await page.get_by_role("button", name="放到画布", exact=True).click()
++                        await page.get_by_test_id("project-reference-toggle").click()
++                    else:
++                        await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files(str(src))
+@@ -111 +123,3 @@
+-    assert before.size == after.size == tuple(shape["display"])
++    assert before.size == after.size
++    assert all(abs(a-b)<1 for a,b in zip(before.size,shape["display"]))
++    shape["export"] = list(before.size)
+@@ -113 +127 @@
+-    result = dict(original=spec["pixels"], display=shape["display"], cold_rgba_equal=True,
++    result = dict(original=spec["pixels"], display=shape["display"], export=shape["export"], cold_rgba_equal=True,

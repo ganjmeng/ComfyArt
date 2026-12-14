@@ -1,0 +1,50 @@
+{
+  "fern": {
+    "path": "qa/1117-pose-fission-paid-8cde3ad3/paid/shot-2-original.png",
+    "sha256": "c85dedecc93925933bd2f8de6e9c0252ab4c02fdb50910893698ffa7d0506bfd",
+    "pixels": [
+      1792,
+      2400
+    ]
+  },
+  "lake": {
+    "path": "qa/1117-pose-fission-viewpoint-2bbc0043/paid/shot-1-original.png",
+    "sha256": "fff268ea21557ecc01a78e1b483bfb61d868f009aafdcad1a402d03fd51df09f",
+    "pixels": [
+      1792,
+      2400
+    ]
+  },
+  "iris": {
+    "path": "911/lovart-ai/pose-fission/result-02.png",
+    "sha256": "1eb79fe50bfaa66280c38f0898ce4cee1d406679198b9df89ab33a506d8efd60",
+    "pixels": [
+      3584,
+      4800
+    ]
+  },
+  "dune": {
+    "path": "911/lovart-ai/pose-fission/result-03.png",
+    "sha256": "62c790f0b127d5fbfa518ffe0a93d14afc582de943f0f6f1fffa4e30b59f42a2",
+    "pixels": [
+      3584,
+      4800
+    ]
+  },
+  "first": {
+    "path": "qa/1117-pose-fission-paid-8cde3ad3/paid/shot-3-original.png",
+    "sha256": "12d838c3608366c87e77ec0b7508328c1000134a98bdb4601e200b90de243145",
+    "pixels": [
+      1792,
+      2400
+    ]
+  },
+  "retake": {
+    "path": "qa/1117-pose-fission-replace-03-8cde3ad3/paid/shot-1-original.png",
+    "sha256": "093c42f2da8f13bc8e307f02f8a76fa14ef3d31bf8b15f94fdd83c153b316e13",
+    "pixels": [
+      1792,
+      2400
+    ]
+  }
+}
