@@ -40,8 +40,8 @@ def built_dist():
     if not index.is_file():
         pytest.fail("dist/index.html is missing: run `npx vite build` (local build, not committed) before this e2e")
     bundle = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in (ROOT / "dist").rglob("*.js"))
-    if "pk_product" not in bundle:
-        pytest.fail("dist/ is stale (no product-to-packaging card in skills): run `npx vite build` (local, not committed)")
+    if "product-to-packaging" not in bundle or "zero-preselection" not in bundle:
+        pytest.fail("dist/ is stale (no product-to-packaging #1106 brief in skills): run `npx vite build` (local, not committed)")
 
 
 @pytest.fixture(autouse=True)

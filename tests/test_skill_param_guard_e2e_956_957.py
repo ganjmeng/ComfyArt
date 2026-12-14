@@ -79,13 +79,31 @@ def _shot(pg, name):
 
 
 def _refs(turn):
+    """Put the product image's shape id in refs (the runtime also accepts the
+    same image's URL / loose:N). Prefer canvas/chat shape ids over a URL, and
+    never invent loose:0 when a real id is already in the chat."""
     refs = []
     for a in getattr(turn, "attachments", None) or []:
         if isinstance(a, dict):
-            refs.append(str(a.get("url") or a.get("src") or a.get("id") or "").strip())
+            refs.append(str(a.get("id") or a.get("shape") or a.get("url") or a.get("src") or "").strip())
         elif a:
             refs.append(str(a))
     refs = [r for r in refs if r]
+    chat_id = getattr(turn, "chat_id", "") or ""
+    found: list[str] = []
+    if chat_id:
+        from ComfyArt.api import chat_store
+        from ComfyArt.api.bot_turns import refs_from_blocks
+        for msg in chat_store.list_messages(chat_id):
+            for r in refs_from_blocks(msg.get("blocks") or []):
+                rid = str(r.get("id") or "").strip()
+                if rid and rid not in found:
+                    found.append(rid)
+    shapes = [r for r in found if r.startswith("shape:")]
+    if shapes:
+        return shapes
+    if found:
+        return found
     return refs or ["loose:0"]
 
 
@@ -111,17 +129,26 @@ async def _open_skill(p, app_url, lang, sid, sockets):  # noqa: F811
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
     dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
-    await dlg.wait_for(timeout=15000)
-    await dlg.locator('input[type="file"]').first.set_input_files(str(UPLOAD))
-    await pg.wait_for_function(
-        "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
-        " return b && !b.disabled && !b.getAttribute('data-missing'); }"
-    )
-    await dlg.get_by_test_id("skill-run-go").click()
-    await pg.locator(".ca-composer__input").wait_for(timeout=20000)
-    await pg.locator(".lm-loader").wait_for(state="hidden", timeout=30_000)
-    # #725: the skill dialog lands ask+ref+skill as a composer draft; it is not auto-sent.
-    await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
+    chip = pg.get_by_test_id("composer-skill-chip")
+    # plazaComposerDefault skills skip SkillRunDialog and land on the composer chip.
+    await dlg.or_(chip).first.wait_for(timeout=15000)
+    if await dlg.count():
+        await dlg.locator('input[type="file"]').first.set_input_files(str(UPLOAD))
+        await pg.wait_for_function(
+            "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
+            " return b && !b.disabled && !b.getAttribute('data-missing'); }"
+        )
+        await dlg.get_by_test_id("skill-run-go").click()
+        await pg.locator(".ca-composer__input").wait_for(timeout=20000)
+        await pg.locator(".lm-loader").wait_for(state="hidden", timeout=30_000)
+        # #725: the skill dialog lands ask+ref+skill as a composer draft; it is not auto-sent.
+        await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
+    else:
+        await pg.locator(".ca-composer__input").wait_for(timeout=20000)
+        await pg.locator(".ca-composer input[type=file]").first.set_input_files(str(UPLOAD))
+        await pg.get_by_test_id("composer-capsule").first.wait_for(timeout=15000)
+        await chip.wait_for(timeout=15000)
+        await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
     box = pg.locator(".ca-composer__input")
     await box.click()
     await box.press("Enter")

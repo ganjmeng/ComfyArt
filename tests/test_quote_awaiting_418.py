@@ -36,7 +36,7 @@ async def _go(monkeypatch, *, run_mode=None, chat_id="c418"):
         mcp.append(name)
         return f"ok {name}", []
 
-    async def fake_quote(steps, lang_, *, active_skill=None):
+    async def fake_quote(steps, lang_, **_options):
         return _one()
 
     from ComfyArt.bot import agent_loop
