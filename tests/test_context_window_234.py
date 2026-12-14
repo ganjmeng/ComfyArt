@@ -57,6 +57,27 @@ def test_last_six_turns_stay_verbatim():
     assert msgs[0]["role"] == "system"
 
 
+def test_summary_keeps_palette_and_negative_constraints_after_first_sentence():
+    recent = _turns(6, "review")
+    for goal, palette, negative, stop in (
+        ("制作一张海报。", "只用黑、暖白、蓝三色", "不要渐变", "。"),
+        ("Design a poster.", "Use only two colours: black and cream", "Do not use gradients", "."),
+    ):
+        history = [
+            {"role": "user", "text": f"{goal} {palette}{stop} {negative}{stop}"},
+            {"role": "assistant", "text": "Try rainbow colours."},
+            {"role": "user", "text": "z" * 400_000},
+            *recent,
+        ]
+        msgs = LocalLlmProvider._history_messages(history, context_window=40_000)
+        summary = msgs[0]["content"]
+        assert msgs[0]["role"] == "system"
+        assert palette in summary and negative in summary
+        assert "rainbow" not in summary
+        assert count_tokens(summary) <= summary_token_cap(40_000)
+        assert [m["content"] for m in msgs[-6:]] == [m["text"] for m in recent]
+
+
 def test_summary_is_at_most_2000_tokens_and_keeps_the_record():
     shapes = [{
         "id": f"shape:{i}",

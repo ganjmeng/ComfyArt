@@ -1463,6 +1463,13 @@ _REQ_RES = (
     re.compile(r"(?:预算|budget|不超过|under|max)\s*[:：]?\s*\$?\d+(?:\.\d+)?", re.I),
     re.compile(r"\$\d+(?:\.\d+)?"),
 )
+# #1434: keep the whole short clause, including negation and palette lists.
+_VISUAL_BRIEF_RE = re.compile(
+    r"色板|配色|限色|风格|画风|[一二两三四五六七八九十\d]+\s*(?:种颜|种)?色|"
+    r"渐变|阴影|纹理|描边|滤镜|"
+    r"\b(?:palette|style|colou?rs?|gradients?|shadows?|textures?|outlines?|filters?)\b",
+    re.I,
+)
 _DECISION_RE = re.compile(
     r"(?:决定|改为|改成|就用|选定|decided|decision|we'll use|we will use|let's use|going with|switch to)"
     r"[^\n。.]{0,80}", re.I)
@@ -1638,6 +1645,10 @@ def _requirements(text: str) -> list[str]:
     found = []
     for pattern in _REQ_RES:
         found.extend(m.group(0).strip() for m in pattern.finditer(text))
+    for clause in re.split(r"[。！？!?；;\n]|\.(?=\s|$)", text):
+        clause = clause.strip()
+        if 0 < len(clause) <= 120 and not _looks_raw(clause) and _VISUAL_BRIEF_RE.search(clause):
+            found.append(clause)
     return found
 
 
