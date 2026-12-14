@@ -185,6 +185,26 @@ def _tile_sizes(crops, width, columns, limit):
     return sizes
 
 
+def crop_measurements(sw, sh, x, y, width, height):
+    """Measure a validated crop in source pixels, independent of preview scaling."""
+    return {
+        "crop_area_percent": round(100 * width * height / (sw * sh), 4),
+        "crop_margins_px": {"left": x, "top": y, "right": sw - x - width, "bottom": sh - y - height},
+    }
+
+
+def _tile_source(shape_id, reply, crop):
+    info = {"crop": crop} if crop else {}
+    sw, sh = reply.get("source_width"), reply.get("source_height")
+    if reply.get("id") != shape_id or not all(type(n) is int and 0 < n < 2**53 for n in (sw, sh)):
+        return info
+    if crop:
+        if crop["x"] + crop["width"] > sw or crop["y"] + crop["height"] > sh:
+            return info
+        info.update(crop_measurements(sw, sh, **crop))
+    return dict(info, source_width=sw, source_height=sh)
+
+
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
     if (set(args) - {"ids", "max_px", "tile_crops", "tile_width"} or not isinstance(ids, list)
@@ -228,12 +248,7 @@ async def _contact_sheet(args, timeout):
         if not reply.get("png"):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
-        info = {"crop": crops[i]} if crops else {}
-        if not crops and reply.get("id") == shape_id:
-            w, h = reply.get("source_width"), reply.get("source_height")
-            if all(type(n) is int and 0 < n < 2**53 for n in (w, h)):
-                info.update(source_width=w, source_height=h)
-        tile_info.append(info)
+        tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
     result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes)
     for tile, info in zip(result["tiles"], tile_info):
         tile.update(info)
@@ -1226,7 +1241,9 @@ SPECS: dict[str, dict] = {
              "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},
          "tile_crops": {"type": "array", "items": _schema(_CROP_RECT, list(_CROP_RECT)),
              "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
-             "Use each source's own dimensions. Returned tiles[].crop is in source pixels."},
+             "Use each source's own dimensions. Returned tiles[].crop is in source pixels. "
+             "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
+             "rectangle within the original, not the subject inside it."},
          "crop": _schema({
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,

@@ -460,7 +460,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         reply = {"png": base64.b64encode(png.getvalue()).decode()}
         if "crop" in options:
             requested_crops.append((shape, options["crop"]))
-            reply.update({"id": shape, "crop": options["crop"], **preview_metadata})
+            reply.update({**sources[ids.index(shape)], "crop": options["crop"], **preview_metadata})
         else:
             reply.update(sources[ids.index(shape)])
         return reply
@@ -477,6 +477,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     assert [(tile["source_width"], tile["source_height"]) for tile in result["tiles"]] == [
         (192, 96), (384, 192),
     ]
+    original = sources[1]
     for metadata in ({}, {"id": ids[1], "source_width": 384}, sources[0],
                      {**sources[1], "source_width": True}, {**sources[1], "source_height": 0},
                      {**sources[1], "source_width": 2**53}):
@@ -490,9 +491,21 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}, {"ids": ["loose:0", ids[0]]}):
         with pytest.raises(ValueError, match="distinct"):
             await view({**args, **invalid})
+    sources[1] = original
     cropped = await view(cropped_args)
     assert requested_crops == list(zip(ids, crops))
     assert [(tile["id"], tile["crop"]) for tile in cropped["tiles"]] == list(zip(ids, crops))
+    first, second = cropped["tiles"]
+    assert [t["source_width"] for t in (first, second)] == [192, 384]
+    assert [t["crop_area_percent"] for t in (first, second)] == [25, 6.25]
+    assert first["crop_margins_px"] == dict(left=10, top=20, right=86, bottom=28)
+    assert second["crop_margins_px"] == dict(left=30, top=40, right=258, bottom=104)
+    for missing in (None, 125):
+        preview_metadata["source_width"] = missing
+        tile = (await view(cropped_args))["tiles"][1]
+        assert tile["crop"] == crops[1]
+        assert {"source_width", "source_height", "crop_area_percent", "crop_margins_px"}.isdisjoint(tile)
+    preview_metadata.clear()
     for invalid in (
         {"tile_crops": crops[:1]},
         {"tile_crops": [{**crops[0], "x": -1}, crops[1]]},
@@ -511,6 +524,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     pair = await view(same)
     assert requested_crops == [(ids[0], rect) for rect in crops]
     assert [tile["crop"] for tile in pair["tiles"]] == crops
+    assert [t["crop_margins_px"]["bottom"] for t in pair["tiles"]] == [28, 8]
     with pytest.raises(ValueError, match="distinct"):
         await view({**same, "tile_crops": [crops[0], dict(reversed(list(crops[0].items())))]})
     assert len(requested_crops) == 2
@@ -526,11 +540,13 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         shape, = options["ids"]
         png = io.BytesIO()
         Image.new("RGB", sizes[ids.index(shape)]).save(png, "PNG")
-        return dict(id=shape, crop=options["crop"], png=base64.b64encode(png.getvalue()).decode())
+        return dict(id=shape, crop=options["crop"], source_width=192, source_height=384,
+                    png=base64.b64encode(png.getvalue()).decode())
 
     monkeypatch.setattr(canvas, "submit_command", render_sized)
     result = await view(sized)
     assert requests == [64, 139]
+    assert [t["crop_area_percent"] for t in result["tiles"]] == [6.25, 27.0833]
     assert [(t["width"], t["height"]) for t in result["tiles"]] == sizes
     assert (result["width"], result["height"]) == (136, 143)
     assert [(t["x"], t["y"]) for t in result["tiles"]] == [(2, 55), (70, 2)]

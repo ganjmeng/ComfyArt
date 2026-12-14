@@ -3096,11 +3096,8 @@ class LocalLlmProvider(AgentProvider):
             sample = await asyncio.to_thread(_crop_readback, args, reply, images[0])
             if sample is not None:
                 key, digest = sample
-                _, sw, sh, x, y, w, h = key
-                reply["crop_area_percent"] = round(100 * w * h / (sw * sh), 4)
-                reply["crop_margins_px"] = {
-                    "left": x, "top": y, "right": sw - x - w, "bottom": sh - y - h,
-                }
+                from ..api.mcp_tools.canvas import crop_measurements
+                reply.update(crop_measurements(*key[1:]))
                 # A canvas edit invalidates preview deduplication, but keep the first sample this turn.
                 if digest is not None:
                     if key not in crop_baselines:
