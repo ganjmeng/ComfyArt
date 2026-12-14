@@ -1,8 +1,10 @@
 import base64
+import hashlib
 import io
 import math
 import threading
 import warnings
+from pathlib import Path
 
 import av
 from PIL import Image, ImageDraw
@@ -73,6 +75,31 @@ class PlannerPixelOverflow(Exception):
 
 class ImageUnreadable(Exception):
     """The chat attachment is not a local image file, or its pixels do not decode."""
+
+
+def original_still_digest(path: Path) -> str:
+    """Verify a local still and hash the same original bytes without resizing."""
+    with path.open("rb") as handle:
+        with _planner_pixels_lock, warnings.catch_warnings():
+            previous = Image.MAX_IMAGE_PIXELS
+            try:
+                Image.MAX_IMAGE_PIXELS = PLANNER_MAX_PIXELS
+                warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+                with Image.open(handle) as image:
+                    width, height = image.size
+                    if (width < 1 or height < 1 or width * height > PLANNER_MAX_PIXELS
+                            or getattr(image, "is_animated", False)):
+                        raise ImageUnreadable()
+                    image.verify()
+            except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
+                raise ImageUnreadable() from exc
+            finally:
+                Image.MAX_IMAGE_PIXELS = previous
+        handle.seek(0)
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+        return digest.hexdigest()
 
 
 def _encode_planner(im: Image.Image) -> dict:

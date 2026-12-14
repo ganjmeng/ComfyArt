@@ -89,7 +89,8 @@ async def test_crash_after_pending_leaves_the_pending_usage_row(monkeypatch, sto
 async def test_long_call_over_60s_keeps_the_lease(monkeypatch, store):
     now = [10_000.0]
     store._clock = lambda: now[0]
-    monkeypatch.setattr(agent_loop.RunContext, "heartbeat_s", lambda self: 0.01)
+    heartbeat_s = agent_loop.RunContext.heartbeat_s
+    monkeypatch.setattr(agent_loop.RunContext, "heartbeat_s", lambda self: heartbeat_s(self) / 2000)
     r = Rig(monkeypatch, lambda m, n: calls(GEN) if n == 0 else reply("好了"), store=store,
             prices={"generate_image": 0.1})
     stolen = []
