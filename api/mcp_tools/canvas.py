@@ -247,6 +247,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if "items" in args:
                 raise ValueError("gradient requires a single shape without items")
             _validate_gradient(args["gradient"])
+        # #956 / #957: missing skill/shot/refs must return structured
+        # missingSkillParams before loose-ref resolution can fail as prose.
+        if action == "generate_image":
+            from ..skill_param_guard import preflight
+            blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
+            if blocked_params is not None:
+                return blocked_params
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
@@ -287,13 +294,6 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             args, blocked_multi = multi_angle.prepare(args)
             if blocked_multi is not None:
                 return blocked_multi
-            # #956 / #957: required skill params (portrait skill/shot, packaging refs)
-            # are inferred from the current skill and answered cards, then checked
-            # against the agent args. Missing params are refused here: no submit, no charge.
-            from ..skill_param_guard import preflight
-            blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
-            if blocked_params is not None:
-                return blocked_params
             # portrait-studio (reference run 7fc60c86): no reference photo -> ask for one; no approval, no submit.
             from .. import portrait_studio
             if portrait_studio.missing_reference(args):
