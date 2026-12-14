@@ -508,11 +508,11 @@ def test_self_check_still_reports_a_failed_set(lang, goal, warn):
 PINNED_SHA256 = {
     "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
-    "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
+    "api/curated_models.json": "f775881b972e80bff52e3294b49fcc51838451f3bd40f16b2291068c5e1e7918",  # #1122 optional HiDream image editing model
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "d4fc2bf28fe835fb15c5ec4fe94bb52175aa8139525830d94ce623b8027238bc",  # #1089 Taobao agent plan
+    "bot/skill_output.py": "4696ae380ba364f672b336c63df5d74ac5d7cf5f1455bab5d57c45c0cab2834a",  # #1121
     "api/portrait_studio.py": "05c27e78001f95098b97bc432d6a90c71d64a5db23de713b9cd97c59e70c4c1c",  # #1368 reference framing
-    "bot/self_check.py": "05385aa09ffeb5e1372fdf22b4ee00738487446c2d15969ad97a7acd41b1b9b4",  # #1364 post-review export targets
+    "bot/self_check.py": "aa0b662be2cfcc65c2b4cea605ff2332101f00d7d29654829560020cf807784c",  # #1121
 }
 
 
@@ -652,7 +652,7 @@ LOCALE_EXTRAS = {
 # Canonical locale JSON minus the extras above, including the two standalone import labels pinned in #463.
 LOCALE_BASE_SHA256 = {
     "src/locales/zh.json": "cc9c1548966a429b50c6ab478eb45ae17c4294aa4308043a9727604caa11300e",
-    "src/locales/en.json": "6a9909ca4072681c53b4d7f4aa03c99a25251eba8e14e2bac69022a799e62e0e",
+    "src/locales/en.json": "5a7a220aebe0144bd28fceed28c5290a978fcadfdd7058a72c538e69dcb3aa33",  # #1121
 }
 
 

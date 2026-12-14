@@ -5993,6 +5993,35 @@
 "model_id": "wavespeed-ai/flux-v1-pro/erase",
 "name": "wavespeed-ai/flux-v1-pro/erase"
 },
+"wavespeed-ai/hidream-o1-image/edit": {
+"api_schema": {
+"api_schemas": [
+{
+"request_schema": {
+"properties": {
+"images": {
+"maxItems": 3
+},
+"output_format": {
+"enum": [
+"png",
+"jpeg",
+"webp"
+]
+},
+"prompt": {},
+"seed": {},
+"size": {}
+}
+}
+}
+]
+},
+"base_price": 0.04,
+"description": "HiDream-O1-Image (Edit) is a unified, native image-editing model that takes a source image plus a text instruction and produces high-resolution edits up to 2K.",
+"model_id": "wavespeed-ai/hidream-o1-image/edit",
+"name": "wavespeed-ai/hidream-o1-image/edit"
+},
 "wavespeed-ai/hunyuan-3d-v3.1/image-to-3d-rapid": {
 "api_schema": {
 "api_schemas": [

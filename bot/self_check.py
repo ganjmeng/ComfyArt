@@ -24,7 +24,7 @@ _VIDEO_ACTION = re.compile(
     r"(?:an?\s+)?(?:[\w-]+\s+){0,2}(?:videos?|clips?|animations?)\b",
     re.I,
 )
-_GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
+_GEN_VERB = re.compile(r"生成|画(?!布)|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
 _ZH_EXPORT = r"[导導]出"
 _ZH_ARTBOARD = r"[画畫]板"
 _ZH_COUNT = r"(?:\d+|[一两兩二三四五六七八九十]{1,2})"

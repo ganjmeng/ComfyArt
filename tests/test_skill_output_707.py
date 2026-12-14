@@ -31,7 +31,8 @@ def test_declared_sizes():
                                        "names": OUTPUTS["before-after"]["names"]}
     assert (OUTPUTS["before-after"]["width"], OUTPUTS["before-after"]["height"], OUTPUTS["before-after"]["ratio"]) == (1920, 1080, "16:9")
     assert (OUTPUTS["pose-fission"]["width"], OUTPUTS["pose-fission"]["height"], OUTPUTS["pose-fission"]["ratio"]) == (1536, 2048, "3:4")
-    assert (OUTPUTS["game-art"]["width"], OUTPUTS["game-art"]["height"], OUTPUTS["game-art"]["ratio"]) == (1024, 1824, "9:16")
+    # #1121: game-art left the fixed 9:16 UI lock; its contract is agent_plan (tests/test_game_art_911.py).
+    assert OUTPUTS["game-art"].get("agent_plan") is True
     assert (OUTPUTS["linkedin-banner"]["width"], OUTPUTS["linkedin-banner"]["height"]) == (1584, 396)
     assert "ratio" not in OUTPUTS["linkedin-banner"]
     assert OUTPUTS["linkedin-banner"]["images"] == 1 and OUTPUTS["pose-fission"]["images"] == 4
@@ -63,8 +64,7 @@ def test_apply_fills_from_display_name_and_floors_unknown_skills():
     assert ba["skill"] == "before-after" and (ba["width"], ba["height"], ba["ratio"], ba["count"]) == (1920, 1080, "16:9", 1)
     assert ba["size_lock"] is True
     game = apply_generate({"prompt": "key art", "skill": "game-art", "ratio": "1:1", "width": 1024, "height": 1024, "count": 3})
-    assert (game["width"], game["height"], game["ratio"], game["count"]) == (1024, 1824, "9:16", 1)
-    assert game["size_lock"] is True
+    assert (game["width"], game["height"], game["ratio"]) == (2048, 2048, "1:1")  # #1121 agent_plan ratio_pixels
     pose = apply_generate({"prompt": "turn"}, "电商同场景角色姿势裂变")
     assert pose["skill"] == "pose-fission" and (pose["width"], pose["height"], pose["ratio"], pose["count"]) == (1536, 2048, "3:4", 1)
     assert pose["size_lock"] is True
@@ -83,27 +83,25 @@ def test_single_image_skip_does_not_touch_pose_or_the_first_generate():
     assert second and "1 次" in second and "[non-retryable]" not in second
     listed = single_image_skip("list_models", "linkedin-banner", "zh", 0)
     assert listed and "list_models" in listed
-    assert "expand_image" in (single_image_skip("expand_image", "game-art", "en", 0) or "")
+    assert "expand_image" in (single_image_skip("expand_image", "linkedin-banner", "en", 0) or "")
+    assert single_image_skip("expand_image", "game-art", "en", 0) is None  # #1121: agent_plan, not single-image
     assert "create_frame" in (single_image_skip("create_frame", "before-after", "zh", 0) or "")
 
 
 def test_templates_lock_layout_and_pixels():
-    ba, pose, game, banner = (_instr(s) for s in ("before-after", "pose-fission", "game-art", "linkedin-banner"))
+    ba, pose, banner = (_instr(s) for s in ("before-after", "pose-fission", "linkedin-banner"))
     assert "ONE comparison card" in ba and "1920" in ba and "1080" in ba and "16:9" in ba and "4:5" not in ba
     assert "separate images" in ba and "list_models" in ba
     assert "1536" in pose and "2048" in pose and "3:4" in pose and "different pose and angle" in pose
     assert "white backdrop" in pose and "one generate_image call per plan line" in pose
-    assert "title bar" in game and "bottom navigation" in game and "1024" in game and "1824" in game
-    assert "not key art" in game.lower() or "not key art" in game
-    assert "standalone illustration" in game and "9:16" in game
     assert "1584" in banner and "396" in banner and "list_models" in banner and "readable" in banner.lower() or "real words" in banner
     assert "right two thirds" in banner
-    for text in (ba, pose, game, banner):
+    for text in (ba, pose, _instr("game-art"), banner):
         assert "you are a production" in text.lower()
         assert "lovart" not in text.lower() and "demo" not in text.lower()
     assert "Style: one 9:16 mobile game UI" in SKILLS
     assert "Style: one 16:9 comparison card 1920x1080" in SKILLS and "1024x1280" not in SKILLS
-    assert "1584x396" in AGENT_GUIDE and "1024x1824" in AGENT_GUIDE
+    assert "1584x396" in AGENT_GUIDE and "1024x1824" not in AGENT_GUIDE  # #1121 retired the game-art UI lock
     hint = run_hint("LinkedIn Banner")
     assert "width=1584" in hint and "height=396" in hint and "exactly once" in hint
     sent = compose_provider_text("Banner for a data engineer", skill_name="LinkedIn Banner")
@@ -185,27 +183,14 @@ def test_pose_fission_template_changes_only_pose_and_angle():
     assert "shot size" not in pose.lower()
 
 
-def test_game_art_template_requires_bottom_nav_only_on_home_and_list_pages():
-    game = _instr("game-art")
-    assert "bottom navigation is required on home and list pages" in game
-    assert "may omit the bottom nav" in game
-
-
-def test_game_art_template_keeps_generic_copy_rules_and_single_category():
+def test_game_art_retired_go_ui_lock_and_example_copy():
+    """#1121: the #707 Go/chess single mobile-UI lock is gone (agent_plan contract in
+    tests/test_game_art_911.py); example-only copy still never lands in the instructions."""
     game = _instr("game-art")
     raw = game.replace("\\'", "'")
-    assert "use the names and copy the user gives" in raw
-    assert "invent fresh copy that fits the user" in raw and "theme" in raw
-    assert "Do not copy the reference image's title or any whole word or phrase from it." in raw
-    assert "Do not draw 「」 or other bracket marks around titles." in raw
-    assert "No extra text may appear beyond the intended copy, including extra buttons and labels." in raw
-    assert "every on-screen text string must be exactly" not in raw
-    assert "Do not copy the gold title word" not in game
-    assert "reuse any character from it" not in game
-    assert (
-        "Every player name and list title must be newly invented, Go-themed Chinese, "
-        "sharing no characters with any text in the reference image."
-    ) not in game
+    for retired in ("bottom navigation is required on home and list pages", "may omit the bottom nav",
+                    "Go/围棋", "xiangqi", "象棋", "playing cards", "1024", "1824", "Deliverable lock"):
+        assert retired not in raw, retired
     for forbidden in (
         "听松棋院", "「听松棋院」", "「奔秋围棋」",
         "入门课堂", "实战演练", "每周精讲",
@@ -220,11 +205,7 @@ def test_game_art_template_keeps_generic_copy_rules_and_single_category():
         assert forbidden not in game, forbidden
     assert "弈" not in game
     assert "奔" not in game and "秋" not in game
-    assert "All cards, thumbnails and copy stay in the single game category the user named (Go/围棋 by default)" in game
-    assert "xiangqi / 象棋" in game
-    assert "帅" in game and "将" in game
-    assert "playing cards" in game and "card-game theme" in game
-    assert "Invent a new game name" not in game
+    assert "Never invent a campaign name, date, price, or slogan the user did not provide" in raw
 
 
 def test_skill_instructions_lock_no_example_specific_copy():
