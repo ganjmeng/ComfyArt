@@ -155,14 +155,16 @@ async def _open_youtube(p, app_url, lang, sockets):  # noqa: F811
     await card.scroll_into_view_if_needed()
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
-    dlg = pg.locator('[data-testid="skill-run-dialog"][data-skill="youtube-channel-banner"]')
-    await dlg.wait_for(timeout=15000)
-    note = dlg.locator('input[data-key="note"], textarea[data-key="note"]').first
-    await note.fill(USER_TEXT[lang])
-    await dlg.get_by_test_id("skill-run-go").click()
-    await pg.locator(".ca-composer__input").wait_for(timeout=20000)
-    await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
+    # #1105 plazaComposerDefault: Try goes to composer chip + brief, not SkillRunDialog.
+    chip = pg.get_by_test_id("composer-skill-chip")
+    await chip.wait_for(timeout=20000)
+    want = "YouTube频道横幅" if lang == "zh" else "YouTube Channel Banner"
+    assert want in await chip.inner_text(), await chip.inner_text()
     box = pg.locator(".ca-composer__input")
+    await box.wait_for(timeout=20000)
+    assert await pg.locator('[data-testid="skill-run-dialog"][data-skill="youtube-channel-banner"]').count() == 0
+    await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
+    await box.fill(USER_TEXT[lang])
     await box.click()
     await box.press("Enter")
     await _bind_open_project(pg)
