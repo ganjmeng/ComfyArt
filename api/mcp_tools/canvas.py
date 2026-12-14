@@ -47,6 +47,11 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+_CROP_RECT = {
+    "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
+    "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+}
+
 _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"])
 
 _GRADIENT_TYPES = ("linear", "radial")
@@ -161,11 +166,19 @@ def _compose_sheet(previews, columns, side):
 
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
-    if (set(args) - {"ids", "max_px"} or not isinstance(ids, list)
+    if (set(args) - {"ids", "max_px", "tile_crops"} or not isinstance(ids, list)
             or not 2 <= len(ids) <= 6
             or not all(isinstance(i, str) and re.fullmatch(r"shape:\S+", i) for i in ids)
             or len(set(ids)) != len(ids)):
         raise ValueError("Use 2–6 distinct canvas shape ids without crop or skill_image for a contact sheet")
+    crops = args.get("tile_crops")
+    if "tile_crops" in args:
+        if not isinstance(crops, list) or len(crops) != len(ids):
+            raise ValueError("Supply one tile_crops rectangle per id")
+        for rect in crops:
+            if (not isinstance(rect, dict) or rect.keys() != _CROP_RECT.keys()
+                    or any(type(v) is not int or v < _CROP_RECT[k]["minimum"] for k, v in rect.items())):
+                raise ValueError("Invalid tile_crops rectangle")
     limit = args.get("max_px", 1024)
     if type(limit) is not int or limit < 128:
         raise ValueError("A contact sheet needs max_px of at least 128")
@@ -175,16 +188,24 @@ async def _contact_sheet(args, timeout):
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
-    for shape_id in ids:
+    for i, shape_id in enumerate(ids):
         remaining = deadline - loop.time()
         if remaining <= 0:
             raise ValueError("Contact sheet timed out. Review fewer items together.")
-        reply = await submit_command("view_canvas", {"ids": [shape_id], "max_px": side - 4},
-                                     PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
+        options = {"ids": [shape_id], "max_px": side - 4}
+        if crops:
+            options["crop"] = crops[i]
+        reply = await submit_command("view_canvas", options, PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
+        if crops and (reply.get("id") != shape_id or reply.get("crop") != crops[i]):
+            raise ValueError(f"Unconfirmed crop for {shape_id}")
         if not reply.get("png"):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
-    return await asyncio.to_thread(_compose_sheet, previews, columns, side)
+    result = await asyncio.to_thread(_compose_sheet, previews, columns, side)
+    if crops:
+        for tile, rect in zip(result["tiles"], crops):
+            tile["crop"] = rect
+    return result
 
 
 def _text_box_overlaps(shapes: list) -> list[list[str]]:
@@ -216,6 +237,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         args = dict(args)
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
+        if action == "view_canvas" and "tile_crops" in args:
+            raise ValueError("tile_crops requires contact_sheet=true")
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
@@ -1164,10 +1187,12 @@ SPECS: dict[str, dict] = {
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 distinct shape ids in supplied order into one preview without page gaps. "
              "tiles gives preview coordinates only. No crop or skill_image. max_px at least 128."},
+         "tile_crops": {"type": "array", "items": _schema(_CROP_RECT, list(_CROP_RECT)),
+             "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
+             "Use each source's own dimensions. Returned tiles[].crop is in source pixels."},
          "crop": _schema({
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
-             "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
-             "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+             **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
     "list_models": _tool(
         "WaveSpeed cloud models grouped by feature (text_to_image, image_edit, upscale_image, ...): id, "
