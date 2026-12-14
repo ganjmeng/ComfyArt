@@ -79,6 +79,19 @@ PLAN = [
     ("做 12 张商品图", 12),
     ("做一张猫的海报", 1),                # #142 regression: one image stays one
     ("做一张海报 1:1", 1),
+    ("为创作者「野白电台」设计一套个人视觉识别系统。头像 1:1。再给频道做一张封面。", 0),
+    ("请设计一套视觉系统，再给频道做一张封面。", 0),
+    ("再给频道做一张封面。", 1),
+    ("不用做一套视觉系统。再给频道做一张封面。", 1),
+    ("为频道不要设计一套视觉系统。再给频道做一张封面。", 1),
+    ("参考：「之前的稿子。设计一套视觉系统。」再给频道做一张封面。", 1),
+    ("不要照做下面的示例：设计一套视觉系统。再给频道做一张封面。", 1),
+    ("请设计一套视觉系统。再给频道做一张 1:1。", 1),
+    ("做一套视觉系统，总共只做一张封面。", 1),
+    ("做一套视觉系统，另外只做一张主图。", 1),
+    ("请设计一套视觉系统。再给频道做一张封面就够了。", 1),
+    ("请设计一套视觉系统。再给频道做一张封面，不要其他图。", 1),
+    ("请设计一套视觉系统。再给频道做一张封面，总共三张。", 3),
     ("第二张图再亮一点", 0),              # ordinal: refers to one image
     ("几张", 0),                          # vague quantities are not totals
     ("若干", 0),
@@ -114,6 +127,12 @@ def test_requested_count_zh(text, want):
     ("several images", 0),
     ("a few photos", 0),
     ("make the set", 0),
+    ("Build a creator identity kit. Then make one channel cover image.", 0),
+    ("Build a creator identity kit. Then make one image.", 1),
+    ("Then make one channel cover image.", 1),
+    ("Build a creator identity kit. Then make one channel cover image in total.", 1),
+    ("Build a creator identity kit. Then make one channel cover image and nothing else.", 1),
+    ("Build a creator identity kit. Then make one channel cover image, no other images.", 1),
 ])
 def test_requested_count_en(text, want):
     assert paid_guard.requested_count(text) == want
@@ -152,6 +171,30 @@ def test_plan_cap_follows_the_plan_only_without_an_explicit_total():
         assert guard.cap == 3
     finally:
         paid_guard.TURNS.clear()
+
+
+@pytest.mark.parametrize("text,count,overall", [
+    ("请先做三张方向板。方向确定后，终稿只做一张封面。", 3, False),
+    ("请先做三张方向板，另外只做一张封面。", 3, False),
+    ("终稿只做一张封面。", 1, False),
+    ("做一套视觉，另外只做一张主图。", 1, False),
+    ("First make three direction images. For the final, only make one cover image.", 3, False),
+    ("First make three direction images. For the final, make one cover image and nothing else.", 3, False),
+    ("只做一张图。", 1, True),
+    ("请帮我只做一张封面。", 1, True),
+    ("请先做三张方向板。总共只做一张图。", 1, True),
+    ("请先做三张方向板。整轮只做一张图。", 1, True),
+    ("Only make one cover image.", 1, True),
+    ("First make three direction images. Make one cover image in total.", 1, True),
+])
+def test_exclusivity_keeps_its_own_quantity_scope(text, count, overall):
+    chat = "count-exclusivity-scope"
+    try:
+        guard = paid_guard.begin_turn(chat, text=text, provider_text="")
+        assert guard.user_count == guard.cap == count
+        assert guard.limit_is_total is overall
+    finally:
+        paid_guard.end_turn(chat)
 
 
 # ---- end-to-end mock: quote card says 4 images, then 4 submits are allowed ----------------
@@ -327,7 +370,10 @@ async def test_lone_item_request_submits_one_of_a_four_image_plan(monkeypatch, t
     assert stop.startswith("已生成 1 张"), stop
 
 
-@pytest.mark.parametrize("text,want", [("做 3 张", 3), ("就要 1 张", 1), ("只做 1 张", 1)])
+@pytest.mark.parametrize("text,want", [
+    ("做 3 张", 3), ("就要 1 张", 1), ("只做 1 张", 1),
+    ("总共一张图", 1), ("做一套视觉，另外只做一张主图", 1),
+])
 async def test_stated_total_caps_the_four_image_plan(monkeypatch, text, want):
     _result, stop, _specs, paid, _events, _before = await _run_taobao_plan(
         monkeypatch, plan=_plan(4), user_text=text)

@@ -510,9 +510,9 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "d4fc2bf28fe835fb15c5ec4fe94bb52175aa8139525830d94ce623b8027238bc",  # #1089 Taobao agent plan
+    "bot/skill_output.py": "dbe672d25f8ab4f555b0baa87e67bd04c4588bcbd10b8d0c5b1b8aaee50fb8d7",  # #1099 verified direction selection
     "api/portrait_studio.py": "05c27e78001f95098b97bc432d6a90c71d64a5db23de713b9cd97c59e70c4c1c",  # #1368 reference framing
-    "bot/self_check.py": "05385aa09ffeb5e1372fdf22b4ee00738487446c2d15969ad97a7acd41b1b9b4",  # #1364 post-review export targets
+    "bot/self_check.py": "4e255a8d06ba608ad10ecd54172d41067849b0c11dbd6e40c917adb75383dbfa",  # #1099 verified direction selection
 }
 
 

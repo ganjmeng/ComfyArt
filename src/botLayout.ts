@@ -26,7 +26,7 @@ import { loadPaper, normalized } from './vectorPath'
 import { t } from './i18n'
 
 export type Args = Record<string, any>
-export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
+export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string, commandId?: string) => unknown
 export class CanvasInputError extends Error {}
 
 function addVectorBatch(editor: Editor, args: Args) {

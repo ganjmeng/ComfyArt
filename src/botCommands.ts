@@ -15,7 +15,7 @@ import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModel
 import { svgModelId } from './svgFile'
 import { t, tl } from './i18n'
 import { VIDEO_TARGETS } from './videoGraphs'
-import { type ErrorSink, errorText, fileSrc, GAP, mediaAsset, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
+import { type ErrorSink, errorText, fileSrc, GAP, isCurrentPlacedOutput, mediaAsset, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
 import { agentModels, IMAGE_MODELS, modelPrefsAtom, type ModelDef } from './models'
 import { pickSizeModel, SIZE_LOCK_REFUSED } from './sizeLockPref'
 import { modesFor } from './refModes'
@@ -40,6 +40,25 @@ const COST_DECLINED = {
     + 'Reply to the user with that message in a normal chat message (not as an error or notice), '
     + 'then ask how they want to adjust. Do not retry, resubmit, or change model/params for this plan item in this turn.',
 } as const
+
+const APPROVED_MODEL_CHANGED = {
+  status: 'model_changed', kind: 'approved_model_changed', submitted: false, generation_succeeded: false, charged: false,
+  error: 'The approved image model changed or is unavailable. Nothing was submitted or charged. Request a new quote.',
+} as const
+
+const APPROVED_PRICE_CHANGED = {
+  status: 'price_changed', kind: 'approved_price_changed', submitted: false, generation_succeeded: false, charged: false,
+  error: 'The approved image price changed or is unavailable. Nothing was submitted or charged. Request a new quote.',
+} as const
+
+const APPROVED_SOURCE_CHANGED = {
+  status: 'source_changed', kind: 'approved_source_changed', submitted: false, generation_succeeded: false, charged: false,
+  error: 'The selected source image changed or is unavailable. Nothing was submitted or charged.',
+} as const
+
+function currentImagePlacement(editor: Editor, receipt: Args): boolean {
+  return isCurrentPlacedOutput(editor, { shapeId: receipt.shape_id, assetId: receipt.asset_id, kind: 'image', src: receipt.src })
+}
 
 async function awaitSubmit(holderId: string) {
   const gate = whenSubmitted(holderId)
@@ -146,7 +165,13 @@ function sizeLockCandidates(args: Args): string[] {
   return ids
 }
 
-async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
+async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string, commandId?: string) {
+  const approvedModel = !video && typeof args.approved_model === 'string' ? args.approved_model : undefined
+  const placement = approvedModel && commandId ? args._approved_placement : undefined
+  if (placement && (!currentImagePlacement(editor, placement) || !Array.isArray(args.refs)
+      || args.refs.filter((ref: unknown) => ref === placement.shape_id).length !== 1)) {
+    return { ...APPROVED_SOURCE_CHANGED }
+  }
   const frameInput = video && !!(args.first_frame || args.last_frame) && !args.motion_video && !args.speech_audio
     && ![args.reference_images, args.reference_videos, args.reference_audios].some((refs) => Array.isArray(refs) && refs.length)
   const models = agentModels(video, frameInput)
@@ -161,7 +186,10 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   let model: ModelDef | undefined
   if (offDropdown) {
     const gate = pickSizeModel(candidates, modelPrefsAtom.get(), listed)
-    if (!gate.ok) throw new Error(SIZE_LOCK_REFUSED)
+    if (!gate.ok) {
+      if (approvedModel) return { ...APPROVED_MODEL_CHANGED }
+      throw new Error(SIZE_LOCK_REFUSED)
+    }
     lockId = gate.model
     const known = models.find((m) => m.id === lockId)
     model = known ?? { id: lockId, label: lockId, desc: '', files: [], cloud: true, lora: null, refs: 'qwen', control: 'wavespeed' }
@@ -184,6 +212,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     const id = gifModelId(String(args.model || model?.id || ''))
     model = models.find((m) => m.id === id) ?? { id, label: id, desc: '', files: [], cloud: true, lora: null, refs: 'qwen', control: 'wavespeed' }
   }
+  if (!model && approvedModel) return { ...APPROVED_MODEL_CHANGED }
   if (!models.length && !gif && !svg) throw new Error(`no ${video ? 'video' : 'image'} models loaded yet (WaveSpeed model list unavailable); try again shortly`)
   if (!model) throw new Error(`unknown model ${JSON.stringify(args.model)}; valid ${video ? 'video' : 'image'} ids: ${models.map((m) => m.id).join(', ')} (default ${models[0].id})`)
   const modes = Array.isArray(args.ref_modes) ? args.ref_modes.map(String) : []
@@ -251,15 +280,19 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     meta: exact ? { ...meta, pixelSize: [exact.w, exact.h] } : meta,
   })
   place(editor, id, args, chat)
-  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError)
+  void generate(editor, editor.getShape<GeneratorShape>(id)!, onError, approvedModel, approvedModel ? commandId : undefined)
   const outcome = await awaitSubmit(id)
   if (outcome === 'declined') return { ...COST_DECLINED }
+  if (outcome === 'model_changed') return { ...APPROVED_MODEL_CHANGED }
+  if (outcome === 'price_changed') return { ...APPROVED_PRICE_CHANGED }
   if (outcome === 'error') {
     const err = resultsAtom.get()[id]?.error
     throw new Error(err ? agentErrorText(err) : 'generation submit failed')
   }
   if (notes?.en) return { ids: [id], model: model.id, duration, duration_note: notes, note: `call wait_generation with these ids; the video is ${duration}s, not the ${args.duration}s asked: tell the user (duration_note, in their language)` }
-  return { ids: [id], model: model.id, ...(video ? { duration } : {}), ...(exact ? { width: exact.w, height: exact.h } : {}), note: 'call wait_generation with these ids' }
+  return { ids: [id], model: model.id, ...(video ? { duration } : {}), ...(exact ? { width: exact.w, height: exact.h } : {}),
+    ...(approvedModel && commandId && typeof outcome === 'object' ? { task_id: outcome.taskId } : {}),
+    note: 'call wait_generation with these ids' }
 }
 
 async function started(editor: Editor, holder: TLShapeId | undefined) {
@@ -291,21 +324,28 @@ function deliveredImageSize(editor: Editor, srcs: string[], shapes: TLShape[]) {
   return srcs.every((src) => placedSources.has(src)) ? { width: w, height: h } : undefined
 }
 
-function waitResults(editor: Editor, ids: string[], timeout: number) {
+function waitResults(editor: Editor, ids: string[], timeout: number, approvedReceipt: boolean) {
   const unknown = new Set(ids.filter((id) => !resultsAtom.get()[id] && !editor.getShape(id as TLShapeId)))
   const settle = () => {
     const results = resultsAtom.get()
     return ids.map((id) => {
       const r = results[id]
       if (!r) return { id, status: unknown.has(id) ? 'unknown id' : 'running' }
+      const placed = approvedReceipt ? r.placedOutputs?.filter((output) => isCurrentPlacedOutput(editor, output)) : undefined
+      const [only] = placed ?? []
+      const receipt = only && r.placedOutputs?.length === 1
+        ? { shape_id: only.shapeId, asset_id: only.assetId, kind: only.kind, src: only.src }
+        : undefined
       // P1 #911: a delivered result is a success. A size note is info only; it never turns this into a failure.
       if (!r.error) {
-        const shapes = shapesWithSrc(editor, r.srcs)
+        const shapes = placed ? placed.map((output) => editor.getShape(output.shapeId)!) : shapesWithSrc(editor, r.srcs)
         const deliveredSize = deliveredImageSize(editor, r.srcs, shapes)
         return {
-          id, status: 'done', placed: r.srcs.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
+          id, status: 'done', placed: (placed?.length ?? r.srcs.length) > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
           urls: r.srcs, shapes: shapes.map((shape) => shape.id),
           ...(deliveredSize ? { delivered_size: deliveredSize } : {}),
+          ...(receipt ? { placed_output: receipt } : {}),
+          ...(approvedReceipt && receipt && r.placedTaskId ? { placed_task_id: r.placedTaskId } : {}),
           ...(r.notice ? { size_info: r.notice, note: `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
         }
       }
@@ -337,9 +377,10 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
 
 const HANDLERS: Record<string, Handler> = {
   ...LAYOUT_HANDLERS,
+  verify_approved_image_source: (editor, args) => ({ current: currentImagePlacement(editor, args) }),
   // list_models is answered by the backend (api/mcp_tools/canvas.py _list_models: paged, under the 4000-char cap);
   // the MCP tool never reaches the page, so there is no frontend handler (#95).
-  generate_image: (editor, args, onError, chat) => startGenerator(editor, false, args, onError, chat),
+  generate_image: (editor, args, onError, chat, commandId) => startGenerator(editor, false, args, onError, chat, commandId),
   generate_video: (editor, args, onError, chat) => startGenerator(editor, true, args, onError, chat),
   edit_video: (editor, args, onError) => {
     const edit = editOf(editor, args)
@@ -426,7 +467,7 @@ const HANDLERS: Record<string, Handler> = {
     ? viewsTo3d(editor, args.views.map((v: unknown) => imageOf(editor, v)), onError)
     : imageTo3d(editor, imageOf(editor, args.id), onError, args.model === 'pixal3d' ? 'pixal3d' : args.model === 'custom' ? CUSTOM_MODEL3D : 'trellis2')),
   custom_workflow: (_editor, args) => customWorkflowCommand(args),
-  wait_generation: (editor, args) => waitResults(editor, (args.ids ?? []).map(String), Number(args.timeout_s) || 60),
+  wait_generation: (editor, args) => waitResults(editor, (args.ids ?? []).map(String), Number(args.timeout_s) || 60, args._approved_receipt === true),
 }
 
 export function registerCommandBus(editor: Editor, project: string, isStale: () => boolean, onError: ErrorSink) {
@@ -458,7 +499,7 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
     onComfyEvent('comfyart-mcp-command', (msg: { id: string; action: string; project: string; chat?: string; args: Args }) => {
       if (msg.project !== project || isStale()) return
       const handler = HANDLERS[msg.action]
-      const reply = (body: object) => api('/comfyart/mcp_command_result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command_id: msg.id, ...body }) })
+      const reply = (body: object) => api('/comfyart/mcp_command_result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command_id: msg.id, client_id: CLIENT_ID, project, action: msg.action, ...body }) })
         .catch((e) => onError(errorText(e)))
       if (!handler) return void reply({ ok: false, error: `unknown command ${msg.action}` })
       editor.markHistoryStoppingPoint(`agent:${msg.action}`)
@@ -468,7 +509,7 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
           pushAgentCommand()
           // generate_image/video pick their model from list_models themselves; other tools pass it to the cloud job
           setPendingModel(msg.action === 'generate_image' || msg.action === 'generate_video' ? undefined : msg.args?.model)
-          try { return handler(editor, msg.args ?? {}, onError, msg.chat ?? '') } finally { setPendingModel(undefined) }
+          try { return handler(editor, msg.args ?? {}, onError, msg.chat ?? '', msg.id) } finally { setPendingModel(undefined) }
         })
         .then((result) => reply({ ok: true, result }), (e) => reply({ ok: false, error: commandError(e) }))
         .finally(() => popAgentCommand())
