@@ -44,6 +44,7 @@ def test_guide_review_on_off_paths() -> None:
     assert "Review is read-only" in GUIDE
     on, _ = GUIDE.split("When Review is ON:", 1)[1].split("When Review is OFF:", 1)
     assert "whole image" in on and "accent count and placement" in on
+    assert "intended viewing size" in on and "Respect explicit margins" in on and "assume extra copy" in on
     assert "relative size and position" in on and "unintended carryover" in on
     assert "trace any visible effect back to its source" in on and "without assuming a defect" in on
     assert "view_canvas" in on and "view_video" in on and "without pixels" in on
