@@ -169,8 +169,8 @@ async def _contact_sheet(args, timeout):
     if (set(args) - {"ids", "max_px", "tile_crops"} or not isinstance(ids, list)
             or not 2 <= len(ids) <= 6
             or not all(isinstance(i, str) and re.fullmatch(r"shape:\S+", i) for i in ids)
-            or len(set(ids)) != len(ids)):
-        raise ValueError("Use 2–6 distinct canvas shape ids without crop or skill_image for a contact sheet")
+            or ("tile_crops" not in args and len(set(ids)) != len(ids))):
+        raise ValueError("Use 2–6 distinct shapes or regions without crop or skill_image for a contact sheet")
     crops = args.get("tile_crops")
     if "tile_crops" in args:
         if not isinstance(crops, list) or len(crops) != len(ids):
@@ -179,6 +179,9 @@ async def _contact_sheet(args, timeout):
             if (not isinstance(rect, dict) or rect.keys() != _CROP_RECT.keys()
                     or any(type(v) is not int or v < _CROP_RECT[k]["minimum"] for k, v in rect.items())):
                 raise ValueError("Invalid tile_crops rectangle")
+        regions = {(sid, *(rect[k] for k in _CROP_RECT)) for sid, rect in zip(ids, crops)}
+        if len(regions) != len(ids):
+            raise ValueError("Use distinct regions for repeated shape ids")
     limit = args.get("max_px", 1024)
     if type(limit) is not int or limit < 128:
         raise ValueError("A contact sheet needs max_px of at least 128")
@@ -1185,7 +1188,7 @@ SPECS: dict[str, dict] = {
         "against the original for cut strokes; intentional bleed is fine.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "contact_sheet": {"type": "boolean", "description":
-             "Pack 2–6 distinct shape ids in supplied order into one preview without page gaps. "
+             "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
              "tiles gives preview coordinates only. No crop or skill_image. max_px at least 128."},
          "tile_crops": {"type": "array", "items": _schema(_CROP_RECT, list(_CROP_RECT)),
              "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "

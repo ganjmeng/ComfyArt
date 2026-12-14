@@ -488,6 +488,15 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
             await view(cropped_args)
         preview_metadata.clear()
 
+    same = {**cropped_args, "ids": [ids[0], ids[0]]}
+    requested_crops.clear()
+    pair = await view(same)
+    assert requested_crops == [(ids[0], rect) for rect in crops]
+    assert [tile["crop"] for tile in pair["tiles"]] == crops
+    with pytest.raises(ValueError, match="distinct"):
+        await view({**same, "tile_crops": [crops[0], dict(reversed(list(crops[0].items())))]})
+    assert len(requested_crops) == 2
+
 
 async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch):
     import base64
