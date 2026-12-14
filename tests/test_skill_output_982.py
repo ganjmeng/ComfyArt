@@ -129,7 +129,7 @@ VIDEO_STILL = {
 # Still missing after this card: only the six pinned skills. Their pins own size
 # (#708/#911/#912); a separate gap card covers their product defaults.
 PINNED_MISSING = [
-    "studio-model", "youtube-channel-banner",
+    "youtube-channel-banner",
     "ai-model", "product-to-packaging", "portrait-studio",
 ]
 
@@ -148,12 +148,12 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     ids = _builtin_ids()
     declared = set(OUTPUTS)
     assert len(ids) == 49
-    assert len(declared) == 43  # #911 multi-angle is interactive, not a static delivery row
+    assert len(declared) == 44  # #911 multi-angle is interactive, not a static delivery row
     assert [sid for sid in ids if sid not in declared and sid != "universal-multi-angle-grid"] == PINNED_MISSING
     assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "taobao-product",
+        "taobao-product", "studio-model",
         "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "premium-website", "ppt-visual", "crt-interface", "motion-poster-generator", "animated-poster", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)

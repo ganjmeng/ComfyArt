@@ -126,6 +126,19 @@ def assert_sunburst_2k(pinned: dict, aspect: str) -> None:
     assert "size" not in payload and "width" not in payload and "height" not in payload
 
 
+def assert_studio_model_ratio_pin(got: dict, ratio: str) -> None:
+    """#1101: table ratios fill AGENT_PLAN_RATIO_PIXELS + size_lock; others keep ratio-only 2k fill."""
+    from ComfyArt.bot.skill_output import AGENT_PLAN_RATIO_PIXELS
+    assert got["ratio"] == ratio and got.get("count") == 1
+    if ratio in AGENT_PLAN_RATIO_PIXELS:
+        width, height = AGENT_PLAN_RATIO_PIXELS[ratio]
+        assert (got["width"], got["height"], got["size_lock"]) == (width, height, True)
+        assert "edit_resolution" not in got
+    else:
+        assert got["edit_resolution"] == "2k"
+        assert "width" not in got and "height" not in got
+
+
 @pytest.mark.parametrize("skill,refk,size,category,pinned", EXPECTED,
                          ids=[f"{s}-{r}-{i}" for i, (s, r, *_rest) in enumerate(EXPECTED)])
 def test_pin_args_size_matches_main_d3f5ca4b(skill, refk, size, category, pinned):
@@ -168,10 +181,9 @@ def test_only_clothing_swap_and_studio_model_keep_canvas():
 
 
 def test_studio_model_ratio_only_fills_2k_aspect_ratio():
-    """Ratio-only studio-model (no width/height/resolution) fills resolution 2k.
+    """Ratio-only studio-model fills the 2K agent_plan table (3:4 → 1536×2048).
 
-    The submitted Sunburst payload is resolution 2k + aspect_ratio 3:4, not
-    exact pixels. 2k 3:4 natively outputs 1664×2224, not 1536×2048. EXPECTED
+    The submitted Sunburst payload is still aspect_ratio 3:4 at 2k. EXPECTED
     above stays the d3f5ca4b capture for ai-model and pose-fission and is not
     edited. The keep-canvas cases in
     test_only_clothing_swap_and_studio_model_keep_canvas already pass an
@@ -184,33 +196,31 @@ def test_studio_model_ratio_only_fills_2k_aspect_ratio():
     ):
         _, got = _pipeline("studio-model", refk, {"ratio": "3:4"})
         assert got[model_key] == model_id
-        assert got["edit_resolution"] == "2k"
-        assert got["ratio"] == "3:4"
-        assert "width" not in got and "height" not in got
+        assert_studio_model_ratio_pin(got, "3:4")
         assert_sunburst_2k(got, "3:4")
 
 
 def test_studio_model_explicit_size_untouched():
-    """An explicit width/height/resolution on studio-model is not rewritten."""
-    # 3:4 1536×2048 already set: pixels stay, and 2k is not injected (the
-    # 2048 long side already maps to 2k on submit).
+    """Named table ratios fill 2K pixels; a pixel-only size with no ratio is kept."""
+    # 3:4 1536×2048 already matches the table, so pixels stay and 2k is not injected.
     _, got = _pipeline("studio-model", "none", {"ratio": "3:4", "width": 1536, "height": 2048})
-    assert (got["width"], got["height"], got["ratio"]) == (1536, 2048, "3:4")
+    assert (got["width"], got["height"], got["ratio"], got["size_lock"]) == (1536, 2048, "3:4", True)
     assert "edit_resolution" not in got
     assert got["model"] == SUNBURST_T2I
     assert_sunburst_2k(got, "3:4")
 
-    # A non-default explicit canvas must stay as given.
+    # #1101: a named table ratio (1:1) fills 2048×2048 even if the call passed 1024×1024.
     _, got = _pipeline("studio-model", "refs", {"ratio": "1:1", "width": 1024, "height": 1024})
-    assert (got["width"], got["height"], got["ratio"]) == (1024, 1024, "1:1")
+    assert (got["width"], got["height"], got["ratio"], got["size_lock"]) == (2048, 2048, "1:1", True)
     assert "edit_resolution" not in got
     assert got["edit_model"] == "openai/gpt-image-2.6-sunburst/edit"
 
-    # Pixels only, no ratio: still untouched, no 2k fill.
+    # Pixels only, no ratio: still kept, no 2k fill.
     _, got = _pipeline("studio-model", "none", {"width": 1024, "height": 1536})
     assert (got["width"], got["height"]) == (1024, 1536)
     assert "ratio" not in got
     assert "edit_resolution" not in got
+    assert got["size_lock"] is True
 
 
 def test_ratio_only_2k_fill_does_not_change_other_skills():
@@ -403,19 +413,25 @@ def test_lovart_packaging_ratios_fill_2k_on_sunburst():
                 category, got = _pipeline(skill, refk, {"ratio": ratio})
                 assert category == "skill"
                 assert got[model_key] == model_id
-                assert (got["edit_resolution"], got["ratio"]) == ("2k", ratio)
-                assert "width" not in got and "height" not in got and "size_lock" not in got
+                if skill == "studio-model":
+                    assert_studio_model_ratio_pin(got, ratio)
+                else:
+                    assert (got["edit_resolution"], got["ratio"]) == ("2k", ratio)
+                    assert "width" not in got and "height" not in got and "size_lock" not in got
                 assert_sunburst_2k(got, ratio)
 
 
 @pytest.mark.parametrize("ratio", _sunburst_ratios())
 def test_packaging_and_studio_model_any_sunburst_ratio_fills_2k(ratio):
-    """Every aspect ratio the Sunburst schema accepts goes out as resolution 2k + that ratio."""
+    """Packaging keeps ratio-only 2k fill; studio-model uses the 2K table when the ratio is listed."""
     for skill in ("product-to-packaging", "studio-model"):
         for refk in ("none", "refs"):
             _, got = _pipeline(skill, refk, {"ratio": ratio})
-            assert (got["edit_resolution"], got["ratio"]) == ("2k", ratio)
-            assert "width" not in got and "height" not in got
+            if skill == "studio-model":
+                assert_studio_model_ratio_pin(got, ratio)
+            else:
+                assert (got["edit_resolution"], got["ratio"]) == ("2k", ratio)
+                assert "width" not in got and "height" not in got
             assert_sunburst_2k(got, ratio)
 
 

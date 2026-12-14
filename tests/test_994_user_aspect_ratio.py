@@ -40,7 +40,7 @@ from pathlib import Path
 import json
 from ComfyArt.bot.skill_output import (
     TYPE_OUTPUTS_982, USER_RATIOS, TYPED_USER_RATIOS_994, RATIO_REFUSAL_994,
-    STRICT_RATIO_994, run_hint, accepted_image_counts,
+    STRICT_RATIO_994, accepted_image_counts, agent_plan_named_ratio, requested_ratio_994, run_hint, user_ratio,
 )
 
 
@@ -96,6 +96,19 @@ def test_typed_explicit_ratio_beats_reference_but_default_still_follows_it():
     ('Use square format', '1:1'), ('portrait orientation please', '9:16'), ('横版', '16:9'), ('Use 8:10', '4:5')])
 def test_cn_en_ratio_recognition(text, expected):
     assert apply_generate({'skill': 'banner-design-director'}, user_text=text)['ratio'] == expected
+
+
+@pytest.mark.parametrize('text,typed,integer', [
+    ('Use 1:1.', '1:1', '1:1'),
+    ('Use 1:1. Keep the reference.', '1:1', '1:1'),
+    ('Use 1:1.2', '1:1.2', None),
+    ('Use 1:1.2.', '1:1.2', None),
+    ('Use 1.5:1', '3:2', None),
+    ('Use 1:1..2', None, None),
+])
+def test_sentence_period_is_not_a_decimal_ratio(text, typed, integer):
+    assert (requested_ratio_994(text), user_ratio('studio-model', text)) == (typed, integer)
+    assert agent_plan_named_ratio('studio-model', text)[0] == integer
 
 
 CATALOG = json.loads((Path(__file__).parent / 'fixtures/wavespeed_catalog_subset.json').read_text())
