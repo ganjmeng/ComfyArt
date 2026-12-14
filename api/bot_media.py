@@ -117,13 +117,18 @@ def planner_jpeg(data: bytes) -> dict:
                         im.load()
                         return _encode_planner(im)
                     im.load()
+                    # Match view_canvas contact sheets. Resolve color keys before
+                    # reduction so hidden RGB cannot bleed into visible edges.
+                    frame = im
+                    if "A" in im.getbands() or "transparency" in im.info:
+                        rgba = im if im.mode == "RGBA" else im.convert("RGBA")
+                        frame = Image.new("RGB", im.size, "#e5e5e5")
+                        frame.paste(rgba, mask=rgba)
                     long_edge = max(im.size)
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))
-                        reduced = im.reduce(factor)
-                    else:
-                        reduced = im
-                    return _encode_planner(reduced)
+                        frame = frame.reduce(factor)
+                    return _encode_planner(frame)
         except Image.DecompressionBombError:
             raise PlannerPixelOverflow from None
         except MemoryError:
