@@ -461,6 +461,25 @@ def _already_viewed(key: str, viewed: Optional[set]) -> bool:
     return False
 
 
+def _blocked_video_step(steps: list) -> dict | None:
+    """A zero-unit quote must not tell the planner to start an unusable conversion."""
+    from ..api import reference_video
+
+    for step in steps:
+        if not isinstance(step, dict) or _tool_base(str(step.get("tool"))) != "generate_video":
+            continue
+        args = step.get("arguments")
+        if not isinstance(args, dict):
+            continue
+        if args.get(reference_video.REFUSAL) == "missing_source":
+            return reference_video.source_needed()
+        if args.get(reference_video.REFUSAL):
+            return reference_video.ReferenceVideoRefused().result()
+        if problem := reference_video.input_refusal(args.get(reference_video.CONTRACT) or {}):
+            return problem
+    return None
+
+
 def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
     """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
     try:
@@ -3208,6 +3227,8 @@ class LocalLlmProvider(AgentProvider):
                         video_catalog = await reference_video.catalog()
                     try:
                         args = reference_video.prepare(args, video_catalog, chat_id)
+                        if problem := reference_video.input_refusal(args[reference_video.CONTRACT]):
+                            video_refusal = json.dumps(problem, ensure_ascii=False)
                     except reference_video.ReferenceVideoRefused as exc:
                         video_refusal = json.dumps(exc.result(), ensure_ascii=False)
             run = run_for_plan
@@ -3634,14 +3655,10 @@ class LocalLlmProvider(AgentProvider):
                     chunks[i] = await self._emit_result(
                         it, text, emit=emit, done=done, lang=lang, detail="cancelled")
                 else:
-                    missing_source = any(
-                        isinstance(step, dict) and isinstance(step.get("arguments"), dict)
-                        and step["arguments"].get(reference_video.REFUSAL) == "missing_source"
-                        for step in (steps if isinstance(steps, list) else [])
-                    )
-                    if missing_source and quote and not quote.units:
+                    problem = _blocked_video_step(steps) if quote and not quote.units else None
+                    if problem:
                         chunks[i] = await self._emit_result(
-                            it, json.dumps(reference_video.source_needed(), ensure_ascii=False),
+                            it, json.dumps(problem, ensure_ascii=False),
                             emit=emit, done=done, lang=lang)
                     else:
                         text = quote.started_result() if quote else json.dumps({"ok": True, "start": True})

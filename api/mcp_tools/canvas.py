@@ -234,8 +234,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 plan = args[reference_video.CONTRACT]
                 if supplied_video_plan != plan:
                     raise reference_video.ReferenceVideoRefused()
-                if plan.get("price_profile") and plan.get("price_cap_usd") is None:
-                    return reference_video.price_refused()
+                if problem := reference_video.input_refusal(plan):
+                    return problem
                 args[reference_video.CONTRACT] = reference_video.sealed(plan, chat_id)
             except (reference_video.ReferenceVideoRefused, wavespeed.WaveSpeedError):
                 return reference_video.ReferenceVideoRefused().result()
@@ -1070,6 +1070,8 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
                     plan = prepared[reference_video.CONTRACT]
             except reference_video.ReferenceVideoRefused as exc:
                 return "", {"param_blocked": exc.result()}
+            if problem := reference_video.input_refusal(plan):
+                return "", {"param_blocked": problem}
             return plan["model"], {**reference_video.priced_fields(plan), reference_video.CONTRACT: plan}
     multi_meta = None
     quoted_plan = None

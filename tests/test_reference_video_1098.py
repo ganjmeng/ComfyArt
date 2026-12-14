@@ -613,3 +613,46 @@ def test_queued_loose_video_cannot_replace_delivered_source(video_catalog, local
     )[reference_video.CONTRACT]
     assert plan["sources"]["reference_videos"] == [SOURCE]
     assert plan["price_cap_usd"] == 1.10
+
+
+@pytest.mark.parametrize("tool", ["quote_plan", "generate_video"])
+async def test_unusable_style_inputs_do_not_offer_start(monkeypatch, local_billing_video, tool):
+    import folder_paths
+    from PIL import Image
+
+    chat = _chat()
+    Image.new("RGB", (32, 32), "navy").save(Path(folder_paths.get_input_directory()) / "style.jpg")
+    refs = ["shape:primary", "shape:secondary"]
+    chat_store.create_message(chat_id=chat, role="user", blocks=[
+        {"type": "image", "url": "/api/view?filename=style.jpg&type=input", "shape": ref} for ref in refs
+    ])
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/v1")
+    turn, run = _run(provider, chat, "atelier-import")
+    events = []
+
+    async def catalog():
+        return MODEL_CATALOG
+
+    async def unexpected(*args, **kwargs):
+        pytest.fail("Unusable video references reached pricing, Start or submission")
+
+    async def emit(event):
+        if event.t == "tool_result":
+            events.append(json.loads(event.text))
+
+    monkeypatch.setattr(reference_video, "catalog", catalog)
+    for method in ("_price_one", "_confirm_plan", "_mcp_call_tool"):
+        monkeypatch.setattr(provider, method, unexpected)
+    args = {**ARGUMENTS, "skill": "atelier-import", "reference_images": refs}
+    if tool == "quote_plan":
+        args = {"steps": [{"tool": "generate_video", "text": "Restyle", "arguments": args}]}
+    await provider._dispatch_tools(
+        [_tc("style", tool, args)], session=None, turn=turn, emit=emit, handle=TurnHandle(),
+        messages=[], done=[], lang="en", skill_cache={},
+        loop={"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}, "run": run},
+        gate=_PlanGate(chat), usage=None, llm_model="m",
+    )
+    result, = events
+    assert result["submitted"] is False and result["fallback_blocked"] is True
+    assert "PNG" in result["error"] and not result.get("start")
+    assert not run.paid

@@ -205,6 +205,24 @@ def pricing_profile(model: str) -> dict:
     return wavespeed.load_config().get("reference_video_pricing", {}).get(model, {})
 
 
+def input_refusal(plan: dict) -> dict | None:
+    """Surface the relay's existing local-input constraint before offering Start."""
+    if not plan.get("price_profile") or plan.get("price_cap_usd") is not None:
+        return None
+    profile = pricing_profile(plan["model"])
+    mixed = profile.get("mixed_images") or {}
+    if not mixed.get("qualification") or not plan["references"]["reference_images"]:
+        return price_refused()
+    fmt, count = mixed["image_format"], mixed["max_images"]
+    videos = mixed["reference_video_count"]
+    spec = f'{mixed["ratio"]}, {mixed["resolution"]}, {mixed["duration"]} s'
+    return {**ReferenceVideoRefused().result(), "error": (
+        f"当前组合不可用。请检查源视频和参考图，使用 {videos} 个视频、最多 {count} 张 {fmt} 图和 {spec}。未提交。"
+        f" / Check the source files and settings. Use {videos} video(s), up to {count} {fmt} images "
+        f"and {spec}. Nothing was submitted."
+    )}
+
+
 def _qualified_image_sources(plan: dict, profile: dict) -> bool:
     image_refs = plan["references"]["reference_images"]
     if not image_refs:
