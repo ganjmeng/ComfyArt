@@ -77,12 +77,6 @@ SQUARE_1024 = {
 WIDE_16_9 = {
     "product-website",
 }
-# The remaining typed wide skill is a provisional multi-page set covered by CALLS.
-# #1129: restaurant-website left this table for a single 16:9 agent_plan hero.
-# #1137: interior-architectural-visualization left this table for a single 16:9 agent_plan hero.
-# #1123: premium-website left this table for a plaza agent_plan path.
-# #1133: ppt-visual left this table for one 16:9 presentation cover.
-WIDE_16_9_SINGLE = set()  # #1095 banner moved to agent_plan
 PORTRAIT_3_4 = {"yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
 PACKS = set()
@@ -156,6 +150,7 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
         "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "premium-website", "ppt-visual", "crt-interface", "motion-poster-generator", "animated-poster", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
+    assert WIDE_16_9 <= set(CALLS)  # All remaining typed wide entries use the call-plan tests.
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video", "logo-animation", "motion-poster-generator", "animated-poster"}
 
 
@@ -303,15 +298,6 @@ def test_character_and_rednote_sizes_are_unchanged_from_985():
     assert OUTPUTS["rednote-cover-maker"]["ratio_pixels"]["9:16"] == (1152, 2048)
     # #1056: meta-ads-creative-director moved to agent_plan + AGENT_PLAN_RATIO_PIXELS.
     assert OUTPUTS["meta-ads-creative-director"]["agent_plan"] is True
-
-
-@pytest.mark.parametrize("sid", sorted(WIDE_16_9_SINGLE))
-def test_wide_skills_use_provider_2k(sid):
-    args = apply_generate({"skill": sid, "prompt": "a wide frame"}, sid)
-    assert (args["width"], args["height"], args["ratio"], args["count"]) == (2048, 1152, "16:9", 1)
-    assert args["size_lock"] is True
-    assert (args["width"], args["height"]) != (1024, 1024)
-    assert is_single(sid) is True
 
 
 @pytest.mark.parametrize("sid", sorted(PORTRAIT_3_4))
