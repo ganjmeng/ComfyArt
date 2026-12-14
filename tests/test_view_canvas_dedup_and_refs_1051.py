@@ -497,6 +497,35 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         await view({**same, "tile_crops": [crops[0], dict(reversed(list(crops[0].items())))]})
     assert len(requested_crops) == 2
 
+    sized = {**args, "max_px": 143, "tile_width": 64, "tile_crops": [crops[0], {**crops[1], "height": 208}]}
+    sized_key = _view_canvas_key("view_canvas", sized)
+    assert sized_key and sized_key != _view_canvas_key("view_canvas", {**sized, "tile_width": 48})
+    requests = []
+    sizes = [(64, 32), (64, 139)]
+
+    async def render_sized(action, options, *_, **kwargs):
+        requests.append(options["max_px"])
+        shape, = options["ids"]
+        png = io.BytesIO()
+        Image.new("RGB", sizes[ids.index(shape)]).save(png, "PNG")
+        return dict(id=shape, crop=options["crop"], png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render_sized)
+    result = await view(sized)
+    assert requests == [64, 139]
+    assert [(t["width"], t["height"]) for t in result["tiles"]] == sizes
+    assert (result["width"], result["height"]) == (136, 143)
+    assert [(t["x"], t["y"]) for t in result["tiles"]] == [(2, 55), (70, 2)]
+    for invalid in ({**args, "tile_width": 64}, {**sized, "max_px": 130}, {**sized, "max_px": 142},
+                    {**sized, "tile_width": 97, "max_px": 1024}, {**sized, "contact_sheet": False}):
+        with pytest.raises(ValueError):
+            await view(invalid)
+    assert requests == [64, 139]
+    for bad_size in ((63, 139), (64, 138)):
+        sizes[1] = bad_size
+        with pytest.raises(ValueError):
+            await view(sized)
+
 
 async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch):
     import base64

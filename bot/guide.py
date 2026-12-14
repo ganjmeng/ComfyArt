@@ -191,6 +191,7 @@ AGENT_GUIDE = (
     "repetition, numbering, typography and subject continuity across the set. Zoom in separately for small copy. "
     "For small identity details across views, use tile_crops in the same order as ids to compare "
     "corresponding parts side by side before reusing a reference. Allow for angle and lighting. "
+    "To compare readability at equal size, frame one subject per tile and set tile_width in pixels. "
     "To compare requested publication crops of one design, repeat its id with different tile_crops. "
     "For area, compare width fraction times height fraction. When present, crop_area_percent and "
     "crop_margins_px measure the selected rectangle relative to its source even in a scaled preview. "
