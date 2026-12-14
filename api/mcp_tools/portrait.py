@@ -34,7 +34,11 @@ def _failed(error: str) -> dict:
 async def portrait_studio_plan(args: dict) -> dict:
     try:
         plan = ps.make_plan(args)
-    except ps.PlanError as e:
+        # Pin chat uploads to the same source used by generate_image before an alias can be reused.
+        if any(ref.startswith("loose:") for ref in plan["refs"]):
+            from ..bot_turns import resolve_loose_refs
+            resolve_loose_refs(plan, _chat())
+    except ValueError as e:
         return _failed(str(e))
     ps.PLANS[_chat()] = plan
     return {
@@ -139,8 +143,9 @@ TOOLS: dict[str, dict] = {
             "changes, lighting, lens, pose, then that generation starts). shots / outfit / scene: the card answer "
             "ids (A/B/C) or the user's own words. locked: what you see in the reference photo that stays (face "
             "features, hair, skin tone, build), short items in the reply language. outfit_desc: the reference "
-            "outfit in a few words (used when the outfit is kept). reference_background: the reference photo's "
-            "background in a few words. prompt: an English description of the person for every image."),
+            "outfit in a few words, including distinctive layers and accessories visible in the photo. "
+            "When keeping the outfit, this description also guides generation. reference_background: the "
+            "reference photo's background in a few words. prompt: an English description of the person for every image."),
         "inputSchema": {"type": "object", "properties": {
             "refs": {"type": "array", "items": _STR}, "shots": _STR, "outfit": _STR, "scene": _STR,
             "locked": {"type": "array", "items": _STR}, "outfit_desc": _STR, "reference_background": _STR,

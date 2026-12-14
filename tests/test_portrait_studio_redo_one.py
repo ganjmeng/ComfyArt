@@ -233,8 +233,25 @@ def test_listed_parameters_are_the_ones_written_into_every_prompt(relay, lang, s
         assert f"85mm portrait lens at {ps.SHOTS[s]['aperture']}" in prompt and "loop lighting" in prompt
         assert "softbox" in prompt and "3:4 vertical portrait" in prompt
         assert ps.PROMPT_OUTFIT["A"] in prompt and ps.PROMPT_SCENE["A"] in prompt
+        assert "visible accessories" in prompt
+        assert plan["outfit_desc"] in prompt
         for other in set(ps.SHOT_KEYS) - {s}:
             assert ps.SHOT_LINE[other] not in prompt and f"at {ps.SHOTS[other]['aperture']}" not in prompt
+
+
+def test_outfit_notes_follow_the_photo_not_a_reused_upload_id(relay, monkeypatch):
+    from ComfyArt.api import bot_turns
+    chat = f"ps-{uuid.uuid4().hex}"
+    uploads = {"loose:0": "/api/view?filename=first.png"}
+    monkeypatch.setattr(bot_turns, "loose_src_map", lambda chat_id, **kw: uploads)
+    args = {**EN_ARGS, "refs": ["loose:0"], "outfit_desc": "striped scarf"}
+    _run_set("en", args, chat)
+    assert "striped scarf" in SENT[0][1]["prompt"]
+    uploads["loose:0"] = "/api/view?filename=other.png"
+    _tool("generate_image", {"prompt": "portrait", "skill": "portrait-studio", "refs": ["loose:0"],
+                             "shot": "closeup", "count": 1}, "en", chat)
+    assert SENT[-1][1]["refs"] == [uploads["loose:0"]]
+    assert "striped scarf" not in SENT[-1][1]["prompt"]
 
 
 def test_en_reply_is_all_english_and_rejects_chinese_reference_notes():
@@ -392,6 +409,7 @@ def test_redo_keeps_the_answers_outfit_and_scene(relay):
     _tool("portrait_studio_redo", {"slot": 3}, "en", chat)
     assert len(SENT) == 1
     prompt = SENT[0][1]["prompt"]
+    assert EN_ARGS["outfit_desc"] not in prompt and "visible accessories" not in prompt
     assert ps.PROMPT_OUTFIT["B"] in prompt and ps.PROMPT_SCENE["B"] in prompt and ps.SHOT_LINE["three_quarter"] in prompt
 
 
