@@ -131,3 +131,35 @@ async def test_studio_continue_keeps_approved_geometry(bot_client, ws, monkeypat
         assert expected in text
     assert len(ws["quotes"]) == quotes_before_continue
     assert not [ask for ask in bot_asks.PENDING.values() if ask.chat_id == chat_id]
+
+
+async def test_resume_without_verified_goal_refuses_before_pricing(monkeypatch):
+    from ComfyArt.bot.local_llm import LocalLlmProvider, _PlanGate
+    from ComfyArt.bot.providers import TurnHandle, TurnRequest
+
+    provider = LocalLlmProvider(base_url=lambda: "https://invalid.example")
+    turn = TurnRequest(chat_id="resume-size", user_text="Continue", lang="en", model="fixture",
+                       resume_run_id="stale-run")
+    run = provider._paid_run_context(turn, window=32768, lang="en", policy=provider._run_policy())
+    run.current_skill = "studio-model"
+
+    async def forbidden(*args, **kwargs):
+        pytest.fail("Unverified geometry must stop before pricing or submission")
+
+    for name in ("_price_one", "_models_for", "_confirm_plan", "_mcp_call_tool"):
+        monkeypatch.setattr(provider, name, forbidden)
+    events, done = [], []
+
+    async def emit(event):
+        events.append(event)
+
+    call = {"id": "stale", "function": {"name": "generate_image",
+            "arguments": {"prompt": "studio photo", "skill": "studio-model"}}}
+    await provider._dispatch_tools(
+        [call], session=None, turn=turn, emit=emit, handle=TurnHandle(), messages=[], done=done,
+        lang="en", skill_cache={}, loop={"run": run, "repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}},
+        gate=_PlanGate(turn.chat_id), usage=None, llm_model="fixture",
+    )
+    result, = [event for event in events if event.t == "tool_result"]
+    assert result.is_error and "size could not be verified" in result.text
+    assert not done and not run.paid

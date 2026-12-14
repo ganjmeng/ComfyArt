@@ -3334,7 +3334,7 @@ class LocalLlmProvider(AgentProvider):
             if it["unverified_resume_size"]:
                 note = _RESUME_IMAGE_SIZE_REFUSE["zh" if lang == "zh" else "en"]
                 chunks[i] = await self._emit_result(
-                    it, note, emit=emit, done=done, lang=lang, is_error=True, count_done=False)
+                    it, note, emit=emit, done=done, lang=lang, is_error=True)
                 continue
             if quote_item is None and it["name"] == "generate_image" and not it.get("refuse"):
                 historic = _implicit_repeat_block(run_for_plan, it["args"], it.get("model_args"), chat_id, lang)
