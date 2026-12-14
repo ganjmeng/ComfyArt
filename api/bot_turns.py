@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 import logging
 import re
@@ -113,12 +114,51 @@ _LOOSE_REF_KEYS = (
 )
 
 
-def loose_src_map(chat_id: str, *, images_only: bool = False) -> dict[str, str]:
+def _replay_uploads(rows: list[dict]) -> list[dict]:
+    """Keep the newest loose:N and disambiguate earlier uploads in a read-only copy.
+
+    History and tools derive identical labels from delivered messages.
+    The current turn participates even when its parent is omitted from history.
+    """
+    # Queued uploads (including those aborted on restart) were never sent.
+    result = [row for row in rows if row["role"] != "user" or row["status"] == "done"]
+    used = {b["shape"] for row in result if row["role"] == "user" for b in row["blocks"]
+            if isinstance(b.get("shape"), str)}
+    latest = {}
+    for i in reversed(range(len(result))):
+        row = result[i]
+        if row["role"] != "user":
+            continue
+        blocks = list(row.get("blocks") or [])
+        for j in reversed(range(len(blocks))):
+            block = blocks[j]
+            rid = str(block.get("shape") or "")
+            if block.get("type") not in ("image", "video", "audio") or not _LOOSE_ID.fullmatch(rid):
+                continue
+            source = (block["type"], block.get("url"))
+            if latest.setdefault(rid, source) == source:
+                continue
+            # The browser accepts decimal loose ids. Derive one from immutable
+            # message data so dropping unrelated turns does not renumber it.
+            key = json.dumps([row["id"], j, rid, source]).encode()
+            alias = f"loose:{int.from_bytes(hashlib.sha256(key).digest()[:8], 'big')}"
+            while alias in used:
+                alias += "0"
+            used.add(alias)
+            blocks[j] = dict(block, shape=alias)
+            result[i] = dict(row, blocks=blocks)
+    return result
+
+
+def loose_src_map(chat_id: str, *, images_only: bool = False, history: bool = False) -> dict[str, str]:
     """Resolve aliases from messages delivered to the planner of this chat."""
     if not chat_id:
         return {}
     found: dict[str, str] = {}
-    for msg in chat_store.list_messages(chat_id):
+    rows = chat_store.list_messages(chat_id)
+    if history:
+        rows = _replay_uploads(rows)
+    for msg in rows:
         # A queued message has not been sent to the model. It must not replace
         # a live turn's reference after its quote card has been shown.
         if msg["role"] != "user" or msg["status"] != "done":
@@ -154,7 +194,7 @@ def resolve_loose_refs(args: dict, chat_id: str = "") -> dict:
         if raw is None:
             continue
         if srcs is None:
-            srcs = loose_src_map(chat_id)
+            srcs = loose_src_map(chat_id, history=True)
         if isinstance(raw, list):
             args[key] = [resolve_loose_ref(v, srcs) if isinstance(v, str) else v for v in raw]
         elif isinstance(raw, str):
@@ -281,7 +321,7 @@ def unverified_write_notice(blocks: list[dict]) -> dict | None:
 
 
 def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
-    rows = chat_store.list_messages(chat_id)
+    rows = _replay_uploads(chat_store.list_messages(chat_id))
     current = next((r for r in rows if r["id"] == current_message_id), None)
     skip = {current_message_id}
     if current and current.get("parent_id"):
