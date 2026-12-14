@@ -18,9 +18,21 @@ def test_missing_inputs_do_not_request_images():
     assert parse_goal("设计一张线框图").count == 1
 
 
+def test_reference_inputs_do_not_set_delivery_count():
+    assert parse_goal("用三张参考图生成一张海报").count == 1
+    assert parse_goal("Using three reference images, generate two posters.").count == 2
+    assert parse_goal("请生成三张参考图").count == 3
+    assert parse_goal("用三张参考图，仅交付 HTML 截图") == parse_goal("生成一张截图")
+    assert parse_goal("先检查品牌规范，再写两条文案") == parse_goal("写两条文案")
+    assert parse_goal("对照三张参考检查成品，不要生成视频，再生成两张海报").count == 2
+
+
 @pytest.mark.parametrize("brief", [
     "核对画布上的印样。只审图，不生成、修改或上传。原简报如下。制作一张海报。",
     "核对画布上的印样。只审图，不生成、修改或上传。",
+    "对照三张参考检查成品，不要生成",
+    "检查画布上的两张海报，不要生成图片。",
+    "Compare three reference images with the poster. Do not generate images.",
     "只审图，检查插画的设计，不要生成。",
     "只审图，检查画面是否清晰，不生成图片，写出改进建议。",
     "Review only. Check the poster design. Do not generate images.",
