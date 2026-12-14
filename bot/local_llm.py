@@ -1019,7 +1019,13 @@ _PLAN_QUOTE_RULE = (
     "generate_image uses the same refs. A staged task is quoted one segment at a time: "
     "quote only the paid steps you will run now (for example a moodboard), and "
     "quote the next segment after the user answers the card that depends on it. "
-    "A single paid generation does not use quote_plan. "
+    "Skip quote_plan for a standalone image. For a skill that generates a reference before delivery, "
+    "quote stage 1 separately even for one image. On quote_plan set reference_mode to choose for "
+    "user-approved directions or single for one reference generated without inputs or selection. "
+    "Use one generate_image step per candidate with stage=1 and count=1. Wait for Start and "
+    "wait_generation. For choose, call ask_user even for one board and wait for the answer. "
+    "Omit reference_mode on later quotes. Use stage=2 with the verified shape first in refs "
+    "and matching content ref_modes. Never substitute another image. "
     "Do not tell the user a per-step or running cost; the confirm card is the "
     "only cost display, and only when the total reaches the threshold."
 )
@@ -1399,8 +1405,9 @@ _QUOTE_PLAN_TOOL = {
             "name), tool, model (the selected model only; do not pass a fallback "
             "model), and arguments (the exact arguments you will pass to that "
             "tool). Call it after update_plan and before any paid tool when the "
-            "task needs two or more paid generations. A single paid generation "
-            "does not use this. If the result says start, call each paid tool "
+            "task needs two or more paid generations. Quote a generated reference "
+            "stage even for one image. Skip quote_plan for ordinary standalone generations. "
+            "Only if the result says start, call each paid tool "
             "with the same arguments. A staged task may quote one segment at a time "
             "(only the paid steps run before the next user choice). If the user "
             "declines, stop and do not retry."
@@ -1408,6 +1415,18 @@ _QUOTE_PLAN_TOOL = {
         "parameters": {
             "type": "object",
             "properties": {
+                "reference_mode": {
+                    "type": "string",
+                    "enum": ["choose", "single"],
+                    "description": (
+                        "Set only on the Stage 1 quote for generated reference images. "
+                        "Every step must be generate_image, one step per candidate with count=1. "
+                        "Use choose when the user must select or approve a direction, even on "
+                        "one board. After wait_generation, call ask_user and wait for their choice. "
+                        "Use single for exactly one source with no attached references and no "
+                        "selection needed. Omit on downstream quotes. Neither mode grants Start."
+                    ),
+                },
                 "steps": {
                     "type": "array",
                     "items": {
@@ -2203,6 +2222,27 @@ def _choice_stage(run, skill: str, project_id: str) -> int | None:
     if not state and project_id in ("", "local"):
         return None  # The local sentinel has no registered canvas identity to bind.
     return state.get("producer_stage") or generated_choice_stage(skill, getattr(run, "current_preset", ""))
+
+
+def _reference_proposal_valid(mode, steps, run, skill, project, *, choice_stage, source_stage, attachments):
+    """A planner may request a binding. Only a confirmed producer quote can create one."""
+    if (mode not in ("choose", "single") or not skill or not project or project == "local"
+            or getattr(run, "store", None) is None or getattr(run, "input_image_source", None) is not None
+            or not isinstance(steps, list) or not steps):
+        return False
+    if choice_stage is not None and (choice_stage != 1 or bool(source_stage) != (mode == "single")):
+        return False
+    if mode == "single" and (len(steps) != 1 or attachments):
+        return False
+    for step in steps:
+        if not isinstance(step, dict) or step.get("tool") != "generate_image" or step.get("fallback"):
+            return False
+        args = step.get("arguments")
+        if (not isinstance(args, dict) or type(args.get("stage")) is not int or args["stage"] != 1
+                or type(args.get("count", 1)) is not int or args.get("count", 1) != 1
+                or (mode == "single" and not _single_source_producer(args))):
+            return False
+    return True
 
 
 def _choice_role(run, stage: int | None, name: str, args: dict, *, single: bool = False) -> str:
@@ -3755,6 +3795,25 @@ class LocalLlmProvider(AgentProvider):
         active_skill = _resolve_active_skill(run_for_plan, messages, chat_id)
         source_stage = _single_source_stage(run_for_plan, active_skill)
         choice_stage = source_stage or _choice_stage(run_for_plan, active_skill, turn.project_id)
+        declarations = [it["args"] for it in parsed if it["name"] == QUOTE_TOOL
+                        and "reference_mode" in it["args"]]
+        if declarations:
+            args = declarations[0]
+            mode = args["reference_mode"]
+            if (sum(it["name"] == QUOTE_TOOL for it in parsed) != 1
+                    or any(it["name"] in PAID_TOOLS for it in parsed)
+                    or not _reference_proposal_valid(
+                        mode, args.get("steps"), run_for_plan, active_skill, turn.project_id,
+                        choice_stage=choice_stage, source_stage=source_stage, attachments=turn.attachments)):
+                reason = ("请在项目中用当前技能单独报价第一阶段参考图，每步一张。不要更改已绑定的模式或同时发起生成。"
+                          if lang == "zh" else "Quote stage 1 separately in a project with an active skill. "
+                          "Use one image per step, keep the bound mode and do not submit paid calls together.")
+                for it in parsed:
+                    messages.extend(await self._emit_result(
+                        it, f"[tool error] {reason}", emit=emit, done=[], lang=lang, is_error=True))
+                return None
+            choice_stage = 1
+            source_stage = 1 if mode == "single" else None
         invalid_plan = (_SINGLE_PRODUCER_INVALID if source_stage else _CHOICE_PRODUCER_INVALID)[lang]
 
         async def run_mcp(i: int) -> None:
@@ -3846,7 +3905,6 @@ class LocalLlmProvider(AgentProvider):
         narrowed = False
         retry_approved = False
         run = loop.get("run")
-        choice_stage = source_stage or _choice_stage(run, active_skill, turn.project_id)
         for it in paid:
             it["choice_role"] = _choice_role(run, choice_stage, it["name"], it["args"], single=bool(source_stage))
         if run is not None and turn is not None:
@@ -3882,6 +3940,8 @@ class LocalLlmProvider(AgentProvider):
                     steps.append(st)
             choice_role, source_error = await self._check_choice_quote(
                 run, turn, handle, lang, choice_stage, steps, single=bool(source_stage))
+            if declarations and (choice_role != "producer" or len(steps) != len(declarations[0]["steps"])):
+                source_error = invalid_plan
             if choice_role and not source_error:
                 for it in paid:
                     if it["choice_role"] != choice_role:

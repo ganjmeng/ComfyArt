@@ -125,6 +125,61 @@ async def test_prepared_choice_commits_exact_live_answer_before_resolving_it(bot
     assert not generated_choice.configure(resumed, "consumer-start", _rows("a", "b"))
 
 
+@pytest.mark.parametrize("candidates", ["A", "AB"])
+async def test_imported_skill_declares_choice_and_waits_for_an_answer(bot_client, monkeypatch, candidates):
+    from test_mcp import _open
+    from test_single_image_source import _call, _dispatch, _start_quote, _step
+
+    run, turn, handle, _ = await _run(bot_client, monkeypatch, project="paper-and-shadow-project")
+    run.current_skill = "paper-and-shadow"
+    await _open(bot_client, turn.project_id, "paper-and-shadow-page")
+    provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
+
+    async def price(steps, lang, *, active_skill, force_confirm):
+        assert active_skill == run.current_skill and force_confirm
+        lines = [Line(step["text"], "", 0.03, False, False,
+                      canon_key(step["tool"], step["arguments"], step["model"], plan=True),
+                      raw_key=step["_raw_key"], routed_model="fixture/approved")
+                 for step in normalize_steps(steps)]
+        return Quote(lines, 0.03 * len(lines), len(lines), True, lang, "Approve", "Total", "", [line.key for line in lines],
+                     "cancelled", units=len(lines))
+
+    monkeypatch.setattr(provider, "_quote_steps", price)
+    steps = [_step(f"Direction {letter}", skill=run.current_skill, stage=1) for letter in candidates]
+    proposal = _call("quote_plan", {"steps": steps, "reference_mode": "choose"})
+    gate = _PlanGate(turn.chat_id)
+    batch = await _start_quote(bot_client, run, _dispatch(provider, run, turn, handle, gate, proposal), first=True)
+    saved = run.store.get_run(run.run_id)["state"]
+    assert saved["input_image_source"] is None
+    choice = saved["generated_choice"]
+    assert choice["batch_id"] == batch and choice["producer_stage"] == 1
+    assert choice.get("mode", "choose") == "choose"
+    assert len(choice["rows"]) == len(candidates)
+    for row, letter in zip(choice["rows"], candidates):
+        assert generated_choice.record_placement(run, batch, row["row_id"], **_placement(letter))
+    assert generated_choice.selected_source(run) is None
+    waiter, ask, route = await _offer(run, turn, handle)
+    expected_options = list(candidates) if len(candidates) > 1 else ["A", "revise"]
+    assert [option["id"] for option in ask.spec["options"]] == expected_options
+    selected = candidates[-1]
+    assert (await bot_client.post(route, json={"selected": [selected]})).status == 202
+    assert (await waiter)["selected"] == [selected]
+    source = generated_choice.selected_source(run)
+    assert source == _placement(selected)
+
+    async def verify(_run, _turn, _handle):
+        return ImagePlacement(source["shape_id"], source["asset_id"], source["src"], source["digest"])
+
+    monkeypatch.setattr(provider, "_verify_chosen_image", verify)
+    consumer = _step("Finish the selected direction", skill=run.current_skill, stage=2,
+                     refs=[source["shape_id"]], ref_modes=["content"])
+    proposal = _call("quote_plan", {"steps": [consumer]}, "consumer-quote")
+    approved = await _start_quote(bot_client, run, _dispatch(provider, run, turn, handle, gate, proposal))
+    assert run.confirmed_image_quote == (approved, 1)
+    assert run.confirmed_image_rows[-1]["choice_role"] == "consumer"
+    assert generated_choice.selected_source(run) == source
+
+
 @pytest.mark.parametrize("refusal", ["approved_price_changed", "approved_model_changed", "disconnect"])
 async def test_only_known_zero_direction_gets_a_new_start(bot_client, monkeypatch, refusal):
     run, turn, handle, _ = await _run(bot_client, monkeypatch, project="creator-requote")
@@ -431,3 +486,29 @@ def test_one_row_mode_is_preserved(single):
     assert RunContext._restore_sources(run, None, ambiguous)
     assert generated_choice.selected_source(run) is None
     assert _choice_source_refusal(run, args, "en")
+
+
+def test_reference_proposals_cannot_rebind_or_mix_source_steps():
+    from types import SimpleNamespace
+    from ComfyArt.bot.local_llm import _reference_proposal_valid, _QUOTE_PLAN_TOOL
+
+    modes = _QUOTE_PLAN_TOOL["function"]["parameters"]["properties"]["reference_mode"]
+    assert set(modes["enum"]) == {"choose", "single"}
+    run = SimpleNamespace(store=object(), input_image_source=None)
+    step = {"tool": "generate_image", "arguments": {"stage": 1, "count": 1}}
+
+    def valid(mode, steps, *, choice=None, source=None, attachments=()):
+        return _reference_proposal_valid(mode, steps, run, "unlisted", "project",
+                                         choice_stage=choice, source_stage=source, attachments=attachments)
+
+    assert valid("choose", [step])
+    assert valid("single", [step])
+    assert not valid("single", [step], choice=1)
+    assert not valid("choose", [step], choice=1, source=1)
+    assert not valid("single", [step], attachments=[{"id": "loose:0"}])
+    assert not valid("single", [step, step])
+    assert not valid("auto", [step])
+    for args in ({}, {"stage": True}, {"stage": 2}, {"stage": 1, "count": 2}):
+        assert not valid("choose", [step, dict(step, arguments=args)])
+    run.input_image_source = {"ref_id": "shape:existing"}
+    assert not valid("choose", [step])

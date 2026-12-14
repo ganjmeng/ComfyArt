@@ -1,11 +1,13 @@
 """Shared quote admission for an agent plan with one verified image source."""
 from __future__ import annotations
 
+import asyncio
 import json
 
 import pytest
 from conftest import write_settings
 from test_agent_budget_391 import Clock
+from test_continue_quantity_1100 import _pending_ask
 from ComfyArt.api import chat_store
 from ComfyArt.api.bot_turns import ACTIVE_TURNS, _TurnState
 from ComfyArt.api.run_store_sqlite import SqliteRunStore
@@ -59,6 +61,24 @@ async def _dispatch(provider, run, turn, handle, gate, *calls):
     return messages
 
 
+async def _start_quote(client, run, proposal, *, first=False):
+    waiter = asyncio.create_task(proposal)
+    try:
+        ask = await _pending_ask(run.chat_id)
+        if first:
+            saved = run.store.get_run(run.run_id)["state"]
+            assert saved["generated_choice"] is None and saved["confirmed_image_quote"] is None
+        response = await client.post(f"/comfyart/bot/chats/{run.chat_id}/asks/{ask.id}/answer",
+                                     json={"selected": ["start"]})
+        assert response.status == 202, await response.text()
+        await asyncio.wait_for(waiter, timeout=2)
+        return ask.id
+    finally:
+        if not waiter.done():
+            waiter.cancel()
+        await asyncio.gather(waiter, return_exceptions=True)
+
+
 @pytest.mark.parametrize("proposal", ["sections", "mixed", "two-producers", "direct", "producer-with-ref"])
 async def test_unverified_single_image_source_refuses_before_pricing(bot_client, monkeypatch, proposal):
     run, turn, handle, _ = await _run(bot_client, monkeypatch, project="source-test")
@@ -92,7 +112,9 @@ async def test_unverified_single_image_source_refuses_before_pricing(bot_client,
     assert not run.paid and not run.confirmed_image_rows
 
 
-async def test_single_source_uses_verified_wait_and_persists_through_continue(bot_client, monkeypatch, fresh_user_dir):
+@pytest.mark.parametrize("skill", ["product-website", "paper-and-shadow"])
+async def test_single_source_uses_verified_wait_and_persists_through_continue(bot_client, monkeypatch, fresh_user_dir,
+                                                                            skill):
     from dataclasses import replace
     from hashlib import sha256
 
@@ -105,7 +127,7 @@ async def test_single_source_uses_verified_wait_and_persists_through_continue(bo
     from ComfyArt.bot.plan_quote import Line, Quote, canon_key, normalize_steps
 
     run, turn, handle, _ = await _run(bot_client, monkeypatch, project="reference-project")
-    run.current_skill = "product-website"
+    run.current_skill = skill
     run.pricer = None
     await _open(bot_client, turn.project_id, "reference-page")
     provider = LocalLlmProvider(base_url=lambda: "http://127.0.0.1/fixture")
@@ -116,7 +138,7 @@ async def test_single_source_uses_verified_wait_and_persists_through_continue(bo
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.new("RGB", (32, 24), "navy").save(path)
     digest = sha256(path.read_bytes()).hexdigest()
-    prices, starts, calls = [], [], []
+    prices, calls = [], []
     waits = 0
 
     async def price(steps, lang, *, active_skill, force_confirm):
@@ -128,11 +150,6 @@ async def test_single_source_uses_verified_wait_and_persists_through_continue(bo
                       raw_key=step["_raw_key"], routed_model="fixture/approved") for step in steps]
         return Quote(lines, 0.03 * len(lines), len(lines), True, lang, "Approve", "Total", "", [line.key for line in lines],
                      "cancelled", units=len(lines))
-
-    async def start(spec, _turn, _handle, **_kwargs):
-        starts.append(f"start-{len(starts) + 1}")
-        spec["confirmation_id"] = starts[-1]
-        return "start"
 
     async def browser_verify(action, payload, project, _timeout=None, *, chat, active, expected_client):
         assert action == "verify_approved_image_source" and project == turn.project_id
@@ -169,25 +186,30 @@ async def test_single_source_uses_verified_wait_and_persists_through_continue(bo
         return json.dumps({"ids": [current_holder], "submitted": True}), []
 
     monkeypatch.setattr(provider, "_quote_steps", price)
-    monkeypatch.setattr(provider, "_confirm_plan", start)
     monkeypatch.setattr(provider, "_mcp_call_tool", dispatch)
     monkeypatch.setattr(provider, "_wait_stage_done", wait)
     monkeypatch.setattr(mcp_commands, "submit_command", browser_verify)
     gate = _PlanGate(turn.chat_id)
-    producer = _step("Anchor", stage=1, ratio="4:3")
-    consumer = [_step(name, stage=2, refs=[shape], ref_modes=["content"], ratio="16:9")
+    producer = _step("Anchor", skill=skill, stage=1, ratio="4:3")
+    consumer = [_step(name, skill=skill, stage=2, refs=[shape], ref_modes=["content"], ratio="16:9")
                 for name in ("Hero", "Benefits", "Specifications")]
 
-    async def quote(steps, ticket):
-        return await _dispatch(provider, run, turn, handle, gate, _call("quote_plan", {"steps": steps}, ticket))
+    async def quote(steps, ticket, **options):
+        return await _dispatch(provider, run, turn, handle, gate, _call("quote_plan", {"steps": steps, **options}, ticket))
 
-    await quote([producer], "producer-quote")
+    reference = {"reference_mode": "single"} if skill == "paper-and-shadow" else {}
+    producer_id = await _start_quote(bot_client, run, quote([producer], "producer-quote", **reference), first=True)
+    saved = run.store.get_run(run.run_id)["state"]
+    assert saved["input_image_source"] is None
+    assert saved["generated_choice"]["batch_id"] == producer_id
+    assert saved["generated_choice"]["mode"] == "single"
+    assert saved["generated_choice"]["producer_stage"] == 1
     await _dispatch(provider, run, turn, handle, gate, _call("generate_image", producer["arguments"], "produce"))
     assert run.generated_choice["status"] == "collecting" and len(run.paid) == 1
     await _dispatch(provider, run, turn, handle, gate, _call("wait_generation", {"ids": [holder]}, "unverified"))
     assert generated_choice.selected_source(run) is None
     await quote(consumer, "too-early")
-    assert prices == [["Anchor"]] and starts == ["start-1"]
+    assert prices == [["Anchor"]] and run.confirmed_image_quote == (producer_id, 1)
     await _dispatch(provider, run, turn, handle, gate, _call("wait_generation", {"ids": [holder]}, "verified"))
     source = generated_choice.selected_source(run)
     assert source["holder_id"] == holder and source["task_id"] == task and source["digest"] == digest
@@ -200,16 +222,16 @@ async def test_single_source_uses_verified_wait_and_persists_through_continue(bo
     assert generated_choice.selected_source(resumed) == source and not run.owns_lease()
     run = resumed
     turn = replace(turn, resume_run_id=run.run_id)
-    wrong = [_step("Style only", stage=2, refs=[shape], ref_modes=["style"])]
+    wrong = [_step("Style only", skill=skill, stage=2, refs=[shape], ref_modes=["style"])]
     await quote(wrong, "wrong-modes")
     await _dispatch(provider, run, turn, handle, gate, _call("generate_image", consumer[0]["arguments"], "direct"))
     assert prices == [["Anchor"]] and calls == ["Anchor"]
-    await quote(consumer, "consumer-quote")
+    consumer_id = await _start_quote(bot_client, run, quote(consumer, "consumer-quote"))
     for i, step in enumerate(consumer):
         await _dispatch(provider, run, turn, handle, gate, _call("generate_image", step["arguments"], f"consume-{i}"))
-    assert starts == ["start-1", "start-2"] and prices == [["Anchor"], ["Hero", "Benefits", "Specifications"]]
+    assert prices == [["Anchor"], ["Hero", "Benefits", "Specifications"]]
     assert calls == ["Anchor", "Hero", "Benefits", "Specifications"]
-    assert run.count_table_sent == {"start-1": 1, "start-2": 3}
+    assert run.count_table_sent == {producer_id: 1, consumer_id: 3}
 
 
 @pytest.mark.parametrize("ambient_chat", [False, True])
