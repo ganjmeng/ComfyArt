@@ -221,3 +221,47 @@ def test_premium_website_ratios_and_zero_preselect_card():
     assert q["allow_other"] is True
     assert q["options"][0]["label"] == "单页"
     assert "recommended" not in q["options"][0]
+
+
+def test_premium_website_quotes_only_existing_anchor_dependencies():
+    instr = _instructions(_skill_entry())
+    assert "quote only one brand/product anchor" in instr
+    assert "wait for it to be placed and get its actual canvas shape ID before quoting any later frames" in instr
+    assert "Use that actual shape ID on both the later quote_plan and generate_image calls." in instr
+    assert "Use the attached product photo directly when available." in instr
+
+
+def test_premium_website_1124_fix_generic_rules_present_and_example_free():
+    """#1124 live FAIL follow-up: template rules, generic, no example words."""
+    instr = _instructions(_skill_entry())
+    low = instr.lower()
+    # anchor picture: product-only; backdrop/surface/light come from the brief (no hardcoded dark look)
+    assert (
+        "Products only, shown at eye level (side by side when there are several) and filling most of the frame height, "
+        "on a textured surface with a soft reflection; take the backdrop tone, surface material and light mood from the brief's stated look; "
+        "no pedestal, no extra props or plants unless the user asks for them."
+    ) in instr
+    assert "Every later frame also keeps the anchor's backdrop tone, surface, and light" in instr
+    assert "near-black" not in instr
+    assert "dark textured" not in instr.lower()
+    # The approved image prompt and the submission both describe the same visible product mark.
+    assert "put its exact quoted wordmark visibly on at least one main product in the anchor" in instr
+    assert "unless the user requests unbranded products" in instr
+    assert "Carry that requirement in the prompt for both quote_plan and generate_image." in instr
+    assert "Limit text exclusions to page copy, layout chrome and watermarks." in instr
+    # first card: topic order and option structure, still written live
+    assert "page scope, visual direction strategy, and copy language, in that order, one question each" in instr
+    assert "page scope runs from the smallest to the largest site" in instr
+    assert "visual direction offers either two or three directions first or one direction delivered directly" in instr
+    assert "copy language offers the brief's own language as the lead, a bilingual choice, and the other likely language" in instr
+    assert "Do not bake fixed question text or fixed option labels" in instr
+    assert "Nothing is preselected" in instr and "Do not set defaults or a recommended tag" in instr
+    # No example words, counts, pixels, or model names introduced by the fix.
+    for banned in ("kurobrew", "kettle", "grinder", "coffee", "cork", "coaster", "cup", "92.5", "pid control",
+                   "recraft", "flare", "sunburst", "wavespeed", "gpt-image", "2016", "1344", "1600", "2000"):
+        assert banned not in low, banned
+    for banned_cn in ("单页长滚动", "壶", "磨豆机", "咖啡"):
+        assert banned_cn not in instr, banned_cn
+    # Pins and routing untouched: premium-website still has no per-skill auto routing entry.
+    auto = json.loads((ROOT / "api/auto_models.json").read_text(encoding="utf-8"))
+    assert SID not in (auto.get("skills") or {})

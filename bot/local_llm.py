@@ -3336,6 +3336,7 @@ class LocalLlmProvider(AgentProvider):
         quote_error = ""
         confirmation_id = ""
         narrowed = False
+        started_confirmation_id = ""
         retry_approved = False
         run = loop.get("run")
         if run is not None and turn is not None:
@@ -3458,6 +3459,7 @@ class LocalLlmProvider(AgentProvider):
                             quote_error = EXPIRED_TEXT["zh" if lang == "zh" else "en"]
                             decision = "error"
                         elif choice == "start":
+                            started_confirmation_id = confirmation_id
                             image_units = quote.image_units
                             approved_images = bool(confirmation_id and image_units > 0)
                             if run is not None and approved_images:
@@ -3494,8 +3496,11 @@ class LocalLlmProvider(AgentProvider):
             # #909: no whole-group count in the user's message -> the plan the card
             # showed sets the paid-guard cap (an explicit "做 3 张" still wins).
             from ..api import paid_guard
-            paid_guard.allow_planned_cap(turn.chat_id, quote.units)
             final_ids, slot_amounts = _confirmed_final_plan(paid, quote)
+            if started_confirmation_id and not final_ids:
+                paid_guard.allow_confirmed_plan_cap(turn.chat_id, quote.units)
+            else:
+                paid_guard.allow_planned_cap(turn.chat_id, quote.units)
             # A confirmed plan raises the run's image budget to what the card authorized,
             # on top of what this run already generated. Any skill, any number of stages.
             # Only raises: a small card never lowers the default cap. A confirmed final
