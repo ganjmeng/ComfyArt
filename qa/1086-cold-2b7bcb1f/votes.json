@@ -1,0 +1,9 @@
+{
+  "model": "gpt-6.3-astra",
+  "sources": {"pine":"ComfyArt", "quartz":"Lovart"},
+  "priorities": ["320", "1200"],
+  "reviews": [
+    {"order":["pine","quartz"], "picks":{"320":"B","1200":"A"}},
+    {"order":["quartz","pine"], "picks":{"320":"A","1200":"B"}}
+  ]
+}

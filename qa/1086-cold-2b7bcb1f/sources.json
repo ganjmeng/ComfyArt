@@ -1,0 +1,18 @@
+{
+  "pine": {
+    "path": "qa/pr1087-95970f85/ws_cb7ab49725a8_0.png",
+    "sha256": "89b6a593b16143ea450260a07afcd00ae1dd4cbc6c09eb9a67f27af8b1ad73bc",
+    "pixels": [
+      1920,
+      1920
+    ]
+  },
+  "quartz": {
+    "path": "911/promo-ecommerce/lovart/turn2-raw-1.png",
+    "sha256": "30efffbcc01efd9cd175dc7bb253800ebb46835ad4fe301a83146f73168ab2a9",
+    "pixels": [
+      2048,
+      2048
+    ]
+  }
+}
