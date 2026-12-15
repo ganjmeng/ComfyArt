@@ -97,16 +97,17 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             frame = (await call("create_frame", {"x": 4000, "y": 0, "name": ".SONA / Receipt", "width": 220, "height": 205}))["id"]
             args = {"id": frame, "width": 220, "height": 205, "background": False}
             tile = {"x": 170, "y": 20, "width": 25, "height": 25}
-            batch = {"kind": "rect", "frame": frame, "fill": "#224466"}
+            batch = {"kind": "rect", "frame": frame, "fill": "#224466", "radius": 10}
+            await call("add_shape", {**batch, "items": [tile, {**tile, "radius": -1}]}, error="radius")
             await call("add_shape", {**batch, "items": [tile, {**tile, "height": 0}]}, error="items[1]")
             await call("export_artboard", args, error="non-empty artboard")
-            tiles = (await call("add_shape", {**batch, "items": [tile, {**tile, "x": 180, "fill": "#FF9900"}]}))["shapes"]
+            tiles = (await call("add_shape", {**batch, "items": [tile, {**tile, "x": 180, "fill": "#FF9900", "radius": 0}]}))["shapes"]
             assert len(set(tiles)) == 2
             child = (await call("add_shape", {
                 "frame": frame, "kind": "rect", "x": 7, "y": 9, "width": 120, "height": 80, "fill": "#1E3445",
             }))["id"]
             stops = [{"offset": 0, "color": "#123F"}, {"offset": 1, "color": "#11223300"}]
-            fade = {"frame": frame, "kind": "rect", "x": 7, "y": 175, "width": 120, "height": 20,
+            fade = {"frame": frame, "kind": "rect", "x": 7, "y": 175, "radius": 25, "width": 120, "height": 20,
                     "gradient": {"type": "linear", "angle": 0, "stops": stops}}
             for target in (child, "shape:missing"):
                 await call("add_gradient_shape", {**fade, "frame": target}, error="destination must be a frame")
@@ -166,6 +167,8 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             scene = await call("get_canvas", {})
             layers = {s["id"]: s for s in scene["shapes"]}
             assert [layers[key]["kind"] for key in (child, *tiles, arrow)] == ["rect", "rect", "rect", "path"]
+            assert [layers[k]["radius"] for k in (child, *tiles, overlay)] == [0, 10, 0, 25]
+            assert "radius" not in layers[arrow]
             wanted = [s for s in scene["shapes"] if s["id"] in (child, label, arrow)]
             subset = await call("get_canvas", {"ids": [arrow, label, child, "shape:missing"], "offset": 1})
             assert subset["shapes"] == wanted[1:]
@@ -198,6 +201,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 for region in ((165, 55, 185, 90), (198, 69, 211, 88)):
                     assert sum(n for n, rgb in image.crop(region).convert("RGB").getcolors(1000) if rgb == (197, 36, 104)) > 10
                 alpha = image.getchannel("A")
+                assert alpha.getpixel((170, 20)) == 0 and alpha.getpixel((7, 175)) == 0
                 assert alpha.getpixel((9, 185)) >= 240 and alpha.getpixel((124, 185)) <= 16
                 assert 80 < alpha.getpixel((67, 185)) < 170
             assert result["sha256"] == sha256(data).hexdigest()
@@ -227,9 +231,19 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             query = {"export_revisions_for": [frame]}
             live = (await call("get_canvas", query))["export_revisions"][frame]
             assert live["content_revision"] == result["content_revision"]
+            reset = {"id": overlay, "radius": 0}
+            await call("update_shapes", {"updates": [reset, {"id": label, "radius": 4}]}, error="radius")
+            await call("update_shapes", {"updates": [reset, {"id": child, "radius": 4, "frame": label}]},
+                       error="editable frame")
+            assert (await call("get_canvas", {"ids": [overlay]}))["shapes"][0]["radius"] == 25
+            await call("update_shapes", {"updates": [reset, {"id": child, "radius": 4.5}]})
+            edited = await call("get_canvas", {"ids": [overlay, child]})
+            assert {s["id"]: s["radius"] for s in edited["shapes"]} == {overlay: 0, child: 4.5}
+            corners = (await call("get_canvas", query))["export_revisions"][frame]
+            assert corners["content_revision"] != live["content_revision"]
             await call("add_text", {"frame": frame, "text": "Revised title", "x": 10, "y": 10})
             revised = (await call("get_canvas", query))["export_revisions"][frame]
-            assert revised["content_revision"] != live["content_revision"]
+            assert revised["content_revision"] != corners["content_revision"]
             updated = await call("export_artboard", args)
             assert updated["url"] != result["url"]
             assert updated["content_revision"] == revised["content_revision"]

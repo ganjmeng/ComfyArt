@@ -306,6 +306,8 @@ _GRADIENT_PLACEMENT = {"kind": "rect", "frame": "shape:board", "x": 12, "y": -4,
 
 
 @pytest.mark.parametrize("change, error", [
+    ({"radius": True}, "radius"), ({"radius": float("inf")}, "radius"),
+    ({"kind": "ellipse", "radius": 3}, "radius"),
     ({"items": []}, "single shape"),
     ({"fill": "#000"}, "instead of fill"),
     ({}, "requires"),
@@ -400,6 +402,14 @@ async def test_update_shapes_happy(bot_client):
     assert commands[0]["args"] == args
     assert data["result"]["isError"] is False
     assert _payload(data) == {"updated": ["shape:t1"]}
+
+
+async def test_update_shapes_rejects_invalid_radius_before_browser(bot_client):
+    await _open(bot_client)
+    call = await _call(bot_client, "update_shapes", {"updates": [{"id": "shape:r", "radius": False}]})
+    data = await (await call).json()
+    assert data["result"]["isError"] and "radius" in _text(data)
+    assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
 
 
 async def test_update_shapes_error_not_array(bot_client):

@@ -29,6 +29,14 @@ export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
 export class CanvasInputError extends Error {}
 
+function rectangleRadius(kind: string, radius: unknown) {
+  if (radius === undefined) return {}
+  if (kind !== 'rect' || typeof radius !== 'number' || !Number.isFinite(radius) || radius < 0) {
+    throw new CanvasInputError('radius requires a rectangle and a finite nonnegative number')
+  }
+  return { radius }
+}
+
 function addVectorBatch(editor: Editor, args: Args) {
   const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
   if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== editor.getCurrentPageId() ||
@@ -38,16 +46,17 @@ function addVectorBatch(editor: Editor, args: Args) {
   const geometry = ['x', 'y', 'width', 'height']
   if (geometry.some(key => key in args)) throw new CanvasInputError('put geometry inside items only')
   if (sides !== undefined && (!Number.isInteger(sides) || sides < 3 || sides > 100)) throw new CanvasInputError('expected 3-100 sides')
-  const allowed = new Set([...geometry, 'fill', 'stroke'])
+  const allowed = new Set([...geometry, 'fill', 'stroke', 'radius'])
   const shapes = items.map((item, index) => {
     if (!item || Object.keys(item).some(key => !allowed.has(key)) ||
         !geometry.every(key => Number.isFinite(item[key])) || item.width <= 0 || item.height <= 0 ||
         ![item.fill, item.stroke, args.fill, args.stroke].every(v => v === undefined || typeof v === 'string')) {
       throw new CanvasInputError(`invalid geometry or style in items[${index}]`)
     }
-    const { x, y, width: w, height: h, fill = args.fill, stroke = args.stroke } = item
+    const { x, y, width: w, height: h, fill = args.fill, stroke = args.stroke, radius = args.radius } = item
     return { id: createShapeId(), type: VECTOR as typeof VECTOR, parentId: frame.id, x, y,
-      props: { kind: args.kind, w, h, ...(fill ? { fill } : {}), stroke: stroke || '', ...(sides ? { sides } : {}) } }
+      props: { kind: args.kind, w, h, ...rectangleRadius(args.kind, radius),
+        ...(fill ? { fill } : {}), stroke: stroke || '', ...(sides ? { sides } : {}) } }
   })
   const ids = shapes.map(shape => shape.id)
   if (!editor.canCreateShapes(ids)) throw new CanvasInputError('items exceed the page shape limit')
@@ -155,6 +164,7 @@ function describe(editor: Editor, shape: TLShape) {
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
     name: nameOf(editor, shape) || undefined,
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
+    ...(shape.type === VECTOR && shape.props.kind === 'rect' ? { radius: shape.props.radius } : {}),
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
     ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
@@ -520,6 +530,7 @@ async function addArrow(editor: Editor, args: Args) {
 }
 
 function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
+  const corners = rectangleRadius(args.kind, args.radius)
   if (!frame && args.kind === 'arrow') return addArrow(editor, args)
   if (['end_x', 'end_y', 'bend', 'stroke_width'].some(k => k in args)) throw new CanvasInputError('arrow fields require kind arrow')
   const kinds = ['rect', 'ellipse', 'polygon', 'star']
@@ -531,7 +542,7 @@ function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
   editor.createShape<VectorShape>({
     id, type: VECTOR, ...(frame ? { parentId: frame.id } : {}), x: Number(args.x ?? center.x), y: Number(args.y ?? center.y),
     props: {
-      kind: args.kind, w: Number(args.width) || 200, h: Number(args.height) || 200,
+      ...corners, kind: args.kind, w: Number(args.width) || 200, h: Number(args.height) || 200,
       ...(args.fill ? { fill: String(args.fill) } : {}),
       ...(gradient ? {
         fillType: gradient.type, stops: gradient.stops,
@@ -727,6 +738,20 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
     const updates = (args.updates as Args[]).map((u) => {
       const shape = shapeOf(editor, u.id)
+      const corners = rectangleRadius(shape.type === VECTOR ? shape.props.kind : '', u.radius)
+      if (u.radius !== undefined) {
+        if (editor.getIsReadonly() || editor.isShapeOrAncestorLocked(shape) ||
+            editor.getAncestorPageId(shape) !== editor.getCurrentPageId()) {
+          throw new CanvasInputError('radius requires an editable rectangle on this page')
+        }
+        if (u.frame !== undefined && u.frame !== '') {
+          const frame = shapeOf(editor, u.frame)
+          if (frame.type !== 'frame' || editor.isShapeOrAncestorLocked(frame) ||
+              editor.getAncestorPageId(frame) !== editor.getCurrentPageId()) {
+            throw new CanvasInputError('destination must be an editable frame on this page')
+          }
+        }
+      }
       if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
         throw new Error('font_size must be a finite positive number')
       }
@@ -739,17 +764,17 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
         if (restyle) throw new Error('font, font_size, font_weight, line_height and letter_spacing require an editable text shape')
       }
-      return { u, id: shape.id, textStyle, restyle }
+      return { u, id: shape.id, style: { ...textStyle, ...corners }, restyle }
     })
     const updated: string[] = []
     editor.run(() => {
-      for (const { u, id, textStyle, restyle } of updates) {
+      for (const { u, id, style, restyle } of updates) {
         if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
         const current = editor.getShape(id)!
         const point = u.x != null || u.y != null
           ? editor.getPointInParentSpace(id, { x: Number(u.x ?? editor.getShapePageBounds(current)!.x), y: Number(u.y ?? editor.getShapePageBounds(current)!.y) })
           : null
-        const props: Record<string, unknown> = { ...textStyle }
+        const props: Record<string, unknown> = { ...style }
         if (u.width != null && 'w' in current.props) props.w = Number(u.width)
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)

@@ -62,6 +62,9 @@ _ARROW_FIELDS = {
     "bend": {"type": "number", "description": "Signed midpoint offset in px along the unit normal (-dy, dx), at most half the endpoint distance in magnitude. Default 0."},
     "stroke_width": {"type": "number", "minimum": 1, "maximum": 64, "description": "Arrow stroke in px. Default 4."},
 }
+_RADIUS = {"type": "number", "minimum": 0, "description": (
+    "Rectangle corner radius in px. Stored as supplied, displayed up to half the shorter side. "
+    "Use 0 for square corners.")}
 _GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
 _GRADIENT_HEX = r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
 _MAX_GRADIENT_STOPS = 16
@@ -76,6 +79,11 @@ _GRADIENT = _schema({
                             "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."},
               }, ["offset", "color"])},
 }, ["type", "stops"])
+
+
+def _validate_radius(radius: object) -> None:
+    if type(radius) not in (int, float) or not 0 <= radius < float("inf"):
+        raise ValueError("radius must be a finite nonnegative number")
 
 
 def _validate_arrow(args: dict) -> None:
@@ -314,10 +322,19 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 if not isinstance(update, dict):
                     continue
                 _validate_text_style(update)
+                if "radius" in update:
+                    _validate_radius(update["radius"])
                 if "font_size" in update:
                     size = update["font_size"]
                     if type(size) not in (int, float) or not 0 < size < float("inf"):
                         raise ValueError("font_size must be a finite positive number")
+        if action in ("add_shape", "add_gradient_shape"):
+            items = args.get("items")
+            for shape in [args, *(items if isinstance(items, list) else [])]:
+                if isinstance(shape, dict) and "radius" in shape:
+                    if args.get("kind") != "rect":
+                        raise ValueError("radius requires a rectangle")
+                    _validate_radius(shape["radius"])
         if action == "add_shape":
             _validate_arrow(args)
         if action == "add_gradient_shape":
@@ -1533,12 +1550,12 @@ SPECS: dict[str, dict] = {
         "For a single arrow, supply frame, local x/y and end_x/end_y (±100000 px, at least 4 px apart), "
         "optionally bend, stroke (#RRGGBB, default #333333) and stroke_width only. For repeated non-arrow shapes in a frame, "
         "send 1-64 items instead of top-level geometry. Each uses the shared kind and sides, with optional "
-        "fill/stroke hex overrides. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
-        {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "arrow"]}, **_REGION, **_ARROW_FIELDS,
+        "fill/stroke hex and radius overrides. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
+        {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "arrow"]}, **_REGION, **_ARROW_FIELDS, "radius": _RADIUS,
          "sides": {"type": "integer"}, "fill": {"type": "string"}, "stroke": {"type": "string"},
          "frame": _PLACE["frame"], "gradient": _GRADIENT,
          "items": {"type": "array", "minItems": 1, "maxItems": 64,
-             "items": _schema({**_REGION, "fill": {"type": "string"}, "stroke": {"type": "string"}}, list(_REGION))}},
+             "items": _schema({**_REGION, "radius": _RADIUS, "fill": {"type": "string"}, "stroke": {"type": "string"}}, list(_REGION))}},
         ["kind"]),
     "add_gradient_shape": _tool(
         "Add an editable vector gradient inside an existing artboard. Use this for photo edge fades, "
@@ -1547,7 +1564,7 @@ SPECS: dict[str, dict] = {
         {"kind": {"type": "string", "enum": list(_VECTOR_KINDS)}, "frame": _PLACE["frame"],
          "x": _POINT, "y": _POINT,
          "width": {"type": "number", "exclusiveMinimum": 0},
-         "height": {"type": "number", "exclusiveMinimum": 0}, "gradient": _GRADIENT,
+         "height": {"type": "number", "exclusiveMinimum": 0}, "gradient": _GRADIENT, "radius": _RADIUS,
          "sides": {"type": "integer"}, "stroke": {"type": "string"}},
         _GRADIENT_SHAPE_FIELDS),
     "create_frame": _tool(
@@ -1585,7 +1602,8 @@ SPECS: dict[str, dict] = {
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
         "(degrees), name (frames), text, font (family), font_size (px), letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
-        "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
+        "for native editable ca-text shapes, radius (editable rectangles only, 0 for square corners), "
+        "color (hex; text color or shape fill), opacity "
         "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "
         "text IDs. A text or font update on another shape type rejects the full batch.",
         {"updates": {"type": "array", "items": _schema({
@@ -1593,7 +1611,7 @@ SPECS: dict[str, dict] = {
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
             "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
             "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
-            "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
+            "radius": _RADIUS, "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
         ["updates"]),
     "style_text": _tool(
         "Style an existing editable text layer, keeping its id and copy. "
