@@ -473,7 +473,7 @@ def _already_viewed(key: str, viewed: Optional[set]) -> bool:
     return False
 
 
-def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
+def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) -> str:
     """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
     try:
         data = json.loads(raw)
@@ -482,13 +482,23 @@ def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
     if not isinstance(data, dict) or data.get("status") != "done" or data.get("refs_hint"):
         return raw
     placed: list[str] = []
+    images: list[str] = []
     for item in data.get("results") or []:
         if not isinstance(item, dict):
             continue
         if (item.get("status") != "done" or item.get("placed") is False
                 or item.get("generation_succeeded") is False):
             continue
-        raw_ids = item.get("shapes") if (isinstance(item.get("shapes"), list) and item.get("shapes")) else (
+        # waitResults only supplies delivered_size for confirmed raster image assets.
+        # A task ID can help identify a job but is not a preview target.
+        shapes = item.get("shapes")
+        size = item.get("delivered_size")
+        if (review and item.get("placed") is True and isinstance(shapes, list)
+                and isinstance(size, dict) and all(type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))):
+            for sid in shapes:
+                if isinstance(sid, str) and re.fullmatch(r"shape:\S+", sid) and sid not in images:
+                    images.append(sid)
+        raw_ids = shapes if isinstance(shapes, list) and shapes else (
             [item["id"]] if isinstance(item.get("id"), str) and item.get("id") else []
         )
         for sid in raw_ids:
@@ -514,6 +524,17 @@ def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
         f"back panel, detail shot, or scene extension of this design, pass the placed shape id "
         f"(e.g. {placed[0]}) in arguments.refs so visual identity stays consistent."
     )
+    if images:
+        args: dict = {"ids": images[:6]}
+        if len(images) > 1:
+            args["contact_sheet"] = True
+        data["review_next"] = {"name": "view_canvas", "arguments": args}
+        data["review_hint"] += (
+            " 如允许且尚未看到成品，先用 review_next 只读核对简报。超过六张分批检查。"
+            if lang == "zh" else
+            " If permitted and not yet seen, use review_next to check the brief before reporting. "
+            "Review remaining images in batches of up to six."
+        )
     return json.dumps(data, ensure_ascii=False)
 
 
@@ -589,6 +610,11 @@ def _compact_wait_result(text: str) -> Optional[str]:
             del item["prompt"]
             item["prompt_omitted"] = True
     packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    if len(packed) > TOOL_RESULT_CAP and "review_next" in data:
+        # Prefer an intact delivery ledger to optional review guidance.
+        del data["review_next"]
+        data["review_hint"] = "未返回成品像素。仅报告已确认的交付事实。" if "未返回成品像素" in str(data.get("review_hint")) else "No output pixels. Report confirmed delivery facts only."
+        packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     return packed if len(packed) <= TOOL_RESULT_CAP else None
 
 
@@ -3110,7 +3136,9 @@ class LocalLlmProvider(AgentProvider):
                 elif name == "wait_generation":
                     result_text = await self._wait_stage_done(
                         session, turn.mcp_endpoint, args, llm_model, handle)
-                    result_text = _append_wait_refs_hint(result_text, lang)
+                    result_text = _append_wait_refs_hint(
+                        result_text, lang, review=turn.user_text.startswith("[Review: ON]\n\n"),
+                    )
                 else:
                     result_text, images = await self._mcp_call_tool(
                         session, turn.mcp_endpoint, name, args)

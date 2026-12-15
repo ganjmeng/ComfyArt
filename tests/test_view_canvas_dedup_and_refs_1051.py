@@ -669,3 +669,52 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     await call("update_shapes")
     color, level = "red", 9
     assert json.loads(await call(**args))["crop_pixels"] == "unchanged"
+
+
+@pytest.mark.parametrize("flag,count", [("ON", 1), ("ON", 8), ("OFF", 2), ("", 2)])
+async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, flag, count):
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    ids = [f"shape:pic{i}" for i in range(count)]
+    image = {"status": "done", "placed": True, "delivered_size": {"width": 800, "height": 600}}
+    results = [
+        {**image, "id": "shape:holder", "shapes": []},
+        {"status": "done", "shapes": ["shape:clip"]},
+        {**image, "placed": False, "shapes": ["shape:missing"]},
+        {**image, "shapes": ids + ids, "prompt": "x" * 5000},
+    ]
+
+    async def wait(*args):
+        return json.dumps({"status": "done", "results": results})
+
+    async def emit(event):
+        pass
+
+    monkeypatch.setattr(provider, "_wait_stage_done", wait)
+    prefix = f"[Review: {flag}]\n\n" if flag else ""
+    turn = SimpleNamespace(chat_id="c", mcp_endpoint="", user_text=prefix + "Check [Review: ON]")
+    item = dict(name="wait_generation", args={}, id="w", skill_key="", cached=False)
+    [reply] = await provider._emit_mcp(
+        item, session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",
+        skill_cache={}, llm_model="local",
+    )
+    receipt = json.loads(reply["content"])
+    assert receipt["results"][-1]["shapes"] == ids + ids
+    if flag == "ON":
+        args = {"ids": ids[:6]}
+        if count > 1:
+            args["contact_sheet"] = True
+        assert receipt["review_next"] == {"name": "view_canvas", "arguments": args}
+    else:
+        assert "review_next" not in receipt
+
+
+def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
+    row = {"placed": True, "status": "done", "shapes": ["shape:art"],
+           "delivered_size": {"width": 400, "height": 300}}
+    raw = json.dumps({"status": "done", "results": [row]})
+    normal = local_llm._append_wait_refs_hint(raw, "zh")
+    monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", len(normal))
+    text = local_llm._append_wait_refs_hint(raw, "zh", review=True)
+    receipt = json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh"))
+    assert receipt["results"] == [row] and "review_next" not in receipt
+    assert "未返回成品像素" in receipt["review_hint"]
