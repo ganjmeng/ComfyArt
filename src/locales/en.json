@@ -624,7 +624,7 @@
   "embedToolbar.interact": "Interact",
   "embedToolbar.package": "Download HTML with images (.zip)",
   "embedToolbar.packageTitle": "Package HTML and images",
-  "embedToolbar.packageNote": "The ZIP includes the page and these {0} original images, including their metadata.",
+  "embedToolbar.packageNote": "The ZIP includes the page and the original files below ({0}), with image metadata.",
   "embedToolbar.packageTrust": "Extract the ZIP and open index.html. The page retains its scripts. Only open trusted content.",
   "embedToolbar.packageSave": "Download ZIP",
   "embedToolbar.missingImage": "Use visible, uncropped images from this page to download a ZIP.",

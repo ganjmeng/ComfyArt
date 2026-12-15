@@ -9,7 +9,6 @@ import { errorText } from '../jobs'
 import { download } from '../psd'
 import type { HtmlShape } from '../shapes/EmbedShapes'
 import { ConfirmActions } from './ConfirmActions'
-import { Icons } from './icons'
 import { Modal } from './Modal'
 
 export function HtmlPackageButton({ shape, onError }: { shape: HtmlShape; onError: (message: string) => void }) {
@@ -35,8 +34,8 @@ export function HtmlPackageButton({ shape, onError }: { shape: HtmlShape; onErro
     }
   }
   return <>
-    <button type="button" className="ca-bar__btn ca-bar__btn--icon" aria-label={t('embedToolbar.package')} title={t('embedToolbar.package')} onClick={open}>
-      <span className="ca-icon">{Icons.files}</span>
+    <button type="button" className="ca-bar__btn" aria-label={t('embedToolbar.package')} title={t('embedToolbar.package')} onClick={open}>
+      ZIP
     </button>
     {plan && plan.source === html && createPortal(
       <Modal dialog title={t('embedToolbar.packageTitle')} className="ca-rename ca-confirm" onClose={close} closable={!busy}>
