@@ -1,0 +1,9 @@
+{
+ "model":"gpt-6.3-astra",
+ "sources":{"maple":"Lovart","cloud":"ComfyArt"},
+ "columns":["aesthetics","brief"],
+ "reviews":[
+ {"order":["maple","cloud"],"320":["B","B"],"768":["B","B"],"notes":"日轮与倒影清晰，标题可略加粗。中缝的阶梯可换成高低错落的窄楼。"},
+ {"order":["cloud","maple"],"320":["A","A"],"768":["A","A"],"notes":"圆日、楼群、横纹延续江面。大图确认水线基本对齐，撤回小图上移建议。标题的一字可略下移。"}
+ ]
+}

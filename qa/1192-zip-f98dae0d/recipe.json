@@ -1,0 +1,284 @@
+[
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape0"
+      ],
+      "max_px": 800
+    }
+  },
+  {
+    "name": "create_frame",
+    "arguments": {
+      "name": "北岸一号",
+      "x": 620,
+      "y": -16,
+      "width": 1200,
+      "height": 1600
+    },
+    "creates": [
+      "$shape1"
+    ]
+  },
+  {
+    "name": "place_image",
+    "arguments": {
+      "frame": "$shape1",
+      "id": "$shape0",
+      "x": 0,
+      "y": 0,
+      "width": 600,
+      "height": 1600,
+      "crop": {
+        "left": 0.017777777777777778,
+        "right": 0.6844444444444444,
+        "top": 0,
+        "bottom": 1
+      }
+    },
+    "creates": [
+      "$shape2"
+    ]
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "rect",
+      "x": 600,
+      "y": 0,
+      "width": 600,
+      "height": 1600,
+      "fill": "#F29A52"
+    },
+    "creates": [
+      "$shape3"
+    ]
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "ellipse",
+      "x": 646,
+      "y": 702,
+      "width": 508,
+      "height": 508,
+      "fill": "#FFE4A6"
+    },
+    "creates": [
+      "$shape4"
+    ]
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "$shape1",
+      "text": "北岸一号",
+      "width": 130,
+      "font_size": 117,
+      "font_weight": 500,
+      "x": 835,
+      "y": 85,
+      "line_height": 1.18,
+      "align": "center",
+      "color": "#241818"
+    },
+    "creates": [
+      "$shape5"
+    ]
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "kind": "rect",
+      "frame": "$shape1",
+      "items": [
+        {
+          "x": 600,
+          "y": 850,
+          "width": 54,
+          "height": 106,
+          "fill": "#804032"
+        },
+        {
+          "x": 654,
+          "y": 806,
+          "width": 68,
+          "height": 150,
+          "fill": "#804032"
+        },
+        {
+          "x": 722,
+          "y": 897,
+          "width": 51,
+          "height": 59,
+          "fill": "#804032"
+        },
+        {
+          "x": 600,
+          "y": 883,
+          "width": 82,
+          "height": 73,
+          "fill": "#281B1B"
+        },
+        {
+          "x": 682,
+          "y": 920,
+          "width": 105,
+          "height": 36,
+          "fill": "#281B1B"
+        },
+        {
+          "x": 787,
+          "y": 940,
+          "width": 64,
+          "height": 16,
+          "fill": "#281B1B"
+        },
+        {
+          "x": 1080,
+          "y": 891,
+          "width": 120,
+          "height": 65,
+          "fill": "#D9672F"
+        },
+        {
+          "x": 1135,
+          "y": 832,
+          "width": 65,
+          "height": 124,
+          "fill": "#D9672F"
+        },
+        {
+          "x": 600,
+          "y": 953,
+          "width": 600,
+          "height": 8,
+          "fill": "#281B1B"
+        },
+        {
+          "x": 600,
+          "y": 1000,
+          "width": 600,
+          "height": 13,
+          "fill": "#281B1B"
+        },
+        {
+          "x": 600,
+          "y": 1047,
+          "width": 600,
+          "height": 19,
+          "fill": "#281B1B"
+        },
+        {
+          "x": 600,
+          "y": 1094,
+          "width": 600,
+          "height": 26,
+          "fill": "#281B1B"
+        },
+        {
+          "x": 600,
+          "y": 1141,
+          "width": 600,
+          "height": 34,
+          "fill": "#281B1B"
+        },
+        {
+          "x": 600,
+          "y": 1188,
+          "width": 600,
+          "height": 412,
+          "fill": "#281B1B"
+        }
+      ]
+    },
+    "creates": [
+      "$shape6",
+      "$shape7",
+      "$shape8",
+      "$shape9",
+      "$shape10",
+      "$shape11",
+      "$shape12",
+      "$shape13",
+      "$shape14",
+      "$shape15",
+      "$shape16",
+      "$shape17",
+      "$shape18",
+      "$shape19"
+    ]
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape1"
+      ],
+      "max_px": 880
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "kind": "rect",
+      "frame": "$shape1",
+      "items": [
+        {
+          "x": 724,
+          "y": 1222,
+          "width": 352,
+          "height": 10,
+          "fill": "#F29A52"
+        },
+        {
+          "x": 773,
+          "y": 1269,
+          "width": 254,
+          "height": 8,
+          "fill": "#E98642"
+        },
+        {
+          "x": 821,
+          "y": 1316,
+          "width": 158,
+          "height": 6,
+          "fill": "#D9672F"
+        },
+        {
+          "x": 870,
+          "y": 1363,
+          "width": 60,
+          "height": 4,
+          "fill": "#B45832"
+        }
+      ]
+    },
+    "creates": [
+      "$shape20",
+      "$shape21",
+      "$shape22",
+      "$shape23"
+    ]
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape1"
+      ],
+      "max_px": 360
+    }
+  },
+  {
+    "name": "export_artboard",
+    "arguments": {
+      "id": "$shape1",
+      "width": 1200,
+      "height": 1600
+    }
+  }
+]
