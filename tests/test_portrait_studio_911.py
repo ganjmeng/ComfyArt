@@ -206,6 +206,7 @@ def test_generate_and_followup_refs_lock_identity():
     assert 'ref_modes: ["content"]' in instr
     assert "facial features" in instr and "hairstyle" in instr
     assert "authentic skin texture" in instr
+    assert "frame_direction" in instr
     assert "soft studio lighting" in instr
     assert instr.count('ref_modes: ["content"]') >= 2  # generation + follow-up
 

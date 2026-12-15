@@ -446,6 +446,26 @@ def test_per_image_calls_lock_the_first_description_and_reference_when_the_model
     _assert_only_shot_and_pose_differ(SENT, ("closeup", "half", "three_quarter"))
 
 
+def test_frame_direction_stays_local_to_one_image_in_quote_and_submit(relay):
+    from ComfyArt.api.skill_param_guard import preview_locked_args
+
+    directions = ["Look at camera", "Gaze left", "Turn shoulders right"]
+    shots = ("half", "three_quarter", "closeup")
+    calls = [dict(prompt=SUBJECT, skill="portrait-studio", shot=shot,
+                  refs=["shape:person"], frame_direction=direction)
+             for shot, direction in zip(shots, directions)]
+    previews = [preview_locked_args(call) for call in calls]
+    _run_turn("en", calls)
+    assert len(SENT) == len(calls)
+    for i, (_, sent) in enumerate(SENT):
+        for request in (previews[i], sent):
+            assert "frame_direction" not in request
+            assert request["refs"] == ["shape:person"]
+            assert SUBJECT in request["prompt"]
+            assert [d for d in directions if d in request["prompt"]] == [directions[i]]
+            assert request["prompt"].count(directions[i]) == 1
+
+
 def test_per_image_calls_without_shot_are_refused_and_submit_nothing(relay):
     """#957: a missing shot is refused before submit; the server does not guess the Lovart order."""
     calls = [{"prompt": SUBJECT, "skill": "portrait-studio", "refs": ["shape:person"], "count": 1}] * 4
