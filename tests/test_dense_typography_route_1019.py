@@ -272,6 +272,7 @@ def test_image_instructions_do_not_invent_color_dates_or_the_title_language():
         assert "keep key details clear of crop edges" in text
         assert "recognize at a glance" in text and "supporting copy" in text
         assert "place each accent" in text
+        assert "one variable at a time" in text and "same design" in text and "option labels" in text
         assert "simplification" in text and "shapes or strokes" in text and "stay realistic" in text
         assert "preserves identifying colors unless the user asked to change them" in text
         assert "reserved space by edge and extent, using confirmed proportions" in text
