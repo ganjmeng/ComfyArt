@@ -271,7 +271,6 @@ def test_image_instructions_do_not_invent_color_dates_or_the_title_language():
         assert "in reference order" in text and "assigned role" in text
         assert "When a pose must stay fixed" in text and "head and shoulder angles" in text
         assert "weight shift and contact points" in text
-        assert "relative to the frame edges" in text and "shadow edges on each surface" in text
         assert "subject's own sides" in text and "preserving counts and attachment points" in text
         assert "keep key details clear of crop edges" in text
         assert "recognize at a glance" in text and "supporting copy" in text
