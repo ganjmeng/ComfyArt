@@ -160,6 +160,17 @@ def test_banner_board_final_and_adaptation_calls_hit_the_table(brief):
     assert "width" not in bare and "height" not in bare and "ratio" not in bare
 
 
+@pytest.mark.parametrize("proposal", [{}, {"ratio": "1:3"}])
+def test_missing_board_size_does_not_borrow_final_placement(proposal):
+    args = {"skill": SID, "prompt": "visual", **proposal}
+    brief = "终稿成品请用21:9"
+    board = apply_generate({**args, "stage": 1}, SID, user_text=brief)
+    assert board.get("ratio") == proposal.get("ratio")
+    assert "width" not in board and "height" not in board and "_user_ratio" not in board
+    final = apply_generate({**args, "stage": 2}, SID, user_text=brief)
+    assert (final["width"], final["height"], final["ratio"]) == (2048, 878, "21:9")
+
+
 @pytest.mark.parametrize(
     ("stage", "brief", "expected"),
     [

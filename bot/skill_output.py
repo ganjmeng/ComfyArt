@@ -1440,7 +1440,8 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     if scoped_plan and ratio_text is not None:
         # Direction words are not a pick. Without a scope word, a ratio the model
         # passed from this row's table is kept and only the pixels are filled.
-        # A missing or out-of-table model ratio falls back to the named user ratio.
+        # Keep the legacy fallback for calls without a stage. When a row
+        # scopes the ratio to one stage, an explicit stage must qualify below.
         named, enforce, frame_only = agent_plan_named_ratio(sid, ratio_text)
         asked = str(args.get("ratio") or "").strip()
         # An unscoped user ratio can be authoritative for one declared stage
@@ -1456,7 +1457,7 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             picked = named
         elif asked in _frame_ratio_pixels(sid):
             keep_model_ratio = True
-        elif named:
+        elif named and (ratio_stage is None or "stage" not in args):
             picked = named
     elif scoped_plan:
         marker = str(args.get(USER_RATIO_KEY) or "")
