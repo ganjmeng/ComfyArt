@@ -21,16 +21,27 @@ from ComfyArt.bot.skill_output import apply_generate
 from test_agent_budget_391 import Rig, calls, stop_of, store  # noqa: F401
 
 
-def test_view_canvas_key_ignores_max_px_and_order():
+@pytest.mark.parametrize("ids", [[], ["shape:a"], ["shape:a", "shape:b"]])
+def test_view_canvas_distinguishes_mobile_and_detail_previews(ids):
+    def key(size):
+        return _view_canvas_key("view_canvas", {"ids": ids, "max_px": size})
+
+    mobile = key(320)
+    detail = key(640)
+    assert not local_llm._already_viewed(detail, {mobile})
+    assert not local_llm._already_viewed(mobile, {detail})
+    assert local_llm._already_viewed(key(639), {mobile})
+    assert local_llm._already_viewed(key(900), {_view_canvas_key("view_canvas", {"ids": ids})})
+    assert key(4096) == key(2048)
+
+
+def test_view_canvas_key_normalizes_targets():
     assert _view_canvas_key("get_canvas", {"ids": ["shape:a"]}) == ""
-    assert _view_canvas_key("view_canvas", {}) == "page"
     assert not _view_canvas_key("view_canvas", {"skill_image": {"id": "kit", "path": "photo.png"}})
-    assert _view_canvas_key("view_canvas", {"ids": [], "max_px": 900}) == "page"
-    k1 = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"], "max_px": 1024})
-    k2 = _view_canvas_key("view_canvas", {"ids": ["shape:b", "shape:a", "shape:a"], "max_px": 900})
-    k3 = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:c"], "max_px": 1024})
-    assert k1 == k2 == "ids:shape:a,shape:b"
-    assert k1 != k3
+    assert _view_canvas_key("view_canvas", {}) == _view_canvas_key("view_canvas", {"ids": []})
+    group = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"]})
+    assert group == _view_canvas_key("view_canvas", {"ids": ["shape:b", "shape:a", "shape:a"]})
+    assert group != _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:c"]})
 
 
 def test_view_canvas_crop_key_includes_region_and_preview_size():
@@ -84,7 +95,7 @@ async def test_view_canvas_unchanged_skips_image_and_resets_after_mutation(monke
     )
     assert len(mcp_calls) == 1
     assert any(m["role"] == "user" and any(p.get("type") == "image_url" for p in m["content"]) for m in out1)
-    assert "ids:shape:a,shape:b" in viewed
+    assert _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"]}) in viewed
 
     # Non-mutating tool (focus) does NOT invalidate viewed_canvas
     await provider._emit_mcp(
@@ -92,7 +103,7 @@ async def test_view_canvas_unchanged_skips_image_and_resets_after_mutation(monke
         session=None, turn=turn, emit=emit, handle=handle, done=[], lang=lang,
         skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
     )
-    assert "ids:shape:a,shape:b" in viewed
+    assert _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"]}) in viewed
 
     # 2nd view_canvas on same shapeIds (different order & max_px=900): skipped, no image_url, lightweight summary hint
     out2 = await provider._emit_mcp(
