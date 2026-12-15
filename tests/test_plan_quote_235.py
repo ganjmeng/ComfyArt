@@ -395,3 +395,28 @@ def test_card_reuses_the_confirm_component_and_skips_the_second_dialog():
     assert "pushAgentCommand()" in commands and "popAgentCommand()" in commands
     assert "setAgentPlanConfirmed(false)" in bot
     assert "已取消，没有扣费。" in step and "Cancelled\\. Nothing was charged\\." in step
+
+
+async def test_imported_skill_preserves_each_quoted_image_size(monkeypatch):
+    """#1481: a gallery print and a user-resized screen share an installed skill, not pixels."""
+    images = [
+        dict(skill="external", prompt="kite print", ratio="3:4", width=1536, height=2048, count=1),
+        dict(skill="external", prompt="kite screen", ratio="16:9", width=1280, height=720, count=1),
+    ]
+    steps = [_step(a["prompt"], "generate_image", "", **a) for a in images]
+    seen = []
+    quote = await build_quote(
+        steps, "zh", threshold=0.01, pricer=_pricer({POSTER: 0.04}, seen),
+        models_for=_models({}), router=lambda tool, args, position=0: (POSTER, dict(args)),
+    )
+    assert [(a["width"], a["height"]) for _, a in seen] == [(1536, 2048), (1280, 720)]
+    responses = [
+        {"choices": [{"message": {"content": "", "tool_calls": [_tc(1, "quote_plan", {"steps": steps})]}}]},
+        {"choices": [{"message": {"content": "", "tool_calls": [
+            _tc(i, "generate_image", a) for i, a in enumerate(images, 2)]}}]},
+        {"choices": [{"message": {"content": "完成"}}]},
+    ]
+    result, _, calls, quoted, confirms = await _run(monkeypatch, responses, quote=quote)
+    assert not result.error and len(confirms) == 1
+    assert [step["arguments"] for step in quoted[0]] == images
+    assert calls == [("generate_image", a) for a in images]
