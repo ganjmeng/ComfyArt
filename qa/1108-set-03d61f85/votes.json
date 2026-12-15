@@ -1,0 +1,13 @@
+{
+  "model":"gpt-6.3-astra",
+  "sources":{"clay":"ComfyArt","moss":"Lovart"},
+  "columns":["closeup","half","three_quarter","set"],
+  "reviews":[
+    {"order":["clay","moss"],"320":["B","B","A","B"],"1000":["B","B","B","B"],
+     "revision_order":["redo1","redo2","redo3"],"replacement":"redo3","set_after":"B",
+     "notes":"小图 clay 七分身贴近参考。大图 moss 包纹和双手更完整。clay 前两张无项链，侧望重复。redo3 直视带来变化，但站姿僵，背景变暖。"},
+    {"order":["moss","clay"],"320":["A","B","A","A"],"1000":["A","A","A","A"],
+     "revision_order":["redo3","redo2","redo1"],"replacement":"redo3","set_after":"A",
+     "notes":"小图 clay 半身更接近要求，大图看出指尖截断。moss 逆光、肩胯变化和配饰更好，半身偏长。redo3 与半身区分清楚，但姿态略僵。"}
+  ]
+}

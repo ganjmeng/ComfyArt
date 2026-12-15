@@ -1,0 +1,74 @@
+{
+  "clay1": {
+    "path": "qa/1108-real-portraits-3cecf086/closeup-original.png",
+    "sha256": "35708124944163adf7f1297a9fa10c61be2dc26d1f33901f7b9b4f1d7ff94453",
+    "pixels": [
+      1664,
+      2224
+    ]
+  },
+  "moss1": {
+    "path": "911/lovart-ai/portrait-studio/result-03.png",
+    "sha256": "1dbb47277fb23d7d4b5293e41321521f288d6ce4074fb0fee7d90d33a3dc6511",
+    "pixels": [
+      1536,
+      2048
+    ]
+  },
+  "clay2": {
+    "path": "qa/1108-real-portraits-3cecf086/half-original.png",
+    "sha256": "aa67a731855f76ec1d39559d3978ee9cadf16ac1dfff110df48f79d3b11f6ead",
+    "pixels": [
+      1664,
+      2224
+    ]
+  },
+  "moss2": {
+    "path": "911/lovart-ai/portrait-studio/result-01.png",
+    "sha256": "902e65f2868dd0057b15be8e3af8887974c4089cc5159dc6269bf108ab5dffe9",
+    "pixels": [
+      1536,
+      2048
+    ]
+  },
+  "clay3": {
+    "path": "qa/1108-real-portraits-3cecf086/three_quarter-original.png",
+    "sha256": "69e788474ddb7b7d5a353844aa19b2386aef71e2469a370861ae370c8c0556b9",
+    "pixels": [
+      1664,
+      2224
+    ]
+  },
+  "moss3": {
+    "path": "911/lovart-ai/portrait-studio/result-02.png",
+    "sha256": "c2e6d2f54e74c1b96fca23c4f1cad8e394411627d3fee410f43fbb22d583df23",
+    "pixels": [
+      1536,
+      2048
+    ]
+  },
+  "redo1": {
+    "path": "qa/1108-paid-single-three-quarter/first/three-quarter-original.png",
+    "sha256": "5b1332b3ae2b12006d7364209665b00506e63f8719e03a7d6d8afe793ec3af00",
+    "pixels": [
+      1664,
+      2224
+    ]
+  },
+  "redo2": {
+    "path": "qa/1108-paid-single-three-quarter/reframed/three-quarter-original.png",
+    "sha256": "4779328622304a54882d0e9e428b024bbdbe6d5fc53889931ef74922da2c77f7",
+    "pixels": [
+      1664,
+      2224
+    ]
+  },
+  "redo3": {
+    "path": "qa/1108-paid-full-capture-5eb2cd61/three-quarter-crop.png",
+    "sha256": "e50db3d14aaf6fd420c58e2a82f2e2b90229bb7bad52dbc60f3a766d673e0e8a",
+    "pixels": [
+      2028,
+      2704
+    ]
+  }
+}
