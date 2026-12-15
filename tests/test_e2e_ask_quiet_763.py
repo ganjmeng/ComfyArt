@@ -172,3 +172,22 @@ def test_parallel_wait_follows_the_requested_job(browser, bundle):
     assert 'Model' not in page.locator('.ca-process__row[data-live]').inner_text()
     assert page.locator('.ca-process__row[data-kind="image"]').count() == 3
     page.close()
+
+
+def test_minimum_choices_and_partial_history(browser, bundle):
+    page = browser.new_page(viewport={"width": 400, "height": 720})
+    page.goto(f"{bundle}/index.html?lang=en&scene=minimum")
+    choices = page.locator("button.ca-q__opt")
+    submit = page.locator(".ca-q__submit")
+    choices.first.click()
+    assert submit.is_disabled()
+    assert "at least 2" in page.locator(".ca-q__prompt").inner_text()
+    choices.nth(1).click()
+    assert submit.is_enabled()
+    choices.first.click()
+    assert submit.is_disabled()
+    page.locator(".ca-q__input").fill("Ink wash")
+    assert submit.is_enabled()
+    page.close()
+    text = _state(browser, bundle, "partial-history", "en")["bubbleText"]
+    assert text.count("Minimal") == 1 and "What colors?" not in text

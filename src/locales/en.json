@@ -356,6 +356,8 @@
   "chatMessage.generatingVideo": "Generating Video…",
   "chatMessage.generationFailed": "Generation failed",
   "chatMessage.inProgress": "In progress…",
+  "chatMessage.minimumChoices": "(choose at least {0})",
+  "chatMessage.minimumOrOther": "(choose at least {0} or write your own)",
   "chatMessage.multipleChoice": "(multiple choice)",
   "chatMessage.next": "Next",
   "chatMessage.nextPage": "Next page",

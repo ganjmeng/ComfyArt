@@ -356,6 +356,8 @@
   "chatMessage.generatingVideo": "正在生成视频…",
   "chatMessage.generationFailed": "生成失败",
   "chatMessage.inProgress": "进行中…",
+  "chatMessage.minimumChoices": "（至少选 {0} 项）",
+  "chatMessage.minimumOrOther": "（至少选 {0} 项，或自行填写）",
   "chatMessage.multipleChoice": "（多选）",
   "chatMessage.next": "下一步",
   "chatMessage.nextPage": "下一页",

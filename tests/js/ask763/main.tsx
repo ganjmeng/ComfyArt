@@ -36,6 +36,13 @@ const scenes: Record<string, any[]> = {
   'parallel-mixed': [...parallel.slice(0, -1), use('w', 'wait_generation', { ids: ['job-a', 'job-b'] })],
   'parallel-error': [...parallel, { ...res('w', 'wait_generation', 'Image failed'), status: 'error' }],
   'model-wait': [head[0], use('g1', 'generate_image', { model: 'Example Model' }), res('g1', 'generate_image'), use('w1', 'wait_generation')],
+  'minimum': [...head, ask('pending', {
+    questions: [{ ...ask('pending').questions[0], min_selections: 2, max_selections: 3 }],
+  })],
+  'partial-history': [...head, ask('answered', {
+    questions: [...ask('pending').questions, { id: 'q2', prompt: 'What colors?', options: [] }],
+    answers: { q1: { selected: ['m'] } },
+  }), res('u1', 'mcp__comfyart__ask_user')],
   'q-open': [...head, ask('pending')],
   'skip-after': [...head, ask('answered', { answers: { q1: { selected: [] } } }), res('u1', 'mcp__comfyart__ask_user', '{"skipped":true}')],
   'answer-before-tokens': [...head, ask('answered', { answers: { q1: { selected: ['m'] } } }), res('u1', 'mcp__comfyart__ask_user', '{"selected":["m"]}')],

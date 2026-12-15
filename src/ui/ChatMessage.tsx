@@ -471,7 +471,7 @@ function askAnswerLabels(b: BotBlock): string {
 function qFilled(q: AskQuestion, st: QState): boolean {
   const textOnly = !(q.options?.length) && !!q.allow_other
   if (textOnly) return st.other.trim().length > 0
-  if (st.selected.length > 0) return true
+  if (st.selected.length >= Math.max(1, q.min_selections ?? 1)) return true
   return !!(q.allow_other && st.other.trim().length > 0)
 }
 
@@ -551,6 +551,7 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
   if (multi) {
     for (const q of questions) {
       const a = b.answers?.[q.id]
+      if (b.answers && !a) continue
       const answer = a ? qAnswerLabels(q, a.selected ?? [], a.other_text) : askAnswerLabels(b)
       if (!answer) continue
       lines.push(`${t('chatMessage.qaAsk')}: ${q.prompt}`)
@@ -727,6 +728,10 @@ function QuestionBlock({ q, st, review, onChange }: {
   const otherOn = !!st.other.trim() && (multi || st.selected.length === 0)
 
   const plan = planPromptParts(q.prompt)
+  const min = q.min_selections ?? 1
+  const hint = min > 1
+    ? t(allowOther ? 'chatMessage.minimumOrOther' : 'chatMessage.minimumChoices', min)
+    : multi && needsMultiHint(q.prompt) ? t('chatMessage.multipleChoice') : ''
   return (
     <div className="ca-q__block">
       {plan ? (
@@ -737,7 +742,7 @@ function QuestionBlock({ q, st, review, onChange }: {
           <div className="ca-q__prompt">{plan.question}{multi && needsMultiHint(plan.question) && <span className="ca-q__hint">{t('chatMessage.multipleChoice')}</span>}</div>
         </>
       ) : (
-        <div className="ca-q__prompt">{q.prompt}{multi && needsMultiHint(q.prompt) && <span className="ca-q__hint">{t('chatMessage.multipleChoice')}</span>}</div>
+        <div className="ca-q__prompt">{q.prompt}{hint && <span className="ca-q__hint">{hint}</span>}</div>
       )}
       <div className="ca-q__opts">
         {textOnly ? (
