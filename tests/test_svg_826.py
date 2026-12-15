@@ -435,6 +435,31 @@ def test_agent_svg_picks_26_and_plain_auto_keeps_configured_default():
     assert "count=1" in canvas.SPECS["generate_image"]["description"] or "count to 1" in canvas.SPECS["generate_image"]["description"]
 
 
+@pytest.mark.parametrize(("wording", "output_format", "wants_svg"), [
+    ("所有文字边缘如矢量排版般利落", None, False),
+    ("像矢量图一样清晰", None, False),
+    ("所有文字边缘如矢量排版般利落，另外导出 SVG", None, True),
+    ("所有文字边缘如矢量排版般利落，另外生成矢量标志", None, True),
+    ("所有文字边缘如矢量排版般利落，另外交付可编辑路径", None, True),
+    ("所有文字边缘如矢量排版般利落", "svg", True),
+])
+def test_reference_edit_distinguishes_vector_style_from_svg_delivery(wording, output_format, wants_svg):
+    args = {"prompt": f"保留参考图的构图，{wording}。", "refs": ["shape:1"]}
+    if output_format is not None:
+        args["output_format"] = output_format
+
+    choice = canvas.select_model("generate_image", args)
+    [step] = plan_quote.normalize_steps([{"tool": "generate_image", "arguments": args}])
+    assert svg_image.requests_svg(args) is wants_svg
+    if wants_svg:
+        assert choice["svg_error"]["kind"] == "svgEdit"
+        assert step["svg_blocked"]["kind"] == "svgEdit"
+    else:
+        assert choice["model"] == _configured_default("image_edit")
+        assert "svg_blocked" not in step
+        assert step["arguments"].get("output_format") != "svg"
+
+
 def test_plan_quote_prices_one_svg_and_blocks_edit():
     assert plan_quote.feature_of_step("generate_image", {"output_format": "svg", "refs": ["a"]}) == "text_to_image"
     assert plan_quote.units_of("generate_image", {"output_format": "svg", "count": 4}) == 1
