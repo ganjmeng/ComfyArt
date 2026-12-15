@@ -1,0 +1,10 @@
+top e992c933b6c6f3e3e7e0e976c204c12f8c81fc6b596d60ea2f9b36e5887e80e9
+320 gaps (19, 352) first bottom overlap % 82
+390 gaps (28, 428) first bottom overlap % 82
+side 43d9dc070fe35e4799ceefdbc24f254fc238fce30ae7e58c6d8d0622be482b4f
+320 gaps (6, 70) first bottom overlap % 33
+390 gaps (11, 84) first bottom overlap % 33
+bottom 9ededec06347de01aeebe468ad5d6267144335a1bded62fbd1c563ef40ee2aaa
+320 gaps (73, 7) first bottom overlap % 22
+390 gaps (93, 9) first bottom overlap % 22
+full 27ad7e72d70c776652fb7d536a3776ad700b266b754c544192793cfe379cf79f
