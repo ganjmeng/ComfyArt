@@ -26,6 +26,11 @@ SLOW_S = 90.0
 # #1148: a size lock cannot check ±1% when the catalog did not load. Keep the unlocked pick.
 _RATIO_UNVERIFIED_EN = "catalog unavailable, ratio not verified"
 
+_ARTWORK_TEXT = {
+    "type": "string",
+    "description": "Exact visible text. Omit quotation marks used only to delimit copy in the brief. "
+                   "Keep literal quotes and all intended punctuation.",
+}
 _FONT = {"type": "string", "minLength": 1, "description": "Font family or comma-separated stack. Unavailable fonts may fall back."}
 _LETTER_SPACING = {"type": "number", "minimum": -20, "description": "Tracking in px. Use 0 to reset. Preserve the text without inserting spaces."}
 _LINE_HEIGHT = {"type": "number", "minimum": 0.5, "description": "Unitless line spacing relative to font size. Defaults to 1.3 on creation."}
@@ -1523,7 +1528,7 @@ SPECS: dict[str, dict] = {
         "Add an editable text shape. font_size in px, font_weight as a CSS integer (400 regular, 700 bold), "
         "color as hex, font family name (brand fonts work), "
         "width wraps the text. x/y are page coordinates, or relative to frame when frame is given.",
-        {"text": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT, "font_size": _POINT,
+        {"text": _ARTWORK_TEXT, "x": _POINT, "y": _POINT, "width": _POINT, "font_size": _POINT,
          "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
          "color": {"type": "string"}, "font": _FONT,
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
@@ -1590,7 +1595,7 @@ SPECS: dict[str, dict] = {
         "text IDs. A text or font update on another shape type rejects the full batch.",
         {"updates": {"type": "array", "items": _schema({
             "id": _ID, "x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT, "rotation": _POINT,
-            "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
+            "name": {"type": "string"}, "text": _ARTWORK_TEXT, "color": {"type": "string"},
             "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
             "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
             "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
