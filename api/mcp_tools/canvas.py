@@ -1264,6 +1264,10 @@ SPECS: dict[str, dict] = {
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it."},
          "crop": _schema({
+             "inspect_alpha": {"type": "boolean", "description":
+                 "Check a crop at 1x before scaling or adding a background. Returns alpha.min/max (0–255), "
+                 "non_opaque_pixels and their bounds in source coordinates (null when opaque). "
+                 "Check thin seams between adjoining images. Transparency may be intentional."},
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
@@ -1560,6 +1564,7 @@ SPECS: dict[str, dict] = {
         "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
+        "For adjoining tiles, prefer whole-pixel seams and check the join with view_canvas crop.inspect_alpha. "
         "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id. "
         "When available, crop_width_px and crop_height_px estimate the crop from recorded asset dimensions "
         "(SVG preview only). scale_x and scale_y are canvas units per source pixel. Above 1, inspect detail "

@@ -191,21 +191,49 @@ async function blobBase64(blob: Blob): Promise<string> {
   return btoa(s)
 }
 
-// Measure before downscaling: thin strokes can disappear in a mobile preview.
-function contrastMargins(image: ImageBitmap | HTMLImageElement, x: number, y: number, w: number, h: number, paper: string) {
+// Read the original crop in bounded strips. Reused rows must not show through transparent pixels.
+function* cropStrips(image: HTMLImageElement | ImageBitmap, x: number, y: number, w: number, h: number, paper?: string) {
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = Math.min(h, 256)
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-  ctx.fillStyle = paper
+  if (paper) ctx.fillStyle = paper
+  for (let row = 0; row < h; row += canvas.height) {
+    const rows = Math.min(canvas.height, h - row)
+    if (paper) ctx.fillRect(0, 0, w, rows)
+    else ctx.clearRect(0, 0, w, rows)
+    ctx.drawImage(image, x, y + row, w, rows, 0, 0, w, rows)
+    yield { row, data: ctx.getImageData(0, 0, w, rows).data }
+  }
+}
+
+function cropAlpha(image: HTMLImageElement | ImageBitmap, x: number, y: number, w: number, h: number) {
+  let min = 255, max = 0, count = 0
+  let left = w, top = h, right = 0, bottom = 0
+  for (const { row, data } of cropStrips(image, x, y, w, h)) {
+    for (let i = 3; i < data.length; i += 4) {
+      const alpha = data[i]
+      min = Math.min(min, alpha)
+      max = Math.max(max, alpha)
+      if (alpha === 255) continue
+      count++
+      const pixel = (i - 3) / 4
+      const px = pixel % w, py = row + Math.floor(pixel / w)
+      left = Math.min(left, px)
+      top = Math.min(top, py)
+      right = Math.max(right, px)
+      bottom = Math.max(bottom, py)
+    }
+  }
+  const bounds = count ? { x: x + left, y: y + top, width: right - left + 1, height: bottom - top + 1 } : null
+  return { min, max, non_opaque_pixels: count, bounds }
+}
+
+function contrastMargins(image: ImageBitmap | HTMLImageElement, x: number, y: number, w: number, h: number, paper: string) {
   const rgb = parseInt(paper.slice(1), 16)
   const r = rgb >> 16, g = (rgb >> 8) & 255, b = rgb & 255
   let left = w, top = h, right = w, bottom = h
-  for (let row = 0; row < h; row += canvas.height) {
-    const rows = Math.min(canvas.height, h - row)
-    ctx.fillRect(0, 0, w, rows)
-    ctx.drawImage(image, x, y + row, w, rows, 0, 0, w, rows)
-    const { data } = ctx.getImageData(0, 0, w, rows)
+  for (const { row, data } of cropStrips(image, x, y, w, h, paper)) {
     for (let i = 0; i < data.length; i += 4) {
       if (Math.max(Math.abs(data[i] - r), Math.abs(data[i + 1] - g), Math.abs(data[i + 2] - b)) < 64) continue
       const px = (i / 4) % w, py = row + Math.floor(i / 4 / w)
@@ -277,7 +305,11 @@ function previewCrop(args: Args, w: number, h: number) {
   if (paper !== undefined && (typeof paper !== 'string' || !/^#[0-9a-f]{6}$/i.test(paper))) {
     throw new CanvasInputError('crop.contrast_against must be a #RRGGBB color')
   }
-  return { x, y, width, height, paper }
+  const inspectAlpha = args.crop.inspect_alpha
+  if (inspectAlpha !== undefined && typeof inspectAlpha !== 'boolean') {
+    throw new CanvasInputError('crop.inspect_alpha must be a boolean')
+  }
+  return { x, y, width, height, paper, inspectAlpha }
 }
 
 async function previewPixels(image: HTMLImageElement | ImageBitmap, limit: number, crop?: ReturnType<typeof previewCrop>) {
@@ -296,6 +328,7 @@ async function previewPixels(image: HTMLImageElement | ImageBitmap, limit: numbe
   return {
     width: canvas.width, height: canvas.height,
     ...(crop ? { crop: { x, y, width, height } } : {}),
+    ...(crop?.inspectAlpha ? { alpha: cropAlpha(image, x, y, width, height) } : {}),
     ...(paper === undefined ? {} : { contrast_margins_px: contrastMargins(image, x, y, width, height, paper) }),
     png: await blobBase64(await canvasBlob(canvas, 'image/png')),
   }

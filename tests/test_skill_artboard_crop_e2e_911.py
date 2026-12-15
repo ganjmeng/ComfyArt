@@ -75,6 +75,21 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                     assert image.size == (75, 40) and image.convert("RGB").getpixel((5, 5)) == (39, 79, 142)
                 assert await page.evaluate(delivery, fid) is None
 
+                # Audit the 1x pixels, even when a narrow gap disappears from the thumbnail.
+                audit, [same] = await call("view_canvas", {**params, "crop": dict(crop, inspect_alpha=True)})
+                assert audit["alpha"] == {"min": 255, "max": 255, "non_opaque_pixels": 0, "bounds": None}
+                assert same == full_size_crop
+                board, _ = await call("create_frame", dict(name="Gap", x=500, y=0, width=100, height=300))
+                for y, height in [(0, 267), (268, 32)]:
+                    await call("add_shape", dict(kind="rect", frame=board["id"], x=0, y=y,
+                                                 width=100, height=height, fill="#274f8e"))
+                region = dict(x=12, y=10, width=70, height=280, inspect_alpha=True, contrast_against="#ffffff")
+                info, _ = await call("view_canvas", dict(ids=[board["id"]], crop=region, max_px=20))
+                assert info["height"] == 20
+                assert info["alpha"] == {"min": 0, "max": 255, "non_opaque_pixels": 70,
+                                         "bounds": dict(x=12, y=267, width=70, height=1)}
+                assert await page.evaluate(delivery, board["id"]) is None
+
                 receipt, _ = await call("export_artboard", {"id": fid, "width": 260, "height": 180})
                 saved = await page.request.get(urljoin(page.url, receipt["url"]))
                 assert saved.ok
