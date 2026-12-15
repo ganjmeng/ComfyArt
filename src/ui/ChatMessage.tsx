@@ -808,7 +808,11 @@ function QuestionCard({ b }: { b: BotBlock }) {
   const questions = askQuestions(b)
   // In a single scrolling card, the arrows locate questions, not answer pages.
   const scrollCard = questions.length > 1 && new Set(questions.map((q) => q.page ?? 1)).size === 1
-  const pageCount = scrollCard ? questions.length : askPageCount(b, questions)
+  const declaredPages = askPageCount(b, questions)
+  const pageCount = scrollCard ? questions.length : declaredPages
+  // Older cards declare several pages but put every question on page one (#998).
+  // Only those cards require a scroll to the bottom before submission.
+  const scrollToSubmit = scrollCard && declaredPages > 1
   const allowSkip = b.allow_skip !== false
   const [page, setPage] = useState(1)
   const [furthest, setFurthest] = useState(1)
@@ -822,7 +826,7 @@ function QuestionCard({ b }: { b: BotBlock }) {
     if (!el) return
     setAtEnd(el.scrollHeight - el.clientHeight <= 2 || el.scrollTop + el.clientHeight >= el.scrollHeight - 2)
   }
-  useLayoutEffect(() => { syncEnd() })
+  useLayoutEffect(() => { if (scrollToSubmit) syncEnd() })
   if (b.status !== 'pending') return <QuestionAnswered b={b} />
 
   const onPage = questions.filter((q) => (q.page ?? 1) === page)
@@ -886,7 +890,7 @@ function QuestionCard({ b }: { b: BotBlock }) {
           </div>
         )}
       </div>
-      <div className="ca-q__body" ref={bodyRef} inert={sending} onScroll={syncEnd} data-testid="question-body">
+      <div className="ca-q__body" ref={bodyRef} inert={sending} onScroll={scrollToSubmit ? syncEnd : undefined} data-testid="question-body">
         {shown.map((q) => (
           <QuestionBlock
             key={q.reviewed_artboards ? JSON.stringify([chatId, b.ask_id, q.id]) : q.id}
@@ -904,13 +908,9 @@ function QuestionCard({ b }: { b: BotBlock }) {
         {allowSkip && <button type="button" className="ca-q__skip" disabled={sending} onClick={onSkip}>{t('chatMessage.skip')}</button>}
         {sending ? (
           <button type="button" className="ca-q__submit" disabled>{t('chatMessage.sendingAnswer')}</button>
-        ) : scrollCard ? (
-          atEnd || (error && allOk) ? (
-            <button type="button" className="ca-q__submit" disabled={!allOk} onClick={onSubmit}>{t('chatMessage.submit')} <span className="ca-q__key">↵</span></button>
-          ) : (
-            <button type="button" className="ca-q__submit" onClick={onScrollNext}>{t('chatMessage.next')} <span className="ca-q__key">↵</span></button>
-          )
-        ) : isLast ? (
+        ) : scrollToSubmit && !atEnd && !(error && allOk) ? (
+          <button type="button" className="ca-q__submit" onClick={onScrollNext}>{t('chatMessage.next')} <span className="ca-q__key">↵</span></button>
+        ) : scrollCard || isLast ? (
           <button type="button" className="ca-q__submit" disabled={!allOk} onClick={onSubmit}>{t('chatMessage.submit')} <span className="ca-q__key">↵</span></button>
         ) : (
           <button type="button" className="ca-q__submit" disabled={!pageOk} onClick={onNext}>{t('chatMessage.next')} <span className="ca-q__key">↵</span></button>

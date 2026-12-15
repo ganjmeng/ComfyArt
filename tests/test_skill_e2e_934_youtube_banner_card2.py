@@ -403,3 +403,39 @@ async def test_fullapp_card1_next_scrolls_before_answer_submit(
         }, result
         assert mock_ws["submits"] == [] and mock_ws["quotes"] == []
         await browser.close()
+
+
+async def test_overflowing_single_page_keeps_submit(app_url, mock_ws, agent, ws_forward):
+    """#1478: question navigation alone must not create a footer paging step."""
+    async def steps(a, turn, emit):
+        # Use neutral IDs so the legacy banner normalizer cannot inject page_count=3.
+        questions = [
+            {"id": key, "prompt": prompt, "allow_other": True,
+             "options": [{"id": value, "label": value} for value in choices]}
+            for key, prompt, choices in [
+                ("layout", "Layout?", ["Portrait", "Landscape", "Square"]),
+                ("palette", "Palette?", ["Warm", "Cool", "Neutral"]),
+            ]
+        ]
+        a.asked = await _call(a, emit, "ask_user", {"questions": questions}, 1)
+
+    agent.steps = steps
+    async with pw.async_playwright() as p:
+        browser, pg = await _open_youtube(p, app_url, "en", ws_forward)
+        card = await wait_dock(pg)
+        body = card.get_by_test_id("question-body")
+        assert await body.evaluate("el => el.scrollHeight > el.clientHeight + 2")
+        submit = card.locator(".ca-q__submit")
+        await pw.expect(submit).to_contain_text("Submit")
+        await pw.expect(submit).to_be_disabled()
+        for block in await card.locator(".ca-q__block").all():
+            await block.locator("button.ca-q__opt").first.click()
+        await card.locator(".ca-q__chev").last.click()
+        await card.locator(".ca-q__chev").first.click()
+        await pw.expect(submit).to_contain_text("Submit")
+        await pw.expect(submit).to_be_enabled()
+        assert agent.asked is None
+        await submit.click()
+        await pw.expect(card).to_have_count(0)
+        assert agent.asked["status"] == "answered"
+        await browser.close()
