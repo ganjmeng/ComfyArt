@@ -512,7 +512,7 @@ PINNED_SHA256 = {
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
     "bot/skill_output.py": "d4fc2bf28fe835fb15c5ec4fe94bb52175aa8139525830d94ce623b8027238bc",  # #1089 Taobao agent plan
     "api/portrait_studio.py": "05c27e78001f95098b97bc432d6a90c71d64a5db23de713b9cd97c59e70c4c1c",  # #1368 reference framing
-    "bot/self_check.py": "f4525ff3a08d1ab3375087d205723625a1bb1367a837cb352d3f674743513431",  # #1452 standalone exports and coordinated exclusions
+    "bot/self_check.py": "21dbc49281099d849fa288a98e22687ba89f2c25f612667410787241cd3988c1",  # #1527 verify each editable text layer on composed boards
 }
 
 
