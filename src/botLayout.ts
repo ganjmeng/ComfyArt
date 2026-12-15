@@ -443,13 +443,15 @@ function addTextBatch(editor: Editor, args: Args) {
   }
   // Validate defaults even when every item overrides them.
   const defaults = batchTextProps(args, 'shared styles')
+  // Single add_text reparents page-upright text, including on a rotated frame.
+  const rotation = -editor.getShapePageTransform(frame).rotation()
   const fields = new Set(['text', 'x', 'y', ...styles])
   const shapes = items.map((item, index) => {
     if (!item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !fields.has(key)) ||
         typeof item.text !== 'string' || !item.text.trim() || !Number.isFinite(item.x) || !Number.isFinite(item.y)) {
       throw new CanvasInputError(`expected non-empty text, finite x/y and optional text styles in items[${index}]`)
     }
-    return { id: createShapeId(), type: TEXT as typeof TEXT, parentId: frame.id, x: item.x, y: item.y,
+    return { id: createShapeId(), type: TEXT as typeof TEXT, parentId: frame.id, rotation, x: item.x, y: item.y,
       props: { ...defaults, ...batchTextProps(item, `items[${index}]`) } }
   })
   return createFrameBatch(editor, frame, shapes)

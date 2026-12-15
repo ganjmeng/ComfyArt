@@ -158,7 +158,7 @@ def _validate_add_text(args: dict) -> None:
             raise ValueError("add_text requires text or frame and items")
         _validate_text_style(args)
         return
-    if (not isinstance(args.get("frame"), str) or not re.fullmatch(r"shape:[A-Za-z0-9_-]+", args["frame"])
+    if (not isinstance(args.get("frame"), str) or not re.fullmatch(r"shape:[^\s]+", args["frame"])
             or args.keys() - _TEXT_STYLE.keys() - {"frame", "items"}):
         raise ValueError("add_text batch requires frame, items and optional shared styles only")
     items = args["items"]
@@ -185,7 +185,6 @@ def _validate_add_text(args: dict) -> None:
         except ValueError as exc:
             location = "shared styles" if index == -1 else f"items[{index}]"
             raise ValueError(f"{location}: {exc}") from exc
-
 
 
 def _compose_sheet(previews, columns, side, sizes=None, compact=False):
@@ -454,6 +453,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if action == "add_text" and "items" in args:
+            from ...bot.local_llm import text_batch_ids
+            if not text_batch_ids(args, result):
+                raise ValueError("Incomplete text layer receipt. Inspect get_canvas before retrying.")
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:

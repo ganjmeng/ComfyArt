@@ -1727,7 +1727,7 @@ def _shape_line(shape: dict) -> str:
             f"model={shape.get('model') or ''} prompt={prompt}")
 
 
-_TEXT_SHAPE_ID = re.compile(r"shape:[A-Za-z0-9_-]+")
+_TEXT_SHAPE_ID = re.compile(r"shape:[^\s]+")
 
 
 def text_batch_ids(args: dict, data: dict) -> list[str]:
@@ -1748,8 +1748,7 @@ def text_batch_ids(args: dict, data: dict) -> list[str]:
 
 
 def text_receipts(blocks: list[dict]) -> dict[int, dict[str, str]]:
-    """Only direct add_text results can prove placement. Batch receipts need their original call."""
-
+    """Map each direct result position to its ordered layer IDs and original labels."""
     calls = {}
     receipts = {}
     for index, block in enumerate(blocks):

@@ -244,6 +244,11 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert updated["url"] != result["url"]
             assert updated["content_revision"] == revised["content_revision"]
             assert await (await page.request.get(urljoin(page.url, result["url"]))).body() == data
+            await call("update_shapes", {"updates": [{"id": frame, "rotation": 30}]})
+            one = (await call("add_text", {"frame": frame, **labels["items"][0]}))["id"]
+            pair = (await call("add_text", labels))["shapes"]
+            angles = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id).rotation)", [one, *pair])
+            assert angles[1:] == pytest.approx([angles[0]] * 2)
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()

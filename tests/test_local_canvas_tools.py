@@ -264,6 +264,19 @@ async def test_text_batch_preflight_before_browser_dispatch(bot_client):
     assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
 
 
+async def test_text_batch_checks_receipt_on_imported_frame(bot_client):
+    await _open(bot_client)
+    args = {"frame": "shape:catalog:v2", "items": [{"text": "M", "x": 0, "y": 0}]}
+    for result in ({"id": "shape:legacy"}, {"shapes": ["shape:row:1"]}):
+        call = await _call(bot_client, "add_text", args)
+        await _answer_commands(bot_client, lambda c: {"ok": True, "result": result})
+        data = await (await call).json()
+        if "id" in result:
+            assert data["result"]["isError"] and "receipt" in _text(data)
+        else:
+            assert _payload(data) == result
+
+
 async def test_add_shape_happy(bot_client):
     await _open(bot_client)
     args = {"kind": "rect", "width": 200, "height": 100, "fill": "#112233"}
