@@ -3,9 +3,10 @@ import io
 import math
 import threading
 import warnings
+from collections import deque
 
 import av
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 from ._common import view_path
 
@@ -51,19 +52,75 @@ def video_frames(path: str, count: int, start: float = 0.0, end: float | None = 
     return frames, duration
 
 
-def contact_sheet(frames: list[tuple[float, Image.Image]], size: int) -> Image.Image:
+def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
+    """Decode short loops through EOF, including delayed frames. Never guess the last PTS."""
+    with av.open(path) as container:
+        if not container.streams.video:
+            raise ValueError("no video stream")
+        stream = container.streams.video[0]
+        head, tail = [], deque(maxlen=2)
+        max_pixels = 4096 * 2160
+        if stream.width * stream.height > max_pixels:
+            raise ValueError("loop_boundary supports up to 8,847,360 pixels per frame")
+        for index, frame in enumerate(container.decode(stream)):
+            if index >= 900:
+                raise ValueError("loop_boundary supports up to 900 frames")
+            if frame.width * frame.height > max_pixels:
+                raise ValueError("loop_boundary supports up to 8,847,360 pixels per frame")
+            if frame.time is None or frame.is_corrupt:
+                raise ValueError("cannot verify loop frame or presentation timestamp")
+            if index < 2:
+                head.append(frame)
+            else:
+                tail.append(frame)
+        if len(head) < 2:
+            raise ValueError("loop_boundary requires at least two frames")
+        if not tail:
+            tail.append(head.pop())
+        return [(f.time, f.to_image()) for f in [*tail, *head]], video_duration(container)
+
+
+def loop_change(frames: list[tuple[float, Image.Image]]) -> dict | None:
+    """Locate a local change at the cut above both neighboring transitions, without grading motion."""
+    if len(frames) != 4 or len({im.size for _, im in frames}) != 1:
+        return None
+    w, h = frames[0][1].size
+    if min(w, h) < 8:
+        return None
+    gray = [im.convert("L") for _, im in frames]
+    changes = [ImageChops.difference(a, b) for a, b in zip(gray, gray[1:])]
+    largest, region = 0.0, None
+    for row in range(8):
+        for col in range(8):
+            box = (col * w // 8, row * h // 8, (col + 1) * w // 8, (row + 1) * h // 8)
+            before, cut, after = [ImageStat.Stat(d.crop(box)).mean[0] for d in changes]
+            excess = cut - max(before, after)
+            if excess > largest:
+                largest = excess
+                region = {"box_px": list(box), "source_px": [w, h],
+                          "before": round(before, 3), "cut": round(cut, 3), "after": round(after, 3)}
+    return region
+
+
+def contact_sheet(frames: list[tuple[float, Image.Image]], size: int, *, precise: bool = False) -> Image.Image:
     cols = math.ceil(math.sqrt(len(frames)))
     rows = math.ceil(len(frames) / cols)
     cell = size // cols
     w, h = frames[0][1].size
-    ch = round(cell * h / w)
+    if precise:
+        cell = min(cell, max(1, int(size / rows * w / h)))
+    ch = max(1, round(cell * h / w))
+    if precise:
+        ch = min(ch, size // rows)
     sheet = Image.new("RGB", (cell * cols, ch * rows))
     draw = ImageDraw.Draw(sheet)
     for i, (at, im) in enumerate(frames):
         x, y = (i % cols) * cell, (i // cols) * ch
         sheet.paste(im.convert("RGB").resize((cell, ch)), (x, y))
-        draw.rectangle((x, y, x + 52, y + 16), fill="black")
-        draw.text((x + 4, y + 2), f"{at:.1f}s", fill="white")
+        label = f"{at:.3f}s" if precise else f"{at:.1f}s"
+        width = max(52, math.ceil(draw.textlength(label)) + 8) if precise else 52
+        draw.rectangle((x, y, x + width, y + 16), fill="black")
+        draw.text((x + 4, y + 2), label, fill="white")
     return sheet
 
 
