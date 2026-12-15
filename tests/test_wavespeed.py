@@ -260,6 +260,25 @@ async def test_download_preserves_distinct_outputs_with_same_task_prefix(ws):
     assert wavespeed._read(wavespeed._ref_path(new)) == second
 
 
+def test_download_rechecks_another_workers_publication(tmp_path, monkeypatch):
+    target = tmp_path / "same.png"
+    exists = os.path.lexists
+
+    def racing_check(path):
+        present = exists(path)
+        if not present and path == str(target):
+            target.write_bytes(b"first")  # another worker won after the check
+        return present
+
+    monkeypatch.setattr(os.path, "lexists", racing_check)
+    save = wavespeed._save_download
+    name = save(str(tmp_path), target.name, b"other")
+    assert target.read_bytes() == b"first"
+    assert (tmp_path / name).read_bytes() == b"other"
+    assert save(str(tmp_path), target.name, b"other") == name
+    assert not list(tmp_path.glob("*.part"))
+
+
 async def test_same_prefix_svg_keeps_both_downloads_and_previews(ws, monkeypatch):
     from types import SimpleNamespace
 

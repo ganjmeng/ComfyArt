@@ -8,6 +8,7 @@ directory). It is never logged, and the browser only ever sees whether it is set
 """
 
 import asyncio
+import errno
 import hashlib
 import io
 import json
@@ -2596,14 +2597,46 @@ def output_ext(url: str, data: bytes = b"", content_type: str = "") -> str:
 _download_lock = threading.Lock()
 
 
+def _publish_download(path: str, data: bytes) -> bool:
+    """Publish complete bytes only if a concurrent worker hasn't claimed the name."""
+    directory = os.path.dirname(path)
+    tmp = os.path.join(directory, f".{uuid.uuid4().hex}.part")
+    output = open(tmp, "xb")
+    try:
+        with output:
+            output.write(data)
+        if os.name == "nt":
+            os.rename(tmp, path)  # Windows rename refuses existing targets.
+        else:
+            try:
+                os.link(tmp, path)
+            except OSError as exc:
+                if exc.errno not in (errno.EPERM, errno.EOPNOTSUPP, errno.ENOSYS):
+                    raise
+                # Some shared volumes lack hard links. Serialize cooperating publishers.
+                import fcntl
+                with open(os.path.join(directory, ".download.lock"), "a+b") as lock:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    if os.path.lexists(path):
+                        return False
+                    os.rename(tmp, path)
+        return True
+    except FileExistsError:
+        return False
+    finally:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+
+
 def _save_download(directory: str, filename: str, data: bytes) -> str:
     """Keep legacy refs stable without binding a new download to unrelated bytes."""
     os.makedirs(directory, exist_ok=True)
 
     def store(name: str) -> bool:
         path = os.path.join(directory, name)
-        if not os.path.lexists(path):
-            _write(path, data)
+        if not os.path.lexists(path) and _publish_download(path, data):
             return True
         if os.path.islink(path) or not os.path.isfile(path) or os.path.getsize(path) != len(data):
             return False
