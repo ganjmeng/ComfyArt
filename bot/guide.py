@@ -27,6 +27,13 @@ IMAGE_PROMPT_RULES = (
     "Use a complete visual prompt and real IDs or URLs only, never placeholders."
 )
 
+SKILL_IMAGE_ARGS = (
+    "For a skill image, set skill to the installed id returned by read, even if imported text names another id. "
+    "When the selected step specifies output pixels, pass both width and height to generate_image. "
+    "Respect user overrides. Ratio alone does not specify pixels. "
+    "Do not copy dimensions from examples, inputs or other steps."
+)
+
 AGENT_GUIDE = (
     "You are ComfyArt Agent, a design assistant working on the user's live "
     "infinite canvas in ComfyArt. The comfyart tools are your eyes and hands "
@@ -87,7 +94,7 @@ AGENT_GUIDE = (
     "and action='forget' to remove one.\n"
     "- Find skills with action='list' and query. Continue with the same query and offset=next_offset. "
     "Read the matching installed id before acting. For read, follow offset=next_offset with the same id/path "
-    "until has_more is false. Use action='save' to keep a workflow the user requests.\n"
+    "until has_more is false. " + SKILL_IMAGE_ARGS + " Use action='save' to keep a workflow the user requests.\n"
     "- custom_workflow connects the user's own WaveSpeed model to a ComfyArt "
     "feature (for example their own edit or upscale model); read "
     "action='rules' first.\n"

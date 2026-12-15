@@ -532,7 +532,11 @@ def test_ts_and_python_typed_rows_agree():
 
 def test_generate_image_description_documents_the_typed_contract():
     from ComfyArt.api.mcp_tools import canvas
+    from ComfyArt.bot.guide import AGENT_GUIDE, SKILL_IMAGE_ARGS
     desc = canvas.SPECS["generate_image"]["description"]
+    for instructions in (AGENT_GUIDE, desc):
+        assert SKILL_IMAGE_ARGS in instructions
+        assert "installed id" in instructions and "width and height" in instructions
     assert "type default" in desc or "typed" in desc or "16:9" in desc
     assert "1024x1024" in desc
     assert "custom" in desc.lower() or "unknown" in desc.lower()

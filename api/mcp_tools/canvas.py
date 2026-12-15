@@ -12,7 +12,7 @@ from PIL import Image
 
 from .._common import view_path
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
-from ...bot.guide import IMAGE_PROMPT_RULES
+from ...bot.guide import IMAGE_PROMPT_RULES, SKILL_IMAGE_ARGS
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
@@ -1294,7 +1294,7 @@ SPECS: dict[str, dict] = {
         "composition, or a structure guide canny, lineart, depth, normal, pose, mlsd, scribble, softedge, seg, "
         "tile (structure guides also work on models with control instead of refs, e.g. Qwen Image 2512). "
         "base: an image shape id to transform (image-to-image) with base_strength 0-100 (higher changes more). "
-        "skill: the id of the skill you are running (e.g. pose-fission); a skill with a registered model runs on it. "
+        + SKILL_IMAGE_ARGS + " A skill with a registered model runs on it. "
         "GIF / 动图: set output_format to gif (frame_count is clamped to 2-16, default 9; frame_duration_ms 20-2000, default 200). "
         "Omit model unless the user named one; an omitted model and Auto use GPT Image 2.6 Flare, the image default. "
         "A GIF with refs, base, image, or images is refused before any quote or generation: still-to-GIF is not supported. "
