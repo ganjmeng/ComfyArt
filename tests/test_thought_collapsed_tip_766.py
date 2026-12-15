@@ -14,7 +14,7 @@ def test_helper_and_wiring():
     assert "ca-chat__thoughttext" in thought
     assert "text.trim()" in thought
     assert "sanitizeThoughtText" not in MSG
-    assert 'data-testid="live-thought-inline"' in MSG
+    assert 'data-testid={preview ? "live-thought-inline" : undefined}' in MSG
     assert "thoughtCollapsedTip(s.text" in MSG
     # process detail expanded stays raw
     detail = [l for l in MSG.splitlines() if "ca-process__detail" in l]

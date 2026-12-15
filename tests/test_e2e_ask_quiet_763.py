@@ -129,11 +129,28 @@ def test_thought_collapsed_hides_ask_user(browser, bundle, lang):
     tip = page.locator(".ca-chat__thought .ca-chat__arg")
     tip_text = tip.inner_text() if tip.count() else ""
     assert "ask_user" not in tip_text.lower(), tip_text
-    assert "plan" in tip_text.lower() or "logo" in tip_text.lower()
+    assert not tip_text  # Finished thoughts only show the disclosure label.
     page.locator(".ca-chat__thought .ca-chat__step").click()
     page.wait_for_timeout(100)
     body = page.locator(".ca-chat__thoughttext").inner_text()
     # Expanded keeps the tool name
     assert "ask_user" in body.lower(), body
     assert page.locator('[data-testid="ask-answer-bubble"]').count() == 1
+    page.close()
+
+
+def test_model_wait_keeps_one_step_and_inline_disclosure(browser, bundle):
+    page = browser.new_page(viewport={"width": 400, "height": 720}, reduced_motion="reduce")
+    page.goto(f"{bundle}/index.html?lang=en&theme=dark&scene=model-wait")
+    rows = page.locator('.ca-process__row[data-kind="image"]')
+    page.locator(".ca-media-hero").wait_for()
+    assert rows.count() == 1 and "Example Model" in rows.inner_text()
+    assert page.locator(".ca-process__status, .ca-chat__thinking:visible").count() == 0
+    assert rows.locator(".ca-process__label--active").evaluate("el => getComputedStyle(el).animationName") == "none"
+    button = page.locator('.ca-process__row[data-kind="thought"] button')
+    button.press("Enter")
+    detail = page.locator(".ca-process__detail")
+    assert detail.is_visible() and detail.bounding_box()["y"] < rows.bounding_box()["y"]
+    button.press("Space")
+    assert button.get_attribute("aria-expanded") == "false" and not detail.is_visible()
     page.close()

@@ -386,6 +386,7 @@
   "chatMessage.setAsScheduledTask": "Set as Scheduled Task",
   "chatMessage.skillFileRead": "Skill file read",
   "chatMessage.skillFileReadLive": "Reading skill file…",
+  "chatMessage.skillLoading": "Loading skill…",
   "chatMessage.skillReady": "Skill ready",
   "chatMessage.skillCreated": "Skill Created",
   "chatMessage.skillPreview": "Preview",

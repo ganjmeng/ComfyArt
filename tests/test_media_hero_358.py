@@ -22,10 +22,8 @@ def test_hero_not_indented_past_icon_rail() -> None:
     assert "margin-left: 0" in block
     # Numeric AC: tip 812ea12 was +27..+28px (process-col 16 + gutter 12);
     # margin-left:0 → hero−icon = 0±2 (Lovart)
-    # Status/detail still indent to label column (unchanged)
+    # Details still indent to label column (unchanged)
     assert "margin-left: calc(var(--ca-process-col) + var(--ca-process-gutter));" in OVERLAYS
-    status = OVERLAYS.split(".ca-process__status {")[1].split("}")[0]
-    assert "calc(var(--ca-process-col) + var(--ca-process-gutter))" in status
 
 
 def test_hero_still_full_width_tokens() -> None:

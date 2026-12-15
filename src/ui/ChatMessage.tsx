@@ -219,7 +219,7 @@ function processLabel(
   // #627: post-image rail = 参考素材分析结束 / Reference analysis done (not a second 思考完成)
   if (kind === 'ref_analysis') return live ? t('chatMessage.referenceAnalysisLive') : t('chatMessage.referenceAnalysisDone')
   if (kind === 'outputting') return live ? t('chatMessage.outputting') : t('chatMessage.thought')
-  if (kind === 'skill') return t('chatMessage.skillReady')
+  if (kind === 'skill') return live ? t('chatMessage.skillLoading') : t('chatMessage.skillReady')
   if (kind === 'skill_created') return t('chatMessage.skillCreated')
   if (kind === 'skill_file_read') return live ? t('chatMessage.skillFileReadLive') : t('chatMessage.skillFileRead')
   if (kind === 'search') return live ? t('chatMessage.searchingWeb') : t('chatMessage.webSearchDone')
@@ -1117,6 +1117,7 @@ type ProcessStep = {
   text?: string
   /** CSS aspect-ratio when known from tool/job; chat hero defaults via tokens otherwise. */
   aspectRatio?: string
+  namedModel?: boolean
   /** #382: memory ids for the memory_updated row. */
   memoryIds?: string[]
   /** #423: texts written this turn — shown as 「已保存 N 条」 detail under the row. */
@@ -1149,10 +1150,12 @@ function orderMemorySteps(steps: ProcessStep[]): ProcessStep[] {
 function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
   const steps = orderMemorySteps(rawSteps)
   const [openKey, setOpenKey] = useState<string | null>(null)
+  const [closedLiveKey, setClosedLiveKey] = useState<string | null>(null)
   const live = steps.find((s) => s.live)
   // #356/#358: flat grey media hero under live image/video only (sibling — not a new kind);
   // left edge = icon column (reference), not indented to label column
   const mediaHero = live && (live.kind === 'image' || live.kind === 'video') ? live : undefined
+  const status = live && !mediaHero && live.kind !== 'thought' && !live.kind.startsWith('memory_') ? live : undefined
   return (
     <div className="ca-process" data-live={live ? true : undefined}>
       <div className="ca-process__steps">
@@ -1164,38 +1167,33 @@ function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
           // #382 fix: memory row uses the same row structure as the thought row (one rowbtn, same classes)
           // #627: ref_analysis expands like thought; chevron on the label matches live CN step-rail
           const canOpen = ((s.kind === 'thought' || isRefAnalysis) && !!s.text?.trim()) || isMemory
-          const open = openKey === s.key
+          const preview = s.live && s.kind === 'thought' ? thoughtCollapsedTip(s.text ?? '') : ''
+          const open = preview ? closedLiveKey !== s.key : openKey === s.key
+          const toggle = () => {
+            if (preview) setClosedLiveKey(open ? s.key : null)
+            else setOpenKey(open ? null : s.key)
+          }
+          const labelEl = (
+            <span
+              className={shine ? 'ca-process__label ca-process__label--active' : 'ca-process__label'}
+              data-testid={(s.kind === 'image' || s.kind === 'video') ? 'auto-model-label' : undefined}
+              aria-label={s.title || undefined}
+            >
+              {s.favicon && <Favicon src={s.favicon} />}
+              <span className="ca-process__labeltext">
+                {s === status ? <span className="ca-process__status" role="status">{s.label}</span> : s.label}
+              </span>
+              {isMemory && <span className="ca-process__memchev ca-icon" data-testid="memory-updated-chev">{Icons.memoryChev}</span>}
+              {isRefAnalysis && <span className="ca-process__memchev ca-icon" data-testid="ref-analysis-chev">{Icons.memoryChev}</span>}
+            </span>
+          )
           const row = (
             <>
               <span className={`ca-process__icon ca-process__icon--${s.kind}`} data-kind={s.kind}>
-                <span className="ca-icon">{PROCESS_ICONS[s.kind]}</span>
+                <span className="ca-icon" aria-hidden="true">{PROCESS_ICONS[s.kind]}</span>
+                {canOpen && s.kind === 'thought' && <span className="ca-flow-chevron" aria-hidden="true">{Icons.memoryChev}</span>}
               </span>
-              {/* #413: a live thought on the rail shows its latest line inline, like the lone Thought tip */}
-              {s.live && s.kind === 'thought' && !open && thoughtCollapsedTip(s.text ?? '') ? (
-                <span className="ca-process__inline">
-                  <span className="ca-process__label ca-process__label--active">{s.label}</span>
-                  <span className="ca-chat__arg ca-process__arg" data-testid="live-thought-inline">{thoughtCollapsedTip(s.text ?? '')}</span>
-                </span>
-              ) : (
-                (() => {
-                  const labelEl = (
-                    <span
-                      className={shine ? 'ca-process__label ca-process__label--active' : 'ca-process__label'}
-                      data-testid={(s.kind === 'image' || s.kind === 'video') ? 'auto-model-label' : undefined}
-                      aria-label={s.title || undefined}
-                    >
-                      {s.favicon && <Favicon src={s.favicon} />}
-                      <span className="ca-process__labeltext">{s.label}</span>
-                      {isMemory && <span className="ca-process__memchev ca-icon" data-testid="memory-updated-chev">{Icons.memoryChev}</span>}
-                      {isRefAnalysis && <span className="ca-process__memchev ca-icon" data-testid="ref-analysis-chev">{Icons.memoryChev}</span>}
-                    </span>
-                  )
-                  // #825: Auto reason via existing <Tip> only — never native title (double tips)
-                  return s.title
-                    ? <Tip label={s.title} wide>{labelEl}</Tip>
-                    : labelEl
-                })()
-              )}
+              {s.title ? <Tip label={s.title} wide>{labelEl}</Tip> : labelEl}
             </>
           )
           const onMemory = () => {
@@ -1226,7 +1224,7 @@ function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
                 <button
                   type="button"
                   className="ca-process__rowbtn"
-                  onClick={isMemory ? onMemory : () => setOpenKey(open ? null : s.key)}
+                  onClick={isMemory ? onMemory : toggle}
                   aria-expanded={isMemory ? undefined : open}
                   data-testid={isMemory ? 'memory-updated-open' : undefined}
                 >
@@ -1236,6 +1234,7 @@ function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
               {/* #442: each step group owns its rail segment (icon column centre, below its icon); none beside the model row */}
               {s.kind !== 'image' && <span className="ca-process__spine" data-testid="process-rail" aria-hidden="true" />}
             </div>
+            {open && s.text?.trim() && <div className="ca-process__detail" data-testid={preview ? "live-thought-inline" : undefined}>{preview || s.text.trim()}</div>}
             {card}
             {memDetail}
             {s.errorText ? <div className="ca-process__errtext" data-testid="process-row-error">{s.errorText}</div> : null}
@@ -1243,22 +1242,17 @@ function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
           )
         })}
       </div>
-      {/* #356/#358: image/video live → title then hero; no bordered status between.
-          #437: memory_* live is process-row only — never a ca-process__status bubble (would hijack 输出中…). */}
-      {live && !mediaHero && live.kind !== 'thought' && !live.kind.startsWith('memory_') && <div className="ca-process__status">{live.label}</div>}
       {mediaHero && (
         <div
           className="ca-media-hero"
           data-kind={mediaHero.kind}
-          aria-hidden="true"
+          role="status"
+          aria-label={t('chatMessage.generating')}
           style={mediaHero.aspectRatio ? { aspectRatio: mediaHero.aspectRatio } : undefined}
-        />
+        >
+          {mediaHero.namedModel && <span className="ca-process__label--active">{t('chatMessage.generating')}</span>}
+        </div>
       )}
-      {steps.map((s) => (
-        openKey === s.key && s.text?.trim() ? (
-          <div key={`d-${s.key}`} className="ca-process__detail">{s.text.trim()}</div>
-        ) : null
-      ))}
     </div>
   )
 }
@@ -1276,17 +1270,20 @@ export function thoughtCollapsedTip(text: string): string {
 }
 
 function Thought({ text, live }: { text: string; live: boolean }) {
-  const [open, setOpen] = useState(false)
-  const tip = thoughtCollapsedTip(text)
+  const [expanded, setExpanded] = useState(false)
+  const [collapsedLive, setCollapsedLive] = useState(false)
+  const tip = live ? thoughtCollapsedTip(text) : null
+  const open = live ? !!tip && !collapsedLive : expanded
   return (
     <div className="ca-chat__tool ca-chat__thought" data-live={live || undefined} data-open={open || undefined}>
-      <button type="button" className="ca-chat__step" onClick={() => setOpen(!open)}>
-        <span className="ca-chat__thinkicon"><span className="ca-icon">{Icons.think}</span></span>
+      <button type="button" className="ca-chat__step" disabled={live ? !tip : !text.trim()} aria-expanded={open} onClick={() => live ? setCollapsedLive(open) : setExpanded(!open)}>
+        <span className="ca-chat__thinkicon" aria-hidden="true">
+          <span className="ca-icon">{Icons.think}</span>
+          <span className="ca-flow-chevron">{Icons.memoryChev}</span>
+        </span>
         <span className="ca-chat__thinklabel">{live ? liveThoughtLabel() : t('chatMessage.thought')}</span>
-        {!open && tip ? <span className="ca-chat__arg">{tip}</span> : null}
-        <span className="ca-chat__chev ca-icon">{Icons.chevron}</span>
       </button>
-      {open && <div className="ca-chat__io ca-chat__thoughttext">{text.trim()}</div>}
+      {open && <div className="ca-chat__io ca-chat__thoughttext">{tip || text.trim()}</div>}
     </div>
   )
 }
@@ -1448,6 +1445,14 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
     }
     // #437: a finished turn has no 等待结果 row; model-name row → result images → text
     if (done && b.type === 'tool_use' && toolName(b.name) === 'wait_generation') return
+    // Waiting on a submitted model continues the same step. Standalone waits still render.
+    if (b.type === 'tool_use' && toolName(b.name) === 'wait_generation') {
+      const prior = proc.at(-1)
+      if (prior && (prior.kind === 'image' || prior.kind === 'video')) {
+        prior.live = !prior.error && !resultOf(b, i)
+        return
+      }
+    }
     if (b.type === 'memory_updated' && b !== firstMem) return
     if (b.type === 'multi_angle_progress') {
       if (planShown) return
@@ -1545,7 +1550,7 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
         }
         // #421: a failed generate_* (or its wait_generation) must not read as the done/success row
         const ownState = result ? stepState(result) : undefined
-        let waitFailed = false
+        let waitFailure: BotBlock | undefined
         if ((kindResolved === 'image' || kindResolved === 'video') && b.type === 'tool_use' && ownState !== 'cancelled' && ownState !== 'error') {
           for (let j = i + 1; j < m.blocks.length; j++) {
             const nb = m.blocks[j]
@@ -1553,15 +1558,16 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
             const nn = toolName(nb.name)
             if (nn === 'wait_generation') {
               const wr = resultOf(nb, j)
-              waitFailed = !!(wr && stepState(wr) === 'error')
+              if (wr && stepState(wr) === 'error') waitFailure = wr
               break
             }
             if (IMAGE_PROCESS_TOOLS.has(nn) || VIDEO_TOOLS.has(nn) || GEN_TOOLS.has(nn)) break
           }
         }
+        const waitFailed = !!waitFailure
         const genFailed = ownState === 'error' || waitFailed
         const genCancelled = ownState === 'cancelled'
-        const errorText = genFailed ? toolErrorLine(result) : ''
+        const errorText = genFailed ? toolErrorLine(waitFailure ?? result) : ''
         proc.push({
           key: `p${i}`,
           kind: kindResolved,
@@ -1586,6 +1592,7 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
           errorText: errorText || undefined,
           text: b.type === 'thinking' ? b.text : undefined,
           title: modelTitle,
+          namedModel: !!model,
           aspectRatio,
           memoryIds: b.type === 'memory_updated' ? memIdsAll : undefined,
           memoryTexts: b.type === 'memory_updated' ? memTextsAll : undefined,

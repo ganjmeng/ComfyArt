@@ -14,13 +14,7 @@ ICONS = (ROOT / "src/ui/icons.tsx").read_text()
 
 def test_icons_think_brain() -> None:
     assert "think:" in ICONS
-    # #731: the thinking glyph is the #627 in-house top-down brain double-leaf outline, not Lucide Brain.
-    block = ICONS.split("think:")[1].split(",\n")[0]
-    assert "strokeWidth={1.75}" in block
-    assert 'd="M12 4c-1.8 0-3.2.9-3.9 2.2' in block   # brain outline
-    assert 'd="M12 4.8v12.4"' in block                # centre line between the two leaves
-    assert "circle" not in block  # no clock circle
-    assert "ca-spin" not in block
+    assert "think: L(Brain)" in ICONS
 
 
 def test_thought_static_think_icon() -> None:
@@ -52,6 +46,6 @@ def test_live_label_shimmer_only() -> None:
     assert ".ca-chat__thought[data-live] .ca-chat__thinklabel" in OVERLAYS
     assert ".ca-chat__thinking .ca-chat__thinklabel" in OVERLAYS
     block = OVERLAYS.split(".ca-chat__thinking .ca-chat__thinklabel")[1].split("}")[0]
-    assert "ca-shine 1.8s" in block
+    assert "ca-shine-flow 3s linear" in block and "200% 100%" in block
     shell_rule = SHELL.split(".ca-chat__thinking {")[1].split("}")[0]
     assert "ca-shine" not in shell_rule

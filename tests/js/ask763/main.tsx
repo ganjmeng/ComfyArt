@@ -25,6 +25,7 @@ const head = [
   use('u1', 'mcp__comfyart__ask_user'),
 ]
 const scenes: Record<string, any[]> = {
+  'model-wait': [head[0], use('g1', 'generate_image', { model: 'Example Model' }), res('g1', 'generate_image'), use('w1', 'wait_generation')],
   'q-open': [...head, ask('pending')],
   'skip-after': [...head, ask('answered', { answers: { q1: { selected: [] } } }), res('u1', 'mcp__comfyart__ask_user', '{"skipped":true}')],
   'answer-before-tokens': [...head, ask('answered', { answers: { q1: { selected: ['m'] } } }), res('u1', 'mcp__comfyart__ask_user', '{"selected":["m"]}')],
