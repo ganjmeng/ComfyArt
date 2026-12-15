@@ -47,6 +47,14 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+_TEXT_STYLE = {
+    "width": _POINT, "font_size": _POINT, "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT,
+    "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
+    "color": {"type": "string"}, "font": _FONT, "align": {"type": "string", "enum": ["left", "center", "right"]},
+}
+_TEXT_FIELDS = {"text": {"type": "string"}, "x": _POINT, "y": _POINT, **_TEXT_STYLE}
+
+
 _CROP_RECT = {
     "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
     "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
@@ -143,6 +151,41 @@ def _validate_text_style(args: dict) -> None:
     weight = args["font_weight"]
     if type(weight) not in (int, float) or not 1 <= weight <= 1000 or weight % 1 != 0:
         raise ValueError("font_weight must be an integer from 1 to 1000")
+
+def _validate_add_text(args: dict) -> None:
+    if "items" not in args:
+        if not isinstance(args.get("text"), str):
+            raise ValueError("add_text requires text or frame and items")
+        _validate_text_style(args)
+        return
+    if (not isinstance(args.get("frame"), str) or not re.fullmatch(r"shape:[A-Za-z0-9_-]+", args["frame"])
+            or args.keys() - _TEXT_STYLE.keys() - {"frame", "items"}):
+        raise ValueError("add_text batch requires frame, items and optional shared styles only")
+    items = args["items"]
+    if not isinstance(items, list) or not 1 <= len(items) <= 64:
+        raise ValueError("expected 1-64 items")
+
+    def finite(value):
+        return type(value) in (int, float) and -float("inf") < value < float("inf")
+
+    for index, row in enumerate([args, *items], -1):
+        try:
+            if index >= 0 and (not isinstance(row, dict) or row.keys() - _TEXT_FIELDS.keys()
+                               or not isinstance(row.get("text"), str) or not row["text"].strip()
+                               or not all(finite(row.get(k)) for k in ("x", "y"))):
+                raise ValueError("expected non-empty text, finite x/y and optional text styles")
+            _validate_text_style(row)
+            for key in ("font_size", "width"):
+                if key in row and (not finite(row[key]) or row[key] <= 0):
+                    raise ValueError(f"{key} must be finite and positive")
+            if "align" in row and row["align"] not in _TEXT_STYLE["align"]["enum"]:
+                raise ValueError("invalid text alignment")
+            if "color" in row and (not isinstance(row["color"], str) or not row["color"].strip()):
+                raise ValueError("color must be a non-empty string")
+        except ValueError as exc:
+            location = "shared styles" if index == -1 else f"items[{index}]"
+            raise ValueError(f"{location}: {exc}") from exc
+
 
 
 def _compose_sheet(previews, columns, side, sizes=None, compact=False):
@@ -308,7 +351,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
-            _validate_text_style(args)
+            _validate_add_text(args)
         if action == "update_shapes" and isinstance(args.get("updates"), list):
             for update in args["updates"]:
                 if not isinstance(update, dict):
@@ -1520,14 +1563,13 @@ SPECS: dict[str, dict] = {
                                                        "image": {"type": "string"}}, ["title"])}},
         ["slides"], approval="制作 PPT"),
     "add_text": _tool(
-        "Add an editable text shape. font_size in px, font_weight as a CSS integer (400 regular, 700 bold), "
-        "color as hex, font family name (brand fonts work), "
-        "width wraps the text. x/y are page coordinates, or relative to frame when frame is given.",
-        {"text": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT, "font_size": _POINT,
-         "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
-         "color": {"type": "string"}, "font": _FONT,
-         "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
-        ["text"]),
+        "Add one editable text layer with text, optional x/y and frame (returns id). "
+        "For several layers in one frame, use frame and items instead, each with text and frame-local x/y. "
+        "Share styles at the top level and override per item. Returns shapes, an ordered list of IDs. "
+        "Use width for wrapping, font_size in px, font_weight as a CSS integer, color as hex and font as family.",
+        {**_TEXT_FIELDS, "frame": _PLACE["frame"],
+         "items": {"type": "array", "minItems": 1, "maxItems": 64,
+                   "items": _schema(_TEXT_FIELDS, ["text", "x", "y"])}}),
     "add_shape": _tool(
         "Add an editable vector (gradient for single shapes only). x/y are page coordinates or local to frame. "
         "For a single arrow, supply frame, local x/y and end_x/end_y (±100000 px, at least 4 px apart), "
@@ -1646,6 +1688,11 @@ SPECS: dict[str, dict] = {
          "name": {"type": "string"}},
         ["action"]),
 }
+
+SPECS["add_text"]["inputSchema"]["oneOf"] = [
+    {"required": ["text"], "not": {"required": ["items"]}},
+    {"required": ["frame", "items"], "not": {"anyOf": [{"required": [key]} for key in ("text", "x", "y")]}},
+]
 
 _MODEL = {"type": "string", "description": "WaveSpeed model id from list_models for this tool's feature; only when the user named a model, "
           "otherwise omit it (Auto). "

@@ -1727,10 +1727,60 @@ def _shape_line(shape: dict) -> str:
             f"model={shape.get('model') or ''} prompt={prompt}")
 
 
+_TEXT_SHAPE_ID = re.compile(r"shape:[A-Za-z0-9_-]+")
+
+
+def text_batch_ids(args: dict, data: dict) -> list[str]:
+    """Accept a batch only when every label has one distinct child ID in order."""
+    items, ids = args.get("items"), data.get("shapes")
+    if (not isinstance(args.get("frame"), str) or not _TEXT_SHAPE_ID.fullmatch(args["frame"])
+            or not isinstance(items, list) or not 1 <= len(items) <= 64 or not isinstance(ids, list)
+            or len(ids) != len(items) or "id" in data or data.get("error") or data.get("cancelled")
+            or data.get("status") not in (None, "success", "done")
+            or not all(isinstance(row, dict) and isinstance(row.get("text"), str) and row["text"].strip()
+                       and all(type(row.get(k)) in (int, float) and -float("inf") < row[k] < float("inf")
+                               for k in ("x", "y")) for row in items)
+            or not all(isinstance(sid, str) and _TEXT_SHAPE_ID.fullmatch(sid)
+                       and sid != args.get("frame") for sid in ids)
+            or len(set(ids)) != len(ids)):
+        return []
+    return ids
+
+
+def text_receipts(blocks: list[dict]) -> dict[int, dict[str, str]]:
+    """Only direct add_text results can prove placement. Batch receipts need their original call."""
+
+    calls = {}
+    receipts = {}
+    for index, block in enumerate(blocks):
+        if not isinstance(block, dict) or _tool_base(str(block.get("name") or "")) != "add_text":
+            continue
+        cid = block.get("id") if isinstance(block.get("id"), str) else ""
+        if block.get("type") == "tool_use" and cid:
+            calls[cid] = block.get("input") if cid not in calls else None
+        elif block.get("type") == "tool_result":
+            args = calls.get(cid, {})  # Legacy single results may have no recorded call.
+            if cid:
+                calls[cid] = None  # Consume once, including errors.
+            if not isinstance(args, dict) or block.get("status") not in (None, "success"):
+                continue
+            data = _json_obj(str(block.get("text") or "")) or {}
+            if "items" in args:
+                if block.get("status") == "success" and (ids := text_batch_ids(args, data)):
+                    receipts[index] = dict(zip(ids, (row["text"] for row in args["items"])))
+            elif ("shapes" not in data and not data.get("error") and not data.get("cancelled")
+                  and data.get("status") in (None, "success", "done")):
+                child = data.get("id")
+                if isinstance(child, str) and _TEXT_SHAPE_ID.fullmatch(child):
+                    receipts[index] = {child: str(args.get("text") or "")}
+    return receipts
+
+
 def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
     """#234: one record per turn — each placed shape (id, type, model, one-sentence
     prompt) and each failed attempt. Raw tool JSON and screenshots are not kept."""
     pending: list[dict] = []
+    labels = text_receipts(blocks or [])
     shapes: list[dict] = []
     failures: list[dict] = []
     seen: set[str] = set()
@@ -1757,7 +1807,7 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
                 return slot
         return None
 
-    for block in blocks or []:
+    for index, block in enumerate(blocks or []):
         if not isinstance(block, dict):
             continue
         kind = block.get("type")
@@ -1781,6 +1831,10 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
             failures.append({"attempt": name or "tool", "reason": _failure_reason(text, data)})
             continue
         if not isinstance(data, dict):
+            continue
+        if name == "add_text":
+            for sid, label in labels.get(index, {}).items():
+                add_shape(sid, "text", "", label)
             continue
         model = str(data.get("model") or "")
         slot = next((s for s in reversed(pending) if s["tool"] == name), None)

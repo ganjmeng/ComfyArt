@@ -116,6 +116,16 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 "letter_spacing": -0.5, "text": "Title",
             }))["id"]
             page_shape_ids = "() => window.__caEditor.getCurrentPageShapes().map(shape => shape.id)"
+            labels = {"frame": frame, "font_size": 14, "width": 58, "items": [
+                {"text": "M", "x": 140, "y": 12}, {"text": "号", "x": 158.5, "y": 12, "font_size": 12}]}
+            before = set(await page.evaluate(page_shape_ids))
+            await call("add_text", {**labels, "frame": child}, error="editable frame")
+            ids = (await call("add_text", labels))["shapes"]
+            rows = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", ids)
+            assert [(s["parentId"], s["x"], s["props"]["text"], s["props"]["size"]) for s in rows] == [
+                (frame, 140, "M", 14), (frame, 158.5, "号", 12)]
+            await page.evaluate("() => window.__caEditor.undo()")
+            assert set(await page.evaluate(page_shape_ids)) == before
             before_arrow = set(await page.evaluate(page_shape_ids))
             arrow = (await call("add_shape", {
                 "kind": "arrow", "frame": frame, "x": 145, "y": 78, "end_x": 205, "end_y": 78,

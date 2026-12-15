@@ -225,3 +225,23 @@ def test_single_output_video_and_cover():
     assert check("为一段视频做一张封面图", gen_blocks(1)).passed
     for brief in ("无需生成图片和视频，只交付 HTML", "Create an image and a video script"):
         assert not check(brief, []).by_kind
+
+
+def test_add_text_counts_distinct_receipted_layers_and_checks_canvas():
+    items = [{"text": "A", "x": 0, "y": 1}, {"text": "B", "x": 0, "y": 2}]
+    call = {"type": "tool_use", "name": "add_text", "id": "batch", "input": {"frame": "shape:f", "items": items}}
+    layers = ["shape:b", "shape:a"]
+    result = {"type": "tool_result", "name": "add_text", "id": "batch", "status": "success",
+              "text": json.dumps({"shapes": layers})}
+    goal = "写两条文案"
+    complete = check(goal, [call, result], set(layers))
+    assert complete.passed and complete.generated == 2 and complete.placed_ids == layers
+    partial = check(goal, [call, result], {"shape:a"})
+    assert not partial.passed and partial.generated == 2 and partial.placed_ids == ["shape:a"]
+    single = dict(result, id="single", text='{"id":"shape:c"}')
+    assert check("写三条文案", [call, result, single]).passed
+    assert not check("写三条文案", [call, result, result]).passed
+    for invalid in (dict(result, id="wrong"), dict(result, status="error"),
+                    dict(result, text='{"shapes":["shape:a","shape:a"]}'),
+                    dict(result, text='{"shapes":["shape:a"]}'), dict(result, text=single["text"])):
+        assert not check("写一条文案", [call, invalid]).passed

@@ -407,6 +407,15 @@ def test_composing_on_a_blank_board_requires_live_layers_and_a_current_export():
     assert not evaluate(prompt.replace("2048", "1024")).from_native_export
     assert not evaluate("Generate one image.").from_native_export
     assert not evaluate(steps=export_blocks() + blocks).from_native_export
+    items = [{"text": "A", "x": 0, "y": 1}, {"text": "B", "x": 0, "y": 2}]
+    batch = blocks[:-2] + [
+        dict(blocks[-2], input={"frame": FRAME, "items": items}),
+        dict(blocks[-1], text='{"shapes":["shape:add_text","shape:subtitle"]}'),
+    ]
+    assert evaluate(steps=batch + export_blocks(), live={**parents, "shape:subtitle": (FRAME, "ca-text")}).passed
+    assert not evaluate(steps=batch + export_blocks()).passed
+    batch[-1]["text"] = '{"shapes":["shape:add_text"]}'
+    assert not evaluate(steps=batch + export_blocks()).passed
     blocks[0]["text"] = json.dumps({**start, "truncated": True})
     assert not evaluate().from_native_export
     start["shapes"].append({"id": "shape:old", "frame": FRAME})
