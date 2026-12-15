@@ -156,7 +156,7 @@ class TestAgentLoop:
             for args in crops
         ]
 
-        retry = [dict(call, id="retry-" + call["id"]) for call in calls[:2]]
+        retry = [dict(call, id="retry-" + call["id"]) for call in (calls[0], calls[2], calls[1])]
         batches = [calls[:2], calls[2:]] if split_batch else [calls]
         responses = iter(batches + [retry, []])
 
@@ -199,14 +199,14 @@ class TestAgentLoop:
         assert screenshots[0]["text"] == "[older screenshot omitted]"
         assert [part["image_url"]["url"] for part in screenshots[1:]] == [
             "https://example.com/crop-320.jpg", "https://example.com/crop-390.jpg"]
-        # Only the omitted crop can be retried. The visible 320px one still deduplicates.
-        retried, unchanged, screenshot = requests[-1]["messages"][-3:]
-        assert [message["role"] for message in (retried, unchanged, screenshot)] == ["tool", "tool", "user"]
-        assert retried["tool_call_id"] == "retry-crop-280"
-        assert unchanged["tool_call_id"] == "retry-crop-320"
+        # Re-reading 280 displaces 320 within this batch. Only 390 is still visible.
+        first, unchanged, last, raw, target = requests[-1]["messages"][-5:]
+        assert [m["role"] for m in (first, unchanged, last, raw, target)] == ["tool"] * 3 + ["user"] * 2
+        assert [m["tool_call_id"] for m in (first, unchanged, last)] == [call["id"] for call in retry]
         assert "[unchanged]" in unchanged["content"]
-        assert screenshot["content"][1]["image_url"]["url"] == "https://example.com/crop-280.jpg"
-        assert sorted(mcp_widths) == [280, 280, 320, 390]
+        assert [m["content"][1]["image_url"]["url"] for m in (raw, target)] == [
+            "https://example.com/crop-280.jpg", "https://example.com/crop-320.jpg"]
+        assert mcp_widths == [280, 320, 390, 280, 320]
 
     async def test_tool_call_then_answer(self, monkeypatch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
@@ -655,6 +655,15 @@ class TestPruneScreenshots233:
         # the stored history is not mutated
         assert msgs[2]["content"][1]["image_url"]["url"] == "u1"
         assert len(out) == len(msgs) and out[3] is msgs[3]
+
+    def test_fallback_images_displace_views_even_with_identical_pixels(self):
+        from ComfyArt.bot.local_llm import _visible_previews
+        board = self._shot("view_canvas", "a", "b")
+        fallback = self._shot("fallback", "a")
+        previous = [("first", board["content"][1]), ("second", board["content"][2])]
+        current = _visible_previews([board, fallback], previous, 2)
+        assert [key for key, _ in current] == ["second", ""]
+        assert not _visible_previews([board, fallback], previous, 0)
 
     def test_noop_with_two_or_fewer(self):
         from ComfyArt.bot.local_llm import _prune_screenshots

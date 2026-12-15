@@ -7,7 +7,8 @@ import logging
 import os
 import re
 import time
-from itertools import groupby
+from collections import deque
+from itertools import groupby, islice
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -2109,6 +2110,26 @@ def _tool_image_parts(message: dict) -> list[dict] | None:
     return None
 
 
+def _tool_images(messages, *, newest_first=False):
+    for message in reversed(messages) if newest_first else messages:
+        parts = _tool_image_parts(message) or ()
+        for part in reversed(parts) if newest_first else parts:
+            if part.get("type") == "image_url":
+                yield part
+
+
+def _visible_previews(messages, previous, keep):
+    """Reconcile with the actual transcript after compression or extra tool images."""
+    # Equal bytes need not represent the same view. Untracked images (e.g. fallback)
+    # still occupy slots, but must never authorize deduplication of a canvas view.
+    keys = {id(part): key for key, part in previous}
+    previews = deque(maxlen=keep)
+    if keys:
+        for part in islice(_tool_images(messages, newest_first=True), keep):
+            previews.appendleft((keys.get(id(part), ""), part))
+    return previews
+
+
 def _group_tool_replies(messages: list[dict]) -> list[dict]:
     """On the wire, complete each tool-call batch before its image follow-ups."""
     ordered = []
@@ -3344,14 +3365,10 @@ class LocalLlmProvider(AgentProvider):
         ran: list[int] = []
 
         viewed_canvas = loop.setdefault("viewed_canvas", set())
-        # Compression can remove a preview even before the screenshot cap does.
-        # Match the retained parts by identity, never by equal image bytes.
-        previews = loop.setdefault("canvas_previews", [])
-        if previews:
-            retained = {id(part) for message in messages for part in _tool_image_parts(message) or ()
-                        if part.get("type") == "image_url"}
-            previews[:] = [(key, part) for key, part in previews if id(part) in retained]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+        previews = _visible_previews(messages, loop.get("canvas_previews", ()),
+                                     loop.get("keep_screenshots", KEEP_SCREENSHOTS))
+        loop["canvas_previews"] = previews
+        viewed_canvas.intersection_update(key for key, _ in previews)
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
@@ -3366,6 +3383,12 @@ class LocalLlmProvider(AgentProvider):
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
                 viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
+
+            # A tool can evict a comparison image before the next call in this
+            # same batch. Intersect only: a write invalidates even retained images.
+            key = _view_canvas_key(parsed[i]["name"], parsed[i]["args"])
+            previews.extend((key, part) for part in _tool_images(chunks[i]))
+            viewed_canvas.intersection_update(k for k, _ in previews)
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
@@ -3716,20 +3739,9 @@ class LocalLlmProvider(AgentProvider):
                     line_key = next((ln.key for p_it, ln in zip(paid, quote.lines) if p_it is it), None)
                 loop.setdefault("submitted", set()).add(line_key or plan_key)
 
-        # All tools and batches share one screenshot cap. Only intersect:
-        # a retained screenshot must never restore a view invalidated by a write.
-        for item, ch in zip(parsed, chunks):
+        for ch in chunks:
             if ch:
                 messages.extend(ch)
-                for message in ch:
-                    parts = _tool_image_parts(message)
-                    if parts:
-                        key = _view_canvas_key(item["name"], item["args"])
-                        previews.extend((key, part) for part in parts if part.get("type") == "image_url")
-        keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
-        if len(previews) > keep:
-            del previews[:len(previews) - keep]
-            viewed_canvas.intersection_update(key for key, _ in previews)
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"
