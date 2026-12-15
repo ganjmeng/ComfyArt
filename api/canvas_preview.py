@@ -33,11 +33,14 @@ def read_crop_png(args: dict, reply: dict, image: str):
         return None
 
 
-def _spans(active):
-    """Contiguous content bands. One noisy scan line is not a gutter."""
+def _spans(active, dividers=None):
+    """Bridge single-pixel gaps unless independently confirmed across the board."""
     import numpy as np
 
-    active[1:-1] |= active[:-2] & active[2:]
+    isolated = active[:-2] & active[2:]
+    if dividers is not None:
+        isolated &= ~dividers[1:-1]
+    active[1:-1] |= isolated
     edges = np.flatnonzero(np.diff(np.r_[False, active, False]))
     return [(int(a), int(b)) for a, b in edges.reshape(-1, 2) if b - a >= max(8, len(active) * .05)]
 
@@ -60,7 +63,7 @@ def _matte_tones(lines):
         # Flat edge-to-edge panels outvote their divider. Only interior
         # narrow bands with distinct neighbors can suggest a background.
         cuts = np.flatnonzero(np.abs(np.diff(colors, axis=0)).max(axis=1) > 22) + 1
-        return [tone for a, b in zip(cuts, cuts[1:]) if 2 <= b - a <= len(lines) * .1
+        return [tone for a, b in zip(cuts, cuts[1:]) if 1 <= b - a <= len(lines) * .1
                 for tone in colors[a:b]]
     return colors[flat]
 
@@ -102,11 +105,21 @@ def _panel_boxes(image):
         plane = pixels[:, :, channel]
         ink |= (plane < int(value) - 22) | (plane > int(value) + 22)
 
+    # At small preview sizes a divider can shrink to one pixel. Trust a
+    # clean line only when a perpendicular divider also crosses the board.
+    rows, cols = ink.mean(axis=1), ink.mean(axis=0)
+    horizontal, vertical = rows < .01, cols < .01
+
+    def divides(density, lines):
+        content = np.flatnonzero(density > .25)
+        return len(content) > 1 and lines[content[0]:content[-1]].any()
+
+    grid = divides(rows, horizontal) and divides(cols, vertical)
     boxes = []
-    for top, bottom in _spans(ink.mean(axis=1) > .1):
+    for top, bottom in _spans(rows > .1, horizontal if grid else None):
         row = ink[top:bottom]
         previous = None
-        for left, right in _spans(row.mean(axis=0) > .25):
+        for left, right in _spans(row.mean(axis=0) > .25, vertical if grid else None):
             if row[:, left:right].mean() < .75:
                 continue
             if previous is not None:

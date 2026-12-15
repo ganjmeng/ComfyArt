@@ -628,6 +628,13 @@ def test_panel_gutters_and_ambiguous_content():
     for box, color in zip(boxes, ("red", "green", "blue", "black")):
         board.paste(color, box)
     assert _panel_boxes(board) == boxes
+    # Ignore an isolated hairline but keep a one-pixel crossing after downsampling.
+    board = Image.new("RGBA", (120, 84), "navy")
+    board.paste("white", (0, 40, 120, 41))
+    assert _panel_boxes(board) == []
+    board.paste("white", (58, 0, 59, 84))
+    assert _panel_boxes(board) == [
+        (0, 0, 58, 40), (59, 0, 120, 40), (0, 41, 58, 84), (59, 41, 120, 84)]
     board = Image.new("RGBA", (160, 100), "#202020")
     board.paste("#dc5030", (0, 0, 160, 48))
     board.paste("#3070dc", (0, 52, 160, 100))
