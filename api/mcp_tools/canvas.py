@@ -339,14 +339,20 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if action == "view_canvas" and args.keys() & {"tile_crops", "tile_width", "tile_ratio"}:
             raise ValueError("tile_crops, tile_width and tile_ratio require contact_sheet=true")
         find_panels = False
-        if action == "view_canvas" and isinstance(args.get("crop"), dict) and "find_panels" in args["crop"]:
+        if action == "view_canvas" and isinstance(args.get("crop"), dict):
             args["crop"] = dict(args["crop"])
-            find_panels = args["crop"].pop("find_panels")
+            find_panels = args["crop"].pop("find_panels", False)
+            if type(find_panels) is not bool:
+                raise ValueError("crop.find_panels must be boolean")
             ids = args.get("ids")
-            if type(find_panels) is not bool or (find_panels and (
-                    not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str)
-                    or not ids[0].startswith("shape:") or "skill_image" in args)):
-                raise ValueError("crop.find_panels requires a boolean and one canvas shape id")
+            target = ids[0] if isinstance(ids, list) and len(ids) == 1 else None
+            if find_panels and ("skill_image" in args or not isinstance(target, str)
+                                or not re.fullmatch(r"shape:\S+", target)):
+                raise ValueError("For crop.find_panels pass ids=['shape:…'] alongside crop. "
+                                 "Copy the full shape id including its prefix from get_canvas.")
+            if not isinstance(target, str) or not target:
+                raise ValueError("crop requires exactly one artboard or image id. Pass ids=['shape:…'] "
+                                 "alongside crop using the full id from get_canvas.")
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
@@ -1297,7 +1303,9 @@ SPECS: dict[str, dict] = {
         "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
         "against the original for cut strokes; intentional bleed is fine.",
-        {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
+        {"ids": {**_IDS, "description": "For a canvas crop, pass exactly one full id from get_canvas, "
+                  "including the shape: prefix. For a sheet, supply one id per tile, repeating it for the same board."},
+         "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "

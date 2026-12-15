@@ -658,6 +658,9 @@ async def test_panel_suggestions_from_confirmed_source_pixels(monkeypatch):
     for change in (dict(ids=["loose:0"]), dict(ids=[]), dict(crop=dict(crop, find_panels="yes"))):
         with pytest.raises(ValueError, match="find_panels"):
             await view({**args, **change})
+    for missing in (dict(crop=crop), dict(crop=args["crop"]), dict(crop=args["crop"], ids=["board"])):
+        with pytest.raises(ValueError, match=r"ids=.*shape:.*get_canvas"):
+            await view(missing)
     for change in (dict(id="shape:other"), dict(crop=None), dict(png="not PNG"), dict(width=199)):
         result.update(change)
         with pytest.raises(ValueError, match="crop"):
