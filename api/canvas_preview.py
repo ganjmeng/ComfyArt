@@ -42,6 +42,46 @@ def _spans(active):
     return [(int(a), int(b)) for a, b in edges.reshape(-1, 2) if b - a >= max(8, len(active) * .05)]
 
 
+def _flat_lines(lines, tolerance, fraction):
+    """Scan every line for narrow gutters, sampling only along its length."""
+    import numpy as np
+
+    sample = lines[:, ::max(1, lines.shape[1] // 160)]
+    colors = np.median(sample, axis=1)
+    similar = np.abs(sample - colors[:, None, :]).max(axis=2) <= tolerance
+    return colors, similar.mean(axis=1) >= fraction
+
+
+def _matte_tones(lines):
+    import numpy as np
+
+    colors, flat = _flat_lines(lines, 12, .98)
+    if flat.all():
+        # Flat edge-to-edge panels outvote their divider. Only interior
+        # narrow bands with distinct neighbors can suggest a background.
+        cuts = np.flatnonzero(np.abs(np.diff(colors, axis=0)).max(axis=1) > 22) + 1
+        return [tone for a, b in zip(cuts, cuts[1:]) if 2 <= b - a <= len(lines) * .1
+                for tone in colors[a:b]]
+    return colors[flat]
+
+
+def _pale_panel(row, previous, current):
+    """Look between similarly sized siblings for one textured panel bounded by gutters."""
+    start, end = previous
+    left, right = current
+    width = end - start
+    tolerance = width * .15
+    if abs(right - left - width) > tolerance or left - end < width - tolerance:
+        return None
+    _, flat = _flat_lines(row[:, end:left].transpose(1, 0, 2), 7, .95)
+    runs = _spans(~flat)
+    if len(runs) == 1:
+        a, b = runs[0]
+        if a >= 2 and len(flat) - b >= 2 and abs(b - a - width) <= tolerance:
+            return end + a, end + b
+    return None
+
+
 def _panel_boxes(image):
     """Suggest dense rectangular fields on a shared matte, never assume equal divisions."""
     import numpy as np
@@ -52,14 +92,7 @@ def _panel_boxes(image):
     rgb.paste(image, mask=image.getchannel("A"))
     pixels = np.asarray(rgb)
     h, w = pixels.shape[:2]
-    # Estimate the matte only from nearly solid rows/columns. Allow for paper
-    # texture and occasional small labels in the gap between photographs.
-    sample = pixels[::max(1, h // 192), ::max(1, w // 192)]
-    tones = []
-    for lines in (sample, sample.transpose(1, 0, 2)):
-        colors = np.median(lines, axis=1)
-        similar = np.abs(lines - colors[:, None, :]).max(axis=2) <= 12
-        tones.extend(colors[similar.mean(axis=1) >= .98])
+    tones = [*_matte_tones(pixels), *_matte_tones(pixels.transpose(1, 0, 2))]
     if len(tones) < 2:
         return []
 
@@ -72,11 +105,19 @@ def _panel_boxes(image):
     boxes = []
     for top, bottom in _spans(ink.mean(axis=1) > .1):
         row = ink[top:bottom]
+        previous = None
         for left, right in _spans(row.mean(axis=0) > .25):
-            # Exclude sparse headings, thin borders, and blocks of text.
-            if row[:, left:right].mean() >= .75:
-                boxes.append((left, top, right, bottom))
-    return boxes if 2 <= len(boxes) <= 12 else []
+            if row[:, left:right].mean() < .75:
+                continue
+            if previous is not None:
+                panel = _pale_panel(pixels[top:bottom], previous, (left, right))
+                if panel:
+                    boxes.append((panel[0], top, panel[1], bottom))
+            boxes.append((left, top, right, bottom))
+            previous = (left, right)
+    # A few decorative blocks on an otherwise sparse board are ambiguous.
+    area = sum((r - l) * (b - t) for l, t, r, b in boxes)
+    return boxes if 2 <= len(boxes) <= 12 and area >= .15 * w * h else []
 
 
 def panel_candidates(args, reply, png):

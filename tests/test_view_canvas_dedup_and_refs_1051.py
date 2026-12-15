@@ -617,6 +617,37 @@ async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch,
         assert [image.getpixel(point) for point in positions] == colors
 
 
+def test_panel_gutters_and_ambiguous_content():
+    from PIL import Image
+    from ComfyArt.api.canvas_preview import _panel_boxes
+
+    # A thin cross between full-bleed images can fall between sampled lines.
+    board = Image.new("RGBA", (768, 768), "white")
+    boxes = [(l, t, r, b) for t, b in [(0, 202), (204, 768)]
+             for l, r in [(0, 238), (240, 768)]]
+    for box, color in zip(boxes, ("red", "green", "blue", "black")):
+        board.paste(color, box)
+    assert _panel_boxes(board) == boxes
+    board = Image.new("RGBA", (160, 100), "#202020")
+    board.paste("#dc5030", (0, 0, 160, 48))
+    board.paste("#3070dc", (0, 52, 160, 100))
+    assert _panel_boxes(board) == [(0, 0, 160, 48), (0, 52, 160, 100)]
+
+    # A pale middle image has visible texture, unlike a genuinely empty gap.
+    board = Image.new("RGBA", (180, 100), "#cccccc")
+    board.paste("navy", (5, 5, 55, 95))
+    board.paste("red", (125, 5, 175, 95))
+    outer = [(5, 5, 55, 95), (125, 5, 175, 95)]
+    assert _panel_boxes(board) == outer
+    board.paste("#bcbcbc", (66, 5, 114, 45))
+    board.paste("#dcdcdc", (66, 45, 114, 95))
+    assert _panel_boxes(board) == [outer[0], (66, 5, 114, 95), outer[1]]
+    board.paste("white", (0, 0, 180, 100))
+    board.paste("black", (15, 20, 32, 37))
+    board.paste("blue", (70, 20, 87, 37))
+    assert _panel_boxes(board) == []
+
+
 async def test_panel_suggestions_from_confirmed_source_pixels(monkeypatch):
     import base64
     import io
