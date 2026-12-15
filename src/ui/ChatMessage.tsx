@@ -873,7 +873,7 @@ function QuestionCard({ b }: { b: BotBlock }) {
   return (
     <div className="ca-q" aria-busy={sending} data-scroll-card={scrollCard || undefined}>
       <div className="ca-q__head" inert={sending}>
-        <div className="ca-q__label"><span className="ca-icon">{Icons.question}</span>{t('chatMessage.question')}</div>
+        <div className="ca-q__label"><span className="ca-icon">{Icons.questionCard}</span>{t('chatMessage.question')}</div>
         {showPager && (
           <div className="ca-q__page">
             <button type="button" className="ca-q__chev" disabled={page <= 1} aria-label={t('chatMessage.prevPage')} onClick={() => go(page - 1)}>

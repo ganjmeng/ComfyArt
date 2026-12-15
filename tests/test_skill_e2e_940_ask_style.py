@@ -88,12 +88,15 @@ async def test_fullapp_940_numeric_styles_and_selected_state(app_url, mock_ws, a
             plain = await card.evaluate('''el => {
                 const rows=[...el.querySelectorAll('button.ca-q__opt')];
                 return {height:getComputedStyle(rows[0]).height,
+                        badgeInset:rows[0].querySelector('.ca-q__letter').getBoundingClientRect().left
+                            - el.querySelector('.ca-q__prompt').getBoundingClientRect().left,
                         pitch:rows[1].getBoundingClientRect().top-rows[0].getBoundingClientRect().top,
                         promptPitch:rows[0].getBoundingClientRect().top-el.querySelector('.ca-q__prompt').getBoundingClientRect().top,
                         cardHeight:el.getBoundingClientRect().height};
             }''')
             assert plain['height'] == '36px'
             assert plain['pitch'] == 40
+            assert abs(plain['badgeInset']) <= 1
             assert plain['promptPitch'] == 36
             assert plain['cardHeight'] < 442  # no forced min-height for a single question
             old_gap = await pg.add_style_tag(content='.ca-chat__dock .ca-q__block {gap:5px !important}')

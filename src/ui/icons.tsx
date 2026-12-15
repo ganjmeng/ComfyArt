@@ -298,6 +298,10 @@ export const Icons = {
   chevron: L(ChevronDown),
   check: L(Check),
   question: L(HelpCircle),
+  questionCard: <Svg>
+    <path d="M9 19H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-4l-3 3z" />
+    <path d="M9.5 9a2.55 2.55 0 1 1 4 2.1c-1 .65-1.5.8-1.5 1.9M12 16h.01" />
+  </Svg>,
   send: L(Send),
   download: L(Download),
   more: L(Ellipsis),
