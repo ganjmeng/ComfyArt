@@ -200,6 +200,9 @@ _MEDIA_LIST_ITEM = (
     r"|screenshots?|media (?:quotes?|uploads?|submissions?))"
 )
 _MEDIA_LIST_JOIN = r"(?:或(?:者)?|以及|和|\band\b|\bor\b)"
+# In "do not redraw or generate", both verbs share the negation.
+# Stop at clause boundaries so "do not redraw, generate a new image" stays actionable.
+_REDRAW_JOIN = re.compile(r"(?:重[绘繪]\s*(?:或(?:者)?|以及|和)|\bredraw\s+(?:or|and)\b)\s*$", re.I)
 _NO_GENERATION_LIST = re.compile(
     r"(?:(?:不(?:要|得)?|禁止|[严嚴]禁)(?:[调調]用|使用|[执執]行)|\b(?:do not|don't|never|without)\s+(?:using|use|calling|call))"
     rf"(?:\s*{_MEDIA_LIST_ITEM}\s*(?:[、，,]|{_MEDIA_LIST_JOIN})){{0,5}}"
@@ -802,7 +805,7 @@ def _native_exports(
     # Canvas IDs are opaque. Their incidental digits and letters cannot set dimensions or scale.
     text = _CANVAS_REFERENCE.sub(" ", raw)
     if not generation_done and (_quoted_or_generated(blocks) or any(
-        not (_NO_GENERATION.search(prefix) or _NO_GENERATION_LIST.search(prefix))
+        not (_NO_GENERATION.search(_REDRAW_JOIN.sub("", prefix)) or _NO_GENERATION_LIST.search(prefix))
         for prefix in (text[:match.start()] for match in _NEW_IMAGE.finditer(text)
                        if not _PLACED_SOURCE.match(text, match.start()))
     )):
