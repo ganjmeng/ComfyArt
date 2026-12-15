@@ -461,7 +461,7 @@ def _crop_readback(args: dict, reply: dict, image: str):
 
 
 def _already_viewed(key: str, viewed: Optional[set]) -> bool:
-    """Allow half and full size checks without resending pixels for small zoom changes."""
+    """Deduplicate nearby overview zooms, preserving distinct small-size readbacks."""
     if not key or not viewed:
         return False
     if key in viewed:
@@ -469,10 +469,18 @@ def _already_viewed(key: str, viewed: Optional[set]) -> bool:
     if not key.startswith("single:"):
         return False
     _, size, target = key.split(":", 2)
+    # Below half the default 1024 px overview, a small change in scale can
+    # close a gap or merge lettering. Only exact repeats count as seen there.
+    overview_min = 512
+    pixels = int(size)
+    if pixels < overview_min:
+        return False
     for previous in viewed:
         if previous.startswith("single:"):
             _, prior, other = previous.split(":", 2)
-            if target == other and int(size) < 2 * int(prior) and int(prior) < 2 * int(size):
+            previous_px = int(prior)
+            if (target == other and previous_px >= overview_min
+                    and pixels < 2 * previous_px and previous_px < 2 * pixels):
                 return True
     return False
 
@@ -2503,6 +2511,8 @@ class LocalLlmProvider(AgentProvider):
                 description += (
                     f" Only the latest {KEEP_SCREENSHOTS} tool screenshots reach you each round."
                     " Inspect larger sets in batches and note findings before requesting more."
+                    " For small-size legibility, request one id with max_px set to the intended long edge."
+                    " Check returned dimensions and whether separate features merge or gaps close."
                 )
             functions.append({
                 "type": "function",
