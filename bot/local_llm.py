@@ -501,7 +501,9 @@ def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
                 placed.append(s)
     if not placed:
         return raw
-    ids_str = ", ".join(placed[:6])
+    # A batch has no implicit hero. Point to the full receipt instead of
+    # repeating an arbitrary prefix of IDs for large sets.
+    ids_str = ", ".join(placed) if len(placed) <= 6 else ("见完整 results" if lang == "zh" else "see full results")
     data["review_hint"] = (
         "这里只确认交付，未返回成品像素。未看到成品或审核关闭时，只报件数和放置状态，不描述画面，"
         "不把提示词当作实测结果。预览失败请明确说未能核实，不要重做。"
@@ -512,11 +514,13 @@ def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
     )
     data["refs_hint"] = (
         f"画布已落图 {ids_str}。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，"
-        f"请在 arguments.refs 中传入对应 shapeId（例如 {placed[0]}）以保持视觉一致。"
+        "请按用户指定的用途在 arguments.refs 中传入对应 shapeId，保留所需原始参考。"
+        "顺序不代表选中，已有审图冲突只影响依赖该细节的步骤。"
         if lang == "zh" else
         f"Placed shape id(s): {ids_str}. If your next quote_plan / generate_image is a follow-up view, "
-        f"back panel, detail shot, or scene extension of this design, pass the placed shape id "
-        f"(e.g. {placed[0]}) in arguments.refs so visual identity stays consistent."
+        "back panel, detail shot, or scene extension, match shape IDs to the requested roles in "
+        "arguments.refs and retain required original references. Order does not imply selection. "
+        "A review conflict affects only steps relying on that detail."
     )
     return json.dumps(data, ensure_ascii=False)
 

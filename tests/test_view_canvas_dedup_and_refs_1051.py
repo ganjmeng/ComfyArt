@@ -300,6 +300,24 @@ def test_append_wait_refs_hint_adds_valid_json_hint_for_placed_shapes(lang):
     assert _append_wait_refs_hint(out, lang) == out
 
 
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_wait_refs_hint_does_not_nominate_first_result(lang):
+    from ComfyArt.bot.local_llm import _append_wait_refs_hint
+
+    batch = {"status": "done", "placed": True}
+    for count in (2, 7):
+        batch["shapes"] = [f"shape:option{i}" for i in range(count)]
+        payload = json.dumps({"status": "done", "results": [batch]})
+        receipt = json.loads(_append_wait_refs_hint(payload, lang))
+        assert receipt["results"] == [batch]
+        hint = receipt["refs_hint"]
+        assert ("顺序不代表选中" if lang == "zh" else "Order does not imply selection") in hint
+        if count == 2:
+            assert all(hint.count(sid) == 1 for sid in batch["shapes"])
+        else:
+            assert "results" in hint and "shape:option0" not in hint
+
+
 def test_append_wait_refs_hint_skips_running_or_failed_or_non_json():
     from ComfyArt.bot.local_llm import _append_wait_refs_hint
 
