@@ -259,7 +259,7 @@ async def test_single_image_skill_has_no_card_and_internal_plan(monkeypatch, sto
     _live(h)
     before = shot_plan.internal_calls
     rig = Rig(monkeypatch, _script(1), store=store, prices={"generate_image": 0.001})
-    res, _ = await rig.send(compose_provider_text("Banner for a data engineer", skill_name="LinkedIn Banner"), goal="一张横幅", handle=h)
+    res, _ = await rig.send(compose_provider_text("Game home screen", skill_name="Game Art & Ops Visuals"), goal="一张游戏首页", handle=h)
     assert stop_of(res)["reason"] == "done", stop_of(res)
     assert not bot_asks.PENDING
     assert shot_plan.internal_calls == before + 1

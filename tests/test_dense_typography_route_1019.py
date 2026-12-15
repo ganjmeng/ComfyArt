@@ -263,7 +263,9 @@ def test_submit_uses_the_same_model_the_quote_priced(monkeypatch):
 
 
 def test_image_instructions_do_not_invent_color_dates_or_the_title_language():
+    assert "exclusions and reserved areas" in AGENT_GUIDE
     for text in (IMAGE_PROMPT_RULES, AGENT_GUIDE, SPECS["generate_image"]["description"]):
+        assert "without a portrait reference" in text
         assert "Do not invent hex or other color values when none were provided." in text
         assert "标志 / LOGO" in text
         assert "Do not invent dates or other facts that were not provided." in text
