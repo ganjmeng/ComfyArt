@@ -246,6 +246,20 @@ async def test_size_lock_poll_delivers_unreadable_bytes_with_a_notice(ws):
     assert len(ws["submits"]) == 1
 
 
+async def test_download_preserves_distinct_outputs_with_same_task_prefix(ws):
+    url = wavespeed._base().rstrip("/") + "/cdn/out.png"
+    async with aiohttp.ClientSession() as session:
+        ws["cdn"] = first = _png(17, 19)
+        old = await wavespeed._download(session, "abcdef012345aa", 0, url)
+        ws["cdn"] = second = _png(19, 17)
+        new = await wavespeed._download(session, "abcdef012345bb", 0, url)
+        retry = await wavespeed._download(session, "abcdef012345bb", 0, url)
+    assert old["filename"] == "ws_abcdef012345_0.png"
+    assert old != new == retry
+    assert wavespeed._read(wavespeed._ref_path(old)) == first
+    assert wavespeed._read(wavespeed._ref_path(new)) == second
+
+
 async def test_text_to_image_submit_poll_download(ws):
     task = await wavespeed.submit({"feature": "generate_image", "prompt": "a red apple", "width": 1024, "height": 768, "seed": 7})
     model, payload = ws["submits"][0]

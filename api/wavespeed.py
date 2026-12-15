@@ -8,6 +8,7 @@ directory). It is never logged, and the browser only ever sees whether it is set
 """
 
 import asyncio
+import hashlib
 import io
 import json
 import logging
@@ -2592,6 +2593,36 @@ def output_ext(url: str, data: bytes = b"", content_type: str = "") -> str:
     return _ext(url, ".png")
 
 
+_download_lock = threading.Lock()
+
+
+def _save_download(directory: str, filename: str, data: bytes) -> str:
+    """Keep legacy refs stable without binding a new download to unrelated bytes."""
+    os.makedirs(directory, exist_ok=True)
+
+    def store(name: str) -> bool:
+        path = os.path.join(directory, name)
+        if not os.path.lexists(path):
+            _write(path, data)
+            return True
+        if os.path.islink(path) or not os.path.isfile(path) or os.path.getsize(path) != len(data):
+            return False
+        # Avoid a second video-sized allocation on retries.
+        chunk = 1024 * 1024
+        view = memoryview(data)
+        with open(path, "rb") as saved:
+            return all(saved.read(chunk) == view[i:i + chunk] for i in range(0, len(data), chunk))
+
+    with _download_lock:
+        if store(filename):
+            return filename
+        stem, ext = os.path.splitext(filename)
+        alternate = f"{stem}_{hashlib.sha256(data).hexdigest()}{ext}"
+        if store(alternate):
+            return alternate
+    raise WaveSpeedError("Conflicting WaveSpeed output files")
+
+
 async def _download(session: aiohttp.ClientSession, task: str, index: int, url: str) -> dict:
     root = os.path.abspath(folder_paths.get_output_directory())
     async with session.get(url) as res:
@@ -2623,10 +2654,7 @@ async def _download(session: aiohttp.ClientSession, task: str, index: int, url: 
             ctype = "image/png"
             url = url.split("?", 1)[0] + ".png"
     filename = f"ws_{task[:12]}_{index}{output_ext(url, data, ctype)}"
-    path = os.path.join(root, SUBFOLDER, filename)
-    if not os.path.isfile(path):
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        _write(path, data)
+    filename = _save_download(os.path.join(root, SUBFOLDER), filename, data)
     return {"filename": filename, "subfolder": SUBFOLDER, "type": "output"}
 
 
