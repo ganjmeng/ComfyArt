@@ -306,6 +306,9 @@ TOOLS: dict[str, dict] = {
         "description": (
             "Pause and ask the user in the chat panel. For a single choice question, use "
             "top-level prompt and options; put each choice in options with its own id and label. "
+            "When offering headline or copy choices, include an option that keeps the brief's key benefit "
+            "and its supplied specifics. If a shorter option drops a key fact, note the tradeoff in its description. "
+            "Never invent claims or reopen approved wording. "
             "Use questions[] for an open text question or one card with several "
             "questions. For each choice, set questions[i].options to 2–12 objects with id and label. "
             "For grouped questions, keep choices inside their own question. For multiple answers set multi_select=true "
