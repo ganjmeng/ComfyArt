@@ -8,7 +8,7 @@ import pytest
 
 from ComfyArt.api.bot_send import compose_provider_text
 from ComfyArt.bot import hermes as hm
-from ComfyArt.bot.guide import COPY_REVIEW_RULES, HOST
+from ComfyArt.bot.guide import VISUAL_REVIEW_RULES, HOST
 from ComfyArt.bot.providers import BotEvent, TurnHandle, TurnRequest
 
 _FAKE_HERMES = r'''
@@ -238,4 +238,4 @@ def test_review_copy_is_scoped_to_enabled_canvas_turns(tmp_path):
             turn = TurnRequest(chat_id="c1", user_text=text, resume_token=resume, mcp_endpoint=endpoint)
             blocks, error = provider._prompt_blocks(turn, image_supported=True)
             assert not error and blocks[-1]["text"] == text
-            assert sum(COPY_REVIEW_RULES in b["text"] for b in blocks) == int(expected)
+            assert sum(VISUAL_REVIEW_RULES in b["text"] for b in blocks) == int(expected)

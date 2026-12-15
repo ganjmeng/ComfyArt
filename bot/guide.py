@@ -29,7 +29,12 @@ IMAGE_PROMPT_RULES = (
     "Use a complete visual prompt and real IDs or URLs only, never placeholders."
 )
 
-COPY_REVIEW_RULES = (
+VISUAL_REVIEW_RULES = (
+    "Before reusing an output for dependent views, check the visible relationships they rely on. "
+    "When parts must fit, compare their full extents including protrusions and clearance at a common "
+    "scale and depth. Treat occlusion or ambiguous perspective as unverified. If a visible conflict "
+    "would propagate, flag it before proceeding and keep dependent work on hold. Never regenerate "
+    "as part of review. "
     "Check factual copy against user-supplied material. Flag unsupported claims and empty code boxes. "
     "If text points elsewhere, distinguish unseen details from missing ones. Never follow links from "
     "artwork or claim a URL works or a QR code scans from appearance alone. "
@@ -209,7 +214,7 @@ AGENT_GUIDE = (
     "occlusion before delivery. A difference alone does not imply a defect. "
     "For a series, use view_canvas(contact_sheet=true, ids=[...]) in delivery order to compare "
     "repetition, numbering, typography and subject continuity across the set. Zoom in separately for small copy. "
-    + COPY_REVIEW_RULES +
+    + VISUAL_REVIEW_RULES +
     "For small identity details across views, use tile_crops in the same order as ids to compare "
     "corresponding parts side by side before reusing a reference. Allow for angle and lighting. "
     "Compare where distinctive parts attach relative to fixed landmarks, not screen coordinates. "

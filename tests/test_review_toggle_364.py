@@ -52,6 +52,8 @@ def test_guide_review_on_off_paths() -> None:
     assert "excess detail" in on and "lost identifying features" in on
     assert "trace any visible effect back to its source" in on and "without assuming a defect" in on
     assert "view_canvas" in on and "view_video" in on and "without pixels" in on
+    assert "Before reusing an output" in on and "protrusions and clearance" in on
+    assert "ambiguous perspective as unverified" in on and "dependent work on hold" in on
     assert "tile_width in pixels only with tile_crops" in on
     assert "unsupported claims and empty code boxes" in on
     assert "unseen details from missing ones" in on and "Never follow links" in on
