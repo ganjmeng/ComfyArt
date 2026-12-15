@@ -1,6 +1,12 @@
 from .agent_host import COMFY_MCP_ALLOWED_TOOLS, AgentHost  # noqa: F401  (re-exported)
 
+# Keep the continuation rule in the tool receipt as well as the guide. Imported
+# skills can specify separate confirmation steps without a built-in output row.
 DELIVERY_NOTE = (
+    "If the active skill requires another zero-cost ask_user confirmation before the paid quote, "
+    "call ask_user for the next outstanding step and wait for the reply. Do not quote or generate "
+    "while that confirmation is pending. Do not repeat answered or skipped questions. "
+    "Otherwise follow the original task. "
     "For editable layouts using existing assets, continue with native canvas tools "
     "without quoting or generating unless new images are also requested. "
     "When the task calls for new images, generation is expected and required "
@@ -123,10 +129,6 @@ AGENT_GUIDE = (
     "知道了 restating the choice or skip before images). Immediately "
     "continue the original task. "
     f"{DELIVERY_NOTE}"
-    "Exception: when the active skill's numbered steps put another "
-    "zero-cost ask_user confirmation before the paid quote (e.g. an "
-    "information-architecture + 5-state card), call that ask_user first "
-    "and do not quote or generate in the same turn. "
     "A paid generate_image still requires the existing quote/approval "
     "card to be confirmed first; do not skip that cost confirmation. "
     "After images are delivered, the left assistant body restates the "

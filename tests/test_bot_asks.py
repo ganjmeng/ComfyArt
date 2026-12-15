@@ -243,7 +243,13 @@ def test_ask_user_confirm_in_completion_guide_and_tool_desc():
     desc = TOOLS["ask_user"]["description"]
     assert "do NOT emit a separate" in desc and "pre-generate confirmation" in desc
     assert "immediately continue the original task" in desc
+    confirmation = "zero-cost ask_user confirmation before the paid quote"
     for instructions in (AGENT_GUIDE, desc, bot_asks.answer_note(), bot_asks.skip_note()):
+        guidance = instructions.lower()
+        assert "active skill" in guidance
+        assert confirmation in guidance
+        assert "do not quote or generate" in guidance
+        assert guidance.index(confirmation) < guidance.index("generation is expected and required")
         assert "native canvas tools without quoting or generating" in instructions
         assert "quote/approval card" in instructions
     assert "post-image completion intro" in desc
