@@ -1,0 +1,141 @@
+[
+  {
+    "name": "create_frame",
+    "arguments": {
+      "x": 640,
+      "y": 190,
+      "width": 1536,
+      "height": 2048,
+      "name": "立面之間"
+    },
+    "creates": [
+      "$shape1"
+    ]
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "rect",
+      "x": 0,
+      "y": 0,
+      "width": 1536,
+      "height": 2048,
+      "fill": "#F7F2E8"
+    }
+  },
+  {
+    "name": "place_image",
+    "arguments": {
+      "frame": "$shape1",
+      "id": "$shape0",
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 1,
+        "bottom": 1
+      },
+      "x": 0,
+      "y": 0,
+      "width": 1536,
+      "height": 1152
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "rect",
+      "x": 96,
+      "y": 1200,
+      "width": 120,
+      "height": 8,
+      "fill": "#9B4A3A"
+    }
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "$shape1",
+      "text": "臺北 · 大稻埕",
+      "x": 96,
+      "y": 1236,
+      "width": 900,
+      "font": "Noto Sans CJK TC",
+      "font_size": 60,
+      "font_weight": 500,
+      "letter_spacing": 6,
+      "line_height": 1.3,
+      "color": "#6B5E54",
+      "align": "left"
+    }
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "$shape1",
+      "text": "立面之間",
+      "x": 96,
+      "y": 1330,
+      "width": 1300,
+      "font": "Noto Serif CJK TC",
+      "font_size": 190,
+      "font_weight": 800,
+      "letter_spacing": 10,
+      "line_height": 1.05,
+      "color": "#1F1B18",
+      "align": "left"
+    }
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "$shape1",
+      "text": "迪化街街屋觀察",
+      "x": 96,
+      "y": 1560,
+      "width": 1200,
+      "font": "Noto Sans CJK TC",
+      "font_size": 68,
+      "font_weight": 600,
+      "letter_spacing": 3,
+      "line_height": 1.3,
+      "color": "#9B4A3A",
+      "align": "left"
+    }
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "$shape1",
+      "text": "紅磚柱、灰泥浮雕與木窗，\n構成連續的街屋立面。",
+      "x": 96,
+      "y": 1690,
+      "width": 1344,
+      "font": "Noto Sans CJK TC",
+      "font_size": 54,
+      "font_weight": 400,
+      "letter_spacing": 1,
+      "line_height": 1.7,
+      "color": "#2A2420",
+      "align": "left"
+    }
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape1"
+      ],
+      "max_px": 512
+    }
+  },
+  {
+    "name": "export_artboard",
+    "arguments": {
+      "id": "$shape1",
+      "width": 1536,
+      "height": 2048
+    }
+  }
+]
