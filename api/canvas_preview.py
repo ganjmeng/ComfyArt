@@ -133,10 +133,12 @@ def _panel_boxes(image):
     return boxes if 2 <= len(boxes) <= 12 and area >= .15 * w * h else []
 
 
-def panel_candidates(args, reply, png):
+def panel_candidates(args, reply, png, *, required=True):
     sample = read_crop_png(args, reply, png)
     if sample is None:
-        raise ValueError("Unconfirmed crop for panel detection")
+        if required:
+            raise ValueError("Unconfirmed crop for panel detection")
+        return []
     (_, _, _, x, y, width, height), image = sample
     boxes = []
     for left, top, right, bottom in _panel_boxes(image):
@@ -144,3 +146,23 @@ def panel_candidates(args, reply, png):
         y0, y1 = (round(edge * height / image.height) for edge in (top, bottom))
         boxes.append(dict(x=x + x0, y=y + y0, width=x1 - x0, height=y1 - y0))
     return boxes
+
+
+def panel_review(args, reply, *, required):
+    """Offer hints on whole-source crops. Only explicit detection requires a valid readback."""
+    images = reply.get("_images") or []
+    if len(images) != 1:
+        if required:
+            raise ValueError("Expected one crop preview for panel detection")
+        return {}
+    boxes = panel_candidates(args, reply, images[0].get("data"), required=required)
+    if not boxes:
+        return {"panel_candidates": []} if required else {}
+    return {
+        "panel_candidates": boxes,
+        "panel_review": (
+            "Check these estimates visually. For a placement comparison, use contact_sheet=true "
+            "with 2–6 full panel_candidates as tile_crops and repeat this shape id once per tile. "
+            "Use the same boxes twice, adding tile_ratio only on the second call."
+        ),
+    }

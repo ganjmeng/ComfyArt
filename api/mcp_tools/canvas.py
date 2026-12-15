@@ -338,9 +338,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and args.keys() & {"tile_crops", "tile_width", "tile_ratio"}:
             raise ValueError("tile_crops, tile_width and tile_ratio require contact_sheet=true")
-        find_panels = False
+        find_panels = auto_panels = False
         if action == "view_canvas" and isinstance(args.get("crop"), dict):
             args["crop"] = dict(args["crop"])
+            auto_panels = args["crop"].keys() == _CROP_RECT.keys()
             find_panels = args["crop"].pop("find_panels", False)
             if type(find_panels) is not bool:
                 raise ValueError("crop.find_panels must be boolean")
@@ -459,12 +460,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
-        if find_panels:
-            from ..canvas_preview import panel_candidates
-            images = result.get("_images") or []
-            if len(images) != 1:
-                raise ValueError("Expected one crop preview for panel detection")
-            result["panel_candidates"] = await asyncio.to_thread(panel_candidates, args, result, images[0]["data"])
+        if find_panels or (auto_panels and args["crop"] == {
+            "x": 0, "y": 0, "width": result.get("source_width"), "height": result.get("source_height"),
+        }):
+            from ..canvas_preview import panel_review
+            result.update(await asyncio.to_thread(panel_review, args, result, required=find_panels))
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:
@@ -1326,7 +1326,7 @@ SPECS: dict[str, dict] = {
          "crop": _schema({
              "find_panels": {"type": "boolean", "description":
                  "For one canvas shape, suggest panel_candidates in source pixels from this crop. "
-                 "Use a full-board crop to locate image panels separated by plain gutters. "
+                 "A full-source crop suggests panels automatically unless set to false. "
                  "Estimates only, in reading order. Check visually before reusing as tile_crops."},
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,

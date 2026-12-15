@@ -685,6 +685,22 @@ async def test_panel_suggestions_from_confirmed_source_pixels(monkeypatch):
         dict(x=23, y=33, width=380, height=74), dict(x=23, y=133, width=380, height=116),
     ]
     assert args["crop"]["find_panels"] is True
+    # A planner can request the entire source as a crop without knowing find_panels.
+    with monkeypatch.context() as patch:
+        patch.setitem(crop, "x", 0)
+        patch.setitem(crop, "y", 0)
+        patch.setitem(result, "source_width", 400)
+        patch.setitem(result, "source_height", 240)
+        full = await view(dict(args, crop=crop))
+        assert full["panel_candidates"] == [
+            dict(x=8, y=10, width=380, height=74), dict(x=8, y=110, width=380, height=116),
+        ]
+        assert "tile_crops" in full["panel_review"] and "tile_ratio" in full["panel_review"]
+        assert "panel_candidates" not in await view(dict(args, crop=dict(crop, find_panels=False)))
+        patch.setitem(result, "id", "shape:wrong")
+        assert "panel_candidates" not in await view(dict(args, crop=crop))
+        with pytest.raises(ValueError, match="Unconfirmed crop"):
+            await view(dict(args, crop=dict(crop, find_panels=True)))
     pixels.paste("red", (4, 42, 194, 55))
     assert (await view(args))["panel_candidates"] == []
     pixels.paste("black", (0, 0, 200, 120))
