@@ -306,6 +306,8 @@ _GRADIENT_PLACEMENT = {"kind": "rect", "frame": "shape:board", "x": 12, "y": -4,
 
 
 @pytest.mark.parametrize("change, error", [
+    ({"radius": True}, "radius"), ({"radius": float("inf")}, "radius"),
+    ({"kind": "ellipse", "radius": 3}, "radius"),
     ({"items": []}, "single shape"),
     ({"fill": "#000"}, "instead of fill"),
     ({}, "requires"),

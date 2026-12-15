@@ -62,6 +62,9 @@ _ARROW_FIELDS = {
     "bend": {"type": "number", "description": "Signed midpoint offset in px along the unit normal (-dy, dx), at most half the endpoint distance in magnitude. Default 0."},
     "stroke_width": {"type": "number", "minimum": 1, "maximum": 64, "description": "Arrow stroke in px. Default 4."},
 }
+_RADIUS = {"type": "number", "minimum": 0, "description": (
+    "Rectangle corner radius in px. Stored as supplied, displayed up to half the shorter side. "
+    "A batch item can override the shared radius, including with 0 for square corners.")}
 _GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
 _GRADIENT_HEX = r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
 _MAX_GRADIENT_STOPS = 16
@@ -318,6 +321,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     size = update["font_size"]
                     if type(size) not in (int, float) or not 0 < size < float("inf"):
                         raise ValueError("font_size must be a finite positive number")
+        if action in ("add_shape", "add_gradient_shape"):
+            items = args.get("items")
+            for shape in [args, *(items if isinstance(items, list) else [])]:
+                if isinstance(shape, dict) and "radius" in shape:
+                    radius = shape["radius"]
+                    if args.get("kind") != "rect" or type(radius) not in (int, float) or not 0 <= radius < float("inf"):
+                        raise ValueError("radius requires a rectangle and a finite nonnegative number")
         if action == "add_shape":
             _validate_arrow(args)
         if action == "add_gradient_shape":
@@ -1534,11 +1544,11 @@ SPECS: dict[str, dict] = {
         "optionally bend, stroke (#RRGGBB, default #333333) and stroke_width only. For repeated non-arrow shapes in a frame, "
         "send 1-64 items instead of top-level geometry. Each uses the shared kind and sides, with optional "
         "fill/stroke hex overrides. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
-        {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "arrow"]}, **_REGION, **_ARROW_FIELDS,
+        {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "arrow"]}, **_REGION, **_ARROW_FIELDS, "radius": _RADIUS,
          "sides": {"type": "integer"}, "fill": {"type": "string"}, "stroke": {"type": "string"},
          "frame": _PLACE["frame"], "gradient": _GRADIENT,
          "items": {"type": "array", "minItems": 1, "maxItems": 64,
-             "items": _schema({**_REGION, "fill": {"type": "string"}, "stroke": {"type": "string"}}, list(_REGION))}},
+             "items": _schema({**_REGION, "radius": _RADIUS, "fill": {"type": "string"}, "stroke": {"type": "string"}}, list(_REGION))}},
         ["kind"]),
     "add_gradient_shape": _tool(
         "Add an editable vector gradient inside an existing artboard. Use this for photo edge fades, "
@@ -1547,7 +1557,7 @@ SPECS: dict[str, dict] = {
         {"kind": {"type": "string", "enum": list(_VECTOR_KINDS)}, "frame": _PLACE["frame"],
          "x": _POINT, "y": _POINT,
          "width": {"type": "number", "exclusiveMinimum": 0},
-         "height": {"type": "number", "exclusiveMinimum": 0}, "gradient": _GRADIENT,
+         "height": {"type": "number", "exclusiveMinimum": 0}, "gradient": _GRADIENT, "radius": _RADIUS,
          "sides": {"type": "integer"}, "stroke": {"type": "string"}},
         _GRADIENT_SHAPE_FIELDS),
     "create_frame": _tool(
