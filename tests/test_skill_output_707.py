@@ -34,7 +34,7 @@ def test_declared_sizes():
     assert (OUTPUTS["game-art"]["width"], OUTPUTS["game-art"]["height"], OUTPUTS["game-art"]["ratio"]) == (1024, 1824, "9:16")
     assert (OUTPUTS["linkedin-banner"]["width"], OUTPUTS["linkedin-banner"]["height"]) == (1584, 396)
     assert "ratio" not in OUTPUTS["linkedin-banner"]
-    assert OUTPUTS["linkedin-banner"]["images"] == 1 and OUTPUTS["pose-fission"]["images"] == 4
+    assert OUTPUTS["linkedin-banner"]["images"] == 1 and OUTPUTS["pose-fission"]["images"] == 1 and OUTPUTS["pose-fission"].get("agent_plan") is True  # #1113: count comes from the plan
 
 
 def test_ts_table_matches_python():
@@ -66,8 +66,11 @@ def test_apply_fills_from_display_name_and_floors_unknown_skills():
     assert (game["width"], game["height"], game["ratio"], game["count"]) == (1024, 1824, "9:16", 1)
     assert game["size_lock"] is True
     pose = apply_generate({"prompt": "turn"}, "电商同场景角色姿势裂变")
-    assert pose["skill"] == "pose-fission" and (pose["width"], pose["height"], pose["ratio"], pose["count"]) == (1536, 2048, "3:4", 1)
-    assert pose["size_lock"] is True
+    # #1113: agent_plan row, no placeholder canvas; the ratio table fills a named ratio.
+    assert pose["skill"] == "pose-fission" and pose["count"] == 1
+    assert "width" not in pose and "height" not in pose and "size_lock" not in pose
+    pose34 = apply_generate({"prompt": "turn", "ratio": "3:4"}, "电商同场景角色姿势裂变")
+    assert (pose34["width"], pose34["height"], pose34["ratio"], pose34["size_lock"]) == (1536, 2048, "3:4", True)
     banner = apply_generate({"prompt": "banner", "ratio": "16:9", "width": 1820, "height": 1024}, "LinkedIn Banner")
     assert banner["skill"] == "linkedin-banner"
     assert (banner["width"], banner["height"], banner["count"]) == (1584, 396, 1)
@@ -91,8 +94,9 @@ def test_templates_lock_layout_and_pixels():
     ba, pose, game, banner = (_instr(s) for s in ("before-after", "pose-fission", "game-art", "linkedin-banner"))
     assert "ONE comparison card" in ba and "1920" in ba and "1080" in ba and "16:9" in ba and "4:5" not in ba
     assert "separate images" in ba and "list_models" in ba
-    assert "1536" in pose and "2048" in pose and "3:4" in pose and "different pose and angle" in pose
-    assert "white backdrop" in pose and "one generate_image call per plan line" in pose
+    # #1113: no hardcoded pixels; the ratio table maps the confirmed ratio (default 3:4).
+    assert "1536" not in pose and "2048" not in pose and "3:4" in pose and "ratio table" in pose
+    assert "never a grid" in pose and "one generate_image call each" in pose
     assert "title bar" in game and "bottom navigation" in game and "1024" in game and "1824" in game
     assert "not key art" in game.lower() or "not key art" in game
     assert "standalone illustration" in game and "9:16" in game
@@ -179,7 +183,7 @@ async def test_linkedin_skips_list_models_expand_and_a_second_generate(monkeypat
 
 def test_pose_fission_template_changes_only_pose_and_angle():
     pose = _instr("pose-fission")
-    assert "change only pose and angle" in pose
+    assert "change only pose, camera angle and composition" in pose
     assert "change ONLY camera angle and framing" not in pose
     assert "camera angle and framing" not in pose
     assert "shot size" not in pose.lower()

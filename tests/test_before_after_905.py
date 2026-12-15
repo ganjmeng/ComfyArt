@@ -135,8 +135,9 @@ def test_905_other_exact_skills_ignore_user_ratio():
     assert (g["width"], g["height"], g["ratio"]) == (1024, 1824, "9:16") and "_user_ratio" not in g
     lb = apply_generate({"skill": "linkedin-banner", "_user_ratio": "1:1"}, user_text="1:1")
     assert (lb["width"], lb["height"]) == (1584, 396) and "ratio" not in lb and "_user_ratio" not in lb
+    # #1113: pose-fission is agent_plan (canvas follows the user's ratio table), not a fixed-size row.
     p = apply_generate({"skill": "pose-fission"}, user_text="4:5")
-    assert (p["width"], p["height"], p["ratio"]) == (1536, 2048, "3:4")
+    assert (p["width"], p["height"], p["ratio"]) == (1638, 2048, "4:5")
 
 
 def test_run_hint_states_the_user_ratio():

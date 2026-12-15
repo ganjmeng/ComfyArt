@@ -12,7 +12,7 @@ asks ONE upper-body swap question (id upper_body_swap), the test answers option 
 model calls generate_image once, and the app submits one Sunburst edit with refs
 [person, garment] at the person photo's 3:4 1536x2048, then places one image shape.
 
-pose-fission: the real #710 plan card renders four plan lines in the composer dock. Test 3
+pose-fission: the legacy #710 fixture renders four plan lines in the composer dock. Test 3
 clicks 开始生成 and its real Submit must return 202 (not the #971 422), then four jobs are
 submitted. Test 4 drives the same UI for the whole chain: four server-bound plan prompts
 (sha256-equal to the plan), four Nano Banana Pro 3:4 2k submits, four canvas image shapes.
@@ -37,6 +37,7 @@ import pytest
 
 from conftest import write_settings
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401  (real routes + local mock WaveSpeed)
+from test_shot_plan_710 import legacy_pose_fission  # noqa: F401
 from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
 
 pw = pytest.importorskip("playwright.async_api")
@@ -69,6 +70,21 @@ def built_dist():
 def no_paid_keys(monkeypatch):
     for key in ("WAVESPEED_API_KEY", "KIE_API_KEY", "DEEPSEEK_API_KEY", "REPLICATE_API_TOKEN"):
         monkeypatch.delenv(key, raising=False)
+
+
+@pytest.fixture
+def legacy_pose_browser(legacy_pose_fission, monkeypatch):
+    """Feed the legacy plan scanner the composer attachments without its canvas snapshot."""
+    from ComfyArt.api import bot_send
+
+    compose = bot_send.compose_provider_text
+
+    def compose_without_snapshot(text, *, lines=(), **kwargs):
+        # The canvas snapshot repeats the attachment shape ID in contextual metadata.
+        retained = [line for line in lines if not line.startswith("Canvas snapshot:")]
+        return compose(text, lines=retained, **kwargs)
+
+    monkeypatch.setattr(bot_send, "compose_provider_text", compose_without_snapshot)
 
 
 def _tc(i, name, args):
@@ -372,6 +388,11 @@ async def _bind_open_project(pg):
     return project, bound
 
 
+# #1113: skills whose plaza default opens the composer (chip + brief) instead of SkillRunDialog.
+PLAZA_COMPOSER_1113 = {"pose-fission"}
+PLAZA_BRIEF_1113 = "用这张模特图，同一场景做一组不同姿势的电商图。"
+
+
 async def _open_skill(p, app_url, lang, sid, sockets, dialog_ref=None, dialog_text=None,
                       preset_id=None, composer_name=None):  # noqa: F811
     try:
@@ -391,23 +412,36 @@ async def _open_skill(p, app_url, lang, sid, sockets, dialog_ref=None, dialog_te
     await card.scroll_into_view_if_needed()
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
-    dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
-    await dlg.wait_for(timeout=15000)
-    if preset_id is not None:
-        tile = dlg.locator(f'[data-testid="skill-run-preset"][data-preset="{preset_id}"]')
-        await tile.scroll_into_view_if_needed()
-        await tile.click()
-    # Default input: the dialog's one upload field when the skill needs one base photo.
-    if dialog_ref is not None:
-        await dlg.locator('input[type="file"]').first.set_input_files(str(dialog_ref))
-    if dialog_text is not None:
-        await dlg.locator('textarea').first.fill(dialog_text)
-    if dialog_ref is not None or dialog_text is not None:
-        await pg.wait_for_function(
-            "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
-            " return b && !b.disabled && !b.getAttribute('data-missing'); }"
-        )
-    await dlg.get_by_test_id("skill-run-go").click()
+    if sid in PLAZA_COMPOSER_1113:
+        # #1113: plaza default is composer chip + brief (no SkillRunDialog); the person photo is
+        # attached in the composer and a one-line brief is typed (no template selected).
+        await pg.locator(".ca-composer__input").wait_for(timeout=20000)
+        assert await pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]').count() == 0
+        if dialog_ref is not None:
+            await pg.locator('.ca-composer__foot input[type="file"]').set_input_files(str(dialog_ref))
+            await pg.wait_for_function(
+                "() => document.querySelectorAll('.ca-composer__chips [data-testid=user-ref-chip]').length === 1",
+                timeout=30000,
+            )
+        await pg.locator(".ca-composer__input").fill(dialog_text or PLAZA_BRIEF_1113)
+    else:
+        dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
+        await dlg.wait_for(timeout=15000)
+        if preset_id is not None:
+            tile = dlg.locator(f'[data-testid="skill-run-preset"][data-preset="{preset_id}"]')
+            await tile.scroll_into_view_if_needed()
+            await tile.click()
+        # Default input: the dialog's one upload field when the skill needs one base photo.
+        if dialog_ref is not None:
+            await dlg.locator('input[type="file"]').first.set_input_files(str(dialog_ref))
+        if dialog_text is not None:
+            await dlg.locator('textarea').first.fill(dialog_text)
+        if dialog_ref is not None or dialog_text is not None:
+            await pg.wait_for_function(
+                "() => { const b = document.querySelector('[data-testid=skill-run-go]');"
+                " return b && !b.disabled && !b.getAttribute('data-missing'); }"
+            )
+        await dlg.get_by_test_id("skill-run-go").click()
     await pg.locator(".ca-composer__input").wait_for(timeout=20000)
     label_key = {
         "clothing-swap": "skills.clothingSwap",
@@ -735,6 +769,7 @@ async def test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_f
             await browser.close()
 
 
+@pytest.mark.usefixtures("legacy_pose_browser")
 async def test_fullapp_pose_fission_plan_card_ui_submit_starts_generation(
         app_url, mock_ws, local_agent, ws_forward):  # noqa: F811
     """Click 开始生成 on the real plan card: the real Submit confirms the plan and starts 4 jobs."""
@@ -776,6 +811,7 @@ async def test_fullapp_pose_fission_plan_card_ui_submit_starts_generation(
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])
+@pytest.mark.usefixtures("legacy_pose_browser")
 async def test_fullapp_pose_fission_plan_confirmed_four_bound_nano_pro_submits(
         app_url, mock_ws, local_agent, ws_forward, lang):  # noqa: F811
     """Plan card → click A + real Submit → 4 bound Nano Banana Pro submits (sha256 = plan) → 4 canvas images."""
@@ -892,6 +928,7 @@ async def test_fullapp_pose_fission_plan_confirmed_four_bound_nano_pro_submits(
             await browser.close()
 
 
+@pytest.mark.usefixtures("legacy_pose_browser")
 async def test_fullapp_pose_fission_plan_skip_is_explicit_and_runs_the_shown_plan(
         app_url, mock_ws, local_agent, ws_forward):  # noqa: F811
     """跳过: 202 (no 422), recorded as a skip (empty answers), and the shown plan still runs."""
@@ -968,6 +1005,7 @@ async def test_fullapp_pose_fission_plan_skip_is_explicit_and_runs_the_shown_pla
             await browser.close()
 
 
+@pytest.mark.usefixtures("legacy_pose_browser")
 async def test_fullapp_pose_fission_plan_regenerate_then_start_uses_the_new_plan(
         app_url, mock_ws, local_agent, ws_forward):  # noqa: F811
     """换一组方案: 202 (no 422), a new four-line plan, then A → four prompts bound to the new plan."""

@@ -302,14 +302,16 @@ def test_current_skill_cannot_be_bypassed_and_new_run_does_not_inherit_ledger(ru
     assert ma._root("chat-ma") == (None, None)
 
 
-def test_unrelated_skills_asks_and_size_locks_unchanged(run):
+def test_multi_angle_setup_preserves_the_unrelated_pose_plan_and_ratio(run):
     rows, _ = run
     rows[0]["blocks"] = [{"type": "skill", "name": "pose-fission"}]
     raw = {"skill": "pose-fission", "prompt": "pose"}
     assert ma.prepare(raw) == (raw, None)
     spec = {"prompt": "unrelated", "options": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]}
     assert ma.normalize_card(spec) == spec
-    locked = apply_generate(raw)
+    unplanned = apply_generate(raw)
+    assert "width" not in unplanned and "height" not in unplanned
+    locked = apply_generate({**raw, "ratio": "3:4"})
     assert (locked["width"], locked["height"], locked["count"]) == (1536, 2048, 1)
     approval = {"kind": "run_approval", **spec}
     rows[0]["blocks"] = [{"type": "skill", "name": ma.SKILL}]
