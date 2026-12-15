@@ -1488,7 +1488,10 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "model": {"type": "string", "description": "trellis2, pixal3d, custom (assigned model3d workflow), or a WaveSpeed image_to_3d id from list_models; omit for the default. Multiple views use tripo3d/h3.1/multiview-to-3d"}, "views": _IDS}, approval="转 3D"),
     "place_html": _tool(
         "Place a web page on the canvas: html is one complete self-contained HTML document you wrote "
-        "(inline CSS/JS, images by absolute URL). width/height in canvas units.",
+        "(inline CSS/JS, images by absolute URL). width/height in canvas units. "
+        'For scripted same-page navigation, keep href="#section" for fallback. Preview can rewrite it '
+        'to about:srcdoc#section. Mark these links with data-nav, bind via a[data-nav] and read link.hash '
+        'instead of matching raw href. Keep focus and aria-current in sync with the destination.',
         {"html": {"type": "string"}, "name": {"type": "string"}, "x": _POINT, "y": _POINT,
          "width": _POINT, "height": _POINT},
         ["html"]),
