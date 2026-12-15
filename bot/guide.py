@@ -10,7 +10,9 @@ IMAGE_PROMPT_RULES = (
     "Preserve supplied copy. Leave space for missing contact details or QR artwork instead of "
     "inventing them. Clearly mark any requested sample data. "
     "For a follow-up view, reuse the actual canvas image ID in refs even if no new image is attached. "
-    "When the subject must stay the same, describe visible attachment points relative to fixed features. "
+    "When preserving a subject, inspect the reference before drafting. Name small distinctive fittings, "
+    "openings and markings in the prompt, locating each relative to a fixed feature. Preserve their "
+    "count and placement where visible. Do not invent extra parts or guess hidden details. "
     "When using references, state each image's assigned role in reference order. Separate visible details "
     "to preserve from requested changes. For example, take lighting from one image without copying its subject. "
     "When the brief calls for simplification, name the identifying features to keep and the shapes or strokes "
@@ -31,6 +33,9 @@ IMAGE_PROMPT_RULES = (
 
 VISUAL_REVIEW_RULES = (
     "Before reusing an output for dependent views, check the visible relationships they rely on. "
+    "For required matches, compare corresponding regions both ways for missing and added details. "
+    "Use view_canvas with contact_sheet and tile_crops for small features when available. "
+    "Check only what both views reveal and allow for the requested changes. "
     "When parts must fit, compare their full extents including protrusions and clearance at a common "
     "scale and depth. Treat occlusion or ambiguous perspective as unverified. If a visible conflict "
     "would propagate, flag it before proceeding and keep dependent work on hold. Never regenerate "
@@ -215,8 +220,7 @@ AGENT_GUIDE = (
     "For a series, use view_canvas(contact_sheet=true, ids=[...]) in delivery order to compare "
     "repetition, numbering, typography and subject continuity across the set. Zoom in separately for small copy. "
     + VISUAL_REVIEW_RULES +
-    "For small identity details across views, use tile_crops in the same order as ids to compare "
-    "corresponding parts side by side before reusing a reference. Allow for angle and lighting. "
+    "Supply tile_crops in the same order as ids. Allow for angle and lighting. "
     "Compare where distinctive parts attach relative to fixed landmarks, not screen coordinates. "
     "Separate visible conflicts from hidden or ambiguous details. "
     "To compare readability at equal size, set tile_width in pixels only with tile_crops, one crop per id. "
