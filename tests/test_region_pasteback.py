@@ -76,14 +76,14 @@ async def finish(group):
     raise AssertionError(h)
 
 
-def output(h):
+def output(h, mode="RGB"):
     ref = h["outputs"]["ws"]["images"][0]
-    return np.asarray(Image.open(io.BytesIO(wavespeed._read(wavespeed._ref_path(ref)))).convert("RGB"))
+    return np.asarray(Image.open(io.BytesIO(wavespeed._read(wavespeed._ref_path(ref)))).convert(mode))
 
 
 async def test_region_edit_sends_only_the_crop_to_sunburst_and_keeps_outside_pixels(curated, monkeypatch):
     H, W = 600, 800
-    orig = noise(H, W)
+    orig = np.dstack([noise(H, W), np.arange(W, dtype=np.uint8)[None, :].repeat(H, axis=0)])
     crop = {"x": 200, "y": 100, "w": 400, "h": 400}
     sel = (100, 120, 150, 100)  # inside the crop, crop coords
     inputs = {"feature": "image_edit", "image": put("orig.png", png(orig)), "mask": put("m.png", comfy_mask(400, 400, sel)),
@@ -93,12 +93,13 @@ async def test_region_edit_sends_only_the_crop_to_sunburst_and_keeps_outside_pix
     [(model, payload)] = curated["submits"]
     assert model == SUNBURST
     assert "mask_image" not in payload and len(payload["images"]) == 1  # only the crop goes up
-    out = output(await finish(group))
+    out = output(await finish(group), "RGBA")
     assert out.shape == orig.shape
     inside = np.zeros((H, W), bool)
     inside[crop["y"] + sel[1]:crop["y"] + sel[1] + sel[3], crop["x"] + sel[0]:crop["x"] + sel[0] + sel[2]] = True
     assert np.array_equal(out[~inside], orig[~inside])  # byte-identical outside the selection
-    assert (out[inside] == 7).all()
+    assert (out[inside, :3] == 7).all()
+    assert (out[inside, 3] == 255).all()
 
 
 async def test_user_model_wins_and_mask_free_edit_keeps_flare(curated):
