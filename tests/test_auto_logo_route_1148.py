@@ -42,11 +42,20 @@ def test_on_product_wordmark_does_not_use_the_logo_row():
         assert choice["auto"] is True
 
 
-def test_poster_excluding_extra_marks_keeps_the_text_route():
-    cfg = load_config()
-    prompt = "Vertical concert poster with typography. No logos other than the wordmark text."
-    assert choose("text_to_image", prompt, None, cfg)["category"] == "poster_text"
-    assert choose("text_to_image", prompt + " Design a logo.", None, cfg)["category"] == "logo"
+def test_quote_and_submit_distinguish_poster_copy_from_a_standalone_wordmark(monkeypatch):
+    poster = "Concert poster. No logos other than the wordmark"
+    standalone = "For a cafe, create only one asset. No logos other than the wordmark."
+    for prompt, expected in (
+        (poster + " text.", FLARE),
+        (poster + " for the venue.", FLARE),
+        (poster + " text. Design a logo.", RECRAFT),
+        (standalone, RECRAFT),
+    ):
+        sent = []
+        args = dict(size_lock=False, width=1080, height=1920, ratio="9:16")
+        quoted, _ = canvas.quote_route("generate_image", {"prompt": prompt, **args})
+        _run_generate(monkeypatch, prompt, sent=sent, **args)
+        assert [quoted] == sent == [expected], prompt
 
 
 def test_logo_design_prompt_still_uses_the_logo_row():
@@ -176,8 +185,10 @@ def _restore_catalog(saved: dict) -> None:
     wavespeed._catalog.update(saved)
 
 
-def _run_generate(monkeypatch, prompt: str, **extra):
+def _run_generate(monkeypatch, prompt: str, sent=None, **extra):
     async def submit(action, args, project, timeout, chat=""):
+        if sent is not None:
+            sent.append(args.get("model", load_config()["features"]["text_to_image"]["default"]))
         return {"ids": ["shape:g1"]}
 
     async def no_approval(label):

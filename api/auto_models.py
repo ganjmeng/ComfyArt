@@ -312,14 +312,16 @@ def _span_is_deliverable(text: str, start: int, end: int) -> bool:
     if (_BRIEF_BEFORE_EN.search(before) or _BRIEF_AFTER_EN.search(after)
             or _BRIEF_BEFORE_ZH.search(before) or _BRIEF_AFTER_ZH.search(after)):
         return True
-    # An exception to a ban on extra marks is not a request to design that mark.
-    if re.search(r"\b(?:no|without) (?:extra |other |additional )?(?:logos?|marks?|icons?) "
-                 r"(?:other than|apart from|except for|except) (?:the |an? )?$", before):
-        return False
     return not _mark_is_on_object(before, after)
 
 
-def _logo_marks_are_the_deliverable(cat: dict, text: str) -> bool:
+_MARK_EXCEPTION = re.compile(
+    r"\b(?:no|without) (?:extra |other |additional )?(?:logos?|marks?|icons?) "
+    r"(?:other than|apart from|except for|except) (?:the |an? )?$"
+)
+
+
+def _logo_marks_are_the_deliverable(cat: dict, text: str, categories: list) -> bool:
     """True when some logo-row keyword is the thing being made, not a mark on a host.
 
     No keyword span (the row matched another way) keeps today's logo route.
@@ -327,14 +329,22 @@ def _logo_marks_are_the_deliverable(cat: dict, text: str) -> bool:
     spans = [(s, e) for k in (cat.get("keywords") or []) for s, e in _spans(k, text) if not _negated(text, s)]
     if not spans:
         return True
-    return any(_span_is_deliverable(text, s, e) for s, e in spans)
+    # "No logos other than the wordmark" can itself be a wordmark brief.
+    # Only discount that mention when a separate poster/text task is present.
+    for start, end in spans:
+        if _MARK_EXCEPTION.search(_clause_before(text, start)):
+            if any(row.get("id") == "poster_text" and _matches(row, text) for row in categories):
+                continue
+        if _span_is_deliverable(text, start, end):
+            return True
+    return False
 
 
-def _logo_row_blocked(cat: dict, text: str) -> bool:
+def _logo_row_blocked(cat: dict, text: str, categories: list) -> bool:
     """#1058 / #1067 / #1148: not a logo task when the mark is only on a photo, a UI, or a host object."""
     if _is_photorealistic_product_photo(text) or _is_ui_design_board(text):
         return True
-    return not _logo_marks_are_the_deliverable(cat, text)
+    return not _logo_marks_are_the_deliverable(cat, text, categories)
 
 
 # #1148: a size lock (Output lock width×height, or an explicit ratio) may not land on a
@@ -781,7 +791,7 @@ def choose(feature: str, prompt: str, named: str | None, catalog: dict, masked: 
     for cat in spec["categories"]:
         if not _matches(cat, text):
             continue
-        if feature == "text_to_image" and cat.get("id") == "logo" and _logo_row_blocked(cat, text):
+        if feature == "text_to_image" and cat.get("id") == "logo" and _logo_row_blocked(cat, text, spec["categories"]):
             continue
         # #712: only an explicitly registered fallback may stand in; otherwise registered() raises
         model, failed = resolve(cat, f"{feature}/{cat['id']}")
