@@ -164,9 +164,30 @@ def test_ref_url_is_read_directly_and_refs_beat_attachments():
     assert ref_image_bytes(["shape:unknown"], "", attachments=[{"media_type": "image/png", "data": other}]) == _png(1600, 900)
 
 
-def test_chat_loop_resolves_reference_from_refs():
-    src = (ROOT / "bot/local_llm.py").read_text(encoding="utf-8")
-    assert 'ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None))' in src
+def test_chat_loop_sizes_from_the_requested_historical_upload():
+    from ComfyArt.bot.local_llm import LocalLlmProvider
+    from ComfyArt.bot.ref_orientation import ref_image_bytes
+    from ComfyArt.bot.providers import TurnRequest
+
+    old = _put_input("old-905.webp", COVER)
+    landscape, attachments = _landscape_att()
+    new = _put_input("new-905.png", landscape)
+    turn = TurnRequest(chat_id="test", attachments=attachments,
+                       user_text=f"[Attached image 1: shape id loose:0 — {new}. Use the shape id.]",
+                       history=[{"role": "user", "refs": [
+                           {"id": "loose:123", "kind": "image", "src": old}]}])
+    provider = LocalLlmProvider(base_url=lambda: "")
+    for refs, expected in [(["loose:123", "loose:0"], "4:5"), (["loose:0", "loose:123"], "16:9")]:
+        args = {"skill": "before-after", "prompt": "Compare", "refs": refs}
+        step = {"tool": "generate_image", "arguments": args}
+        [prepared] = provider._prepared_plan_steps([step], turn, None)
+        assert prepared["arguments"]["ratio"] == expected
+
+    # A missing current file must not revive a shadowed image or consult refs[1].
+    current = "shape id loose:123 — /api/view?filename=missing-905.webp&type=input."
+    assert ref_image_bytes(["loose:123", old], current, attachments, history=turn.history) == landscape
+    turn.history.append({"role": "user", "refs": [{"id": "loose:123", "kind": "video", "src": old}]})
+    assert ref_image_bytes(["loose:123"], history=turn.history) is None
 
 
 def _landscape_att():
