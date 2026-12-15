@@ -258,7 +258,15 @@ async def _contact_sheet(args, timeout):
         options = {"ids": [shape_id], "max_px": max(sizes[i]) if sizes else side - 4}
         if crops:
             options["crop"] = crops[i]
-        reply = await submit_command("view_canvas", options, PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
+        try:
+            reply = await submit_command("view_canvas", options, PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
+        except BrowserReplyUncertain:
+            raise
+        except ValueError as exc:
+            detail = f"Contact sheet tile {i + 1} of {len(ids)}: {exc}"
+            if crops and "crop source exceeds the preview limit" in str(exc):
+                detail += ". Inspect this item separately without a crop. Fine details remain unverified."
+            raise ValueError(detail) from exc
         # Whole previews may omit source metadata, but must not contradict the requested tile.
         if not crops and (reply.get("id") not in (None, shape_id) or reply.get("crop") is not None):
             raise ValueError(f"Unexpected preview for {shape_id}: expected the whole shape")
