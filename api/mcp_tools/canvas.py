@@ -47,6 +47,11 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+_CROP_RECT = {
+    "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
+    "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+}
+
 _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"])
 
 _GRADIENT_TYPES = ("linear", "radial")
@@ -140,51 +145,133 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
-def _compose_sheet(previews, columns, side):
-    rows = math.ceil(len(previews) / columns)
-    sheet = Image.new("RGB", (columns * side, rows * side), "#e5e5e5")
-    tiles = []
+def _compose_sheet(previews, columns, side, sizes=None, compact=False):
+    images = []
     for i, (shape_id, data) in enumerate(previews):
         with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
-            if max(image.size) > side - 4:
+            if sizes and image.size != sizes[i]:
+                raise ValueError(f"Unexpected tile size for {shape_id}, expected {sizes[i]}")
+            if not sizes and max(image.size) > side - 4:
                 raise ValueError("Canvas preview exceeded its requested size")
-            x = (i % columns) * side + (side - image.width) // 2
-            y = (i // columns) * side + (side - image.height) // 2
-            rgba = image.convert("RGBA")
-            sheet.paste(rgba, (x, y), rgba)
-            tiles.append({"id": shape_id, "x": x, "y": y, "width": image.width, "height": image.height})
+            images.append(image.convert("RGBA"))
+
+    # max_px is a ceiling. Keep the grid and two-pixel gutters, without
+    # stretching small detail crops or changing whole-image sheet dimensions.
+    cell_w = cell_h = side
+    if sizes or compact:
+        cell_w = max(image.width for image in images) + 4
+        cell_h = max(image.height for image in images) + 4
+    rows = math.ceil(len(images) / columns)
+    sheet = Image.new("RGB", (columns * cell_w, rows * cell_h), "#e5e5e5")
+    tiles = []
+    for i, ((shape_id, _), image) in enumerate(zip(previews, images)):
+        x = (i % columns) * cell_w + (cell_w - image.width) // 2
+        y = (i // columns) * cell_h + (cell_h - image.height) // 2
+        sheet.paste(image, (x, y), image)
+        tiles.append({"id": shape_id, "x": x, "y": y, "width": image.width, "height": image.height})
+        image.close()
     buffer = io.BytesIO()
     sheet.save(buffer, format="PNG")
     return {"width": sheet.width, "height": sheet.height, "tiles": tiles,
             "_images": [{"data": base64.b64encode(buffer.getvalue()).decode("ascii"), "mime": "image/png"}]}
 
 
+def _tile_layout(crops, width, columns, limit):
+    if not crops or type(width) is not int or width < 1:
+        raise ValueError("tile_width requires tile_crops and a positive integer width")
+    max_columns = min(len(crops), limit // (width + 4))
+    if not max_columns:
+        raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
+    sizes = []
+    for crop in crops:
+        w, h = crop["width"], crop["height"]
+        if max(w, h) >= 2**53 or width > w:
+            raise ValueError("Use safe integer crop dimensions and do not enlarge the source crop")
+        # Keep the same order of operations as previewPixels for landscape crops.
+        height = max(1, int(h * (width / w) + 0.5))
+        sizes.append((width, height))
+    # Keep the usual layout when possible. Tall crops may need more columns,
+    # while wide crops may fit only when stacked.
+    max_rows = limit // (max(h for _, h in sizes) + 4)
+    if max_rows * max_columns < len(crops):
+        raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
+    min_columns = math.ceil(len(crops) / max_rows)
+    return sizes, min(max(columns, min_columns), max_columns)
+
+
+def crop_measurements(sw, sh, x, y, width, height):
+    """Measure a validated crop in source pixels, independent of preview scaling."""
+    return {
+        "crop_area_percent": round(100 * width * height / (sw * sh), 4),
+        "crop_margins_px": {"left": x, "top": y, "right": sw - x - width, "bottom": sh - y - height},
+    }
+
+
+def _tile_source(shape_id, reply, crop):
+    info = {"crop": crop} if crop else {}
+    sw, sh = reply.get("source_width"), reply.get("source_height")
+    if reply.get("id") != shape_id or not all(type(n) is int and 0 < n < 2**53 for n in (sw, sh)):
+        return info
+    if crop:
+        if crop["x"] + crop["width"] > sw or crop["y"] + crop["height"] > sh:
+            return info
+        info.update(crop_measurements(sw, sh, **crop))
+    return dict(info, source_width=sw, source_height=sh)
+
+
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
-    if (set(args) - {"ids", "max_px"} or not isinstance(ids, list)
+    if (set(args) - {"ids", "max_px", "tile_crops", "tile_width"} or not isinstance(ids, list)
             or not 2 <= len(ids) <= 6
             or not all(isinstance(i, str) and re.fullmatch(r"shape:\S+", i) for i in ids)
-            or len(set(ids)) != len(ids)):
-        raise ValueError("Use 2–6 distinct canvas shape ids without crop or skill_image for a contact sheet")
+            or ("tile_crops" not in args and len(set(ids)) != len(ids))):
+        raise ValueError("Use 2–6 distinct shapes or regions without crop or skill_image for a contact sheet")
+    crops = args.get("tile_crops")
+    if "tile_crops" in args:
+        if not isinstance(crops, list) or len(crops) != len(ids):
+            raise ValueError("Supply one tile_crops rectangle per id")
+        for rect in crops:
+            if (not isinstance(rect, dict) or rect.keys() != _CROP_RECT.keys()
+                    or any(type(v) is not int or v < _CROP_RECT[k]["minimum"] for k, v in rect.items())):
+                raise ValueError("Invalid tile_crops rectangle")
+        regions = {(sid, *(rect[k] for k in _CROP_RECT)) for sid, rect in zip(ids, crops)}
+        if len(regions) != len(ids):
+            raise ValueError("Use distinct regions for repeated shape ids")
     limit = args.get("max_px", 1024)
     if type(limit) is not int or limit < 128:
         raise ValueError("A contact sheet needs max_px of at least 128")
     columns = 2 if len(ids) <= 4 else 3
-    side = min(limit, 2048) // columns
+    limit = min(limit, 2048)
+    sizes = None
+    if "tile_width" in args:
+        sizes, columns = _tile_layout(crops, args["tile_width"], columns, limit)
+    side = limit // columns
     previews = []
+    tile_info = []
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
-    for shape_id in ids:
+    for i, shape_id in enumerate(ids):
         remaining = deadline - loop.time()
         if remaining <= 0:
             raise ValueError("Contact sheet timed out. Review fewer items together.")
-        reply = await submit_command("view_canvas", {"ids": [shape_id], "max_px": side - 4},
-                                     PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
+        options = {"ids": [shape_id], "max_px": max(sizes[i]) if sizes else side - 4}
+        if crops:
+            options["crop"] = crops[i]
+        reply = await submit_command("view_canvas", options, PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
+        # Whole previews may omit source metadata, but must not contradict the requested tile.
+        if not crops and (reply.get("id") not in (None, shape_id) or reply.get("crop") is not None):
+            raise ValueError(f"Unexpected preview for {shape_id}: expected the whole shape")
+        if crops and (reply.get("id") != shape_id or reply.get("crop") != crops[i]):
+            raise ValueError(f"Unconfirmed crop for {shape_id}")
         if not reply.get("png"):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
-    return await asyncio.to_thread(_compose_sheet, previews, columns, side)
+        tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
+    result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
+    for tile, info in zip(result["tiles"], tile_info):
+        tile.update(info)
+    return result
 
 
 def _text_box_overlaps(shapes: list) -> list[list[str]]:
@@ -216,6 +303,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         args = dict(args)
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
+        if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
+            raise ValueError("tile_crops and tile_width require contact_sheet=true")
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
@@ -261,7 +350,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     source = ids[0]
                     if MCP_EXTERNAL.get() or "skill_image" in args:
                         raise ValueError("Use a chat image id only in its chat and without skill_image")
-                    url = loose_src_map(chat_id, images_only=True).get(source, "")
+                    url = loose_src_map(chat_id, images_only=True, history=True).get(source, "")
                     if not url.startswith("/api/view?") or not parse_qs(urlsplit(url).query).get("filename"):
                         raise ValueError("No matching image upload in this chat")
                     args["_attached_image"] = url
@@ -1166,12 +1255,21 @@ SPECS: dict[str, dict] = {
         "against the original for cut strokes; intentional bleed is fine.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "contact_sheet": {"type": "boolean", "description":
-             "Pack 2–6 distinct shape ids in supplied order into one preview without page gaps. "
-             "tiles gives preview coordinates only. No crop or skill_image. max_px at least 128."},
+             "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
+             "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "
+             "source_width and source_height give the original size for tile_crops. Estimate positions "
+             "relative to the tile, allowing for padding. No crop or skill_image. max_px at least 128."},
+         "tile_width": {"type": "integer", "minimum": 1, "description":
+             "With tile_crops, preview each crop at this exact width in pixels, preserving aspect ratio. "
+             "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},
+         "tile_crops": {"type": "array", "items": _schema(_CROP_RECT, list(_CROP_RECT)),
+             "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
+             "Use each source's own dimensions. Returned tiles[].crop is in source pixels. "
+             "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
+             "rectangle within the original, not the subject inside it."},
          "crop": _schema({
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
-             "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
-             "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+             **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
     "list_models": _tool(
         "WaveSpeed cloud models grouped by feature (text_to_image, image_edit, upscale_image, ...): id, "
@@ -1410,7 +1508,10 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "model": {"type": "string", "description": "trellis2, pixal3d, custom (assigned model3d workflow), or a WaveSpeed image_to_3d id from list_models; omit for the default. Multiple views use tripo3d/h3.1/multiview-to-3d"}, "views": _IDS}, approval="转 3D"),
     "place_html": _tool(
         "Place a web page on the canvas: html is one complete self-contained HTML document you wrote "
-        "(inline CSS/JS, images by absolute URL). width/height in canvas units.",
+        "(inline CSS/JS, images by absolute URL). width/height in canvas units. "
+        'For scripted same-page navigation, keep href="#section" for fallback. Preview can rewrite it '
+        'to about:srcdoc#section. Mark these links with data-nav, bind via a[data-nav] and read link.hash '
+        'instead of matching raw href. Keep focus and aria-current in sync with the destination.',
         {"html": {"type": "string"}, "name": {"type": "string"}, "x": _POINT, "y": _POINT,
          "width": _POINT, "height": _POINT},
         ["html"]),
