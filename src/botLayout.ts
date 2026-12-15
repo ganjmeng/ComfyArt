@@ -154,6 +154,7 @@ function describe(editor: Editor, shape: TLShape) {
     id: shape.id,
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
     name: nameOf(editor, shape) || undefined,
+    ...(shape.opacity !== 1 ? { opacity: shape.opacity } : {}),
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),

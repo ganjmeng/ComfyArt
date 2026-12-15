@@ -135,6 +135,11 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 return layer["height"]
 
             single = await measured_height(1, -0.5)
+            await call("update_shapes", {"updates": [{"id": overlay, "opacity": 0}, {"id": label, "opacity": 0.5}]})
+            revised = (await call("get_canvas", {"ids": [overlay, label]}))["shapes"]
+            assert {s["id"]: s["opacity"] for s in revised} == {overlay: 0, label: 0.5}
+            await call("update_shapes", {"updates": [{"id": overlay, "opacity": 1}, {"id": label, "opacity": 1}]})
+            assert all("opacity" not in s for s in (await call("get_canvas", {}))["shapes"])
             await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption"}]})
             double = await measured_height(single)
             assert 19 <= double - single <= 21
