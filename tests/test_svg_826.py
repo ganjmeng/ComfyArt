@@ -438,6 +438,9 @@ def test_agent_svg_picks_26_and_plain_auto_keeps_configured_default():
 @pytest.mark.parametrize(("wording", "output_format", "wants_svg"), [
     ("所有文字边缘如矢量排版般利落", None, False),
     ("像矢量图一样清晰", None, False),
+    ("仅用实黑与纯白，扁平矢量感", None, False),
+    ("边缘像 SVG 一样清晰", None, False),
+    ("矢量风格，导出矢量图", None, True),
     ("所有文字边缘如矢量排版般利落，另外导出 SVG", None, True),
     ("所有文字边缘如矢量排版般利落，另外生成矢量标志", None, True),
     ("所有文字边缘如矢量排版般利落，另外交付可编辑路径", None, True),
@@ -449,7 +452,8 @@ def test_reference_edit_distinguishes_vector_style_from_svg_delivery(wording, ou
         args["output_format"] = output_format
 
     choice = canvas.select_model("generate_image", args)
-    [step] = plan_quote.normalize_steps([{"tool": "generate_image", "arguments": args}])
+    # The quote also reads the step label, which is absent from the generation call.
+    [step] = plan_quote.normalize_steps([{"tool": "generate_image", "text": "矢量风格", "arguments": args}])
     assert svg_image.requests_svg(args) is wants_svg
     if wants_svg:
         assert choice["svg_error"]["kind"] == "svgEdit"

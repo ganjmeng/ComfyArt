@@ -22,8 +22,12 @@ SUNBURST = SUNBURST_T2I
 SVG_ADDON_USD = 0.02
 
 _SVG_RE = re.compile(r"(?<![A-Za-z0-9])svgs?(?![A-Za-z0-9])", re.I)
-# A comparison describes the appearance, not a request for a vector file.
-_VECTOR_SIMILE = re.compile(r"(?:如同?|像|仿佛)\s*矢量(?:排版|图形?|插画|线条)?\s*(?:一般|般|一样|那样)")
+# Only remove style cues. A separate request for an actual file still applies.
+_VECTOR_STYLE = re.compile(
+    r"(?:如同?|像|仿佛)\s*(?:矢量(?:排版|图形?|插画|线条|字体)?|SVG)\s*(?:一般|般|一样|那样)"
+    r"|矢量图?(?:感|风格)",
+    re.I,
+)
 
 _VIDEO = {"text_to_video", "image_to_video", "reference_to_video", "motion_control", "lip_sync", "animate_image"}
 # Readable copy. No vendor name (#712). Kept in lockstep with src/locales wsErr.svg*.
@@ -64,12 +68,8 @@ def _fmt(inputs: dict) -> str:
 
 
 def prompt_wants_svg(text: str) -> bool:
-    # Keep other format requests in the same prompt, including a second 矢量.
-    if "矢量" in (text or ""):
-        text = _VECTOR_SIMILE.sub(" ", text)
-    if any(w in (text or "") for w in ("矢量", "可编辑路径", "可編輯路徑")):
-        return True
-    return _SVG_RE.search(text or "") is not None
+    intent = _VECTOR_STYLE.sub(" ", text or "")
+    return any(w in intent for w in ("矢量", "可编辑路径", "可編輯路徑")) or bool(_SVG_RE.search(intent))
 
 
 def requests_svg(inputs: dict) -> bool:
