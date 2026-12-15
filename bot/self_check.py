@@ -185,8 +185,13 @@ _WAIT_FOR_EXPORT = re.compile(
     r"(?=\s*(?:[.!?,;\n]|$)|\s+before\b))", re.I,
 )
 _NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|[过過])|\b(?:re)?generate\b", re.I)
+# A source already on the canvas is not a request for another generation.
+_PLACED_SOURCE = re.compile(
+    r"生成(?:[实實]景照|照片|素材|[图圖]片|[图圖]像|(?:源|背景|[参參]考)[图圖])\s*已[经經]?\s*"
+    r"(?:(?:通过|透過)\s*Reference\s*)?(?:放到|放入|放在|置入|添加到)了?[画畫]布", re.I,
+)
 _NO_GENERATION = re.compile(
-    r"(?:不(?:要|用|得|必|需要)?|[无無]需|[别別]|勿|禁止|[严嚴]禁)\s*(?:(?:再|重新|另外?)\s*)?"
+    r"(?:不(?:要|用|得|必|需要|能)?|[无無]需|[别別]|勿|禁止|[严嚴]禁)\s*(?:(?:再|重新|另[外行]?)\s*)?"
     r"(?:(?:[调調]用|使用)\s*(?:[图圖]片|[图圖]像)?\s*)?$|\b(?:do not|don't|never|without)\s*$",
     re.I,
 )
@@ -798,7 +803,8 @@ def _native_exports(
     text = _CANVAS_REFERENCE.sub(" ", raw)
     if not generation_done and (_quoted_or_generated(blocks) or any(
         not (_NO_GENERATION.search(prefix) or _NO_GENERATION_LIST.search(prefix))
-        for prefix in (text[:match.start()] for match in _NEW_IMAGE.finditer(text))
+        for prefix in (text[:match.start()] for match in _NEW_IMAGE.finditer(text)
+                       if not _PLACED_SOURCE.match(text, match.start()))
     )):
         return None, {}, set()
     raw_clauses = _export_clauses(raw)
