@@ -945,6 +945,16 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
             generated = min(checks, key=lambda sc: (sc.passed, sc.in_flight))
             generated.by_kind = {sc.goal.kind: sc.to_dict() for sc in checks}
             goal = generated.goal
+        elif goal is None and not _REVIEW_ONLY.search(goal_text) and any(
+            not _NO_GENERATION.search(goal_text[:verb.start()]) for verb in _REVIEW_ACTION.finditer(goal_text)
+        ):
+            # A design brief need not name the medium. Only actual submissions,
+            # never an absent input or an unanswered quote, establish it here.
+            batch = _submitted_image_batch(blocks)
+            if not batch:
+                return SelfCheck(None)
+            goal, receipts = batch
+            generated = _generation_check(goal, receipts, canvas_ids, paired=True)
         else:
             generated = _generation_check(goal, blocks, canvas_ids)
         if not (generated.applies and generated.passed and goal.kind == "image"):
@@ -993,6 +1003,48 @@ def _export_check(native_goal, exports, required, canvas_export_revisions, unava
     sc.placed_ids = _delivery_ids(live_ids, required, native_goal.count)
     sc.placed = len(sc.placed_ids)
     return sc
+
+
+def _submitted_image_batch(blocks: list[dict]) -> Optional[tuple[Goal, list[dict]]]:
+    """Recover only the latest fully submitted image plan. No implicit retry for missing jobs."""
+    from .local_llm import _json_obj, _tool_base
+
+    quote = None
+    jobs: set[str] = set()
+    count = start = 0
+    for i, block in enumerate(blocks or []):
+        if not isinstance(block, dict):
+            continue
+        name = _tool_base(str(block.get("name") or ""))
+        if name == "quote_plan":
+            jobs.clear()
+            count = 0
+            if block.get("type") == "tool_use":
+                quote = block
+            elif (quote and block.get("type") == "tool_result" and block.get("id")
+                  and block["id"] == quote.get("id")):
+                args = quote.get("input")
+                steps = args.get("steps") if isinstance(args, dict) else None
+                if isinstance(steps, list) and steps and all(
+                    isinstance(step, dict) and _tool_base(str(step.get("tool") or "")) == "generate_image"
+                    for step in steps
+                ):
+                    count = confirmed_plan_count([quote, block], "image")
+                start = i + 1
+                quote = None
+        elif count and block.get("type") == "tool_result" and name == "generate_image":
+            data = _json_obj(str(block.get("text") or ""))
+            if (block.get("status") != "success" or not isinstance(data, dict)
+                    or data.get("cancelled") or data.get("error") or data.get("submitted") is False
+                    or data.get("status") in ("error", "declined", "cancelled", "needs_input")
+                    or not isinstance(data.get("ids"), list)):
+                return None
+            if not data["ids"] or not all(isinstance(sid, str) and sid.strip() for sid in data["ids"]):
+                return None
+            jobs.update(data["ids"])
+    if count and len(jobs) == count:
+        return Goal("image", count), blocks[start:]
+    return None
 
 
 def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Optional[set], *, paired: bool = False) -> SelfCheck:
