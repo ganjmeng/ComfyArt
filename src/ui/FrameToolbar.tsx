@@ -138,7 +138,7 @@ async function childFiles(editor: Editor, frame: TLFrameShape) {
     // SVG props.src is only a raster preview. Use the same attachment as ImageToolbar.
     const svg = typeof asset.meta.svgDownload === 'string' ? asset.meta.svgDownload : ''
     const name = (svg && typeof asset.meta.svgName === 'string' && asset.meta.svgName) || asset.props.name || 'download'
-    const failed = () => new Error(t('frameToolbar.downloadFailed', name))
+    const failed = () => new Error(t('err.requestFailed', name))
     if (svg && !svg.startsWith('/comfyart/svg_download?')) throw failed()
     const response = await fetch(svg || asset.props.src)
     if (!response.ok) throw failed()

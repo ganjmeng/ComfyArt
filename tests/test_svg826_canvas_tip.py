@@ -180,6 +180,6 @@ def test_frame_downloads_original_svg(browser, fixture_page):
     assert batch.value.suggested_filename == "path.svg"
     assert batch.value.path().read_bytes() == original
     page.route("**/comfyart/svg_download?*", lambda route: route.fulfill(status=404, body="missing"))
-    with page.expect_console_message(predicate=lambda msg: "无法下载 path.svg" in msg.text):
+    with page.expect_console_message(predicate=lambda msg: "请求失败（path.svg）" in msg.text):
         page.get_by_title("打包下载", exact=True).click()
     page.close()
