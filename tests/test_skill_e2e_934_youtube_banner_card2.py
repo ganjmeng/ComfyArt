@@ -24,7 +24,7 @@ from PIL import Image, ImageDraw
 from ask_card_pages import open_banner_chat, answer_scroll_card, inspect_and_answer, inspect_pages, inspect_scroll_card, wait_dock
 from conftest import FakeProvider, write_settings
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401
-from test_skill_param_guard_e2e_956_957 import _call
+from test_skill_param_guard_e2e_956_957 import LOC, _call
 
 pw = pytest.importorskip("playwright.async_api")
 
@@ -255,6 +255,15 @@ async def test_fullapp_card2_thumbs_descriptions_and_pagination(
         else:
             pytest.fail("card 2 did not appear")
 
+        # #1478: exercise reconnect in one locale and uninterrupted delivery in the other.
+        if lang == "zh":
+            await pg.reload()
+            await pg.locator(".ca-composer__input").wait_for()
+            await pg.get_by_title(LOC[lang]["agentPanel.chatHistory"]).first.click()
+            await pg.locator(".ca-history__item").first.click()
+            await wait_dock(pg)
+            await pw.expect(pg.get_by_test_id("ask-answer-bubble")).to_have_count(1)
+
         await _shot(pg, f"card2-q1-{lang}")
         pages = await inspect_pages(pg, 2)
         assert len(pages) == 2
@@ -298,6 +307,7 @@ async def test_fullapp_card2_thumbs_descriptions_and_pagination(
         got = {k: v.get("selected") for k, v in (asked2.get("answers") or {}).items()}
         assert got == {"yt_direction": ["A"], "yt_text_mode": ["A"]}, asked2
         await pg.get_by_text(DONE[lang]).first.wait_for(timeout=20000)
+        await pw.expect(pg.get_by_test_id("ask-answer-bubble")).to_have_count(2)
         assert mock_ws["submits"] == [] and mock_ws["quotes"] == []
         await browser.close()
 
