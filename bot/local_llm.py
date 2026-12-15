@@ -3400,11 +3400,13 @@ class LocalLlmProvider(AgentProvider):
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (
                 single and (not gate.strict or paid[0].get("needs_image_confirmation"))):
+            # The error receipt also reads steps. If preparation fails, no
+            # model-proposed steps have been verified for this turn.
+            steps = []
             try:
                 if quote_item is not None:
                     steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, run)
                 else:
-                    steps = []
                     for it in paid:
                         st = self._implicit_step(it, lang)
                         st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
