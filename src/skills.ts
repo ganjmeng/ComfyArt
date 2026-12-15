@@ -1259,8 +1259,8 @@ function skillReadRange(args: Record<string, unknown>) {
 }
 
 function skillReadFits(result: Record<string, unknown>) {
-  // Indented JSON is a conservative bound on the MCP serializer's whitespace.
-  return JSON.stringify(result, null, 1).length <= SKILL_READ_WIRE_LIMIT
+  // Match compact skill replies in api/mcp.py. UTF-16 length also counts both halves of astral characters.
+  return JSON.stringify(result).length <= SKILL_READ_WIRE_LIMIT
 }
 
 function skillReadBoundary(text: string, offset: number) {

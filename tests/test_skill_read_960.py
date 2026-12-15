@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from ComfyArt.bot._cli_common import TOOL_RESULT_CAP
-from ComfyArt.bot.local_llm import _skill_read_key, cap_tool_result
+from ComfyArt.bot.local_llm import _CACHED_SKILL_NOTE, _skill_read_key, cap_tool_result
 
 ROOT = Path(__file__).resolve().parents[1]
 needs_node = pytest.mark.skipif(
@@ -86,6 +86,32 @@ def test_long_bundled_file_is_paged_and_short_read_keeps_the_old_shape() -> None
     assert r["past"]["content"] == "" and r["past"]["hasMore"] is False
     assert "past the end" in r["past"]["note"]
     assert "notes.md" in r["missingPath"]["error"]  # no silent empty read
+
+
+@needs_node
+async def test_brand_skill_read_fits_with_instructions_and_output(monkeypatch) -> None:
+    from ComfyArt.api import mcp
+
+    brand = report()["brandRead"]
+    args = brand["args"]
+
+    async def relay(arguments):
+        assert arguments == args
+        return brand["result"]
+
+    monkeypatch.setitem(mcp.TOOLS["skill"], "handler", relay)
+    monkeypatch.setattr(mcp.paid_guard, "resolve_guard_chat_id", lambda: "")
+    response = await mcp._tools_call({"name": "skill", "arguments": args})
+    assert response and not response["isError"]
+    wire = response["content"][0]["text"]
+    payload = json.loads(wire)
+    assert payload["instructions"] == brand["instructions"]
+    assert payload["output"] == brand["output"]
+    assert {"content", "offset", "next_offset", "has_more"}.isdisjoint(payload)
+    for lang, note in _CACHED_SKILL_NOTE.items():
+        cached = note + wire
+        assert len(cached) <= TOOL_RESULT_CAP
+        assert cap_tool_result(cached, "skill", args, lang) == cached
 
 
 # --- the tool-result cap now says the tail is missing and how to fetch it -----------------

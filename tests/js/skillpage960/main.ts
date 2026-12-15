@@ -104,6 +104,17 @@ async function main() {
   }
   out.caseDistinctPacks = caseDistinctPacks
 
+  // Use the longer English display name when exercising the result budget.
+  setLang('en')
+  const brand = S.BUILTIN_SKILLS.find((skill) => skill.id === 'brand-identity-director')!
+  const brandArgs = { action: 'read', id: brand.id }
+  out.brandRead = {
+    args: brandArgs,
+    result: await S.skillTool(brandArgs),
+    instructions: brand.instructions,
+    output: S.SKILL_OUTPUT[brand.id],
+  }
+
   console.log(JSON.stringify(out))
 }
 main()
