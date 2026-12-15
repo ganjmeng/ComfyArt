@@ -146,7 +146,8 @@ async def test_place_design_error_not_a_mockup(bot_client):
 
 async def test_place_html_happy(bot_client):
     await _open(bot_client)
-    html = "<!doctype html><html><body><h1>Hi</h1></body></html>"
+    html = """<!doctype html><a data-nav href="#intro">Read</a><h1 id="intro">Hi</h1>
+    <script>const link = document.querySelector('a[data-nav]'); link.onclick = () => document.title = link.hash</script>"""
     call = await _call(bot_client, "place_html", {"html": html, "name": "Landing", "width": 800, "height": 600})
     commands = await _answer_commands(
         bot_client, lambda c: {"ok": True, "result": {"id": "shape:html1"}}
