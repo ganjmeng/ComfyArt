@@ -1,0 +1,194 @@
+[
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape1",
+        "$shape0"
+      ],
+      "contact_sheet": true,
+      "max_px": 1100
+    }
+  },
+  {
+    "name": "create_frame",
+    "arguments": {
+      "name": "木语工坊 KIGU ｜白橡木书桌台面翻新对比",
+      "width": 2048,
+      "height": 1152,
+      "x": 2120,
+      "y": -684
+    },
+    "creates": [
+      "$shape2"
+    ]
+  },
+  {
+    "name": "place_image",
+    "arguments": {
+      "frame": "$shape2",
+      "id": "$shape1",
+      "x": 0,
+      "y": 0,
+      "width": 1024,
+      "height": 1024,
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 1,
+        "bottom": 1
+      }
+    },
+    "creates": [
+      "$shape3"
+    ]
+  },
+  {
+    "name": "place_image",
+    "arguments": {
+      "frame": "$shape2",
+      "id": "$shape0",
+      "x": 1024,
+      "y": 0,
+      "width": 1024,
+      "height": 1024,
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 1,
+        "bottom": 1
+      }
+    },
+    "creates": [
+      "$shape4"
+    ]
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape2",
+      "kind": "rect",
+      "items": [
+        {
+          "x": 0,
+          "y": 1024,
+          "width": 2048,
+          "height": 128,
+          "fill": "#F8F4EB"
+        },
+        {
+          "x": 1021,
+          "y": 0,
+          "width": 6,
+          "height": 1024,
+          "fill": "#F8F4EB"
+        },
+        {
+          "x": 1023,
+          "y": 1056,
+          "width": 2,
+          "height": 64,
+          "fill": "#D6C9B7"
+        }
+      ]
+    },
+    "creates": [
+      "$shape5",
+      "$shape6",
+      "$shape7"
+    ]
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "$shape2",
+      "text": "翻新前",
+      "x": 48,
+      "y": 1048,
+      "width": 300,
+      "font_size": 62,
+      "font_weight": 700,
+      "letter_spacing": 5,
+      "color": "#38291E",
+      "align": "left",
+      "font": "Noto Sans CJK SC"
+    },
+    "creates": [
+      "$shape8"
+    ]
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "$shape2",
+      "text": "翻新后",
+      "x": 1072,
+      "y": 1048,
+      "width": 300,
+      "font_size": 62,
+      "font_weight": 700,
+      "letter_spacing": 5,
+      "color": "#38291E",
+      "align": "left",
+      "font": "Noto Sans CJK SC"
+    },
+    "creates": [
+      "$shape9"
+    ]
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "$shape2",
+      "text": "木语工坊 KIGU",
+      "x": 530,
+      "y": 1061,
+      "width": 442,
+      "font_size": 42,
+      "font_weight": 600,
+      "letter_spacing": 3,
+      "color": "#624734",
+      "align": "right",
+      "font": "Noto Sans CJK SC"
+    },
+    "creates": [
+      "$shape10"
+    ]
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "$shape2",
+      "text": "效果示意 · 非实拍",
+      "x": 1548,
+      "y": 1063,
+      "width": 448,
+      "font_size": 38,
+      "font_weight": 400,
+      "letter_spacing": 2,
+      "color": "#624F40",
+      "align": "right",
+      "font": "Noto Sans CJK SC"
+    },
+    "creates": [
+      "$shape11"
+    ]
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape2"
+      ],
+      "max_px": 1200
+    }
+  },
+  {
+    "name": "export_artboard",
+    "arguments": {
+      "id": "$shape2",
+      "width": 2048,
+      "height": 1152
+    }
+  }
+]

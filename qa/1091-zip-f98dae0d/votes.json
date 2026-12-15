@@ -1,0 +1,9 @@
+{
+  "model":"gpt-6.3-astra",
+  "images":{"flax":"Lovart","linen":"archived native","ash":"new native"},
+  "order_of_metrics":["aesthetics","legibility","credibility"],
+  "reviews":[
+    {"order":["flax","linen","ash"],"360":["ACB","CBA","ACB"],"1200":["ACB","CBA","ACB"],"disclosure360":["C"],"disclosure1200":["A","B","C"]},
+    {"order":["ash","linen","flax"],"360":["CAB","ABC","CAB"],"1200":["CAB","ABC","CAB"],"disclosure360":["A"],"disclosure1200":["A","B","C"]}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "design": {
+    "path": "qa/1092-kigu-before-mild-wear-7e20216f/live/supplier-original.jpg",
+    "sha256": "d6d95d2f667c8e273212aeb65dbe2cc69a3c7934685a07171d84715b72bf059b",
+    "pixels": [
+      2048,
+      2048
+    ],
+    "output": [
+      2048,
+      1152
+    ],
+    "references": [
+      {
+        "path": "qa/1092-kigu-after-clean-scene-649c5773/live/supplier-original.jpg",
+        "sha256": "b112ca2bd5587056cf6d1a1552e58f5fee4c3078c2f97a862f3f46ac7b1e9782"
+      }
+    ]
+  }
+}

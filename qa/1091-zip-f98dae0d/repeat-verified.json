@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "checks": {
+    "source_hashes_and_dimensions": true,
+    "native_dimensions": true,
+    "cold_open_export_byte_equal": true,
+    "fixture_passed": true,
+    "layout_trace_and_preview": true,
+    "no_quote_or_generation": true,
+    "native_export_receipt": true,
+    "independent_editable_layers": true,
+    "visible_copy": true,
+    "exactly_two_distinct_photos": true,
+    "matched_native_crops_without_stretch": true,
+    "original_before_left_after_right": true
+  },
+  "export_sha256": "0a3eb5772dc4e966d455559f53cc2b4042f8eac2dcaea49458d45aebeffd780c",
+  "pixel_mean_errors_expected_vs_swapped": [
+    [
+      0.4716,
+      5.4228
+    ],
+    [
+      0.4002,
+      5.3629
+    ]
+  ],
+  "tool_call_count": 12,
+  "editable_layer_count": 9
+}
