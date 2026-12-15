@@ -7,6 +7,7 @@ import { download, downloadUrl } from '../psd'
 import { AUDIO, HTML, LOTTIE, MODEL, snapshots, type HtmlShape, type ModelShape } from '../shapes/EmbedShapes'
 import { ColorPicker } from './ColorPicker'
 import { htmlDownload, HtmlEmbedFrame } from './HtmlEmbedFrame'
+import { HtmlPackageButton } from './HtmlPackageButton'
 import { Icons } from './icons'
 import { selectionToolbarPosition } from './panelPlace'
 import { useElementSize, useSelectionRect } from './selection'
@@ -73,9 +74,11 @@ export function EmbedToolbar({ onError }: { onError: (msg: string) => void }) {
         </button>
       )}
       <div className="ca-bar__sep" />
+      {shape.type === HTML && <HtmlPackageButton key={shape.id} shape={shape as HtmlShape} onError={onError} />}
       <button
         type="button"
         className="ca-bar__btn ca-bar__btn--icon"
+        aria-label={t('common.download')}
         title={t('common.download')}
         onClick={() => (shape.type === HTML
           ? download(htmlDownload((shape as HtmlShape).props.html), p.name.endsWith('.html') ? p.name : `${p.name}.html`)
