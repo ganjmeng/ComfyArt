@@ -169,10 +169,13 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 for x in (0.23, 0.86):
                     assert rgb.getpixel((round(w * x), h // 3)) == (80, 130, 200)
             await page.evaluate("""id => window.__caEditor.updateShape({
-              id, type: 'image', props: {flipX: false, flipY: true}
+              id, type: 'image', props: {flipX: false, flipY: true, h: 179.68}
             }) && true""", recrop_id)
             mirror = await call("get_canvas", {"ids": [recrop_id]})
             vertical, = json.loads(mirror["content"][0]["text"])["shapes"]
+            assert vertical["height"] == 180 and vertical["unrounded_bounds"]["height"] == pytest.approx(179.68)
+            overview = await call("get_canvas", {})
+            assert all("unrounded_bounds" not in row for row in json.loads(overview["content"][0]["text"])["shapes"])
             assert vertical["flip_y"] and "flip_x" not in vertical
             assert vertical["crop"] == {"left": 0.2, "top": 0, "right": 1, "bottom": 0.9}
             assert not mock_ws["submits"] and not mock_ws["quotes"]

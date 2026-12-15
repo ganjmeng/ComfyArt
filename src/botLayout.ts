@@ -140,7 +140,7 @@ function nameOf(editor: Editor, shape: TLShape): string {
   return mediaAsset(editor, shape)?.props.name || (shape.props as { name?: string }).name || ''
 }
 
-function describe(editor: Editor, shape: TLShape) {
+function describe(editor: Editor, shape: TLShape, targeted: boolean) {
   const b = editor.getShapePageBounds(shape)!
   const parent = editor.getShape(shape.parentId as TLShapeId)
   const gen = genInfoOf(shape)
@@ -150,12 +150,15 @@ function describe(editor: Editor, shape: TLShape) {
   const image = shape.type === 'image' ? shape.props : null
   // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
   const crop = image?.crop
+  // A one-pixel seam can be hidden by the rounded overview. Keep page bounds distinct from local props.
+  const fractional = targeted && image && ![b.x, b.y, b.w, b.h].every(Number.isInteger)
   return {
     id: shape.id,
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
     name: nameOf(editor, shape) || undefined,
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
+    ...(fractional ? { unrounded_bounds: { x: b.x, y: b.y, width: b.w, height: b.h } } : {}),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
     ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
     ...(crop ? { crop: {
@@ -621,7 +624,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
     const wanted = args.ids ? new Set(args.ids) : null
     const matches = toPageShapes(editor, ids).filter(s => s.type !== COMMENT && (!wanted || wanted.has(s.id)))
-    const shapes = matches.slice(offset, offset + MAX_SHAPES).map(s => describe(editor, s))
+    const shapes = matches.slice(offset, offset + MAX_SHAPES).map(s => describe(editor, s, wanted !== null))
     const next = offset + shapes.length
     const kit = linkedKit(editor.getDocumentSettings().meta.brandKit)
     return {
