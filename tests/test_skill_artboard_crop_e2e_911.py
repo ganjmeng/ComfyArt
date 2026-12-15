@@ -50,6 +50,9 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                                          "height": 40, "fill": "#274f8e"})
                 await call("add_text", {"frame": fid, "x": 134, "y": 56, "width": 102, "font_size": 25,
                                         "text": "Cut at edge", "color": "#181f2f"})
+                # 91 / 260 * 180 falls just below 63 in floating point.
+                whole, [png] = await call("view_canvas", {"ids": [fid], "max_px": 91})
+                assert Image.open(BytesIO(png)).size == (whole["width"], whole["height"]) == (91, 63)
                 crop = {"x": 30, "y": 35, "width": 150, "height": 80}
                 params = {"ids": [fid], "crop": crop}
                 await call("view_canvas", {"crop": crop}, error="exactly one artboard")
