@@ -193,6 +193,20 @@ def _wait(results):
              "text": json.dumps({"results": results})}]
 
 
+def test_submitted_plan_needs_distinct_jobs_and_an_active_creation_request():
+    blocks = _qa_blocks()
+    assert not check(GOAL, blocks[:2]).applies  # quote alone
+    assert not check(GOAL, blocks[:-1] + [blocks[-3]]).applies  # duplicate submission
+    assert not check(GOAL, blocks + blocks[:1]).applies  # a newer plan is still open
+    assert not check("只审图，不生成。原简报：" + GOAL, blocks).applies
+    assert not check(GOAL, [*blocks[:1], dict(blocks[1], id="stale"), *blocks[2:]]).applies
+    mixed = _qa_blocks()
+    mixed[0]["input"]["steps"].append({"tool": "generate_video"})
+    assert not check(GOAL, mixed).applies
+    other = check("Design a brand system without reference images", blocks)
+    assert other.pending_ids == QA_IDS and other.missing == 0
+
+
 def test_three_awaited_boards_on_canvas_pass():
     blocks = _qa_blocks() + _wait([{"id": i, "status": "done", "shapes": [{"id": i}]} for i in QA_IDS])
     sc = check(GOAL, blocks, canvas_ids=set(QA_IDS))
