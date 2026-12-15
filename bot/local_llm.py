@@ -1,7 +1,5 @@
 import asyncio
-import base64
 import hashlib
-import io
 import json
 import logging
 import os
@@ -427,34 +425,15 @@ def _view_canvas_key(name: str, args: dict) -> str:
 
 def _crop_readback(args: dict, reply: dict, image: str):
     """Validate source geometry at any preview size. Fingerprint only full-resolution pixels."""
-    from PIL import Image
+    from ..api.canvas_preview import read_crop_png
 
-    crop = args.get("crop")
-    target = reply.get("id")
-    if (not isinstance(crop, dict) or not isinstance(target, str) or not target.startswith("shape:")
-            or args.get("ids") != [target] or not image.startswith("data:image/png;base64,")):
+    if not image.startswith("data:image/png;base64,"):
         return None
-    rect = {k: crop.get(k) for k in ("x", "y", "width", "height")}
-    x, y, w, h = rect.values()
-    sw, sh = reply.get("source_width"), reply.get("source_height")
-    limit = args.get("max_px", 1024)
-    if (not all(type(n) is int and 0 <= n < 2**53 for n in (x, y, w, h, sw, sh, limit))
-            or min(w, h, limit) < 1 or x + w > sw or y + h > sh or reply.get("crop") != rect):
+    sample = read_crop_png(args, reply, image.split(",", 1)[1])
+    if sample is None:
         return None
-    # Match previewPixels in the browser, including Math.round on half pixels.
-    scale = min(1, min(limit, 2048) / max(w, h))
-    size = tuple(max(1, int(n * scale + 0.5)) for n in (w, h))
-    if (reply.get("width"), reply.get("height")) != size:
-        return None
-    try:
-        with Image.open(io.BytesIO(base64.b64decode(image.split(",", 1)[1], validate=True)), formats=["PNG"]) as png:
-            if png.size != size:
-                return None
-            png.load()
-            digest = hashlib.sha256(png.convert("RGBA").tobytes()).digest() if size == (w, h) else None
-            return (target, sw, sh, x, y, w, h), digest
-    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
-        return None
+    key, pixels = sample
+    return key, hashlib.sha256(pixels.tobytes()).digest() if pixels.size == key[-2:] else None
 
 
 def _already_viewed(key: str, viewed: Optional[set]) -> bool:

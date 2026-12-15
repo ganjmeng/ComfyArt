@@ -1,0 +1,92 @@
+"""Verified canvas crop readbacks and optional review hints in original pixel coordinates."""
+import base64
+import io
+
+from PIL import Image
+
+
+def read_crop_png(args: dict, reply: dict, image: str):
+    """Return verified geometry and RGBA pixels only for a confirmed browser crop."""
+    crop = args.get("crop")
+    target = reply.get("id")
+    if (not isinstance(crop, dict) or not isinstance(target, str) or not target.startswith("shape:")
+            or args.get("ids") != [target] or not isinstance(image, str)):
+        return None
+    rect = {k: crop.get(k) for k in ("x", "y", "width", "height")}
+    x, y, w, h = rect.values()
+    sw, sh = reply.get("source_width"), reply.get("source_height")
+    limit = args.get("max_px", 1024)
+    if (not all(type(n) is int and 0 <= n < 2**53 for n in (x, y, w, h, sw, sh, limit))
+            or min(w, h, limit) < 1 or x + w > sw or y + h > sh or reply.get("crop") != rect):
+        return None
+    # Match previewPixels in the browser, including Math.round on half pixels.
+    scale = min(1, min(limit, 2048) / max(w, h))
+    size = tuple(max(1, int(n * scale + 0.5)) for n in (w, h))
+    if (reply.get("width"), reply.get("height")) != size:
+        return None
+    try:
+        with Image.open(io.BytesIO(base64.b64decode(image, validate=True)), formats=["PNG"]) as png:
+            if png.size != size or png.is_animated:
+                return None
+            return (target, sw, sh, x, y, w, h), png.convert("RGBA")
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return None
+
+
+def _spans(active):
+    """Contiguous content bands. One noisy scan line is not a gutter."""
+    import numpy as np
+
+    active[1:-1] |= active[:-2] & active[2:]
+    edges = np.flatnonzero(np.diff(np.r_[False, active, False]))
+    return [(int(a), int(b)) for a, b in edges.reshape(-1, 2) if b - a >= max(8, len(active) * .05)]
+
+
+def _panel_boxes(image):
+    """Suggest dense rectangular fields on a shared matte, never assume equal divisions."""
+    import numpy as np
+
+    if min(image.size) < 32:
+        return []
+    rgb = Image.new("RGB", image.size, "white")
+    rgb.paste(image, mask=image.getchannel("A"))
+    pixels = np.asarray(rgb)
+    h, w = pixels.shape[:2]
+    # Estimate the matte only from nearly solid rows/columns. Allow for paper
+    # texture and occasional small labels in the gap between photographs.
+    sample = pixels[::max(1, h // 192), ::max(1, w // 192)]
+    tones = []
+    for lines in (sample, sample.transpose(1, 0, 2)):
+        colors = np.median(lines, axis=1)
+        similar = np.abs(lines - colors[:, None, :]).max(axis=2) <= 12
+        tones.extend(colors[similar.mean(axis=1) >= .98])
+    if len(tones) < 2:
+        return []
+
+    matte = np.median(tones, axis=0).astype(int)
+    ink = np.zeros((h, w), dtype=bool)
+    for channel, value in enumerate(matte):
+        plane = pixels[:, :, channel]
+        ink |= (plane < int(value) - 22) | (plane > int(value) + 22)
+
+    boxes = []
+    for top, bottom in _spans(ink.mean(axis=1) > .1):
+        row = ink[top:bottom]
+        for left, right in _spans(row.mean(axis=0) > .25):
+            # Exclude sparse headings, thin borders, and blocks of text.
+            if row[:, left:right].mean() >= .75:
+                boxes.append((left, top, right, bottom))
+    return boxes if 2 <= len(boxes) <= 12 else []
+
+
+def panel_candidates(args, reply, png):
+    sample = read_crop_png(args, reply, png)
+    if sample is None:
+        raise ValueError("Unconfirmed crop for panel detection")
+    (_, _, _, x, y, width, height), image = sample
+    boxes = []
+    for left, top, right, bottom in _panel_boxes(image):
+        x0, x1 = (round(edge * width / image.width) for edge in (left, right))
+        y0, y1 = (round(edge * height / image.height) for edge in (top, bottom))
+        boxes.append(dict(x=x + x0, y=y + y0, width=x1 - x0, height=y1 - y0))
+    return boxes

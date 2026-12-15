@@ -338,6 +338,15 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and args.keys() & {"tile_crops", "tile_width", "tile_ratio"}:
             raise ValueError("tile_crops, tile_width and tile_ratio require contact_sheet=true")
+        find_panels = False
+        if action == "view_canvas" and isinstance(args.get("crop"), dict) and "find_panels" in args["crop"]:
+            args["crop"] = dict(args["crop"])
+            find_panels = args["crop"].pop("find_panels")
+            ids = args.get("ids")
+            if type(find_panels) is not bool or (find_panels and (
+                    not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str)
+                    or not ids[0].startswith("shape:") or "skill_image" in args)):
+                raise ValueError("crop.find_panels requires a boolean and one canvas shape id")
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
@@ -444,6 +453,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if find_panels:
+            from ..canvas_preview import panel_candidates
+            images = result.get("_images") or []
+            if len(images) != 1:
+                raise ValueError("Expected one crop preview for panel detection")
+            result["panel_candidates"] = await asyncio.to_thread(panel_candidates, args, result, images[0]["data"])
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:
@@ -1301,6 +1316,10 @@ SPECS: dict[str, dict] = {
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it."},
          "crop": _schema({
+             "find_panels": {"type": "boolean", "description":
+                 "For one canvas shape, suggest panel_candidates in source pixels from this crop. "
+                 "Use a full-board crop to locate image panels separated by plain gutters. "
+                 "Estimates only, in reading order. Check visually before reusing as tile_crops."},
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),

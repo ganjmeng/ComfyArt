@@ -617,6 +617,55 @@ async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch,
         assert [image.getpixel(point) for point in positions] == colors
 
 
+async def test_panel_suggestions_from_confirmed_source_pixels(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    # A nonzero source offset and a half-size preview with uneven panels and gutters.
+    crop = dict(x=15, y=23, width=400, height=240)
+    args = dict(ids=["shape:board"], crop=dict(crop, find_panels=True), max_px=200)
+    assert _view_canvas_key("view_canvas", args) != _view_canvas_key("view_canvas", dict(args, crop=crop))
+    result = dict(id="shape:board", source_width=512, source_height=300,
+                  width=200, height=120, crop=crop)
+    pixels = Image.new("RGB", (200, 120), "#f0e8dd")
+    pixels.paste("navy", (4, 5, 194, 42))
+    pixels.paste("red", (4, 55, 194, 113))
+
+    async def render(action, options, *_, **kwargs):
+        assert action == "view_canvas" and options["crop"] == crop
+        png = io.BytesIO()
+        pixels.save(png, "PNG")
+        return {"png": base64.b64encode(png.getvalue()).decode(), **result}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    normal = await view(dict(args, crop=crop))
+    found = await view(args)
+    assert "panel_candidates" not in normal and found["_images"] == normal["_images"]
+    assert found["panel_candidates"] == [
+        dict(x=23, y=33, width=380, height=74), dict(x=23, y=133, width=380, height=116),
+    ]
+    assert args["crop"]["find_panels"] is True
+    pixels.paste("red", (4, 42, 194, 55))
+    assert (await view(args))["panel_candidates"] == []
+    pixels.paste("black", (0, 0, 200, 120))
+    pixels.paste("white", (7, 6, 72, 116))
+    pixels.paste("orange", (78, 6, 192, 116))
+    assert (await view(args))["panel_candidates"] == [
+        dict(x=29, y=35, width=130, height=220), dict(x=171, y=35, width=228, height=220),
+    ]
+    for change in (dict(ids=["loose:0"]), dict(ids=[]), dict(crop=dict(crop, find_panels="yes"))):
+        with pytest.raises(ValueError, match="find_panels"):
+            await view({**args, **change})
+    for change in (dict(id="shape:other"), dict(crop=None), dict(png="not PNG"), dict(width=199)):
+        result.update(change)
+        with pytest.raises(ValueError, match="crop"):
+            await view(args)
+        result.update(id="shape:board", crop=crop, width=200)
+        result.pop("png", None)
+
+
 async def test_contact_sheet_previews_target_ratio_before_scaling(monkeypatch):
     import base64
     import io
