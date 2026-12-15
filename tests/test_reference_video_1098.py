@@ -576,15 +576,16 @@ def test_video_only_cap_sums_two_ordered_sources(video_catalog, local_billing_vi
     assert plan["price_cap_usd"] == 1.30  # ceil(2 + 121/24) + 5 output seconds
 
 
-@pytest.mark.parametrize(("extension", "price_cap"), [("png", 1.10), ("jpg", None)])
+@pytest.mark.parametrize(("extension", "price_cap"), [("png", 1.10), ("jpg", None), ("missing", None)])
 def test_mixed_cap_checks_same_image_source_format(
     video_catalog, local_billing_video, extension, price_cap,
 ):
     import folder_paths
     from PIL import Image
 
-    name = f"style.{extension}"
-    Image.new("RGB", (32, 32), "navy").save(Path(folder_paths.get_input_directory()) / name)
+    name = "missing.png" if extension == "missing" else f"style.{extension}"
+    if extension != "missing":
+        Image.new("RGB", (32, 32), "navy").save(Path(folder_paths.get_input_directory()) / name)
     chat = _chat()
     source = f"/api/view?filename={name}&type=input"
     refs = ["shape:first-style", "shape:second-style"]
@@ -658,11 +659,11 @@ async def test_unusable_style_inputs_do_not_offer_start(monkeypatch, local_billi
     assert not run.paid
 
 
-def test_mixed_video_keeps_history_aliases_in_requested_order(video_catalog, local_billing_video):
+def test_mixed_video_keeps_history_aliases_in_requested_order(mixed_style_inputs):
     from ComfyArt.api.bot_turns import loose_src_map
 
-    chat = _chat()
-    first, second = [f"/api/view?filename={name}.png&type=input" for name in ("primary", "detail")]
+    chat, _, paths = mixed_style_inputs
+    first, second = [f"/api/view?filename={path.removesuffix(' [input]')}&type=input" for path in paths]
     for url in (first, second):
         chat_store.create_message(chat_id=chat, role="user", blocks=[
             {"type": "image", "url": url, "shape": "loose:0"},
@@ -672,5 +673,6 @@ def test_mixed_video_keeps_history_aliases_in_requested_order(video_catalog, loc
     plan = reference_video.prepare(
         {**ARGUMENTS, "reference_images": ["loose:0", earlier]}, MODEL_CATALOG, chat
     )[reference_video.CONTRACT]
+    assert plan["price_cap_usd"] == 1.10
     assert plan["sources"]["reference_images"] == [second, first]
     assert plan["sources"]["reference_videos"] == [SOURCE]

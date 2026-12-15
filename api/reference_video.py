@@ -240,13 +240,13 @@ def _qualified_image_sources(plan: dict, profile: dict) -> bool:
     from PIL import Image
 
     for source in sources:
-        path = wavespeed._local_path(source)
-        if not path:
-            return False
         try:
+            path = wavespeed._local_path(source)
+            if not path:
+                return False
             with Image.open(path, formats=(mixed["image_format"],)) as image:
                 image.verify()
-        except (OSError, SyntaxError, Image.DecompressionBombError):
+        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
             return False
     return True
 
