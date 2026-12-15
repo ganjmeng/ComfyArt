@@ -134,8 +134,17 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                     assert layer["letter_spacing"] == spacing
                 return layer["height"]
 
+            async def lines():
+                layer = (await call("get_canvas", {"ids": [label]}))["shapes"][0]
+                return layer["line_count"]
+
             single = await measured_height(1, -0.5)
-            await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption"}]})
+            assert await lines() == 1
+            for tracking, count in [(6, 2), (0, 1)]:
+                await call("update_shapes", {"updates": [{"id": label, "text": "2026.12.20 ABC",
+                                                           "font": "monospace", "letter_spacing": tracking}]})
+                assert await lines() == count
+            await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption", "font": "Arial", "letter_spacing": -0.5}]})
             double = await measured_height(single)
             assert 19 <= double - single <= 21
             await call("update_shapes", {"updates": [{"id": label, "line_height": 1.25}]})
@@ -168,6 +177,9 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert [layers[key]["kind"] for key in (child, *tiles, arrow)] == ["rect", "rect", "rect", "path"]
             wanted = [s for s in scene["shapes"] if s["id"] in (child, label, arrow)]
             subset = await call("get_canvas", {"ids": [arrow, label, child, "shape:missing"], "offset": 1})
+            for item in subset["shapes"]:
+                if item["id"] == label:
+                    assert item.pop("line_count") == 2
             assert subset["shapes"] == wanted[1:]
             assert not (await call("get_canvas", {"ids": []}))["shapes"]
             text = layers[label]

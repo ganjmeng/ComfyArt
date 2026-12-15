@@ -10,6 +10,7 @@ import {
   T,
   useEditor,
   useValue,
+  type Editor,
   type JsonObject,
   type RecordProps,
   type TLResizeInfo,
@@ -63,6 +64,50 @@ export function textStyle(p: TextShape['props']): React.CSSProperties {
   }
 }
 
+function textBoxStyle(p: TextShape['props']): React.CSSProperties {
+  return {
+    ...textStyle(p),
+    fontSize: `${p.size}px`,
+    width: p.autoSize ? 'max-content' : `${p.w}px`,
+    whiteSpace: p.autoSize ? 'pre' : 'pre-wrap',
+    wordBreak: 'break-word',
+  }
+}
+
+function displayText(text: string) {
+  return text.endsWith('\n') || !text ? `${text}\u200b` : text
+}
+
+// Targeted reads only. Culled layers have no DOM box, and page bounds may be
+// rotated or still awaiting layout. Measure the same plain text in one batch.
+export function measureTextLines(editor: Editor, shapes: TLShape[]) {
+  const host = document.createElement('div')
+  host.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;contain:strict'
+  const boxes = new Map<TextShape['id'], HTMLDivElement>()
+  for (const shape of shapes) {
+    if (shape.type !== TEXT || shape.props.rich) continue
+    const box = document.createElement('div')
+    // A fixed strut keeps the count independent of fractional leading and ink overflow.
+    Object.assign(box.style, textBoxStyle(shape.props), { position: 'absolute', lineHeight: '16px' })
+    box.textContent = displayText(shape.props.text)
+    host.appendChild(box)
+    boxes.set(shape.id, box)
+  }
+  const counts = new Map<TextShape['id'], number>()
+  if (boxes.size) {
+    editor.getContainer().appendChild(host)
+    try {
+      for (const [id, box] of boxes) {
+        const lines = box.offsetHeight / 16
+        if (lines > 0 && Number.isInteger(lines)) counts.set(id, lines)
+      }
+    } finally {
+      host.remove()
+    }
+  }
+  return counts
+}
+
 function Text({ shape }: { shape: TextShape }) {
   const editor = useEditor()
   const editing = useValue('editing', () => editor.getEditingShapeId() === shape.id, [editor, shape.id])
@@ -80,17 +125,12 @@ function Text({ shape }: { shape: TextShape }) {
     }
   })
 
-  const style: React.CSSProperties = {
-    ...textStyle(p),
-    width: p.autoSize ? 'max-content' : p.w,
-    whiteSpace: p.autoSize ? 'pre' : 'pre-wrap',
-    wordBreak: 'break-word',
-  }
+  const style = textBoxStyle(p)
 
   return (
     <HTMLContainer className="ca-text" style={{ overflow: 'visible', pointerEvents: editing ? 'all' : undefined }}>
       <div ref={box} className="ca-text__box" style={{ ...style, visibility: editing ? 'hidden' : undefined }}>
-        {p.rich ? <RichView doc={p.rich} /> : p.text.endsWith('\n') || !p.text ? `${p.text}​` : p.text}
+        {p.rich ? <RichView doc={p.rich} /> : displayText(p.text)}
       </div>
       {editing && (
         <RichInput
