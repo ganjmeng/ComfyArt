@@ -456,7 +456,9 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         if shape not in ids:
             return {}
         png = io.BytesIO()
-        Image.new("RGB", (96, 48), "red" if shape == ids[0] else "blue").save(png, "PNG")
+        tile = Image.new("RGB", (96, 48), "red" if shape == ids[0] else "blue")
+        tile.putpixel((95, 47), (7, 19, 31))
+        tile.save(png, "PNG")
         reply = {"png": base64.b64encode(png.getvalue()).decode()}
         if "crop" in options:
             requested_crops.append((shape, options["crop"]))
@@ -499,6 +501,10 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     cropped = await view(cropped_args)
     assert requested_crops == list(zip(ids, crops))
     assert [(tile["id"], tile["crop"]) for tile in cropped["tiles"]] == list(zip(ids, crops))
+    with Image.open(io.BytesIO(base64.b64decode(cropped["_images"][0]["data"]))) as image:
+        assert image.size == (cropped["width"], cropped["height"]) == (200, 52)
+        assert [(t["x"], t["y"]) for t in cropped["tiles"]] == [(2, 2), (102, 2)]
+        assert image.getpixel((197, 49)) == (7, 19, 31)
     first, second = cropped["tiles"]
     assert [t["source_width"] for t in (first, second)] == [192, 384]
     assert [t["crop_area_percent"] for t in (first, second)] == [25, 6.25]
