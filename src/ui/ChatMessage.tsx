@@ -836,7 +836,6 @@ function QuestionCard({ b }: { b: BotBlock }) {
   const showPager = pageCount > 1
   const shown = scrollCard ? questions : onPage
 
-  const setQ = (id: string, next: QState) => setStates((s) => ({ ...s, [id]: next }))
   const go = (n: number) => {
     const next = Math.max(1, Math.min(pageCount, n))
     setPage(next)
@@ -891,7 +890,7 @@ function QuestionCard({ b }: { b: BotBlock }) {
         )}
       </div>
       <div className="ca-q__body" ref={bodyRef} inert={sending} onScroll={scrollToSubmit ? syncEnd : undefined} data-testid="question-body">
-        {shown.map((q) => (
+        {shown.map((q, index) => (
           <QuestionBlock
             key={q.reviewed_artboards ? JSON.stringify([chatId, b.ask_id, q.id]) : q.id}
             q={q}
@@ -899,7 +898,11 @@ function QuestionCard({ b }: { b: BotBlock }) {
             review={q.reviewed_artboards
               ? { chatId, askId: b.ask_id, questionId: q.id }
               : undefined}
-            onChange={(next) => setQ(q.id, next)}
+            onChange={(next) => {
+              // Follow direct answers without scrolling the input away from the user.
+              if (scrollCard && declaredPages === 1) setPage(index + 1)
+              setStates((s) => ({ ...s, [q.id]: next }))
+            }}
           />
         ))}
       </div>

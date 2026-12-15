@@ -402,8 +402,10 @@ async def test_overflowing_single_page_keeps_submit(app_url, mock_ws, agent, ws_
         await pw.expect(submit).to_be_disabled()
         for block in await card.locator(".ca-q__block").all():
             await block.locator("button.ca-q__opt").first.click()
-        await card.locator(".ca-q__chev").last.click()
+        cursor = card.locator(".ca-q__page span[aria-live]")
+        await pw.expect(cursor).to_have_text("2 of 2")
         await card.locator(".ca-q__chev").first.click()
+        await pw.expect(cursor).to_have_text("1 of 2")
         await pw.expect(submit).to_contain_text("Submit")
         await pw.expect(submit).to_be_enabled()
         assert agent.asked is None
