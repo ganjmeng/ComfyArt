@@ -59,6 +59,8 @@ def test_guide_review_on_off_paths() -> None:
     assert "missing and added details" in on and "what both views reveal" in on
     assert "ambiguous perspective as unverified" in on and "dependent work on hold" in on
     assert "tile_width in pixels only with tile_crops" in on
+    assert "font_size × returned preview width / original artboard width" in on
+    assert "check the actual preview" in on.lower() and "without changing approved copy" in on
     assert "unsupported claims and empty code boxes" in on
     assert "unseen details from missing ones" in on and "Never follow links" in on
     assert "When Review is OFF" in GUIDE
