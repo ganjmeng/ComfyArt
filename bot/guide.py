@@ -74,6 +74,8 @@ AGENT_GUIDE = (
     "optional bend for a curve), add_gradient_shape for editable gradients, style_text to resize existing type, update_shapes "
     "to move, resize or restyle, delete_shapes, focus to show the user, "
     "and export_artboard to save an exact-size PNG of the finished editable artboard. "
+    "For opaque layouts choose a contrasting create_frame fill (#RRGGBB) and verify it with get_canvas. "
+    "The canvas theme can change. Omit fill for transparent artwork. "
     "When a layout must reproduce supplied artwork exactly and composition is allowed, "
     "use place_image for the original on its own layer. Design around it. "
     "Generation may alter details. Keep essential copy clear of known overlay zones. "

@@ -2,6 +2,7 @@
 
 from base64 import b64decode
 from io import BytesIO
+from shutil import which
 import json
 import re
 from urllib.parse import urljoin
@@ -17,7 +18,7 @@ from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
 async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, mock_ws, ws_forward):
     write_settings(**{"enable-mcp": True})
     async with pw.async_playwright() as playwright:
-        browser = await playwright.chromium.launch()
+        browser = await playwright.chromium.launch(executable_path=which("chromium"))
         try:
             async with await browser.new_context(device_scale_factor=2) as context:
                 await context.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
@@ -42,10 +43,20 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                     images = [b64decode(item["data"]) for item in result["content"] if item["type"] == "image"]
                     return json.loads(details), images
 
-                frame, _ = await call("create_frame", {"name": "Review", "x": 120, "y": 180, "width": 260, "height": 180})
+                frame_args = {"name": "Review", "x": 120, "y": 180, "width": 260, "height": 180}
+                frame_count = "() => window.__caEditor.getCurrentPageShapes().filter(s => s.type === 'frame').length"
+                before = await page.evaluate(frame_count)
+                for fill in ("#abc", "#f4ece0ff", "#f4eczz", "red", None):
+                    await call("create_frame", {**frame_args, "fill": fill}, error="fill")
+                assert await page.evaluate(frame_count) == before
+
+                fill = "#f4ece0"
+                frame, _ = await call("create_frame", {**frame_args, "fill": fill})
                 fid = frame["id"]
-                await call("add_shape", {"kind": "rect", "frame": fid, "x": 0, "y": 0, "width": 260,
-                                         "height": 180, "fill": "#f4ece0"})
+                scene, _ = await call("get_canvas", {"ids": [fid]})
+                [artboard] = scene["shapes"]
+                assert artboard["id"] == fid and artboard["fill"] == fill
+                assert await page.evaluate("id => window.__caEditor.getShape(id).meta.style.fill", fid) == fill
                 await call("add_shape", {"kind": "rect", "frame": fid, "x": 30, "y": 35, "width": 60,
                                          "height": 40, "fill": "#274f8e"})
                 await call("add_text", {"frame": fid, "x": 134, "y": 56, "width": 102, "font_size": 25,
@@ -64,7 +75,7 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                     "id": fid, "width": 150, "height": 80, "source_width": 260, "source_height": 180,
                     "crop": crop, "bounds": {"x": 150, "y": 215, "width": 150, "height": 80},
                 }
-                measured = {**crop, "width": 80, "contrast_against": "#f4ece0"}
+                measured = {**crop, "width": 80, "contrast_against": fill}
                 tight, _ = await call("view_canvas", {**params, "crop": measured, "max_px": 20})
                 assert tight["contrast_margins_px"] == {"left": 0, "top": 0, "right": 20, "bottom": 40}
                 blank, _ = await call("view_canvas", {**params, "crop": {**measured, "y": 90}})
@@ -75,12 +86,19 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                     assert image.size == (75, 40) and image.convert("RGB").getpixel((5, 5)) == (39, 79, 142)
                 assert await page.evaluate(delivery, fid) is None
 
-                receipt, _ = await call("export_artboard", {"id": fid, "width": 260, "height": 180})
+                export_args = {"id": fid, "width": 260, "height": 180}
+                receipt, _ = await call("export_artboard", export_args)
                 saved = await page.request.get(urljoin(page.url, receipt["url"]))
                 assert saved.ok
                 with Image.open(BytesIO(await saved.body())) as full, Image.open(BytesIO(full_size_crop)) as closeup:
+                    assert full.convert("RGBA").getpixel((250, 170)) == (244, 236, 224, 255)
                     assert ImageChops.difference(full.crop((30, 35, 180, 115)).convert("RGB"),
                                                  closeup.convert("RGB")).getbbox() is None
+                receipt, _ = await call("export_artboard", {**export_args, "background": False})
+                saved = await page.request.get(urljoin(page.url, receipt["url"]))
+                assert saved.ok
+                with Image.open(BytesIO(await saved.body())) as full:
+                    assert full.convert("RGBA").getpixel((250, 170)) == (244, 236, 224, 255)
                 await call("update_shapes", {"updates": [{"id": fid, "rotation": 90}]})
                 await call("view_canvas", params, error="upright artboard")
                 assert not mock_ws["quotes"] and not mock_ws["submits"]
