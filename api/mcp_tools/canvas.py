@@ -167,10 +167,11 @@ def _compose_sheet(previews, columns, side, sizes=None):
             "_images": [{"data": base64.b64encode(buffer.getvalue()).decode("ascii"), "mime": "image/png"}]}
 
 
-def _tile_sizes(crops, width, columns, limit):
+def _tile_layout(crops, width, columns, limit):
     if not crops or type(width) is not int or width < 1:
         raise ValueError("tile_width requires tile_crops and a positive integer width")
-    if (width + 4) * columns > limit:
+    max_columns = min(len(crops), limit // (width + 4))
+    if not max_columns:
         raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
     sizes = []
     for crop in crops:
@@ -180,9 +181,13 @@ def _tile_sizes(crops, width, columns, limit):
         # Keep the same order of operations as previewPixels for landscape crops.
         height = max(1, int(h * (width / w) + 0.5))
         sizes.append((width, height))
-    if (max(h for _, h in sizes) + 4) * math.ceil(len(crops) / columns) > limit:
+    # Keep the usual layout when possible. Tall crops may need more columns,
+    # while wide crops may fit only when stacked.
+    max_rows = limit // (max(h for _, h in sizes) + 4)
+    if max_rows * max_columns < len(crops):
         raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
-    return sizes
+    min_columns = math.ceil(len(crops) / max_rows)
+    return sizes, min(max(columns, min_columns), max_columns)
 
 
 def crop_measurements(sw, sh, x, y, width, height):
@@ -228,8 +233,10 @@ async def _contact_sheet(args, timeout):
         raise ValueError("A contact sheet needs max_px of at least 128")
     columns = 2 if len(ids) <= 4 else 3
     limit = min(limit, 2048)
+    sizes = None
+    if "tile_width" in args:
+        sizes, columns = _tile_layout(crops, args["tile_width"], columns, limit)
     side = limit // columns
-    sizes = _tile_sizes(crops, args["tile_width"], columns, limit) if "tile_width" in args else None
     previews = []
     tile_info = []
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
