@@ -207,6 +207,8 @@ def test_generate_and_followup_refs_lock_identity():
     assert "facial features" in instr and "hairstyle" in instr
     assert "authentic skin texture" in instr
     assert "frame_direction" in instr
+    from ComfyArt.api.portrait_studio import SHOT_KEYS
+    assert all(re.search(rf"\b{shot}\b", instr) for shot in SHOT_KEYS)
     assert "soft studio lighting" in instr
     assert instr.count('ref_modes: ["content"]') >= 2  # generation + follow-up
 
