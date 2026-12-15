@@ -662,7 +662,8 @@ async def test_undecodable_attachment_shows_unreadable_copy_and_does_not_send(tm
     assert not (tmp_path / "unread.json").exists()
 
 
-def test_tool_images_use_the_planner_jpeg_and_unreadable_ones_stay_blocked():
+@pytest.mark.asyncio
+async def test_tool_images_use_the_planner_jpeg_and_unreadable_ones_stay_blocked(monkeypatch):
     from PIL import Image as _Image
     from ComfyArt.bot.llm_usd_gate import user_notice
     from ComfyArt.bot.local_llm import planner_image_url
@@ -679,8 +680,27 @@ def test_tool_images_use_the_planner_jpeg_and_unreadable_ones_stay_blocked():
     blocked = official_input_bound(_image_turn(kept), price_snapshot("deepseek-flash"))
     assert blocked.code == "unbounded_multimodal"
     assert user_notice(blocked.code, "en").startswith("This reference image can't be read directly")
-    assert "planner_image_url(" in inspect.getsource(local_llm.LocalLlmProvider._emit_mcp)
-    assert "planner_image_url(" in inspect.getsource(local_llm.LocalLlmProvider._run_fallback_tool)
+
+    provider = local_llm.LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    receipt = '{"width":2000,"height":1000,"tiles":[]}'
+
+    async def fake_mcp(*args):
+        return receipt, [raw_url]
+
+    monkeypatch.setattr(provider, "_mcp_call_tool", fake_mcp)
+    turn = TurnRequest(chat_id="preview", user_text="Inspect")
+    normal = await provider._emit_mcp(
+        dict(name="view_canvas", args={}, id="v", cached=False, skill_key=""),
+        session=None, turn=turn, emit=_emit, handle=TurnHandle(), done=[], lang="en",
+        skill_cache={}, llm_model="local",
+    )
+    fallback = []
+    await provider._run_fallback_tool(None, "", _emit, "en", fallback, [], "view_canvas", {})
+    for messages in (normal, fallback):
+        assert messages[-2]["content"] == receipt
+        caption, image = local_llm._tool_image_parts(messages[-1])
+        assert image["image_url"]["url"] == planned
+        assert "1568x784" in caption["text"] and "2000x1000" in caption["text"]
 
 
 def _png_ihdr(width: int, height: int) -> bytes:

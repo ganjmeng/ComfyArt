@@ -2053,7 +2053,7 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 
 
-def planner_image_url(url: str) -> str:
+def _planner_image_copy(url: str) -> tuple[str, tuple[int, int] | None]:
     """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
@@ -2067,7 +2067,7 @@ def planner_image_url(url: str) -> str:
     from ..api.bot_media import PlannerPixelOverflow, planner_jpeg
 
     if type(url) is not str or not url.startswith("data:") or "," not in url:
-        return url
+        return url, None
     _header, payload = url.split(",", 1)
     try:
         raw = base64.b64decode(payload, validate=True)
@@ -2079,8 +2079,12 @@ def planner_image_url(url: str) -> str:
         from .llm_usd_gate import LlmBudgetBlocked
         raise LlmBudgetBlocked("image_too_large", "image decode ran out of memory")
     except (binascii.Error, ValueError, OSError, SyntaxError):
-        return url
-    return f"data:{planned['media_type']};base64,{planned['data']}"
+        return url, None
+    return f"data:{planned['media_type']};base64,{planned['data']}", (planned["width"], planned["height"])
+
+
+def planner_image_url(url: str) -> str:
+    return _planner_image_copy(url)[0]
 
 
 def _planner_image_part(attachment: dict) -> dict:
@@ -2099,6 +2103,22 @@ def _user_content(text: str, attachments: Optional[list[dict]]):
 
 KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM each round
 _TOOL_IMAGES_PREFIX = "Images returned by "
+
+
+def _tool_image_message(name: str, result_text: str, images: list[str]) -> dict:
+    copies = [_planner_image_copy(url) for url in images]
+    caption = f"{_TOOL_IMAGES_PREFIX}{name}:"
+    # Keep the MCP coordinate system intact. Only the model sees the resized copy.
+    if _tool_base(name) == "view_canvas" and len(copies) == 1 and (size := copies[0][1]):
+        meta = _json_obj(result_text) or {}
+        w, h = meta.get("width"), meta.get("height")
+        if type(w) is int and type(h) is int and w > 0 and h > 0 and (w, h) != size:
+            caption += (f" Preview shown at {size[0]}x{size[1]} from a {w}x{h} render."
+                        " Tile positions refer to the render. Use source pixels for crop requests.")
+    return {"role": "user", "content": [
+        {"type": "text", "text": caption},
+        *({"type": "image_url", "image_url": {"url": url}} for url, _ in copies),
+    ]}
 
 
 def _tool_image_parts(message: dict) -> list[dict] | None:
@@ -3201,10 +3221,7 @@ class LocalLlmProvider(AgentProvider):
             await emit(BotEvent(t="notify", text=user_notice))
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if images:
-            out.append({"role": "user", "content": [
-                {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
-            ]})
+            out.append(_tool_image_message(name, result_text, images))
         return out
 
     async def _emit_result(self, item: dict, text: str, *, emit, done: list, lang: str,
@@ -3797,10 +3814,7 @@ class LocalLlmProvider(AgentProvider):
                             detail=detail))
         done.append(_step_label(base, args, lang))
         if images:
-            messages.append({"role": "user", "content": [
-                {"type": "text", "text": f"Images returned by {base}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
-            ]})
+            messages.append(_tool_image_message(base, result_text, images))
         return result_text
 
     async def _confirm_fallback(self, session: aiohttp.ClientSession, endpoint: str,
