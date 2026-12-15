@@ -1,0 +1,10 @@
+{
+  "model": "gpt-6.3-astra",
+  "labels":{"mist":"native","lime":"paid","oak":"different-source Lovart"},
+  "columns":["aesthetics","brief"],
+  "procedure":"Lock 320, then lock 768, then introduce oak for style ranking only.",
+  "votes":[
+    {"order":["lime","mist"],"320":["B","B"],"768":["B","B"],"style320":["oak","mist","lime"],"style768":["oak","mist","lime"],"notes":"江面与楼群呼应。建议收窄右侧前景深棕斜带，给倒影更多空间。"},
+    {"order":["mist","lime"],"320":["A","A"],"768":["A","A"],"style320":["oak","mist","lime"],"style768":["oak","mist","lime"],"notes":"水线衔接，平涂清晰。建议右侧斜带起点与扶手接齐。"}
+  ]
+}

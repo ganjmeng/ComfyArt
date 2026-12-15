@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "checks": {
+    "pinned_source": true,
+    "fixture_passed": true,
+    "native_dimensions": true,
+    "cold_export_hash": true,
+    "trace_verified": true,
+    "native_preview_observed": true,
+    "no_payment_or_generation": true,
+    "native_export_receipt": true,
+    "independent_editable_layers": true,
+    "exact_editable_title_on_right": true,
+    "photo_uses_original_crop": true,
+    "left_half_covered_by_photo": true,
+    "all_left_pixels_match_native_crop": true,
+    "right_has_rendered_changes": true
+  },
+  "sha256": {
+    "before": "b29cf0d214ae7d05cc972c4e7d07be2f3c7e634d19acd3bc686d1e8eaef24bbb",
+    "after": "b29cf0d214ae7d05cc972c4e7d07be2f3c7e634d19acd3bc686d1e8eaef24bbb",
+    "control": "ba63a4a594aebdbea22ca799dfe3a00c44e643773b434bacca3a668f69297770"
+  },
+  "left_half": {
+    "region": [
+      0,
+      0,
+      600,
+      1600
+    ],
+    "total_pixels": 960000,
+    "changed_pixels": 0,
+    "difference_bounds": null
+  },
+  "editable_layer_types": [
+    "ca-shape",
+    "ca-text",
+    "image"
+  ],
+  "tool_call_count": 26
+}

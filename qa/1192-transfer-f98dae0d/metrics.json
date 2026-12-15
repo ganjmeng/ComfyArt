@@ -1,0 +1,257 @@
+{
+  "method": [
+    "The left panel is the first half of the decoded poster width, from the top row to the bottom row.",
+    "Normalize source and panel to 400 px high with Lanczos interpolation, retaining aspect ratio up to integer rounding.",
+    "Search every whole analysis-pixel horizontal origin that permits a full-width crop. Maximize luma Pearson correlation.",
+    "At that origin, measure RGB MAE, luma RMSE after fitting global gain and bias, and Pearson correlation of concatenated horizontal and vertical first differences.",
+    "The 4-row by 2-column tiles use the same global registration, with derivatives computed separately inside each tile.",
+    "The positive controls use the normalized source's exact centered crop, with or without RGB gain 0.85 and biases [24, 8, 14], clipped and rounded."
+  ],
+  "limitations": [
+    "This tests one geometric model. Vertical translations, zoom, band-specific adjustments, perspective, borders, and local warps are outside the search.",
+    "Residuals can reflect color, noise, resampling, or geometry. Gradient correlation is sensitive to modest misalignment and cannot assign object identities or causality.",
+    "Synthetic controls establish expected results on this pipeline for ideal digital crops. They are not thresholds, population estimates, or models of all real photo edits."
+  ],
+  "pairs": {
+    "paid": {
+      "source_size_px": [
+        1440,
+        2560
+      ],
+      "poster_size_px": [
+        1664,
+        2224
+      ],
+      "source_sha256": "4a085f67fb31e101c157f36c3cce367eb346ae9f6d4c3670f85933149e95cedd",
+      "poster_sha256": "23bcdd8d72985fa24b0291c51ac4c74e00f2195bfffc1e7b14927afe863422b0",
+      "poster_left_panel_right_edge_exclusive_px": 832,
+      "analysis_source_size_px": [
+        225,
+        400
+      ],
+      "analysis_panel_size_px": [
+        150,
+        400
+      ],
+      "actual_poster_left_panel": {
+        "offset_analysis_px": 19,
+        "offset_source_px": 121.60000000000001,
+        "search_offset_analysis_px_inclusive": [
+          0,
+          75
+        ],
+        "luma_pearson": 0.6188925000558857,
+        "raw_rgb_mae_0_to_255": 31.11777777777778,
+        "affine_luma_gain": 0.6473563226917699,
+        "affine_luma_bias_0_to_255": 42.071441304399,
+        "affine_luma_residual_rmse_0_to_255": 38.8659721886636,
+        "gradient_pearson": 0.010115259550244343,
+        "gradient_pearson_tiles_top_to_bottom_left_to_right": [
+          [
+            -0.027793027474449377,
+            0.019371044105486887
+          ],
+          [
+            0.007332913699049359,
+            0.07212558414035572
+          ],
+          [
+            -0.027148324343428957,
+            0.015075881478311627
+          ],
+          [
+            0.004495678794785292,
+            0.013081502575171286
+          ]
+        ]
+      },
+      "positive_control": {
+        "known_offset_analysis_px": 37,
+        "identical_crop": {
+          "offset_analysis_px": 37,
+          "offset_source_px": 236.8,
+          "search_offset_analysis_px_inclusive": [
+            0,
+            75
+          ],
+          "luma_pearson": 1.0,
+          "raw_rgb_mae_0_to_255": 0.0,
+          "affine_luma_gain": 1.0,
+          "affine_luma_bias_0_to_255": 0.0,
+          "affine_luma_residual_rmse_0_to_255": 0.0,
+          "gradient_pearson": 1.0,
+          "gradient_pearson_tiles_top_to_bottom_left_to_right": [
+            [
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0
+            ]
+          ]
+        },
+        "same_crop_with_rgb_gain_and_bias": {
+          "offset_analysis_px": 37,
+          "offset_source_px": 236.8,
+          "search_offset_analysis_px_inclusive": [
+            0,
+            75
+          ],
+          "luma_pearson": 0.999985823811085,
+          "raw_rgb_mae_0_to_255": 7.828772222222222,
+          "affine_luma_gain": 0.8497218554231901,
+          "affine_luma_bias_0_to_255": 11.855939439005027,
+          "affine_luma_residual_rmse_0_to_255": 0.21761911851272975,
+          "gradient_pearson": 0.9998407566890555,
+          "gradient_pearson_tiles_top_to_bottom_left_to_right": [
+            [
+              0.9999129747411236,
+              0.9999469024772174
+            ],
+            [
+              0.9991441168741702,
+              0.9998001140222861
+            ],
+            [
+              0.9998212927829256,
+              0.9997401577946123
+            ],
+            [
+              0.9997850554341825,
+              0.9992089816736058
+            ]
+          ]
+        }
+      }
+    },
+    "editable": {
+      "source_size_px": [
+        1440,
+        2560
+      ],
+      "poster_size_px": [
+        1200,
+        1600
+      ],
+      "source_sha256": "4a085f67fb31e101c157f36c3cce367eb346ae9f6d4c3670f85933149e95cedd",
+      "poster_sha256": "b29cf0d214ae7d05cc972c4e7d07be2f3c7e634d19acd3bc686d1e8eaef24bbb",
+      "poster_left_panel_right_edge_exclusive_px": 600,
+      "analysis_source_size_px": [
+        225,
+        400
+      ],
+      "analysis_panel_size_px": [
+        150,
+        400
+      ],
+      "actual_poster_left_panel": {
+        "offset_analysis_px": 12,
+        "offset_source_px": 76.80000000000001,
+        "search_offset_analysis_px_inclusive": [
+          0,
+          75
+        ],
+        "luma_pearson": 0.9890412843537784,
+        "raw_rgb_mae_0_to_255": 3.4269055555555554,
+        "affine_luma_gain": 0.9885427477411286,
+        "affine_luma_bias_0_to_255": 1.0228576694072444,
+        "affine_luma_residual_rmse_0_to_255": 6.954249366879944,
+        "gradient_pearson": 0.8576012393169418,
+        "gradient_pearson_tiles_top_to_bottom_left_to_right": [
+          [
+            0.8386597659772903,
+            0.8191220096030731
+          ],
+          [
+            0.9494903604952339,
+            0.8805419676042044
+          ],
+          [
+            0.9182920796442839,
+            0.8939936084663774
+          ],
+          [
+            0.8645561052643447,
+            0.9010118084720307
+          ]
+        ]
+      },
+      "positive_control": {
+        "known_offset_analysis_px": 37,
+        "identical_crop": {
+          "offset_analysis_px": 37,
+          "offset_source_px": 236.8,
+          "search_offset_analysis_px_inclusive": [
+            0,
+            75
+          ],
+          "luma_pearson": 1.0,
+          "raw_rgb_mae_0_to_255": 0.0,
+          "affine_luma_gain": 1.0,
+          "affine_luma_bias_0_to_255": 0.0,
+          "affine_luma_residual_rmse_0_to_255": 0.0,
+          "gradient_pearson": 1.0,
+          "gradient_pearson_tiles_top_to_bottom_left_to_right": [
+            [
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0
+            ]
+          ]
+        },
+        "same_crop_with_rgb_gain_and_bias": {
+          "offset_analysis_px": 37,
+          "offset_source_px": 236.8,
+          "search_offset_analysis_px_inclusive": [
+            0,
+            75
+          ],
+          "luma_pearson": 0.999985823811085,
+          "raw_rgb_mae_0_to_255": 7.828772222222222,
+          "affine_luma_gain": 0.8497218554231901,
+          "affine_luma_bias_0_to_255": 11.855939439005027,
+          "affine_luma_residual_rmse_0_to_255": 0.21761911851272975,
+          "gradient_pearson": 0.9998407566890555,
+          "gradient_pearson_tiles_top_to_bottom_left_to_right": [
+            [
+              0.9999129747411236,
+              0.9999469024772174
+            ],
+            [
+              0.9991441168741702,
+              0.9998001140222861
+            ],
+            [
+              0.9998212927829256,
+              0.9997401577946123
+            ],
+            [
+              0.9997850554341825,
+              0.9992089816736058
+            ]
+          ]
+        }
+      }
+    }
+  }
+}
