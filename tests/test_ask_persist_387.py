@@ -91,7 +91,13 @@ async def test_ac2_answer_after_restart(bot_client, fake_provider):
         {"type": "ask", "ask_id": ask.id, "status": "pending", **spec},
     ])
 
+    url = f"/comfyart/bot/chats/{chat['id']}/asks/{ask.id}/answer"
+    # Legacy flat answers only describe question one. Neither a live nor a
+    # restored multi-question card should resume on a partial response.
+    assert (await bot_client.post(url, json={"selected": ["a"]})).status == 422
+    assert not ask.future.done()
     _simulate_restart()
+    assert (await bot_client.post(url, json={"selected": ["a"], "answers": None})).status == 422
     assert ask.id in bot_asks.PENDING
 
     answers = {

@@ -1265,6 +1265,9 @@ def validate_answer(spec: dict, selected: list[str],
                 raise ValueError("answer the question before submitting option reasons")
             _validate_one_answer(by_id[qid], sel, oth, allow_skip_empty=False)
         return
+    if questions and len(questions) > 1:
+        # The legacy fields mirror only question one. Whole-card skips returned above.
+        raise ValueError("submit answers by question for multi-question asks")
     # Legacy single selected/other_text against top-level fields (validate_spec
     # mirrors questions[0] there; callers may override e.g. allow_other=False).
     q = {
