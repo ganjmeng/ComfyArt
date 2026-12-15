@@ -3159,8 +3159,10 @@ class LocalLlmProvider(AgentProvider):
             result_text, user_notice = explained
             tool_failed = True
         successful_tool = not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]"))
-        if (crop_baselines is not None and successful_tool and view_key.startswith("crop:")
-                and len(images) == 1 and (reply := _json_obj(result_text))):
+        # An unusable crop must not turn the next read into an "unchanged" cache hit.
+        check_crop = crop_baselines is not None and view_key.startswith("crop:")
+        sample = None
+        if check_crop and successful_tool and len(images) == 1 and (reply := _json_obj(result_text)):
             sample = await asyncio.to_thread(_crop_readback, args, reply, images[0])
             if sample is not None:
                 key, digest = sample
@@ -3177,7 +3179,7 @@ class LocalLlmProvider(AgentProvider):
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
         if viewed_canvas is not None and successful_tool and not view_unchanged:
-            if view_key and images:
+            if view_key and images and (not check_crop or sample is not None):
                 viewed_canvas.add(view_key)
             elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
                 viewed_canvas.clear()

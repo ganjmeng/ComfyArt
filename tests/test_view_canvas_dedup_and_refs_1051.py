@@ -662,9 +662,10 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     assert "crop_pixels" not in scaled and len(baselines) == 1
     mismatched = json.loads(await call(**args, max_px=2))
     assert not {"crop_pixels", "crop_area_percent", "crop_margins_px"}.intersection(mismatched)
-    await call("update_shapes")
+    # A wrong-sized response must not suppress the next read of that exact crop.
     size = 2
-    assert json.loads(await call(**args))["crop_pixels"] == "changed"
+    assert json.loads(await call(**args, max_px=2))["crop_pixels"] == "changed"
+    assert await call(**args, max_px=2) == _VIEW_CANVAS_UNCHANGED_NOTE["en"]
     assert json.loads(await call(ids=["shape:b"], crop=crop))["crop_pixels"] == "baseline"
     await call("update_shapes")
     color, level = "red", 9
