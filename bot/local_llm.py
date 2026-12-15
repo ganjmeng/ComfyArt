@@ -393,7 +393,7 @@ _NON_CANVAS_WRITE_TOOLS = frozenset({
 
 
 def _view_canvas_key(name: str, args: dict) -> str:
-    """Track zoom for single targets and exact regions for pixel crops."""
+    """Track whole-view zoom and exact regions for pixel crops."""
     if _tool_base(name) != "view_canvas":
         return ""
     ids = args.get("ids") if isinstance(args, dict) else None
@@ -417,15 +417,11 @@ def _view_canvas_key(name: str, args: dict) -> str:
         return "crop:" + json.dumps(
             [ids, args["crop"], args.get("max_px", 1024)], sort_keys=True, separators=(",", ":"),
         )
-    if isinstance(ids, list):
-        norm = sorted({str(i).strip() for i in ids if str(i).strip()})
-        if len(norm) == 1:
-            limit = args.get("max_px")
-            size = max(1, min(2048, limit)) if type(limit) is int and limit else 1024
-            return f"single:{size}:{norm[0]}"
-        if norm:
-            return "ids:" + ",".join(norm)
-    return "page"
+    # Whole-page and grouped exports use the same long-side limit as a single shape.
+    targets = sorted({str(i).strip() for i in ids if str(i).strip()}) if isinstance(ids, list) else []
+    limit = args.get("max_px") if isinstance(args, dict) else None
+    size = max(1, min(2048, limit)) if type(limit) is int and limit else 1024
+    return f"view:{size}:" + json.dumps(targets, separators=(",", ":"))
 
 
 def _crop_readback(args: dict, reply: dict, image: str):
@@ -466,11 +462,11 @@ def _already_viewed(key: str, viewed: Optional[set]) -> bool:
         return False
     if key in viewed:
         return True
-    if not key.startswith("single:"):
+    if not key.startswith("view:"):
         return False
     _, size, target = key.split(":", 2)
     for previous in viewed:
-        if previous.startswith("single:"):
+        if previous.startswith("view:"):
             _, prior, other = previous.split(":", 2)
             if target == other and int(size) < 2 * int(prior) and int(prior) < 2 * int(size):
                 return True
