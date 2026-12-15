@@ -880,6 +880,7 @@ span.arti-mascot { cursor: default; pointer-events: none; }
   width: 60px; height: 32px; padding: 0; border-radius: 10px;
   border: 1px solid #E5E5E5; background: #fff; color: #191919; font: 400 14px/20px var(--ca-font);
 }
+.ca-chat__dock .ca-q__skip:disabled { opacity: 0.45; cursor: default; }
 .ca-chat__dock .ca-q__submit {
   width: auto; min-width: 76px; height: 32px; padding: 0 14px; border-radius: 10px;
   background: #2C2C2C; color: #fff; font: 400 14px/20px var(--ca-font); gap: 8px;

@@ -224,7 +224,20 @@ async def test_fullapp_card1_appears_answers_and_continues(app_url, mock_ws, age
         assert second["selected"] == [0, 0, 0] and second["prompts"] == prompts
         await arrows.first.click()
         assert (await read_page(dock))["head"] == snap["head"]
+        # #1478: a faster Skip must not supersede an in-flight answer.
+        pending = asyncio.Queue()
+        await pg.route("**/asks/*/answer", pending.put)
         await answer_scroll_card(pg, picks=(1, 2, 0))
+        first = await asyncio.wait_for(pending.get(), 5)
+        submit = dock.locator(".ca-q__submit")
+        assert await submit.is_disabled() and await dock.locator(".ca-q__skip").is_disabled()
+        await first.fulfill(status=503, json={"error": "try again"})
+        await dock.locator(".ca-chat__hint").wait_for(timeout=5000)
+        assert await dock.locator(".ca-chat__hint").inner_text() == LOC[lang]["chatMessage.answerFailed"]
+        await submit.click(timeout=5000)
+        retry = await asyncio.wait_for(pending.get(), 5)
+        assert retry.request.post_data_json == first.request.post_data_json
+        await retry.continue_()
         await _shot(pg, f"card1-{lang}")
         for _ in range(200):
             if getattr(agent, "answered", None) is not None:

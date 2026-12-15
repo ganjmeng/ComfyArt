@@ -643,6 +643,8 @@ LOCALE_EXTRAS = {
            "wsErr.userRatioUnsupported": RATIO_REFUSAL_LOCALE_994[lang],
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],
+           "chatMessage.answerFailed": {"zh": "未能提交回答，请重试。", "en": "Could not submit your answer. Try again."}[lang],
+           "chatMessage.sendingAnswer": {"zh": "提交中…", "en": "Submitting…"}[lang],
            "chatMessage.skillLoading": {"zh": "加载技能中…", "en": "Loading skill…"}[lang],
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
            "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],

@@ -814,6 +814,7 @@ function QuestionCard({ b }: { b: BotBlock }) {
   const [furthest, setFurthest] = useState(1)
   const [states, setStates] = useState<Record<string, QState>>(() => initQStates(questions))
   const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
   const bodyRef = useRef<HTMLDivElement>(null)
   const [atEnd, setAtEnd] = useState(false)
   const syncEnd = () => {
@@ -847,10 +848,18 @@ function QuestionCard({ b }: { b: BotBlock }) {
     setFurthest((f) => Math.max(f, next))
   }
   const resolve = (answers: AskAnswers) => {
+    // The first action owns this ask until it resolves or the request fails.
+    if (sending) return
+    setSending(true)
+    setError('')
     const qs = questions
     const flatSel = qs.length === 1 ? (answers[qs[0].id]?.selected ?? []) : []
     const flatOther = qs.length === 1 ? (answers[qs[0].id]?.other_text ?? '') : ''
-    void answerAsk(b.ask_id!, flatSel, flatOther, answers).catch((e) => setError(errorText(e)))
+    void answerAsk(b.ask_id!, flatSel, flatOther, answers).catch((e) => {
+      const message = errorText(e)
+      setError(message === t('wsErr.generic') ? t('chatMessage.answerFailed') : message)
+      setSending(false)
+    })
   }
   const onSkip = () => resolve(Object.fromEntries(questions.map((q) => [q.id, { selected: [] as string[] }])))
   const onNext = () => { if (!pageOk) return; go(page + 1) }
@@ -862,8 +871,8 @@ function QuestionCard({ b }: { b: BotBlock }) {
   }
 
   return (
-    <div className="ca-q" data-scroll-card={scrollCard || undefined}>
-      <div className="ca-q__head">
+    <div className="ca-q" aria-busy={sending} data-scroll-card={scrollCard || undefined}>
+      <div className="ca-q__head" inert={sending}>
         <div className="ca-q__label"><span className="ca-icon">{Icons.question}</span>{t('chatMessage.question')}</div>
         {showPager && (
           <div className="ca-q__page">
@@ -877,7 +886,7 @@ function QuestionCard({ b }: { b: BotBlock }) {
           </div>
         )}
       </div>
-      <div className="ca-q__body" ref={bodyRef} onScroll={syncEnd} data-testid="question-body">
+      <div className="ca-q__body" ref={bodyRef} inert={sending} onScroll={syncEnd} data-testid="question-body">
         {shown.map((q) => (
           <QuestionBlock
             key={q.reviewed_artboards ? JSON.stringify([chatId, b.ask_id, q.id]) : q.id}
@@ -892,9 +901,11 @@ function QuestionCard({ b }: { b: BotBlock }) {
       </div>
       {error && <div className="ca-chat__hint">{error}</div>}
       <div className="ca-q__foot">
-        {allowSkip && <button type="button" className="ca-q__skip" onClick={onSkip}>{t('chatMessage.skip')}</button>}
-        {scrollCard ? (
-          atEnd ? (
+        {allowSkip && <button type="button" className="ca-q__skip" disabled={sending} onClick={onSkip}>{t('chatMessage.skip')}</button>}
+        {sending ? (
+          <button type="button" className="ca-q__submit" disabled>{t('chatMessage.sendingAnswer')}</button>
+        ) : scrollCard ? (
+          atEnd || (error && allOk) ? (
             <button type="button" className="ca-q__submit" disabled={!allOk} onClick={onSubmit}>{t('chatMessage.submit')} <span className="ca-q__key">↵</span></button>
           ) : (
             <button type="button" className="ca-q__submit" onClick={onScrollNext}>{t('chatMessage.next')} <span className="ca-q__key">↵</span></button>
