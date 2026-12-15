@@ -38,7 +38,7 @@ _EXPORT_REQUEST = re.compile(
     r"(?:(?:[请請]|麻[烦煩])?(?:[帮幫]我|[给給]我)\s*|(?:[请請]|麻[烦煩])\s*"
     r"|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
     r"(?:(?:使用|[调調]用|用)\s*`?export_artboard`?\s*|(?:use|call)\s+`?export_artboard`?\s+(?:to\s+)?)?"
-    rf"(?:(?:{_ZH_EXPORT_LAYOUT})?(?:再\s*)?[先只]?{_ZH_EXPORT}"
+    rf"(?:(?:{_ZH_EXPORT_LAYOUT})?(?:再\s*)?[先只]?(?:[单單][独獨]\s*)?{_ZH_EXPORT}"
     r"(?!\s*(?:成功|完成|失[败敗])\s*(?:之[后後]|以[后後]|[后後时時]|再|[，,。.!?！？；;\n]|$))"
     rf"|(?P<subject>[把将將][^，。！？；\n]{{1,320}}?){_ZH_EXPORT}|(?:only\s+)?export\b)",
     re.I,
@@ -185,8 +185,13 @@ _WAIT_FOR_EXPORT = re.compile(
     r"(?=\s*(?:[.!?,;\n]|$)|\s+before\b))", re.I,
 )
 _NEW_IMAGE = re.compile(r"(?<!已)生成(?!的|[过過])|\b(?:re)?generate\b", re.I)
+# A source already on the canvas is not a request for another generation.
+_PLACED_SOURCE = re.compile(
+    r"生成(?:[实實]景照|照片|素材|[图圖]片|[图圖]像|(?:源|背景|[参參]考)[图圖])\s*已[经經]?\s*"
+    r"(?:(?:通过|透過)\s*Reference\s*)?(?:放到|放入|放在|置入|添加到)了?[画畫]布", re.I,
+)
 _NO_GENERATION = re.compile(
-    r"(?:不(?:要|用|得|必|需要)?|[无無]需|[别別]|勿|禁止|[严嚴]禁)\s*(?:(?:再|重新|另外?)\s*)?"
+    r"(?:不(?:要|用|得|必|需要|能)?|[无無]需|[别別]|勿|禁止|[严嚴]禁)\s*(?:(?:再|重新|另[外行]?)\s*)?"
     r"(?:(?:[调調]用|使用)\s*(?:[图圖]片|[图圖]像)?\s*)?$|\b(?:do not|don't|never|without)\s*$",
     re.I,
 )
@@ -195,6 +200,12 @@ _MEDIA_LIST_ITEM = (
     r"|screenshots?|media (?:quotes?|uploads?|submissions?))"
 )
 _MEDIA_LIST_JOIN = r"(?:或(?:者)?|以及|和|\band\b|\bor\b)"
+# In "do not redraw or generate", both verbs share the negation.
+# Stop at clause boundaries so "do not redraw, generate a new image" stays actionable.
+_COORDINATED_ACTION = re.compile(
+    r"(?:(?:重[绘繪]|付[费費])\s*(?:或(?:者)?|以及|和)\s*(?=(?:再|重新)?\s*$)"
+    r"|\bredraw\s+(?:or|and)\b\s*$)", re.I,
+)
 _NO_GENERATION_LIST = re.compile(
     r"(?:(?:不(?:要|得)?|禁止|[严嚴]禁)(?:[调調]用|使用|[执執]行)|\b(?:do not|don't|never|without)\s+(?:using|use|calling|call))"
     rf"(?:\s*{_MEDIA_LIST_ITEM}\s*(?:[、，,]|{_MEDIA_LIST_JOIN})){{0,5}}"
@@ -350,6 +361,18 @@ _MISSING_VISUAL_INPUT = re.compile(
 )
 
 
+# Only strip counted references introduced as inputs. "Generate three reference
+# images" is itself a delivery request.
+_REFERENCE_INPUT = re.compile(
+    rf"(?:对照|對照|基于|基於|使用|用|根据|根據)\s*(?:这|這)?\s*{_ZH_COUNT}\s*[张張幅]\s*"
+    r"(?:参考|參考)(?:[图圖]片?|照片)?"
+    r"|\b(?:using|use|based on|compare|against|with)\s+(?:(?:these|the)\s+)?"
+    r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+reference (?:images?|photos?)\b",
+    re.I,
+)
+_REVIEW_TASK = re.compile(r"[检檢]查|核[对對]|[审審][图圖]|比[对對]|对照|對照|\b(?:check|review|compare)\b", re.I)
+
+
 # An explicit, standalone HTML deliverable takes precedence over incidental
 # mentions of graphics (e.g. a design review app), not counted media requests.
 _HTML_ONLY = re.compile(
@@ -359,13 +382,51 @@ _HTML_ONLY = re.compile(
 )
 
 
+_REVIEW_ONLY = re.compile(
+    r"(?:^|[，,。！？.!?；;：:\n])\s*(?:[请請]\s*|please\s+)?(?:[只仅僅](?:需|要)?\s*(?:[审審][图圖]|[评評][审審]|[审審]核|[检檢]查|核[对對])"
+    r"|\b(?:review only|only review|critique only|only critique)\b)", re.I,
+)
+_ORIGINAL_BRIEF = re.compile(r"(?:^|[，,。！？.!?；;\n])\s*(?:原[简簡][报報](?:如下)?|\boriginal brief)\s*[:：。\n]", re.I)
+_RESUME_REQUEST = re.compile(
+    r"(?:^|[。！？.!?；;\n])\s*(?:原[简簡][报報][结結]束|本[轮輪次]|当前任务|當前任務"
+    r"|(?:end of (?:original )?brief|current (?:request|task)|this turn)\b)", re.I,
+)
+# In a review, canvas/design nouns and writing feedback do not imply making media.
+_REVIEW_ACTION = re.compile(
+    r"生成|(?<![插漫图动])画(?!布|板|面|像|风|质|稿|中)|做|出图|出一|出两|出几|制作|创作|设计(?!稿|图|方案|风格|\s*(?:[，,。！？.!?；;]|$))"
+    r"|\b(?:generate|create|make|draw|render|produce|design(?=\s+\w))\b", re.I,
+)
+
+
+def _delivery_scope(text: str) -> str:
+    """Exclude a labelled reference brief, keeping any explicit return to the current task."""
+    marker = _ORIGINAL_BRIEF.search(text)
+    if marker and _REVIEW_ONLY.search(text, 0, marker.start()):
+        resume = _RESUME_REQUEST.search(text, marker.end() - 1)
+        return text[:marker.start()] + (text[resume.start():] if resume else "")
+    return text
+
+
+def _requests_generation(text: str) -> bool:
+    if not _REVIEW_ONLY.search(text):
+        if not _REVIEW_TASK.search(text):
+            return bool(_GEN_VERB.search(text))
+        # A review may still ask for copy, e.g. "检查后写两条文案".
+        if any(not _NO_GENERATION.search(text[:m.start()]) for m in re.finditer(
+                rf"写\s*(?:{_ZH_COUNT}\s*)?(?:条|个)?(?:文案|标语)", text)):
+            return True
+    return any(not _NO_GENERATION.search(text[:verb.start()]) for verb in _REVIEW_ACTION.finditer(text))
+
+
 def parse_goal(text: str) -> Optional[Goal]:
     """Deliverable kind + count from the user's request. None for chat / Q&A (no check)."""
     # Keep surrounding count words and nouns separate when removing geometry.
-    t = _GEN_GEOMETRY.sub(" ", text or "")
+    t = _GEN_GEOMETRY.sub(" ", _delivery_scope(text or ""))
     t = _MISSING_VISUAL_INPUT.sub(" ", t)
+    requested = _requests_generation(t)
+    t = _REFERENCE_INPUT.sub(" ", t)
     html_only = _HTML_ONLY.search(t)
-    if not _GEN_VERB.search(t) and not html_only:
+    if not requested and not html_only:
         return None
     has_image = bool(re.search(_KINDS["image"][0], t) or re.search(rf"\b(?:{_KINDS['image'][1]})\b", t, re.I))
     has_video = bool(re.search(_KINDS["video"][0], t) or re.search(rf"\b(?:{_KINDS['video'][1]})\b", t, re.I))
@@ -747,8 +808,9 @@ def _native_exports(
     # Canvas IDs are opaque. Their incidental digits and letters cannot set dimensions or scale.
     text = _CANVAS_REFERENCE.sub(" ", raw)
     if not generation_done and (_quoted_or_generated(blocks) or any(
-        not (_NO_GENERATION.search(prefix) or _NO_GENERATION_LIST.search(prefix))
-        for prefix in (text[:match.start()] for match in _NEW_IMAGE.finditer(text))
+        not (_NO_GENERATION.search(_COORDINATED_ACTION.sub("", prefix)) or _NO_GENERATION_LIST.search(prefix))
+        for prefix in (text[:match.start()] for match in _NEW_IMAGE.finditer(text)
+                       if not _PLACED_SOURCE.match(text, match.start()))
     )):
         return None, {}, set()
     raw_clauses = _export_clauses(raw)
@@ -865,7 +927,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
           review_frames: Optional[ReviewReader] = None) -> SelfCheck:
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
-    replacements, goal_text = _requested_text_replacements(goal_text or "")
+    replacements, goal_text = _requested_text_replacements(_delivery_scope(goal_text or ""))
     if (_WAIT_FOR_EXPORT.search(goal_text or "") and _export_clauses(goal_text or "")
             and not _has_delivery_attempt(blocks) and not _latest_ask_answered(blocks)):
         return SelfCheck(None, awaiting_input=True)
