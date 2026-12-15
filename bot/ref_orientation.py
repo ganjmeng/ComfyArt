@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import io
+import re
 
 SQUARE_TOLERANCE = 0.10  # width/height in [0.9, 1.1] counts as square
 EDGE_PIXELS = 8  # per row, the mean of this many pixels at each end is that row's background
@@ -104,20 +105,30 @@ def _src_bytes(src: str) -> bytes | None:
         return None
 
 
-def _shape_src(shape_id: str, text: str) -> str | None:
+def _shape_src(shape_id: str, text: str, history) -> str | None:
     """src of a canvas shape from the turn's Attached-lines ('shape id <id> — <src>.')."""
-    import re
-
     m = re.search(r"shape id " + re.escape(shape_id) + r" \u2014 (\S+?)\.?(?:\s|\]|$)", text or "")
-    return m.group(1) if m else None
+    if m:
+        return m.group(1)
+    # Only user uploads have replay aliases. Never search free text from older turns.
+    if not re.fullmatch(r"loose:\d+", shape_id) or f"shape id {shape_id} —" in (text or ""):
+        return None
+    for message in reversed(history or []):
+        if not isinstance(message, dict) or message.get("role") != "user":
+            continue
+        for item in reversed(message.get("refs") or []):
+            if isinstance(item, dict) and item.get("id") == shape_id:
+                return item.get("src") if item.get("kind") == "image" else None
+    return None
 
 
-def ref_image_bytes(refs, user_text: str = "", attachments=None) -> bytes | None:
+def ref_image_bytes(refs, user_text: str = "", attachments=None, *, history=None) -> bytes | None:
     """Bytes of the reference a generate_image call will use.
 
     Precedence (tech, #905): (1) the first image in `refs` — a URL/file is read directly; a canvas
     shape id is resolved to bytes via the turn's Attached-line (`shape id <id> — <src>`) and
-    `_local_path`. (2) Only if that cannot be read, the first image attached to the chat turn.
+    `_local_path`. A loose upload absent from this turn can be resolved from history.
+    (2) Only if that cannot be read, the first image attached to the chat turn.
     (3) If neither is available, return None (apply_generate then defaults to 16:9). Never raise,
     never use a later `refs` entry, and never use some other image.
     """
@@ -128,7 +139,7 @@ def ref_image_bytes(refs, user_text: str = "", attachments=None) -> bytes | None
         ref = first.strip()
         data = _src_bytes(ref)
         if data is None:
-            src = _shape_src(ref, user_text)
+            src = _shape_src(ref, user_text, history)
             data = _src_bytes(src) if src else None
         if data:
             return data

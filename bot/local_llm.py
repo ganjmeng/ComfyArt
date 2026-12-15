@@ -3028,7 +3028,9 @@ class LocalLlmProvider(AgentProvider):
                     prepared = apply_generate(
                         dict(raw_args), current_skill,
                         user_text=_ut,
-                        ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
+                        ref_image=ref_image_bytes(
+                            raw_args.get("refs"), _ut, getattr(turn, "attachments", None),
+                            history=getattr(turn, "history", None)),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
                         confirmed_images=confirmed_quote_budget(run)[1])
                     sid = resolve(prepared.get("skill") or current_skill)
@@ -3267,7 +3269,9 @@ class LocalLlmProvider(AgentProvider):
                 # attachment) is passed through; apply_generate uses it for before-after
                 # card orientation and for FOLLOW_REF_SIZES skills (clothing-swap).
                 args = apply_generate(args, current_skill, user_text=_ut,
-                                      ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
+                                      ref_image=ref_image_bytes(
+                                          args.get("refs"), _ut, getattr(turn, "attachments", None),
+                                          history=getattr(turn, "history", None)),
                                       current_preset=getattr(run, "current_preset", "") if run is not None else "",
                                       confirmed_images=confirmed_quote_budget(run)[1])
                 preview, early_refuse = bind_generate(run, args, consume=False)
