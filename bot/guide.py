@@ -1,4 +1,5 @@
 from .agent_host import COMFY_MCP_ALLOWED_TOOLS, AgentHost  # noqa: F401  (re-exported)
+from .bot_asks import DELIVERY_NOTE
 
 # Shared image-prompt rules. Not a brand brief and not an output lock.
 IMAGE_PROMPT_RULES = (
@@ -114,8 +115,8 @@ AGENT_GUIDE = (
     "- After ask_user returns (answered or skipped) on a normal task: do "
     "NOT write a separate pre-generate left confirmation (no Got it / "
     "知道了 restating the choice or skip before images). Immediately "
-    "continue the original task — generation is expected and required "
-    "when the user did not ask to wait (skill follow-ups keep going). "
+    "continue the original task. "
+    f"{DELIVERY_NOTE}"
     "Exception: when the active skill's numbered steps put another "
     "zero-cost ask_user confirmation before the paid quote (e.g. an "
     "information-architecture + 5-state card), call that ask_user first "

@@ -332,6 +332,8 @@ def test_png_export_cannot_satisfy_a_separate_paid_stage():
     "请用两张素材做对照图，审图后导出一张 2048×1152 PNG。",
     "设计一张夏季新品横幅，仅用附件及原生排版，不另生成。在已有空画板上设计。请导出这张画板为 2048×1152 PNG。",
     "不要另外生成图片，请导出这张画板。",
+    "不能另行生成，请导出这张画板。",
+    "选用的生成实景照已通过 Reference 放到画布。请导出这张画板为 PNG。",
     "Export this artboard as a 1× PNG.",
     "Export this 2048 x 1152 artboard as a 1.0× PNG.",
     "Please export this artboard without regenerating it.",
@@ -346,6 +348,7 @@ def test_explicit_export_uses_its_own_requirement_in_both_languages(prompt):
 @pytest.mark.parametrize("prompt", [
     "Generate one image.",
     "请生成一张新图片，再导出PNG。",
+    "生成照片已放到画布。再生成一张背景图，并导出这张画板。",
     "请导出这张画板，另生成一张图片。",
     "背景不另生成。请生成一张封面图，并导出这张画板。",
     "Generate one image and export the artboard as a PNG.",
