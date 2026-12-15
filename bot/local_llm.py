@@ -2876,7 +2876,7 @@ class LocalLlmProvider(AgentProvider):
 
     async def _summarize_llm(self, session, base: str, model: str, previous: str, new_turns: str) -> str:
         """One model call: previous summary + newly pushed-out turns -> updated summary. No retries."""
-        from .llm_call_guard import prepare_chat_body, record_response, record_unknown
+        from .llm_call_guard import output_truncated, prepare_chat_body, record_response, record_unknown
 
         self._refuse_blocked_model_post()
         url = f"{base}/chat/completions"
@@ -2900,6 +2900,9 @@ class LocalLlmProvider(AgentProvider):
             self._note_llm_account(record_unknown(url, body, "cancelled"))
             raise
         self._note_llm_account(record_response(url, body, data))
+        if output_truncated(data):
+            # Keep the usage receipt, but let model_summary fall back without caching a partial prefix.
+            return ""
         msg = (data.get("choices") or [{}])[0].get("message") or {}
         return _THINK_RE.sub("", self._extract_text(msg.get("content") or "")).strip()
 

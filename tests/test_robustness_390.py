@@ -133,6 +133,31 @@ async def test_empty_error_or_timeout_falls_back_without_cache_and_retries(monke
     assert len(m.calls) == 2  # tried again next round
 
 
+async def test_truncated_summary_cannot_be_reused_or_extended(monkeypatch, tmp_path):
+    from ComfyArt.bot import llm_call_guard as guard
+
+    monkeypatch.setattr(guard, "ledger_path", lambda: str(tmp_path / "calls.json"))
+    calls = []
+    p = _p()
+
+    async def fake(session, method, url, *, headers, json_body, timeout):
+        calls.append(json_body["messages"][-1]["content"])
+        reason, text = ("length", "Keep the approved") if len(calls) <= 2 else ("stop", "Keep the approved logo.")
+        return {"choices": [{"finish_reason": reason, "message": {"content": text}}]}
+
+    monkeypatch.setattr(p, "_request_json", fake)
+    turn = _turn()
+    expected = p._history_messages(turn.history, context_window=WINDOW)
+    assert await _hist(p, turn) == expected
+    assert len(calls) == 1  # no retry in this turn
+    assert await _hist(p, turn) == expected
+    assert len(calls) == 2  # the partial response was not cached
+    complete = await _hist(p, _turn(32))
+    assert "Keep the approved" not in calls[2]  # no partial prefix
+    assert "Keep the approved logo." in complete[0]["content"]
+    assert await _hist(p, _turn(32)) == complete and len(calls) == 3
+
+
 async def test_summary_cut_to_remaining_budget_and_prompt_fits_window(monkeypatch):
     p = _p()
     Model("- 目标 " + "很长的摘要" * 3000).install(monkeypatch, p)
