@@ -19,7 +19,7 @@ import { exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
 import { HTML, type HtmlShape } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
-import { measureTextLines, TEXT, type TextShape } from './shapes/TextShape'
+import { measureTextLayout, TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 import { skillImageSource, skillTool } from './skills'
 import { loadPaper, normalized } from './vectorPath'
@@ -589,8 +589,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     const wanted = args.ids ? new Set(args.ids) : null
     const matches = toPageShapes(editor, ids).filter(s => s.type !== COMMENT && (!wanted || wanted.has(s.id)))
     const batch = matches.slice(offset, offset + MAX_SHAPES)
-    const lines = wanted ? measureTextLines(editor, batch) : undefined
-    const shapes = batch.map(s => ({ ...describe(editor, s), line_count: lines?.get(s.id) }))
+    const layout = wanted ? measureTextLayout(editor, batch) : undefined
+    const shapes = batch.map(s => ({ ...describe(editor, s), ...layout?.get(s.id) }))
     const next = offset + shapes.length
     const kit = linkedKit(editor.getDocumentSettings().meta.brandKit)
     return {

@@ -78,12 +78,29 @@ function displayText(text: string) {
   return text.endsWith('\n') || !text ? `${text}\u200b` : text
 }
 
+// Approximate glyph edges, not the advance width. Use the same face and tracking
+// as the hidden layout box. Tabs and display transformations need DOM layout.
+function inkX(ctx: CanvasRenderingContext2D, p: TextShape['props']) {
+  if (p.stroke || p.transform !== 'none' || !p.text.trim() || /[\t\n\r]/.test(p.text)) return
+  if (p.letter && !('letterSpacing' in ctx)) return
+  ctx.font = `${p.weight} ${p.size}px ${cssFamily(p.font)}`
+  ctx.letterSpacing = `${p.letter}px`
+  ctx.direction = 'ltr'
+  ctx.textAlign = 'left'
+  const m = ctx.measureText(p.text)
+  const slack = p.autoSize ? 0 : p.w - m.width
+  const x = p.align === 'right' ? slack : p.align === 'center' ? slack / 2 : 0
+  const left = Math.round(x - m.actualBoundingBoxLeft)
+  const right = Math.round(x + m.actualBoundingBoxRight)
+  return left < right ? [left, right] : undefined
+}
+
 // Targeted reads only. Culled layers have no DOM box, and page bounds may be
 // rotated or still awaiting layout. Measure the same plain text in one batch.
-export function measureTextLines(editor: Editor, shapes: TLShape[]) {
+export function measureTextLayout(editor: Editor, shapes: TLShape[]) {
   const host = document.createElement('div')
   host.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;contain:strict'
-  const boxes = new Map<TextShape['id'], HTMLDivElement>()
+  const boxes = new Map<TextShape['id'], { box: HTMLDivElement; props: TextShape['props'] }>()
   for (const shape of shapes) {
     if (shape.type !== TEXT || shape.props.rich) continue
     const box = document.createElement('div')
@@ -91,21 +108,24 @@ export function measureTextLines(editor: Editor, shapes: TLShape[]) {
     Object.assign(box.style, textBoxStyle(shape.props), { position: 'absolute', lineHeight: '16px' })
     box.textContent = displayText(shape.props.text)
     host.appendChild(box)
-    boxes.set(shape.id, box)
+    boxes.set(shape.id, { box, props: shape.props })
   }
-  const counts = new Map<TextShape['id'], number>()
+  const layout = new Map<TextShape['id'], { line_count: number; ink_x?: number[] }>()
   if (boxes.size) {
     editor.getContainer().appendChild(host)
     try {
-      for (const [id, box] of boxes) {
+      const ctx = document.createElement('canvas').getContext('2d')
+      for (const [id, { box, props }] of boxes) {
         const lines = box.offsetHeight / 16
-        if (lines > 0 && Number.isInteger(lines)) counts.set(id, lines)
+        if (lines > 0 && Number.isInteger(lines)) {
+          layout.set(id, { line_count: lines, ink_x: lines === 1 && ctx ? inkX(ctx, props) : undefined })
+        }
       }
     } finally {
       host.remove()
     }
   }
-  return counts
+  return layout
 }
 
 function Text({ shape }: { shape: TextShape }) {

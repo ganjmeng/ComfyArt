@@ -130,26 +130,33 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                                              arg=[label, previous], timeout=3000)
                 shapes = (await call("get_canvas", {}))["shapes"]
                 layer = next(s for s in shapes if s["id"] == label)
+                assert "ink_x" not in layer
                 if spacing is not None:
                     assert layer["letter_spacing"] == spacing
                 return layer["height"]
 
-            async def lines():
+            async def assert_lines(count):
                 layer = (await call("get_canvas", {"ids": [label]}))["shapes"][0]
-                return layer["line_count"]
+                assert layer["line_count"] == count
+                if count == 1:
+                    left, right = layer["ink_x"]
+                    # The frame is far from the page origin. These offsets are local to the text box.
+                    assert -layer["font_size"] < left < right < layer["width"]
+                else:
+                    assert "ink_x" not in layer
 
             single = await measured_height(1, -0.5)
-            assert await lines() == 1
+            await assert_lines(1)
             for tracking, count in [(6, 2), (0, 1)]:
                 await call("update_shapes", {"updates": [{"id": label, "text": "2026.12.20 ABC",
                                                            "font": "monospace", "letter_spacing": tracking}]})
-                assert await lines() == count
+                await assert_lines(count)
             for size, count in [(24, 2), (20, 1)]:
                 await call("style_text", {"id": label, "font_size": size})
-                assert await lines() == count
+                await assert_lines(count)
             await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption",
                                                         "font": "Arial", "letter_spacing": -0.5}]})
-            assert await lines() == 2
+            await assert_lines(2)
             double = await measured_height(single)
             assert 19 <= double - single <= 21
             await call("update_shapes", {"updates": [{"id": label, "line_height": 1.25}]})
