@@ -21,10 +21,10 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-from ask_card_pages import answer_scroll_card, inspect_and_answer, inspect_pages, inspect_scroll_card, wait_dock
+from ask_card_pages import open_banner_chat, answer_scroll_card, inspect_and_answer, inspect_pages, inspect_scroll_card, wait_dock
 from conftest import FakeProvider, write_settings
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401
-from test_skill_param_guard_e2e_956_957 import LOC, _bind_open_project, _call
+from test_skill_param_guard_e2e_956_957 import _call
 
 pw = pytest.importorskip("playwright.async_api")
 
@@ -211,35 +211,7 @@ async def _shot(pg, name):
 
 
 async def _open_youtube(p, app_url, lang, sockets):  # noqa: F811
-    try:
-        browser = await p.chromium.launch()
-    except Exception as e:  # noqa: BLE001
-        pytest.fail(f"chromium not available, this e2e must not skip: {e}")
-    ctx = await browser.new_context(viewport={"width": 1440, "height": 900},
-                                    locale="zh-CN" if lang == "zh" else "en-US")
-    await ctx.route_web_socket(re.compile(r"/ws(\?|$)"), lambda ws: sockets.append(ws))
-    pg = await ctx.new_page()
-    await pg.add_init_script(
-        f"localStorage.setItem('comfyart.lang','{lang}');localStorage.setItem('comfyart.theme','light')")
-    await pg.goto(app_url)
-    await pg.get_by_test_id("rail-skills").click()
-    await pg.get_by_test_id("skills-wall").wait_for(timeout=20000)
-    card = pg.locator('[data-testid="skills-wall"] [data-testid="skills-wall-card"][data-skill="youtube-channel-banner"]')
-    await card.scroll_into_view_if_needed()
-    await card.hover()
-    await card.get_by_test_id("skills-card-try").click()
-    dlg = pg.locator('[data-testid="skill-run-dialog"][data-skill="youtube-channel-banner"]')
-    await dlg.wait_for(timeout=15000)
-    note = dlg.locator('input[data-key="note"], textarea[data-key="note"]').first
-    await note.fill(USER_TEXT[lang])
-    await dlg.get_by_test_id("skill-run-go").click()
-    await pg.locator(".ca-composer__input").wait_for(timeout=20000)
-    await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
-    # Register the mock canvas before the agent can emit its first ask.
-    await _bind_open_project(pg)
-    await pg.locator('.ca-composer button[data-slot="send"]:enabled').wait_for()
-    await pg.locator(".ca-composer__input").press("Enter")
-    return browser, pg
+    return await open_banner_chat(p, app_url, lang, sockets, USER_TEXT[lang], ScriptedAgent.label)
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])
