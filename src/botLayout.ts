@@ -13,6 +13,7 @@ import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
+import { isSolidHex } from './palette'
 import { plainOf } from './richText'
 import { buildSlides } from './slides'
 import { artboardStyle, exportImage } from './shapes/ArtboardShape'
@@ -28,8 +29,6 @@ import { t } from './i18n'
 export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
 export class CanvasInputError extends Error {}
-
-const isSolidHex = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
 
 function addVectorBatch(editor: Editor, args: Args) {
   const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined

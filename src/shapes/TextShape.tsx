@@ -16,8 +16,10 @@ import {
   type TLShape,
 } from 'tldraw'
 import { cssFamily } from '../fontName'
+import { isSolidHex } from '../palette'
 import { docFromText, hasMarks, plainOf, RichInput, RichView } from '../richText'
 import { t } from '../i18n'
+import { artboardStyle } from './ArtboardShape'
 
 export const TEXT = 'ca-text'
 
@@ -47,12 +49,12 @@ export type TextShape = TLShape<typeof TEXT>
 
 const versions = createShapePropsMigrationIds(TEXT, { AddDecoration: 1, AddRich: 2 })
 
-export function textStyle(p: TextShape['props']): React.CSSProperties {
+export function textStyle(p: TextShape['props'], color = readableTextColor(p.color)): React.CSSProperties {
   return {
     fontFamily: cssFamily(p.font),
     fontWeight: p.weight,
     fontSize: p.size,
-    color: readableTextColor(p.color),
+    color,
     textAlign: p.align as React.CSSProperties['textAlign'],
     letterSpacing: `${p.letter}px`,
     lineHeight: p.line,
@@ -69,6 +71,14 @@ function Text({ shape }: { shape: TextShape }) {
   const culled = useValue('culled', () => editor.getCulledShapes().has(shape.id), [editor, shape.id])
   const box = useRef<HTMLDivElement>(null)
   const p = shape.props
+  const color = useValue('display text color', () => {
+    // Use the saved text color on solid artboards, including during PNG export.
+    if (p.color && isNearBlack(p.color)) {
+      const frame = editor.findShapeAncestor(shape.id, parent => parent.type === 'frame')
+      if (frame?.type === 'frame' && isSolidHex(artboardStyle(frame).fill)) return p.color
+    }
+    return readableTextColor(p.color, editor.getColorMode())
+  }, [editor, shape.id, p.color])
 
   useLayoutEffect(() => {
     const el = box.current
@@ -81,7 +91,7 @@ function Text({ shape }: { shape: TextShape }) {
   })
 
   const style: React.CSSProperties = {
-    ...textStyle(p),
+    ...textStyle(p, color),
     width: p.autoSize ? 'max-content' : p.w,
     whiteSpace: p.autoSize ? 'pre' : 'pre-wrap',
     wordBreak: 'break-word',
@@ -124,8 +134,7 @@ function isNearBlack(color: string): boolean {
 }
 
 /** Display/edit color: lift near-black defaults when the app theme is dark. */
-export function readableTextColor(color: string): string {
-  const theme = typeof document !== 'undefined' ? document.documentElement.dataset.theme : 'dark'
+export function readableTextColor(color: string, theme = typeof document === 'undefined' ? 'dark' : document.documentElement.dataset.theme): string {
   if (theme === 'light') return color || '#000000'
   if (!color || isNearBlack(color)) return '#f2f2f2'
   return color

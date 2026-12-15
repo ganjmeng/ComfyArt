@@ -24,6 +24,7 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                 await context.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
                 await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
                 page = await context.new_page()
+                await page.add_init_script("localStorage.setItem('comfyart.theme', 'dark')")
                 await page.goto(app_url + "?project=artboard-review-crop&new=1")
                 await page.locator(".lm-loader").wait_for(state="hidden")
                 await page.wait_for_function("() => Boolean(window.__caEditor)")
@@ -60,7 +61,7 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                 await call("add_shape", {"kind": "rect", "frame": fid, "x": 30, "y": 35, "width": 60,
                                          "height": 40, "fill": "#274f8e"})
                 await call("add_text", {"frame": fid, "x": 134, "y": 56, "width": 102, "font_size": 25,
-                                        "text": "Cut at edge", "color": "#181f2f"})
+                                        "text": "Cut at edge", "color": "#000000"})
                 crop = {"x": 30, "y": 35, "width": 150, "height": 80}
                 params = {"ids": [fid], "crop": crop}
                 await call("view_canvas", {"crop": crop}, error="exactly one artboard")
@@ -92,13 +93,31 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                 assert saved.ok
                 with Image.open(BytesIO(await saved.body())) as full, Image.open(BytesIO(full_size_crop)) as closeup:
                     assert full.convert("RGBA").getpixel((250, 170)) == (244, 236, 224, 255)
+                    # The editor's dark theme must not lift black ink on a solid artboard.
+                    ink = full.crop((134, 56, 236, 149)).convert("RGB")
+                    assert sum(count for count, rgb in ink.getcolors(ink.width * ink.height) if max(rgb) < 30) > 20
                     assert ImageChops.difference(full.crop((30, 35, 180, 115)).convert("RGB"),
                                                  closeup.convert("RGB")).getbbox() is None
+                box = page.locator(".ca-text__box").filter(has_text="Cut at edge")
+                assert await box.evaluate("e => getComputedStyle(e).color") == "rgb(0, 0, 0)"
+                # Clearing the frame fill restores #307's legibility treatment. Restoring
+                # the fill should immediately restore the design, without changing the text.
+                for paper, expected in [("", "rgb(242, 242, 242)"), (fill, "rgb(0, 0, 0)")]:
+                    await page.evaluate("""([id, fill]) => void window.__caEditor.updateShape({
+                        id, type: 'frame', meta: { style: { fill } }
+                    })""", [fid, paper])
+                    await page.wait_for_function("([el, color]) => getComputedStyle(el).color === color",
+                                                 arg=[await box.element_handle(), expected])
+                await page.evaluate("""() => {
+                    document.documentElement.dataset.theme = 'light'
+                    window.__caEditor.user.updateUserPreferences({ colorScheme: 'light' })
+                }""")
                 receipt, _ = await call("export_artboard", {**export_args, "background": False})
                 saved = await page.request.get(urljoin(page.url, receipt["url"]))
                 assert saved.ok
                 with Image.open(BytesIO(await saved.body())) as full:
                     assert full.convert("RGBA").getpixel((250, 170)) == (244, 236, 224, 255)
+                    assert not ImageChops.difference(ink, full.crop((134, 56, 236, 149)).convert("RGB")).getbbox()
                 await call("update_shapes", {"updates": [{"id": fid, "rotation": 90}]})
                 await call("view_canvas", params, error="upright artboard")
                 assert not mock_ws["quotes"] and not mock_ws["submits"]
