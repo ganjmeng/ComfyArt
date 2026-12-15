@@ -2053,7 +2053,7 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 
 
-def planner_image_url(url: str) -> str:
+def planner_image_url(url: str, *, background: Optional[str] = None) -> str:
     """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
@@ -2071,7 +2071,7 @@ def planner_image_url(url: str) -> str:
     _header, payload = url.split(",", 1)
     try:
         raw = base64.b64decode(payload, validate=True)
-        planned = planner_jpeg(raw)
+        planned = planner_jpeg(raw, background=background)
     except PlannerPixelOverflow:
         from .llm_usd_gate import LlmBudgetBlocked
         raise LlmBudgetBlocked("image_too_large", "declared pixel count exceeds the planner decode limit")
@@ -2529,6 +2529,9 @@ class LocalLlmProvider(AgentProvider):
                 description += (
                     f" Only the latest {KEEP_SCREENSHOTS} tool screenshots reach you each round."
                     " Inspect larger sets in batches and note findings before requesting more."
+                    " For transparent artwork, compare the same crop on light and dark backgrounds"
+                    " with crop.contrast_against. preview_background applies to this preview only."
+                    " crop_pixels compares the underlying pixels before compositing."
                 )
             functions.append({
                 "type": "function",
@@ -3159,6 +3162,7 @@ class LocalLlmProvider(AgentProvider):
             result_text, user_notice = explained
             tool_failed = True
         successful_tool = not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]"))
+        preview_background = None
         if (crop_baselines is not None and successful_tool and view_key.startswith("crop:")
                 and len(images) == 1 and (reply := _json_obj(result_text))):
             sample = await asyncio.to_thread(_crop_readback, args, reply, images[0])
@@ -3166,6 +3170,11 @@ class LocalLlmProvider(AgentProvider):
                 key, digest = sample
                 from ..api.mcp_tools.canvas import crop_measurements
                 reply.update(crop_measurements(*key[1:]))
+                # Match the browser's contrast measurement without altering the PNG or its digest.
+                paper = args["crop"].get("contrast_against")
+                if ("contrast_margins_px" in reply and isinstance(paper, str)
+                        and re.fullmatch(r"#[0-9a-fA-F]{6}", paper)):
+                    preview_background = reply["preview_background"] = paper
                 # A canvas edit invalidates preview deduplication, but keep the first sample this turn.
                 if digest is not None:
                     if key not in crop_baselines:
@@ -3203,7 +3212,8 @@ class LocalLlmProvider(AgentProvider):
         if images:
             out.append({"role": "user", "content": [
                 {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
+                *({"type": "image_url", "image_url": {"url": planner_image_url(u, background=preview_background)}}
+                  for u in images),
             ]})
         return out
 

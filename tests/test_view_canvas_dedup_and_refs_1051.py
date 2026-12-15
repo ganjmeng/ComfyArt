@@ -719,3 +719,38 @@ def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
     receipt = json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh"))
     assert receipt == json.loads(normal)
     assert "未返回成品像素" in receipt["review_hint"]
+
+
+async def test_contrast_preview_matches_paper_without_changing_crop_fingerprint(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    turn = SimpleNamespace(chat_id="c", user_text="test", mcp_endpoint="unused")
+    rect = dict(x=0, y=0, width=64, height=32)
+    png = io.BytesIO()
+    Image.new("RGBA", (64, 32), (255, 0, 0, 0)).save(png, "PNG")
+    url = "data:image/png;base64," + base64.b64encode(png.getvalue()).decode()
+    baselines, viewed = {}, set()
+
+    async def render(session, endpoint, name, options):
+        meta = dict(id="shape:a", crop=rect, width=64, height=32, source_width=64, source_height=32,
+                    contrast_margins_px=None)
+        return json.dumps(meta), [url]
+
+    async def emit(event):
+        pass
+
+    monkeypatch.setattr(provider, "_mcp_call_tool", render)
+    for paper, expected, status in [("#161616", 22, "baseline"), ("#FFFFFF", 255, "unchanged")]:
+        args = dict(ids=["shape:a"], crop=dict(rect, contrast_against=paper))
+        item = dict(name="view_canvas", args=args, id="tc", skill_key="", cached=False)
+        result, preview = await provider._emit_mcp(
+            item, session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",
+            skill_cache={}, llm_model="test", viewed_canvas=viewed, crop_baselines=baselines)
+        data = preview["content"][1]["image_url"]["url"].split(",", 1)[1]
+        with Image.open(io.BytesIO(base64.b64decode(data))) as image:
+            assert image.getpixel((32, 16)) == (expected,) * 3
+        assert json.loads(result["content"])["crop_pixels"] == status
+        assert json.loads(result["content"])["preview_background"] == paper
