@@ -14,6 +14,8 @@ IMAGE_PROMPT_RULES = (
     "When a pose must stay fixed, describe visible asymmetries in image coordinates: head and shoulder angles, "
     "weight shift and contact points. Keep the pose source in control of these even when another "
     "reference supplies identity or clothing. "
+    "For multiple angles of the same subject, anchor asymmetric details to the subject's own sides. "
+    "Map them to each view, preserving counts and attachment points even when some are hidden. "
     "When the brief calls for simplification, name the identifying features to keep and the shapes or strokes "
     "that replace fine detail. Leave areas meant to stay realistic unchanged. "
     "For a new framing, keep key details clear of crop edges without forcing off-frame elements into view. "
