@@ -66,7 +66,9 @@ async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch)
     monkeypatch.setattr(canvas, "submit_command", submit)
     get_canvas = canvas.TOOLS["get_canvas"]["handler"]
     assert await get_canvas({}) == {**scene, "text_box_overlaps": [["shape:a", "shape:b"]]}
-    for change in ({"frame": "shape:g"}, {"x": 110}, {"y": 60}, {"height": 1},
+    shapes[0] = {**first, "opacity": 0.1}
+    assert (await get_canvas({}))["text_box_overlaps"] == [["shape:a", "shape:b"]]
+    for change in ({"opacity": 0}, {"frame": "shape:g"}, {"x": 110}, {"y": 60}, {"height": 1},
                    {"name": " "}, {"type": "geo"}, {"frame": None}):
         shapes[1] = {**first, "id": "shape:b", **change}
         assert await get_canvas({}) == scene
