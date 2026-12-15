@@ -656,3 +656,21 @@ async def test_unusable_style_inputs_do_not_offer_start(monkeypatch, local_billi
     assert result["submitted"] is False and result["fallback_blocked"] is True
     assert "PNG" in result["error"] and not result.get("start")
     assert not run.paid
+
+
+def test_mixed_video_keeps_history_aliases_in_requested_order(video_catalog, local_billing_video):
+    from ComfyArt.api.bot_turns import loose_src_map
+
+    chat = _chat()
+    first, second = [f"/api/view?filename={name}.png&type=input" for name in ("primary", "detail")]
+    for url in (first, second):
+        chat_store.create_message(chat_id=chat, role="user", blocks=[
+            {"type": "image", "url": url, "shape": "loose:0"},
+        ])
+    aliases = loose_src_map(chat, history=True)
+    earlier = next(key for key, url in aliases.items() if url == first)
+    plan = reference_video.prepare(
+        {**ARGUMENTS, "reference_images": ["loose:0", earlier]}, MODEL_CATALOG, chat
+    )[reference_video.CONTRACT]
+    assert plan["sources"]["reference_images"] == [second, first]
+    assert plan["sources"]["reference_videos"] == [SOURCE]

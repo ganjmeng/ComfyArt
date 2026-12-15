@@ -174,10 +174,10 @@ def prepare(args: dict, catalog: dict | None = None, chat_id: str = "") -> dict:
     plan = select(args, wavespeed.cached_models() if catalog is None else catalog)
     if chat_id:
         from . import chat_store
-        from .bot_turns import refs_from_blocks
+        from .bot_turns import refs_from_blocks, replay_uploads
 
         uploaded = {}
-        for message in chat_store.list_messages(chat_id):
+        for message in replay_uploads(chat_store.list_messages(chat_id)):
             if message.get("role") == "user" and message.get("status") == "done":
                 for ref in refs_from_blocks(message.get("blocks") or []):
                     if ref.get("id") and ref.get("src"):

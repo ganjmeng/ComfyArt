@@ -243,6 +243,9 @@ def test_ask_user_confirm_in_completion_guide_and_tool_desc():
     desc = TOOLS["ask_user"]["description"]
     assert "do NOT emit a separate" in desc and "pre-generate confirmation" in desc
     assert "immediately continue the original task" in desc
+    for instructions in (AGENT_GUIDE, desc, bot_asks.answer_note(), bot_asks.skip_note()):
+        assert "native canvas tools without quoting or generating" in instructions
+        assert "quote/approval card" in instructions
     assert "post-image completion intro" in desc
     assert "Only if their own instructions" in desc
     assert "sensible defaults" not in desc
