@@ -155,8 +155,10 @@ async def test_view_canvas_error_is_not_cached(monkeypatch):
     assert any(m["role"] == "user" for m in out2)
     assert _view_canvas_key("view_canvas", item["args"]) in viewed
 
-    # A nearby size is a retry. Half width is a separate legibility check, once per revision.
-    for limit, attached in [(900, False), (512, True), (512, False), (1024, False), (2048, True), (4096, False)]:
+    # Keep nearby overview retries cheap. Distinct icon and mobile sizes need their own pixels.
+    for limit, attached in [(900, False), (512, True), (512, False), (1024, False), (2048, True), (4096, False),
+                            (32, True), (48, True), (32, False), (64, True), (48, False),
+                            (390, True), (320, True), (390, False)]:
         messages = await provider._emit_mcp(
             {**item, "args": {"ids": ["shape:x"], "max_px": limit}},
             session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",

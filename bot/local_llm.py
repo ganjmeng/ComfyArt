@@ -461,7 +461,7 @@ def _crop_readback(args: dict, reply: dict, image: str):
 
 
 def _already_viewed(key: str, viewed: Optional[set]) -> bool:
-    """Allow half and full size checks without resending pixels for small zoom changes."""
+    """Deduplicate nearby overview zooms, preserving distinct small-size readbacks."""
     if not key or not viewed:
         return False
     if key in viewed:
@@ -469,10 +469,18 @@ def _already_viewed(key: str, viewed: Optional[set]) -> bool:
     if not key.startswith("single:"):
         return False
     _, size, target = key.split(":", 2)
+    # Below half the default 1024 px overview, a small change in scale can
+    # close a gap or merge lettering. Only exact repeats count as seen there.
+    overview_min = 512
+    pixels = int(size)
+    if pixels < overview_min:
+        return False
     for previous in viewed:
         if previous.startswith("single:"):
             _, prior, other = previous.split(":", 2)
-            if target == other and int(size) < 2 * int(prior) and int(prior) < 2 * int(size):
+            previous_px = int(prior)
+            if (target == other and previous_px >= overview_min
+                    and pixels < 2 * previous_px and previous_px < 2 * pixels):
                 return True
     return False
 
@@ -2503,6 +2511,8 @@ class LocalLlmProvider(AgentProvider):
                 description += (
                     f" Only the latest {KEEP_SCREENSHOTS} tool screenshots reach you each round."
                     " Inspect larger sets in batches and note findings before requesting more."
+                    " For small-size legibility, request one id with max_px set to the intended long edge."
+                    " Check returned dimensions and whether separate features merge or gaps close."
                 )
             functions.append({
                 "type": "function",
@@ -2921,7 +2931,26 @@ class LocalLlmProvider(AgentProvider):
 
     async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None,
                            force_confirm: bool = False):
+        from ..api import wavespeed
+        from ..api.mcp_tools.canvas import _schema_exact_default_args, _schema_exact_default_refusal
         from .plan_quote import build_quote
+
+        if isinstance(steps, list) and not wavespeed.cached_models():
+            for step in steps:
+                if not isinstance(step, dict) or step.get("fallback") is True:
+                    continue
+                args = step.get("arguments")
+                if not isinstance(args, dict):
+                    continue
+                exact = _schema_exact_default_args(str(step.get("tool") or ""), args)
+                if exact is None or _schema_exact_default_refusal(exact):
+                    continue
+                try:
+                    await wavespeed.catalog()
+                except (wavespeed.WaveSpeedError, aiohttp.ClientError, asyncio.TimeoutError) as error:
+                    # The router returns a blocked line if the schema is still unavailable.
+                    _log.warning("Could not load the exact-size quote catalog: %s", error)
+                break
         return await build_quote(steps, lang, threshold=self._threshold(),
                                  pricer=self._price_one, models_for=self._models_for, router=self._quote_route,
                                  active_skill=active_skill, force_confirm=force_confirm)
@@ -3437,7 +3466,9 @@ class LocalLlmProvider(AgentProvider):
                 quote_error = f"[error] {type(e).__name__}: {e}"
                 decision = "error"
             else:
-                if requires_start and (quote is None or not quote.ask):
+                if refusal := getattr(quote, "refusal_reason", ""):
+                    quote_error, decision = refusal, "error"
+                elif requires_start and (quote is None or not quote.ask):
                     quote_error = confirmation_required
                     decision = "error"
                 elif quote is None:
@@ -3495,6 +3526,9 @@ class LocalLlmProvider(AgentProvider):
                                 _log.exception("[ComfyArt/local-llm] plan requote failed")
                                 quote_error = f"[error] {type(e).__name__}: {e}"
                                 decision = "error"
+                                break
+                            if refusal := getattr(fresh, "refusal_reason", ""):
+                                quote_error, decision = refusal, "error"
                                 break
                             if requires_start and (fresh is None or not fresh.ask):
                                 quote_error = confirmation_required
@@ -3806,6 +3840,8 @@ class LocalLlmProvider(AgentProvider):
             quote = await self._quote_steps([step], lang, active_skill=active_skill)
         except Exception:
             _log.exception("[ComfyArt/local-llm] fallback quote failed")
+            return False
+        if getattr(quote, "refusal_reason", ""):
             return False
         if quote is None or not quote.ask:
             return True

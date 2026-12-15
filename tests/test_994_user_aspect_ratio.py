@@ -12,7 +12,7 @@ from ComfyArt.bot.skill_output import OUTPUTS, apply_generate
 
 @pytest.mark.parametrize('skill,requested,user_text', [
     ('banner-design-director', '21:9', '请做21:9横幅，保留参考图内容。'),
-    ('logo-abstract', '4:5', 'Use 4:5, not a square. Keep the reference.'),
+    ('logo-abstract', '4:5', '要4:5，不要默认方图；保留参考图'),
     ('naive-illustration', '9:16', '请按9:16竖版绘制，保留参考图。'),
     # Already4:5 in current typed table; do not fabricate this as a failing case.
     ('photo-split-poster', '4:5', '照片分割海报要4:5，保留参考图。'),
@@ -21,7 +21,7 @@ def test_explicit_user_ratio_survives_typed_chat_and_relay(skill, requested, use
     row = OUTPUTS[skill]
     refs = ['shape:994-first-reference', 'shape:994-second-reference']
     args = {'skill': skill, 'prompt': 'Local ratio regression; never submit',
-            'ratio': requested, 'width': row['width'], 'height': row['height'],
+            'ratio': row['ratio'], 'width': row['width'], 'height': row['height'],
             'count': 1, 'refs': refs, 'model': 'mock-994-preserve-model-pin'}
     chat = apply_generate(args, skill, user_text=user_text)
     relay = apply_generate(chat, skill)

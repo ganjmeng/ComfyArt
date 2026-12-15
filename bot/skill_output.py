@@ -147,9 +147,6 @@ AGENT_PLAN_RATIO_PIXELS: dict[str, tuple[int, int]] = {
 TYPE_OUTPUTS_982: dict[str, dict] = {
 
     # --- accepted 1:1 (product: keep 1024x1024) ---
-    "logo-abstract": _out(1024, 1024, "1:1", 1,
-        ("logo-abstract", "极简几何抽象 Logo", "Minimal Geometric Abstract Logo"),
-        refs="reference photo (image 1)"),
     "fabric-collage": _out(1024, 1024, "1:1", 1,
         ("fabric-collage", "布艺拼贴画", "Fabric Collage"),
         refs="uploaded refs"),
@@ -468,6 +465,20 @@ OUTPUTS: dict[str, dict] = {
         "always_confirm": True,
         "confirm_ttl_s": 600,
         "names": ("taobao-product", "淘宝商品视觉", "Taobao Product Visuals"),
+    },
+    # #1093 (#911 #22): agent-planned photo-to-geometric-minimalist-logo workflow
+    # (ALIGN-SKIP when source + constraints are clear; otherwise one zero-preselect card;
+    # default 1:1 2048x2048).
+    "logo-abstract": {
+        "width": 2048, "height": 2048, "ratio": "1:1", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "schema_exact_default": True,
+        "confirm_ttl_s": 600,
+        "names": ("logo-abstract", "极简几何抽象 Logo", "Minimal Geometric Abstract Logo"),
     },
     # #1073 (#911 #13): agent-planned platform-native marketing campaign workflow
     # (Turn 1 0-cost intake -> Turn 2 product truth anchor + review -> Turn 3 differentiated direction boards + pick -> Turn 4 production).
@@ -926,6 +937,7 @@ USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["logo-animation"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["animated-poster"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["logo-abstract"] = dict(AGENT_PLAN_RATIO_PIXELS)
 USER_RATIOS["premium-website"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["motion-poster-generator"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["ppt-visual"] = dict(TYPED_USER_RATIOS_994)
@@ -1500,7 +1512,9 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
             except (TypeError, ValueError):
                 aw = ah = 0
             ar = str(args.get("ratio") or "").strip()
-            if aw == pw and ah == ph and ar in ("", pr):
+            # An opted-in exact default can be authored as both pixels instead of
+            # a ratio. A wholly missing canvas still generates no placeholder.
+            if aw == pw and ah == ph and ar in ("", pr) and not row.get("schema_exact_default"):
                 args.pop("width", None)
                 args.pop("height", None)
                 if ar == pr:

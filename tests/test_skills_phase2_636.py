@@ -49,7 +49,7 @@ B_PRESET_MIN = {
 }
 C_PRESET_MIN = {
     "naive-illustration": 2,  # line / object
-    "logo-abstract": 2,  # circle / angular
+    "logo-abstract": 0,  # plaza default, no hardcoded circle/angular presets
     "photo-split-poster": 2,  # hard / soft
     "ppt-visual": 0,  # #1133 plaza default: cover / section / compare presets removed
     "promo-ecommerce": 2,  # kv / badge
@@ -163,7 +163,7 @@ def test_c5_production_instructions_presets_inputs_dialog():
     for sid, cat in C_CATEGORY.items():
         _assert_production(sid, cat, C_PRESET_MIN[sid], C_REQUIRED_INPUTS[sid], entries)
     for sid in PHASE2_C:
-        if sid == "ppt-visual":
+        if sid in ("ppt-visual", "logo-abstract"):
             assert "inputs: REF_CARD_INPUTS_687" in entries[sid], sid
             assert "plazaComposerDefault: true" in entries[sid], sid
         else:
@@ -209,7 +209,8 @@ def test_c5_lock_specific_guards():
     assert "white" in promo or "listing" in promo  # ≠ product white-bg
     # preset anchors
     assert "P('line'" in e["naive-illustration"] and "P('object'" in e["naive-illustration"]
-    assert "P('circle'" in e["logo-abstract"] and "P('angular'" in e["logo-abstract"]
+    assert "P('circle'" not in e["logo-abstract"] and "P('angular'" not in e["logo-abstract"]
+    assert "plazaComposerDefault: true" in e["logo-abstract"]
     assert "P('hard'" in e["photo-split-poster"] and "P('soft'" in e["photo-split-poster"]
     assert "plazaComposerDefault: true" in e["ppt-visual"] and "REF_CARD_INPUTS_687" in e["ppt-visual"]
     assert "P('cover'" not in e["ppt-visual"] and "P('section'" not in e["ppt-visual"] and "P('compare'" not in e["ppt-visual"]
