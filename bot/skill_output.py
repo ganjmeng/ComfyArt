@@ -947,13 +947,16 @@ STRICT_RATIO_994 = "_strict_user_ratio_994"
 _EXPLICIT_RATIO_994 = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)(?![\d.])")
 
 
+_NEGATED_RATIO = re.compile(r"(?:\bnot(?:\s+use)?|不要(?:\s*用)?|不是|别用)\s*$", re.I)
+
+
 def requested_ratio_994(user_text: object) -> str | None:
     """Read the user's text, never our injected template/default lock. Do not
     skip an unsupported/decimal ratio and silently choose a later default."""
     from fractions import Fraction
     text = own_user_text(user_text)
     for match in _EXPLICIT_RATIO_994.finditer(text):
-        if re.search(r"(?:\bnot|不要|不是|别用)\s*$", text[:match.start()], re.I):
+        if _NEGATED_RATIO.search(text, 0, match.start()):
             continue
         a, b = map(Fraction, match.groups())
         if a <= 0 or b <= 0:
@@ -964,7 +967,7 @@ def requested_ratio_994(user_text: object) -> str | None:
                     f"{match.group(1)}:{match.group(2)}")
     for word, ratio in {**_RATIO_WORDS, "square format": "1:1", "square image": "1:1", "portrait orientation": "9:16", "landscape orientation": "16:9"}.items():
         for match in re.finditer(rf"(?<![a-z]){re.escape(word)}(?![a-z])" if word.isascii() else re.escape(word), text, re.I):
-            if not re.search(r"(?:\bnot|不要|不是|别用)\s*$", text[:match.start()], re.I):
+            if not _NEGATED_RATIO.search(text, 0, match.start()):
                 return ratio
     return None
 
@@ -1157,6 +1160,8 @@ def _agent_plan_pixels(sid: str) -> dict[str, tuple[int, int]]:
 def _ratios_in_text(text: str, table: dict) -> list[tuple[str, int, int]]:
     found = []
     for match in _RATIO_RE.finditer(text):
+        if _NEGATED_RATIO.search(text, 0, match.start()):
+            continue
         ratio = f"{int(match.group(1))}:{int(match.group(2))}"
         if ratio in table:
             found.append((ratio, match.start(), match.end()))
