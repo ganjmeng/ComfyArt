@@ -529,12 +529,21 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         if len(images) > 1:
             args["contact_sheet"] = True
         data["review_next"] = {"name": "view_canvas", "arguments": args}
+        receipt_hint = data["review_hint"]
         data["review_hint"] += (
             " 如允许且尚未看到成品，先用 review_next 只读核对简报。超过六张分批检查。"
             if lang == "zh" else
             " If permitted and not yet seen, use review_next to check the brief before reporting. "
             "Review remaining images in batches of up to six."
         )
+        # Never truncate an otherwise usable receipt to fit optional guidance.
+        suggested = json.dumps(data, ensure_ascii=False)
+        if len(suggested) <= TOOL_RESULT_CAP:
+            return suggested
+        if packed := _compact_wait_result(suggested):
+            return packed
+        del data["review_next"]
+        data["review_hint"] = receipt_hint
     return json.dumps(data, ensure_ascii=False)
 
 
@@ -610,11 +619,6 @@ def _compact_wait_result(text: str) -> Optional[str]:
             del item["prompt"]
             item["prompt_omitted"] = True
     packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    if len(packed) > TOOL_RESULT_CAP and "review_next" in data:
-        # Prefer an intact delivery ledger to optional review guidance.
-        del data["review_next"]
-        data["review_hint"] = "未返回成品像素。仅报告已确认的交付事实。" if "未返回成品像素" in str(data.get("review_hint")) else "No output pixels. Report confirmed delivery facts only."
-        packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     return packed if len(packed) <= TOOL_RESULT_CAP else None
 
 

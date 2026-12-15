@@ -711,10 +711,11 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
 def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
     row = {"placed": True, "status": "done", "shapes": ["shape:art"],
            "delivered_size": {"width": 400, "height": 300}}
+    row["prompt"] = "猫"
     raw = json.dumps({"status": "done", "results": [row]})
     normal = local_llm._append_wait_refs_hint(raw, "zh")
     monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", len(normal))
     text = local_llm._append_wait_refs_hint(raw, "zh", review=True)
     receipt = json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh"))
-    assert receipt["results"] == [row] and "review_next" not in receipt
+    assert receipt == json.loads(normal)
     assert "未返回成品像素" in receipt["review_hint"]
