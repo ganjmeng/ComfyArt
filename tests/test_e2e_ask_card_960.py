@@ -3,8 +3,7 @@ real MCP tools, a scripted in-process agent (no LLM).
 
 1. The agent calls ask_user with only allow_skip (the QA failure) -> the real MCP rejects it,
    no card is rendered and no answer is recorded.
-2. It reads the real skill through the page relay: page 1 carries all three card-1 questions
-   and a next_offset, so the card spec is not in a dropped tail.
+2. It reads the short skill and canonical question roles through the real page relay.
 3. It calls ask_user again with card 1 -> the real QuestionCard renders 1 of 3, answerable;
    the test answers B / C / A and the agent receives exactly those answers, then continues.
 4. Nothing paid: mock WaveSpeed only, no submit, no quote.
@@ -138,14 +137,16 @@ async def _open_youtube(p, app_url, lang, sockets):  # noqa: F811
     await card.scroll_into_view_if_needed()
     await card.hover()
     await card.get_by_test_id("skills-card-try").click()
-    dlg = pg.locator('[data-testid="skill-run-dialog"][data-skill="youtube-channel-banner"]')
-    await dlg.wait_for(timeout=15000)
-    note = dlg.locator('input[data-key="note"], textarea[data-key="note"]').first
-    await note.fill(USER_TEXT[lang])
-    await dlg.get_by_test_id("skill-run-go").click()
-    await pg.locator(".ca-composer__input").wait_for(timeout=20000)
-    await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
+    # #1105 plazaComposerDefault: Try goes to composer chip + brief, not SkillRunDialog.
+    chip = pg.get_by_test_id("composer-skill-chip")
+    await chip.wait_for(timeout=20000)
+    want = "YouTube频道横幅" if lang == "zh" else "YouTube Channel Banner"
+    assert want in await chip.inner_text(), await chip.inner_text()
     box = pg.locator(".ca-composer__input")
+    await box.wait_for(timeout=20000)
+    assert await pg.locator('[data-testid="skill-run-dialog"][data-skill="youtube-channel-banner"]').count() == 0
+    await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
+    await box.fill(USER_TEXT[lang])
     await box.click()
     await box.press("Enter")
     await _bind_open_project(pg)
@@ -165,8 +166,7 @@ async def test_fullapp_card1_appears_answers_and_continues(app_url, mock_ws, age
         a.bad = bad
         read = await _call(a, emit, "skill", {"action": "read", "id": "youtube-channel-banner"}, 2)
         a.read = read
-        # #934 lengthened the skill text; follow the pager so later asserts can see every card-1 id.
-        chunks = [read.get("content") or ""]
+        chunks = [read.get("instructions") or read.get("content") or ""]
         offset = read.get("next_offset")
         n = 10
         while offset and n < 16:
@@ -193,13 +193,13 @@ async def test_fullapp_card1_appears_answers_and_continues(app_url, mock_ws, age
         assert (BAD_ZH if lang == "zh" else BAD_EN) in raw, agent.bad
         assert mock_ws["submits"] == [] and mock_ws["quotes"] == []
 
-        # (2) the real skill read is paged, and the full text still has the card-1 spec
+        # (2) the skill brief describes the zero-hardcode two-stage flow (no verbatim card stems)
         r = agent.read
-        assert r.get("has_more") is True and r.get("next_offset"), r
-        assert r.get("total_chars", 0) > 3000
         text = getattr(agent, "skill_text", "") or (r.get("content") or "")
-        for needle in ("yt_delivery", "yt_banner_text", "yt_brand_assets"):
+        for needle in ("ask_user", "quote_plan", "compose_banner_text"):
             assert needle in text, needle
+        for banned in ("GPT Image 2.6 Sunburst", "d7672d03", "page_count 3"):
+            assert banned not in text, banned
 
         # (3+4) the card from the fixed call is real, a scrolling 1 of 3,
         # nothing preselected; answer B / C / A and the agent receives that.

@@ -141,6 +141,9 @@ def looks_like_svg(data: bytes = b"", content_type: str = "", url: str = "") -> 
         return True
     if str(url or "").split("?", 1)[0].lower().endswith(".svg"):
         return True
+    # PNG ancillary chunks can contain text or provenance with SVG markup.
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return False
     head = bytes(data[:800]).lstrip().lower()
     return head.startswith((b"<svg", b"<?xml")) or b"<svg" in head
 
