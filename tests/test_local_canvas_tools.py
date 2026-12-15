@@ -214,14 +214,17 @@ async def test_create_slides_error_empty_slides(bot_client):
 
 async def test_add_text_happy(bot_client):
     await _open(bot_client)
-    args = {"text": "BIG SALE", "font": "Inter", "color": "#FF5A1F", "font_size": 96, "font_weight": 700}
+    create = canvas.SPECS["add_text"]["inputSchema"]["properties"]["text"]
+    update = canvas.SPECS["update_shapes"]["inputSchema"]["properties"]["updates"]["items"]["properties"]["text"]
+    assert create == update and "quotation marks" in create["description"]
+    args = {"text": "「BIG SALE」 · 09", "font": "Inter", "color": "#FF5A1F", "font_size": 96, "font_weight": 700}
     call = await _call(bot_client, "add_text", args)
     commands = await _answer_commands(
         bot_client, lambda c: {"ok": True, "result": {"id": "shape:t1"}}
     )
     data = await (await call).json()
     assert commands[0]["action"] == "add_text"
-    assert commands[0]["args"]["text"] == "BIG SALE"
+    assert commands[0]["args"]["text"] == "「BIG SALE」 · 09"
     assert commands[0]["args"]["font_weight"] == 700
     assert data["result"]["isError"] is False
     assert _payload(data) == {"id": "shape:t1"}
@@ -389,7 +392,7 @@ async def test_create_frame_error_missing_child(bot_client):
 
 async def test_update_shapes_happy(bot_client):
     await _open(bot_client)
-    args = {"updates": [{"id": "shape:t1", "text": "SALE", "color": "#FF0000",
+    args = {"updates": [{"id": "shape:t1", "text": "她說「好」。", "color": "#FF0000",
                          "font_size": 22.5, "font_weight": 650}]}
     call = await _call(bot_client, "update_shapes", args)
     commands = await _answer_commands(
