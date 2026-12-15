@@ -200,6 +200,7 @@ def test_submitted_plan_needs_distinct_jobs_and_an_active_creation_request():
     assert not check(GOAL, blocks + blocks[:1]).applies  # a newer plan is still open
     assert not check("只审图，不生成。原简报：" + GOAL, blocks).applies
     assert not check(GOAL, [*blocks[:1], dict(blocks[1], id="stale"), *blocks[2:]]).applies
+    assert not check("Do not generate anything.", blocks).applies
     mixed = _qa_blocks()
     mixed[0]["input"]["steps"].append({"tool": "generate_video"})
     assert not check(GOAL, mixed).applies

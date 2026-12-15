@@ -945,7 +945,9 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
             generated = min(checks, key=lambda sc: (sc.passed, sc.in_flight))
             generated.by_kind = {sc.goal.kind: sc.to_dict() for sc in checks}
             goal = generated.goal
-        elif goal is None and _requests_generation(goal_text):
+        elif goal is None and not _REVIEW_ONLY.search(goal_text) and any(
+            not _NO_GENERATION.search(goal_text[:verb.start()]) for verb in _REVIEW_ACTION.finditer(goal_text)
+        ):
             # A design brief need not name the medium. Only actual submissions,
             # never an absent input or an unanswered quote, establish it here.
             batch = _submitted_image_batch(blocks)
