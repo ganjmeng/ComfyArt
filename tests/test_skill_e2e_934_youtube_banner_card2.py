@@ -235,10 +235,10 @@ async def _open_youtube(p, app_url, lang, sockets):  # noqa: F811
     await dlg.get_by_test_id("skill-run-go").click()
     await pg.locator(".ca-composer__input").wait_for(timeout=20000)
     await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
-    box = pg.locator(".ca-composer__input")
-    await box.click()
-    await box.press("Enter")
+    # Register the mock canvas before the agent can emit its first ask.
     await _bind_open_project(pg)
+    await pg.locator('.ca-composer button[data-slot="send"]:enabled').wait_for()
+    await pg.locator(".ca-composer__input").press("Enter")
     return browser, pg
 
 
