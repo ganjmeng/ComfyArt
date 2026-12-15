@@ -271,6 +271,7 @@ def test_image_instructions_do_not_invent_color_dates_or_the_title_language():
         assert "in reference order" in text and "assigned role" in text
         assert "keep key details clear of crop edges" in text
         assert "Keep each separator on one of the lines" in text
+        assert "keep a name and its identifying number together" in text
         assert "recognize at a glance" in text and "supporting copy" in text
         assert "place each accent" in text
         assert "simplification" in text and "shapes or strokes" in text and "stay realistic" in text
