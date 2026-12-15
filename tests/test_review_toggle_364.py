@@ -48,6 +48,7 @@ def test_guide_review_on_off_paths() -> None:
     assert "tight clearance from clipping" in on and "requested surface alone" in on
     assert "physical evidence" in on and "1:1 view_canvas crop" in on
     assert "intended viewing size" in on and "Respect explicit margins" in on and "assume extra copy" in on
+    assert "unexpected wrapping" in on and "misread punctuation" in on and "visible collision" in on
     assert "max_px caps the long side" in on and "returned width and height" in on
     assert "without zooming" in on and "small-screen issues separately" in on
     assert "relative size and position" in on and "unintended carryover" in on

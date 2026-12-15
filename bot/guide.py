@@ -208,6 +208,8 @@ AGENT_GUIDE = (
     "Report small-screen issues separately even if details are clear when enlarged. "
     "Respect explicit margins. Do not assume extra copy when none was requested. "
     "For layered delivery, check the assembled design for occlusion at the intended size. "
+    "Even when layer text matches, check the rendered design for unexpected wrapping, split names "
+    "and misread punctuation. Overlapping text boxes alone do not prove a visible collision. "
     "Distinguish simulated overlays from checks on the actual platform. "
     "Compare visible source and output details by role. Check the relative size and position of "
     "features to preserve and flag unintended carryover from other references. "
