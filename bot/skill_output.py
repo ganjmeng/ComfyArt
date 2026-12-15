@@ -1048,7 +1048,7 @@ def user_ratio(sid: str, user_text: object) -> str | None:
 # A scope word counts only when it modifies the ratio in the same clause.
 _CLAUSE_SPLIT = re.compile(r"[，,。；;！!？?\n]|(?<!\d)\.(?!\d)")
 _SCOPE_BEFORE = re.compile(
-    r"(?:全部|所有|每张)(?:都|用|要|按|成|是)*\s*(?:图|图片|帧|画面)?(?:都|用|要|按|成|是)*\s*$"
+    r"(?:全部|所有|每张)(?:都|使用|用|要|按|成|是)*\s*(?:图|图片|帧|画面)?(?:都|使用|用|要|按|成|是)*\s*$"
     r"|(?i:(?:all|every)(?:\s+(?:images?|frames?))?)\s*$"
 )
 _SCOPE_AFTER = re.compile(
@@ -1187,6 +1187,23 @@ def _scope_modifies_ratio(text: str, start: int, end: int) -> bool:
     return bool(_SCOPE_BEFORE.search(before) or _SCOPE_AFTER.search(after))
 
 
+_ORDER_BEFORE = re.compile(
+    r"(?:依次|分别|按顺序|\bin order)(?:\s*(?:为|是|使用|用|采用|设为))?"
+    r"(?:\s*(?:画幅|比例|ratios?))?\s*(?:[:：]\s*)?$", re.I,
+)
+_ORDER_AFTER = re.compile(r"^\s*(?:,\s*)?(?:respectively|in (?:that )?order)\b", re.I)
+_RATIO_SEPARATOR = re.compile(r"\s*(?:[·・•]\s*(?:方图|横版|竖版)\s*)?(?:[、，,]|和|及|and\b|,\s*and\b)\s*", re.I)
+
+
+def _ordered_ratios(text: str, found: list[tuple[str, int, int]]) -> bool:
+    """Only treat adjacent list entries as a sequence, not ratios in unrelated sentences."""
+    if len(found) < 2:
+        return False
+    if not (_ORDER_BEFORE.search(text[:found[0][1]]) or _ORDER_AFTER.search(text[found[-1][2]:])):
+        return False
+    return all(_RATIO_SEPARATOR.fullmatch(text[left[2]:right[1]]) for left, right in zip(found, found[1:]))
+
+
 def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, bool, bool]:
     """(picked, enforce, frame_only).
 
@@ -1196,11 +1213,15 @@ def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, boo
     word next to the ratio (首屏, hero, 第N张, 第一张, 第N帧, first frame) wins over a
     scope word in another clause. A bare number is not enforced here;
     apply_generate enforces it only for one image this round on a USER_RATIOS
-    skill. A direction word is not a pick.
+    skill. An ordered list is frame-only with no single picked ratio.
+    A direction word is not a pick.
     """
     table = _agent_plan_pixels(sid)
     text = own_user_text(user_text)
     found = _ratios_in_text(text, table)
+    # An inline ratio note in a list is not a standalone card answer.
+    if _ordered_ratios(text, found) and not _scope_modifies_ratio(text, *found[0][1:]):
+        return None, False, True
     labeled = [item for item in found if _ratio_is_label(text, item[1], item[2])]
     if labeled:
         ratio, start, end = labeled[-1]
@@ -1736,6 +1757,8 @@ def _agent_plan_hint(sid: str, row: dict, picked: str | None, *, frame_only: boo
         )
     elif picked:
         override = f" The user named ratio {picked}, so use ratio={picked} on every image."
+    elif frame_only:
+        override = " Keep the requested frame ratios in the specified order across quotes and generation."
     count_limit = row.get("images_max")
     count_hint = (f"Quote and generate at most {count_limit} image(s). " if count_limit is not None
                   else "The number of images and each image's ratio follow that plan. ")

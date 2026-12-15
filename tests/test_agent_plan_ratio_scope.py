@@ -661,3 +661,29 @@ def test_u6_direction_word_does_not_preselect_the_first_card():
         question = cleaned["questions"][0]
         assert "defaults" not in question
         assert "recommended" not in question["options"][0]
+
+
+@pytest.mark.parametrize("text", [
+    "四张依次为 4:5、1:1、16:9、9:16",
+    "四张依次是画幅 4:5、1:1 · 方图、16:9、9:16",
+    "Use 4:5, 1:1, 16:9 and 9:16 respectively.",
+    "Use 4:5, 1:1, 16:9, and 9:16, in that order.",
+])
+def test_ordered_ratios_survive_separate_quotes(text):
+    for sid in GENERIC:
+        ratios = ("4:5", "1:1", "16:9", "9:16")
+        table = OUTPUTS[sid]["ratio_pixels"]
+        assert "specified order" in run_hint(sid, text)
+        for count in (None, 1, len(ratios)):
+            for ratio in ratios:
+                args = {"skill": sid, "prompt": "frame", "ratio": ratio}
+                out = apply_generate(args, sid, user_text=text, confirmed_images=count)
+                assert (out["width"], out["height"], out["ratio"]) == (*table[ratio], ratio)
+                assert skill_output.USER_RATIO_KEY not in out
+
+
+def test_explicit_uniform_ratio_overrides_a_multi_image_plan():
+    for sid in GENERIC:
+        args = {"skill": sid, "ratio": "1:1", "prompt": "frame"}
+        out = apply_generate(args, sid, user_text="全部使用 4:5", confirmed_images=4)
+        assert out["ratio"] == "4:5"
