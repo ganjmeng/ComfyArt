@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { atom, useValue, type Editor, type TLShapeId } from 'tldraw'
 
 import { errorText } from '../jobs'
+import { nativePng } from '../nativePng'
 import { exportPptx } from '../pptx'
 import { download } from '../psd'
 import { exportImage } from '../shapes/ArtboardShape'
@@ -63,7 +64,11 @@ export function ExportDialog({ editor, onError }: { editor: Editor; onError: (ms
         const { blob, width, height } = await exportImage(editor, ids, { format: 'jpeg', scale, pixelRatio: 1, background: true })
         download(pdfFromJpeg(new Uint8Array(await blob.arrayBuffer()), Math.round(width), Math.round(height)), `${name}.pdf`)
       } else {
-        const { blob } = await exportImage(editor, ids, { format, scale, pixelRatio: format === 'svg' ? undefined : 1, background: background || format === 'jpeg' })
+        const original = fromSelection && format === 'png' && !background && scale === 1 && ids.length === 1
+          ? await nativePng(editor, ids[0]) : null
+        const blob = original ?? (await exportImage(editor, ids, {
+          format, scale, pixelRatio: format === 'svg' ? undefined : 1, background: background || format === 'jpeg',
+        })).blob
         download(blob, `${name}.${format === 'jpeg' ? 'jpg' : format}`)
       }
       close()
