@@ -8,6 +8,7 @@ turn's generate_* tool_use / tool_result and the matching quote_plan step.
 """
 from __future__ import annotations
 
+from collections import defaultdict, deque
 from typing import Optional
 
 
@@ -37,7 +38,9 @@ def job_descriptors_from_blocks(blocks: list[dict]) -> dict[str, dict]:
     the step text is left empty (the prompt alone still identifies the style).
     """
     labels_by_prompt: dict[str, str] = {}
-    pending: list[dict] = []
+    # Match the call before mapping its returned job ids to the later wait rows.
+    # Legacy events without ids share a FIFO only with the same unnamed tool calls.
+    pending: dict[tuple[str, str], deque[dict]] = defaultdict(deque)
     out: dict[str, dict] = {}
     for b in blocks or []:
         if not isinstance(b, dict):
@@ -55,17 +58,17 @@ def job_descriptors_from_blocks(blocks: list[dict]) -> dict[str, dict]:
                 if prompt and label:
                     labels_by_prompt[prompt] = label
             continue
+        key = (name, str(b.get("id") or ""))
         if kind == "tool_use" and name in _PAID_GEN:
             inp = b.get("input") if isinstance(b.get("input"), dict) else {}
             prompt = str(inp.get("prompt") or inp.get("text") or "").strip()
-            pending.append({"tool": name, "prompt": prompt, "label": labels_by_prompt.get(prompt, "")})
+            pending[key].append({"tool": name, "prompt": prompt, "label": labels_by_prompt.get(prompt, "")})
             continue
         if kind != "tool_result" or name not in _PAID_GEN:
             continue
         data = _json_obj(b.get("text"))
         ids = [str(i) for i in (data.get("ids") or []) if i]
-        slot = pending.pop(0) if pending else {"tool": name, "prompt": "", "label": ""}
-        # If prompts were recorded out of pending order, still prefer an exact prompt match later.
+        slot = pending[key].popleft() if pending.get(key) else {}
         for job_id in ids:
             out[job_id] = {
                 "job_id": job_id,
