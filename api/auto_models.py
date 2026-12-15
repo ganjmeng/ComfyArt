@@ -312,6 +312,10 @@ def _span_is_deliverable(text: str, start: int, end: int) -> bool:
     if (_BRIEF_BEFORE_EN.search(before) or _BRIEF_AFTER_EN.search(after)
             or _BRIEF_BEFORE_ZH.search(before) or _BRIEF_AFTER_ZH.search(after)):
         return True
+    # An exception to a ban on extra marks is not a request to design that mark.
+    if re.search(r"\b(?:no|without) (?:extra |other |additional )?(?:logos?|marks?|icons?) "
+                 r"(?:other than|apart from|except for|except) (?:the |an? )?$", before):
+        return False
     return not _mark_is_on_object(before, after)
 
 

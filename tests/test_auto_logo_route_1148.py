@@ -42,6 +42,13 @@ def test_on_product_wordmark_does_not_use_the_logo_row():
         assert choice["auto"] is True
 
 
+def test_poster_excluding_extra_marks_keeps_the_text_route():
+    cfg = load_config()
+    prompt = "Vertical concert poster with typography. No logos other than the wordmark text."
+    assert choose("text_to_image", prompt, None, cfg)["category"] == "poster_text"
+    assert choose("text_to_image", prompt + " Design a logo.", None, cfg)["category"] == "logo"
+
+
 def test_logo_design_prompt_still_uses_the_logo_row():
     cfg = load_config()
     for prompt in (
