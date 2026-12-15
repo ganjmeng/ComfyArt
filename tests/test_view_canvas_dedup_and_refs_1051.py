@@ -719,3 +719,20 @@ def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
     receipt = json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh"))
     assert receipt == json.loads(normal)
     assert "未返回成品像素" in receipt["review_hint"]
+
+
+async def test_contact_sheet_reports_failed_region_without_returning_partial_sheet(monkeypatch):
+    seen = []
+
+    async def render(action, options, *_, **kwargs):
+        seen.append(options["crop"]["x"])
+        if len(seen) == 2:
+            raise ValueError("1x crop source exceeds the preview limit of 16 megapixels or 8192 pixels on one side")
+        return {"id": "shape:a", "crop": options["crop"], "png": "unused"}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    args = {"contact_sheet": True, "ids": ["shape:a", "shape:b", "shape:a"],
+            "tile_crops": [dict(x=x, y=0, width=90, height=90) for x in [0, 10, 20]]}
+    with pytest.raises(ValueError, match="tile 2 of 3.*16 megapixels.*without a crop"):
+        await canvas._relay("view_canvas")(args)
+    assert seen == [0, 10]
