@@ -6,13 +6,13 @@ import uuid
 from typing import Optional
 
 from ..bot import bot_asks as _kit
+from ..bot.guide import DELIVERY_NOTE
 from ..bot.run_budget import LOCAL_OWNER_ID, LOCAL_PROJECT_ID, LOCAL_WORKSPACE_ID
 from .ask_store import get_store, stamp_ownership
 
 # Kit base layer (bot/bot_asks.py) owns the shared constants and the single
 # PENDING store; this module extends it (persistence, multi-question specs).
 ASK_TIMEOUT_S = _kit.ASK_TIMEOUT_S
-DELIVERY_NOTE = _kit.DELIVERY_NOTE
 RUN_APPROVAL_WAIT_S = _kit.RUN_APPROVAL_WAIT_S
 RUN_APPROVAL_KIND = _kit.RUN_APPROVAL_KIND
 QUESTION_KIND = "question"

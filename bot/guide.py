@@ -1,5 +1,11 @@
 from .agent_host import COMFY_MCP_ALLOWED_TOOLS, AgentHost  # noqa: F401  (re-exported)
-from .bot_asks import DELIVERY_NOTE
+
+DELIVERY_NOTE = (
+    "For editable layouts using existing assets, continue with native canvas tools "
+    "without quoting or generating unless new images are also requested. "
+    "When the task calls for new images, generation is expected and required "
+    "unless the user asked to wait. Honor explicit pauses on any task. "
+)
 
 # Shared image-prompt rules. Not a brand brief and not an output lock.
 IMAGE_PROMPT_RULES = (
