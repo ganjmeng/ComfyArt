@@ -2105,15 +2105,22 @@ KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM e
 _TOOL_IMAGES_PREFIX = "Images returned by "
 
 
-def _tool_image_message(name: str, result_text: str, images: list[str]) -> dict:
+def _tool_image_message(name: str, result_text: str, images: list[str], *,
+                        call_id: str, position: int = 1) -> dict:
     copies = [_planner_image_copy(url) for url in images]
     caption = f"{_TOOL_IMAGES_PREFIX}{name}:"
+    # Batch replies precede all previews. A cache hit or an omitted preview can
+    # break positional matching, so link each copy to the original tool reply.
+    if re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", call_id):
+        caption += f" tool_call_id={call_id}"
+    else:
+        caption += f" Tool call #{position} in this batch."
     # Keep the MCP coordinate system intact. Only the model sees the resized copy.
     if _tool_base(name) == "view_canvas" and len(copies) == 1 and (size := copies[0][1]):
         meta = _json_obj(result_text) or {}
         w, h = meta.get("width"), meta.get("height")
         if type(w) is int and type(h) is int and w > 0 and h > 0 and (w, h) != size:
-            caption += (f" Preview shown at {size[0]}x{size[1]} from a {w}x{h} render."
+            caption += (f" Preview encoded at {size[0]}x{size[1]} from a {w}x{h} render."
                         " Tile positions refer to the render. Use source pixels for crop requests.")
     return {"role": "user", "content": [
         {"type": "text", "text": caption},
@@ -3221,7 +3228,8 @@ class LocalLlmProvider(AgentProvider):
             await emit(BotEvent(t="notify", text=user_notice))
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if images:
-            out.append(_tool_image_message(name, result_text, images))
+            out.append(_tool_image_message(name, result_text, images, call_id=tc_id,
+                                           position=item.get("call_position", 1)))
         return out
 
     async def _emit_result(self, item: dict, text: str, *, emit, done: list, lang: str,
@@ -3251,7 +3259,7 @@ class LocalLlmProvider(AgentProvider):
         chat_id = getattr(turn, "chat_id", "") or ""
         has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
-        for tool_call in tool_calls:
+        for position, tool_call in enumerate(tool_calls, start=1):
             if handle.stop_requested:
                 return TurnResult(aborted=True, usage=usage)
             fn = tool_call.get("function") or {}
@@ -3339,6 +3347,7 @@ class LocalLlmProvider(AgentProvider):
                 previous = run.paid.get(paid_key(run, name, args, tc_id)) or {}
                 replay = previous.get("status") in ("done", "pending", "unknown")
             parsed.append({"name": name, "args": args, "model_args": model_args, "id": tc_id,
+                           "call_position": position,
                            "skill_key": skill_key, "cached": cached, "reject": reject, "replay": replay,
                            **({"skip": skip} if skip else {})})
 
@@ -3814,7 +3823,7 @@ class LocalLlmProvider(AgentProvider):
                             detail=detail))
         done.append(_step_label(base, args, lang))
         if images:
-            messages.append(_tool_image_message(base, result_text, images))
+            messages.append(_tool_image_message(base, result_text, images, call_id=tc_id))
         return result_text
 
     async def _confirm_fallback(self, session: aiohttp.ClientSession, endpoint: str,

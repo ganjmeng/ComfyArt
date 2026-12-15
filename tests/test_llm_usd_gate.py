@@ -699,6 +699,7 @@ async def test_tool_images_use_the_planner_jpeg_and_unreadable_ones_stay_blocked
     for messages in (normal, fallback):
         assert messages[-2]["content"] == receipt
         caption, image = local_llm._tool_image_parts(messages[-1])
+        assert f"tool_call_id={messages[-2]['tool_call_id']}" in caption["text"]
         assert image["image_url"]["url"] == planned
         assert "1568x784" in caption["text"] and "2000x1000" in caption["text"]
 
