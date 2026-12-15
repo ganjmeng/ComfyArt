@@ -93,7 +93,7 @@ def test_typed_agent_plan_refuses_an_unsupported_ratio_before_pricing():
     assert quote_route('generate_image', args) == ('', {'param_blocked': refusal})
 
 
-@pytest.mark.parametrize('layout', ['左实景右抽象按 7:5 分割', '左实景右抽象按 3:2 分割',
+@pytest.mark.parametrize('layout', ['左右分割 1:1', '分栏按 7:5', 'split at 1:1', '左实景右抽象按 7:5 分割', '左实景右抽象按 3:2 分割',
                                    '明确分割时可采用 7:5，但是这次选左右对半'])
 def test_separate_source_and_poster_aspects_ignore_the_composition_split(layout):
     sid = 'photo-split-poster'
