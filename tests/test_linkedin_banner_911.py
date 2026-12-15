@@ -189,6 +189,7 @@ def test_two_step_zero_preselection_cards_then_plain_text_close():
     assert "Do not hardcode question stems" in instr
     assert "multi-direction selection board" in instr
     assert "A/B/C three 4:1 previews" in instr
+    assert "avatar clearance to every preview" in instr.split("Stage 2")[0]
     assert "quote_plan" in instr
     assert "distinct active rows for the board and the final with the shared update_plan tool" in instr
     assert "ratio table" in instr

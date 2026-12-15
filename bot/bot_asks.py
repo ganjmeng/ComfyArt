@@ -8,6 +8,13 @@ RUN_APPROVAL_KIND = "run_approval"
 
 _MAX_OPTIONS = 12
 
+DELIVERY_NOTE = (
+    "For editable layouts using existing assets, continue with native canvas tools "
+    "without quoting or generating unless new images are also requested. "
+    "When the task calls for new images, generation is expected and required "
+    "unless the user asked to wait. Honor explicit pauses on any task. "
+)
+
 
 class PendingAsk:
     def __init__(self, chat_id: str, message_id: str, spec: dict) -> None:
