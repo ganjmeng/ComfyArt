@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from aiohttp import web
+from mock_image_upload import upload_image as mock_upload_image
 from aiohttp.test_utils import TestServer
 from PIL import Image, ImageDraw
 
@@ -145,11 +146,7 @@ async def app_url(mock_ws, monkeypatch):
         return web.FileResponse(p) if p.is_file() else web.Response(status=404)
 
     async def upload_image(r):
-        form = await r.post()
-        f, sub, kind = form["image"], form.get("subfolder", ""), form.get("type", "input")
-        (base / kind / sub).mkdir(parents=True, exist_ok=True)
-        (base / kind / sub / f.filename).write_bytes(f.file.read())
-        return web.json_response({"name": f.filename, "subfolder": sub, "type": kind})
+        return await mock_upload_image(r, base)
 
     async def wsock(r):
         s = web.WebSocketResponse()

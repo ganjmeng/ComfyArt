@@ -164,6 +164,21 @@ async def test_external_mcp_refused_while_off_but_builtin_agent_works(bot_client
     assert status["enabled"] is True
 
 
+async def test_shared_html_navigation_guidance(bot_client):
+    import aiohttp
+
+    agent = get_provider("local-llm")
+    write_settings(**{"enable-mcp": False, "enable-bot": True})
+    async with aiohttp.ClientSession() as session:
+        tools = await agent._mcp_list_tools(session, str(bot_client.make_url("/comfyart/mcp")))
+    local = next(t["function"] for t in agent._build_tools(tools) if t["function"]["name"] == "place_html")
+    write_settings(**{"enable-mcp": True})
+    response = await bot_client.post("/comfyart/mcp", json=_rpc("tools/list"))
+    external = next(t for t in (await response.json())["result"]["tools"] if t["name"] == "place_html")
+    assert local["description"] == external["description"]
+    assert all(term in local["description"] for term in ("a[data-nav]", "link.hash", "about:srcdoc#"))
+
+
 async def test_external_tool_send_refused_while_mcp_off(bot_client):
     write_settings(**{"enable-mcp": False, "enable-bot": True})
     chat = (await (await bot_client.post("/comfyart/bot/chats", json={"project": "p", "provider": "codex"})).json())["chat"]
