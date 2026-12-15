@@ -231,9 +231,19 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             query = {"export_revisions_for": [frame]}
             live = (await call("get_canvas", query))["export_revisions"][frame]
             assert live["content_revision"] == result["content_revision"]
+            reset = {"id": overlay, "radius": 0}
+            await call("update_shapes", {"updates": [reset, {"id": label, "radius": 4}]}, error="radius")
+            await call("update_shapes", {"updates": [reset, {"id": child, "radius": 4, "frame": label}]},
+                       error="editable frame")
+            assert (await call("get_canvas", {"ids": [overlay]}))["shapes"][0]["radius"] == 25
+            await call("update_shapes", {"updates": [reset, {"id": child, "radius": 4.5}]})
+            edited = await call("get_canvas", {"ids": [overlay, child]})
+            assert {s["id"]: s["radius"] for s in edited["shapes"]} == {overlay: 0, child: 4.5}
+            corners = (await call("get_canvas", query))["export_revisions"][frame]
+            assert corners["content_revision"] != live["content_revision"]
             await call("add_text", {"frame": frame, "text": "Revised title", "x": 10, "y": 10})
             revised = (await call("get_canvas", query))["export_revisions"][frame]
-            assert revised["content_revision"] != live["content_revision"]
+            assert revised["content_revision"] != corners["content_revision"]
             updated = await call("export_artboard", args)
             assert updated["url"] != result["url"]
             assert updated["content_revision"] == revised["content_revision"]

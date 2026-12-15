@@ -738,6 +738,20 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
     const updates = (args.updates as Args[]).map((u) => {
       const shape = shapeOf(editor, u.id)
+      const corners = rectangleRadius(shape.type === VECTOR ? shape.props.kind : '', u.radius)
+      if (u.radius !== undefined) {
+        if (editor.getIsReadonly() || editor.isShapeOrAncestorLocked(shape) ||
+            editor.getAncestorPageId(shape) !== editor.getCurrentPageId()) {
+          throw new CanvasInputError('radius requires an editable rectangle on this page')
+        }
+        if (u.frame !== undefined && u.frame !== '') {
+          const frame = shapeOf(editor, u.frame)
+          if (frame.type !== 'frame' || editor.isShapeOrAncestorLocked(frame) ||
+              editor.getAncestorPageId(frame) !== editor.getCurrentPageId()) {
+            throw new CanvasInputError('destination must be an editable frame on this page')
+          }
+        }
+      }
       if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
         throw new Error('font_size must be a finite positive number')
       }
@@ -750,17 +764,17 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
         if (restyle) throw new Error('font, font_size, font_weight, line_height and letter_spacing require an editable text shape')
       }
-      return { u, id: shape.id, textStyle, restyle }
+      return { u, id: shape.id, style: { ...textStyle, ...corners }, restyle }
     })
     const updated: string[] = []
     editor.run(() => {
-      for (const { u, id, textStyle, restyle } of updates) {
+      for (const { u, id, style, restyle } of updates) {
         if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
         const current = editor.getShape(id)!
         const point = u.x != null || u.y != null
           ? editor.getPointInParentSpace(id, { x: Number(u.x ?? editor.getShapePageBounds(current)!.x), y: Number(u.y ?? editor.getShapePageBounds(current)!.y) })
           : null
-        const props: Record<string, unknown> = { ...textStyle }
+        const props: Record<string, unknown> = { ...style }
         if (u.width != null && 'w' in current.props) props.w = Number(u.width)
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
