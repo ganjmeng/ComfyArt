@@ -548,6 +548,17 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             return suggested
         if packed := _compact_wait_result(suggested):
             return packed
+        if len(images) > 1:
+            # The action and the actual job bindings matter more than the long examples.
+            brief = dict(data, refs_hint=(
+                "按用途保留原参考，顺序不代表选中。" if lang == "zh" else
+                "Keep required refs by role. Order does not imply selection."
+            ), review_hint=(
+                "无成品像素。仅在允许时每批最多看六张，未核实请说明，不重做。" if lang == "zh" else
+                "No output pixels. If permitted, review up to six at a time. Flag unverified details. Never regenerate."
+            ))
+            if packed := _compact_wait_result(json.dumps(brief, ensure_ascii=False)):
+                return packed
         del data["review_next"]
         data["review_hint"] = receipt_hint
     annotated = json.dumps(data, ensure_ascii=False)
@@ -629,6 +640,23 @@ def _compact_wait_result(text: str) -> Optional[str]:
         if isinstance(item, dict) and isinstance(item.get("prompt"), str):
             del item["prompt"]
             item["prompt_omitted"] = True
+    packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    if len(packed) <= TOOL_RESULT_CAP:
+        return packed
+    # When every row omitted its prompt, say it once for the entire batch.
+    rows = data["results"]
+    if len(rows) > 1 and all(isinstance(row, dict) and row.get("prompt_omitted") is True for row in rows):
+        data["prompts_omitted"] = True
+        for row in rows:
+            del row["prompt_omitted"]
+    # Size notices already include the measured dimensions. Only discard the
+    # stock success explanation from waitResults, never the notice or a custom note.
+    for item in data["results"]:
+        if (isinstance(item, dict) and item.get("status") == "done" and item.get("size_info")
+                and item.get("note") == (
+                    f"{item.get('delivered')} image(s) generated and placed on the canvas: report this as a success "
+                    "with the image delivered. size_info is a neutral note you may pass on as is.")):
+            del item["note"]
     packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     return packed if len(packed) <= TOOL_RESULT_CAP else None
 

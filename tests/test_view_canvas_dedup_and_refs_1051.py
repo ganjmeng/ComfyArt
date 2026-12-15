@@ -756,3 +756,37 @@ def test_job_id_without_canvas_output_is_never_a_reference():
     row = {"id": "shape:job", "status": "done", "placed": True, "shapes": []}
     raw = json.dumps({"status": "done", "results": [row]})
     assert local_llm._append_wait_refs_hint(raw, review=True) == raw
+
+
+@pytest.mark.parametrize("lang,notices", [("en", False), ("zh", True)])
+def test_eight_jobs_keep_receipts_and_review_at_normal_id_lengths(lang, notices):
+    from ComfyArt.bot.generation_bind import annotate_wait_generation_results
+    from ComfyArt.bot.self_check import check
+
+    jobs = [f"shape:job{i:018d}" for i in range(8)]
+    shapes = [f"shape:out{i:018d}" for i in range(8)]
+    rows = []
+    for i, job in enumerate(jobs):
+        w, h = (2048, 1152) if i % 2 else (1536, 2048)
+        row = dict(id=job, status="done", placed=True, generation_succeeded=True, delivered=1,
+                   urls=[f"/api/view?filename={i:032d}.png&subfolder=wavespeed&type=output"],
+                   shapes=[shapes[i]], delivered_size=dict(width=w, height=h),
+                   label=f"View {i}", prompt="details " * 80)
+        if notices and i < 4:
+            row.update(size_info=f"Output is smaller than expected ({w}×{h}). Delivered as generated.",
+                       note="1 image(s) generated and placed on the canvas: report this as a success "
+                            "with the image delivered. size_info is a neutral note you may pass on as is.")
+        rows.append(row)
+    raw = json.dumps(annotate_wait_generation_results(dict(status="done", results=rows), []))
+    text = local_llm._append_wait_refs_hint(raw, lang, review=True)
+    text = local_llm.cap_tool_result(text, "wait_generation", {}, lang)
+    assert len(text) <= local_llm.TOOL_RESULT_CAP
+    receipt = json.loads(text)
+    assert receipt["review_next"]["arguments"] == {"ids": shapes[:6], "contact_sheet": True}
+    for before, after in zip(rows, receipt["results"], strict=True):
+        assert all(after[key] == val for key, val in before.items() if key not in ("prompt", "note"))
+    blocks = [{"type": "tool_use", "name": "generate_image", "input": {"count": 8}},
+              {"type": "tool_result", "name": "generate_image", "text": json.dumps({"ids": jobs})},
+              {"type": "tool_result", "name": "wait_generation", "text": text}]
+    result = check("生成八张海报", blocks)
+    assert (result.generated, result.placed, result.pending) == (8, 8, 0)
