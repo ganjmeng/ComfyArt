@@ -1,0 +1,280 @@
+{
+  "first": {
+    "original": [
+      1664,
+      2224
+    ],
+    "display": [
+      400,
+      534.6153846153846
+    ],
+    "export": [
+      1664,
+      2224
+    ],
+    "same_rgba": true,
+    "sha256": "a8f7f12cef01b905a2bd082d5c5417b9a977f46950945a449c7d52d357fa3c35",
+    "cold_byte_equal": true,
+    "rgba_sha256": "c27a869b8427aa750caeec2dccf24e4fdfc59dbb1ba383a351fe8936682c6f65",
+    "steps": [
+      {
+        "tool": "get_canvas",
+        "error": false,
+        "source_sizes": [
+          "1200x1800",
+          "2224x1664",
+          "2224x1664",
+          "2224x1664",
+          "1664x2224"
+        ]
+      },
+      {
+        "tool": "view_canvas",
+        "error": false,
+        "previews": [
+          [
+            1698,
+            1132
+          ]
+        ],
+        "targets": [
+          "reference-1",
+          "reference-2",
+          "reference-3",
+          "reference-4",
+          "target"
+        ],
+        "max_px": 1700
+      },
+      {
+        "tool": "create_frame",
+        "error": false
+      },
+      {
+        "tool": "place_image",
+        "error": false,
+        "source": "target",
+        "scale": [
+          1,
+          1
+        ]
+      },
+      {
+        "tool": "export_artboard",
+        "error": false
+      },
+      {
+        "tool": "get_canvas",
+        "error": false,
+        "source_sizes": [
+          "1664x2224",
+          "1664x2224"
+        ]
+      },
+      {
+        "tool": "view_canvas",
+        "error": false,
+        "previews": [
+          [
+            1350,
+            675
+          ]
+        ],
+        "targets": [
+          "target",
+          "frame"
+        ],
+        "max_px": 1350
+      },
+      {
+        "tool": "view_canvas",
+        "error": false,
+        "previews": [
+          [
+            648,
+            808
+          ]
+        ],
+        "targets": [
+          "reference-3",
+          "reference-3",
+          "reference-4",
+          "target"
+        ],
+        "max_px": 1500,
+        "tile_width": 320,
+        "tile_crops": [
+          {
+            "x": 330,
+            "y": 540,
+            "width": 640,
+            "height": 800
+          },
+          {
+            "x": 1290,
+            "y": 815,
+            "width": 520,
+            "height": 580
+          },
+          {
+            "x": 880,
+            "y": 800,
+            "width": 420,
+            "height": 420
+          },
+          {
+            "x": 440,
+            "y": 1210,
+            "width": 440,
+            "height": 540
+          }
+        ]
+      },
+      {
+        "tool": "get_canvas",
+        "error": false,
+        "source_sizes": []
+      }
+    ]
+  },
+  "second": {
+    "original": [
+      1536,
+      2048
+    ],
+    "display": [
+      400,
+      533.3333333333334
+    ],
+    "export": [
+      1536,
+      2048
+    ],
+    "same_rgba": true,
+    "sha256": "8dfed6ed7de8827b702330ea6620420c0c7ea96400bee944ecc43df8eb268ccc",
+    "cold_byte_equal": true,
+    "rgba_sha256": "c7b51dd1969bfa0d36fa136e2b08ef1bd115856072ba090b079d92eccb54fb2c",
+    "steps": [
+      {
+        "tool": "get_canvas",
+        "error": false,
+        "source_sizes": [
+          "1200x1800",
+          "2048x1536",
+          "2048x1536",
+          "2048x1536",
+          "1536x2048"
+        ]
+      },
+      {
+        "tool": "view_canvas",
+        "error": false,
+        "previews": [
+          [
+            1500,
+            1000
+          ]
+        ],
+        "targets": [
+          "reference-1",
+          "reference-2",
+          "reference-3",
+          "reference-4",
+          "target"
+        ],
+        "max_px": 1500
+      },
+      {
+        "tool": "create_frame",
+        "error": false
+      },
+      {
+        "tool": "place_image",
+        "error": false,
+        "source": "target",
+        "scale": [
+          1,
+          1
+        ]
+      },
+      {
+        "tool": "view_canvas",
+        "error": false,
+        "previews": [
+          [
+            1500,
+            750
+          ]
+        ],
+        "targets": [
+          "target",
+          "frame"
+        ],
+        "max_px": 1500
+      },
+      {
+        "tool": "export_artboard",
+        "error": false
+      },
+      {
+        "tool": "get_canvas",
+        "error": false,
+        "source_sizes": [
+          "1200x1800",
+          "2048x1536",
+          "2048x1536",
+          "2048x1536",
+          "1536x2048",
+          "1536x2048"
+        ]
+      },
+      {
+        "tool": "get_canvas",
+        "error": false,
+        "source_sizes": []
+      },
+      {
+        "tool": "view_canvas",
+        "error": false,
+        "previews": [
+          [
+            1150,
+            862
+          ]
+        ],
+        "targets": [
+          "reference-2"
+        ],
+        "max_px": 1150
+      },
+      {
+        "tool": "view_canvas",
+        "error": false,
+        "previews": [
+          [
+            1550,
+            1162
+          ]
+        ],
+        "targets": [
+          "reference-3"
+        ],
+        "max_px": 1550
+      },
+      {
+        "tool": "view_canvas",
+        "error": false,
+        "previews": [
+          [
+            1150,
+            862
+          ]
+        ],
+        "targets": [
+          "reference-4"
+        ],
+        "max_px": 1150
+      }
+    ]
+  }
+}

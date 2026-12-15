@@ -1,0 +1,86 @@
+{
+  "first": {
+    "path": "qa/1106-real-packaging-58d82ac9/anchor-original.png",
+    "sha256": "ca92b6822bf788367aabef4d1d0ed74c3bd7a5391d35bf15543e8d8275295e97",
+    "pixels": [
+      1664,
+      2224
+    ],
+    "references": [
+      {
+        "path": "911/lovart-ai/product-to-packaging/input/product-input.jpg",
+        "sha256": "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5",
+        "pixels": [
+          1200,
+          1800
+        ]
+      },
+      {
+        "path": "qa/1106-real-packaging-58d82ac9/outer-box-original.png",
+        "sha256": "3af45d5494284968057ceeb445687241283200d1f0b5d162819b9ac6bb67e0b9",
+        "pixels": [
+          2224,
+          1664
+        ]
+      },
+      {
+        "path": "qa/1106-real-packaging-58d82ac9/label-original.png",
+        "sha256": "3476b76166ea19a11ffa9b257ff9a2c669811d28d29f6a26f9bfa3de7eeaeaf5",
+        "pixels": [
+          2224,
+          1664
+        ]
+      },
+      {
+        "path": "qa/1106-real-packaging-58d82ac9/inner-tray-original.png",
+        "sha256": "8ce4bb7cc8d4c1c52c65b2c0697f45d4d619666f3679584709e9ee8f4f2f40af",
+        "pixels": [
+          2224,
+          1664
+        ]
+      }
+    ]
+  },
+  "second": {
+    "path": "911/lovart-ai/product-to-packaging/result-01.png",
+    "sha256": "754dada3f9fc3313a45958eb17fce2a33c58fb011b914a5fd3a8d5922903e40e",
+    "pixels": [
+      1536,
+      2048
+    ],
+    "references": [
+      {
+        "path": "911/lovart-ai/product-to-packaging/input/product-input.jpg",
+        "sha256": "5e963970f3ee95574a1a80c6770f93f346776521d65930b785dfa61aff616bf5",
+        "pixels": [
+          1200,
+          1800
+        ]
+      },
+      {
+        "path": "911/lovart-ai/product-to-packaging/result-03.png",
+        "sha256": "cda11007f9b9060d52abc594afe9b4f721c6f02261c8b4ca2a1bb6061ba3ca83",
+        "pixels": [
+          2048,
+          1536
+        ]
+      },
+      {
+        "path": "911/lovart-ai/product-to-packaging/result-04.png",
+        "sha256": "72e2e44efc07a8a04e3cc0ab56572848c662ffe385b5a733def51e2137658a4e",
+        "pixels": [
+          2048,
+          1536
+        ]
+      },
+      {
+        "path": "911/lovart-ai/product-to-packaging/result-02.png",
+        "sha256": "53563b1ebba17dcef41ddc074b9eb99d41d95703d8b09ab17a00986350afe49b",
+        "pixels": [
+          2048,
+          1536
+        ]
+      }
+    ]
+  }
+}
