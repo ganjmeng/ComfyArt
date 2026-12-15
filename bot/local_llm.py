@@ -393,7 +393,7 @@ _NON_CANVAS_WRITE_TOOLS = frozenset({
 
 
 def _view_canvas_key(name: str, args: dict) -> str:
-    """Track zoom for single targets and exact regions for pixel crops."""
+    """Track whole-view zoom and exact regions for pixel crops."""
     if _tool_base(name) != "view_canvas":
         return ""
     ids = args.get("ids") if isinstance(args, dict) else None
@@ -417,15 +417,11 @@ def _view_canvas_key(name: str, args: dict) -> str:
         return "crop:" + json.dumps(
             [ids, args["crop"], args.get("max_px", 1024)], sort_keys=True, separators=(",", ":"),
         )
-    if isinstance(ids, list):
-        norm = sorted({str(i).strip() for i in ids if str(i).strip()})
-        if len(norm) == 1:
-            limit = args.get("max_px")
-            size = max(1, min(2048, limit)) if type(limit) is int and limit else 1024
-            return f"single:{size}:{norm[0]}"
-        if norm:
-            return "ids:" + ",".join(norm)
-    return "page"
+    # Whole-page and grouped exports use the same long-side limit as a single shape.
+    targets = sorted({str(i).strip() for i in ids if str(i).strip()}) if isinstance(ids, list) else []
+    limit = args.get("max_px") if isinstance(args, dict) else None
+    size = max(1, min(2048, limit)) if type(limit) is int and limit else 1024
+    return f"view:{size}:" + json.dumps(targets, separators=(",", ":"))
 
 
 def _crop_readback(args: dict, reply: dict, image: str):
@@ -466,18 +462,18 @@ def _already_viewed(key: str, viewed: Optional[set]) -> bool:
         return False
     if key in viewed:
         return True
-    if not key.startswith("single:"):
+    if not key.startswith("view:"):
         return False
     _, size, target = key.split(":", 2)
     for previous in viewed:
-        if previous.startswith("single:"):
+        if previous.startswith("view:"):
             _, prior, other = previous.split(":", 2)
             if target == other and int(size) < 2 * int(prior) and int(prior) < 2 * int(size):
                 return True
     return False
 
 
-def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
+def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) -> str:
     """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
     try:
         data = json.loads(raw)
@@ -486,13 +482,23 @@ def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
     if not isinstance(data, dict) or data.get("status") != "done" or data.get("refs_hint"):
         return raw
     placed: list[str] = []
+    images: list[str] = []
     for item in data.get("results") or []:
         if not isinstance(item, dict):
             continue
         if (item.get("status") != "done" or item.get("placed") is False
                 or item.get("generation_succeeded") is False):
             continue
-        raw_ids = item.get("shapes") if (isinstance(item.get("shapes"), list) and item.get("shapes")) else (
+        # waitResults only supplies delivered_size for confirmed raster image assets.
+        # A task ID can help identify a job but is not a preview target.
+        shapes = item.get("shapes")
+        size = item.get("delivered_size")
+        if (review and item.get("placed") is True and isinstance(shapes, list)
+                and isinstance(size, dict) and all(type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))):
+            for sid in shapes:
+                if isinstance(sid, str) and re.fullmatch(r"shape:\S+", sid) and sid not in images:
+                    images.append(sid)
+        raw_ids = shapes if isinstance(shapes, list) and shapes else (
             [item["id"]] if isinstance(item.get("id"), str) and item.get("id") else []
         )
         for sid in raw_ids:
@@ -522,6 +528,26 @@ def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
         "arguments.refs and retain required original references. Order does not imply selection. "
         "A review conflict affects only steps relying on that detail."
     )
+    if images:
+        args: dict = {"ids": images[:6]}
+        if len(images) > 1:
+            args["contact_sheet"] = True
+        data["review_next"] = {"name": "view_canvas", "arguments": args}
+        receipt_hint = data["review_hint"]
+        data["review_hint"] += (
+            " 如允许且尚未看到成品，先用 review_next 只读核对简报。超过六张分批检查。"
+            if lang == "zh" else
+            " If permitted and not yet seen, use review_next to check the brief before reporting. "
+            "Review remaining images in batches of up to six."
+        )
+        # Never truncate an otherwise usable receipt to fit optional guidance.
+        suggested = json.dumps(data, ensure_ascii=False)
+        if len(suggested) <= TOOL_RESULT_CAP:
+            return suggested
+        if packed := _compact_wait_result(suggested):
+            return packed
+        del data["review_next"]
+        data["review_hint"] = receipt_hint
     return json.dumps(data, ensure_ascii=False)
 
 
@@ -3118,7 +3144,9 @@ class LocalLlmProvider(AgentProvider):
                 elif name == "wait_generation":
                     result_text = await self._wait_stage_done(
                         session, turn.mcp_endpoint, args, llm_model, handle)
-                    result_text = _append_wait_refs_hint(result_text, lang)
+                    result_text = _append_wait_refs_hint(
+                        result_text, lang, review=turn.user_text.startswith("[Review: ON]\n\n"),
+                    )
                 else:
                     result_text, images = await self._mcp_call_tool(
                         session, turn.mcp_endpoint, name, args)
