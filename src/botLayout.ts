@@ -611,7 +611,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     const source = args.ids?.length === 1 && shapes.length === 1 ? previewSource(editor, shapes[0]) : {}
     const maxPx = Math.max(1, Math.min(2048, Math.floor(Number(args.max_px) || VIEW_MAX_PX)))
     // Retain up to 2x detail on small placements when the requested budget allows it.
-    const scale = Math.min(2, maxPx / Math.max(bounds.w, bounds.h))
+    // Canvas truncates fractional dimensions. Offset division roundoff (1440 * 0.35 < 504).
+    const scale = Math.min(2, (maxPx / Math.max(bounds.w, bounds.h)) * (1 + Number.EPSILON))
     const { blob } = await exportImage(editor, ids, { format: 'png', background: true, scale, pixelRatio: 1 })
     // Export can trim whitespace or include strokes. Measure the actual PNG before reporting its size.
     const image = await createImageBitmap(blob)
