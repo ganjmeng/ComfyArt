@@ -59,6 +59,7 @@ def test_guide_review_on_off_paths() -> None:
     assert "missing and added details" in on and "what both views reveal" in on
     assert "ambiguous perspective as unverified" in on and "dependent work on hold" in on
     assert "tile_width in pixels only with tile_crops" in on
+    assert "get_canvas with the text layer IDs" in on and "skip the estimate" in on
     assert "font_size × returned preview width / original artboard width" in on
     assert "check the actual preview" in on.lower() and "without changing approved copy" in on
     assert "unsupported claims and empty code boxes" in on
