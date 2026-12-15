@@ -878,8 +878,8 @@ def normalize_youtube_banner_card(args: dict, lang: str | None = None) -> dict:
         kept = []
         # #949 / HOLD #998: always emit every question of this card in this
         # one ask, even when the model only sent Q1. Card 1 is a scrolling
-        # card: every question is page 1; page_count 3 is header chrome only
-        # (1 of 3). Next submits; chevrons do not page.
+        # card: every question is page 1; page_count 3 denotes question navigation
+        # (1 of 3). Chevrons navigate locally; only Submit or Skip resolves.
         # #934: card 2 is also completed in this ask (yt_text_mode is no
         # longer left missing) but paginated one question per page (1 of 2,
         # Next advances, submit on the last) — still one ask, not two.

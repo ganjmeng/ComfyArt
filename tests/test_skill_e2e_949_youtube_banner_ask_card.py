@@ -203,7 +203,7 @@ async def test_fullapp_card1_one_ask_clean_placeholders_zh_first_sentence(
         assert not re.search(r"2\s*(of|/)\s*3", snap["head"]), snap["head"]
         assert snap["block_count"] == 3
         assert snap["scroll_card"] is not None
-        assert snap["chevrons_disabled"] is True
+        assert snap["can_browse_questions"] is True
         prompts = snap["prompts"]
         assert len(prompts) == 3
         if lang == "zh":

@@ -216,6 +216,14 @@ async def test_fullapp_card1_appears_answers_and_continues(app_url, mock_ws, age
         assert snap["block_count"] == 3
         assert snap["selected"] == [0, 0, 0]
         assert snap["scroll_card"] is not None
+        dock = await wait_dock(pg)
+        arrows = dock.locator(".ca-q__chev")
+        await arrows.last.click()
+        second = await read_page(dock)
+        assert re.search(r"2\s*(of|/)\s*3", second["head"])
+        assert second["selected"] == [0, 0, 0] and second["prompts"] == prompts
+        await arrows.first.click()
+        assert (await read_page(dock))["head"] == snap["head"]
         await answer_scroll_card(pg, picks=(1, 2, 0))
         await _shot(pg, f"card1-{lang}")
         for _ in range(200):

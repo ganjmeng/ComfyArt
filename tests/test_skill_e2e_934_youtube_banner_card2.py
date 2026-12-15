@@ -265,7 +265,7 @@ async def test_fullapp_card2_thumbs_descriptions_and_pagination(
         assert not re.search(r"2\s*(of|/)\s*3", c1["head"]), c1["head"]
         assert c1["block_count"] == 3
         assert c1["scroll_card"] is not None
-        assert c1["chevrons_disabled"] is True
+        assert c1["can_browse_questions"] is True
         assert c1["selected"] == [0, 0, 0]
         # Locked card-1 options (delivery / assets) plus live banner-text all have descriptions.
         assert len(c1["descs"]) == 3

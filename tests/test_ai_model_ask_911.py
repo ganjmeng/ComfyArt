@@ -309,7 +309,7 @@ def test_ask_card_renderer_lists_shared_page_questions_in_one_scrollable_card():
     assert "const showPager = pageCount > 1" in chat
     assert "const isLast = page >= pageCount" in chat
     assert "const onNext = () => { if (!pageOk) return; go(page + 1) }" in chat
-    assert "disabled={page >= pageCount || (page >= furthest && !pageOk)}" in chat
+    assert "disabled={isLast || (!scrollCard && page >= furthest && !pageOk)}" in chat
 
 
 def test_layout_and_rule8_sentences_locked():

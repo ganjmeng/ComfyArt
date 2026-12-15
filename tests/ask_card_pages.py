@@ -47,10 +47,10 @@ async def read_page(card) -> dict:
         "head": await card.locator(".ca-q__head").inner_text(),
         "submit": (await card.locator(".ca-q__submit").text_content() or "").strip(),
         "scroll_card": await card.get_attribute("data-scroll-card"),
-        "chevrons_disabled": (
+        "can_browse_questions": (
             await card.locator(".ca-q__chev").count() == 2
             and await card.locator(".ca-q__chev").nth(0).is_disabled()
-            and await card.locator(".ca-q__chev").nth(1).is_disabled()
+            and await card.locator(".ca-q__chev").nth(1).is_enabled()
         ),
     }
 
@@ -171,8 +171,8 @@ async def inspect_scroll_card(pg, n_questions: int = 3, loc=LOC) -> dict:
     snap = await read_page(card)
     assert snap["scroll_card"] is not None, snap
     assert snap["block_count"] == n_questions, snap
-    assert snap["chevrons_disabled"] is True, snap
-    # Header chrome stays 1 of N — clicking Next/scroll must not become 2 of N.
+    assert snap["can_browse_questions"] is True, snap
+    # Opening a card starts at the first question.
     head = snap["head"]
     import re
     assert re.search(rf"1\s*(of|/)\s*{n_questions}", head), head

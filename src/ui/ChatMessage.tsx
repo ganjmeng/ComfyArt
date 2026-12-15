@@ -806,7 +806,9 @@ function QuestionBlock({ q, st, review, onChange }: {
 function QuestionCard({ b }: { b: BotBlock }) {
   const chatId = useValue(chatIdAtom)
   const questions = askQuestions(b)
-  const pageCount = askPageCount(b, questions)
+  // In a single scrolling card, the arrows locate questions, not answer pages.
+  const scrollCard = questions.length > 1 && new Set(questions.map((q) => q.page ?? 1)).size === 1
+  const pageCount = scrollCard ? questions.length : askPageCount(b, questions)
   const allowSkip = b.allow_skip !== false
   const [page, setPage] = useState(1)
   const [furthest, setFurthest] = useState(1)
@@ -827,15 +829,21 @@ function QuestionCard({ b }: { b: BotBlock }) {
   const allOk = questions.every((q) => qFilled(q, states[q.id] ?? { selected: [], other: '' }))
   const isLast = page >= pageCount
   const showPager = pageCount > 1
-  // Payload-driven: every question shares one page, page_count is header chrome only (e.g. 1 of 3).
-  // Real multi-page cards (distinct page values, e.g. pose-fission) keep per-page Next.
-  const scrollCard = questions.length > 1 && new Set(questions.map((q) => q.page ?? 1)).size === 1
   const shown = scrollCard ? questions : onPage
 
   const setQ = (id: string, next: QState) => setStates((s) => ({ ...s, [id]: next }))
   const go = (n: number) => {
     const next = Math.max(1, Math.min(pageCount, n))
     setPage(next)
+    if (scrollCard) {
+      const body = bodyRef.current
+      const target = body?.children[next - 1]
+      if (body && target) {
+        const top = target.getBoundingClientRect().top - body.getBoundingClientRect().top
+        body.scrollTop = next === 1 ? 0 : body.scrollTop + top
+      }
+      return
+    }
     setFurthest((f) => Math.max(f, next))
   }
   const resolve = (answers: AskAnswers) => {
@@ -859,27 +867,13 @@ function QuestionCard({ b }: { b: BotBlock }) {
         <div className="ca-q__label"><span className="ca-icon">{Icons.question}</span>{t('chatMessage.question')}</div>
         {showPager && (
           <div className="ca-q__page">
-            {scrollCard ? (
-              <>
-                <button type="button" className="ca-q__chev" disabled={true} aria-label={t('chatMessage.prevPage')}>
-                  <span className="ca-icon ca-q__chev-icon ca-q__chev-icon--left">{Icons.next}</span>
-                </button>
-                <span>{t('chatMessage.pageOf', page, pageCount)}</span>
-                <button type="button" className="ca-q__chev" disabled={true} aria-label={t('chatMessage.nextPage')}>
-                  <span className="ca-icon ca-q__chev-icon">{Icons.next}</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <button type="button" className="ca-q__chev" disabled={page <= 1} aria-label={t('chatMessage.prevPage')} onClick={() => go(page - 1)}>
-                  <span className="ca-icon ca-q__chev-icon ca-q__chev-icon--left">{Icons.next}</span>
-                </button>
-                <span>{t('chatMessage.pageOf', page, pageCount)}</span>
-                <button type="button" className="ca-q__chev" disabled={page >= pageCount || (page >= furthest && !pageOk)} aria-label={t('chatMessage.nextPage')} onClick={() => { if (page < furthest || pageOk) go(page + 1) }}>
-                  <span className="ca-icon ca-q__chev-icon">{Icons.next}</span>
-                </button>
-              </>
-            )}
+            <button type="button" className="ca-q__chev" disabled={page <= 1} aria-label={t('chatMessage.prevPage')} onClick={() => go(page - 1)}>
+              <span className="ca-icon ca-q__chev-icon ca-q__chev-icon--left">{Icons.next}</span>
+            </button>
+            <span aria-live="polite">{t('chatMessage.pageOf', page, pageCount)}</span>
+            <button type="button" className="ca-q__chev" disabled={isLast || (!scrollCard && page >= furthest && !pageOk)} aria-label={t('chatMessage.nextPage')} onClick={() => go(page + 1)}>
+              <span className="ca-icon ca-q__chev-icon">{Icons.next}</span>
+            </button>
           </div>
         )}
       </div>
@@ -1264,7 +1258,7 @@ function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
 export function thoughtCollapsedTip(text: string): string {
   const lines = text.trim().split('\n').map((l) => l.trim()).filter(Boolean)
   for (let i = lines.length - 1; i >= 0; i--) {
-    if (!/ask_user/i.test(lines[i]!)) return lines[i]!
+    if (!/ask_(?:user|human)/i.test(lines[i]!)) return lines[i]!
   }
   return ''
 }
