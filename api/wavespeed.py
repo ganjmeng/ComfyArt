@@ -2637,13 +2637,10 @@ async def _download(session: aiohttp.ClientSession, task: str, index: int, url: 
         verdict = svg_image.isolated_admit(data)
         if verdict.status == "rejected" or verdict.download is None or verdict.preview_png is None:
             raise WaveSpeedError(verdict.message, 400, kind=verdict.kind or "svgRejected")
-        filename = f"ws_{task[:12]}_{index}.svg"
-        path = os.path.join(root, SUBFOLDER, filename)
-        preview = f"ws_{task[:12]}_{index}.preview.png"
-        if not os.path.isfile(path):
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            _write(path, verdict.download)
-            _write(os.path.join(root, SUBFOLDER, preview), verdict.preview_png)
+        directory = os.path.join(root, SUBFOLDER)
+        stem = f"ws_{task[:12]}_{index}"
+        filename = _save_download(directory, f"{stem}.svg", verdict.download)
+        preview = _save_download(directory, f"{stem}.preview.png", verdict.preview_png)
         return {"filename": filename, "subfolder": SUBFOLDER, "type": "output",
                 "svg_preview": preview, "svg_state": verdict.status, "svg_message": verdict.message}
     if (_jobs.get(task) or {}).get("opaque_output"):
@@ -2831,11 +2828,10 @@ def _audit_cover_delivery(ref: dict, data: bytes, requested: tuple[int, int]) ->
     fitted = audit.pop("fitted", None)
     if fitted is not None:
         original = {key: ref[key] for key in ("filename", "subfolder", "type")}
-        filename = f"{root}.fitted{ext}"
-        path = os.path.join(os.path.abspath(folder_paths.get_output_directory()), ref["subfolder"], filename)
+        directory = os.path.join(os.path.abspath(folder_paths.get_output_directory()), ref["subfolder"])
         try:
-            _write(path, fitted)
-        except OSError as exc:
+            filename = _save_download(directory, f"{root}.fitted{ext}", fitted)
+        except (OSError, WaveSpeedError) as exc:
             log.warning("Could not save fitted WaveSpeed output (%s); using paid original", type(exc).__name__)
             notice = {
                 "kind": "size",

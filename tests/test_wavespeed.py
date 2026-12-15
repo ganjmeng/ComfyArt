@@ -260,6 +260,48 @@ async def test_download_preserves_distinct_outputs_with_same_task_prefix(ws):
     assert wavespeed._read(wavespeed._ref_path(new)) == second
 
 
+async def test_same_prefix_svg_keeps_both_downloads_and_previews(ws, monkeypatch):
+    from types import SimpleNamespace
+
+    def admit(data):
+        return SimpleNamespace(status="accepted", message="", download=data, preview_png=b"preview-" + data)
+
+    monkeypatch.setattr(wavespeed.svg_image, "isolated_admit", admit)
+    url = wavespeed._base().rstrip("/") + "/cdn/out.png"
+    refs = []
+    async with aiohttp.ClientSession() as session:
+        for color in ("red", "blue"):
+            ws["cdn"] = f'<svg fill="{color}"/>'.encode()
+            refs.append((await wavespeed._download(session, "abcdef012345" + color, 0, url), ws["cdn"]))
+    for ref, body in refs:
+        assert wavespeed._read(wavespeed._ref_path(ref)) == body
+        preview = {**ref, "filename": ref["svg_preview"]}
+        assert wavespeed._read(wavespeed._ref_path(preview)) == b"preview-" + body
+
+
+async def test_shared_original_keeps_both_cover_sizes(ws, monkeypatch):
+    from PIL import Image
+
+    ws["cdn"] = body = _png(1024, 1024)
+    async with aiohttp.ClientSession() as session:
+        original = await wavespeed._download(session, "sharedcover", 0, wavespeed._base().rstrip("/") + "/cdn/out.png")
+    small, large = original.copy(), original.copy()
+    wavespeed._audit_cover_delivery(small, body, (512, 512))
+    wavespeed._audit_cover_delivery(large, body, (768, 768))
+    for ref, side in ((small, 512), (large, 768)):
+        assert ref["metadata"]["original"] == original
+        with Image.open(wavespeed._ref_path(ref)) as image:
+            assert image.size == (side, side)
+
+    def conflict(*args):
+        raise wavespeed.WaveSpeedError("Conflicting WaveSpeed output files")
+
+    monkeypatch.setattr(wavespeed, "_save_download", conflict)
+    fallback = original.copy()
+    audit = wavespeed._audit_cover_delivery(fallback, body, (512, 512))
+    assert fallback == original and audit["notice"] and not audit["match"]
+
+
 async def test_text_to_image_submit_poll_download(ws):
     task = await wavespeed.submit({"feature": "generate_image", "prompt": "a red apple", "width": 1024, "height": 768, "seed": 7})
     model, payload = ws["submits"][0]
