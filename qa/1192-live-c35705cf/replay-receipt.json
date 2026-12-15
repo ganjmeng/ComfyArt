@@ -1,0 +1,312 @@
+{
+  "checks": {
+    "source_sha256_matches": true,
+    "native_png_dimensions": true,
+    "cold_bytes_equal": true,
+    "trace_verified": true,
+    "preview_observed": true,
+    "last_successful_export_matches": true,
+    "left_half_matches_control": true
+  },
+  "tool_calls": [
+    {
+      "index": 0,
+      "tool": "get_canvas",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 1,
+      "tool": "view_canvas",
+      "success": true,
+      "preview_sizes": [
+        [
+          675,
+          1200
+        ]
+      ]
+    },
+    {
+      "index": 2,
+      "tool": "create_frame",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 3,
+      "tool": "place_image",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 4,
+      "tool": "view_canvas",
+      "success": true,
+      "preview_sizes": [
+        [
+          600,
+          1600
+        ]
+      ]
+    },
+    {
+      "index": 5,
+      "tool": "add_shape",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 6,
+      "tool": "add_text",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 7,
+      "tool": "add_shape",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 8,
+      "tool": "view_canvas",
+      "success": true,
+      "preview_sizes": [
+        [
+          675,
+          900
+        ]
+      ]
+    },
+    {
+      "index": 9,
+      "tool": "update_shapes",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 10,
+      "tool": "add_shape",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 11,
+      "tool": "add_shape",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 12,
+      "tool": "view_canvas",
+      "success": true,
+      "preview_sizes": [
+        [
+          675,
+          900
+        ]
+      ]
+    },
+    {
+      "index": 13,
+      "tool": "delete_shapes",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 14,
+      "tool": "add_shape",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 15,
+      "tool": "add_shape",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 16,
+      "tool": "add_shape",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 17,
+      "tool": "add_shape",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 18,
+      "tool": "view_canvas",
+      "success": true,
+      "preview_sizes": [
+        [
+          750,
+          1000
+        ]
+      ]
+    },
+    {
+      "index": 19,
+      "tool": "place_image",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 20,
+      "tool": "delete_shapes",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 21,
+      "tool": "update_shapes",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 22,
+      "tool": "view_canvas",
+      "success": true,
+      "preview_sizes": [
+        [
+          900,
+          1200
+        ]
+      ]
+    },
+    {
+      "index": 23,
+      "tool": "update_shapes",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 24,
+      "tool": "add_shape",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 25,
+      "tool": "view_canvas",
+      "success": true,
+      "preview_sizes": [
+        [
+          787,
+          1050
+        ]
+      ]
+    },
+    {
+      "index": 26,
+      "tool": "update_shapes",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 27,
+      "tool": "add_shape",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 28,
+      "tool": "view_canvas",
+      "success": true,
+      "preview_sizes": [
+        [
+          300,
+          400
+        ]
+      ]
+    },
+    {
+      "index": 29,
+      "tool": "view_canvas",
+      "success": true,
+      "preview_sizes": [
+        [
+          1200,
+          1600
+        ]
+      ]
+    },
+    {
+      "index": 30,
+      "tool": "update_shapes",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 31,
+      "tool": "delete_shapes",
+      "success": true,
+      "preview_sizes": []
+    },
+    {
+      "index": 32,
+      "tool": "view_canvas",
+      "success": true,
+      "preview_sizes": [
+        [
+          570,
+          760
+        ]
+      ]
+    },
+    {
+      "index": 33,
+      "tool": "export_artboard",
+      "success": true,
+      "preview_sizes": []
+    }
+  ],
+  "evidence_errors": [],
+  "source_sha256": "82f8b5a9b8dffec21cbe7d4504ce7779b045cce9b95316085122966694f0db01",
+  "pngs": {
+    "before": {
+      "size": [
+        1200,
+        1600
+      ],
+      "sha256": "f0ee14c107240b5e1489ab5d51581c2f900ca695dc370a3333ac622960cb3164"
+    },
+    "after": {
+      "size": [
+        1200,
+        1600
+      ],
+      "sha256": "f0ee14c107240b5e1489ab5d51581c2f900ca695dc370a3333ac622960cb3164"
+    },
+    "control": {
+      "size": [
+        1200,
+        1600
+      ],
+      "sha256": "acbca95eae3a6d417f7b4f885b35148110b4e57f959b7c2a768a37317d2682fd"
+    }
+  },
+  "last_successful_export": {
+    "size": [
+      1200,
+      1600
+    ],
+    "sha256": "f0ee14c107240b5e1489ab5d51581c2f900ca695dc370a3333ac622960cb3164"
+  },
+  "left_half_comparison": {
+    "region": [
+      0,
+      0,
+      600,
+      1600
+    ],
+    "changed_pixels": 0,
+    "total_pixels": 960000,
+    "difference_bounds": null,
+    "maximum_rgba_channel_difference": 0
+  },
+  "passed": true
+}

@@ -1,0 +1,9 @@
+{
+  "model": "gpt-6.3-astra",
+  "sources": {"reed": "ComfyArt native", "stone": "Lovart"},
+  "columns": ["aesthetics", "brief"],
+  "reviews": [
+    {"order":["stone","reed"],"320":["B","B"],"768":["B","B"],"notes":"标题清晰，楼群基线与岸线、倒影衔接。建议缩小右下同心弧。"},
+    {"order":["reed","stone"],"320":["A","A"],"768":["A","A"],"notes":"大标题缩略图可读，日轮、楼群与江面呼应。建议精简右下弧线给倒影留空间。"}
+  ]
+}

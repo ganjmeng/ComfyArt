@@ -1,0 +1,1075 @@
+[
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape0"
+      ],
+      "max_px": 1200
+    }
+  },
+  {
+    "name": "create_frame",
+    "arguments": {
+      "name": "北岸一号 · 项目发布主视觉",
+      "x": 600,
+      "y": 0,
+      "width": 1200,
+      "height": 1600
+    },
+    "creates": [
+      "$shape1"
+    ]
+  },
+  {
+    "name": "place_image",
+    "arguments": {
+      "id": "$shape0",
+      "frame": "$shape1",
+      "x": 0,
+      "y": 0,
+      "width": 600,
+      "height": 1600,
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 0.6666666666666666,
+        "bottom": 1
+      }
+    },
+    "creates": [
+      "$shape2"
+    ]
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape1"
+      ],
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "width": 600,
+        "height": 1600
+      },
+      "max_px": 1600
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "rect",
+      "items": [
+        {
+          "x": 600,
+          "y": 0,
+          "width": 600,
+          "height": 1600,
+          "fill": "#FFE5BC"
+        }
+      ]
+    },
+    "creates": [
+      "$shape3"
+    ]
+  },
+  {
+    "name": "add_text",
+    "arguments": {
+      "frame": "$shape1",
+      "text": "北岸一号",
+      "x": 667,
+      "y": 81,
+      "width": 466,
+      "font_size": 205,
+      "font_weight": 700,
+      "letter_spacing": 21,
+      "line_height": 1.105,
+      "color": "#2C1D1B",
+      "align": "center"
+    },
+    "creates": [
+      "$shape4"
+    ]
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "ellipse",
+      "items": [
+        {
+          "x": 690,
+          "y": 645,
+          "width": 420,
+          "height": 420,
+          "fill": "#F7782F"
+        }
+      ]
+    },
+    "creates": [
+      "$shape5"
+    ]
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape1"
+      ],
+      "max_px": 900
+    }
+  },
+  {
+    "name": "update_shapes",
+    "arguments": {
+      "updates": [
+        {
+          "id": "$shape4",
+          "x": 1278
+        }
+      ]
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "rect",
+      "items": [
+        {
+          "x": 600,
+          "y": 854,
+          "width": 38,
+          "height": 104,
+          "fill": "#362121"
+        },
+        {
+          "x": 638,
+          "y": 760,
+          "width": 80,
+          "height": 198,
+          "fill": "#351F1D"
+        },
+        {
+          "x": 638,
+          "y": 760,
+          "width": 21,
+          "height": 198,
+          "fill": "#854333"
+        },
+        {
+          "x": 718,
+          "y": 822,
+          "width": 48,
+          "height": 136,
+          "fill": "#B34922"
+        },
+        {
+          "x": 766,
+          "y": 897,
+          "width": 52,
+          "height": 61,
+          "fill": "#92452D"
+        },
+        {
+          "x": 982,
+          "y": 852,
+          "width": 86,
+          "height": 106,
+          "fill": "#AA4724"
+        },
+        {
+          "x": 1034,
+          "y": 715,
+          "width": 84,
+          "height": 243,
+          "fill": "#643229"
+        },
+        {
+          "x": 1034,
+          "y": 715,
+          "width": 21,
+          "height": 243,
+          "fill": "#D4622D"
+        },
+        {
+          "x": 1118,
+          "y": 602,
+          "width": 82,
+          "height": 356,
+          "fill": "#301D1D"
+        },
+        {
+          "x": 1118,
+          "y": 602,
+          "width": 21,
+          "height": 356,
+          "fill": "#784132"
+        },
+        {
+          "x": 600,
+          "y": 938,
+          "width": 600,
+          "height": 20,
+          "fill": "#2B1A19"
+        },
+        {
+          "x": 600,
+          "y": 958,
+          "width": 600,
+          "height": 642,
+          "fill": "#C35831"
+        }
+      ]
+    },
+    "creates": [
+      "$shape6",
+      "$shape7",
+      "$shape8",
+      "$shape9",
+      "$shape10",
+      "$shape11",
+      "$shape12",
+      "$shape13",
+      "$shape14",
+      "$shape15",
+      "$shape16",
+      "$shape17"
+    ]
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "ellipse",
+      "items": [
+        {
+          "x": 690,
+          "y": 810,
+          "width": 420,
+          "height": 420,
+          "fill": "#FFB556"
+        }
+      ]
+    },
+    "creates": [
+      "$shape18"
+    ]
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape1"
+      ],
+      "max_px": 900
+    }
+  },
+  {
+    "name": "delete_shapes",
+    "arguments": {
+      "ids": [
+        "$shape18"
+      ]
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "rect",
+      "items": [
+        {
+          "x": 600,
+          "y": 958,
+          "width": 600,
+          "height": 48,
+          "fill": "#A84326"
+        },
+        {
+          "x": 600,
+          "y": 1006,
+          "width": 600,
+          "height": 62,
+          "fill": "#DB6230"
+        },
+        {
+          "x": 600,
+          "y": 1068,
+          "width": 600,
+          "height": 82,
+          "fill": "#EB7734"
+        },
+        {
+          "x": 600,
+          "y": 1150,
+          "width": 600,
+          "height": 104,
+          "fill": "#F48F3D"
+        },
+        {
+          "x": 600,
+          "y": 1254,
+          "width": 600,
+          "height": 346,
+          "fill": "#FFAD4F"
+        }
+      ]
+    },
+    "creates": [
+      "$shape19",
+      "$shape20",
+      "$shape21",
+      "$shape22",
+      "$shape23"
+    ]
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "rect",
+      "items": [
+        {
+          "x": 818,
+          "y": 958,
+          "width": 164,
+          "height": 8,
+          "fill": "#FFDE86"
+        },
+        {
+          "x": 766,
+          "y": 971,
+          "width": 268,
+          "height": 11,
+          "fill": "#FFBF53"
+        },
+        {
+          "x": 790,
+          "y": 990,
+          "width": 220,
+          "height": 16,
+          "fill": "#FFDE86"
+        },
+        {
+          "x": 838,
+          "y": 1006,
+          "width": 124,
+          "height": 21,
+          "fill": "#FFCC62"
+        },
+        {
+          "x": 800,
+          "y": 1038,
+          "width": 200,
+          "height": 22,
+          "fill": "#FFE59E"
+        },
+        {
+          "x": 813,
+          "y": 1068,
+          "width": 174,
+          "height": 30,
+          "fill": "#FFC25F"
+        },
+        {
+          "x": 858,
+          "y": 1110,
+          "width": 84,
+          "height": 40,
+          "fill": "#FFD587"
+        },
+        {
+          "x": 828,
+          "y": 1150,
+          "width": 144,
+          "height": 52,
+          "fill": "#FFBF50"
+        },
+        {
+          "x": 867,
+          "y": 1210,
+          "width": 66,
+          "height": 44,
+          "fill": "#FFDF86"
+        }
+      ]
+    },
+    "creates": [
+      "$shape24",
+      "$shape25",
+      "$shape26",
+      "$shape27",
+      "$shape28",
+      "$shape29",
+      "$shape30",
+      "$shape31",
+      "$shape32"
+    ]
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "ellipse",
+      "items": [
+        {
+          "x": 602,
+          "y": 1002,
+          "width": 1196,
+          "height": 1196,
+          "fill": "#A44529"
+        },
+        {
+          "x": 671,
+          "y": 1071,
+          "width": 1058,
+          "height": 1058,
+          "fill": "#783529"
+        },
+        {
+          "x": 712,
+          "y": 1112,
+          "width": 976,
+          "height": 976,
+          "fill": "#EF7A36"
+        },
+        {
+          "x": 786,
+          "y": 1186,
+          "width": 828,
+          "height": 828,
+          "fill": "#532725"
+        },
+        {
+          "x": 872,
+          "y": 1272,
+          "width": 656,
+          "height": 656,
+          "fill": "#371D1C"
+        },
+        {
+          "x": 954,
+          "y": 1354,
+          "width": 492,
+          "height": 492,
+          "fill": "#271918"
+        }
+      ]
+    },
+    "creates": [
+      "$shape33",
+      "$shape34",
+      "$shape35",
+      "$shape36",
+      "$shape37",
+      "$shape38"
+    ]
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "ellipse",
+      "items": [
+        {
+          "x": 306,
+          "y": 1306,
+          "width": 588,
+          "height": 588,
+          "fill": "#351F1D"
+        },
+        {
+          "x": 365,
+          "y": 1365,
+          "width": 470,
+          "height": 470,
+          "fill": "#592C22"
+        },
+        {
+          "x": 417,
+          "y": 1417,
+          "width": 366,
+          "height": 366,
+          "fill": "#F38537"
+        },
+        {
+          "x": 475,
+          "y": 1475,
+          "width": 250,
+          "height": 250,
+          "fill": "#201414"
+        }
+      ]
+    },
+    "creates": [
+      "$shape39",
+      "$shape40",
+      "$shape41",
+      "$shape42"
+    ]
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape1"
+      ],
+      "max_px": 1000
+    }
+  },
+  {
+    "name": "place_image",
+    "arguments": {
+      "id": "$shape0",
+      "frame": "$shape1",
+      "x": 0,
+      "y": 0,
+      "width": 600,
+      "height": 1600,
+      "crop": {
+        "left": 0,
+        "top": 0,
+        "right": 0.6666666666666666,
+        "bottom": 1
+      }
+    },
+    "creates": [
+      "$shape43"
+    ]
+  },
+  {
+    "name": "delete_shapes",
+    "arguments": {
+      "ids": [
+        "$shape2"
+      ]
+    }
+  },
+  {
+    "name": "update_shapes",
+    "arguments": {
+      "updates": [
+        {
+          "id": "$shape5",
+          "x": 1272,
+          "y": 632,
+          "width": 456,
+          "height": 456
+        },
+        {
+          "id": "$shape12",
+          "y": 752,
+          "height": 206
+        },
+        {
+          "id": "$shape13",
+          "y": 752,
+          "height": 206
+        },
+        {
+          "id": "$shape33",
+          "x": 1304,
+          "y": 1104,
+          "width": 992,
+          "height": 992,
+          "color": "#AD4523"
+        },
+        {
+          "id": "$shape34",
+          "x": 1377,
+          "y": 1177,
+          "width": 846,
+          "height": 846,
+          "color": "#D1632B"
+        },
+        {
+          "id": "$shape35",
+          "x": 1397,
+          "y": 1197,
+          "width": 806,
+          "height": 806,
+          "color": "#F89F48"
+        },
+        {
+          "id": "$shape36",
+          "x": 1430,
+          "y": 1230,
+          "width": 740,
+          "height": 740,
+          "color": "#984123"
+        },
+        {
+          "id": "$shape37",
+          "x": 1520,
+          "y": 1320,
+          "width": 560,
+          "height": 560,
+          "color": "#68302A"
+        },
+        {
+          "id": "$shape38",
+          "x": 1640,
+          "y": 1440,
+          "width": 320,
+          "height": 320,
+          "color": "#381D1C"
+        },
+        {
+          "id": "$shape39",
+          "x": 906,
+          "y": 1306,
+          "width": 588,
+          "height": 588,
+          "color": "#5A2C21"
+        },
+        {
+          "id": "$shape40",
+          "x": 955,
+          "y": 1355,
+          "width": 490,
+          "height": 490,
+          "color": "#321B1A"
+        },
+        {
+          "id": "$shape41",
+          "x": 1032,
+          "y": 1432,
+          "width": 336,
+          "height": 336,
+          "color": "#F38537"
+        },
+        {
+          "id": "$shape42",
+          "x": 1044,
+          "y": 1444,
+          "width": 312,
+          "height": 312,
+          "color": "#201414"
+        }
+      ]
+    }
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape1"
+      ],
+      "max_px": 1200
+    }
+  },
+  {
+    "name": "update_shapes",
+    "arguments": {
+      "updates": [
+        {
+          "id": "$shape39",
+          "x": 883,
+          "y": 1283,
+          "width": 634,
+          "height": 634,
+          "color": "#432320"
+        },
+        {
+          "id": "$shape40",
+          "x": 933,
+          "y": 1333,
+          "width": 534,
+          "height": 534
+        },
+        {
+          "id": "$shape41",
+          "x": 1005,
+          "y": 1405,
+          "width": 390,
+          "height": 390
+        },
+        {
+          "id": "$shape42",
+          "x": 1016,
+          "y": 1416,
+          "width": 368,
+          "height": 368
+        },
+        {
+          "id": "$shape10",
+          "x": 1366,
+          "y": 883,
+          "width": 52,
+          "height": 75
+        },
+        {
+          "id": "$shape12",
+          "x": 1634,
+          "y": 777,
+          "width": 84,
+          "height": 181
+        },
+        {
+          "id": "$shape13",
+          "x": 1634,
+          "y": 777,
+          "width": 21,
+          "height": 181
+        },
+        {
+          "id": "$shape7",
+          "x": 1238,
+          "y": 739,
+          "width": 94,
+          "height": 219
+        },
+        {
+          "id": "$shape8",
+          "x": 1238,
+          "y": 739,
+          "width": 21,
+          "height": 219
+        },
+        {
+          "id": "$shape9",
+          "x": 1332,
+          "y": 824,
+          "width": 34,
+          "height": 134,
+          "color": "#B34A26"
+        },
+        {
+          "id": "$shape5",
+          "x": 1272,
+          "y": 632,
+          "width": 456,
+          "height": 456,
+          "color": "#F56B27"
+        },
+        {
+          "id": "$shape24",
+          "x": 1418,
+          "y": 958,
+          "width": 164,
+          "height": 8,
+          "color": "#FFE59E"
+        },
+        {
+          "id": "$shape25",
+          "x": 1390,
+          "y": 973,
+          "width": 220,
+          "height": 11,
+          "color": "#FFBF53"
+        },
+        {
+          "id": "$shape26",
+          "x": 1407,
+          "y": 990,
+          "width": 186,
+          "height": 16,
+          "color": "#FFDE86"
+        },
+        {
+          "id": "$shape27",
+          "x": 1446,
+          "y": 1015,
+          "width": 108,
+          "height": 12,
+          "color": "#FFCC62"
+        },
+        {
+          "id": "$shape28",
+          "x": 1429,
+          "y": 1038,
+          "width": 142,
+          "height": 21,
+          "color": "#FFE59E"
+        },
+        {
+          "id": "$shape29",
+          "x": 1407,
+          "y": 1068,
+          "width": 186,
+          "height": 23,
+          "color": "#FFC25F"
+        },
+        {
+          "id": "$shape30",
+          "x": 1451,
+          "y": 1100,
+          "width": 98,
+          "height": 17,
+          "color": "#FFD587"
+        },
+        {
+          "id": "$shape31",
+          "x": 1432,
+          "y": 1127,
+          "width": 136,
+          "height": 23,
+          "color": "#FFBF50"
+        },
+        {
+          "id": "$shape32",
+          "x": 1460,
+          "y": 1158,
+          "width": 80,
+          "height": 37,
+          "color": "#FFDF86"
+        }
+      ]
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "rect",
+      "items": [
+        {
+          "x": 659,
+          "y": 739,
+          "width": 3,
+          "height": 199,
+          "fill": "#CD6233"
+        },
+        {
+          "x": 668,
+          "y": 739,
+          "width": 3,
+          "height": 199,
+          "fill": "#AB502D"
+        },
+        {
+          "x": 677,
+          "y": 739,
+          "width": 3,
+          "height": 199,
+          "fill": "#854333"
+        },
+        {
+          "x": 686,
+          "y": 739,
+          "width": 3,
+          "height": 199,
+          "fill": "#65332C"
+        },
+        {
+          "x": 695,
+          "y": 739,
+          "width": 3,
+          "height": 199,
+          "fill": "#512923"
+        },
+        {
+          "x": 1139,
+          "y": 602,
+          "width": 3,
+          "height": 336,
+          "fill": "#CD6233"
+        },
+        {
+          "x": 1148,
+          "y": 602,
+          "width": 3,
+          "height": 336,
+          "fill": "#AB502D"
+        },
+        {
+          "x": 1157,
+          "y": 602,
+          "width": 3,
+          "height": 336,
+          "fill": "#854333"
+        },
+        {
+          "x": 1166,
+          "y": 602,
+          "width": 3,
+          "height": 336,
+          "fill": "#65332C"
+        },
+        {
+          "x": 1175,
+          "y": 602,
+          "width": 3,
+          "height": 336,
+          "fill": "#512923"
+        }
+      ]
+    },
+    "creates": [
+      "$shape44",
+      "$shape45",
+      "$shape46",
+      "$shape47",
+      "$shape48",
+      "$shape49",
+      "$shape50",
+      "$shape51",
+      "$shape52",
+      "$shape53"
+    ]
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape1"
+      ],
+      "max_px": 1050
+    }
+  },
+  {
+    "name": "update_shapes",
+    "arguments": {
+      "updates": [
+        {
+          "id": "$shape12",
+          "x": 1634,
+          "y": 731,
+          "width": 84,
+          "height": 227
+        },
+        {
+          "id": "$shape13",
+          "x": 1634,
+          "y": 731,
+          "width": 21,
+          "height": 227
+        },
+        {
+          "id": "$shape32",
+          "x": 1462,
+          "y": 1158,
+          "width": 76,
+          "height": 16
+        }
+      ]
+    }
+  },
+  {
+    "name": "add_shape",
+    "arguments": {
+      "frame": "$shape1",
+      "kind": "rect",
+      "items": [
+        {
+          "x": 600,
+          "y": 683,
+          "width": 199,
+          "height": 6,
+          "fill": "#FFE5BC"
+        },
+        {
+          "x": 600,
+          "y": 693,
+          "width": 226,
+          "height": 3,
+          "fill": "#FFE5BC"
+        },
+        {
+          "x": 600,
+          "y": 703,
+          "width": 147,
+          "height": 3,
+          "fill": "#FFE5BC"
+        },
+        {
+          "x": 948,
+          "y": 715,
+          "width": 170,
+          "height": 4,
+          "fill": "#FFE5BC"
+        },
+        {
+          "x": 996,
+          "y": 706,
+          "width": 122,
+          "height": 2,
+          "fill": "#FFE5BC"
+        }
+      ]
+    },
+    "creates": [
+      "$shape54",
+      "$shape55",
+      "$shape56",
+      "$shape57",
+      "$shape58"
+    ]
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape1"
+      ],
+      "max_px": 400
+    }
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape1"
+      ],
+      "max_px": 1600
+    }
+  },
+  {
+    "name": "update_shapes",
+    "arguments": {
+      "updates": [
+        {
+          "id": "$shape37",
+          "x": 1552,
+          "y": 1352,
+          "width": 496,
+          "height": 496
+        },
+        {
+          "id": "$shape38",
+          "x": 1660,
+          "y": 1460,
+          "width": 280,
+          "height": 280
+        },
+        {
+          "id": "$shape17",
+          "x": 1200,
+          "y": 958,
+          "width": 600,
+          "height": 642,
+          "color": "#FFAD4F"
+        }
+      ]
+    }
+  },
+  {
+    "name": "delete_shapes",
+    "arguments": {
+      "ids": [
+        "$shape23"
+      ]
+    }
+  },
+  {
+    "name": "view_canvas",
+    "arguments": {
+      "ids": [
+        "$shape1"
+      ],
+      "max_px": 760
+    }
+  },
+  {
+    "name": "export_artboard",
+    "arguments": {
+      "id": "$shape1",
+      "width": 1200,
+      "height": 1600
+    }
+  }
+]
