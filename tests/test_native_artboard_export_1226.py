@@ -144,7 +144,12 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 await call("update_shapes", {"updates": [{"id": label, "text": "2026.12.20 ABC",
                                                            "font": "monospace", "letter_spacing": tracking}]})
                 assert await lines() == count
-            await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption", "font": "Arial", "letter_spacing": -0.5}]})
+            for size, count in [(24, 2), (20, 1)]:
+                await call("style_text", {"id": label, "font_size": size})
+                assert await lines() == count
+            await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption",
+                                                        "font": "Arial", "letter_spacing": -0.5}]})
+            assert await lines() == 2
             double = await measured_height(single)
             assert 19 <= double - single <= 21
             await call("update_shapes", {"updates": [{"id": label, "line_height": 1.25}]})
