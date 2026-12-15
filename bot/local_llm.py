@@ -554,8 +554,8 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
                 "按用途保留原参考，顺序不代表选中。" if lang == "zh" else
                 "Keep required refs by role. Order does not imply selection."
             ), review_hint=(
-                "无成品像素。仅在允许时每批最多看六张，未核实请说明，不重做。" if lang == "zh" else
-                "No output pixels. If permitted, review up to six at a time. Flag unverified details. Never regenerate."
+                "无成品像素。获准后每批最多看六张，说明未核实项，不为审图重做。" if lang == "zh" else
+                "No pixels. If allowed, review up to six at a time. Flag unverified details. No retries for review."
             ))
             if packed := _compact_wait_result(json.dumps(brief, ensure_ascii=False)):
                 return packed
@@ -653,6 +653,7 @@ def _compact_wait_result(text: str) -> Optional[str]:
     # stock success explanation from waitResults, never the notice or a custom note.
     for item in data["results"]:
         if (isinstance(item, dict) and item.get("status") == "done" and item.get("size_info")
+                and item.get("placed") is True and item.get("generation_succeeded") is True
                 and item.get("note") == (
                     f"{item.get('delivered')} image(s) generated and placed on the canvas: report this as a success "
                     "with the image delivered. size_info is a neutral note you may pass on as is.")):

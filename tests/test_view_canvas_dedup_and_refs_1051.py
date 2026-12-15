@@ -758,7 +758,8 @@ def test_job_id_without_canvas_output_is_never_a_reference():
     assert local_llm._append_wait_refs_hint(raw, review=True) == raw
 
 
-@pytest.mark.parametrize("lang,notices", [("en", False), ("zh", True)])
+@pytest.mark.parametrize("lang", ["en", "zh"])
+@pytest.mark.parametrize("notices", [False, True])
 def test_eight_jobs_keep_receipts_and_review_at_normal_id_lengths(lang, notices):
     from ComfyArt.bot.generation_bind import annotate_wait_generation_results
     from ComfyArt.bot.self_check import check
@@ -783,6 +784,7 @@ def test_eight_jobs_keep_receipts_and_review_at_normal_id_lengths(lang, notices)
     assert len(text) <= local_llm.TOOL_RESULT_CAP
     receipt = json.loads(text)
     assert receipt["review_next"]["arguments"] == {"ids": shapes[:6], "contact_sheet": True}
+    assert receipt.get("prompts_omitted") or all(row.get("prompt_omitted") for row in receipt["results"])
     for before, after in zip(rows, receipt["results"], strict=True):
         assert all(after[key] == val for key, val in before.items() if key not in ("prompt", "note"))
     blocks = [{"type": "tool_use", "name": "generate_image", "input": {"count": 8}},
