@@ -77,14 +77,28 @@ async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch)
     assert await get_canvas({"export_revisions_for": ["shape:f"]}) == scene
 
 
-def test_canvas_pagination_drops_cross_page_overlap_hints():
+@pytest.mark.parametrize("headroom", [0, 80])
+def test_canvas_pagination_drops_cross_page_overlap_hints(headroom):
     from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
 
-    shapes = [{"id": sid, "name": "x" * (TOOL_RESULT_CAP // 2)} for sid in ("shape:a", "shape:b")]
-    raw = json.dumps({"page": "page:1", "shapes": shapes, "text_box_overlaps": [["shape:a", "shape:b"]]})
-    page = json.loads(cap_tool_result(raw, "get_canvas", {}, "en"))
-    assert page["shapes"] == shapes[:1] and page["next_offset"] == 1
-    assert "text_box_overlaps" not in page
+    shapes = [
+        {"id": f"shape:{key}", "type": "ca-text", "name": "Title", "frame": "shape:f",
+         "x": 10, "y": 20 + index, "width": 100, "height": 40}
+        for index, key in enumerate("abc")
+    ]
+    first_page = {"page": "page:1", "shapes": shapes[:2], "truncated": True, "next_offset": 2}
+    base_size = len(json.dumps(first_page, separators=(",", ":")))
+    shapes[1]["name"] += "x" * (TOOL_RESULT_CAP - base_size - headroom)
+    shapes[2]["name"] += "x" * 80
+    same_page = ["shape:a", "shape:b"]
+    raw = json.dumps({"page": "page:1", "shapes": shapes,
+                      "text_box_overlaps": [same_page, ["shape:a", "shape:c"]]})
+    assert len(raw) > TOOL_RESULT_CAP
+    packed = cap_tool_result(raw, "get_canvas", {}, "en")
+    assert len(packed) <= TOOL_RESULT_CAP
+    if headroom:
+        first_page["text_box_overlaps"] = [same_page]
+    assert json.loads(packed) == first_page
 
 
 # --- vectorize_image ---------------------------------------------------------------------------------
