@@ -819,6 +819,10 @@ function QuestionCard({ b }: { b: BotBlock }) {
   const [states, setStates] = useState<Record<string, QState>>(() => initQStates(questions))
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const retryFocus = useRef<HTMLButtonElement | null>(null)
+  useLayoutEffect(() => {
+    if (error && document.activeElement === document.body) retryFocus.current?.focus()
+  }, [error])
   const bodyRef = useRef<HTMLDivElement>(null)
   const [atEnd, setAtEnd] = useState(false)
   const syncEnd = () => {
@@ -853,6 +857,8 @@ function QuestionCard({ b }: { b: BotBlock }) {
   const resolve = (answers: AskAnswers) => {
     // The first action owns this ask until it resolves or the request fails.
     if (sending) return
+    const active = document.activeElement
+    retryFocus.current = active instanceof HTMLButtonElement && active.closest('.ca-q__foot') ? active : null
     setSending(true)
     setError('')
     const qs = questions
@@ -906,7 +912,7 @@ function QuestionCard({ b }: { b: BotBlock }) {
           />
         ))}
       </div>
-      {error && <div className="ca-chat__hint">{error}</div>}
+      {error && <div className="ca-chat__hint" role="alert">{error}</div>}
       <div className="ca-q__foot">
         {allowSkip && <button type="button" className="ca-q__skip" disabled={sending} onClick={onSkip}>{t('chatMessage.skip')}</button>}
         {sending ? (
@@ -1375,9 +1381,42 @@ function retryAngleSlot(slot: AngleSlot) {
   void sendMessage({ text, refs: [], docs: [], kits: [] })
 }
 
+// Tool call ids pair submissions with receipts. Waits refer to the job ids inside those receipts.
+function mediaWaits(blocks: BotBlock[], resultOf: (b: BotBlock, i: number) => BotBlock | undefined) {
+  const jobs = new Map<string, number>()
+  const owners = new Map<number, number>()
+  const failures = new Map<number, BotBlock>()
+  let previous: number | undefined
+  blocks.forEach((block, i) => {
+    if (block.type !== 'tool_use') return
+    const name = toolName(block.name)
+    if (name === 'wait_generation') {
+      const ids: unknown = block.input?.ids
+      // Old transcripts omit ids. Never infer by proximity for a mixed or unknown batch.
+      const ownersForIds = new Set(Array.isArray(ids) ? ids.map(id => jobs.get(id)) : [])
+      const owner = ids == null ? previous : ownersForIds.size === 1 ? ownersForIds.values().next().value : undefined
+      if (owner !== undefined) {
+        owners.set(i, owner)
+        const result = resultOf(block, i)
+        if (result && stepState(result) === 'error') failures.set(owner, result)
+      }
+    } else if (MEDIA_DONE_TOOLS.has(name)) {
+      previous = i
+      const text = resultOf(block, i)?.text
+      if (!text) return
+      try {
+        const ids = JSON.parse(text)?.ids
+        if (Array.isArray(ids)) for (const id of ids) if (typeof id === 'string' && id) jobs.set(id, i)
+      } catch { /* Legacy plain-text receipt. */ }
+    }
+  })
+  return { owners, failures }
+}
+
 export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor: Editor; m: BotMessage; dockAsks?: boolean; suppressPlan?: boolean }) {
   const results = new Map(m.blocks.filter((b) => b.type === 'tool_result' && b.id).map((b) => [b.id, b]))
   const resultOf = (b: BotBlock, i: number) => (b.id ? results.get(b.id) : m.blocks[i + 1]?.type === 'tool_result' ? m.blocks[i + 1] : undefined)
+  const waits = mediaWaits(m.blocks, resultOf)
   const isPlan = (b: BotBlock) => b.type === 'tool_use' && toolName(b.name) === 'update_plan'
   const plan = m.blocks.filter(isPlan).at(-1)
   const angle = [...m.blocks].reverse().find((b) => b.type === 'multi_angle_progress')
@@ -1453,9 +1492,10 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
     }
     // #437: a finished turn has no 等待结果 row; model-name row → result images → text
     if (done && b.type === 'tool_use' && toolName(b.name) === 'wait_generation') return
-    // Waiting on a submitted model continues the same step. Standalone waits still render.
+    // Merge only when this wait belongs to one model in the current rail.
     if (b.type === 'tool_use' && toolName(b.name) === 'wait_generation') {
-      const prior = proc.at(-1)
+      const owner = waits.owners.get(i)
+      const prior = owner === undefined ? undefined : proc.find(step => step.key === `p${owner}`)
       if (prior && (prior.kind === 'image' || prior.kind === 'video')) {
         prior.live = !prior.error && !resultOf(b, i)
         return
@@ -1558,20 +1598,7 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
         }
         // #421: a failed generate_* (or its wait_generation) must not read as the done/success row
         const ownState = result ? stepState(result) : undefined
-        let waitFailure: BotBlock | undefined
-        if ((kindResolved === 'image' || kindResolved === 'video') && b.type === 'tool_use' && ownState !== 'cancelled' && ownState !== 'error') {
-          for (let j = i + 1; j < m.blocks.length; j++) {
-            const nb = m.blocks[j]
-            if (nb.type !== 'tool_use') continue
-            const nn = toolName(nb.name)
-            if (nn === 'wait_generation') {
-              const wr = resultOf(nb, j)
-              if (wr && stepState(wr) === 'error') waitFailure = wr
-              break
-            }
-            if (IMAGE_PROCESS_TOOLS.has(nn) || VIDEO_TOOLS.has(nn) || GEN_TOOLS.has(nn)) break
-          }
-        }
+        const waitFailure = ownState !== 'cancelled' && ownState !== 'error' ? waits.failures.get(i) : undefined
         const waitFailed = !!waitFailure
         const genFailed = ownState === 'error' || waitFailed
         const genCancelled = ownState === 'cancelled'

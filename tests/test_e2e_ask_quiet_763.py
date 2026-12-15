@@ -154,3 +154,21 @@ def test_model_wait_keeps_one_step_and_inline_disclosure(browser, bundle):
     button.press("Space")
     assert button.get_attribute("aria-expanded") == "false" and not detail.is_visible()
     page.close()
+
+
+def test_parallel_wait_follows_the_requested_job(browser, bundle):
+    page = browser.new_page(viewport={"width": 400, "height": 720})
+    for scene, attr in [("parallel", "data-live"), ("parallel-error", "data-error")]:
+        page.goto(f"{bundle}/index.html?lang=en&scene={scene}")
+        row = page.locator(f'.ca-process__row[data-kind="image"][{attr}]')
+        row.first.wait_for(timeout=5000)
+        assert row.count() == 1 and "First Model" in row.inner_text()
+        if scene == "parallel":
+            style = row.locator(".ca-process__label").evaluate(
+                "el => [getComputedStyle(el).color, getComputedStyle(el).animationName]")
+            assert style == ["rgba(0, 0, 0, 0)", "ca-shine-flow"]
+    page.goto(f"{bundle}/index.html?lang=en&scene=parallel-mixed")
+    page.locator('.ca-process__row[data-live]').first.wait_for(timeout=5000)
+    assert 'Model' not in page.locator('.ca-process__row[data-live]').inner_text()
+    assert page.locator('.ca-process__row[data-kind="image"]').count() == 3
+    page.close()

@@ -611,7 +611,7 @@
 .ca-chat__thinkicon .ca-icon { width: 16px; height: 16px; }
 .ca-chat__thought[data-live] .ca-chat__thinklabel,
 .ca-chat__thinking .ca-chat__thinklabel,
-.ca-process__label--active {
+.ca-chat .ca-process__label--active {
   background: linear-gradient(90deg, var(--ca-flow-ink) 30%, var(--ca-flow-glint) 50%, var(--ca-flow-ink) 70%) 0 0 / 200% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: ca-shine-flow 3s linear infinite;
@@ -1498,7 +1498,7 @@ button:enabled:is(:hover, :focus-visible) :is(.ca-chat__thinkicon, .ca-process__
 .ca-media-hero[data-kind="image"] { --ca-media-hero-width: calc((100% - 8px) / 3); }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   .ca-chat__thought[data-live] .ca-chat__thinklabel,
-  .ca-chat__thinking .ca-chat__thinklabel, .ca-process__label--active {
+  .ca-chat__thinking .ca-chat__thinklabel, .ca-chat .ca-process__label--active {
     animation: none; background: none; color: var(--ca-text-think);
   }
   .ca-process__detail, .ca-chat__thoughttext { animation: none; }

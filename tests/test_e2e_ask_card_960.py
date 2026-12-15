@@ -196,7 +196,8 @@ async def test_fullapp_card1_appears_answers_and_continues(app_url, mock_ws, age
         submit = dock.locator(".ca-q__submit")
         assert await submit.is_disabled() and await dock.locator(".ca-q__skip").is_disabled()
         await first.fulfill(status=503, json={"error": "try again"})
-        await dock.locator(".ca-chat__hint").wait_for(timeout=5000)
+        await dock.get_by_role("alert").wait_for(timeout=5000)
+        await pw.expect(submit).to_be_focused()
         assert await dock.locator(".ca-chat__hint").inner_text() == LOC[lang]["chatMessage.answerFailed"]
         await submit.click(timeout=5000)
         retry = await asyncio.wait_for(pending.get(), 5)
