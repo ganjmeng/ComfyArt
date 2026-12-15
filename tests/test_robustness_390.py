@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 
 import pytest
 
@@ -140,6 +141,68 @@ async def test_summary_cut_to_remaining_budget_and_prompt_fits_window(monkeypatc
     summary_tokens = local_llm.count_tokens(msgs[0]["content"])
     assert summary_tokens <= local_llm.summary_token_cap(WINDOW)
     assert local_llm._message_tokens(msgs) + reserved <= local_llm.input_token_budget(WINDOW)
+
+
+@pytest.mark.parametrize("mode", ["rule", "model", "cached"])
+async def test_compressed_history_preserves_user_image_bindings(monkeypatch, mode):
+    from ComfyArt.api.bot_turns import _replay_history, chat_store, resolve_loose_refs
+
+    brief = "图一控制站姿，图二只替换发型，图三提供布料。衣服版型完全不变，不添加任何配饰。"
+    notes = ["[图一] 精确保持肩线、站姿与斜向投影", "只替换发型与面貌", "保持亚麻与裤褶"]
+    urls = [f"/api/view?filename={name}.png" for name in ("pose", "face", "linen")]
+    rows = [
+        {"id": "brief", "role": "user", "status": "done", "blocks": [
+            {"type": "text", "text": brief},
+            *[{"type": "image", "shape": f"loose:{i}", "url": url, "notes": note}
+              for i, (url, note) in enumerate(zip(urls, notes))],
+        ]},
+        {"id": "comparison", "role": "user", "status": "done", "blocks": [
+            {"type": "text", "text": "第二组仅供对比"},
+            {"type": "image", "shape": "loose:0", "url": "/api/view?filename=other.png"},
+        ]},
+    ]
+    monkeypatch.setattr(chat_store, "list_messages", lambda chat_id: rows)
+    turn = _turn(12) if mode == "rule" else _turn()
+    replayed = _replay_history(turn.chat_id, "")
+    ids = [ref["id"] for ref in replayed[0]["refs"]]
+    assert resolve_loose_refs({"refs": ids[::-1]}, turn.chat_id)["refs"] == urls[::-1]
+    if mode == "rule":
+        replayed.append({"role": "assistant", "text": "背景" * 3000,
+                         "result": {"failures": [{"reason": "decode_error"}]}})
+    turn.history[:0] = replayed
+
+    reserved = 900
+    if mode == "rule":
+        msgs = local_llm.fit_history(turn.history, context_window=WINDOW, reserved_tokens=reserved)
+    else:
+        p = _p()
+        model = Model("- 目标：修改人物").install(monkeypatch, p)
+        msgs = await _hist(p, turn, reserved=reserved)
+        if mode == "cached":
+            cached = await _hist(p, turn, reserved=reserved)
+            assert cached == msgs
+            msgs = cached
+        assert len(model.calls) == 1
+        assert model.answer in msgs[0]["content"]
+        assert all(value not in model.calls[0][2] for value in [brief, *notes])
+
+    assert local_llm._message_tokens(msgs) + reserved <= local_llm.input_token_budget(WINDOW)
+    protected = [msg["content"] for msg in msgs if msg["role"] == "user" and brief in msg["content"]]
+    assert len(protected) == 1
+    assert json.loads(protected[0].split("\n", 1)[1]) == {
+        "brief": brief,
+        "images": [{"index": i, "id": ref_id, "notes": note}
+                   for i, (ref_id, note) in enumerate(zip(ids, notes), 1)],
+    }
+    system = "\n".join(msg["content"] for msg in msgs if msg["role"] == "system")
+    assert all(value not in system for value in [brief, *notes])
+    assert local_llm._message_tokens(msgs[:2]) <= local_llm.summary_token_cap(WINDOW)
+    if mode == "rule":
+        assert "decode_error" in system
+        tiny = local_llm.fit_history(turn.history, context_window=WINDOW, max_input_tokens=(
+            local_llm._message_tokens(msgs[2:]) + 100))
+        assert "decode_error" in tiny[0]["content"]
+        assert tiny[1:] == msgs[2:]  # Never truncate a binding or split the verbatim tail.
 
 
 async def test_summary_prompt_keeps_goals_requirements_decisions_shapes_failures(monkeypatch):
