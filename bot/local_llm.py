@@ -481,30 +481,32 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         return raw
     if not isinstance(data, dict) or data.get("status") != "done" or data.get("refs_hint"):
         return raw
+    results = data.get("results")
+    if not isinstance(results, list):
+        return raw
     placed: list[str] = []
     images: list[str] = []
-    for item in data.get("results") or []:
+    for item in results:
         if not isinstance(item, dict):
             continue
         if (item.get("status") != "done" or item.get("placed") is False
                 or item.get("generation_succeeded") is False):
             continue
-        # waitResults only supplies delivered_size for confirmed raster image assets.
-        # A task ID can help identify a job but is not a preview target.
+        # A job ID can look like a shape ID even when its output has left the canvas.
         shapes = item.get("shapes")
+        if not isinstance(shapes, list):
+            continue
+        # waitResults only supplies delivered_size for confirmed raster image assets.
         size = item.get("delivered_size")
-        if (review and item.get("placed") is True and isinstance(shapes, list)
-                and isinstance(size, dict) and all(type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))):
-            for sid in shapes:
-                if isinstance(sid, str) and re.fullmatch(r"shape:\S+", sid) and sid not in images:
-                    images.append(sid)
-        raw_ids = shapes if isinstance(shapes, list) and shapes else (
-            [item["id"]] if isinstance(item.get("id"), str) and item.get("id") else []
-        )
-        for sid in raw_ids:
-            s = str(sid).strip()
-            if s and s not in placed:
-                placed.append(s)
+        previewable = (review and item.get("placed") is True and isinstance(size, dict)
+                       and all(type(size.get(k)) is int and size[k] > 0 for k in ("width", "height")))
+        for sid in shapes:
+            if not isinstance(sid, str) or not re.fullmatch(r"shape:\S+", sid):
+                continue
+            if sid not in placed:
+                placed.append(sid)
+            if previewable and sid not in images:
+                images.append(sid)
     if not placed:
         return raw
     # A batch has no implicit hero. Point to the full receipt instead of
@@ -519,12 +521,12 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         "Do not regenerate for review."
     )
     data["refs_hint"] = (
-        f"画布已落图 {ids_str}。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，"
-        "请按用户指定的用途在 arguments.refs 中传入对应 shapeId，保留所需原始参考。"
+        f"画布元素 {ids_str}。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，"
+        "按用户指定的用途在 arguments.refs 中仅传入已核实的图片 ID，保留所需原始参考。"
         "顺序不代表选中，已有审图冲突只影响依赖该细节的步骤。"
         if lang == "zh" else
         f"Placed shape id(s): {ids_str}. If your next quote_plan / generate_image is a follow-up view, "
-        "back panel, detail shot, or scene extension, match shape IDs to the requested roles in "
+        "back panel, detail shot, or scene extension, match only verified image IDs to the requested roles in "
         "arguments.refs and retain required original references. Order does not imply selection. "
         "A review conflict affects only steps relying on that detail."
     )
@@ -548,7 +550,12 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             return packed
         del data["review_next"]
         data["review_hint"] = receipt_hint
-    return json.dumps(data, ensure_ascii=False)
+    annotated = json.dumps(data, ensure_ascii=False)
+    if len(annotated) <= TOOL_RESULT_CAP:
+        return annotated
+    # Even the basic reference hint is optional. Let the normal result cap handle
+    # the original batch if adding guidance would break an otherwise valid reply.
+    return _compact_wait_result(annotated) or raw
 
 
 _VIEW_CANVAS_UNCHANGED_NOTE = {

@@ -342,6 +342,8 @@ def test_append_wait_refs_hint_skips_running_or_failed_or_non_json():
     assert _append_wait_refs_hint(failed, "en") == failed
 
     assert _append_wait_refs_hint("not json", "zh") == "not json"
+    malformed = json.dumps({"status": "done", "results": 1})
+    assert _append_wait_refs_hint(malformed, "en") == malformed
 
 
 def test_plan_quote_rule_and_packaging_skill_require_refs_and_no_invented_facts():
@@ -697,6 +699,7 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
     results = [
         {**image, "id": "shape:holder", "shapes": []},
         {"status": "done", "shapes": ["shape:clip"]},
+        {**image, "id": "shape:job", "shapes": [None, {}, "not-a-shape", "shape:has space"]},
         {**image, "placed": False, "shapes": ["shape:missing"]},
         {**image, "shapes": ids + ids, "prompt": "x" * 5000},
     ]
@@ -717,6 +720,10 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
     )
     receipt = json.loads(reply["content"])
     assert receipt["results"][-1]["shapes"] == ids + ids
+    if count + 1 <= 6:  # The clip also occupies one place in the list of shapes.
+        hint = receipt["refs_hint"]
+        assert ids[-1] in hint and "shape:holder" not in hint and "shape:job" not in hint
+        assert "not-a-shape" not in hint and "shape:has space" not in hint
     if flag == "ON":
         args = {"ids": ids[:6]}
         if count > 1:
@@ -737,3 +744,15 @@ def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
     receipt = json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh"))
     assert receipt == json.loads(normal)
     assert "未返回成品像素" in receipt["review_hint"]
+
+    # Even the basic hints can push a complete result past the tool limit.
+    monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", len(raw))
+    for review in (False, True):
+        text = local_llm._append_wait_refs_hint(raw, "zh", review=review)
+        assert json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh")) == json.loads(raw)
+
+
+def test_job_id_without_canvas_output_is_never_a_reference():
+    row = {"id": "shape:job", "status": "done", "placed": True, "shapes": []}
+    raw = json.dumps({"status": "done", "results": [row]})
+    assert local_llm._append_wait_refs_hint(raw, review=True) == raw
