@@ -21,10 +21,10 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-from ask_card_pages import answer_scroll_card, inspect_and_answer, inspect_pages, inspect_scroll_card, wait_dock
+from ask_card_pages import open_banner_chat, answer_scroll_card, inspect_and_answer, inspect_pages, inspect_scroll_card, wait_dock
 from conftest import FakeProvider, write_settings
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401
-from test_skill_param_guard_e2e_956_957 import LOC, _bind_open_project, _call
+from test_skill_param_guard_e2e_956_957 import LOC, _call
 
 pw = pytest.importorskip("playwright.async_api")
 
@@ -211,35 +211,7 @@ async def _shot(pg, name):
 
 
 async def _open_youtube(p, app_url, lang, sockets):  # noqa: F811
-    try:
-        browser = await p.chromium.launch()
-    except Exception as e:  # noqa: BLE001
-        pytest.fail(f"chromium not available, this e2e must not skip: {e}")
-    ctx = await browser.new_context(viewport={"width": 1440, "height": 900},
-                                    locale="zh-CN" if lang == "zh" else "en-US")
-    await ctx.route_web_socket(re.compile(r"/ws(\?|$)"), lambda ws: sockets.append(ws))
-    pg = await ctx.new_page()
-    await pg.add_init_script(
-        f"localStorage.setItem('comfyart.lang','{lang}');localStorage.setItem('comfyart.theme','light')")
-    await pg.goto(app_url)
-    await pg.get_by_test_id("rail-skills").click()
-    await pg.get_by_test_id("skills-wall").wait_for(timeout=20000)
-    card = pg.locator('[data-testid="skills-wall"] [data-testid="skills-wall-card"][data-skill="youtube-channel-banner"]')
-    await card.scroll_into_view_if_needed()
-    await card.hover()
-    await card.get_by_test_id("skills-card-try").click()
-    dlg = pg.locator('[data-testid="skill-run-dialog"][data-skill="youtube-channel-banner"]')
-    await dlg.wait_for(timeout=15000)
-    note = dlg.locator('input[data-key="note"], textarea[data-key="note"]').first
-    await note.fill(USER_TEXT[lang])
-    await dlg.get_by_test_id("skill-run-go").click()
-    await pg.locator(".ca-composer__input").wait_for(timeout=20000)
-    await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
-    box = pg.locator(".ca-composer__input")
-    await box.click()
-    await box.press("Enter")
-    await _bind_open_project(pg)
-    return browser, pg
+    return await open_banner_chat(p, app_url, lang, sockets, USER_TEXT[lang], ScriptedAgent.label)
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])
@@ -265,7 +237,7 @@ async def test_fullapp_card2_thumbs_descriptions_and_pagination(
         assert not re.search(r"2\s*(of|/)\s*3", c1["head"]), c1["head"]
         assert c1["block_count"] == 3
         assert c1["scroll_card"] is not None
-        assert c1["chevrons_disabled"] is True
+        assert c1["can_browse_questions"] is True
         assert c1["selected"] == [0, 0, 0]
         # Locked card-1 options (delivery / assets) plus live banner-text all have descriptions.
         assert len(c1["descs"]) == 3
@@ -282,6 +254,15 @@ async def test_fullapp_card2_thumbs_descriptions_and_pagination(
             await asyncio.sleep(0.1)
         else:
             pytest.fail("card 2 did not appear")
+
+        # #1478: exercise reconnect in one locale and uninterrupted delivery in the other.
+        if lang == "zh":
+            await pg.reload()
+            await pg.locator(".ca-composer__input").wait_for()
+            await pg.get_by_title(LOC[lang]["agentPanel.chatHistory"]).first.click()
+            await pg.locator(".ca-history__item").first.click()
+            await wait_dock(pg)
+            await pw.expect(pg.get_by_test_id("ask-answer-bubble")).to_have_count(1)
 
         await _shot(pg, f"card2-q1-{lang}")
         pages = await inspect_pages(pg, 2)
@@ -326,6 +307,7 @@ async def test_fullapp_card2_thumbs_descriptions_and_pagination(
         got = {k: v.get("selected") for k, v in (asked2.get("answers") or {}).items()}
         assert got == {"yt_direction": ["A"], "yt_text_mode": ["A"]}, asked2
         await pg.get_by_text(DONE[lang]).first.wait_for(timeout=20000)
+        await pw.expect(pg.get_by_test_id("ask-answer-bubble")).to_have_count(2)
         assert mock_ws["submits"] == [] and mock_ws["quotes"] == []
         await browser.close()
 
@@ -402,4 +384,42 @@ async def test_fullapp_card1_next_scrolls_before_answer_submit(
             "yt_delivery": ["A"], "yt_banner_text": ["A"], "yt_brand_assets": ["A"],
         }, result
         assert mock_ws["submits"] == [] and mock_ws["quotes"] == []
+        await browser.close()
+
+
+async def test_overflowing_single_page_keeps_submit(app_url, mock_ws, agent, ws_forward):
+    """#1478: question navigation alone must not create a footer paging step."""
+    async def steps(a, turn, emit):
+        # Use neutral IDs so the legacy banner normalizer cannot inject page_count=3.
+        questions = [
+            {"id": key, "prompt": prompt, "allow_other": True,
+             "options": [{"id": value, "label": value} for value in choices]}
+            for key, prompt, choices in [
+                ("layout", "Layout?", ["Portrait", "Landscape", "Square"]),
+                ("palette", "Palette?", ["Warm", "Cool", "Neutral"]),
+            ]
+        ]
+        a.asked = await _call(a, emit, "ask_user", {"questions": questions}, 1)
+
+    agent.steps = steps
+    async with pw.async_playwright() as p:
+        browser, pg = await _open_youtube(p, app_url, "en", ws_forward)
+        card = await wait_dock(pg)
+        body = card.get_by_test_id("question-body")
+        assert await body.evaluate("el => el.scrollHeight > el.clientHeight + 2")
+        submit = card.locator(".ca-q__submit")
+        await pw.expect(submit).to_contain_text("Submit")
+        await pw.expect(submit).to_be_disabled()
+        for block in await card.locator(".ca-q__block").all():
+            await block.locator("button.ca-q__opt").first.click()
+        cursor = card.locator(".ca-q__page span[aria-live]")
+        await pw.expect(cursor).to_have_text("2 of 2")
+        await card.locator(".ca-q__chev").first.click()
+        await pw.expect(cursor).to_have_text("1 of 2")
+        await pw.expect(submit).to_contain_text("Submit")
+        await pw.expect(submit).to_be_enabled()
+        assert agent.asked is None
+        await submit.click()
+        await pw.expect(card).to_have_count(0)
+        assert agent.asked["status"] == "answered"
         await browser.close()

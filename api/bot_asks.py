@@ -878,8 +878,8 @@ def normalize_youtube_banner_card(args: dict, lang: str | None = None) -> dict:
         kept = []
         # #949 / HOLD #998: always emit every question of this card in this
         # one ask, even when the model only sent Q1. Card 1 is a scrolling
-        # card: every question is page 1; page_count 3 is header chrome only
-        # (1 of 3). Next submits; chevrons do not page.
+        # card: every question is page 1; page_count 3 denotes question navigation
+        # (1 of 3). Chevrons navigate locally; only Submit or Skip resolves.
         # #934: card 2 is also completed in this ask (yt_text_mode is no
         # longer left missing) but paginated one question per page (1 of 2,
         # Next advances, submit on the last) — still one ask, not two.
@@ -1265,6 +1265,9 @@ def validate_answer(spec: dict, selected: list[str],
                 raise ValueError("answer the question before submitting option reasons")
             _validate_one_answer(by_id[qid], sel, oth, allow_skip_empty=False)
         return
+    if questions and len(questions) > 1:
+        # The legacy fields mirror only question one. Whole-card skips returned above.
+        raise ValueError("submit answers by question for multi-question asks")
     # Legacy single selected/other_text against top-level fields (validate_spec
     # mirrors questions[0] there; callers may override e.g. allow_other=False).
     q = {

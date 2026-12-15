@@ -197,6 +197,9 @@ def test_validate_answer_answers_map():
         "brand": {"selected": [], "other_text": "Acme"},
         "style": {"selected": ["a"]},
     })
+    for text in ("", "Acme"):
+        with pytest.raises(ValueError, match="by question"):
+            bot_asks.validate_answer(spec, [], text)
     with pytest.raises(ValueError, match="missing answers"):
         bot_asks.validate_answer(spec, [], "", {"brand": {"selected": [], "other_text": "Acme"}})
     with pytest.raises(ValueError, match="at least"):
@@ -213,6 +216,7 @@ def test_validate_answer_answers_skip():
             {"id": "b", "prompt": "B?", "options": OPTS},
         ],
     })
+    bot_asks.validate_answer(spec, [], "")
     bot_asks.validate_answer(spec, [], "", {})
     bot_asks.validate_answer(spec, [], "", {
         "a": {"selected": []},

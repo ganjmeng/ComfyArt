@@ -240,6 +240,7 @@ def test_locales_only_add_memory_retrieved_430():
         # #1019: no-template brand dialog names the default workflow. The pin below
         # stays the previous normalized hash; this key is an additive locale line.
         "skillRun.defaultWorkflow",
+        "chatMessage.skillLoading",
         # confirmed multi-angle progress card (not memory copy)
         "bot.angleSummary", "bot.angleGenerating", "bot.angleInterrupted",
         "bot.anglePreview", "bot.angleFinal",
@@ -363,7 +364,7 @@ def test_memory_updating_row_437() -> None:
     assert "orderMemorySteps" in cm  # retrieved → updating → updated
     assert "MEM_STEP_ORDER" in cm
     # process row only — no ca-process__status bubble for memory_* live
-    assert "!live.kind.startsWith('memory_') && <div className=\"ca-process__status\">" in cm
+    assert "!live.kind.startsWith('memory_') ? live : undefined" in cm
     # › only when isMemory (memory_updated)
     assert cm.count("memory-updated-chev") == 1
     assert "memoryDialog.saving" not in cm  # dialog pill copy is not the process-row key

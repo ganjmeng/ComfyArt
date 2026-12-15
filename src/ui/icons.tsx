@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   ALargeSmall,
   Bell,
+  Brain,
   Bookmark,
   Box,
   Check,
@@ -220,14 +221,8 @@ export const Icons = {
   panelRight: L(PanelRight),
   panelLeft: L(PanelLeft),
   agent: <LoomiMono />,
-  /** #627 think done — top-down brain double-leaf outline (live CN step-rail pin; not bulb) */
-  think: (
-    <Svg strokeWidth={1.75}>
-      <path d="M12 4c-1.8 0-3.2.9-3.9 2.2C6.8 5.5 5 6.2 4.2 7.8 3.2 9.6 3.6 11.8 5 13c-.2.5-.3 1.1-.1 1.6.4 1.2 1.5 2 2.8 2h1c.5 0 1-.2 1.3-.5.4.7 1.1 1.1 2 1.1s1.6-.4 2-1.1c.3.3.8.5 1.3.5h1c1.3 0 2.4-.8 2.8-2 .2-.5.1-1.1-.1-1.6 1.4-1.2 1.8-3.4.8-5.2C19 6.2 17.2 5.5 15.9 6.2 15.2 4.9 13.8 4 12 4Z" />
-      <path d="M12 4.8v12.4" />
-      <path d="M7.4 9.2c1-.7 2-.5 2.7.2M14 9.4c.7-.7 1.7-.9 2.7-.2M7 12.2c1-.5 2-.3 2.8.4M14.2 12.6c.8-.7 1.8-.8 2.8-.3" />
-    </Svg>
-  ),
+  /** #627 think done and live share the same silhouette. */
+  think: L(Brain),
   memoryHead: <Svg strokeWidth={1.5}><path d="M7 22v-4.4a8 8 0 1 1 12.4-7.4l1.9 3.4a1 1 0 0 1-.9 1.4H19v2a2.5 2.5 0 0 1-2.5 2.5H15V22a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1Z" /><path d="M12.6 6.2 10 10.6h3.2L11 14.8" /></Svg>,
   memoryChev: L(ChevronRight, 1.5),
   key: L(Key),
@@ -238,8 +233,8 @@ export const Icons = {
   scrollText: L(ScrollText, 2),
   globe: L(Globe, 2),
   imageLine: L(Image, 2),
-  videoLine: L(Video, 2),
-  fileSearch: L(FileSearch, 2),
+  videoLine: L(Video),
+  fileSearch: L(FileSearch),
   squareCode: L(SquareCode, 2),
   fileCode: L(FileCode, 2),
   filePenLine: L(FilePenLine, 2),
@@ -303,6 +298,10 @@ export const Icons = {
   chevron: L(ChevronDown),
   check: L(Check),
   question: L(HelpCircle),
+  questionCard: <Svg>
+    <path d="M9 19H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-4l-3 3z" />
+    <path d="M9.5 9a2.55 2.55 0 1 1 4 2.1c-1 .65-1.5.8-1.5 1.9M12 16h.01" />
+  </Svg>,
   send: L(Send),
   download: L(Download),
   more: L(Ellipsis),

@@ -23,8 +23,8 @@ import pytest
 
 from conftest import FakeProvider, write_settings
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401
-from test_skill_param_guard_e2e_956_957 import LOC, _bind_open_project, _call
-from ask_card_pages import answer_scroll_card, inspect_scroll_card, wait_dock, read_page
+from test_skill_param_guard_e2e_956_957 import LOC, _call
+from ask_card_pages import open_banner_chat, answer_scroll_card, inspect_scroll_card, wait_dock, read_page
 
 pw = pytest.importorskip("playwright.async_api")
 
@@ -120,42 +120,6 @@ async def _shot(pg, name):
     await pg.screenshot(path=str(Path(SHOTS) / f"{name}.png"))
 
 
-async def _open_youtube(p, app_url, lang, sockets):  # noqa: F811
-    try:
-        browser = await p.chromium.launch()
-    except Exception as e:  # noqa: BLE001
-        pytest.fail(f"chromium not available, this e2e must not skip: {e}")
-    ctx = await browser.new_context(viewport={"width": 1440, "height": 900},
-                                    locale="zh-CN" if lang == "zh" else "en-US")
-    await ctx.route_web_socket(re.compile(r"/ws(\?|$)"), lambda ws: sockets.append(ws))
-    pg = await ctx.new_page()
-    await pg.add_init_script(
-        f"localStorage.setItem('comfyart.lang','{lang}');localStorage.setItem('comfyart.theme','light')")
-    await pg.goto(app_url)
-    await pg.get_by_test_id("rail-skills").click()
-    await pg.get_by_test_id("skills-wall").wait_for(timeout=20000)
-    card = pg.locator('[data-testid="skills-wall"] [data-testid="skills-wall-card"][data-skill="youtube-channel-banner"]')
-    await card.scroll_into_view_if_needed()
-    await card.hover()
-    await card.get_by_test_id("skills-card-try").click()
-    dlg = pg.locator('[data-testid="skill-run-dialog"][data-skill="youtube-channel-banner"]')
-    await dlg.wait_for(timeout=15000)
-    note = dlg.locator('input[data-key="note"], textarea[data-key="note"]').first
-    await note.fill(USER_TEXT[lang])
-    await dlg.get_by_test_id("skill-run-go").click()
-    await pg.locator(".ca-composer__input").wait_for(timeout=20000)
-    await pg.locator(".ca-composer").get_by_text(ScriptedAgent.label, exact=True).wait_for(timeout=15000)
-    box = pg.locator(".ca-composer__input")
-    await box.click()
-    await box.press("Enter")
-    await _bind_open_project(pg)
-    return browser, pg
-
-
-async def _answer(pg, picks):
-    await answer_scroll_card(pg, picks)
-
-
 @pytest.mark.parametrize("lang", ["zh", "en"])
 async def test_fullapp_card1_appears_answers_and_continues(app_url, mock_ws, agent, ws_forward, lang):  # noqa: F811
     from ComfyArt.bot.providers import BotEvent
@@ -181,7 +145,7 @@ async def test_fullapp_card1_appears_answers_and_continues(app_url, mock_ws, age
 
     agent.steps = steps
     async with pw.async_playwright() as p:
-        browser, pg = await _open_youtube(p, app_url, lang, ws_forward)
+        browser, pg = await open_banner_chat(p, app_url, lang, ws_forward, USER_TEXT[lang], ScriptedAgent.label)
         card = pg.locator('[data-testid="question-dock"] .ca-q')
         await card.wait_for(timeout=25000)
         await pg.wait_for_timeout(400)
@@ -216,7 +180,29 @@ async def test_fullapp_card1_appears_answers_and_continues(app_url, mock_ws, age
         assert snap["block_count"] == 3
         assert snap["selected"] == [0, 0, 0]
         assert snap["scroll_card"] is not None
+        dock = await wait_dock(pg)
+        arrows = dock.locator(".ca-q__chev")
+        await arrows.last.click()
+        second = await read_page(dock)
+        assert re.search(r"2\s*(of|/)\s*3", second["head"])
+        assert second["selected"] == [0, 0, 0] and second["prompts"] == prompts
+        await arrows.first.click()
+        assert (await read_page(dock))["head"] == snap["head"]
+        # #1478: a faster Skip must not supersede an in-flight answer.
+        pending = asyncio.Queue()
+        await pg.route("**/asks/*/answer", pending.put)
         await answer_scroll_card(pg, picks=(1, 2, 0))
+        first = await asyncio.wait_for(pending.get(), 5)
+        submit = dock.locator(".ca-q__submit")
+        assert await submit.is_disabled() and await dock.locator(".ca-q__skip").is_disabled()
+        await first.fulfill(status=503, json={"error": "try again"})
+        await dock.get_by_role("alert").wait_for(timeout=5000)
+        await pw.expect(submit).to_be_focused()
+        assert await dock.locator(".ca-chat__hint").inner_text() == LOC[lang]["chatMessage.answerFailed"]
+        await submit.click(timeout=5000)
+        retry = await asyncio.wait_for(pending.get(), 5)
+        assert retry.request.post_data_json == first.request.post_data_json
+        await retry.continue_()
         await _shot(pg, f"card1-{lang}")
         for _ in range(200):
             if getattr(agent, "answered", None) is not None:

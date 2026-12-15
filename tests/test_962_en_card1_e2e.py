@@ -224,7 +224,7 @@ async def test_fullapp_card1_is_in_the_ui_language(app_url, mock_ws, agent, ws_f
         assert prompts == expected["prompts"], prompts
         assert snap["block_count"] == 3
         assert snap["scroll_card"] is not None
-        assert snap["chevrons_disabled"] is True
+        assert snap["can_browse_questions"] is True
         assert snap["labels"] == expected["labels"], snap["labels"]
         assert snap["placeholders"] == expected["placeholders"], snap["placeholders"]
         assert snap["selected"] == [0, 0, 0]  # no default selection
