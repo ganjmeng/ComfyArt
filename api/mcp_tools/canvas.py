@@ -1225,7 +1225,8 @@ SPECS: dict[str, dict] = {
         "flip_x/flip_y when mirrored, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
         "brand kit and running generations. page selects another page by id or name. "
-        "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
+        "ids restricts shapes to matching IDs on that page and includes unrounded_bounds for images with "
+        "fractional page bounds. Check these before editing a join. If next_offset is present, repeat with the "
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
         "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
@@ -1264,6 +1265,10 @@ SPECS: dict[str, dict] = {
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it."},
          "crop": _schema({
+             "inspect_alpha": {"type": "boolean", "description":
+                 "Check a crop at 1x before scaling or adding a background. Returns alpha.min/max (0–255), "
+                 "non_opaque_pixels and their bounds in source coordinates (null when opaque). "
+                 "Check thin seams between adjoining images. Transparency may be intentional."},
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
@@ -1560,6 +1565,7 @@ SPECS: dict[str, dict] = {
         "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
+        "For adjoining tiles, prefer whole-pixel seams and check the join with view_canvas crop.inspect_alpha. "
         "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id. "
         "When available, crop_width_px and crop_height_px estimate the crop from recorded asset dimensions "
         "(SVG preview only). scale_x and scale_y are canvas units per source pixel. Above 1, inspect detail "
