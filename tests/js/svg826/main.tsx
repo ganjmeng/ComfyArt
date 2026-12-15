@@ -1,4 +1,5 @@
 // #826 tip: real Tldraw canvas + ImageToolbar + generator card. Local fixture pixels only.
+import { FrameToolbar } from '../../../src/ui/FrameToolbar'
 import { getAssetUrlsByImport } from '@tldraw/assets/imports.vite'
 import { createRoot } from 'react-dom/client'
 import { AssetRecordType, Tldraw, createShapeId, type Editor, type TLComponents } from 'tldraw'
@@ -26,7 +27,7 @@ const components: TLComponents = {
 
 function place(editor: Editor) {
   const file = new URL(state === 'failed' ? 'fail.png' : 'path.png', location.href).href
-  const original = new URL(state === 'failed' ? 'text_only.svg' : 'path.svg', location.href).href
+  const original = q.has('frame') ? '/comfyart/svg_download?url=fixture' : new URL(state === 'failed' ? 'text_only.svg' : 'path.svg', location.href).href
   const originalName = state === 'failed' ? 'text_only.svg' : 'path.svg'
   if (state === 'rejected') {
     const id = createShapeId()
@@ -65,7 +66,12 @@ function place(editor: Editor) {
   }])
   const id = createShapeId()
   editor.createShape({ id, type: 'image', x: 120, y: 96, props: { assetId, w: 280, h: 280 } })
-  editor.select(id)
+  if (q.has('frame')) {
+    const frame = createShapeId()
+    editor.createShape({ id: frame, type: 'frame', x: 100, y: 76, props: { w: 320, h: 320, name: 'Artwork' } })
+    editor.reparentShapes([id], frame)
+    editor.select(frame)
+  } else editor.select(id)
   editor.zoomToBounds({ x: 80, y: 40, w: 360, h: 420 }, { inset: 32 })
   ;(globalThis as { __svg826Ready?: boolean }).__svg826Ready = true
 }
@@ -86,6 +92,7 @@ export async function mount() {
   createRoot(frame).render(
     <Tldraw assetUrls={assetUrls} shapeUtils={[ComfyImageShapeUtil, GeneratorShapeUtil]} components={components} onMount={place}>
       <ImageToolbar onError={() => {}} />
+      <FrameToolbar onError={console.error} />
     </Tldraw>,
   )
 }

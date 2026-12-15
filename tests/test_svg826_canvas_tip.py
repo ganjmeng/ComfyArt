@@ -161,3 +161,25 @@ def test_three_product_states_are_local_fixtures(browser, fixture_page, tmp_path
 
     page.close()
     assert not errors, errors
+
+
+def test_frame_downloads_original_svg(browser, fixture_page):
+    from zipfile import ZipFile
+
+    page = browser.new_page(viewport={"width": 1200, "height": 760})
+    page.goto(f"{fixture_page}/?frame")
+    original = (ROOT / "tests/fixtures/svg826/path.svg").read_bytes()
+    page.route("**/comfyart/svg_download?*", lambda route: route.fulfill(body=original, content_type="image/svg+xml"))
+    with page.expect_download() as batch:
+        page.get_by_title("批量下载", exact=True).click()
+    with page.expect_download() as archive:
+        page.get_by_title("打包下载", exact=True).click()
+    with ZipFile(archive.value.path()) as z:
+        assert z.namelist() == ["path.svg"]
+        assert z.read("path.svg") == original
+    assert batch.value.suggested_filename == "path.svg"
+    assert batch.value.path().read_bytes() == original
+    page.route("**/comfyart/svg_download?*", lambda route: route.fulfill(status=404, body="missing"))
+    with page.expect_console_message(predicate=lambda msg: "无法下载 path.svg" in msg.text):
+        page.get_by_title("打包下载", exact=True).click()
+    page.close()

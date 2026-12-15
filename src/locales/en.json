@@ -650,6 +650,7 @@
   "frameToolbar.a4Landscape": "A4 landscape",
   "frameToolbar.batchDownload": "Batch Download",
   "frameToolbar.desktopWeb": "Desktop web",
+  "frameToolbar.downloadFailed": "Could not download {0}.",
   "frameToolbar.downloadAsZip": "Download as ZIP",
   "frameToolbar.exportArtboard": "Export Artboard",
   "frameToolbar.fit": "Fit",

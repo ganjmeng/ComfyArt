@@ -134,7 +134,17 @@ async function childFiles(editor: Editor, frame: TLFrameShape) {
   const files: { name: string; blob: Blob }[] = []
   for (const id of editor.getSortedChildIdsForParent(frame.id)) {
     const asset = mediaAsset(editor, editor.getShape(id))
-    if (asset) files.push({ name: asset.props.name || 'download', blob: await (await fetch(asset.props.src)).blob() })
+    if (!asset) continue
+    // SVG props.src is only a raster preview. Use the same attachment as ImageToolbar.
+    const svg = typeof asset.meta.svgDownload === 'string' ? asset.meta.svgDownload : ''
+    const name = (svg && typeof asset.meta.svgName === 'string' && asset.meta.svgName) || asset.props.name || 'download'
+    const failed = () => new Error(t('frameToolbar.downloadFailed', name))
+    if (svg && !svg.startsWith('/comfyart/svg_download?')) throw failed()
+    const response = await fetch(svg || asset.props.src)
+    if (!response.ok) throw failed()
+    const blob = await response.blob()
+    if (svg && (!blob.size || blob.type.split(';')[0] !== 'image/svg+xml')) throw failed()
+    files.push({ name, blob })
   }
   return files
 }
@@ -147,9 +157,12 @@ async function downloadZip(editor: Editor, frame: TLFrameShape) {
   const used = new Set<string>()
   const entries: Record<string, Uint8Array> = {}
   for (const f of await childFiles(editor, frame)) {
-    const ext = f.blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png'
-    let name = `${f.name.replace(/[\\/:*?"<>|]/g, '_')}.${ext}`
-    for (let i = 2; used.has(name); i++) name = `${f.name}-${i}.${ext}`
+    const mime = f.blob.type.split(';')[0]
+    const ext = mime === 'image/svg+xml' ? 'svg' : mime.split('/')[1]?.replace('jpeg', 'jpg') || 'png'
+    const safe = f.name.replace(/[\\/:*?"<>|]/g, '_')
+    const stem = safe.toLowerCase().endsWith(`.${ext}`) ? safe.slice(0, -ext.length - 1) : safe
+    let name = `${stem}.${ext}`
+    for (let i = 2; used.has(name); i++) name = `${stem}-${i}.${ext}`
     used.add(name)
     entries[name] = new Uint8Array(await f.blob.arrayBuffer())
   }

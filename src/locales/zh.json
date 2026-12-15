@@ -650,6 +650,7 @@
   "frameToolbar.a4Landscape": "A4 横版",
   "frameToolbar.batchDownload": "批量下载",
   "frameToolbar.desktopWeb": "桌面网页",
+  "frameToolbar.downloadFailed": "无法下载 {0}。",
   "frameToolbar.downloadAsZip": "打包下载",
   "frameToolbar.exportArtboard": "导出画板",
   "frameToolbar.fit": "适应",
