@@ -145,22 +145,31 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
-def _compose_sheet(previews, columns, side, sizes=None):
-    rows = math.ceil(len(previews) / columns)
-    cell_w, cell_h = (sizes[0][0] + 4, max(h for _, h in sizes) + 4) if sizes else (side, side)
-    sheet = Image.new("RGB", (columns * cell_w, rows * cell_h), "#e5e5e5")
-    tiles = []
+def _compose_sheet(previews, columns, side, sizes=None, compact=False):
+    images = []
     for i, (shape_id, data) in enumerate(previews):
         with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
             if sizes and image.size != sizes[i]:
                 raise ValueError(f"Unexpected tile size for {shape_id}, expected {sizes[i]}")
             if not sizes and max(image.size) > side - 4:
                 raise ValueError("Canvas preview exceeded its requested size")
-            x = (i % columns) * cell_w + (cell_w - image.width) // 2
-            y = (i // columns) * cell_h + (cell_h - image.height) // 2
-            rgba = image.convert("RGBA")
-            sheet.paste(rgba, (x, y), rgba)
-            tiles.append({"id": shape_id, "x": x, "y": y, "width": image.width, "height": image.height})
+            images.append(image.convert("RGBA"))
+
+    # max_px is a ceiling. Keep the grid and two-pixel gutters, without
+    # stretching small detail crops or changing whole-image sheet dimensions.
+    cell_w = cell_h = side
+    if sizes or compact:
+        cell_w = max(image.width for image in images) + 4
+        cell_h = max(image.height for image in images) + 4
+    rows = math.ceil(len(images) / columns)
+    sheet = Image.new("RGB", (columns * cell_w, rows * cell_h), "#e5e5e5")
+    tiles = []
+    for i, ((shape_id, _), image) in enumerate(zip(previews, images)):
+        x = (i % columns) * cell_w + (cell_w - image.width) // 2
+        y = (i // columns) * cell_h + (cell_h - image.height) // 2
+        sheet.paste(image, (x, y), image)
+        tiles.append({"id": shape_id, "x": x, "y": y, "width": image.width, "height": image.height})
+        image.close()
     buffer = io.BytesIO()
     sheet.save(buffer, format="PNG")
     return {"width": sheet.width, "height": sheet.height, "tiles": tiles,
@@ -259,7 +268,7 @@ async def _contact_sheet(args, timeout):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
         tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
-    result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes)
+    result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
     for tile, info in zip(result["tiles"], tile_info):
         tile.update(info)
     return result
