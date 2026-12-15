@@ -1,4 +1,4 @@
-import { HTMLContainer, ImageShapeUtil, MediaHelpers, type SvgExportContext, type TLImageShape } from 'tldraw'
+import { getUncroppedSize, HTMLContainer, uniqueId, ImageShapeUtil, MediaHelpers, type SvgExportContext, type TLImageShape } from 'tldraw'
 
 import { isViewUrl } from '../comfy'
 import { t } from '../i18n'
@@ -11,9 +11,13 @@ function svgMeta(asset: { meta?: Record<string, unknown> } | null | undefined) {
   }
 }
 
+// Share the encoded source inside a single export. Repeated crops can otherwise
+// put hundreds of megabytes of identical data URLs into the intermediate SVG.
+const exportIds = new WeakMap<SvgExportContext, Map<string, string>>()
+
 /** Canvas face for an admitted SVG. The download stays the original file. */
 export class ComfyImageShapeUtil extends ImageShapeUtil {
-  override toSvg(shape: TLImageShape, context: SvgExportContext) {
+  override async toSvg(shape: TLImageShape, context: SvgExportContext) {
     const asset = shape.props.assetId ? this.editor.getAsset(shape.props.assetId) : null
     if (asset?.type !== 'image' || asset.props.isAnimated || MediaHelpers.isAnimatedImageType(asset.props.mimeType) ||
         asset.props.mimeType === 'image/svg+xml' ||
@@ -22,10 +26,33 @@ export class ComfyImageShapeUtil extends ImageShapeUtil {
     }
     // tldraw caches exported bytes per asset. A display thumbnail makes later exports of a
     // shared photo depend on which placement size in the project was exported first.
-    return super.toSvg(shape, {
+    const original: SvgExportContext = {
       ...context,
       resolveAssetUrl: (assetId) => this.editor.resolveAssetUrl(assetId, { shouldResolveToOriginal: true }),
-    })
+    }
+    const { crop, flipX, flipY, altText, w, h } = shape.props
+    if (!crop || crop.isCircle || flipX || flipY) return super.toSvg(shape, original)
+
+    const size = getUncroppedSize(shape.props, crop)
+    // Ignore float noise from normalizing the same pixel crop at different offsets.
+    const key = JSON.stringify([asset.id, size.w.toPrecision(14), size.h.toPrecision(14)])
+    let ids = exportIds.get(context)
+    if (!ids) exportIds.set(context, ids = new Map())
+    let id = ids.get(key)
+    if (!id) {
+      id = 'ca-raster-' + uniqueId()
+      ids.set(key, id)
+      const full = { ...shape, props: { ...shape.props, ...size, crop: null, altText: '' } }
+      context.addExportDef({
+        key: id,
+        getElement: async () => <g id={id}>{await super.toSvg(full, original)}</g>,
+      })
+    }
+    return (
+      <svg width={w} height={h} overflow="hidden" aria-label={altText}>
+        <use href={`#${id}`} x={-crop.topLeft.x * size.w} y={-crop.topLeft.y * size.h} />
+      </svg>
+    )
   }
 
   override component(shape: TLImageShape) {

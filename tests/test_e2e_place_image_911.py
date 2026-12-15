@@ -145,6 +145,35 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert final[2]["props"]["crop"] == {"topLeft": {"x": 0.2, "y": 0.1}, "bottomRight": {"x": 1, "y": 1}}
             source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
             assert source.ok and await source.body() == SOURCE
+
+            embedded_bitmaps = await page.evaluate(r"""async ids => {
+              const {svg} = await window.__caEditor.getSvgString(ids, {
+                background: false, padding: 0, scale: 1, pixelRatio: 1,
+              });
+              return (svg.match(/data:image\/(?:png|jpeg|webp);base64,/g) || []).length;
+            }""", [new_id, recrop_id])
+            assert embedded_bitmaps == 1
+
+            exported = await call("export_artboard", {
+                "id": frame_id, "width": 320, "height": 180, "background": False,
+            })
+            assert not exported["isError"]
+            delivery = json.loads(exported["content"][0]["text"])
+            saved_png = await page.request.get(urljoin(page.url, delivery["url"]))
+            assert saved_png.ok
+            with Image.open(BytesIO(await saved_png.body())) as image:
+                assert image.format == "PNG" and image.size == (320, 180)
+                rgb = image.convert("RGB")
+                blue = (80, 130, 200)
+                black = (0, 0, 0)
+                assert rgb.getpixel((35, 95)) == blue
+                assert rgb.getpixel((35, 30)) == black
+                assert rgb.getpixel((170, 95)) == black
+                # The right crop cuts through the blue region at the seam.
+                assert rgb.getpixel((162, 30)) == blue
+                assert rgb.getpixel((158, 30)) == black
+                assert rgb.getpixel((212, 30)) == black
+
             # The two crops share a source but occupy different pixels in the PSD.
             await page.evaluate("""([left, right]) => {
               const ed = window.__caEditor;
