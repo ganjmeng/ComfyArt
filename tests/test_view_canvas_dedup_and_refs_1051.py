@@ -617,6 +617,47 @@ async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch,
         assert [image.getpixel(point) for point in positions] == colors
 
 
+async def test_contact_sheet_previews_target_ratio_before_scaling(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    panels = [dict(x=7, y=2, width=42, height=23), dict(x=1, y=28, width=51, height=18)]
+    expected = [dict(x=7, y=4, width=42, height=18), dict(x=5, y=28, width=42, height=18)]
+    args = dict(contact_sheet=True, ids=["shape:a"] * 2, tile_crops=panels, tile_width=21)
+    view = canvas._relay("view_canvas")
+    requests = []
+
+    async def render(action, options, *_, **kwargs):
+        assert options["max_px"] == 21
+        requests.append(options["crop"])
+        png = io.BytesIO()
+        Image.new("RGB", (21, 9)).save(png, "PNG")
+        return dict(id="shape:a", crop=options["crop"], source_width=52, source_height=46,
+                    png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    wide = dict(args, tile_ratio="21:9")
+    tiles = (await view(wide))["tiles"]
+    assert requests == expected == [t["crop"] for t in tiles]
+    assert [t["trim_px"] for t in tiles] == [
+        dict(left=0, top=2, right=0, bottom=3), dict(left=4, top=0, right=5, bottom=0),
+    ]
+    assert tiles[0]["crop_margins_px"]["top"] == 4
+    assert panels[0]["height"] == 23
+    keys = [_view_canvas_key("view_canvas", a) for a in (args, wide, dict(wide, tile_ratio="4:5"))]
+    assert all(keys) and len(set(keys)) == 3
+    for bad in (dict(contact_sheet=False), dict(tile_crops=None), dict(tile_width=43),
+                dict(tile_ratio="16:0"), dict(tile_ratio=True), dict(tile_ratio="1:9999"),
+                dict(tile_crops=[panels[0], expected[0]])):
+        with pytest.raises(ValueError):
+            await view({**wide, **bad})
+    assert requests == expected
+    # The centered preview fits, but the declared panel spills beyond the source.
+    with pytest.raises(ValueError):
+        await view(dict(wide, tile_crops=[panels[0], dict(panels[1], x=2)]))
+
+
 async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch):
     import base64
     import io
