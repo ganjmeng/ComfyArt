@@ -14,6 +14,8 @@ IMAGE_PROMPT_RULES = (
     "When the brief calls for simplification, name the identifying features to keep and the shapes or strokes "
     "that replace fine detail. Leave areas meant to stay realistic unchanged. "
     "For a new framing, keep key details clear of crop edges without forcing off-frame elements into view. "
+    "When the view beyond the foreground matters, specify an open sightline to it. "
+    "Place foreground objects to frame the view and keep dividers clear of key silhouettes, unless the brief calls for overlap. "
     "For a small placement, specify what viewers should recognize at a glance. "
     "Give that subject or message clear contrast and keep supporting copy subordinate. "
     "Preserve approved wording. Avoid relying on tiny labels for essential information. "
