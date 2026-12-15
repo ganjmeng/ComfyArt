@@ -12,6 +12,7 @@ from .ask_store import get_store, stamp_ownership
 # Kit base layer (bot/bot_asks.py) owns the shared constants and the single
 # PENDING store; this module extends it (persistence, multi-question specs).
 ASK_TIMEOUT_S = _kit.ASK_TIMEOUT_S
+DELIVERY_NOTE = _kit.DELIVERY_NOTE
 RUN_APPROVAL_WAIT_S = _kit.RUN_APPROVAL_WAIT_S
 RUN_APPROVAL_KIND = _kit.RUN_APPROVAL_KIND
 QUESTION_KIND = "question"
@@ -25,8 +26,9 @@ _MAX_OPTIONS = 12
 _SKIP_NOTE = (
     "user skipped this question; do NOT write a separate pre-generate "
     "confirmation (no Got it / 知道了 skip line before images). Immediately "
-    "continue the user's original task (generation expected when they did "
-    "not ask to wait). A paid generate_image still requires the existing "
+    "continue the user's original task. "
+    f"{DELIVERY_NOTE}"
+    "A paid generate_image still requires the existing "
     "quote/approval card to be confirmed first; do not skip that cost "
     "confirmation. Only if their own instructions asked you to wait or "
     "not generate yet, use the pinned wait sentences and do not generate "
@@ -35,8 +37,9 @@ _SKIP_NOTE = (
 _ANSWER_NOTE = (
     "user answered; do NOT write a separate pre-generate confirmation "
     "(no Got it / 知道了 restating the choice before images). Immediately "
-    "continue the user's original task — generation is expected and "
-    "required when they did not ask to wait, but a paid generate_image "
+    "continue the user's original task. "
+    f"{DELIVERY_NOTE}"
+    "A paid generate_image "
     "still requires the existing quote/approval card to be confirmed "
     "first; do not skip that cost confirmation. After images are delivered, "
     "restate their selection in the completion intro and invite "
@@ -57,7 +60,7 @@ _STAGED_TAIL = (
     "for it now (nothing preselected, allow_other true, no （推荐）/(Recommended) markers); do NOT call "
     "quote_plan, generate_image or any other paid tool in this turn until the user has answered that "
     "card. Only after the skill's last zero-cost confirmation is answered, continue to its quote_plan "
-    "step; a paid generate_image still requires the quote/approval card to be confirmed first. Do not "
+    "step if required. A paid generate_image still requires the quote/approval card to be confirmed first. Do not "
     "write a separate Got it / 知道了 line restating the choice. After images are delivered, restate "
     "their selection in the completion intro and invite adjustments. Only if their own instructions "
     "asked you to wait or not generate yet, use the pinned wait sentences and do not generate this turn"
