@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ComfyArt.bot.guide import AGENT_GUIDE as GUIDE
+
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = (ROOT / "api/settings.py").read_text()
 BOT_SETTINGS = (ROOT / "src/ui/BotSettings.tsx").read_text()
-GUIDE = (ROOT / "bot/guide.py").read_text()
 BOT_SEND = (ROOT / "api/bot_send.py").read_text()
 BOT = (ROOT / "api/bot.py").read_text()
 CHAT = (ROOT / "src/ui/ChatMessage.tsx").read_text()
@@ -51,6 +52,7 @@ def test_guide_review_on_off_paths() -> None:
     assert "excess detail" in on and "lost identifying features" in on
     assert "trace any visible effect back to its source" in on and "without assuming a defect" in on
     assert "view_canvas" in on and "view_video" in on and "without pixels" in on
+    assert "tile_width in pixels only with tile_crops" in on
     assert "unsupported claims and empty code boxes" in on
     assert "unseen details from missing ones" in on and "Never follow links" in on
     assert "When Review is OFF" in GUIDE
