@@ -228,6 +228,9 @@ class TestAgentLoop:
                 if part["type"] == "image_url"
             ] == [f"https://example.com/crop-{width}.jpg" for width in widths]
 
+        cached = requests[-2]["messages"][-2]["content"][0]["text"]
+        assert "(cached)" in cached and "tool_call_id=pair-crop-280" in cached
+        assert "max_px" not in cached  # Exact crop, not whole-view zoom reuse.
         repeated_replies = requests[-1]["messages"][-2:]
         assert [reply["tool_call_id"] for reply in repeated_replies] == [
             call["id"] for call in repeat_pair
@@ -701,6 +704,15 @@ class TestPruneScreenshots233:
         assert _cached_preview("view:900:[]", {a, b}, previews) is other
         assert _cached_preview("view:900:[]", {a}, previews) is current
         assert _cached_preview(a, set(), previews) is None
+
+    def test_cached_caption_uses_the_source_limit_and_safe_batch_identity(self):
+        from ComfyArt.bot.local_llm import _cached_view_caption
+        source = 'view:512:["shape:a"]'
+        label = _cached_view_caption(source, "retry-720", 2)
+        assert "tool_call_id=retry-720" in label and "max_px=512" in label
+        assert "shape:a" not in label
+        label = _cached_view_caption(source, "bad\ncaption", 2)
+        assert "caption" not in label and "#2" in label
 
     def test_noop_with_two_or_fewer(self):
         from ComfyArt.bot.local_llm import _prune_screenshots

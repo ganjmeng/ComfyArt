@@ -2146,6 +2146,20 @@ def _cached_preview(key, viewed, previews):
     return None
 
 
+def _cached_view_caption(source_key: str, call_id: str, position: int) -> str:
+    """Link reused pixels to the current reply, even after the original turn is dropped."""
+    label = f"{_TOOL_IMAGES_PREFIX}view_canvas (cached):"
+    if isinstance(call_id, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", call_id):
+        label += f" tool_call_id={call_id}"
+    else:
+        label += f" Tool call #{position} in this batch."
+    # Only whole views permit nearby zoom hits. The limit is not the JPEG size.
+    if source_key.startswith("view:"):
+        limit = source_key.split(":", 2)[1]
+        label += f" Source preview limit max_px={limit}."
+    return label
+
+
 def _group_tool_replies(messages: list[dict]) -> list[dict]:
     """On the wire, complete each tool-call batch before its image follow-ups."""
     ordered = []
@@ -3422,10 +3436,11 @@ class LocalLlmProvider(AgentProvider):
                 # A,B visible + requests A,C: the cache hit on A has no new
                 # image. Reuse its existing pixels only if C would evict it.
                 while skipped and len(previews) == previews.maxlen and id(previews[0][1]) in skipped:
-                    image = previews[0][1]
+                    source_key, image = previews[0]
                     slot = skipped.pop(id(image))
+                    label = _cached_view_caption(source_key, parsed[slot]["id"], slot + 1)
                     chunks[slot].append({"role": "user", "content": [
-                        {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}view_canvas (cached):"},
+                        {"type": "text", "text": label},
                         image,
                     ]})
                     previews.rotate(-1)
