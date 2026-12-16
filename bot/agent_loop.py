@@ -1352,6 +1352,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 # Keep the loop note beside the latest tool results, out of the checkpoint.
                 request_messages = [*request_messages, {"role": "user", "content": edit_hint}]
             export_hint = False
+            from .llm_call_guard import AttemptBudget, LlmOutputTruncated, LlmResponseRejected, rejection_text
             try:
                 if replay is not None:
                     # Crash mid-step: re-dispatch the exact same tool calls (same step + tool_call_id), so the
@@ -1366,7 +1367,6 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     # #413: only the call right after a successful memory add asks for low reasoning
                     boost = reasoning_boost.reasoning_params(base, model) if reason_next else {}
                     reason_next = False
-                    from .llm_call_guard import AttemptBudget, LlmOutputTruncated
                     attempts = AttemptBudget()
                     try:
                         data, fitted = await provider._llm_request_fit(
@@ -1382,6 +1382,13 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         data, fitted = await provider._llm_request_fit(
                             session, f"{base}/chat/completions", body, emit, handle, model=model, window=window,
                             refit=fit_request, attempts=attempts)
+            except LlmResponseRejected as e:
+                usage = merge_usage(usage, e.usage)
+                ctx.budget.charge_request(usage=None, request_tokens=e.usage.get("input_tokens", 0),
+                                          output_tokens=e.usage.get("output_tokens", 0))
+                msg = rejection_text(e.code, ctx.lang)
+                return await finish(Stop(StopReason.ERROR, e.code, step=ctx.budget.used.steps,
+                                         detail=msg), extra_error=msg)
             except LlmOutputTruncated as e:
                 from .llm_call_guard import truncated_text
                 return await finish(Stop(StopReason.ERROR, "output_truncated", step=ctx.budget.used.steps,

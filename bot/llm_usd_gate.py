@@ -2009,24 +2009,6 @@ def resolve_unknown_as_spent(path: str, reservation_id: str, operator: str, reas
     return _mutate(path, change, create=False)
 
 
-def _response_anomaly(result: Any) -> str:
-    if not isinstance(result, dict):
-        return "malformed_response"
-    if result.get("error") is not None:
-        return "response_error"
-    choices = result.get("choices")
-    if not isinstance(choices, list) or not choices:
-        return "malformed_response"
-    for choice in choices:
-        if not isinstance(choice, dict) or not isinstance(choice.get("message"), dict):
-            return "malformed_response"
-        if choice.get("finish_reason") in ("error", "aborted", "insufficient_system_resource") or choice.get("error") is not None:
-            return "response_error"
-        if choice.get("finish_reason") == "content_filter" or choice["message"].get("refusal"):
-            return "response_refusal"
-    return ""
-
-
 async def dispatch(body: dict, *, route: dict, url: str, send: Callable[[], Awaitable[Any]],
                    ledger_path: Optional[str] = None,
                    bound_fn: Optional[Callable[[dict, dict], Bound]] = None,
@@ -2096,7 +2078,8 @@ async def dispatch(body: dict, *, route: dict, url: str, send: Callable[[], Awai
             raise LlmScopeStopped("scope_circuit_open", "transport outcome uncertain", scope_id=reserved["scope_id"]) from exc
         raise
     if controlled:
-        anomaly = _response_anomaly(result)
+        from .llm_call_guard import response_failure
+        anomaly = response_failure(result, require_messages=True)
         if anomaly:
             try:
                 retain(path, rid, anomaly, usage=result.get("usage") if isinstance(result, dict) else None)

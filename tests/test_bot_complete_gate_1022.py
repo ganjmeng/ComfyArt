@@ -615,3 +615,14 @@ async def test_llm_complete_redirect_keeps_the_hold_and_a_refused_connect_releas
     assert released[0]["actual_nano"] == 0
     assert released[0]["retain_reason"] == "no_network:RequestNotWritten:ClientConnectorError"
     assert state["accounted_nano"] == held
+
+
+@pytest.mark.parametrize("reason", ["length", "aborted", "content_filter"])
+async def test_failed_completion_does_not_return_partial_text(bot_client, fake_llm, monkeypatch, reason):
+    _open("projalpha")
+    monkeypatch.delenv("COMFYART_LLM_USD_GATE", raising=False)
+    fake_llm.payload = {"choices": [{"finish_reason": reason, "message": {"content": "partial brand"}}]}
+    res = await _post(bot_client, text="extract", project="projalpha", lang="en")
+    assert res.status == 502, await res.text()
+    assert "partial brand" not in await res.text()
+    assert len(fake_llm.posts) == 1

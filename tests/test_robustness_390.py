@@ -133,7 +133,12 @@ async def test_empty_error_or_timeout_falls_back_without_cache_and_retries(monke
     assert len(m.calls) == 2  # tried again next round
 
 
-async def test_truncated_summary_cannot_be_reused_or_extended(monkeypatch, tmp_path):
+@pytest.mark.parametrize("finish_reason,refusal", [
+    pytest.param("length", None, id="truncated"),
+    pytest.param("error", None, id="finish-error"),
+    pytest.param("stop", "Provider refusal.", id="refusal"),
+])
+async def test_failed_summary_cannot_be_reused_or_extended(monkeypatch, tmp_path, finish_reason, refusal):
     from ComfyArt.bot import llm_call_guard as guard
 
     monkeypatch.setattr(guard, "ledger_path", lambda: str(tmp_path / "calls.json"))
@@ -142,8 +147,12 @@ async def test_truncated_summary_cannot_be_reused_or_extended(monkeypatch, tmp_p
 
     async def fake(session, method, url, *, headers, json_body, timeout):
         calls.append(json_body["messages"][-1]["content"])
-        reason, text = ("length", "Keep the approved") if len(calls) <= 2 else ("stop", "Keep the approved logo.")
-        return {"choices": [{"finish_reason": reason, "message": {"content": text}}]}
+        if len(calls) <= 2:
+            message = {"content": "Keep the approved"}
+            if refusal:
+                message["refusal"] = refusal
+            return {"choices": [{"finish_reason": finish_reason, "message": message}]}
+        return {"choices": [{"finish_reason": "stop", "message": {"content": "Keep the approved logo."}}]}
 
     monkeypatch.setattr(p, "_request_json", fake)
     turn = _turn()

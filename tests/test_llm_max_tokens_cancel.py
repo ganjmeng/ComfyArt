@@ -130,6 +130,7 @@ def _provider(bodies, *, usage=None, faults=None):
             step = script.pop(0)
             if isinstance(step, BaseException):
                 raise step
+            return step
         payload = {"choices": [{"message": {"role": "assistant", "content": "ok", "tool_calls": []}}]}
         if usage is not None:
             payload["usage"] = usage
@@ -139,7 +140,7 @@ def _provider(bodies, *, usage=None, faults=None):
     return provider
 
 
-async def _send(provider, monkeypatch, *, legacy=False):
+async def _send(provider, monkeypatch, *, legacy=False, events=None, mcp_endpoint=""):
     monkeypatch.delenv("COMFYART_LLM_USD_GATE", raising=False)
     if legacy:
         monkeypatch.setenv("COMFYART_AGENT_BUDGET_LOOP", "0")
@@ -149,12 +150,17 @@ async def _send(provider, monkeypatch, *, legacy=False):
     async def no_plan(*_args, **_kwargs):
         return None
 
+    async def emit(event):
+        if events is not None:
+            events.append(event)
+
     monkeypatch.setattr("ComfyArt.bot.shot_plan.run_plan_card", no_plan)
     from test_agent_budget_391 import pin_offline_plan_quote
     pin_offline_plan_quote(monkeypatch, provider)
     return await provider.send(
-        TurnRequest(chat_id="cap", user_text="读完技能后继续", lang="zh", model="deepseek/deepseek-v4.1-flash-1017"),
-        lambda _event: _async_none(),
+        TurnRequest(chat_id="cap", user_text="读完技能后继续", lang="zh",
+                    model="deepseek/deepseek-v4.1-flash-1017", mcp_endpoint=mcp_endpoint),
+        emit,
         TurnHandle(),
     )
 
@@ -564,6 +570,59 @@ async def test_agent_loop_length_reaches_the_ledger(ledger, monkeypatch):
     assert row["cost_usd"] is None
     assert result.run["log"]["llm_worst_case_usd"] == cap_amount
     assert result.run["log"]["llm_unknown_calls"] >= 1
+
+
+@pytest.mark.parametrize("legacy", [False, True], ids=["budget", "legacy"])
+@pytest.mark.parametrize("refused", [False, True], ids=["aborted", "refusal"])
+async def test_failed_completion_stops_before_using_assistant_output(ledger, monkeypatch, legacy, refused):
+    partial = "Partial text from the failed completion."
+    provider_detail = "Internal provider diagnostic."
+    message = {
+        "role": "assistant",
+        "content": partial,
+        "reasoning_content": "Partial reasoning from the failed completion.",
+        "tool_calls": [{
+            "id": "canvas", "type": "function",
+            "function": {"name": "get_canvas", "arguments": "{}"},
+        }],
+    }
+    if refused:
+        message["refusal"] = provider_detail
+    failed = {
+        "choices": [{"finish_reason": "tool_calls" if refused else "aborted", "message": message}],
+        "usage": {"input_tokens": 12, "output_tokens": 8, "cached_input_tokens": 4, "cost": 0.02},
+    }
+    bodies, events, tools_called = [], [], []
+    provider = _provider(bodies, faults=[failed])
+
+    async def list_tools(session, endpoint):
+        return [{"name": "get_canvas"}]
+
+    async def call_tool(session, endpoint, name, args):
+        tools_called.append(name)
+        return "{}", []
+
+    monkeypatch.setattr(provider, "_mcp_list_tools", list_tools)
+    monkeypatch.setattr(provider, "_mcp_call_tool", call_tool)
+    result = await _send(
+        provider, monkeypatch, legacy=legacy, events=events, mcp_endpoint="http://mcp.invalid/",
+    )
+    assert tools_called == []
+    assert len(bodies) == 1
+    assert all(event.t not in {"delta", "thinking", "tool_use", "retry"} for event in events)
+    assert result.error and not result.aborted
+    assert partial not in result.error and provider_detail not in result.error
+    assert result.usage["input_tokens"] == 12 and result.usage["output_tokens"] == 8
+    assert result.usage["cache_read_input_tokens"] == 4
+    if not legacy:
+        assert result.run["log"]["tokens"] == 20
+        stop = result.run["stop"]
+        assert stop["reason"] == "error"
+        assert stop["sub"] == ("response_refusal" if refused else "response_error")
+    (row,) = guard.calls()
+    assert row["status"] == "known"
+    assert row["prompt_tokens"] == 12 and row["completion_tokens"] == 8
+    assert row["cost_usd"] == 0.02
 
 
 async def test_retry_cap_is_shared_and_logged(ledger, monkeypatch, caplog):

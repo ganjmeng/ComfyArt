@@ -140,6 +140,49 @@ class AttemptBudget:
         return self.used
 
 
+class LlmResponseRejected(Exception):
+    """A successful HTTP request can still contain an unusable completion."""
+
+    def __init__(self, code: str, usage: Optional[dict]) -> None:
+        self.code = code
+        self.usage = usage or {}
+        super().__init__(code)
+
+
+def rejection_text(code: str, lang: str) -> str:
+    if code == "response_refusal":
+        return ("The model declined this step. Try revising the request." if lang == "en" else
+                "模型拒绝了这一步，请调整要求后再试。")
+    return ("The model did not finish this step. No automatic retry was made." if lang == "en" else
+            "模型未能完成这一步，未自动重试。")
+
+
+def response_failure(result: Any, *, require_messages: bool = False) -> str:
+    """Reject explicit failures even alongside tool calls. Only the USD gate requires a full envelope."""
+    malformed = "malformed_response" if require_messages else ""
+    if not isinstance(result, dict):
+        return malformed
+    if result.get("error") is not None:
+        return "response_error"
+    choices = result.get("choices")
+    if not isinstance(choices, list) or not choices:
+        return malformed
+    for choice in choices:
+        if not isinstance(choice, dict):
+            if require_messages:
+                return malformed
+            continue
+        message = choice.get("message")
+        if require_messages and not isinstance(message, dict):
+            return malformed
+        reason = choice.get("finish_reason")
+        if reason in ("error", "aborted", "insufficient_system_resource") or choice.get("error") is not None:
+            return "response_error"
+        if reason == "content_filter" or (isinstance(message, dict) and message.get("refusal")):
+            return "response_refusal"
+    return ""
+
+
 def output_truncated(data: Any) -> bool:
     if not isinstance(data, dict):
         return False
@@ -229,6 +272,8 @@ def parse_provider_usage(data: Any) -> Optional[dict]:
     if not isinstance(usage, dict):
         return None
     prompt = _as_int(usage.get("prompt_tokens"))
+    if prompt is None:
+        prompt = _as_int(usage.get("input_tokens"))
     completion = _as_int(usage.get("completion_tokens"))
     if completion is None:
         completion = _as_int(usage.get("output_tokens"))
