@@ -1195,13 +1195,24 @@ _ORDER_AFTER = re.compile(r"^\s*(?:,\s*)?(?:respectively|in (?:that )?order)\b",
 _RATIO_SEPARATOR = re.compile(r"\s*(?:[·・•]\s*(?:方图|横版|竖版)\s*)?(?:[、，,]|和|及|and\b|,\s*and\b)\s*", re.I)
 
 
+# A short label may precede or follow each ratio in a list joined with +.
+# Do not cross clauses or treat exclusions and corrections as deliverables.
+_ADDITIVE_GAP = re.compile(r"[A-Za-z一-鿿 \t-]{0,32}[+＋][A-Za-z一-鿿 \t-]{0,32}")
+_RATIO_EXCEPTION = re.compile(r"不|别|非|除|改|取消|忽略|而是|或|\b(?:not|no|except|instead|ignore|or)\b", re.I)
+
+
 def _ordered_ratios(text: str, found: list[tuple[str, int, int]]) -> bool:
     """Only treat adjacent list entries as a sequence, not ratios in unrelated sentences."""
     if len(found) < 2:
         return False
+    gaps = [text[left[2]:right[1]] for left, right in zip(found, found[1:])]
+    if all(_ADDITIVE_GAP.fullmatch(gap) and not _RATIO_EXCEPTION.search(gap) for gap in gaps):
+        return (len({ratio for ratio, _, _ in found}) > 1
+                and not any(_scope_modifies_ratio(text, start, end) or _ratio_is_label(text, start, end)
+                            for _, start, end in found))
     if not (_ORDER_BEFORE.search(text[:found[0][1]]) or _ORDER_AFTER.search(text[found[-1][2]:])):
         return False
-    return all(_RATIO_SEPARATOR.fullmatch(text[left[2]:right[1]]) for left, right in zip(found, found[1:]))
+    return all(_RATIO_SEPARATOR.fullmatch(gap) for gap in gaps)
 
 
 def agent_plan_named_ratio(sid: str, user_text: object) -> tuple[str | None, bool, bool]:

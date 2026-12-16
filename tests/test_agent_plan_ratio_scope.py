@@ -687,3 +687,30 @@ def test_explicit_uniform_ratio_overrides_a_multi_image_plan():
         args = {"skill": sid, "ratio": "1:1", "prompt": "frame"}
         out = apply_generate(args, sid, user_text="全部使用 4:5", confirmed_images=4)
         assert out["ratio"] == "4:5"
+
+
+@pytest.mark.parametrize("text", [
+    "角色立绘 + 9:16 开屏主视觉 + 16:9 横版 Banner",
+    "Assets: cover 9:16 + wide banner 16:9",
+    "9：16 竖图＋16：9 横图",
+])
+def test_additive_deliverables_keep_each_ratio_through_quote_and_relay(text):
+    sid = "poster-differentiated-compiler"
+    assert "specified order" in run_hint(sid, text)
+    for ratio in ("9:16", "16:9"):
+        args = {"skill": sid, "prompt": "frame", "ratio": ratio, "refs": ["shape:source"]}
+        for count in (None, 1, 2):
+            out = apply_generate(args, sid, user_text=text, confirmed_images=count)
+            assert (out["width"], out["height"], out["ratio"]) == (*_frame_pixels(sid, ratio), ratio)
+            assert apply_generate(out) == out
+
+
+@pytest.mark.parametrize("text", [
+    "全部使用 9:16 + 16:9", "9:16 封面。另议 + 16:9", "9:16 + 不要 16:9",
+    "Use 9:16 + not 16:9", "封面 9:16 + 16:9 海报\n画幅：4:5 · 竖版",
+])
+def test_addition_does_not_override_explicit_scope_or_unrelated_ratios(text):
+    sid = "poster-differentiated-compiler"
+    args = {"skill": sid, "prompt": "frame", "ratio": "16:9"}
+    out = apply_generate(args, sid, user_text=text, confirmed_images=1)
+    assert out["ratio"] == ("4:5" if "画幅" in text else "9:16")
