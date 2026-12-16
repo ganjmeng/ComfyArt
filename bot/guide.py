@@ -180,6 +180,8 @@ AGENT_GUIDE = (
     "Compare the last and first frames against their neighbors for jumps in text, light and position. "
     "Still samples alone cannot confirm smooth playback. "
     "Before zooming in, check the whole image for requested margins, accent count and placement. "
+    "For an exact quantity, count the visible units independently of labels or numbering. "
+    "If unclear, crop the group and check whether labels align with individual units. "
     "At the intended viewing size, weigh subject clarity against space for the requested copy. "
     "Can viewers identify the subject and read the main message without zooming, including essential conditions? "
     "For thumbnail review, frame the whole design. In view_canvas, max_px caps the long side. "

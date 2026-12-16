@@ -142,8 +142,9 @@ class TestWaitLoop:
 
 
 class TestAgentLoop:
+    @pytest.mark.parametrize("include_canvas_read", [False, True], ids=["crops-only", "mixed-read"])
     @pytest.mark.parametrize("split_batch", [False, True], ids=["same-batch", "across-batches"])
-    async def test_parallel_canvas_crops_send_tool_replies_before_images(self, monkeypatch, split_batch):
+    async def test_parallel_canvas_crops_send_tool_replies_before_images(self, monkeypatch, split_batch, include_canvas_read):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
         requests = []
         mcp_widths = []
@@ -160,11 +161,17 @@ class TestAgentLoop:
         batches = [calls[:2], calls[2:3]] if split_batch else [calls[:3]]
         pair = [dict(call, id="pair-" + call["id"]) for call in (calls[0], calls[3])]
         repeat_pair = [dict(call, id="repeat-" + call["id"]) for call in pair]
+        if include_canvas_read:
+            name = "get_canvas" if split_batch else "update_plan"
+            args = {} if split_batch else {"steps": [{"text": "Inspect crops", "status": "active"}]}
+            pair.insert(1, {"id": "context", "type": "function",
+                            "function": {"name": name, "arguments": json.dumps(args)}})
         responses = iter(batches + [retry, pair, repeat_pair, []])
 
         async def fake_request(session, method, url, *, headers, json_body=None, timeout=120):
             if not url.endswith("/chat/completions"):
-                return {"result": {"tools": [{"name": "view_canvas"}]}}
+                return {"result": {"tools": [{"name": "view_canvas"}, {"name": "get_canvas"},
+                                               {"name": "update_plan"}]}}
             requests.append(json_body)
             tool_calls = next(responses)
             if tool_calls:
@@ -172,6 +179,9 @@ class TestAgentLoop:
             return {"choices": [{"message": {"content": "three crops reviewed"}}]}
 
         async def fake_call(session, endpoint, name, arguments):
+            if name in ("get_canvas", "update_plan"):
+                return "{}", []
+            assert name == "view_canvas"
             width = arguments["max_px"]
             mcp_widths.append(width)
             return json.dumps({"width": width}), [f"https://example.com/crop-{width}.jpg"]

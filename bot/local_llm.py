@@ -3391,10 +3391,12 @@ class LocalLlmProvider(AgentProvider):
                                      loop.get("keep_screenshots", KEEP_SCREENSHOTS))
         loop["canvas_previews"] = previews
         viewed_canvas.intersection_update(key for key, _ in previews)
-        # Only protect comparisons that fit. Mixed batches can mutate the canvas,
-        # and oversized batches must still give priority to newly rendered images.
-        comparison = (1 < len(parsed) <= previews.maxlen
-                      and all(_tool_base(it["name"]) == "view_canvas" for it in parsed))
+        # A structure read or checklist update neither edits shapes nor consumes
+        # a screenshot slot. Other tools may write or return images of their own.
+        batch = [_tool_base(it["name"]) for it in parsed]
+        views = batch.count("view_canvas")
+        comparison = (1 < views <= previews.maxlen
+                      and all(name in {"view_canvas", "get_canvas", "update_plan"} for name in batch))
         skipped = {}
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
