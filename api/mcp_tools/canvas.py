@@ -220,11 +220,12 @@ def _tile_source(shape_id, reply, crop):
     return dict(info, source_width=sw, source_height=sh)
 
 
-def _crop_overlaps(tiles):
+def _crop_overlaps(tiles, sources):
     """Measure reuse in the source coordinate system, before sheet layout or scaling."""
     pairs = []
-    for (i, a), (j, b) in combinations(enumerate(tiles, 1), 2):
-        if (a["id"] != b["id"] or "source_width" not in a
+    for i, j in combinations(range(len(tiles)), 2):
+        a, b = tiles[i], tiles[j]
+        if (sources[i] is None or sources[i] != sources[j] or "source_width" not in a
                 or a["source_width"] != b.get("source_width") or a["source_height"] != b.get("source_height")):
             continue
         first, second = a["crop"], b["crop"]
@@ -233,7 +234,7 @@ def _crop_overlaps(tiles):
             end = min(first[axis] + first[size], second[axis] + second[size])
             pixels *= max(0, end - max(first[axis], second[axis]))
         smaller = min(c["width"] * c["height"] for c in (first, second))
-        pairs.append({"tiles": [i, j], "pixels": pixels, "smaller_percent": round(100 * pixels / smaller, 4)})
+        pairs.append({"tiles": [i + 1, j + 1], "pixels": pixels, "smaller_percent": round(100 * pixels / smaller, 4)})
     return pairs
 
 
@@ -266,6 +267,7 @@ async def _contact_sheet(args, timeout):
     side = limit // columns
     previews = []
     tile_info = []
+    sources = []
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
@@ -286,10 +288,18 @@ async def _contact_sheet(args, timeout):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
         tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
+        if crops:
+            # Upright image copies share asset pixels despite different placement sizes.
+            # Older clients and artboards only establish identity within one shape.
+            asset = reply.get("source_asset_id")
+            if "source_asset_id" not in reply:
+                sources.append(shape_id)
+            else:
+                sources.append(asset if isinstance(asset, str) and re.fullmatch(r"asset:\S+", asset) else None)
     result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
     for tile, info in zip(result["tiles"], tile_info):
         tile.update(info)
-    if crops and (pairs := _crop_overlaps(result["tiles"])):
+    if crops and (pairs := _crop_overlaps(result["tiles"], sources)):
         result["crop_overlaps"] = pairs
     return result
 
@@ -692,6 +702,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if choice.get("requested_model"):
             result["requested_model"] = choice["requested_model"]
             result["model_fallback_reason"] = choice["fallback_reason"]
+    if action == "view_canvas":
+        result.pop("source_asset_id", None)  # Internal comparison key, not a tool argument.
     if action == "view_canvas" and "skill_image" in args:
         # Older clients ignore the new selector and render the page instead.
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
@@ -1282,7 +1294,7 @@ SPECS: dict[str, dict] = {
              "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
              "Use each source's own dimensions. Returned tiles[].crop is in source pixels. "
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
-             "rectangle within the original, not the subject inside it. For repeated ids with matching "
+             "rectangle within the original, not the subject inside it. For repeated shapes or copies of one image asset with matching "
              "source dimensions, crop_overlaps gives each pair of tiles (1-based), shared source pixels "
              "and smaller_percent (intersection as a percentage of the smaller crop)."},
          "crop": _schema({

@@ -362,6 +362,7 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
     const sx = target.props.w / w, sy = target.props.h / h
     return {
       id: target.id, source_width: w, source_height: h,
+      ...(asset ? { source_asset_id: asset.id } : {}),
       ...await previewPixels(image, limit, crop),
       bounds: asset
         ? { x: e + x * sx, y: f + y * sy, width: width * sx, height: height * sy }

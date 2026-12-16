@@ -598,6 +598,36 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
             await view(sized)
 
 
+async def test_contact_sheet_compares_crops_by_source_asset(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    png = io.BytesIO()
+    Image.new("RGB", (100, 100)).save(png, "PNG")
+    preview = base64.b64encode(png.getvalue()).decode()
+    crops = [dict(x=x, y=0, width=100, height=100) for x in (0, 50, 25)]
+
+    async def render(action, options, *_, **kwargs):
+        shape, = options["ids"]
+        crop = options["crop"]
+        asset = "asset:two" if crop == crops[2] else "asset:one"
+        return dict(id=shape, crop=crop, png=preview, source_width=200, source_height=100,
+                    source_asset_id=asset)
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    args = {"contact_sheet": True, "ids": ["shape:a", "shape:b", "shape:c"], "tile_crops": crops}
+    shared = await view(args)
+    assert shared["crop_overlaps"] == [{"tiles": [1, 2], "pixels": 5000, "smaller_percent": 50.0}]
+    changed = await view({**args, "ids": ["shape:a"] * 2, "tile_crops": [crops[0], crops[2]]})
+    assert "crop_overlaps" not in changed
+    single = await view({"ids": ["shape:a"], "crop": crops[0]})
+    for result in (shared, changed, single):
+        serialized = json.dumps(result)
+        assert all(token not in serialized for token in ("source_asset_id", "asset:one", "asset:two"))
+
+
 @pytest.mark.parametrize(("crop_height", "max_px", "sheet_size"), [
     (780, 1024, (912, 784)),
     (100, 320, (304, 312)),
