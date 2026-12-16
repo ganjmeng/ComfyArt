@@ -582,13 +582,16 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
             await view(sized)
 
 
-@pytest.mark.parametrize(("crop_heights", "max_px", "sheet_size", "positions"), [
-    ((780, 780, 780), 1024, (912, 784), [(2, 2), (306, 2), (610, 2)]),
-    ((100, 100, 100), 320, (304, 312), [(2, 2), (2, 106), (2, 210)]),
-    ((533, 533, 169), 710, (608, 710), [(2, 2), (306, 2), (2, 539)]),
-    ((533, 533, 169), 709, None, None),
+@pytest.mark.parametrize(("crop_heights", "max_px", "sheet_size", "positions", "suggested_limit"), [
+    ((780, 780, 780), 1024, (912, 784), [(2, 2), (306, 2), (610, 2)], None),
+    ((100, 100, 100), 320, (304, 312), [(2, 2), (2, 106), (2, 210)], None),
+    ((533, 533, 169), 710, (608, 710), [(2, 2), (306, 2), (2, 539)], None),
+    ((533, 533, 169), 709, None, None, 710),
+    ((2045, 533, 169), 2048, None, None, None),
 ])
-async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch, crop_heights, max_px, sheet_size, positions):
+async def test_contact_sheet_fits_same_image_crops_without_resizing(
+    monkeypatch, crop_heights, max_px, sheet_size, positions, suggested_limit,
+):
     import base64
     import io
     from PIL import Image
@@ -612,9 +615,14 @@ async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch,
         "tile_width": 300, "max_px": max_px,
     }
     if sheet_size is None:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError) as error:
             await view(args)
         assert requests == []
+        message = str(error.value)
+        if suggested_limit is None:
+            assert "2048" in message and "max_px=" not in message
+        else:
+            assert f"max_px={suggested_limit}" in message
         return
 
     result = await view(args)

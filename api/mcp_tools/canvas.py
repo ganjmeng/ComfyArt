@@ -178,12 +178,13 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False, row_heigh
             "_images": [{"data": base64.b64encode(buffer.getvalue()).decode("ascii"), "mime": "image/png"}]}
 
 
+_SHEET_LIMIT = 2048
+
+
 def _tile_layout(crops, width, columns, limit):
     if not crops or type(width) is not int or width < 1:
         raise ValueError("tile_width requires tile_crops and a positive integer width")
     max_columns = min(len(crops), limit // (width + 4))
-    if not max_columns:
-        raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
     sizes = []
     for crop in crops:
         w, h = crop["width"], crop["height"]
@@ -201,12 +202,18 @@ def _tile_layout(crops, width, columns, limit):
 
     # Mixed aspect ratios may fit with per-row padding. Try every column
     # count: splitting tall neighbors across rows can make a wider grid taller.
-    for count in range(max_columns, 0, -1):
+    # Include wider grids too when computing the smallest viable retry limit.
+    needed = _SHEET_LIMIT + 1
+    for count in range(len(sizes), 0, -1):
         heights = [max(h for _, h in sizes[i:i + count]) + 4
                    for i in range(0, len(sizes), count)]
-        if sum(heights) <= limit:
+        span = max(count * (width + 4), sum(heights))
+        if span <= limit:
             return sizes, count, heights
-    raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
+        needed = min(needed, span)
+    if needed <= _SHEET_LIMIT:
+        raise ValueError(f"To keep tile_width, retry with max_px={needed} or split the contact sheet")
+    raise ValueError(f"Contact sheet exceeds the {_SHEET_LIMIT} px cap. Reduce tile_width or use smaller crops")
 
 
 def crop_measurements(sw, sh, x, y, width, height):
@@ -251,7 +258,7 @@ async def _contact_sheet(args, timeout):
     if type(limit) is not int or limit < 128:
         raise ValueError("A contact sheet needs max_px of at least 128")
     columns = 2 if len(ids) <= 4 else 3
-    limit = min(limit, 2048)
+    limit = min(limit, _SHEET_LIMIT)
     sizes = row_heights = None
     if "tile_width" in args:
         sizes, columns, row_heights = _tile_layout(crops, args["tile_width"], columns, limit)
