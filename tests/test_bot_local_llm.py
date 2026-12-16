@@ -157,6 +157,8 @@ class TestAgentLoop:
             for args in crops
         ]
 
+        if include_canvas_read:
+            calls[2]["id"] = "invalid\ninjected-title"
         retry = [dict(call, id="retry-" + call["id"]) for call in (calls[0], calls[2], calls[1])]
         batches = [calls[:2], calls[2:3]] if split_batch else [calls[:3]]
         pair = [dict(call, id="pair-" + call["id"]) for call in (calls[0], calls[3])]
@@ -207,10 +209,18 @@ class TestAgentLoop:
             ]
             offset += len(batch)
 
-        screenshots = [message["content"][1] for message in messages[2:] if message["role"] == "user"]
+        image_messages = [message["content"] for message in messages[2:] if message["role"] == "user"]
+        screenshots = [content[1] for content in image_messages]
         assert screenshots[0]["text"] == "[older screenshot omitted]"
         assert [part["image_url"]["url"] for part in screenshots[1:]] == [
             "https://example.com/crop-320.jpg", "https://example.com/crop-390.jpg"]
+        assert "tool_call_id=crop-320" in image_messages[1][0]["text"]
+        title = image_messages[2][0]["text"]
+        if include_canvas_read:
+            assert f"Tool call #{len(batches[-1])} in this batch." in title
+            assert "injected-title" not in title
+        else:
+            assert "tool_call_id=crop-390" in title
         # Re-reading 280 displaces 320 within this batch. Only 390 is still visible.
         first, unchanged, last, raw, target = requests[-3]["messages"][-5:]
         assert [m["role"] for m in (first, unchanged, last, raw, target)] == ["tool"] * 3 + ["user"] * 2
@@ -218,6 +228,8 @@ class TestAgentLoop:
         assert "[unchanged]" in unchanged["content"]
         assert [m["content"][1]["image_url"]["url"] for m in (raw, target)] == [
             "https://example.com/crop-280.jpg", "https://example.com/crop-320.jpg"]
+        assert "tool_call_id=retry-crop-280" in raw["content"][0]["text"]
+        assert "tool_call_id=retry-crop-320" in target["content"][0]["text"]
         # The exact repeat of 280 must stay visible when the new 480 crop arrives.
         for request, widths in zip(requests[-3:], [(280, 320), (280, 480), (280, 480)]):
             assert [

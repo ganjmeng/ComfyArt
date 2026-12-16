@@ -2146,13 +2146,16 @@ def _cached_preview(key, viewed, previews):
     return None
 
 
+def _view_call_label(call_id: str, position: int) -> str:
+    """After grouping and pruning, not every tool reply has a matching image."""
+    if isinstance(call_id, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", call_id):
+        return f"tool_call_id={call_id}"
+    return f"Tool call #{position} in this batch."
+
+
 def _cached_view_caption(source_key: str, call_id: str, position: int) -> str:
     """Link reused pixels to the current reply, even after the original turn is dropped."""
-    label = f"{_TOOL_IMAGES_PREFIX}view_canvas (cached):"
-    if isinstance(call_id, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", call_id):
-        label += f" tool_call_id={call_id}"
-    else:
-        label += f" Tool call #{position} in this batch."
+    label = f"{_TOOL_IMAGES_PREFIX}view_canvas (cached): {_view_call_label(call_id, position)}"
     # Only whole views permit nearby zoom hits. The limit is not the JPEG size.
     if source_key.startswith("view:"):
         limit = source_key.split(":", 2)[1]
@@ -3129,7 +3132,7 @@ class LocalLlmProvider(AgentProvider):
 
     async def _emit_mcp(self, item: dict, *, session, turn, emit, handle,
                         done: list, lang: str, skill_cache: dict, llm_model: str,
-                        run=None, cache_hits: int = 0,
+                        run=None, cache_hits: int = 0, batch_position: int = 1,
                         viewed_canvas: Optional[set] = None, crop_baselines: Optional[dict] = None) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
@@ -3258,8 +3261,11 @@ class LocalLlmProvider(AgentProvider):
             await emit(BotEvent(t="notify", text=user_notice))
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if images:
+            caption = f"{_TOOL_IMAGES_PREFIX}{name}:"
+            if _tool_base(name) == "view_canvas":
+                caption += " " + _view_call_label(tc_id, batch_position)
             out.append({"role": "user", "content": [
-                {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
+                {"type": "text", "text": caption},
                 *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
             ]})
         return out
@@ -3425,7 +3431,7 @@ class LocalLlmProvider(AgentProvider):
             if comparison and (hit := _cached_preview(key, viewed_canvas, previews)) is not None:
                 skipped.setdefault(id(hit), i)
             chunks[i] = await self._emit_mcp(
-                parsed[i], session=session, turn=turn, emit=emit, handle=handle,
+                parsed[i], session=session, turn=turn, emit=emit, handle=handle, batch_position=i + 1,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
                 viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
