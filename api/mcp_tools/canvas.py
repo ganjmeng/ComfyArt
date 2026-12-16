@@ -171,6 +171,9 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False, backgroun
             sheet.paste(background, (x, y, x + image.width, y + image.height))
         sheet.paste(image, (x, y), image)
         tiles.append({"id": shape_id, "x": x, "y": y, "width": image.width, "height": image.height})
+        if background:
+            # The planner sees a flattened JPEG. Report alpha of the rendered tile, not the source.
+            tiles[-1]["preview_alpha_range"] = list(image.getextrema()[3])
         image.close()
     buffer = io.BytesIO()
     sheet.save(buffer, format="PNG")
@@ -1274,7 +1277,8 @@ SPECS: dict[str, dict] = {
              "relative to the tile, allowing for padding. No crop or skill_image. max_px at least 128."},
          "sheet_background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description":
              "Only with contact_sheet=true. Preview transparent tiles on #RRGGBB after resizing. "
-             "Default and gutters are #e5e5e5. Does not change the canvas or exports."},
+             "Default and gutters are #e5e5e5. When specified, tiles[].preview_alpha_range gives "
+             "[min,max] before compositing. [255,255] means this tile is opaque and hides the color."},
          "tile_width": {"type": "integer", "minimum": 1, "description":
              "With tile_crops, preview each crop at this exact width in pixels, preserving aspect ratio. "
              "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},

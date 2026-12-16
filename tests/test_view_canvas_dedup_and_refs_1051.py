@@ -619,6 +619,7 @@ async def test_contact_sheet_background_validates_before_render_and_composites_a
 
     default = await view(args)
     assert "sheet_background" not in default
+    assert "preview_alpha_range" not in default["tiles"][0]
     with Image.open(io.BytesIO(base64.b64decode(default["_images"][0]["data"]))) as image:
         assert image.getpixel((0, 0)) == (229, 229, 229)
     assert all("_transparent_tile" not in opts for opts in requests)
@@ -627,6 +628,7 @@ async def test_contact_sheet_background_validates_before_render_and_composites_a
     current = True
     result = await view(colored)
     assert result["sheet_background"] == "#a04020"
+    assert [t["preview_alpha_range"] for t in result["tiles"]] == [[0, 128], [0, 128]]
     tile = result["tiles"][0]
     with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as image:
         assert image.getpixel((0, 0)) == (229, 229, 229)
