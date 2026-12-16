@@ -8,7 +8,8 @@ export interface Sliders {
 }
 
 type HueRange = { center: number; radius: number }
-export type Adjust = Sliders & { hue_range?: HueRange | null }
+type ProtectedRect = { left: number; top: number; right: number; bottom: number; feather?: number }
+export type Adjust = Sliders & { hue_range?: HueRange | null; protect?: ProtectedRect | null }
 
 export const NO_ADJUST: Sliders = {
   exposure: 0, contrast: 0, highlights: 0, shadows: 0, whites: 0, blacks: 0,
@@ -35,7 +36,10 @@ function noise(i: number): number {
 }
 
 export function sameRange(a?: Adjust, b?: Adjust) {
-  return a?.hue_range?.center === b?.hue_range?.center && a?.hue_range?.radius === b?.hue_range?.radius
+  const x = a?.protect, y = b?.protect
+  return a?.hue_range?.center === b?.hue_range?.center && a?.hue_range?.radius === b?.hue_range?.radius &&
+    x?.left === y?.left && x?.top === y?.top && x?.right === y?.right && x?.bottom === y?.bottom &&
+    (x?.feather ?? 0) === (y?.feather ?? 0)
 }
 
 function smooth(t: number) {
@@ -53,6 +57,20 @@ function hueWeight(r: number, g: number, b: number, range: HueRange) {
   const delta = Math.abs((sector * 60 + 360) % 360 - range.center)
   const distance = Math.min(delta, 360 - delta)
   return smooth(2 * (1 - distance / range.radius)) * smooth((span - 8) / 32)
+}
+
+// Test pixel centers in the original orientation. Only feather outwards so
+// every pixel inside the protected rectangle survives even a strong edit.
+function outsideWeight(p: number, w: number, h: number, box: ProtectedRect) {
+  const x = (p % w + 0.5) / w
+  const y = (Math.floor(p / w) + 0.5) / h
+  if (x >= box.left && x < box.right && y >= box.top && y < box.bottom) return 0
+  if (!box.feather) return 1
+  const dx = Math.max(box.left - x, 0, x - box.right) * w
+  const dy = Math.max(box.top - y, 0, y - box.bottom) * h
+  const fade = box.feather * Math.min(w, h)
+  if (dx >= fade || dy >= fade) return 1
+  return smooth(Math.sqrt(dx * dx + dy * dy) / fade)
 }
 
 function applyAdjust(canvas: HTMLCanvasElement, a: Adjust) {
@@ -73,7 +91,8 @@ function applyAdjust(canvas: HTMLCanvasElement, a: Adjust) {
     let r = data[i]
     let g = data[i + 1]
     let b = data[i + 2]
-    const weight = a.hue_range ? hueWeight(r, g, b, a.hue_range) : 1
+    let weight = a.hue_range ? hueWeight(r, g, b, a.hue_range) : 1
+    if (weight && a.protect) weight *= outsideWeight(p, w, h, a.protect)
     if (!weight) continue
     if (fine) {
       const k = a.sharpen / 50

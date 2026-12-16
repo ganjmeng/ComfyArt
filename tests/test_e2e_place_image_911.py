@@ -10,21 +10,27 @@ from shutil import which
 from urllib.parse import urljoin
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from conftest import write_settings
 from test_a_class_fullapp_e2e_911 import _bind_open_project
-from test_e2e_comment_edit import _png, app_url, mock_ws, pw  # noqa: F401
+from test_e2e_comment_edit import app_url, mock_ws, pw  # noqa: F401
 from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
 
 
-def _swatches(d):
-    d.rectangle((96, 96, 223, 255), fill=(80, 130, 200))
-    d.point((1, 1), fill=(200, 80, 82))  # just below 360°
-    d.point((2, 1), fill=(120, 120, 120))
+def _swatches():
+    image = Image.new("RGBA", (512, 512), (0, 0, 0, 255))
+    d = ImageDraw.Draw(image)
+    d.rectangle((96, 96, 223, 255), fill=(80, 130, 200, 255))
+    d.point((128, 130), fill=(81, 129, 201, 85))
+    d.point((1, 1), fill=(200, 80, 82, 255))  # just below 360°
+    d.point((2, 1), fill=(120, 120, 120, 255))
+    buffer = BytesIO()
+    image.save(buffer, "PNG")
+    return buffer.getvalue()
 
 
-SOURCE = _png(_swatches)
+SOURCE = _swatches()
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not (ROOT / "dist/index.html").is_file(), reason="needs built dist/")
@@ -203,41 +209,73 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             }
             scoped = {"contrast": 15, "exposure": -8, "saturation": -35, "hue_range": hue_range}
             assert await adjust({"saturation": -35}) == scoped
-            snapshot = await call("get_canvas", {"ids": [recrop_id]})
-            scoped_layer, = json.loads(snapshot["content"][0]["text"])["shapes"]
-            assert scoped_layer["adjust"] == scoped
+            async def layer(image_id=recrop_id):
+                snapshot = await call("get_canvas", {"ids": [image_id]})
+                return json.loads(snapshot["content"][0]["text"])["shapes"][0]
 
-            async def pixels(layer):
-                raw = await (await page.request.get(urljoin(page.url, layer["url"]))).body()
+            async def pixels(image_layer):
+                raw = await (await page.request.get(urljoin(page.url, image_layer["url"]))).body()
                 with Image.open(BytesIO(raw)) as image:
-                    rgb = image.convert("RGB")
-                    return [rgb.getpixel(point) for point in ((130, 130), (1, 1), (2, 1))]
+                    rgba = image.convert("RGBA")
+                    return [rgba.getpixel(point) for point in ((128, 130), (130, 130), (140, 130),
+                                                              (170, 130), (1, 1), (2, 1))]
 
-            blue, red, grey = await pixels(scoped_layer)
-            assert blue != (80, 130, 200) and red == (200, 80, 82) and grey == (120, 120, 120)
+            source_pixels = await pixels(vertical)
+            assert source_pixels == [
+                (81, 129, 201, 85), (80, 130, 200, 255), (80, 130, 200, 255),
+                (80, 130, 200, 255), (200, 80, 82, 255), (120, 120, 120, 255),
+            ]
+            scoped_layer = await layer()
+            assert scoped_layer["adjust"] == scoped
+            scoped_pixels = await pixels(scoped_layer)
+            assert scoped_pixels[1] != source_pixels[1]
+            assert scoped_pixels[4:] == source_pixels[4:]
+
+            # The rectangle is measured in original pixels despite the crop and vertical flip.
+            protect = {"left": 128.25 / 512, "top": 0.2, "right": 130.75 / 512, "bottom": 0.3}
+            assert await adjust({"protect": protect}) == {**scoped, "protect": protect}
+            hard_pixels = await pixels(await layer())
+            assert hard_pixels[:2] == source_pixels[:2]
+            assert hard_pixels[2:] == scoped_pixels[2:]
+
+            protect = {**protect, "feather": 0.04}
+            protected = {**scoped, "protect": protect}
+            assert await adjust({"protect": protect}) == protected
+            protected_layer = await layer()
+            assert protected_layer["adjust"] == protected
+            feathered = await pixels(protected_layer)
+            assert feathered[:2] == source_pixels[:2]
+            assert feathered[3:] == scoped_pixels[3:]
+            for original_channel, soft_channel, graded_channel in zip(
+                source_pixels[2][:3], feathered[2][:3], scoped_pixels[2][:3],
+            ):
+                assert min(original_channel, graded_channel) <= soft_channel <= max(original_channel, graded_channel)
+            assert feathered[2] not in (source_pixels[2], scoped_pixels[2])
 
             placed_grade = await call("place_image", {**exact, "id": recrop_id})
             assert not placed_grade["isError"], placed_grade
             graded_clone_id = json.loads(placed_grade["content"][0]["text"])["id"]
-            graded_clone = await call("get_canvas", {"ids": [graded_clone_id]})
-            copied, = json.loads(graded_clone["content"][0]["text"])["shapes"]
-            assert copied["adjust"] == scoped
-            assert copied["url"] == scoped_layer["url"]
+            copied = await layer(graded_clone_id)
+            assert copied["adjust"] == protected
+            assert copied["url"] == protected_layer["url"]
             wrap = {"center": 1, "radius": 12}
-            assert await adjust({"hue_range": wrap}, graded_clone_id) == {**scoped, "hue_range": wrap}
-            wrapped = await call("get_canvas", {"ids": [graded_clone_id]})
-            blue, red, grey = await pixels(json.loads(wrapped["content"][0]["text"])["shapes"][0])
-            assert blue == (80, 130, 200) and red != (200, 80, 82) and grey == (120, 120, 120)
-            assert await adjust({"hue_range": None}, graded_clone_id) == {
-                "contrast": 15, "exposure": -8, "saturation": -35,
-            }
+            assert await adjust({"hue_range": wrap}, graded_clone_id) == {**protected, "hue_range": wrap}
+            wrapped = await pixels(await layer(graded_clone_id))
+            assert wrapped[:4] == source_pixels[:4]
+            assert wrapped[4] != source_pixels[4] and wrapped[5] == source_pixels[5]
+            assert await adjust({"protect": None}, graded_clone_id) == {**scoped, "hue_range": wrap}
+            unscoped = {key: value for key, value in protected.items() if key != "hue_range"}
+            assert await adjust({"protect": protect, "hue_range": None}, graded_clone_id) == unscoped
+            globally_graded = await pixels(await layer(graded_clone_id))
+            assert globally_graded[:2] == source_pixels[:2]
+            assert globally_graded[4] != source_pixels[4]
             assert await adjust(None, graded_clone_id) is None
             reset = await call("get_canvas", {"ids": [recrop_id, graded_clone_id]})
             reset_layers = {s["id"]: s for s in json.loads(reset["content"][0]["text"])["shapes"]}
             assert "adjust" not in reset_layers[graded_clone_id]
             assert reset_layers[graded_clone_id]["url"] == original["asset"]["props"]["src"]
-            assert reset_layers[recrop_id]["adjust"] == scoped
-            assert reset_layers[recrop_id]["url"] == scoped_layer["url"]
+            assert reset_layers[recrop_id]["adjust"] == protected
+            assert reset_layers[recrop_id]["url"] == protected_layer["url"]
 
             assert await adjust(None) is None
             restored = await call("get_canvas", {"ids": [recrop_id]})

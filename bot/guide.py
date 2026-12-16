@@ -78,7 +78,7 @@ AGENT_GUIDE = (
     "use place_image for the original on its own layer. Design around it. "
     "Use adjust_image only for requested tone or color edits. Read current sliders with get_canvas first. "
     "For a specific color, sample the source and use adjust.hue_range to limit all sliders by source hue. "
-    "Compare target and protected colors with the original before export. Other areas of similar hue may also change. "
+    "Compare target and protected colors with the original before export. For same-hue details to keep, set adjust.protect on the uncropped source. "
     "Use a place_image copy for alternatives. Reset clears all sliders, including inherited ones. "
     "Keep originals untouched when exact colors are required. "
     "Generation may alter details. Keep essential copy clear of known overlay zones. "
