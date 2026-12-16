@@ -427,6 +427,28 @@ def test_short_bundle_discovery_advances_without_claiming_canvas_outputs():
     assert not tracker.skill_read_cursors
 
 
+@pytest.mark.parametrize("repeat_page", [False, True], ids=["continuous", "repeated-page"])
+def test_parallel_bundle_reads_require_both_resources_to_advance(repeat_page):
+    from ComfyArt.bot.run_budget import ProgressTracker, StepObservation
+
+    tracker = ProgressTracker()
+    resources = [("page.html", "abc", 18), ("style.css", "xy", 12)]
+    for step in range(1, 6):
+        batch = []
+        for index, (path, content, total) in enumerate(resources):
+            size = len(content)
+            offset = 0 if repeat_page and index == 1 else (step - 1) * size
+            args = {"action": "read", "id": "website-pack", "path": path, "offset": offset}
+            page = {"id": args["id"], "path": path, "offset": offset, "content": content,
+                    "total_chars": total, "has_more": True, "next_offset": offset + size}
+            batch.append(StepObservation("skill", "skill\x00" + json.dumps(args), json.dumps(page)))
+
+        # A stale first result must not prevent recording the valid second one.
+        assert tracker.observe(step, batch[::-1]) == ("same_tool" if repeat_page and step == 5 else None)
+        css_end = 2 if repeat_page else step * 2
+        assert sorted(tracker.skill_read_cursors.values()) == [[css_end, 12], [step * 3, 18]]
+
+
 def test_long_wait_preserves_batch_receipts_and_goal_counts():
     from ComfyArt.bot.self_check import check
 

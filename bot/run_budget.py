@@ -789,6 +789,7 @@ class ProgressTracker:
         seen = set(self.seen_artifacts)
         new_ids: set[str] = set()
         all_ro = True
+        skill_pages_advance = True
         for o in obs:
             if o.tool not in READ_ONLY_TOOLS:
                 # Polling (wait_generation / get_canvas ...) is not "repeat"; read-only steps are
@@ -798,8 +799,15 @@ class ProgressTracker:
                 self.last_call = call
             self.fail_run = self.fail_run + 1 if o.failed else 0
             new_ids |= o.artifacts() - seen
-            if not o.failed and o.tool == "skill" and _call_args(o).get("action") == "save":
-                self.skill_read_cursors.clear()
+            # Record every valid page in result order, even after a sibling failed
+            # or repeated. Only a fully advancing skill batch resets same_tool.
+            if o.failed:
+                skill_pages_advance = False
+            elif o.tool == "skill":
+                if _call_args(o).get("action") == "save":
+                    self.skill_read_cursors.clear()
+                if not self._skill_read_advances(o):
+                    skill_pages_advance = False
             if o.tool not in READ_ONLY_TOOLS:
                 all_ro = False
         self.seen_artifacts = sorted(seen | new_ids)[-2000:]
@@ -829,7 +837,7 @@ class ProgressTracker:
         # a step that lands a new artifact (shape / job id) is progress and resets the run.
         tools = {o.tool for o in obs if o.tool not in READ_ONLY_TOOLS}
         step_tool = next(iter(tools)) if len(tools) == 1 else ""
-        skill_page_progress = len(obs) == 1 and self._skill_read_advances(obs[0])
+        skill_page_progress = step_tool == "skill" and skill_pages_advance
         if new_ids or skill_page_progress or not step_tool:
             self.same_tool_run = 0
         else:
