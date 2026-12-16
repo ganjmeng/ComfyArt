@@ -205,6 +205,18 @@ async function main() {
     const agent = await S.skillTool({ action: 'save', name: builtinId, instructions: 'Agent created' }) as { id: string }
     return { id: agent.id, builtinFileExists: `comfyart/skills/${builtinId}/SKILL.md` in files }
   })
+  out.localizedAliases = await safe(async () => {
+    reset()
+    const md = '---\nname: 横幅设计\n---\nKeep a portrait cover.'
+    const entries = { '横幅设计/SKILL.md': md, '横幅设计/guide.md': '2:3' }
+    const plain = await S.importSkillFile(new File([md], 'SKILL.md'))
+    const zip = await S.importZip(zipFile(entries))
+    const folder = await S.importFolder(asFolder(entries))
+    const guide = await S.skillTool({ action: 'read', id: zip.skill.id, path: 'guide.md' }) as { content: string }
+    const saved = await S.skillTool({ action: 'save', name: '创作者视觉识别系统', instructions: 'Single' }) as { id: string }
+    const form = await S.createSkill({ id: '横幅设计', name: 'Manual', instructions: 'One', custom: true })
+    return { ids: [plain.skill.id, zip.skill.id, folder.skill.id, saved.id, form.id], name: plain.skill.name, guide: guide.content }
+  })
   out.builtinFormCreation = await safe(async () => {
     reset()
     const draft = { id: builtinId, name: 'Manual form', instructions: 'Created manually', custom: true }

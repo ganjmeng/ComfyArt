@@ -287,3 +287,25 @@ def test_folder_drop_shows_only_extracting() -> None:
     assert walk.index("setProgress({ phase: 'extract' })") < walk.index("await walk(entry, out)")
     assert "importEntries(out, entry.name" in walk and "setProgress" not in walk[walk.index("await walk"):walk.index("importEntries(out")]
     assert "progress.phase === 'upload' ? t('skillsImport.uploading', progress.pct) : t('skillsImport.extracting')" in DIALOG
+
+
+def test_localized_builtin_aliases_do_not_lock_external_output() -> None:
+    from ComfyArt.bot.skill_output import apply_generate, resolve, run_hint
+
+    result = report()["localizedAliases"]
+    assert result["ids"] == ["横幅设计-2", "横幅设计-3", "横幅设计-4", "创作者视觉识别系统-2", "横幅设计-5"]
+    assert result["name"] == "横幅设计" and result["guide"] == "2:3"
+    assert resolve(result["name"]) == "banner-design-director"  # old chats still use the label
+    for sid in result["ids"]:
+        assert resolve(sid) is None and not run_hint(sid)
+        args = {"skill": sid, "ratio": "2:3", "refs": ["shape:original"]}
+        out = apply_generate(args, sid, user_text="制作一张封面。")
+        assert out["ratio"] == "2:3" and out["refs"] == ["shape:original"]
+
+
+def test_reserved_aliases_match_backend_lookups() -> None:
+    from ComfyArt.api.skill_param_guard import _aliases
+    from ComfyArt.bot.skill_output import _BY_NAME
+
+    aliases = {name.casefold() for lookup in (_BY_NAME, _aliases()) for name, sid in lookup.items() if name != sid}
+    assert json.loads((ROOT / "src/skillOutputAliases.json").read_text()) == sorted(aliases), "Run python scripts/sync_skill_aliases.py"

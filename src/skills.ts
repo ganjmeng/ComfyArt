@@ -6,6 +6,7 @@ import { deleteUserFile, listUserFiles, mediaMeta, readUserText, uploadImage, vi
 import { lang, t } from './i18n'
 import { uuid } from './id'
 import { BRAND } from './brand'
+import skillOutputAliases from './skillOutputAliases.json'
 
 /** #494 — zh/en copy carried by the skill data itself (not locales), so adding a skill never touches UI code. */
 export interface LocText { zh: string; en: string }
@@ -1092,7 +1093,12 @@ export interface ImportOptions {
   strict?: boolean
 }
 
-const RESERVED_SKILL_IDS = new Set([...BUILTIN_SKILLS.map((skill) => skill.id), ...Object.keys(SKILL_OUTPUT)])
+// Older chats use localized names as IDs. Reserve the same lookup keys on
+// creation so a personal workflow never inherits their generation constraints.
+// Refresh with python scripts/sync_skill_aliases.py.
+const RESERVED_SKILL_IDS = new Set([
+  ...BUILTIN_SKILLS.map((skill) => skill.id), ...Object.keys(SKILL_OUTPUT), ...skillOutputAliases,
+])
 
 /** First id available to a personal skill: `id`, else `id-2`, `id-3`, … */
 export async function freeSkillId(id: string): Promise<string> {
