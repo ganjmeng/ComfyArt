@@ -1,5 +1,5 @@
-"""#911 ai-model question chain: drop the frontal identity default, lock the Lovart ask card,
-and pin the skill to GPT Image 2.6 Sunburst.
+"""#911 / #1102 ai-model: 0-cost zero-hardcode ask card, agent_plan 3:4 output contract,
+and the existing Auto-table Sunburst pin (api/auto_models.json is unchanged).
 
 No WaveSpeed call. $0 static. Example/featured pins and the shared #708 constant stay
 unchanged. Auto-table and 708 locks compare to a fixed snapshot of main
@@ -50,13 +50,9 @@ NO_ANGLE_SENTENCE = (
     "user's words, a card answer, a reference or this skill's base-image layout give one."
 )
 LAYOUT_SENTENCE = (
-    "As a detail-page base image, leave clear empty space for later copy: "
-    "subject off to one side with generous headroom."
+    "For an e-commerce detail-page base portrait, keep ample clean whitespace for later copy"
 )
-SKILL_PASS_SENTENCE = (
-    'pass skill: "ai-model" and shape ids in refs on every generate_image call '
-    "(the skill runs on its registered model, GPT Image 2.6 Sunburst)."
-)
+SKILL_PASS_SENTENCE = 'Every generate_image call must pass skill: "ai-model".'
 SUNBURST_T2I = "openai/gpt-image-2.6-sunburst/text-to-image"
 SUNBURST_EDIT = "openai/gpt-image-2.6-sunburst/edit"
 # api/auto_models.json snapshot copied from main dbed74e11, plus later allowed skill pins
@@ -108,7 +104,8 @@ def test_frontal_identity_sentence_is_gone():
     instr = _ai_model_instructions()
     assert "the identity anchor shot may be frontal eye-level on a plain backdrop (it is the only one)" not in instr
     assert "identity anchor shot may be frontal" not in SKILLS
-    assert "every outfit/scene frame after the identity anchor changes angle and light" in instr
+    assert "identity-anchor" in instr or "identity anchor" in instr
+    assert "angle and light" in instr
     # Do not sneak camera / white-backdrop defaults back in as a shared rule.
     assert "slight two-thirds" not in instr
     assert "clean white studio backdrop" not in instr
@@ -116,42 +113,26 @@ def test_frontal_identity_sentence_is_gone():
 
 
 def test_ask_card_has_three_questions_in_order_with_verbatim_options_and_no_default():
+    """#1102: instructions stay principle-based — no baked stems, labels, page_count, or pixels."""
     instr = _ai_model_instructions()
     assert "ask_user" in instr
-    assert "questions[]" in instr and "page_count 3" in instr
-    assert "Show all three" in instr
-    assert "none are preselected" in instr or "Do not set defaults or recommended" in instr
-    assert "defaults or recommended" in instr
-    for needle in ("recommended: true", '"recommended"', "defaults: ["):
-        assert needle not in instr
-
-    assert instr.index(Q1_PROMPT) < instr.index(Q2_PROMPT) < instr.index(Q3_PROMPT)
-    for label in Q1_LABELS + Q2_LABELS + Q3_LABELS:
-        assert label in instr, label
-    assert Q1_OTHER in instr and Q2_OTHER in instr and Q3_OTHER in instr
-    # Order of option labels inside each question.
-    for labels in (Q1_LABELS, Q2_LABELS, Q3_LABELS):
-        positions = [instr.index(lab) for lab in labels]
-        assert positions == sorted(positions), labels
-
-    # One scrollable card: every question stays on page 1; page_count 3 is 1 of 3 chrome only.
-    assert "one scrollable card" in instr
-    assert "header 1 of 3" in instr
-    assert "Do not put questions on separate pages" in instr
-    assert "do not paginate with 下一步" in instr
-    assert "page 2" not in instr and 'page 3,' not in instr
-    assert instr.count("page 1") >= 3
-
-    # Skip / Next and allow_other (D/C 其他 is the other row, not a fourth chip).
     assert "allow_other" in instr
-    assert "Skip / Next" in instr or "Skip" in instr
-    assert "Skip / Submit" in instr
-    assert "换装" in instr and "换背景" in instr and "高清放大" in instr
-    assert "only the user's words plus the card answers" in instr
-    assert "Do not invent a lens, outfit, makeup" in instr
-    assert "Do not state head angle, gaze direction or subject position unless the user's words, a card answer, a reference or this skill's base-image layout give one." in instr
+    assert "zero-preselection" in instr or "nothing is preselected" in instr
+    assert "defaults or recommended" in instr
+    assert "Do not re-ask" in instr
+    for needle in ("recommended: true", '"recommended"', "defaults: [", "page_count 3", "header 1 of 3"):
+        assert needle not in instr
+    # Verbatim Lovart stems/options/placeholders must not be hard-coded in the skill.
+    for needle in (Q1_PROMPT, Q2_PROMPT, Q3_PROMPT) + Q1_LABELS + Q2_LABELS + Q3_LABELS + (Q1_OTHER, Q2_OTHER, Q3_OTHER):
+        assert needle not in instr, needle
+    assert "1536" not in instr and "2048" not in instr
+    assert "GPT Image 2.6 Sunburst" not in instr
+    assert "GPT Image" not in instr and "Sunburst" not in instr
+    assert 'skill: "ai-model"' in instr
     assert LAYOUT_SENTENCE in instr
-    assert 'pass skill: "ai-model"' in instr
+    assert "quote_plan" in instr
+    assert "plain text" in instr
+    assert "Do not send another ask_user card" in instr
 
 
 def test_lovart_card_spec_validates_without_defaults():
@@ -290,12 +271,12 @@ def test_qa2_other_708_skills_match_fixed_snapshot():
 def test_qa3_ai_model_asks_card_before_generating():
     """QA (3): ask_user card instruction is present, and the no-invented-angle sentence is present."""
     instr = _ai_model_instructions()
-    assert "Before generating, call ask_user once with one card of three questions" in instr
     assert "ask_user" in instr
-    assert "questions[]" in instr
-    assert "page_count 3" in instr
-    assert NO_ANGLE_SENTENCE in instr
-    assert "only the user's words plus the card answers" in instr
+    assert "allow_other" in instr
+    assert "page_count 3" not in instr
+    assert NO_ANGLE_SENTENCE not in instr  # #1102 dropped the baked angle sentence
+    assert "quote_plan" in instr
+    assert "Do not re-ask" in instr
 
 
 def test_ask_card_renderer_lists_shared_page_questions_in_one_scrollable_card():
@@ -313,11 +294,11 @@ def test_ask_card_renderer_lists_shared_page_questions_in_one_scrollable_card():
 
 
 def test_layout_and_rule8_sentences_locked():
-    """Exact product/tech wording: layout sentence + updated rule 8 tail."""
+    """#1102: detail-page whitespace + no fabricated brand/text; no baked angle sentence."""
     instr = _ai_model_instructions()
     assert LAYOUT_SENTENCE in instr
-    assert NO_ANGLE_SENTENCE in instr
-    # Old tail (no base-image layout exception) must not remain.
+    assert "invent no brand names, on-image text" in instr
+    assert NO_ANGLE_SENTENCE not in instr
     assert (
         "unless the user's words, a card answer or a reference give one."
         not in instr
@@ -328,8 +309,9 @@ def test_generate_image_must_pass_skill_ai_model():
     """Mirror pose-fission rule 8: every generate_image call must pass skill: "ai-model"."""
     instr = _ai_model_instructions()
     assert SKILL_PASS_SENTENCE in instr
-    assert 'pass skill: "ai-model"' in instr
-    assert "GPT Image 2.6 Sunburst" in instr
+    assert 'skill: "ai-model"' in instr
+    assert "GPT Image 2.6 Sunburst" not in instr
+    assert "GPT Image" not in instr and "Sunburst" not in instr
 
 
 def test_auto_models_ai_model_is_sunburst_and_rest_matches_fixed_snapshot():
@@ -493,7 +475,8 @@ def test_apply_generate_does_not_fill_skill_outside_ai_model_sessions(monkeypatc
 
     The fill is not a generic skill_pin() hook. clothing-swap is in OUTPUTS
     (#911) and gets the declared 3:4 canvas, like pose-fission. studio-model
-    still fills skill= with no size, same as ai-model.
+    still fills skill= with no size. #1102: ai-model is now an OUTPUTS agent_plan
+    row and also invents no placeholder size when no ratio is named.
     """
     from ComfyArt.api import auto_models
     from ComfyArt.bot.skill_output import apply_generate
@@ -528,13 +511,15 @@ def test_apply_generate_does_not_fill_skill_outside_ai_model_sessions(monkeypatc
 
 
 def test_apply_generate_does_not_override_explicit_model_on_ai_model():
-    """An ai-model call that already names a model must not get skill filled."""
+    """#1102: ai-model is in OUTPUTS, so skill is filled, but an explicit model is kept
+    and no_placeholder_quote still invents no size when no ratio is named."""
     from ComfyArt.bot.skill_output import apply_generate
 
     named = "bytedance/seedream-v5.0-pro"
     out = apply_generate({"prompt": "x", "model": named}, "ai-model")
-    assert "skill" not in out
+    assert out["skill"] == "ai-model"
     assert out["model"] == named
+    assert "width" not in out and "height" not in out
     assert "size_lock" not in out
 
     kept = apply_generate({"prompt": "x", "skill": "ai-model", "model": named}, "ai-model")
@@ -544,5 +529,6 @@ def test_apply_generate_does_not_override_explicit_model_on_ai_model():
     edited = apply_generate(
         {"prompt": "x", "edit_model": "openai/gpt-image-2.6-flare/edit"}, "ai-model"
     )
-    assert "skill" not in edited
+    assert edited["skill"] == "ai-model"
     assert edited["edit_model"] == "openai/gpt-image-2.6-flare/edit"
+    assert "width" not in edited and "size_lock" not in edited

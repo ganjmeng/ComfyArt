@@ -30,27 +30,27 @@ SIZE_KEYS = ("model", "edit_model", "auto_model", "width", "height", "ratio", "s
 
 # (skill, reference kind, size args passed in, choice category on main, pinned args on main)
 EXPECTED = [
-    ('ai-model', 'base', {}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit'}),
-    ('ai-model', 'base', {'height': 2048, 'ratio': '3:4', 'width': 1536}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '3:4'}),
-    ('ai-model', 'base', {'height': 1024, 'ratio': '1:1', 'width': 1024}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '1:1'}),
-    ('ai-model', 'base', {'height': 1152, 'ratio': '16:9', 'width': 2048}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '16:9'}),
-    ('ai-model', 'base', {'ratio': '3:4'}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '3:4'}),
-    ('ai-model', 'base', {'height': 1536, 'width': 1024}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit'}),
-    ('ai-model', 'base', {'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '3:4'}),
-    ('ai-model', 'none', {}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image'}),
-    ('ai-model', 'none', {'height': 2048, 'ratio': '3:4', 'width': 1536}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image', 'ratio': '3:4'}),
-    ('ai-model', 'none', {'height': 1024, 'ratio': '1:1', 'width': 1024}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image', 'ratio': '1:1'}),
-    ('ai-model', 'none', {'height': 1152, 'ratio': '16:9', 'width': 2048}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image', 'ratio': '16:9'}),
-    ('ai-model', 'none', {'ratio': '3:4'}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image', 'ratio': '3:4'}),
-    ('ai-model', 'none', {'height': 1536, 'width': 1024}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image'}),
-    ('ai-model', 'none', {'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image', 'ratio': '3:4'}),
-    ('ai-model', 'refs', {}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit'}),
-    ('ai-model', 'refs', {'height': 2048, 'ratio': '3:4', 'width': 1536}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '3:4'}),
-    ('ai-model', 'refs', {'height': 1024, 'ratio': '1:1', 'width': 1024}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '1:1'}),
-    ('ai-model', 'refs', {'height': 1152, 'ratio': '16:9', 'width': 2048}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '16:9'}),
-    ('ai-model', 'refs', {'ratio': '3:4'}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '3:4'}),
-    ('ai-model', 'refs', {'height': 1536, 'width': 1024}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit'}),
-    ('ai-model', 'refs', {'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '3:4'}),
+    ('ai-model', 'base', {}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'count': 1}),
+    ('ai-model', 'base', {'height': 2048, 'ratio': '3:4', 'width': 1536}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '3:4', 'count': 1}),
+    ('ai-model', 'base', {'height': 1024, 'ratio': '1:1', 'width': 1024}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '1:1', 'count': 1}),
+    ('ai-model', 'base', {'height': 1152, 'ratio': '16:9', 'width': 2048}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '16:9', 'count': 1}),
+    ('ai-model', 'base', {'ratio': '3:4'}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '3:4', 'count': 1}),
+    ('ai-model', 'base', {'height': 1536, 'width': 1024}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'count': 1}),
+    ('ai-model', 'base', {'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '3:4', 'count': 1}),
+    ('ai-model', 'none', {}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image', 'count': 1}),
+    ('ai-model', 'none', {'height': 2048, 'ratio': '3:4', 'width': 1536}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image', 'ratio': '3:4', 'count': 1}),
+    ('ai-model', 'none', {'height': 1024, 'ratio': '1:1', 'width': 1024}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image', 'ratio': '1:1', 'count': 1}),
+    ('ai-model', 'none', {'height': 1152, 'ratio': '16:9', 'width': 2048}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image', 'ratio': '16:9', 'count': 1}),
+    ('ai-model', 'none', {'ratio': '3:4'}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image', 'ratio': '3:4', 'count': 1}),
+    ('ai-model', 'none', {'height': 1536, 'width': 1024}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image', 'count': 1}),
+    ('ai-model', 'none', {'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}, 'skill', {'auto_model': True, 'model': 'openai/gpt-image-2.6-sunburst/text-to-image', 'ratio': '3:4', 'count': 1}),
+    ('ai-model', 'refs', {}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'count': 1}),
+    ('ai-model', 'refs', {'height': 2048, 'ratio': '3:4', 'width': 1536}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '3:4', 'count': 1}),
+    ('ai-model', 'refs', {'height': 1024, 'ratio': '1:1', 'width': 1024}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '1:1', 'count': 1}),
+    ('ai-model', 'refs', {'height': 1152, 'ratio': '16:9', 'width': 2048}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '16:9', 'count': 1}),
+    ('ai-model', 'refs', {'ratio': '3:4'}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '3:4', 'count': 1}),
+    ('ai-model', 'refs', {'height': 1536, 'width': 1024}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'count': 1}),
+    ('ai-model', 'refs', {'height': 2048, 'ratio': '3:4', 'size_lock': True, 'width': 1536}, 'skill', {'edit_model': 'openai/gpt-image-2.6-sunburst/edit', 'ratio': '3:4', 'count': 1}),
     ('pose-fission', 'base', {}, 'skill', {'count': 1, 'edit_model': 'google/nano-banana-pro/edit', 'edit_resolution': '2k', 'ratio': '3:4'}),
     ('pose-fission', 'base', {'height': 2048, 'ratio': '3:4', 'width': 1536}, 'skill', {'count': 1, 'edit_model': 'google/nano-banana-pro/edit', 'edit_resolution': '2k', 'ratio': '3:4'}),
     ('pose-fission', 'base', {'height': 1024, 'ratio': '1:1', 'width': 1024}, 'skill', {'count': 1, 'edit_model': 'google/nano-banana-pro/edit', 'edit_resolution': '2k', 'ratio': '3:4'}),
@@ -233,7 +233,7 @@ def test_ratio_only_2k_fill_does_not_change_other_skills():
 
     # ai-model ratio-only still has no 2k fill and no invented pixels (d3f5ca4b).
     _, got = _pipeline("ai-model", "none", {"ratio": "3:4"})
-    assert got == {"auto_model": True, "model": "openai/gpt-image-2.6-sunburst/text-to-image", "ratio": "3:4"}
+    assert got == {"auto_model": True, "model": "openai/gpt-image-2.6-sunburst/text-to-image", "ratio": "3:4", "count": 1}
 
     # pose-fission still comes from its own pin (2k 3:4), not this fill.
     _, got = _pipeline("pose-fission", "refs", {"ratio": "3:4"})
@@ -425,9 +425,9 @@ def test_4x3_fill_does_not_reach_other_skills():
 
     assert canvas._PIN_KEEPS_SIZE == frozenset({"clothing-swap", "studio-model"})
     _, got = _pipeline("ai-model", "none", {"ratio": "4:3"})
-    assert got == {"auto_model": True, "model": SUNBURST_T2I, "ratio": "4:3"}
+    assert got == {"auto_model": True, "model": SUNBURST_T2I, "ratio": "4:3", "count": 1}
     _, got = _pipeline("ai-model", "refs", {"ratio": "4:3"})
-    assert got == {"edit_model": SUNBURST_EDIT, "ratio": "4:3"}
+    assert got == {"edit_model": SUNBURST_EDIT, "ratio": "4:3", "count": 1}
     _, got = _pipeline("pose-fission", "refs", {"ratio": "4:3"})
     assert (got["edit_model"], got["edit_resolution"], got["ratio"]) == ("google/nano-banana-pro/edit", "2k", "3:4")
 

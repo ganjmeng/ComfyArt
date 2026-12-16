@@ -90,6 +90,8 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 ({"width": 200}, "aspect ratio"),
                 ({"id": frame_id}, "source must be an image"),
                 ({"frame": original["image"]["id"]}, "destination must be a frame"),
+                ({"flip_x": "true"}, "boolean"),
+                ({"flip_y": 1}, "boolean"),
             ]:
                 rejected = await call("place_image", {**exact, **bad})
                 assert rejected["isError"] and error in rejected["content"][0]["text"]
@@ -119,9 +121,10 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert not trimmed["isError"] and "source_width" not in json.loads(trimmed["content"][0]["text"])
             hidden = await call("view_canvas", {**detail, "ids": [new_id]})
             assert hidden["isError"] and "uncropped" in hidden["content"][0]["text"]
+            horizontal_crop = {"left": 0, "top": 0.1, "right": 0.8, "bottom": 1}
             recrop = await call("place_image", {
-                **exact, "id": new_id, "x": 160,
-                "crop": {"left": 0.2, "top": 0.1, "right": 1, "bottom": 1},
+                **exact, "id": new_id, "x": 160, "crop": horizontal_crop,
+                "flip_x": True, "flip_y": False,
             })
             assert not recrop["isError"]
             second = json.loads(recrop["content"][0]["text"])
@@ -142,22 +145,24 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert final[0] == original["image"] and final[1] == clone
             assert final[2]["parentId"] == frame_id and final[2]["x"] == 160
             assert final[2]["props"]["assetId"] == original["asset"]["id"]
-            assert final[2]["props"]["crop"] == {"topLeft": {"x": 0.2, "y": 0.1}, "bottomRight": {"x": 1, "y": 1}}
+            assert final[2]["props"]["crop"]["topLeft"] == pytest.approx({"x": 0.2, "y": 0.1})
+            assert final[2]["props"]["crop"]["bottomRight"] == {"x": 1, "y": 1}
+            assert final[2]["props"]["flipX"] is True and final[2]["props"]["flipY"] is False
             source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
             assert source.ok and await source.body() == SOURCE
             # The two crops share a source but occupy different pixels in the PSD.
             await page.evaluate("""([left, right]) => {
               const ed = window.__caEditor;
-              ed.updateShape({id: right, type: 'image', props: {flipX: true}});
               ed.select(left, right);
               ed.zoomToSelection({animation: {duration: 0}});
             }""", [new_id, recrop_id])
             snapshot = await call("get_canvas", {"ids": [original["image"]["id"], new_id, recrop_id]})
             layers = {s["id"]: s for s in json.loads(snapshot["content"][0]["text"])["shapes"]}
             assert "crop" not in layers[original["image"]["id"]]
-            assert layers[new_id]["crop"] == exact["crop"] and "flip_x" not in layers[new_id]
-            assert layers[recrop_id]["crop"] == {"left": 0, "top": 0.1, "right": 0.8, "bottom": 1}
-            assert layers[recrop_id]["flip_x"] and "flip_y" not in layers[recrop_id]
+            assert layers[new_id]["crop"] == pytest.approx(exact["crop"])
+            assert "flip_x" not in layers[new_id] and "flip_y" not in layers[new_id]
+            assert layers[recrop_id]["crop"] == pytest.approx(horizontal_crop)
+            assert layers[recrop_id]["flip_x"] is True and "flip_y" not in layers[recrop_id]
             await page.locator('.ca-toolbar button[title="Download"], .ca-toolbar button[title="下载"]').click()
             async with page.expect_download() as pending:
                 await page.get_by_role("button", name=re.compile("PSD")).click()
@@ -168,13 +173,16 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 rgb = image.convert("RGB")
                 for x in (0.23, 0.86):
                     assert rgb.getpixel((round(w * x), h // 3)) == (80, 130, 200)
-            await page.evaluate("""id => window.__caEditor.updateShape({
-              id, type: 'image', props: {flipX: false, flipY: true}
-            }) && true""", recrop_id)
-            mirror = await call("get_canvas", {"ids": [recrop_id]})
+            vertical_crop = {"left": 0.2, "top": 0, "right": 1, "bottom": 0.9}
+            flipped = await call("place_image", {
+                **exact, "id": recrop_id, "crop": vertical_crop, "flip_y": True,
+            })
+            assert not flipped["isError"]
+            vertical_id = json.loads(flipped["content"][0]["text"])["id"]
+            mirror = await call("get_canvas", {"ids": [vertical_id]})
             vertical, = json.loads(mirror["content"][0]["text"])["shapes"]
-            assert vertical["flip_y"] and "flip_x" not in vertical
-            assert vertical["crop"] == {"left": 0.2, "top": 0, "right": 1, "bottom": 0.9}
+            assert vertical["flip_y"] is True and "flip_x" not in vertical
+            assert vertical["crop"] == pytest.approx(vertical_crop)
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()

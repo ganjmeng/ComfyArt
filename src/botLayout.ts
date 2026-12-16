@@ -78,7 +78,18 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
       Math.abs(width - height * cropWidth / cropHeight) > 0.5) {
     throw new Error('the destination aspect ratio must match the cropped image')
   }
-  const crop = { topLeft: { x: left, y: top }, bottomRight: { x: right, y: bottom } }
+  const { flip_x: flipX = false, flip_y: flipY = false } = args
+  if (typeof flipX !== 'boolean' || typeof flipY !== 'boolean') {
+    throw new CanvasInputError('flip_x and flip_y must be booleans')
+  }
+  // The API uses source coordinates. tldraw stores bounds after reflection.
+  const crop = {
+    topLeft: { x: flipX ? 1 - right : left, y: flipY ? 1 - bottom : top },
+    bottomRight: { x: flipX ? 1 - left : right, y: flipY ? 1 - top : bottom },
+  }
+  if (crop.topLeft.x >= crop.bottomRight.x || crop.topLeft.y >= crop.bottomRight.y) {
+    throw new CanvasInputError('crop is too small to mirror')
+  }
   // Keep subpixel crops intact. Round only the receipt to suppress floating-point noise at 1:1.
   const metrics = {
     crop_width_px: Number(cropWidth.toPrecision(10)),
@@ -87,7 +98,7 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
     scale_y: Number((height / cropHeight).toPrecision(10)),
   }
   const valid = Object.values(metrics).every(value => Number.isFinite(value) && value > 0)
-  return { frame, x, y, props: { w: width, h: height, crop }, metrics: valid ? metrics : undefined }
+  return { frame, x, y, props: { w: width, h: height, crop, flipX, flipY }, metrics: valid ? metrics : undefined }
 }
 
 function checkAttachedImage(args: Args, id: unknown) {
@@ -192,7 +203,7 @@ async function blobBase64(blob: Blob): Promise<string> {
 }
 
 // Measure before downscaling: thin strokes can disappear in a mobile preview.
-function contrastMargins(image: ImageBitmap | HTMLImageElement, x: number, y: number, w: number, h: number, paper: string) {
+function measureCropColor(image: ImageBitmap | HTMLImageElement, x: number, y: number, w: number, h: number, paper: string) {
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = Math.min(h, 256)
@@ -200,14 +211,31 @@ function contrastMargins(image: ImageBitmap | HTMLImageElement, x: number, y: nu
   ctx.fillStyle = paper
   const rgb = parseInt(paper.slice(1), 16)
   const r = rgb >> 16, g = (rgb >> 8) & 255, b = rgb & 255
+  const histogram = new Uint32Array(256)
+  let opaque = 0
   let left = w, top = h, right = w, bottom = h
   for (let row = 0; row < h; row += canvas.height) {
     const rows = Math.min(canvas.height, h - row)
-    ctx.fillRect(0, 0, w, rows)
+    ctx.clearRect(0, 0, w, rows)
     ctx.drawImage(image, x, y + row, w, rows, 0, 0, w, rows)
-    const { data } = ctx.getImageData(0, 0, w, rows)
+    let { data } = ctx.getImageData(0, 0, w, rows)
+    const delta = (i: number) => Math.max(Math.abs(data[i] - r), Math.abs(data[i + 1] - g), Math.abs(data[i + 2] - b))
+    // A transparent hole can look white on paper. Count only actual opaque pixels.
+    const before = opaque
     for (let i = 0; i < data.length; i += 4) {
-      if (Math.max(Math.abs(data[i] - r), Math.abs(data[i + 1] - g), Math.abs(data[i + 2] - b)) < 64) continue
+      if (data[i + 3] !== 255) continue
+      histogram[delta(i)]++
+      opaque++
+    }
+    // Preserve composited edge detection, including translucent marks.
+    if (opaque - before < w * rows) {
+      ctx.globalCompositeOperation = 'destination-over'
+      ctx.fillRect(0, 0, w, rows)
+      ctx.globalCompositeOperation = 'source-over'
+      data = ctx.getImageData(0, 0, w, rows).data
+    }
+    for (let i = 0; i < data.length; i += 4) {
+      if (delta(i) < 64) continue
       const px = (i / 4) % w, py = row + Math.floor(i / 4 / w)
       left = Math.min(left, px)
       top = Math.min(top, py)
@@ -215,7 +243,21 @@ function contrastMargins(image: ImageBitmap | HTMLImageElement, x: number, y: nu
       bottom = Math.min(bottom, h - py - 1)
     }
   }
-  return left === w ? null : { left, top, right, bottom }
+  function percentile(rank: number) {
+    for (let d = 0; d < histogram.length; d++) {
+      rank -= histogram[d]
+      if (rank <= 0) return d
+    }
+    return null
+  }
+  return {
+    contrast_margins_px: left === w ? null : { left, top, right, bottom },
+    color_match: {
+      against: paper, opaque_px: opaque, exact_px: histogram[0],
+      p95_delta: opaque ? percentile(Math.ceil(opaque * 0.95)) : null,
+      max_delta: opaque ? percentile(opaque) : null,
+    },
+  }
 }
 
 function cropSource(editor: Editor, target: TLShape | undefined) {
@@ -296,7 +338,7 @@ async function previewPixels(image: HTMLImageElement | ImageBitmap, limit: numbe
   return {
     width: canvas.width, height: canvas.height,
     ...(crop ? { crop: { x, y, width, height } } : {}),
-    ...(paper === undefined ? {} : { contrast_margins_px: contrastMargins(image, x, y, width, height, paper) }),
+    ...(paper === undefined ? {} : measureCropColor(image, x, y, width, height, paper)),
     png: await blobBase64(await canvasBlob(canvas, 'image/png')),
   }
 }
