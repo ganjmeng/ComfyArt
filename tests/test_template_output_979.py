@@ -341,3 +341,49 @@ def test_legacy_rows_are_unchanged():
             assert (row["width"], row["height"], row["images"]) == (1584, 396, 1)
         else:
             assert row.get("ratio") and row["images"] >= 1, sid
+
+
+def test_template_selection_stops_at_the_latest_skill_start():
+    from ComfyArt.api.bot_send import compose_provider_text
+    from ComfyArt.bot.agent_loop import current_preset_from_messages
+
+    def start(sid, preset=""):
+        text = compose_provider_text("Keep the composition", skill_id=sid, preset_id=preset)
+        return {"role": "user", "content": [{"type": "text", "text": text}]}
+
+    history = [start(PACKAGING, "eco"), start(PACKAGING, "gold"), {"role": "user", "content": "Continue"}]
+    assert current_preset_from_messages(history) == "gold"
+    assert not current_preset_from_messages([*history, start(PACKAGING)])
+    assert not current_preset_from_messages([*history, start("print-proof-2")])
+
+
+async def test_followup_read_uses_the_selected_template_only_for_its_owner(monkeypatch):
+    from ComfyArt.api import chat_store
+    from tests.test_agent_budget_391 import Rig, calls, reply
+
+    chip = {"type": "skill", "name": "Packaging Design", "skill_id": PACKAGING, "preset_id": "gold"}
+    monkeypatch.setattr(chat_store, "list_messages", lambda chat_id: [{"role": "user", "blocks": [chip]}])
+    rig = Rig(monkeypatch, [
+        calls(("skill", {"action": "read", "id": "print-proof-2", "path": "references/ink.md"})),
+        calls(("skill", {"action": "read", "name": "包装设计"})),
+        reply("Done"),
+    ])
+    await rig.send("Read the printed sample and continue the original job.")
+    sample, active = [args for name, args in rig.mcp if name == "skill"]
+    assert "preset" not in sample and sample["path"] == "references/ink.md"
+    assert active["preset"] == "gold"
+
+
+def test_delegated_step_does_not_inherit_parent_template_in_quote_or_execution():
+    from types import SimpleNamespace
+    from ComfyArt.bot.local_llm import LocalLlmProvider
+
+    provider = LocalLlmProvider(base_url=lambda: "")
+    turn = SimpleNamespace(user_text=run_hint(BRAND, "", preset_id="geometric"))
+    run = SimpleNamespace(current_skill=BRAND, current_preset="geometric")
+    raw = {"skill": PACKAGING, "prompt": "pack shot", "ratio": "4:5"}
+    for args, expected in [(raw, ""), ({**raw, "preset": "gold"}, "gold")]:
+        [step] = provider._prepared_plan_steps([{"tool": "generate_image", "arguments": args}], turn, run)
+        actual = apply_generate(args, BRAND, user_text=turn.user_text, current_preset="geometric")
+        assert step["arguments"] == actual and (actual.get("preset") or "") == expected
+        assert apply_generate(actual) == actual

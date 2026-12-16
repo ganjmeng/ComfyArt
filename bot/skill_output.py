@@ -664,6 +664,11 @@ def resolve(name: object) -> str | None:
     return _BY_NAME.get(key)
 
 
+def same_skill(active: str, target: str) -> bool:
+    """Compare installed IDs and their legacy labels without merging unknown IDs."""
+    return (resolve(active) or active) == (resolve(target) or target)
+
+
 def output_of(name: object) -> dict | None:
     sid = resolve(name)
     return OUTPUTS.get(sid) if sid else None
@@ -1386,7 +1391,11 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     plan = None
     if sid in PRESET_PLAN_SKILLS:
         requested = str(args.pop("preset", "") or "").strip()
-        preset_id = requested or preset_from_text(user_text) or str(current_preset or "").strip()
+        # A delegated step can name its own template. The original workflow's
+        # injected lock and saved selection apply only to that workflow.
+        preset_id = requested
+        if not preset_id and (not current_skill or same_skill(current_skill, sid)):
+            preset_id = preset_from_text(user_text) or str(current_preset or "").strip()
         stage_raw = args.pop("stage", None)
         if stage_raw is None:
             # The model may pass the stage's pixels instead of stage=N (the lock names both).

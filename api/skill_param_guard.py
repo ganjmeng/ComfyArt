@@ -169,6 +169,7 @@ class GenContext:
     answers: dict | None = None
     uploads: list[str] = field(default_factory=list)
     skill_id: str = ""
+    preset_id: str = ""
 
     def portrait(self) -> bool:
         if self.skill == PORTRAIT:
@@ -332,11 +333,13 @@ def context_from_chat(chat_id: str) -> GenContext:
         # Skill start: display chip or the provider-text regex if it was stored.
         found_skill = ""
         found_skill_id = ""
+        found_preset_id = ""
         for b in blocks:
             name = _skill_from_block(b)
             if name:
                 found_skill = name
                 found_skill_id = str(b.get("skill_id") or "").strip()
+                found_preset_id = str(b.get("preset_id") or "").strip()
             hit = _SKILL_START_RE.search(_text_of(b))
             if hit:
                 found_skill = hit.group(2).strip()
@@ -347,6 +350,7 @@ def context_from_chat(chat_id: str) -> GenContext:
                 found_skill = hit.group(2).strip()
         if found_skill:
             ctx.skill_id = found_skill_id
+            ctx.preset_id = found_preset_id
             ctx.skill = found_skill_id or canonical_skill(found_skill)
             skill_at = i
             uploads_from = i
