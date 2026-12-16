@@ -806,6 +806,19 @@ def pixels_for_ratio(ratio: object) -> tuple[int, int] | None:
     return max(64, round(long * a / b)), long
 
 
+def _imported_ratio(value: object) -> str | None:
+    """Accept only a complete ratio, including equivalent numeric spellings."""
+    if not isinstance(value, str) or len(value) > 64:
+        return None
+    raw = value.strip()
+    if not _EXPLICIT_RATIO_994.fullmatch(raw):
+        return None
+    candidate = requested_ratio_994(raw)
+    if candidate in RATIO_ALIASES_982:
+        return RATIO_ALIASES_982[candidate][0]
+    return candidate if candidate in TYPED_USER_RATIOS_994 else None
+
+
 def fill_unpinned_fallback(args: dict, skill: object) -> dict:
     """#982: fill the documented floor for a skill that has no declared canvas.
 
@@ -823,28 +836,26 @@ def fill_unpinned_fallback(args: dict, skill: object) -> dict:
     # A tier or explicit pixels skip size fallback, not the installed skill ID.
     if not str(args.get("skill") or "").strip():
         args["skill"] = skill_id
+    # Normalize the explicit tool field first. A provider alias must not
+    # override a supplied pixel canvas or a conflicting standard ratio.
+    ratio = _imported_ratio(args.get("ratio"))
+    if ratio:
+        args["ratio"] = ratio
     if args.get("width") and args.get("height"):
         return args
-    # Imported plans may use the provider spelling. Resolve it before the
-    # square fallback so pricing and the canvas receive the same ratio.
-    provider_ratio = args.get("aspect_ratio")
-    if isinstance(provider_ratio, str):
-        candidate = provider_ratio.strip()
-        if candidate in TYPED_USER_RATIOS_994 or candidate in RATIO_ALIASES_982:
-            args["ratio"] = args.get("ratio") or candidate
-            args.pop("aspect_ratio")
+    provider_ratio = _imported_ratio(args.get("aspect_ratio"))
+    if provider_ratio:
+        args["ratio"] = args.get("ratio") or provider_ratio
+        args.pop("aspect_ratio")
     if args.get("resolution") or args.get("edit_resolution"):
         return args
     ratio = args.get("ratio")
     if ratio:
-        alias = RATIO_ALIASES_982.get(str(ratio).strip())
-        if alias:
-            args["ratio"], args["width"], args["height"] = alias
-        else:
-            pixels = pixels_for_ratio(ratio)
-            if not pixels:
-                return args
-            args["width"], args["height"] = pixels
+        alias = RATIO_ALIASES_982.get(str(ratio))
+        pixels = alias[1:] if alias else TYPED_USER_RATIOS_994.get(str(ratio)) or pixels_for_ratio(ratio)
+        if not pixels:
+            return args
+        args["width"], args["height"] = pixels
     else:
         args["width"] = int(FALLBACK_OUTPUT_982["width"])
         args["height"] = int(FALLBACK_OUTPUT_982["height"])

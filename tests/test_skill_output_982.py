@@ -468,6 +468,12 @@ def test_custom_skill_floor_is_neutral_but_ratio_aware():
     imported = {"prompt": "x", "skill": "my-custom-skill", "aspect_ratio": "3:4"}
     assert apply_generate(imported) == portrait
     assert apply_generate({**imported, "ratio": "16:9"}) == wide
+    for ratio_alias in (" 16 ： 9 ", "32:18"):
+        assert apply_generate({**imported, "aspect_ratio": ratio_alias}) == wide
+    assert apply_generate({**imported, "ratio": " 3 ： 4 ", "aspect_ratio": "16:9"}) == portrait
+    landscape = apply_generate({**imported, "aspect_ratio": "3:2"})
+    assert (landscape["width"], landscape["height"]) == (2048, 1366)
+    assert apply_generate({**imported, "aspect_ratio": "16:9 or 3:4"})["ratio"] == "1:1"
     assert apply_generate(portrait) == portrait
     assert apply_generate({"prompt": "x", "aspect_ratio": "auto"}, "my-custom-skill")["ratio"] == "1:1"
     assert apply_generate({"prompt": "cat"}) == {"prompt": "cat"}
@@ -500,6 +506,29 @@ def test_explicit_size_wins_only_for_a_custom_floor():
     assert apply_generate(args, custom) == args
     tier = {"prompt": "x", "resolution": "2k", "aspect_ratio": "16:9"}
     assert apply_generate(tier, custom) == {"prompt": "x", "resolution": "2k", "ratio": "16:9", "skill": custom}
+    assert apply_generate({**tier, "aspect_ratio": "9:19.5"}, custom) == {
+        "prompt": "x", "resolution": "2k", "ratio": "9:21", "skill": custom,
+    }
+    pixels = {**args, "aspect_ratio": "32:18"}
+    assert apply_generate(pixels, custom) == pixels
+
+
+@pytest.mark.asyncio
+async def test_imported_tier_reaches_canvas_and_quote(monkeypatch):
+    from ComfyArt.api.mcp_tools import canvas
+
+    sent = {}
+
+    async def capture(action, args, *rest, **kwargs):
+        sent.update(args)
+        return {}
+
+    monkeypatch.setattr(canvas, "submit_command", capture)
+    args = {"prompt": "x", "skill": "my-custom-skill", "aspect_ratio": " 16 ： 9 ", "resolution": "4k"}
+    _, inputs = canvas.quote_route("generate_image", args)
+    await canvas._relay_run("generate_image", args, "", 20)
+    assert inputs["ratio"] == sent["ratio"] == "16:9"
+    assert inputs["resolution"] == sent["edit_resolution"] == "4k"
 
 
 def test_provisional_rows_are_explicit_not_final():

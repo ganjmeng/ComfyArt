@@ -443,6 +443,18 @@ def _unregistered_copy() -> str:
     return " / ".join(_json.loads((loc / f"{l}.json").read_text(encoding="utf-8"))["wsErr.unregisteredModel"] for l in ("zh", "en"))
 
 
+def _sync_imported_tier(args: dict) -> None:
+    """The canvas reads editResolution for both text and reference images."""
+    from ...bot.skill_output import resolve
+
+    tier = args.get("edit_resolution") or args.get("resolution")
+    if not isinstance(tier, str) or tier.lower() not in {"1k", "2k", "4k"}:
+        return
+    skill = str(args.get("skill") or "").strip()
+    if skill and not resolve(skill) and not skill_pin(skill) and not (args.get("width") and args.get("height")):
+        args["resolution"] = args["edit_resolution"] = tier.lower()
+
+
 async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float) -> dict:
     from .. import product_packaging
     from .. import multi_angle
@@ -465,6 +477,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             from ...bot.ref_orientation import ref_image_bytes
             ref_image = ref_image_bytes(args.get("refs"))
         args = apply_generate(args, ref_image=ref_image)
+        _sync_imported_tier(args)
         if args.get(RATIO_REFUSAL_994):
             return args[RATIO_REFUSAL_994]
         if requests_svg(args) and not svg_block(args):
@@ -1100,6 +1113,12 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         if blocked is not None:
             return "", {"param_blocked": blocked}
         clean = validated
+        # Direct MCP callers can quote a raw imported plan before the chat
+        # loop has applied the same fallback as generate_image.
+        from ...bot.skill_output import fill_unpinned_fallback, resolve
+        if clean.get("skill") and not resolve(clean["skill"]):
+            clean = fill_unpinned_fallback(clean, clean["skill"])
+            _sync_imported_tier(clean)
         from .. import multi_angle
         clean, blocked_multi = multi_angle.prepare(clean)
         if blocked_multi is not None:
