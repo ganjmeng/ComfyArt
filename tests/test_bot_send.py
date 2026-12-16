@@ -310,6 +310,38 @@ async def test_selected_skill_id_reaches_the_agent_and_survives_history(bot_clie
     ]) == "event-layout-2"
 
 
+async def test_follow_up_keeps_only_the_active_template_id(bot_client, fake_provider):
+    from ComfyArt.api import chat_store
+    from ComfyArt.bot.agent_loop import current_selection
+    from ComfyArt.bot.skill_output import apply_generate
+    from conftest import wait_bot_done, write_settings
+
+    write_settings(**{"enable-mcp": True, "enable-bot": True})
+    chat_id = (await _chat(bot_client))["id"]
+    sid = "packaging-design-director"
+
+    async def send(**body):
+        response = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/send", json=body)
+        assert response.status == 200
+        await wait_bot_done(bot_client, chat_id)
+        return (await response.json())["user_message"]["blocks"]
+
+    blocks = await send(text="First pass", skill_id=sid, preset={"id": "gold", "prompt": "Template-only copy"})
+    assert blocks[0]["preset_id"] == "gold" and "Template-only copy" not in str(blocks)
+    await send(text="Keep the layout and refine the color")
+    assert current_selection([], chat_id) == (sid, "gold")
+    args = apply_generate({}, sid, current_preset=current_selection([], chat_id)[1])
+    assert (args["width"], args["height"]) == (2048, 1152)
+
+    await send(text="Old collection", skill_id=sid, preset={"id": "retired"})
+    assert current_selection([], chat_id) == (sid, "eco")  # same fallback as the original lock
+    await send(text="New task", skill_id="external-proof", skill=sid)
+    for status in ("queued", "aborted"):
+        chat_store.create_message(chat_id=chat_id, role="user", status=status,
+                                  blocks=[{"type": "skill", "skill_id": sid, "preset_id": "eco"}])
+        assert current_selection([], chat_id) == ("external-proof", "")
+
+
 @pytest.mark.parametrize("skill", ["", "external-textile"])
 async def test_audio_only_turn_does_not_claim_images(bot_client, fake_provider, skill):
     from conftest import wait_bot_done
