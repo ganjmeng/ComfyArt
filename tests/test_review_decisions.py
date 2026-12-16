@@ -64,8 +64,9 @@ async def test_restored_ordinary_answers_survive_history_compression(monkeypatch
         ("audience", "Who is the audience?", "Urban renters", "Suburban owners"),
     ]
     spec = bot_asks.validate_spec({"questions": [
-        question([{"id": "a", "label": picked, "image_url": "/api/view?filename=preview.png"},
-                  {"id": "b", "label": alternate}], id=qid, prompt=prompt)
+        question([{"id": "a", "label": picked, "description": f"Direction for {qid}",
+                   "image_url": "/api/view?filename=preview.png"},
+                  {"id": "b", "label": alternate, "description": "Discarded"}], id=qid, prompt=prompt)
         for qid, prompt, picked, alternate in choices
     ]})
     chat_store.create_message(chat_id=chat, role="user", status="done",
@@ -83,13 +84,21 @@ async def test_restored_ordinary_answers_survive_history_compression(monkeypatch
         chat_store.create_message(chat_id=chat, role="user", status="done",
                                   blocks=[{"type": "text", "text": f"Refinement {i}"}])
     history = bot_turns._replay_history(chat, "")
+    recent = history[1:2]
+    card = recent[0]["answer_cards"][0]
+    core_budget = local_llm.count_tokens(card["core"])
+    reserved = local_llm.input_token_budget(4000, 0) - core_budget
+    assert local_llm.fit_history(recent, context_window=4000, reserved_tokens=reserved) == [
+        {"role": "assistant", "content": card["core"]}]
     for window, compressed in ((32_000, False), (4_000, True)):
         messages = local_llm.fit_history(history, context_window=window)
         assert (messages[0]["role"] == "system") == compressed
         rendered = "\n".join(m["content"] for m in messages)
         for qid, _, picked, alternate in choices:
             assert qid in rendered and rendered.count(picked) == 1
-            assert alternate not in rendered
+            assert alternate not in rendered and "Discarded" not in rendered
+            assert rendered.count(f"Direction for {qid}") == 1
+        assert all("Direction for" not in m["content"] for m in messages if m["role"] == "system")
         assert "image_url" not in rendered and "preview.png" not in rendered
         assert "no new action or approval" in rendered.lower()
 

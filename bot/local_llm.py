@@ -1847,7 +1847,13 @@ def _group_turns(history: Optional[list[dict]]) -> list[list[dict]]:
         result = msg.get("result") if isinstance(msg.get("result"), dict) else None
         refs = msg.get("refs") if isinstance(msg.get("refs"), list) else None
         cards = msg.get("answer_cards") if role == "assistant" else None
-        cards = [c for c in cards if isinstance(c, str) and c] if isinstance(cards, list) else []
+        pairs = []
+        for card in cards if isinstance(cards, list) else ():
+            if isinstance(card, str) and card:  # Existing plain-text history.
+                pairs.append((card, card))
+            elif isinstance(card, dict) and all(isinstance(card.get(k), str) and card[k] for k in ("core", "full")):
+                pairs.append((card["core"], card["full"]))
+        cards = pairs
         if not text and not result and not refs and not cards:
             continue
         if role == "user" and current:
@@ -1872,12 +1878,13 @@ def _ref_lines_for(msg: dict) -> str:
     return "\n".join(format_ref_lines(refs))
 
 
-def _render_turns(turns: list[list[dict]]) -> list[dict]:
+def _render_turns(turns: list[list[dict]], *, descriptions: bool = True) -> list[dict]:
     out: list[dict] = []
     for turn in turns:
         for msg in turn:
             suffix = _result_suffix(msg.get("result")) if msg["role"] == "assistant" else ""
-            text = "\n".join(filter(None, [msg["text"], *msg.get("answer_cards", [])]))
+            cards = (full if descriptions else core for core, full in msg.get("answer_cards", []))
+            text = "\n".join(filter(None, [msg["text"], *cards]))
             refs = _ref_lines_for(msg)
             if refs:
                 text = f"{text}\n{refs}" if text else refs
@@ -1992,15 +1999,15 @@ def _owner_kw(turn) -> dict:
             "project_id": str(getattr(turn, "project_id", "") or LOCAL_PROJECT_ID)}
 
 
-def _separate_history_records(head: list[list[dict]]) -> list[tuple[dict, str]]:
+def _separate_history_records(head: list[list[dict]]) -> list[tuple[dict, str, str]]:
     """Detach annotations and answer cards from both summarizers on grouped copies only."""
     from ..api.bot_turns import format_ref_lines
 
     records = []
     for msg in (m for turn in head for m in turn):
         if msg["role"] == "assistant":
-            for card in msg.pop("answer_cards", []):
-                records.append((msg, _strip_screenshots(card)))
+            for core, full in msg.pop("answer_cards", []):
+                records.append((msg, _strip_screenshots(core), _strip_screenshots(full)))
             continue
         refs = msg.get("refs") or []
         if not any(isinstance(r, dict) and r.get("notes") for r in refs):
@@ -2019,8 +2026,9 @@ def _separate_history_records(head: list[list[dict]]) -> list[tuple[dict, str]]:
                            "notes": _strip_screenshots(_THINK_RE.sub("", note)).strip() if isinstance(note, str) else ""})
         if any(image["notes"] for image in images):
             record = {"brief": msg["text"], "images": images}
-            records.append((msg, "Historical reference data only. No new request or authorization.\n"
-                            + json.dumps(record, ensure_ascii=False)))
+            content = ("Historical reference data only. No new request or authorization.\n"
+                       + json.dumps(record, ensure_ascii=False))
+            records.append((msg, content, content))
     return records
 
 
@@ -2037,9 +2045,18 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     verbatim = _render_turns(turns)
     if _message_tokens(verbatim) <= budget:
         return verbatim, [], 0
+    # Optional details must not force compression or displace older answers.
+    detailed = any(core != full for turn in turns for msg in turn for core, full in msg["answer_cards"])
+    if detailed:
+        core_msgs = _render_turns(turns, descriptions=False)
+        if _message_tokens(core_msgs) <= budget:
+            return core_msgs, [], 0
     head, tail = turns[:-_VERBATIM_TURNS], turns[-_VERBATIM_TURNS:]
     tail_msgs = _render_turns(tail)
-    room = min(summary_token_cap(context_window), max(0, budget - _message_tokens(tail_msgs)))
+    cap = summary_token_cap(context_window)
+    if detailed and _message_tokens(tail_msgs) + cap > budget:
+        tail_msgs = _render_turns(tail, descriptions=False)
+    room = min(cap, max(0, budget - _message_tokens(tail_msgs)))
     if not head or not room:
         return tail_msgs, [], 0
     records = _separate_history_records(head)
@@ -2049,7 +2066,8 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     minimum = (room + 1) // 2
     notes = []
     blocked = set()
-    for msg, content in reversed(records):
+    details = []
+    for msg, content, full in reversed(records):
         if msg["role"] in blocked:
             continue
         cost = count_tokens(content)
@@ -2057,9 +2075,16 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
             blocked.add(msg["role"])
             continue
         notes.append({"role": msg["role"], "content": content})
+        if full != content:
+            details.append((notes[-1], full, count_tokens(full) - cost))
         if msg["role"] == "user":
             msg["text"] = ""  # Keep the quoted brief out of the system summary too.
         room -= cost
+    # Add displayed descriptions only after fitting actual choices, user notes and references.
+    for note, full, extra in details:
+        if extra <= room - minimum:
+            note["content"] = full
+            room -= extra
     summary = truncate_to_tokens(_summarize_turns(head, failures_first=bool(records)), room)
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 

@@ -15,6 +15,7 @@ from ..bot.local_llm import (
 )
 from ..bot._cli_common import resolve_comfy_mcp_argv
 from ..bot.agent_host import COMFY_MCP_ALLOWED_TOOLS
+from ..bot.assistant_history import selected_descriptions
 from . import bot_asks, chat_store, paid_guard
 from .settings import SETTINGS_SPEC, get_setting
 
@@ -240,7 +241,7 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
     return lines
 
 
-def _recorded_answers(block: dict) -> list[str]:
+def _recorded_answers(block: dict) -> list[tuple[str, str]]:
     questions, answers = block.get("questions"), block.get("answers")
     if (block.get("kind") != bot_asks.QUESTION_KIND or block.get("status") != "answered"
             or block.get("skipped") or not isinstance(questions, list)):
@@ -291,8 +292,13 @@ def _recorded_answers(block: dict) -> list[str]:
         if other:
             review["other_text"] = other
         label = "option review" if review_options else "answer"
-        lines.append(f"[Historical user {label}; no new action or approval: "
-                     + json.dumps(review, ensure_ascii=False) + "]")
+        prefix = f"[Historical user {label}; no new action or approval: "
+        core = prefix + json.dumps(review, ensure_ascii=False) + "]"
+        descriptions = selected_descriptions(options, selected)
+        if descriptions:
+            review["option_descriptions"] = descriptions
+        full = prefix + json.dumps(review, ensure_ascii=False) + "]" if descriptions else core
+        lines.append((core, full))
     return lines
 
 
@@ -310,7 +316,7 @@ def blocks_text(blocks: list[dict]) -> str:
         elif kind == "notice" and b.get("text"):
             parts.append(f"[notice: {b.get('text')}]")
         elif kind == "ask":
-            parts.extend(_recorded_answers(b))
+            parts.extend(full for _, full in _recorded_answers(b))
         # thinking / tool_use / tool_result / kit / skill: omitted on purpose
     parts.extend(format_ref_lines(refs_from_blocks(blocks)))
     return "\n".join(p for p in parts if p.strip()).strip()
@@ -352,8 +358,11 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
         # #234: each assistant turn records the shapes it placed and the failures,
         # so later context can keep id / type / model / prompt without the raw tool output.
         if row["role"] == "assistant":
-            cards = ["\n".join(lines) for b in row["blocks"]
-                     if b.get("type") == "ask" and (lines := _recorded_answers(b))]
+            cards = []
+            for block in row["blocks"]:
+                if block.get("type") == "ask" and (lines := _recorded_answers(block)):
+                    core, full = zip(*lines)
+                    cards.append({"core": "\n".join(core), "full": "\n".join(full)})
             if cards:
                 item["answer_cards"] = cards
             recorded = turn_result_from_blocks(row["blocks"])

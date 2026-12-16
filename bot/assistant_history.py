@@ -94,6 +94,18 @@ def _parse_json(value):
     return parsed if type(parsed) is dict else None
 
 
+def selected_descriptions(options: list, selected: list) -> dict[str, str]:
+    """Only displayed context for explicitly chosen options, separate from user input."""
+    return {
+        option["id"]: text.strip()
+        for option in options
+        if isinstance(option, dict) and isinstance(option.get("id"), str) and option["id"] in selected
+        and isinstance(option.get("label"), str)
+        and isinstance(text := option.get("description"), str) and text.strip() and len(text) <= 500
+        and not any(marker in text.lower() for marker in ("://", "data:image/", ";base64,", "/api/view"))
+    }
+
+
 def _choices_empty(value) -> bool:
     if not value:
         return True

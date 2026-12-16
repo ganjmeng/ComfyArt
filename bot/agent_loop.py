@@ -24,7 +24,7 @@ from . import self_check as sc_mod
 from .guide import PAID_TOOLS
 from .plan_quote import canon_key
 from . import reasoning_boost
-from .assistant_history import _is_ask_user, _parse_json, ask_result_unanswered
+from .assistant_history import _is_ask_user, _parse_json, ask_result_unanswered, selected_descriptions
 from .assistant_history import assistant_history_message as _assistant_history_message
 from .assistant_history import hide_unanswered_ask_choices as _hide_unanswered_ask_choices
 from .run_budget import ui_credits
@@ -558,12 +558,19 @@ def _summarize_ask_answers(function: dict, content: str) -> list[str]:
         labels = {o["id"]: o["label"] for o in options if isinstance(o, dict)
                   and isinstance(o.get("id"), str) and isinstance(o.get("label"), str)}
         ids = row.get("selected") if isinstance(row.get("selected"), list) else []
+        shown = answer.get("displayed_choices")
+        displayed = shown.get(key) if isinstance(shown, dict) else None
+        displayed = displayed if isinstance(displayed, list) else []
+        labels.update({o["id"]: o["label"] for o in displayed if isinstance(o, dict) and o.get("id") in ids
+                       and isinstance(o.get("id"), str) and isinstance(o.get("label"), str)})
         selected = [{"id": value, **({"label": labels[value]} if value in labels else {})}
                     for value in ids if isinstance(value, str) and value]
         other = row.get("other_text")
         other = other if isinstance(other, str) and other.strip() else ""
         if selected or other:
             record = {"question_id": key, "selected": selected, "other_text": other}
+            if descriptions := selected_descriptions(displayed, ids):
+                record["option_descriptions"] = descriptions
             native_review = question.get("reviewed_artboards") is True
             if native_review and len(selected) == 1 and selected[0]["id"] in labels:
                 record.update(_native_review_fields(answer, key))
@@ -612,24 +619,28 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
     answer_room = cap // 2
     for line in dict.fromkeys(reversed(answers)):
         record = _parse_json(line.removeprefix(_ASK_ANSWER_LINE))
-        core = line
+        core = with_reasons = line
+        if record and "option_descriptions" in record:
+            del record["option_descriptions"]
+            core = with_reasons = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
         if record and "option_reasons" in record:
             del record["option_reasons"]
             core = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
         size = text_tokens(core + "\n")
         if size <= cap and (not retained or size <= answer_room):
-            retained.append((core, line, size))
+            retained.append((core, with_reasons, line))
             cap -= size
             answer_room -= size
-    # Keep the selected labels before spending any remaining space on option reasons.
-    answer_lines = []
-    for core, full, size in retained:
-        extra = text_tokens(full + "\n") - size if full != core else 0
-        if extra <= cap:
-            answer_lines.append(full)
-            cap -= extra
-        else:
-            answer_lines.append(core)
+    # Prefer user reasons to displayed descriptions, even across different questions.
+    answer_lines = [row[0] for row in retained]
+    for tier in (1, 2):
+        for i, row in enumerate(retained):
+            if row[tier] == row[tier - 1] or answer_lines[i] != row[tier - 1]:
+                continue
+            extra = text_tokens(row[tier] + "\n") - text_tokens(answer_lines[i] + "\n")
+            if extra <= cap:
+                answer_lines[i] = row[tier]
+                cap -= extra
     kept = []
     # Give newly folded results room even after the previous summary filled its budget.
     for line in reversed(lines):

@@ -497,6 +497,42 @@ def test_repeated_compaction_keeps_review_bindings_and_reasons(multi):
         ]
 
 
+def test_selected_descriptions_survive_refolding_without_crowding_out_answers():
+    from ComfyArt.api.mcp_tools.bot_tools import question_result
+
+    questions = [
+        {"id": key, "options": [{"id": "a", "label": "A", "description": description, "image_url": "preview.png"},
+                                {"id": "b", "label": "B", "description": "Discarded", "recommended": True}]}
+        for key, description in (("layout", "Align the title and subject"), ("light", "Backlight"))
+    ]
+    result = {"status": "answered", "answers": {q["id"]: {"selected": ["a"]} for q in questions}}
+    # The model's original proposal can differ from the final card.
+    proposed = [{**q, "options": [{"id": "a", "label": "Stale", "description": "Incorrect"}]} for q in questions]
+
+    def response():
+        receipt = question_result({"questions": questions}, result, "")
+        assert receipt["answers"] == result["answers"]
+        assert all(word not in str(receipt) for word in ("preview.png", "Discarded"))
+        return {"role": "tool", "tool_call_id": "t0", "content": json.dumps(receipt)}
+
+    group = [{"role": "assistant", "tool_calls": [_tc(0, "ask_user", {"questions": proposed})]}, response()]
+    summary = agent_loop._summarize([group])
+    previous = ({"content": f"{agent_loop._SUMMARY_HEAD}\n{summary}"},)
+    assert agent_loop._summarize([], previous=previous) == summary
+    assert all(word not in summary for word in ("Discarded", "Stale", "Incorrect"))
+    answers = [line for line in summary.splitlines() if line.startswith(agent_loop._ASK_ANSWER_LINE)]
+    for q, line in zip(questions, answers, strict=True):
+        row = json.loads(line.removeprefix(agent_loop._ASK_ANSWER_LINE))
+        assert row["question_id"] == q["id"]
+        assert row["option_descriptions"] == {"a": q["options"][0]["description"]}
+
+    for q in questions:
+        q["options"][0]["description"] = "光" * 400
+    group[1] = response()
+    tight = agent_loop._summarize([group], cap=200)
+    assert "layout" in tight and "light" in tight and "光" not in tight
+
+
 def test_rolling_compaction_stays_bounded_and_keeps_the_latest_complete_step():
     heading = f"{agent_loop._SUMMARY_HEAD}\n"
     head = [{"role": "system", "content": "Keep the reference."},
