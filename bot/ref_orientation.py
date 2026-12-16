@@ -54,13 +54,24 @@ def content_box(img) -> tuple[int, int, int, int] | None:
     return box
 
 
+def exif_orientation(image) -> int:
+    """Read only declared orientation. PNG getexif() otherwise forces a full decode."""
+    if "exif" not in image.info:
+        return 1
+    value = image.getexif().get(274, 1)
+    return value if isinstance(value, int) and 1 <= value <= 8 else 1
+
+
 def reference_orientation(data: bytes) -> str | None:
     """portrait / landscape / square for an image file's bytes; None when it cannot be decoded."""
-    from PIL import Image
+    from PIL import Image, ImageOps
 
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
+        # Trim the card using the displayed rows, not the camera's stored rows.
+        if exif_orientation(img) != 1:
+            img = ImageOps.exif_transpose(img)
     except Exception:
         return None
     box = content_box(img)

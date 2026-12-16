@@ -5,10 +5,11 @@ import base64
 import io
 from pathlib import Path
 
+import pytest
 from PIL import Image, ImageDraw
 
 from ComfyArt.bot.ref_orientation import content_box, first_image_bytes, reference_orientation, reference_ratio
-from ComfyArt.bot.skill_output import apply_generate, run_hint
+from ComfyArt.bot.skill_output import apply_generate, image_size, ref_ratio, run_hint
 
 ROOT = Path(__file__).resolve().parent.parent
 COVER = (ROOT / "docs/design/640/78/gold/before-after/cover.webp").read_bytes()
@@ -27,6 +28,15 @@ def _png(w, h, card=None, bg=(30, 32, 40), gradient=False):
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
+
+
+def _oriented_jpeg(data, orientation):
+    with Image.open(io.BytesIO(data)) as img:
+        exif = img.getexif()
+        exif[274] = orientation
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=95, exif=exif)
+        return buf.getvalue()
 
 
 def _noise(w, h):
@@ -106,6 +116,62 @@ def test_priority_user_ratio_then_reference_then_default():
     assert (out["width"], out["height"]) == (1024, 1024)
     out = _gen("make a before-after card", None, refs=())
     assert (out["width"], out["height"], out["ratio"]) == (1920, 1080, "16:9")
+
+
+@pytest.mark.parametrize("orientation, red_at", [(6, (30, 10)), (2, (70, 30))])
+def test_planner_uses_display_pixels_once(orientation, red_at):
+    from ComfyArt.api.bot_media import planner_jpeg
+
+    source = Image.new("RGB", (80, 60), "blue")
+    source.paste("red", (0, 0, 40, 60))
+    buf = io.BytesIO()
+    source.save(buf, "PNG")
+    data = _oriented_jpeg(buf.getvalue(), orientation)
+    size = (60, 80) if orientation == 6 else (80, 60)
+    for _ in range(2):  # attachment and planner copies
+        preview = planner_jpeg(data)
+        assert (preview["width"], preview["height"]) == size
+        data = base64.b64decode(preview["data"])
+        with Image.open(io.BytesIO(data)) as im:
+            assert im.size == size and 274 not in im.getexif()
+            assert im.getpixel(red_at)[0] > 230
+
+
+def test_exif_rotation_survives_alpha_compositing_and_reduction():
+    from ComfyArt.api.bot_media import planner_jpeg
+
+    source = Image.new("RGBA", (6272, 64))
+    source.paste("white", (0, 0, 3136, 64))
+    buf = io.BytesIO()
+    exif = source.getexif()
+    exif[274] = 8
+    source.save(buf, "PNG", exif=exif)
+    preview = planner_jpeg(buf.getvalue())
+    with Image.open(io.BytesIO(base64.b64decode(preview["data"]))) as im:
+        assert im.size == (16, 1568)
+        assert im.getpixel((8, 32)) == (229, 229, 229)
+        assert im.getpixel((8, 1200)) == (255, 255, 255)
+
+
+def test_exif_rotation_follows_card_inside_backdrop():
+    # The stored portrait card rotates to landscape inside a portrait backdrop.
+    ref = _oriented_jpeg(_png(800, 600, card=(220, 50, 580, 550)), 6)
+    assert reference_ratio(ref) == "16:9"
+    out = _gen("make a before-after card", ref, ratio="4:5")
+    assert (out["width"], out["height"], out["ratio"]) == (1920, 1080, "16:9")
+    out = _gen("make a before-after card, ratio 4:5", ref)
+    assert (out["width"], out["height"], out["ratio"]) == (1024, 1280, "4:5")
+
+
+@pytest.mark.parametrize(
+    "orientation, size, card_ratio, follow_ratio",
+    [(6, (600, 800), "4:5", "3:4"), (2, (800, 600), "16:9", "4:3")],
+)
+def test_exif_orientation_for_full_bleed_reference(orientation, size, card_ratio, follow_ratio):
+    ref = _oriented_jpeg(_png(800, 600, gradient=True), orientation)
+    assert reference_ratio(ref) == card_ratio
+    assert image_size(ref) == size
+    assert ref_ratio("person-swap", ref) == follow_ratio
 
 
 def test_model_invented_ratio_still_overridden_with_reference():
