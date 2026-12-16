@@ -595,6 +595,7 @@ async def test_contact_sheet_background_validates_before_render_and_composites_a
     assert key != _view_canvas_key("view_canvas", args)
 
     requests = []
+    current = False
 
     async def render(action, options, *_, **kwargs):
         requests.append(options)
@@ -603,7 +604,8 @@ async def test_contact_sheet_background_validates_before_render_and_composites_a
         tile = Image.new("RGBA", (96, 48), (255, 0, 255, 0))
         tile.putpixel((1, 0), (0, 128, 224, 128))
         tile.save(png, "PNG")
-        return {"png": base64.b64encode(png.getvalue()).decode()}
+        return {"png": base64.b64encode(png.getvalue()).decode(),
+                "_transparent_tile": current and options.get("_transparent_tile")}
 
     monkeypatch.setattr(canvas, "submit_command", render)
     view = canvas._relay("view_canvas")
@@ -619,6 +621,10 @@ async def test_contact_sheet_background_validates_before_render_and_composites_a
     assert "sheet_background" not in default
     with Image.open(io.BytesIO(base64.b64decode(default["_images"][0]["data"]))) as image:
         assert image.getpixel((0, 0)) == (229, 229, 229)
+    assert all("_transparent_tile" not in opts for opts in requests)
+    with pytest.raises(ValueError, match="Reload"):
+        await view(colored)
+    current = True
     result = await view(colored)
     assert result["sheet_background"] == "#a04020"
     tile = result["tiles"][0]

@@ -265,7 +265,11 @@ async def _contact_sheet(args, timeout):
         options = {"ids": [shape_id], "max_px": max(sizes[i]) if sizes else side - 4}
         if crops:
             options["crop"] = crops[i]
+        elif background:
+            options["_transparent_tile"] = True
         reply = await submit_command("view_canvas", options, PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
+        if background and not crops and reply.get("_transparent_tile") is not True:
+            raise ValueError("Reload the canvas to preview a sheet_background with transparency")
         # Whole previews may omit source metadata, but must not contradict the requested tile.
         if not crops and (reply.get("id") not in (None, shape_id) or reply.get("crop") is not None):
             raise ValueError(f"Unexpected preview for {shape_id}: expected the whole shape")
@@ -316,6 +320,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and args.keys() & {"tile_crops", "tile_width", "sheet_background"}:
             raise ValueError("tile_crops, tile_width and sheet_background require contact_sheet=true")
+        if action == "view_canvas":
+            args.pop("_transparent_tile", None)
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":

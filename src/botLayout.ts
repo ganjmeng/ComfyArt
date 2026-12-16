@@ -612,7 +612,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     const maxPx = Math.max(1, Math.min(2048, Math.floor(Number(args.max_px) || VIEW_MAX_PX)))
     // Retain up to 2x detail on small placements when the requested budget allows it.
     const scale = Math.min(2, maxPx / Math.max(bounds.w, bounds.h))
-    const { blob } = await exportImage(editor, ids, { format: 'png', background: true, scale, pixelRatio: 1 })
+    // Preserve alpha until the sheet compositor applies the requested display color.
+    const transparentTile = args._transparent_tile === true
+    const { blob } = await exportImage(editor, ids, { format: 'png', background: !transparentTile, scale, pixelRatio: 1 })
     // Export can trim whitespace or include strokes. Measure the actual PNG before reporting its size.
     const image = await createImageBitmap(blob)
     try {
@@ -629,6 +631,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       }
       return {
         ...source, width, height,
+        ...(transparentTile ? { _transparent_tile: true } : {}),
         bounds: { x: Math.round(bounds.x), y: Math.round(bounds.y), width: Math.round(bounds.w), height: Math.round(bounds.h) },
         png: await blobBase64(preview),
       }
