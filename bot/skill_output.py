@@ -815,6 +815,9 @@ def fill_unpinned_fallback(args: dict, skill: object) -> dict:
     from ..api.auto_models import skill_pin
     if skill_pin(skill_id):
         return args
+    # Skill identity also travels on calls whose explicit size needs no fallback.
+    if not str(args.get("skill") or "").strip():
+        args["skill"] = skill_id
     if args.get("width") and args.get("height"):
         return args
     if args.get("resolution") or args.get("edit_resolution"):
@@ -836,7 +839,6 @@ def fill_unpinned_fallback(args: dict, skill: object) -> dict:
     # The page audits the downloaded file; a provider that still returns a small
     # file is reported instead of being silently delivered as the result.
     args["size_lock"] = True
-    args.setdefault("skill", skill_id)
     return args
 
 
