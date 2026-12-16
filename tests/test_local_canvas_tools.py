@@ -77,6 +77,24 @@ async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch)
     assert await get_canvas({"export_revisions_for": ["shape:f"]}) == scene
 
 
+async def test_frame_preview_keeps_raw_text_bounds_private(monkeypatch):
+    frame = "shape:frame"
+    view = canvas.TOOLS["view_canvas"]["handler"]
+    reply = {"id": frame, "png": "bytes"}
+
+    async def submit(*args, **kwargs):
+        return dict(reply)
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    expected = {"id": frame, "_images": [{"data": "bytes", "mime": "image/png"}]}
+    assert await view({"ids": [frame]}) == expected  # old browser
+    box = {"x": 0, "y": 0, "width": 60, "height": 24}
+    reply["_text_boxes"] = [None, {**box, "id": "bad id"}, {**box, "id": "shape:a"}, {**box, "id": "shape:b"}]
+    for args in ({}, {"ids": ["shape:other"]}, {"ids": [frame, "shape:other"]}, {"ids": [frame], "crop": box}):
+        assert await view(args) == expected
+    assert await view({"ids": [frame]}) == {**expected, "text_box_overlaps": [["shape:a", "shape:b"]]}
+
+
 def test_canvas_pagination_drops_cross_page_overlap_hints():
     from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
 

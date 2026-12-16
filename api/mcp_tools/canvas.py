@@ -274,15 +274,24 @@ async def _contact_sheet(args, timeout):
     return result
 
 
-def _text_box_overlaps(shapes: list) -> list[list[str]]:
+def _text_box_overlaps(shapes: list, *, preview_frame: str | None = None) -> list[list[str]]:
     """Compare page bounds within this browser batch, not glyphs or line spacing."""
     frames = {}
     pairs = []
-    for shape in shapes[:300]:  # get_canvas browser batch limit
-        if not isinstance(shape, dict) or shape.get("type") != "ca-text":
+    for shape in shapes[:300]:  # shared browser batch limit
+        if not isinstance(shape, dict):
             continue
-        frame, sid, name = shape.get("frame"), shape.get("id"), shape.get("name")
-        if not all(isinstance(v, str) and v.strip() for v in (frame, sid, name)):
+        sid = shape.get("id")
+        if preview_frame is None:
+            frame, name = shape.get("frame"), shape.get("name")
+            if shape.get("type") != "ca-text" or not isinstance(name, str) or not name.strip():
+                continue
+        else:
+            # Preview boxes come from visible direct text children, without their copy.
+            if not isinstance(sid, str) or not re.fullmatch(r"shape:\S+", sid):
+                continue
+            frame = preview_frame
+        if not all(isinstance(v, str) and v.strip() for v in (frame, sid)):
             continue
         x, y, w, h = (shape.get(key) for key in ("x", "y", "width", "height"))
         # describe() rounds to integer pixels. Height 1 is the initial layout placeholder.
@@ -411,6 +420,14 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if action == "view_canvas":
+            boxes = result.pop("_text_boxes", None)
+            frame = result.get("id")
+            if (isinstance(boxes, list) and isinstance(frame, str) and frame.startswith("shape:")
+                    and args.get("ids") == [frame] and "crop" not in args and "skill_image" not in args):
+                overlaps = _text_box_overlaps(boxes, preview_frame=frame)
+                if overlaps:
+                    result["text_box_overlaps"] = overlaps
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:
@@ -1239,6 +1256,9 @@ SPECS: dict[str, dict] = {
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
+        "For one full crop-ready frame, text_box_overlaps may list up to 8 pairs of visible text IDs "
+        "among the first 300 direct children. Check those IDs with get_canvas and inspect a crop before "
+        "adjusting. Intersecting boxes do not prove glyph collisions. "
         "With crop, pass one upright "
         "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
         "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "

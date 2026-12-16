@@ -1,4 +1,4 @@
-"""Check that a read-only preview crop matches the original artboard render."""
+"""Check read-only artboard preview crops and text overlap diagnostics."""
 
 from base64 import b64decode
 from io import BytesIO
@@ -48,8 +48,20 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                                          "height": 180, "fill": "#f4ece0"})
                 await call("add_shape", {"kind": "rect", "frame": fid, "x": 30, "y": 35, "width": 60,
                                          "height": 40, "fill": "#274f8e"})
-                await call("add_text", {"frame": fid, "x": 134, "y": 56, "width": 102, "font_size": 25,
-                                        "text": "Cut at edge", "color": "#181f2f"})
+                title, _ = await call("add_text", {"frame": fid, "x": 134, "y": 56, "width": 102,
+                                                 "font_size": 25, "text": "Cut at edge", "color": "#181f2f"})
+                label, _ = await call("add_text", {"frame": fid, "x": 232, "y": 56, "width": 20,
+                                                 "font_size": 16, "text": "A"})
+                other, _ = await call("create_frame", {"name": "Other", "x": 420, "y": 180,
+                                                      "width": 100, "height": 100})
+                text_ids = [title["id"], label["id"]]
+                for x, text in ((0, "B"), (16, "C")):
+                    item, _ = await call("add_text", {"frame": other["id"], "x": x, "y": 56, "width": 20,
+                                                     "font_size": 16, "text": text})
+                    text_ids.append(item["id"])
+                await page.wait_for_function(
+                    "ids => ids.every(id => window.__caEditor.getShapePageBounds(id)?.h > 1)", arg=text_ids,
+                )
                 crop = {"x": 30, "y": 35, "width": 150, "height": 80}
                 params = {"ids": [fid], "crop": crop}
                 await call("view_canvas", {"crop": crop}, error="exactly one artboard")
@@ -81,6 +93,15 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                 with Image.open(BytesIO(await saved.body())) as full, Image.open(BytesIO(full_size_crop)) as closeup:
                     assert ImageChops.difference(full.crop((30, 35, 180, 115)).convert("RGB"),
                                                  closeup.convert("RGB")).getbbox() is None
+
+                preview = {"ids": [fid]}
+                full_view, [_] = await call("view_canvas", preview)
+                assert full_view["text_box_overlaps"] == [[title["id"], label["id"]]]
+                # update_shapes takes page coordinates. The title ends at artboard x=236.
+                await call("update_shapes", {"updates": [{"id": label["id"], "x": 120 + 236}]})
+                touching, [_] = await call("view_canvas", preview)
+                assert "text_box_overlaps" not in touching
+
                 await call("update_shapes", {"updates": [{"id": fid, "rotation": 90}]})
                 await call("view_canvas", params, error="upright artboard")
                 assert not mock_ws["quotes"] and not mock_ws["submits"]
