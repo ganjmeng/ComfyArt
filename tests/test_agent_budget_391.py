@@ -104,7 +104,7 @@ class Rig:
                     raise r
                 return r
             return {"result": {"tools": [{"name": t} for t in (
-                "generate_image", "get_canvas", "add_text", "wait_generation", "update_shapes")]}}
+                "generate_image", "get_canvas", "add_text", "wait_generation", "update_shapes", "adjust_image")]}}
         mon.setattr(self.p, "_request_json", fake_request)
 
         async def fake_call(session, endpoint, name, arguments):
@@ -278,6 +278,24 @@ async def test_shape_edit_hint_keeps_same_tool_stop(monkeypatch, store):
     assert "合并剩余修改" not in json.dumps(r.requests[3], ensure_ascii=False)
     assert "合并剩余修改" not in json.dumps(store.get_run(res.run["run_id"])["state"], ensure_ascii=False)
     assert not any("合并剩余修改" in event.text for event in events)
+
+
+async def test_adjust_preview_warns_before_stopping(monkeypatch, store):
+    def script(_, n):
+        if not n:
+            return calls(("get_canvas", {"ids": ["shape:a"]}))
+        return calls(("adjust_image", {"id": "shape:a", "adjust": {"shadows": n}}), ("get_canvas", {}))
+
+    r = Rig(monkeypatch, script, store=store,
+            mcp=lambda name, a, i: json.dumps(a if name == "adjust_image" else {"shapes": [{"id": "shape:a"}]}))
+    res, events = await r.send("检查并调整颜色")
+    assert stop_of(res)["sub"] == "same_tool" and len(r.requests) == 5
+    assert r.requests[2][-1]["role"] == "tool"
+    for request, note in zip(r.requests[3:], ("合并剩余修改", "不要继续微调")):
+        hint = request[-1]["content"]
+        assert note in hint and "adjust_image" in hint and "update_shapes" not in hint
+        assert hint not in json.dumps(store.get_run(res.run["run_id"])["state"], ensure_ascii=False)
+        assert not any(hint in event.text for event in events)
 
 
 async def test_stuck_repeat(monkeypatch, store):

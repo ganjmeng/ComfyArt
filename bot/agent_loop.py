@@ -645,18 +645,19 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
 
 def _shape_edit_hint(tracker: ProgressTracker, lang: str) -> str:
     """Warn before the same-tool stop, without changing its counters."""
-    if tracker.last_tool != "update_shapes" or not tracker.same_tool_run or tracker.fail_run:
+    tool = tracker.last_tool
+    if tool not in ("update_shapes", "adjust_image") or not tracker.same_tool_run or tracker.fail_run:
         return ""
     remaining = tracker.same_tool_max - tracker.same_tool_run
     if remaining == 1:
-        return ("系统提示：连续调整已有图层只剩一轮。先核对已有预览，若确需修正，用一次 update_shapes 合并剩余修改。"
+        return (f"系统提示：连续调整已有图层只剩一轮。先核对已有预览，若确需修正，用一次 {tool} 合并剩余修改。"
                 "达标后按要求交付。" if lang == "zh" else
                 "System note: One consecutive shape-edit round remains. Check existing previews first. If needed, batch the remaining "
-                "edits in one update_shapes call. Deliver as requested once the result is ready.")
+                f"edits in one {tool} call. Deliver as requested once the result is ready.")
     if remaining == 0:
-        return ("系统提示：再次连续调用 update_shapes 会中止任务。不要继续微调。核对已有预览，达标后按要求导出或交付，"
+        return (f"系统提示：再次连续调用 {tool} 会中止任务。不要继续微调。核对已有预览，达标后按要求导出或交付，"
                 "否则说明尚未满足的要求。" if lang == "zh" else
-                "System note: Another consecutive update_shapes step will stop the run. Stop fine-tuning. "
+                f"System note: Another consecutive {tool} step will stop the run. Stop fine-tuning. "
                 "Check existing previews. If ready, export or deliver as requested. Otherwise explain what remains unmet.")
     return ""
 
