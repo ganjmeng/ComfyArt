@@ -858,11 +858,18 @@ def fill_unpinned_fallback(args: dict, skill: object) -> dict:
 # #979: the lock itself names the template so a relay pass (no user text) can be
 # filled the same way. Kept on the single Output-lock line, which #905/#978 already
 # strip before reading the user's own words.
+SKILL_START_RE = re.compile(r"Use the ComfyArt skill (['\"])(.+?)\1 for this task")
 _TEMPLATE_ID_RE = re.compile(r"(?:^|\n)Output lock:[^\n]*?\btemplate=([A-Za-z0-9_.-]+)")
 
 
 def preset_from_text(text: object) -> str:
-    m = _TEMPLATE_ID_RE.search(str(text or ""))
+    # compose_provider_text places the lock next to the skill directive.
+    # Memory, template copy and examples in the brief are separate paragraphs.
+    header = str(text or "")
+    start = SKILL_START_RE.search(header)
+    if start:
+        header = header[start.end():].partition("\n\n")[0]
+    m = _TEMPLATE_ID_RE.search(header)
     return m.group(1) if m else ""
 
 

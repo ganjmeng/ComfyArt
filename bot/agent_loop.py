@@ -174,19 +174,16 @@ def _wait_still_running(obs: list) -> bool:
 
 
 
-_SKILL_START_RE = re.compile(r"Use the ComfyArt skill (['\"])(.+?)\1 for this task")
-
-
 def _message_selection(messages: list) -> tuple[str, str]:
     """Stop at the latest selection even when it has no template (#1585)."""
-    from .skill_output import preset_from_text
+    from .skill_output import SKILL_START_RE, preset_from_text
     for m in reversed(messages or []):
         if m.get("role") != "user":
             continue
         c = m.get("content")
         if isinstance(c, list):
             c = " ".join(str(p.get("text") or "") for p in c if isinstance(p, dict))
-        hit = _SKILL_START_RE.search(str(c or ""))
+        hit = SKILL_START_RE.search(str(c or ""))
         if hit:
             return hit.group(2).strip(), preset_from_text(c)
     return "", ""
@@ -207,10 +204,15 @@ def current_selection(messages: list, chat_id: str = "") -> tuple[str, str]:
         return selected
     try:
         from ..api.skill_param_guard import context_from_chat
-        from .skill_output import resolve
+        from .skill_output import PRESET_PLAN_SKILLS, plan_for, resolve
         context = context_from_chat(chat_id)
-        sid = context.skill_id or resolve(context.skill) or ""
-        return sid, context.preset_id if sid else ""
+        skill = context.skill_id or resolve(context.skill) or ""
+        # Match the effective lock even for retired templates. A template-less
+        # start stays empty, including imported skills with no output table.
+        sid = resolve(skill)
+        if context.preset_id and sid in PRESET_PLAN_SKILLS:
+            return skill, plan_for(sid, context.preset_id)["preset"]
+        return skill, ""
     except Exception:  # noqa: BLE001 — lookup must never break a turn
         return "", ""
 

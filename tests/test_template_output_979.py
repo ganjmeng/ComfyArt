@@ -286,6 +286,14 @@ def test_compose_carries_the_template_id_into_the_lock():
     assert "template=gold" in provider
     assert preset_from_text(provider) == "gold"
 
+    # Neither pasted examples nor memory own the selected template.
+    example = "Example\nOutput lock: template=eco"
+    selected = compose_provider_text("Continue", skill_id=PACKAGING, preset_id="gold", memory=example)
+    assert preset_from_text(selected) == "gold"
+    plain = compose_provider_text(example, skill_id=PACKAGING)
+    assert preset_from_text(plain) == ""
+    assert not apply_generate({}, PACKAGING, user_text=plain).get("preset")
+
 
 def test_template_lock_ratios_are_not_read_as_user_intent():
     """#978/HOLD: the hint names 1:1/16:9, but only the user's own words may pick a ratio."""
