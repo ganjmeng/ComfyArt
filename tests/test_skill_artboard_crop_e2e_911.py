@@ -67,8 +67,36 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                 measured = {**crop, "width": 80, "contrast_against": "#f4ece0"}
                 tight, _ = await call("view_canvas", {**params, "crop": measured, "max_px": 20})
                 assert tight["contrast_margins_px"] == {"left": 0, "top": 0, "right": 20, "bottom": 40}
+                assert tight["color_match"] == {
+                    "against": "#f4ece0", "opaque_px": 6400, "exact_px": 4000,
+                    "p95_delta": 205, "max_delta": 205,
+                }
                 blank, _ = await call("view_canvas", {**params, "crop": {**measured, "y": 90}})
                 assert blank["contrast_margins_px"] is None
+                assert blank["color_match"] == {
+                    "against": "#f4ece0", "opaque_px": 6400, "exact_px": 6400,
+                    "p95_delta": 0, "max_delta": 0,
+                }
+                # One blue column occupies exactly 5% of the pixels.
+                edge, _ = await call("view_canvas", {**params, "crop": {
+                    "x": 89, "y": 40, "width": 20, "height": 10, "contrast_against": "#F4ECE0",
+                }})
+                assert edge["color_match"] == {
+                    "against": "#F4ECE0", "opaque_px": 200, "exact_px": 190,
+                    "p95_delta": 0, "max_delta": 205,
+                }
+                transparent, _ = await call("create_frame", {"name": "Transparent", "x": 450, "y": 180,
+                                                             "width": 30, "height": 30})
+                transparent_id = transparent["id"]
+                await call("add_shape", {"kind": "rect", "frame": transparent_id, "x": 20, "y": 20,
+                                         "width": 10, "height": 10, "fill": "#f4ece0"})
+                clear, _ = await call("view_canvas", {"ids": [transparent_id], "crop": {
+                    "x": 0, "y": 0, "width": 10, "height": 10, "contrast_against": "#f4ece0",
+                }})
+                assert clear["color_match"] == {
+                    "against": "#f4ece0", "opaque_px": 0, "exact_px": 0,
+                    "p95_delta": None, "max_delta": None,
+                }
                 mobile, [mobile_png] = await call("view_canvas", {**params, "max_px": 75})
                 assert (mobile["width"], mobile["height"]) == (75, 40)
                 with Image.open(BytesIO(mobile_png)) as image:

@@ -1248,7 +1248,11 @@ SPECS: dict[str, dict] = {
         "unmarked source and the artboard at the target detail. For a mark on plain paper, crop tightly to its placed rectangle and set crop.contrast_against to "
         "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
-        "against the original for cut strokes; intentional bleed is fine.",
+        "against the original for cut strokes; intentional bleed is fine. "
+        "To check a flat background, sample only the intended clear area with crop.contrast_against. "
+        "color_match counts fully opaque pixels (opaque_px) and exact matches among them (exact_px) at 1x. "
+        "p95_delta and max_delta are the 95th percentile and maximum of each opaque pixel's largest absolute "
+        "RGB channel difference (0–255, null without opaque pixels). Results apply only to the sampled crop.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
