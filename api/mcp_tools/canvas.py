@@ -1339,7 +1339,8 @@ SPECS: dict[str, dict] = {
                               "required": ["subject", "purpose", "subject_geometry", "appearance", "panels"]},
          "frame_direction": {"type": "string", "description":
              "Optional per-image composition in a set. Keep shared appearance and lighting in prompt. "
-             "Describe only this frame's viewpoint, gaze or pose here. Do not change identity, references or shot size."},
+             "Keep the viewpoint, gaze and action within this frame. Do not repeat preset crop boundaries. "
+             "Do not change identity, references or shot size."},
          "shot": {"type": "string", "enum": ["closeup", "half", "three_quarter", "full"],
                   "description": "portrait-studio only: the shot size of this one image"},
          "output_format": {"type": "string", "enum": ["png", "jpeg", "webp", "gif", "svg"]},
