@@ -820,6 +820,9 @@ def fill_unpinned_fallback(args: dict, skill: object) -> dict:
     from ..api.auto_models import skill_pin
     if skill_pin(skill_id):
         return args
+    # A tier or explicit pixels skip size fallback, not the installed skill ID.
+    if not str(args.get("skill") or "").strip():
+        args["skill"] = skill_id
     if args.get("width") and args.get("height"):
         return args
     # Imported plans may use the provider spelling. Resolve it before the
@@ -849,7 +852,6 @@ def fill_unpinned_fallback(args: dict, skill: object) -> dict:
     # The page audits the downloaded file; a provider that still returns a small
     # file is reported instead of being silently delivered as the result.
     args["size_lock"] = True
-    args.setdefault("skill", skill_id)
     return args
 
 

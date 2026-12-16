@@ -321,6 +321,10 @@ def context_from_chat(chat_id: str) -> GenContext:
     skill_at = -1
     uploads_from = 0
     for i, msg in enumerate(messages):
+        # Match bot_turns._replay_uploads. A queued turn may never start.
+        user = msg.get("role") == "user"
+        if user and msg.get("status", "done") != "done":
+            continue
         blocks = msg.get("blocks") or []
         if not isinstance(blocks, list):
             blocks = []
@@ -330,11 +334,12 @@ def context_from_chat(chat_id: str) -> GenContext:
             ctx = GenContext(skill="text-to-image")
             skill_at = i
             uploads_from = i
-        # Skill start: display chip or the provider-text regex if it was stored.
+        # Only a user starts a skill. Assistant examples may quote a start line.
+        # Still process their answered cards below.
         found_skill = ""
         found_skill_id = ""
         found_preset_id = ""
-        for b in blocks:
+        for b in blocks if user else ():
             name = _skill_from_block(b)
             if name:
                 found_skill = name
@@ -344,7 +349,7 @@ def context_from_chat(chat_id: str) -> GenContext:
             if hit:
                 found_skill = hit.group(2).strip()
         content = msg.get("content") or msg.get("provider_text") or ""
-        if not found_skill and isinstance(content, str):
+        if user and not found_skill and isinstance(content, str):
             hit = _SKILL_START_RE.search(content)
             if hit:
                 found_skill = hit.group(2).strip()

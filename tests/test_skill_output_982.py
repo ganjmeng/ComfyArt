@@ -486,15 +486,20 @@ def test_explicit_size_wins_only_for_a_custom_floor():
     poster = apply_generate({"skill": "yingzao", "prompt": "x",
                              "width": 1536, "height": 1024, "ratio": "1:1"}, "yingzao")
     assert (poster["width"], poster["height"], poster["ratio"]) == (1536, 2048, "3:4")
-    # A custom skill has no contract: explicit pixels and a tier are honored.
-    explicit = apply_generate({"prompt": "x", "width": 1536, "height": 1024}, "my-custom-skill")
-    assert (explicit["width"], explicit["height"]) == (1536, 1024)
-    assert "size_lock" not in explicit
-    tier = apply_generate({"prompt": "x", "resolution": "2k"}, "my-custom-skill")
-    assert "width" not in tier and "height" not in tier
-    tier_ratio = apply_generate({"prompt": "x", "ratio": "16:9", "resolution": "2k"}, "my-custom-skill")
-    assert "width" not in tier_ratio and "height" not in tier_ratio
-    assert apply_generate({"prompt": "x", "aspect_ratio": "16:9", "resolution": "2k"}, "my-custom-skill") == tier_ratio
+    custom = "my-custom-skill"
+    for size in (
+        {"width": 1536, "height": 1024},
+        {"resolution": "2k"},
+        {"ratio": "16:9", "resolution": "2k"},
+        {"edit_resolution": "2k"},
+    ):
+        for skill_arg in ({}, {"skill": ""}):
+            args = {"prompt": "x", **size, **skill_arg}
+            assert apply_generate(args, custom) == {**args, "skill": custom}
+    args = {"prompt": "x", "width": 1536, "height": 1024, "skill": "another-custom-skill"}
+    assert apply_generate(args, custom) == args
+    tier = {"prompt": "x", "resolution": "2k", "aspect_ratio": "16:9"}
+    assert apply_generate(tier, custom) == {"prompt": "x", "resolution": "2k", "ratio": "16:9", "skill": custom}
 
 
 def test_provisional_rows_are_explicit_not_final():

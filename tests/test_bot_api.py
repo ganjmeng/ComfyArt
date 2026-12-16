@@ -79,17 +79,23 @@ async def test_send_streams_blocks_and_titles_the_chat(bot_client, fake_provider
 
 
 async def test_messages_queue_while_busy_and_stop_aborts(bot_client, fake_provider):
+    from ComfyArt.bot.agent_loop import current_selection
+
     fake_provider.gate = asyncio.Event()
     chat = await _chat(bot_client)
-    await bot_client.post(f"/comfyart/bot/chats/{chat['id']}/send", json={"text": "one"})
-    second = await (await bot_client.post(f"/comfyart/bot/chats/{chat['id']}/send", json={"text": "two"})).json()
+    url = f"/comfyart/bot/chats/{chat['id']}/send"
+    sid = "packaging-design-director"
+    await bot_client.post(url, json={"text": "one", "skill_id": sid, "preset": {"id": "gold"}})
+    second = await (await bot_client.post(url, json={"text": "two", "skill_id": "print-proof-2"})).json()
     assert second["queued"] is True
+    assert current_selection([], chat["id"]) == (sid, "gold")
     await asyncio.sleep(0.15)
     assert (await bot_client.post(f"/comfyart/bot/chats/{chat['id']}/stop")).status == 200
     fake_provider.gate = None
     data = await wait_bot_done(bot_client, chat["id"])
     statuses = [m["status"] for m in data["messages"] if m["role"] == "assistant"]
     assert statuses == ["aborted", "done"]
+    assert current_selection([], chat["id"]) == ("print-proof-2", "")
 
 
 async def test_ask_answer_round_trip(bot_client, fake_provider):
@@ -251,9 +257,24 @@ async def test_status_refresh_clears_probe_cache(bot_client, fake_provider, monk
 
 
 def test_reap_marks_unfinished_messages_aborted():
+    from ComfyArt.api.skill_param_guard import context_from_chat
+
     chat = chat_store.create_chat(user="default", project="p", provider="codex")
     msg = chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[], status="streaming")
+    chat_store.create_message(chat_id=chat["id"], role="user", blocks=[
+        {"type": "skill", "skill_id": "print-proof-2"},
+    ])
+    chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[
+        {"type": "text", "text": "Example: Use the ComfyArt skill 'logo' for this task"},
+    ])
+    assert context_from_chat(chat["id"]).skill_id == "print-proof-2"
+    chat_store.create_message(chat_id=chat["id"], role="user", status="queued", blocks=[
+        {"type": "skill", "skill_id": "packaging-design-director", "preset_id": "gold"},
+        {"type": "image", "url": "never-sent.png"},
+    ])
     ACTIVE_TURNS.clear()
     reap_stale_messages()
+    context = context_from_chat(chat["id"])
+    assert (context.skill_id, context.preset_id, context.uploads) == ("print-proof-2", "", [])
     assert chat_store.list_messages(chat["id"])[0]["status"] == "aborted"
     assert msg["status"] == "streaming"
