@@ -85,7 +85,12 @@ def test_long_bundled_file_is_paged_and_short_read_keeps_the_old_shape() -> None
     assert sr["jsonLen"] < TOOL_RESULT_CAP
     assert r["past"]["content"] == "" and r["past"]["hasMore"] is False
     assert "past the end" in r["past"]["note"]
-    assert "notes.md" in r["missingPath"]["error"]  # no silent empty read
+    error = r["missingPath"]["error"]
+    assert 'action="resources"' in error
+    assert all(value not in error for value in ("notes.md", "reference.md", "Paged B"))
+    assert r["emptyFile"]["content"] == ""
+    assert r["staleFile"]["error"] == error
+    assert r["available"]["resources"] == [{"path": "notes.md", "kind": "text"}]
 
 
 @needs_node

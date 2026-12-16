@@ -8,6 +8,7 @@ import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
 import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
 import { CanvasInputError, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
+import { SkillReadError } from './skills'
 import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate, nearestRatio } from './generate'
 import { durationNote, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
@@ -430,7 +431,7 @@ const HANDLERS: Record<string, Handler> = {
 }
 
 export function registerCommandBus(editor: Editor, project: string, isStale: () => boolean, onError: ErrorSink) {
-  const commandError = (e: unknown) => e instanceof CanvasInputError ? e.message : errorText(e)
+  const commandError = (e: unknown) => e instanceof CanvasInputError || e instanceof SkillReadError ? e.message : errorText(e)
   const announce = () => api('/comfyart/mcp_page', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: CLIENT_ID, project }) }).catch((e) => onError(errorText(e)))
   void announce()
   // Same generate_image handler the agent command bus calls. Tests use it to drive auto args

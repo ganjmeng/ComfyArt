@@ -1,6 +1,7 @@
 // #960: real src/skills.ts skillTool against an in-memory store (no browser, no backend).
 // Prints one JSON report: paging a long built-in skill, a long bundled file, a short read, and
 // the 4000-char tool-result cap. No WaveSpeed, no LLM.
+import { files } from './comfy_stub'
 import { setLang } from '../i18n_stub'
 import { strToU8, zipSync } from 'fflate'
 import * as S from '../../../src/skills'
@@ -71,9 +72,18 @@ async function main() {
   const past = await S.skillTool({ action: 'read', id: YT, offset: 999999 }) as any
   out.past = { content: past.content, hasMore: past.has_more, note: past.note }
 
-  // a missing path still names the real files (no silent empty read)
+  // Resolve a missing path using the resource directory, not untrusted names in errors.
   await S.saveSkill({ id: 'paged960b', name: 'Paged B', instructions: 'body', files: { 'notes.md': 'n' }, custom: true } as any)
   out.missingPath = await safe(() => S.skillTool({ action: 'read', id: 'paged960b', path: 'reference.md' }))
+  out.available = await S.skillTool({ action: 'resources', id: 'paged960b' })
+  const readNotes = () => S.skillTool({ action: 'read', id: 'paged960b', path: 'notes.md' })
+  const path = 'comfyart/skills/paged960b/files/notes.md'
+  files[path] = ''
+  out.emptyFile = await readNotes()
+  // Simulate a 204 after the directory listing, while keeping the path discoverable.
+  Object.defineProperty(files, path, { get: () => null, enumerable: true, configurable: true })
+  out.staleFile = await safe(readNotes)
+  delete files[path]
 
   // Two independently imported packages may have the same name and the same relative path.
   const name = 'Print proof'
