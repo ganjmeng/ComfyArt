@@ -83,7 +83,7 @@ async def ask_user(args: dict) -> dict:
         if (output_of(skill) or {}).get("ask_allow_other"):
             args = strip_ask_preselect(args, skill)
     try:
-        spec = bot_asks.validate_spec(args)
+        spec = bot_asks.validate_spec(args, image_jobs=getattr(state, "image_jobs", None))
     except ValueError as e:
         # #960: keep the raw arguments and the reason for QA; nothing was rendered or recorded.
         log.warning("[ComfyArt/ask] ask_user rejected, no card rendered: args=%s error=%s",
@@ -214,6 +214,9 @@ _ASK_OPTIONS_SCHEMA = {
             "label": {"type": "string"},
             "description": {"type": "string"},
             "recommended": {"type": "boolean"},
+            "image_job_id": {"type": "string", "minLength": 1,
+                             "description": "For a generated thumbnail use the id of a single-image "
+                                            "wait_generation result from this turn. Omit image_url."},
             "image_url": {"type": "string",
                           "description": "Thumbnail for this option, e.g. the result URL of an image it names."},
         },

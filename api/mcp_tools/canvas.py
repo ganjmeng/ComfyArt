@@ -18,7 +18,7 @@ from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
 from ._context import BOT_CHAT_ID, MCP_EXTERNAL, PROJECT
-from .bot_tools import maybe_ask_run_approval
+from .bot_tools import bot_turn_state, maybe_ask_run_approval
 
 log = logging.getLogger("comfyart")
 WAIT_MAX_S = 170
@@ -682,10 +682,36 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     return result
 
 
+def _record_image_jobs(jobs: dict, payload: dict) -> None:
+    """Keep only unambiguous, local image receipts before providers truncate tool output."""
+    rows = payload.get("results")
+    if not isinstance(rows, list):
+        return
+    for row in rows:
+        if not isinstance(row, dict) or row.get("status") == "running":
+            continue
+        job = row.get("id")
+        if not isinstance(job, str) or not job:
+            continue
+        urls = row.get("urls")
+        url = urls[0] if isinstance(urls, list) and len(urls) == 1 else None
+        if (row.get("status") != "done" or row.get("error") or row.get("placed") is not True
+                or row.get("generation_succeeded") is False or row.get("delivered", 1) != 1
+                or row.get("job_id", job) != job or not isinstance(url, str)
+                or not url.startswith("/api/view?")):
+            url = None
+        # Repeated polling is fine. Never choose the last of conflicting deliveries.
+        jobs[job] = url if jobs.get(job, url) == url else None
+
+
 async def _wait_generation(args: dict) -> dict:
     timeout = max(1, min(int(args.get("timeout_s") or WAIT_MAX_S), WAIT_MAX_S))
     from .. import product_packaging
+    _, turn = bot_turn_state()
     payload = await submit_command("wait_generation", {**args, "timeout_s": timeout}, PROJECT.get(), timeout + 15)
+    jobs = getattr(turn, "image_jobs", None)
+    if jobs is not None and bot_turn_state()[1] is turn and isinstance(payload, dict):
+        _record_image_jobs(jobs, payload)
     # #963: the placed anchor image shape (image 1 of a packaging turn) is what the plan gate binds to.
     product_packaging.record_wait(payload)
     from .. import multi_angle

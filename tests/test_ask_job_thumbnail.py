@@ -1,0 +1,93 @@
+import asyncio
+from types import SimpleNamespace
+
+import pytest
+
+from ComfyArt.api.mcp_tools import bot_tools, canvas
+
+
+def view(filename):
+    return f"/api/view?filename={filename}.png&subfolder=comfyart&type=input"
+
+
+def done(job, **overrides):
+    return {"id": job, "status": "done", "placed": True,
+            "urls": [view(job)], **overrides}
+
+
+@pytest.fixture
+def ask(monkeypatch, tmp_path):
+    images = tmp_path / "input" / "comfyart"
+    images.mkdir(parents=True, exist_ok=True)
+    for filename in ("wanted", "other", "conflict"):
+        (images / f"{filename}.png").touch()
+    state = SimpleNamespace(image_jobs={})
+    cards = []
+
+    async def capture(chat_id, turn, spec):
+        cards.append(spec)
+        return {"status": "expired"}
+
+    monkeypatch.setattr(bot_tools, "bot_turn_state", lambda: ("chat", state))
+    monkeypatch.setattr(bot_tools, "_active_skill", lambda chat_id: "")
+    monkeypatch.setattr(bot_tools, "_await_ask", capture)
+
+    async def dispatch(results, args):
+        async def wait(*a, **kw):
+            return {"results": results}
+
+        monkeypatch.setattr(canvas, "submit_command", wait)
+        monkeypatch.setattr(canvas, "bot_turn_state", bot_tools.bot_turn_state)
+        await canvas._wait_generation({"ids": [row["id"] for row in results]})
+        await bot_tools.ask_user(args)
+
+    def run(results, *, multi=False, **option_fields):
+        question = {"id": "pick", "prompt": "Pick a preview", "options": [
+            {"id": "first", "label": "First", **option_fields},
+            {"id": "second", "label": "Second", "image_url": view("legacy")},
+        ]}
+        asyncio.run(dispatch(results, {"questions": [question]} if multi else question))
+        return (cards[-1]["questions"][0] if multi else cards[-1])["options"]
+
+    return run, cards
+
+
+@pytest.mark.parametrize("multi", [False, True])
+def test_thumbnail_resolves_by_job_id_and_preserves_legacy_url(ask, multi):
+    run, _ = ask
+    rows = [done("other"), done("wanted", status="running"), done("wanted", prompt="x" * 6000), done("wanted")]
+    options = run(rows, multi=multi, image_job_id="wanted")
+    assert [option["image_url"] for option in options] == [view("wanted"), view("legacy")]
+
+
+@pytest.mark.parametrize("results,extra", [
+    ([done("other")], {}),
+    ([done("wanted", delivered=2)], {}),
+    ([done("wanted", status="error")], {}),
+    ([done("wanted", placed=False)], {}),
+    ([done("wanted", job_id="other")], {}),
+    ([done("wanted", urls=[view("missing")])], {}),
+    ([done("wanted", urls=[view("wanted") + "&filename=other.png"])], {}),
+    ([done("wanted"), done("wanted", urls=[view("conflict")])], {}),
+    ([done("wanted", urls=[view("one"), view("two")])], {}),
+    ([done("wanted", urls=["https://example.com/preview.png"])], {}),
+    ([done("wanted")], {"image_url": view("legacy")}),
+])
+def test_invalid_job_thumbnail_raises_before_asking(ask, results, extra):
+    run, cards = ask
+    with pytest.raises(ValueError):
+        run(results, image_job_id="wanted", **extra)
+    assert not cards
+
+
+async def test_wait_result_does_not_follow_a_turn_switch(monkeypatch):
+    before, after = SimpleNamespace(image_jobs={}), SimpleNamespace(image_jobs={})
+    monkeypatch.setattr(canvas, "bot_turn_state", lambda: ("chat", before))
+
+    async def wait(*a, **kw):
+        monkeypatch.setattr(canvas, "bot_turn_state", lambda: ("chat", after))
+        return {"results": [done("old")]}
+
+    monkeypatch.setattr(canvas, "submit_command", wait)
+    await canvas._wait_generation({"ids": ["old"]})
+    assert not before.image_jobs and not after.image_jobs

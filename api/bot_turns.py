@@ -34,6 +34,7 @@ class _TurnState:
         self.last_persist = 0.0
         self.tool_started: dict[str, float] = {}
         self.run_budget: dict = {}
+        self.image_jobs: dict[str, Optional[str]] = {}  # None marks an ambiguous or unusable receipt
         self.awaiting = ""  # #418: "confirm" while a quote card waits for the user
         self.lang = ""  # #949: ask-card / reply language for the first visible sentence
         self._first_buf = ""
