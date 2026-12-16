@@ -77,6 +77,8 @@ AGENT_GUIDE = (
     "When a layout must reproduce supplied artwork exactly and composition is allowed, "
     "use place_image for the original on its own layer. Design around it. "
     "Use adjust_image only for requested tone or color edits. Read current sliders with get_canvas first. "
+    "After tone edits, compare matching view_canvas crops with sample_color. A rise in black_pixels or "
+    "white_pixels calls for a visual check of shadow or highlight detail, not an automatic correction. "
     "For a specific color, sample the source and use adjust.hue_range to limit all sliders by source hue. "
     "Compare target and protected colors with the original before export. For same-hue details to keep, set adjust.protect on the uncropped source. "
     "Use a place_image copy for alternatives. Reset clears all sliders, including inherited ones. "

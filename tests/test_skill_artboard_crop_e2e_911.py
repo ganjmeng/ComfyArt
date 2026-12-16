@@ -48,6 +48,12 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                                          "height": 180, "fill": "#f4ece0"})
                 await call("add_shape", {"kind": "rect", "frame": fid, "x": 30, "y": 35, "width": 60,
                                          "height": 40, "fill": "#274f8e"})
+                for x, width, fill in (
+                    (40, 5, "#000000"), (45, 10, "#ffffff"),
+                    (55, 5, "#000001"), (60, 5, "#fffffe"),
+                ):
+                    await call("add_shape", {"kind": "rect", "frame": fid, "x": x, "y": 60,
+                                             "width": width, "height": 5, "fill": fill})
                 await call("add_text", {"frame": fid, "x": 134, "y": 56, "width": 102, "font_size": 25,
                                         "text": "Cut at edge", "color": "#181f2f"})
                 crop = {"x": 30, "y": 35, "width": 150, "height": 80}
@@ -69,16 +75,24 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                 assert tight["contrast_margins_px"] == {"left": 0, "top": 0, "right": 20, "bottom": 40}
                 blank, _ = await call("view_canvas", {**params, "crop": {**measured, "y": 90}})
                 assert blank["contrast_margins_px"] is None
-                # 60 blue columns and 20 beige ones. A 1px preview blends them.
+                # A 1px preview blends the swatches with the blue and beige background.
                 patch = {**measured, "height": 40, "sample_color": True}
                 sample, _ = await call("view_canvas", {**params, "crop": patch, "max_px": 1})
-                assert sample["color_sample"] == {"opaque_pixels": 3200, "median_rgb": [39, 79, 142]}
+                assert sample["color_sample"] == {
+                    "opaque_pixels": 3200, "median_rgb": [39, 79, 142],
+                    "black_pixels": 25, "white_pixels": 50,
+                }
                 assert sample["contrast_margins_px"]["right"] == 20
                 clear, _ = await call("create_frame", {"name": "Blank", "width": 120, "height": 100, "x": 600, "y": 0})
                 empty, _ = await call("view_canvas", {"ids": [clear["id"]], "crop": patch})
-                assert empty["color_sample"] == {"opaque_pixels": 0, "median_rgb": None}
+                assert empty["color_sample"] == {
+                    "opaque_pixels": 0, "median_rgb": None, "black_pixels": 0, "white_pixels": 0,
+                }
                 await call("view_canvas", {**params, "crop": {**patch, "sample_color": 1}}, error="boolean")
 
+                # A translucent black swatch also leaves the opaque sample empty.
+                await call("add_shape", {"kind": "rect", "frame": clear["id"], "x": 40, "y": 45,
+                                         "width": 5, "height": 5, "fill": "#00000080"})
                 tile_crop = {**crop, "width": 80, "height": 40}
                 sampled_tile = {**tile_crop, "sample_color": True}
                 sheet_args = {

@@ -571,15 +571,38 @@ async def test_view_canvas_does_not_silently_skip_color_sampling(monkeypatch):
         assert region["properties"]["sample_color"]["type"] == "boolean"
         assert "sample_color" not in region["required"]
     args = {"ids": ["shape:img1"], "crop": {"x": 0, "y": 0, "width": 4, "height": 2, "sample_color": True}}
-    browser = AsyncMock(return_value={"width": 4, "height": 2, "png": "AA=="})
+    response_data = {"width": 4, "height": 2, "png": "AA=="}
+    browser = AsyncMock(side_effect=lambda *a, **kw: response_data.copy())
     monkeypatch.setattr(canvas, "submit_command", browser)
-    data = await mcp._dispatch(_rpc("tools/call", {"name": "view_canvas", "arguments": args}), external=True)
+
+    async def view(arguments):
+        return await mcp._dispatch(_rpc("tools/call", {"name": "view_canvas", "arguments": arguments}), external=True)
+
+    data = await view(args)
     assert data["result"]["isError"] and "color sample" in _text(data)
     assert browser.await_args.args[:2] == ("view_canvas", args)
+
+    legacy_sample = {"opaque_pixels": 5, "median_rgb": [1, 2, 3]}
+    response_data["color_sample"] = legacy_sample
+    data = await view(args)
+    assert data["result"]["isError"] is False
+    assert _payload(data)["color_sample"] == legacy_sample
+
     rect = {k: v for k, v in args["crop"].items() if k != "sample_color"}
     sheet = {"ids": args["ids"] * 2, "contact_sheet": True, "tile_crops": [args["crop"], {**rect, "x": 4}]}
-    browser.return_value.update(id="shape:img1", crop=rect, source_width=8, source_height=2)
-    for extra in ({}, {"color_sample": {"opaque_pixels": 9, "median_rgb": [1, 2, 3]}}):
-        browser.return_value.update(extra)
-        result = await mcp._dispatch(_rpc("tools/call", {"name": "view_canvas", "arguments": sheet}), external=True)
-        assert result["result"]["isError"] and "color sample" in _text(result)
+    response_data.update(id="shape:img1", crop=rect, source_width=8, source_height=2)
+    for invalid_sample in (
+        None,
+        {**legacy_sample, "opaque_pixels": 9},
+        {**legacy_sample, "black_pixels": 1},
+        {**legacy_sample, "white_pixels": 1},
+        {**legacy_sample, "black_pixels": True, "white_pixels": 1},
+        {**legacy_sample, "black_pixels": 1, "white_pixels": False},
+        {**legacy_sample, "black_pixels": -1, "white_pixels": 1},
+        {**legacy_sample, "black_pixels": 0, "white_pixels": 6},
+        {**legacy_sample, "black_pixels": 3, "white_pixels": 3},
+    ):
+        response_data["color_sample"] = invalid_sample
+        for arguments in (args, sheet):
+            result = await view(arguments)
+            assert result["result"]["isError"] and "color sample" in _text(result), invalid_sample

@@ -53,8 +53,9 @@ _CROP_RECT = {
 }
 
 _SAMPLE_COLOR = {"type": "boolean", "description":
-    "For a tight interior patch, return color_sample with opaque_pixels and per-channel median_rgb "
-    "at 1x before scaling or compositing. Only alpha 255 counts. No opaque pixels gives null RGB."}
+    "Measure the crop at 1x before scaling or compositing. color_sample gives opaque_pixels (alpha 255), "
+    "per-channel median_rgb (null when empty), and counts of opaque pure black and white pixels "
+    "(black_pixels, white_pixels) on updated clients. Use a tight interior patch for color matching."}
 
 _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"])
 
@@ -294,6 +295,12 @@ def _color_sample(reply, rect):
     if isinstance(sample, dict) and "median_rgb" in sample:
         n, rgb = sample.get("opaque_pixels"), sample["median_rgb"]
         if type(n) is int and 0 <= n <= rect["width"] * rect["height"]:
+            # Older editors provide only the median. Missing counts are not measured zeros.
+            if "black_pixels" in sample or "white_pixels" in sample:
+                black, white = sample.get("black_pixels"), sample.get("white_pixels")
+                if (type(black) is not int or type(white) is not int
+                        or black < 0 or white < 0 or black + white > n):
+                    raise ValueError("Invalid color sample endpoint counts. Refresh the editor before sampling.")
             if n == 0 and rgb is None:
                 return sample
             if (n and isinstance(rgb, list) and len(rgb) == 3

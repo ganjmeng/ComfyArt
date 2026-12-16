@@ -290,7 +290,7 @@ function sampleColor(image: ImageBitmap | HTMLImageElement, x: number, y: number
   canvas.width = w
   canvas.height = Math.min(h, 128)
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-  let count = 0
+  let count = 0, black = 0, white = 0
   for (let row = 0; row < h; row += canvas.height) {
     const rows = Math.min(canvas.height, h - row)
     ctx.clearRect(0, 0, w, rows)
@@ -299,6 +299,10 @@ function sampleColor(image: ImageBitmap | HTMLImageElement, x: number, y: number
     for (let i = 0; i < data.length; i += 4) {
       if (data[i + 3] !== 255) continue
       count++
+      // Marginal histograms cannot tell if all three endpoints coincide in one pixel.
+      const sum = data[i] + data[i + 1] + data[i + 2]
+      if (sum === 0) black++
+      if (sum === 3 * 255) white++
       for (let c = 0; c < 3; c++) channels[c][data[i + c]]++
     }
   }
@@ -310,7 +314,10 @@ function sampleColor(image: ImageBitmap | HTMLImageElement, x: number, y: number
       if (total * 2 > count) return (lower + value) / 2
     }
   }
-  return { opaque_pixels: count, median_rgb: count ? channels.map(median) : null }
+  return {
+    opaque_pixels: count, median_rgb: count ? channels.map(median) : null,
+    black_pixels: black, white_pixels: white,
+  }
 }
 
 function contrastMargins(image: ImageBitmap | HTMLImageElement, x: number, y: number, w: number, h: number, paper: string) {
