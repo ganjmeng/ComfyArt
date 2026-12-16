@@ -13,12 +13,12 @@ and `apply_generate` filling it when the model omits width/height/ratio. No seco
 from __future__ import annotations
 
 import json
-import os
-import subprocess
 from functools import lru_cache
 from pathlib import Path
 
 import pytest
+
+from tests.skill_js import run_skill_report
 
 from ComfyArt.bot.skill_output import (
     OUTPUTS, PRESET_PLAN_SKILLS, apply_generate, is_single, plan_for,
@@ -50,14 +50,7 @@ BRAND_STAGE_CALLS = {
 
 @lru_cache(maxsize=1)
 def js_report() -> dict:
-    out = Path(os.environ.get("TMPDIR", "/tmp")) / f"output979-{os.getpid()}.mjs"
-    subprocess.run(
-        [str(ROOT / "node_modules/.bin/rolldown"), "-c", "tests/js/preset978/rolldown.config.mjs"],
-        cwd=ROOT, check=True, capture_output=True,
-        env={**os.environ, "OUT": str(out), "ENTRY": "../output979/main.ts"},
-    )
-    return json.loads(subprocess.run(["node", str(out)], check=True, capture_output=True,
-                                    text=True, timeout=60).stdout)
+    return run_skill_report("preset978", ENTRY="../output979/main.ts")
 
 
 def call_args(sid: str, preset: str = "", stage: object = 1, **extra) -> dict:

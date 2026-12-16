@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
-import subprocess
 from functools import lru_cache
 from pathlib import Path
 
 import pytest
+
+from tests.skill_js import run_skill_report
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not (ROOT / "node_modules/.bin/rolldown").exists() or not shutil.which("node"), reason="needs node + npm install")
@@ -25,10 +25,7 @@ ERR = {
 
 @lru_cache(maxsize=1)
 def report() -> dict:
-    out = Path(os.environ.get("TMPDIR", "/tmp")) / f"import463-{os.getpid()}.mjs"
-    subprocess.run([str(ROOT / "node_modules/.bin/rolldown"), "-c", "tests/js/import463/rolldown.config.mjs"], cwd=ROOT, check=True,
-                   capture_output=True, env={**os.environ, "OUT": str(out)})
-    return json.loads(subprocess.run(["node", str(out)], check=True, capture_output=True, text=True, timeout=60).stdout)
+    return run_skill_report("import463")
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])

@@ -7,13 +7,13 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import shutil
-import subprocess
 from functools import lru_cache
 from pathlib import Path
 
 import pytest
+
+from tests.skill_js import run_skill_report
 
 from ComfyArt.bot._cli_common import TOOL_RESULT_CAP
 from ComfyArt.bot.local_llm import _CACHED_SKILL_NOTE, _skill_read_key, cap_tool_result
@@ -26,10 +26,7 @@ needs_node = pytest.mark.skipif(
 
 @lru_cache(maxsize=1)
 def report() -> dict:
-    out = Path(os.environ.get("TMPDIR", "/tmp")) / f"skillpage960-{os.getpid()}.mjs"
-    subprocess.run([str(ROOT / "node_modules/.bin/rolldown"), "-c", "tests/js/skillpage960/rolldown.config.mjs"],
-                   cwd=ROOT, check=True, capture_output=True, env={**os.environ, "OUT": str(out)})
-    return json.loads(subprocess.run(["node", str(out)], check=True, capture_output=True, text=True, timeout=60).stdout)
+    return run_skill_report("skillpage960")
 
 
 # --- real src/skills.ts: long skill text has a complete, usable read path ----------------
