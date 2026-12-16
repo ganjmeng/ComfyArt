@@ -34,6 +34,8 @@ IMAGE_PROMPT_RULES = (
 )
 
 VISUAL_REVIEW_RULES = (
+    "For more than six images, review in balanced batches of up to six in delivery order. "
+    "Identify unseen items before judging the series. "
     "Check whether requested materials read as distinct at viewing size. If color alone is ambiguous, "
     "look for visible differences in texture and reflected light before claiming a match. "
     "Before reusing an output for dependent views, check the visible relationships they rely on. "

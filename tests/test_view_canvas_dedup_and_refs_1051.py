@@ -691,11 +691,21 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     assert json.loads(await call(**args))["crop_pixels"] == "unchanged"
 
 
-@pytest.mark.parametrize("flag,count", [("ON", 1), ("ON", 8), ("OFF", 2), ("", 2)])
-async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, flag, count):
+@pytest.mark.parametrize("flag,count,has_size,batches", [
+    ("ON", 1, True, (1,)),
+    ("ON", 7, True, (4, 3)),
+    ("ON", 8, True, (4, 4)),
+    ("ON", 13, True, (5, 4, 4)),
+    ("OFF", 2, True, ()),
+    ("", 2, True, ()),
+    ("ON", 2, False, ()),
+])
+async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, flag, count, has_size, batches):
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
     ids = [f"shape:pic{i}" for i in range(count)]
-    image = {"status": "done", "placed": True, "delivered_size": {"width": 800, "height": 600}}
+    image = {"status": "done", "placed": True}
+    if has_size:
+        image["delivered_size"] = {"width": 800, "height": 600}
     results = [
         {**image, "id": "shape:holder", "shapes": []},
         {"status": "done", "shapes": ["shape:clip"]},
@@ -724,17 +734,23 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
         hint = receipt["refs_hint"]
         assert ids[-1] in hint and "shape:holder" not in hint and "shape:job" not in hint
         assert "not-a-shape" not in hint and "shape:has space" not in hint
-    if flag == "ON":
-        args = {"ids": ids[:6]}
-        if count > 1:
-            args["contact_sheet"] = True
-        assert receipt["review_next"] == {"name": "view_canvas", "arguments": args}
-    else:
+    if not batches:
         assert "review_next" not in receipt
+        assert "review_more" not in receipt
+        return
+    actions = [receipt["review_next"], *receipt.get("review_more", [])]
+    assert ("review_more" in receipt) == (len(batches) > 1)
+    assert tuple(len(step["arguments"]["ids"]) for step in actions) == batches
+    assert [sid for step in actions for sid in step["arguments"]["ids"]] == ids
+    for step in actions:
+        assert step["name"] == "view_canvas"
+        args = step["arguments"]
+        assert args.get("contact_sheet") is (True if len(args["ids"]) > 1 else None)
 
 
-def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
-    row = {"placed": True, "status": "done", "shapes": ["shape:art"],
+@pytest.mark.parametrize("count", [1, 8])
+def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch, count):
+    row = {"placed": True, "status": "done", "shapes": [f"shape:art{i}" for i in range(count)],
            "delivered_size": {"width": 400, "height": 300}}
     row["prompt"] = "猫"
     raw = json.dumps({"status": "done", "results": [row]})
@@ -783,10 +799,16 @@ def test_eight_jobs_keep_receipts_and_review_at_normal_id_lengths(lang, notices)
     text = local_llm.cap_tool_result(text, "wait_generation", {}, lang)
     assert len(text) <= local_llm.TOOL_RESULT_CAP
     receipt = json.loads(text)
-    assert receipt["review_next"]["arguments"] == {"ids": shapes[:6], "contact_sheet": True}
+    assert receipt["review_next"] == {
+        "name": "view_canvas", "arguments": {"ids": shapes[:4], "contact_sheet": True},
+    }
+    assert receipt["review_more"] == [
+        {"name": "view_canvas", "arguments": {"ids": shapes[4:], "contact_sheet": True}},
+    ]
     assert receipt.get("prompts_omitted") or all(row.get("prompt_omitted") for row in receipt["results"])
     for before, after in zip(rows, receipt["results"], strict=True):
         assert all(after[key] == val for key, val in before.items() if key not in ("prompt", "note"))
+        assert after["job_id"] == before["id"] and after["shape_id"] == before["shapes"][0]
     blocks = [{"type": "tool_use", "name": "generate_image", "input": {"count": 8}},
               {"type": "tool_result", "name": "generate_image", "text": json.dumps({"ids": jobs})},
               {"type": "tool_result", "name": "wait_generation", "text": text}]

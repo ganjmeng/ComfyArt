@@ -473,6 +473,24 @@ def _already_viewed(key: str, viewed: Optional[set]) -> bool:
     return False
 
 
+def _review_batches(images: list[str]) -> list[dict]:
+    """Use the fewest sheets, balancing tile sizes without changing delivery order."""
+    if not images:
+        return []
+    count = (len(images) + 5) // 6
+    size, extra = divmod(len(images), count)
+    steps = []
+    start = 0
+    for i in range(count):
+        end = start + size + (i < extra)
+        args: dict = {"ids": images[start:end]}
+        if end - start > 1:
+            args["contact_sheet"] = True
+        steps.append({"name": "view_canvas", "arguments": args})
+        start = end
+    return steps
+
+
 def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) -> str:
     """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
     try:
@@ -531,16 +549,16 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         "A review conflict affects only steps relying on that detail."
     )
     if images:
-        args: dict = {"ids": images[:6]}
-        if len(images) > 1:
-            args["contact_sheet"] = True
-        data["review_next"] = {"name": "view_canvas", "arguments": args}
+        first, *remaining = _review_batches(images)
+        data["review_next"] = first
+        if remaining:
+            data["review_more"] = remaining
         receipt_hint = data["review_hint"]
         data["review_hint"] += (
-            " 如允许且尚未看到成品，先用 review_next 只读核对简报。超过六张分批检查。"
+            " 如允许，按 review_next、review_more（如有）的顺序只读核对尚未看过的成品，说明未核实项。"
             if lang == "zh" else
-            " If permitted and not yet seen, use review_next to check the brief before reporting. "
-            "Review remaining images in batches of up to six."
+            " If allowed, check unseen outputs against the brief in order using review_next "
+            "then review_more if present. Flag unverified items."
         )
         # Never truncate an otherwise usable receipt to fit optional guidance.
         suggested = json.dumps(data, ensure_ascii=False)
@@ -554,11 +572,18 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
                 "按用途保留原参考，顺序不代表选中。" if lang == "zh" else
                 "Keep required refs by role. Order does not imply selection."
             ), review_hint=(
-                "无成品像素。获准后每批最多看六张，说明未核实项，不为审图重做。" if lang == "zh" else
-                "No pixels. If allowed, review up to six at a time. Flag unverified details. No retries for review."
+                "无成品像素。获准后按顺序审图，说明未核实项，不为审图重做。" if lang == "zh" else
+                "No pixels. If allowed, review in order. Flag unseen items. No retries for review."
             ))
             if packed := _compact_wait_result(json.dumps(brief, ensure_ascii=False)):
                 return packed
+            if remaining:
+                # Retain every sheet when size notices leave little space.
+                brief["refs_hint"] = "顺序不代表选中。" if lang == "zh" else "Order ≠ selection."
+                brief["review_hint"] = "仅审图，勿重做。" if lang == "zh" else "No retries for review."
+                if packed := _compact_wait_result(json.dumps(brief, ensure_ascii=False)):
+                    return packed
+        data.pop("review_more", None)
         del data["review_next"]
         data["review_hint"] = receipt_hint
     annotated = json.dumps(data, ensure_ascii=False)
