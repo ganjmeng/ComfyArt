@@ -655,6 +655,42 @@ def test_panel_gutters_and_ambiguous_content():
     assert _panel_boxes(board) == []
 
 
+def test_panel_boxes_with_downsampled_horizontal_dividers():
+    from PIL import Image
+    from ComfyArt.api.canvas_preview import _panel_boxes
+
+    width, height = 120, 96
+    source_size = (2 * width, 2 * height)
+    cuts = (24, 55)
+    colors = ("#304866", "#643a52", "#345747")
+    board = Image.new("RGBA", source_size, colors[0])
+    for y, color in zip(cuts, colors[1:]):
+        board.paste(color, (0, 2 * y, 2 * width, 2 * height))
+
+    def preview_with_lines(lines):
+        source = board.copy()
+        for y, right in lines:
+            source.paste("white", (0, 2 * y, 2 * right, 2 * y + 1))
+        return source.resize((width, height), Image.Resampling.BOX)
+
+    # Each preview divider averages one white row with one content row.
+    preview = preview_with_lines([(y, width) for y in cuts])
+    expected = [
+        (0, 0, width, cuts[0]),
+        (0, cuts[0] + 1, width, cuts[1]),
+        (0, cuts[1] + 1, width, height),
+    ]
+    assert _panel_boxes(preview) == expected
+    assert _panel_boxes(preview.transpose(Image.Transpose.TRANSPOSE)) == [
+        (t, l, b, r) for l, t, r, b in expected]
+    assert _panel_boxes(preview_with_lines([(12, width)])) == []
+    assert _panel_boxes(preview_with_lines([(12, width), (42, width)])) == []
+    assert _panel_boxes(preview_with_lines([(y, width * 3 // 4) for y in cuts])) == []
+
+    gradient = Image.linear_gradient("L").resize(source_size).convert("RGBA")
+    assert _panel_boxes(gradient.resize((width, height), Image.Resampling.BOX)) == []
+
+
 async def test_panel_suggestions_from_confirmed_source_pixels(monkeypatch):
     import base64
     import io

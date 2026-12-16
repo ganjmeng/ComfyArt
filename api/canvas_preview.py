@@ -85,6 +85,41 @@ def _pale_panel(row, previous, current):
     return None
 
 
+def _strip_boxes(pixels):
+    """Recover repeated full-bleed gutters blended with the art during resizing."""
+    import numpy as np
+
+    def strips(lines):
+        # Look for a pale ridge along almost the entire line.
+        # Compare two pixels out so a divider can straddle two preview rows.
+        sample = lines[:, ::max(1, lines.shape[1] // 160)]
+        light = sample.min(axis=2).astype(np.int16)
+        peak = light[2:-2] - np.maximum(light[:-4], light[4:])
+        cuts = np.flatnonzero(((peak > 25) & (light[2:-2] >= 140)).mean(axis=1) >= .90) + 2
+        if len(cuts) < 2:
+            return []
+        gaps = np.split(cuts, np.flatnonzero(np.diff(cuts) > 1) + 1)
+        if not 2 <= len(gaps) <= 11:
+            return []
+        # Paired rules on a continuous background are not panel boundaries.
+        for gap in gaps:
+            before = sample[gap[0] - 2].astype(np.int16)
+            after = sample[gap[-1] + 2]
+            if (np.abs(before - after).max(axis=1) > 22).mean() < .4:
+                return []
+        starts = [0] + [int(g[-1]) + 1 for g in gaps]
+        ends = [int(g[0]) for g in gaps] + [len(lines)]
+        spans = list(zip(starts, ends))
+        return spans if all(b - a >= max(8, .05 * len(lines)) for a, b in spans) else []
+
+    rows = strips(pixels)
+    cols = strips(pixels.transpose(1, 0, 2))
+    if rows and cols:
+        return []  # Ambiguous grid, not a strip.
+    h, w = pixels.shape[:2]
+    return [(0, a, w, b) for a, b in rows] or [(a, 0, b, h) for a, b in cols]
+
+
 def _panel_boxes(image):
     """Suggest dense rectangular fields on a shared matte, never assume equal divisions."""
     import numpy as np
@@ -97,7 +132,7 @@ def _panel_boxes(image):
     h, w = pixels.shape[:2]
     tones = [*_matte_tones(pixels), *_matte_tones(pixels.transpose(1, 0, 2))]
     if len(tones) < 2:
-        return []
+        return _strip_boxes(pixels)
 
     matte = np.median(tones, axis=0).astype(int)
     ink = np.zeros((h, w), dtype=bool)
@@ -128,9 +163,11 @@ def _panel_boxes(image):
                     boxes.append((panel[0], top, panel[1], bottom))
             boxes.append((left, top, right, bottom))
             previous = (left, right)
+    if len(boxes) < 2:
+        return _strip_boxes(pixels)
     # A few decorative blocks on an otherwise sparse board are ambiguous.
     area = sum((r - l) * (b - t) for l, t, r, b in boxes)
-    return boxes if 2 <= len(boxes) <= 12 and area >= .15 * w * h else []
+    return boxes if len(boxes) <= 12 and area >= .15 * w * h else []
 
 
 def panel_candidates(args, reply, png, *, required=True):
