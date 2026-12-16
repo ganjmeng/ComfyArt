@@ -281,6 +281,33 @@ async def test_add_shape_rejects_invalid_arrow_before_browser(bot_client, change
     assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
 
 
+async def test_add_shape_rejects_invalid_polyline_before_browser(bot_client):
+    await _open(bot_client)
+    line = {"kind": "polyline", "frame": "shape:board",
+            "points": [{"x": 0, "y": 0}, {"x": 20, "y": 5}]}
+    for change in [
+        {"frame": None},
+        {"points": None},
+        {"points": [{"x": 0, "y": 0}]},
+        {"points": [{"x": x, "y": 0} for x in range(129)]},
+        {"points": [{"x": 0, "y": 0}] * 2},
+        {"points": [{"x": 0, "y": 0}, {"x": 100001, "y": 0}]},
+        {"points": [{"x": 0, "y": 0}, {"x": True, "y": 5}]},
+        {"points": [{"x": 0, "y": 0}, {"x": 20, "y": 5, "z": 0}]},
+        {"items": []},
+        {"fill": "#112233"},
+        {"end_x": 40},
+        {"d": "M0 0L20 5"},
+        {"stroke": "#123"},
+        {"stroke_width": 65},
+        {"kind": "rect"},
+    ]:
+        call = await _call(bot_client, "add_shape", {**line, **change})
+        data = await (await call).json()
+        assert data["result"]["isError"] is True, change
+    assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
+
+
 @pytest.mark.parametrize("gradient_type", ["linear", "radial"])
 async def test_add_shape_forwards_editable_gradient(bot_client, gradient_type):
     await _open(bot_client)

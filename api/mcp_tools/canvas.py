@@ -56,11 +56,13 @@ _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, [
 
 _GRADIENT_TYPES = ("linear", "radial")
 _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
-_ARROW_COORD = {"type": "number", "minimum": -100000, "maximum": 100000}
-_ARROW_FIELDS = {
-    "end_x": _ARROW_COORD, "end_y": _ARROW_COORD,
+_PATH_COORD = {"type": "number", "minimum": -100000, "maximum": 100000}
+_PATH_FIELDS = {
+    "points": {"type": "array", "minItems": 2, "maxItems": 128,
+               "items": _schema({"x": _PATH_COORD, "y": _PATH_COORD}, ["x", "y"])},
+    "end_x": _PATH_COORD, "end_y": _PATH_COORD,
     "bend": {"type": "number", "description": "Signed midpoint offset in px along the unit normal (-dy, dx), at most half the endpoint distance in magnitude. Default 0."},
-    "stroke_width": {"type": "number", "minimum": 1, "maximum": 64, "description": "Arrow stroke in px. Default 4."},
+    "stroke_width": {"type": "number", "minimum": 1, "maximum": 64, "description": "Arrow or polyline stroke in px. Default 4."},
 }
 _GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
 _GRADIENT_HEX = r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
@@ -78,18 +80,45 @@ _GRADIENT = _schema({
 }, ["type", "stops"])
 
 
-def _validate_arrow(args: dict) -> None:
-    if args.get("kind") != "arrow":
-        if args.keys() & _ARROW_FIELDS.keys():
-            raise ValueError("end_x, end_y, bend and stroke_width require kind=arrow")
+def _valid_coord(value: object) -> bool:
+    return type(value) in (int, float) and -100000 <= value <= 100000
+
+
+def _validate_path(args: dict) -> None:
+    kind = args.get("kind")
+    if kind not in ("arrow", "polyline"):
+        if args.keys() & _PATH_FIELDS.keys():
+            raise ValueError("path fields require kind=arrow or kind=polyline")
         return
-    if args.keys() - _ARROW_FIELDS.keys() - {"kind", "frame", "x", "y", "stroke"}:
-        raise ValueError("arrow accepts only kind, frame, x, y, end_x, end_y, bend, stroke and stroke_width")
     if not isinstance(args.get("frame"), str) or not re.fullmatch(r"shape:[^\s]+", args["frame"]):
-        raise ValueError("arrow requires a frame id from get_canvas")
+        raise ValueError(f"{kind} requires a frame id from get_canvas")
+    stroke = args.get("stroke", "#333333")
+    if not isinstance(stroke, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", stroke):
+        raise ValueError(f"{kind} stroke must be a #RRGGBB color")
+    width = args.get("stroke_width", 4)
+    if type(width) not in (int, float) or not 1 <= width <= 64:
+        raise ValueError(f"{kind} stroke_width must be a number from 1 to 64")
+
+    common = {"kind", "frame", "stroke", "stroke_width"}
+    if kind == "polyline":
+        if args.keys() - common - {"points"}:
+            raise ValueError("polyline accepts only kind, frame, points, stroke and stroke_width")
+        points = args.get("points")
+        if not isinstance(points, list) or not 2 <= len(points) <= 128:
+            raise ValueError("polyline requires 2-128 points")
+        for i, point in enumerate(points):
+            if (not isinstance(point, dict) or point.keys() != {"x", "y"}
+                    or not all(_valid_coord(v) for v in point.values())):
+                raise ValueError(f"points[{i}] requires x and y from -100000 to 100000")
+            if i and point == points[i - 1]:
+                raise ValueError(f"points[{i}] repeats the preceding point")
+        return
+
+    if args.keys() - common - {"x", "y", "end_x", "end_y", "bend"}:
+        raise ValueError("arrow accepts only kind, frame, x, y, end_x, end_y, bend, stroke and stroke_width")
     for key in ("x", "y", "end_x", "end_y"):
         value = args.get(key)
-        if type(value) not in (int, float) or not -100000 <= value <= 100000:
+        if not _valid_coord(value):
             raise ValueError(f"arrow {key} must be a number from -100000 to 100000")
     length = math.hypot(args["end_x"] - args["x"], args["end_y"] - args["y"])
     if length < 4:
@@ -97,12 +126,6 @@ def _validate_arrow(args: dict) -> None:
     bend = args.get("bend", 0)
     if type(bend) not in (int, float) or not abs(bend) <= length / 2:
         raise ValueError("arrow bend magnitude must be at most half the endpoint distance")
-    stroke = args.get("stroke", "#333333")
-    if not isinstance(stroke, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", stroke):
-        raise ValueError("arrow stroke must be a #RRGGBB color")
-    width = args.get("stroke_width", 4)
-    if type(width) not in (int, float) or not 1 <= width <= 64:
-        raise ValueError("arrow stroke_width must be a number from 1 to 64")
 
 
 def _validate_gradient(gradient: object) -> None:
@@ -319,7 +342,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     if type(size) not in (int, float) or not 0 < size < float("inf"):
                         raise ValueError("font_size must be a finite positive number")
         if action == "add_shape":
-            _validate_arrow(args)
+            _validate_path(args)
         if action == "add_gradient_shape":
             if any(field not in args for field in _GRADIENT_SHAPE_FIELDS):
                 raise ValueError("add_gradient_shape requires kind, frame, x, y, width, height and gradient")
@@ -1531,10 +1554,12 @@ SPECS: dict[str, dict] = {
     "add_shape": _tool(
         "Add an editable vector (gradient for single shapes only). x/y are page coordinates or local to frame. "
         "For a single arrow, supply frame, local x/y and end_x/end_y (±100000 px, at least 4 px apart), "
-        "optionally bend, stroke (#RRGGBB, default #333333) and stroke_width only. For repeated non-arrow shapes in a frame, "
+        "optionally bend. For one open polyline, supply frame and 2-128 ordered points [{x,y}, ...] "
+        "in frame-local pixels with no consecutive duplicates. No smoothing or sorting. Both paths "
+        "accept stroke (#RRGGBB, default #333333) and stroke_width. For repeated basic shapes in a frame, "
         "send 1-64 items instead of top-level geometry. Each uses the shared kind and sides, with optional "
         "fill/stroke hex overrides. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
-        {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "arrow"]}, **_REGION, **_ARROW_FIELDS,
+        {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "arrow", "polyline"]}, **_REGION, **_PATH_FIELDS,
          "sides": {"type": "integer"}, "fill": {"type": "string"}, "stroke": {"type": "string"},
          "frame": _PLACE["frame"], "gradient": _GRADIENT,
          "items": {"type": "array", "minItems": 1, "maxItems": 64,

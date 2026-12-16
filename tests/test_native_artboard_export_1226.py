@@ -125,6 +125,16 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             path = await page.evaluate("id => window.__caEditor.getShape(id)", arrow)
             assert (path["parentId"], path["type"], path["props"]["kind"]) == (frame, "ca-shape", "path")
 
+            line = (await call("add_shape", {
+                "kind": "polyline", "frame": frame,
+                "points": [{"x": 145, "y": 180}, {"x": 201, "y": 180}, {"x": 201, "y": 198}],
+                "stroke": "#147D53", "stroke_width": 4,
+            }))["id"]
+            assert set(await page.evaluate(page_shape_ids)) == before_arrow | {arrow, line}
+            path = await page.evaluate("id => window.__caEditor.getShape(id)", line)
+            assert (path["parentId"], path["type"], path["props"]["kind"]) == (frame, "ca-shape", "path")
+            assert "z" not in path["props"]["d"].lower()
+
             async def measured_height(previous, spacing=None):
                 await page.wait_for_function("([id,h]) => window.__caEditor.getShape(id).props.h > h",
                                              arg=[label, previous], timeout=3000)
@@ -198,6 +208,9 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 for region in ((165, 55, 185, 90), (198, 69, 211, 88)):
                     assert sum(n for n, rgb in image.crop(region).convert("RGB").getcolors(1000) if rgb == (197, 36, 104)) > 10
                 alpha = image.getchannel("A")
+                assert image.getpixel((173, 180)) == (20, 125, 83, 255)
+                assert image.getpixel((201, 189)) == (20, 125, 83, 255)
+                assert alpha.getpixel((193, 185)) == 0
                 assert alpha.getpixel((9, 185)) >= 240 and alpha.getpixel((124, 185)) <= 16
                 assert 80 < alpha.getpixel((67, 185)) < 170
             assert result["sha256"] == sha256(data).hexdigest()
@@ -213,12 +226,15 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert records[frame]["meta"]["exported"]["url"] == result["url"]
             await page.goto(app_url + f"?project={project}")
             await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=child)
-            ids = [frame, child, overlay, label, arrow]
+            ids = [frame, child, overlay, label, arrow, line]
             reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", ids)
             assert reopened == [records[id] for id in ids]
             await page.evaluate("id => void window.__caEditor.setEditingShape(id)", arrow)
             await page.locator(".ca-pathedit__node").first.wait_for(state="visible")
             await page.locator(".ca-pathedit__handle").first.wait_for(state="visible")
+            await page.evaluate("() => void window.__caEditor.setEditingShape(null)")
+            await page.evaluate("id => void window.__caEditor.setEditingShape(id)", line)
+            await page.locator(".ca-pathedit__node").nth(2).wait_for(state="visible")
             await page.evaluate("() => void window.__caEditor.setEditingShape(null)")
             props = records[overlay]["props"]
             assert (props["fillType"], props["angle"], props["stops"]) == ("linear", 0, stops)
