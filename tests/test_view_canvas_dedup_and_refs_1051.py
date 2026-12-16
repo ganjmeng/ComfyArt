@@ -582,6 +582,52 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
             await view(sized)
 
 
+async def test_contact_sheet_background_validates_before_render_and_composites_alpha(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    args = {"contact_sheet": True, "ids": ["shape:a", "shape:b"], "max_px": 201}
+    colored = {**args, "sheet_background": "#A04020"}
+    key = _view_canvas_key("view_canvas", colored)
+    assert key == _view_canvas_key("view_canvas", {**colored, "sheet_background": "#a04020"})
+    assert key != _view_canvas_key("view_canvas", {**colored, "sheet_background": "#ffffff"})
+    assert key != _view_canvas_key("view_canvas", args)
+
+    requests = []
+
+    async def render(action, options, *_, **kwargs):
+        requests.append(options)
+        assert "sheet_background" not in options
+        png = io.BytesIO()
+        tile = Image.new("RGBA", (96, 48), (255, 0, 255, 0))
+        tile.putpixel((1, 0), (0, 128, 224, 128))
+        tile.save(png, "PNG")
+        return {"png": base64.b64encode(png.getvalue()).decode()}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    for invalid in (None, True, 42, "white", "#abc", "#12345678", "#12345g", " #123456", "#123456\n"):
+        with pytest.raises(ValueError, match="sheet_background"):
+            await view({**args, "sheet_background": invalid})
+    for without_sheet in ({**colored, "contact_sheet": False}, {"ids": args["ids"], "sheet_background": "#123456"}):
+        with pytest.raises(ValueError, match="sheet_background"):
+            await view(without_sheet)
+    assert not requests
+
+    default = await view(args)
+    assert "sheet_background" not in default
+    with Image.open(io.BytesIO(base64.b64decode(default["_images"][0]["data"]))) as image:
+        assert image.getpixel((0, 0)) == (229, 229, 229)
+    result = await view(colored)
+    assert result["sheet_background"] == "#a04020"
+    tile = result["tiles"][0]
+    with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as image:
+        assert image.getpixel((0, 0)) == (229, 229, 229)
+        assert image.getpixel((tile["x"], tile["y"])) == (160, 64, 32)
+        assert image.getpixel((tile["x"] + 1, tile["y"])) == (80, 96, 128)
+
+
 @pytest.mark.parametrize(("crop_height", "max_px", "sheet_size"), [
     (780, 1024, (912, 784)),
     (100, 320, (304, 312)),

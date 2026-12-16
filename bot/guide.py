@@ -206,6 +206,7 @@ AGENT_GUIDE = (
     "Compare where distinctive parts attach relative to fixed landmarks, not screen coordinates. "
     "Separate visible conflicts from hidden or ambiguous details. "
     "To compare readability at equal size, frame one subject per tile and set tile_width in pixels. "
+    "For transparent artwork, set sheet_background to the intended display color (#RRGGBB) on a contact sheet. "
     "To compare requested publication crops of one design, repeat its id with different tile_crops. "
     "For area, compare width fraction times height fraction. When present, crop_area_percent and "
     "crop_margins_px measure the selected rectangle relative to its source even in a scaled preview. "
