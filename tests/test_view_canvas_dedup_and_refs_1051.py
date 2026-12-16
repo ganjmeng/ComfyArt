@@ -491,6 +491,11 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         (192, 96), (384, 192),
     ]
     original = sources[1]
+    for limit in (4096, True, 0, 384 * 192 + 1):
+        sources[1] = {**original, "max_crop_pixels": limit}
+        first, second = (await view(args))["tiles"]
+        assert "max_crop_pixels" not in first
+        assert second.get("max_crop_pixels") == (4096 if limit == 4096 else None)
     for metadata in ({}, {"source_width": 384, "source_height": 192}, {"id": ids[1]}, {"id": ids[1], "source_width": 384},
                      {**original, "source_width": True}, {**original, "source_height": 0},
                      {**original, "source_width": 2**53}):

@@ -83,6 +83,46 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                                                  closeup.convert("RGB")).getbbox() is None
                 await call("update_shapes", {"updates": [{"id": fid, "rotation": 90}]})
                 await call("view_canvas", params, error="upright artboard")
+                await _check_large_detail(page, call)
                 assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()
+
+
+async def _check_large_detail(page, call):
+    # A large artboard would require a full export, even to inspect one small detail.
+    crop = dict(x=1200, y=1700, width=650, height=320)
+    for w, h in [(3584, 4800), (8193, 256)]:
+        frame, _ = await call("create_frame", dict(name="Limit", width=w, height=h))
+        await call("view_canvas", {"ids": [frame["id"]], "crop": dict(x=0, y=0, width=1, height=1)},
+                   error="16 megapixels or 8192")
+
+    buf = BytesIO()
+    with Image.new("RGB", (3584, 4800), "white") as photo:
+        photo.paste("#274f8e", (1201, 1702, 1851, 2021))
+        photo.save(buf, "PNG")
+        expected = photo.crop((1200, 1700, 1850, 2020)).tobytes()
+    await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files(
+        {"name": "detail.png", "mimeType": "image/png", "buffer": buf.getvalue()})
+    image = await page.wait_for_function("""() => {
+        const e = window.__caEditor
+        return e.getCurrentPageShapes().find(s => s.type === 'image' &&
+            e.getAsset(s.props.assetId)?.props.src.includes('/view?'))?.id
+    }""")
+    ids = [await image.json_value()]
+    info, [png] = await call("view_canvas", {"ids": ids, "crop": crop})
+    assert info["crop"] == crop and (info["source_width"], info["source_height"]) == (3584, 4800)
+    with Image.open(BytesIO(png)) as detail:
+        assert detail.size == (650, 320) and detail.convert("RGB").tobytes() == expected
+    overview, _ = await call("view_canvas", {"ids": ids, "max_px": 64})
+    assert overview["max_crop_pixels"] == 1024**2
+    for w, h in [(1025, 1024), (3584, 4800)]:
+        await call("view_canvas", {"ids": ids, "crop": dict(x=0, y=0, width=w, height=h), "max_px": 64},
+                   error="max_crop_pixels")
+    # Reject an over-budget source before decode, even for a valid small region.
+    await page.evaluate("""id => {
+        const e = window.__caEditor
+        const asset = e.getAsset(e.getShape(id).props.assetId)
+        e.updateAssets([{...asset, props: {...asset.props, w: 4096, h: 5121}}])
+    }""", ids[0])
+    await call("view_canvas", {"ids": ids, "crop": crop}, error="exceeds the preview limit")
