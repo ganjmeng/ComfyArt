@@ -718,6 +718,38 @@ class ProgressTracker:
     seen_artifacts: list = field(default_factory=list)
     stuck_at: int = 0
     skill_read_cursors: dict[str, list[int]] = field(default_factory=dict)
+    answered_prompts: list[str] = field(default_factory=list)
+
+    def _answer_advances(self, obs: StepObservation) -> bool:
+        """Count the first answer to a question, even when every answer is option A."""
+        if obs.failed or obs.tool != "ask_user":
+            return False
+        from .assistant_history import ask_result_unanswered
+
+        result = _payload(obs.result)
+        if not isinstance(result, dict) or result.get("status") != "answered" or ask_result_unanswered(result):
+            return False
+        spec = _call_args(obs)
+        questions = spec.get("questions", [spec])
+        if not isinstance(questions, list):
+            return False
+        answers = result.get("answers")
+        fresh = set()
+        for q in questions:
+            if not isinstance(q, dict) or not isinstance(q.get("prompt"), str):
+                continue
+            if q is not spec:
+                key = str(q.get("id") or "").strip()
+                row = answers.get(key) if key and isinstance(answers, dict) else None
+                if not isinstance(row, dict) or ask_result_unanswered(row):
+                    continue
+            # Ignore regenerated IDs and keep question text out of the tracker checkpoint.
+            prompt = " ".join(q["prompt"].casefold().split())
+            if prompt:
+                fresh.add(_h(prompt))
+        fresh.difference_update(self.answered_prompts)
+        self.answered_prompts.extend(sorted(fresh))
+        return bool(fresh)
 
     def _skill_read_advances(self, observation: StepObservation) -> bool:
         """Recognize the next verified page of one installed skill resource."""
@@ -809,6 +841,7 @@ class ProgressTracker:
             return self._stall(step, "repeat")
         # Fingerprint = canvas state + normalized tool results + new artifact ids.
         fp = _h(canvas_fp, *(normalize_result(o.result) for o in obs), *sorted(new_ids))
+        answered = len(obs) == 1 and self._answer_advances(obs[0])
         if all_ro:
             bases = {re.sub(r"^mcp__\w+__", "", o.tool or "") for o in obs}
             # Waiting on a live generation is not a read-only stall or nudge.
@@ -821,7 +854,7 @@ class ProgressTracker:
                     return self._stall(step, "readonly_limit")
         else:
             self.readonly_run = 0
-            self.unchanged = self.unchanged + 1 if fp == self.last_fp else 1
+            self.unchanged = self.unchanged + 1 if fp == self.last_fp and not answered else 1
             if self.unchanged >= self.stall_steps:
                 return self._stall(step, "no_progress")
         self.last_fp = fp
@@ -830,7 +863,7 @@ class ProgressTracker:
         tools = {o.tool for o in obs if o.tool not in READ_ONLY_TOOLS}
         step_tool = next(iter(tools)) if len(tools) == 1 else ""
         skill_page_progress = len(obs) == 1 and self._skill_read_advances(obs[0])
-        if new_ids or skill_page_progress or not step_tool:
+        if new_ids or answered or skill_page_progress or not step_tool:
             self.same_tool_run = 0
         else:
             self.same_tool_run = self.same_tool_run + 1 if step_tool == self.last_tool else 1
