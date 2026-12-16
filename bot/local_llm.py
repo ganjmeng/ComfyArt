@@ -3276,6 +3276,10 @@ class LocalLlmProvider(AgentProvider):
                 return TurnResult(aborted=True, usage=usage)
             fn = tool_call.get("function") or {}
             name = str(fn.get("name") or "")
+            # The local MCP registry expects the bare name. Leave the model's call
+            # and its ID intact, and never redirect another server's tool.
+            if name == "mcp__comfyart__ask_user":
+                name = "ask_user"
             tc_id = str(tool_call.get("id") or "")
             raw_args = fn.get("arguments") or "{}"
             try:

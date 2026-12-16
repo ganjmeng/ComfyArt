@@ -209,7 +209,9 @@ class TestAgentLoop:
         assert sorted(mcp_widths) == [280, 280, 320, 390]
 
     @pytest.mark.parametrize("ask_first", [True, False], ids=["implicit", "explicit-legacy"])
-    @pytest.mark.parametrize("ask_name", ["ask_user", "ask_human", "mcp__comfyart__ask_human"])
+    @pytest.mark.parametrize("ask_name", [
+        "ask_user", "mcp__comfyart__ask_user", "ask_human", "mcp__comfyart__ask_human",
+    ])
     async def test_ask_user_discards_same_batch_operations(self, monkeypatch, ask_first, ask_name):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
         if not ask_first:
@@ -221,7 +223,7 @@ class TestAgentLoop:
             {"id": "blue", "label": "Blue"}, {"id": "orange", "label": "Orange"},
         ]}
         ask = _tc(3, ask_name, ask_args)
-        retry_ask = ask_name != "ask_user"
+        retry_ask = ask_name in ("ask_human", "mcp__comfyart__ask_human")
         old = [_tc(2, "generate_image", old_image), _tc(5, "add_text", {"text": "orange"}),
                _tc(6, "skill", {"action": "save", "name": "orange"})]
         if not ask_first:
