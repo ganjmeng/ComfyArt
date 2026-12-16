@@ -1,13 +1,22 @@
 """Keep reference roles attached to resolved image IDs across staged requests."""
 
 
+def _slots(refs):
+    """Match each occurrence of an ID independently, even after a reorder."""
+    counts = {}
+    for ref in refs:
+        key = str(ref)
+        counts[key] = counts.get(key, 0) + 1
+        yield key, counts[key]
+
+
 def remember_references(lock: dict, args: dict) -> None:
     lock["refs"] = list(args.get("refs") or [])
     modes = args.get("ref_modes", [])
     # Structure controls can switch the provider route. Require them explicitly on each call.
     if isinstance(modes, list):
         lock["roles"] = tuple(
-            (ref, mode) for ref, mode in zip(lock["refs"], modes)
+            (slot, mode) for slot, ref, mode in zip(_slots(lock["refs"]), lock["refs"], modes)
             if isinstance(ref, str) and mode in ("style", "composition")
         )
 
@@ -17,9 +26,8 @@ def restore_references(args: dict, lock: dict, *, append: bool) -> None:
     supplied = args.get("refs") or []
     refs = list(lock["refs"] or [])
     if append:
-        for ref in supplied:
-            if str(ref) not in refs:
-                refs.append(str(ref))
+        locked = set(_slots(refs))
+        refs.extend(ref for ref, n in _slots(supplied) if (ref, n) not in locked)
     if not refs:
         args.pop("refs", None)
         args.pop("ref_modes", None)
@@ -31,6 +39,6 @@ def restore_references(args: dict, lock: dict, *, append: bool) -> None:
     roles = dict(lock.get("roles", ()))
     if not roles and (not modes or refs == supplied):
         return
-    roles.update(zip(supplied, modes))
+    roles.update(zip(_slots(supplied), modes))
     # Keep surplus values outside the matched slots for browser validation.
-    args["ref_modes"] = [roles.get(ref, "content") for ref in refs] + modes[len(supplied):]
+    args["ref_modes"] = [roles.get(slot, "content") for slot in _slots(refs)] + modes[len(supplied):]

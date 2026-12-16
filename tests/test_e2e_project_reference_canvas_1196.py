@@ -159,3 +159,64 @@ async def test_equal_references_can_be_explicitly_placed_and_selected(app_url, m
                 )
         finally:
             await browser.close()
+
+
+async def test_same_source_canvas_references_keep_roles_after_base(app_url, mock_ws):
+    model = "alibaba/qwen-image-3.0/text-to-image"
+    payloads = []
+
+    async def capture(route):
+        payloads.append(route.request.post_data_json["inputs"])
+        await route.fulfill(status=400, json={"error": "Offline inspection only"})
+
+    async with pw.async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(service_workers="block")
+            origin = urlsplit(app_url).netloc
+            await context.route(
+                "**/*", lambda route: route.continue_()
+                if urlsplit(route.request.url).netloc == origin else route.abort(),
+            )
+            page = await context.new_page()
+            png = _controls()[0]["buffer"]
+            await page.route("**/api/view?filename=role-*.png&type=input",
+                             lambda route: route.fulfill(body=png, content_type="image/png"))
+            await page.route("**/comfyart/wavespeed/run*", capture)
+            await page.add_init_script("localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url)
+            await page.get_by_test_id("rail-new").click()
+            await page.locator(".tl-canvas").wait_for()
+            await page.wait_for_function(
+                "model => window.__comfyartE2E?.listed().includes(model)", arg=model,
+            )
+            await page.evaluate("""() => {
+                const editor = window.__caEditor;
+                editor.createAssets(['base', 'ref'].map(name => ({
+                    id: 'asset:role-' + name, typeName: 'asset', type: 'image', meta: {},
+                    props: { name, src: '/api/view?filename=role-' + name + '.png&type=input',
+                             w: 192, h: 242, mimeType: 'image/png', isAnimated: false },
+                })));
+                editor.createShapes(['base', 'color', 'style'].map((name, index) => ({
+                    id: 'shape:role-' + name, type: 'image', x: index * 220, y: 0,
+                    props: { assetId: index === 0 ? 'asset:role-base' : 'asset:role-ref', w: 192, h: 242 },
+                })));
+                window.__comfyartE2E.setPrefs({ auto: true, enabled: [] });
+            }""")
+            result = await page.evaluate(
+                "args => window.__comfyartE2E.command('generate_image', args)",
+                {"model": model, "edit_model": "openai/gpt-image-2.6-sunburst/edit",
+                 "prompt": "Reference role rehearsal", "base": "shape:role-base",
+                 "refs": ["shape:role-color", "shape:role-style"], "ref_modes": ["color", "style"]},
+            )
+            assert len(payloads) == 1, result
+            body = payloads[0]
+            assert body["feature"] == "image_edit"
+            assert body["images"] == ["role-base.png [input]", "role-ref.png [input]", "role-ref.png [input]"]
+            assert body.get("prep") == [None, "color", None]
+            assert "color palette of image 2" in body["prompt"]
+            assert "rendering of image 3" in body["prompt"]
+            assert "image 1" not in body["prompt"]
+            assert mock_ws["quotes"] == [] and mock_ws["submits"] == []
+        finally:
+            await browser.close()

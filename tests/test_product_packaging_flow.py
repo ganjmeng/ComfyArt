@@ -381,6 +381,24 @@ def _accept_call(args, holder):
     return prepared
 
 
+def test_repeated_reference_roles_follow_each_occurrence():
+    from ComfyArt.api.reference_roles import remember_references, restore_references
+
+    lock = {"refs": None}
+    first = {"refs": ["a", "b", "a"], "ref_modes": ["content", "depth", "style"]}
+    restore_references(first, lock, append=True)
+    assert first["refs"] == ["a", "b", "a"]
+    remember_references(lock, first)
+
+    extension = {"refs": ["b", "a", "a", "a"], "ref_modes": ["style", "composition", "content", "style"]}
+    restore_references(extension, lock, append=True)
+    assert extension == {"refs": ["a", "b", "a", "a"], "ref_modes": ["composition", "style", "content", "style"]}
+
+    shot = {"refs": ["a", "extra"], "ref_modes": ["composition", "style"]}
+    restore_references(shot, lock, append=False)
+    assert shot == {"refs": ["a", "b", "a"], "ref_modes": ["composition", "content", "style"]}
+
+
 def test_with_product_photo_4_calls_anchor_3x4_then_4x3_sunburst_edit_2k(relay):
     original_refs = ["shape:product", "shape:style"]
     extension_refs = [*original_refs, "shape:anchor"]

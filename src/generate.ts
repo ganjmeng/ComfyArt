@@ -1,6 +1,6 @@
 import { createShapeId, type Editor, type TLShape, type TLShapeId } from 'tldraw'
 
-import { defaultTarget, refKind, uploadImage, validTarget, viewUrl, type PromptGraph, type RefKind } from './comfy'
+import { defaultTarget, refKind, validTarget, type PromptGraph, type RefKind } from './comfy'
 import { supportsLora, type LoraPick } from './loras'
 import { freeSpot, spawnHolder, startJob, type ErrorSink, type GenInfo } from './jobs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -8,8 +8,8 @@ import { agentModels, AUTO_IMAGE, AUTO_VIDEO, defaultOf, FEATURE_MODELS, feature
 import { CUSTOM_GENERATE } from './customWorkflows'
 import { modelIn, WS_NODE, wsBuilt } from './wavespeed'
 import { t } from './i18n'
-import { PALETTE_MODE, applyRefs, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
-import { paletteImage, palettePrompt } from './palette'
+import { applyRefs, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
+import { palettePrompt } from './palette'
 import { annotated, randomSeed, type Built } from './workflows'
 import { MAX_VIDEO_REF_KINDS, VIDEO_AREAS, videoSize, type Scene } from './videoGraphs'
 import { durationNote, videoSeconds, SHOTS, STYLES, VIDEO_RATIOS, videoResolution } from './genOptions'
@@ -123,6 +123,18 @@ export const editModelOf = (shape: GeneratorShape) => {
 }
 /** Input images beyond what the edit model accepts (#95): null when all fit, else how many are sent. */
 export const refOverflow = (shape: GeneratorShape) => refCap(editModelOf(shape), (baseOf(shape) ? 1 : 0) + refsOf(shape).length)
+/** Keep reference badges, role hints and preprocessing aligned with the actual image inputs.
+ * Custom workflows bind @base separately and structure jobs only send their control maps. */
+export function imageRefsOf(shape: GeneratorShape, model: ModelDef | null, refs: string[]) {
+  const modes = refModesOf(shape, refs)
+  const offset = model && model.id !== CUSTOM_GENERATE && baseOf(shape) ? 1 : 0
+  const usable = model ? usableRefs(model, refs, modes).slice(0, refLimit(model)) : []
+  const control = !offset && usable.some(({ mode }) => mode.control)
+  const cap = model && model.id !== CUSTOM_GENERATE && !control ? refOverflow(shape) : null
+  const picked = cap == null ? usable : usable.filter(({ index }) => index + offset < cap)
+  return { modes, picked, offset }
+}
+
 export const negativeOf = (shape: GeneratorShape) => (shape.meta.negative as string | undefined) ?? ''
 /** #201: the negative prompt for this model, or undefined when its schema has no negative_prompt. */
 export const negativeFor = (shape: GeneratorShape, model: ModelDef | null | undefined) => (hasNegative(model) && negativeOf(shape).trim()) || undefined
@@ -166,13 +178,9 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   const refs = refsOf(shape)
   const model = isVideo(workflow) ? null : sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
   const colors = isVideo(workflow) ? [] : colorsOf(shape)
-  const picked = model ? usableRefs(model, refs, refModesOf(shape)).slice(0, refLimit(model)) : []
-  const palette = colors.length && model?.refs && model.id !== CUSTOM_GENERATE && picked.length < refLimit(model)
-    ? viewUrl(await uploadImage(await paletteImage(colors), `palette-mosaic-${colors.join('').replace(/#/g, '')}.png`))
-    : null
-  const used = palette ? [...picked, { src: palette, mode: PALETTE_MODE }] : picked
+  const { picked, offset } = imageRefsOf(shape, model, refs)
   const head = [shape.props.prompt, suffix, transparent && 'isolated subject on a plain white background'].filter(Boolean).join(', ')
-  const hints = refHints(used).filter((hint) => hint && !head.includes(hint))
+  const hints = refHints(picked, offset).filter((hint) => hint && !head.includes(hint))
   const brandLead = head.startsWith('Use only the visual style') || head.startsWith('Use image 1 as the content reference')
   const prompt = [
     ...(brandLead ? hints : []),
@@ -257,10 +265,9 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
       // structure refs (canny/depth/pose/...): a WaveSpeed control model follows their maps, like upstream ControlNet
       return wsBuilt({ feature: 'structure_control', prompt, width, height, seed, png: transparent, controls: controls.map(({ src, ...knobs }) => ({ ...knobs, image: annotated(src) })), ...sizeLock })
     }
-    const prepOf = new Map(picked.map((r, i) => [r.src, prep[i]]))
-    const cap = refOverflow(shape) ?? images.length
-    const refPrep = [...(base ? [null] : []), ...refs.map((r) => prepOf.get(r) ?? null)].slice(0, cap)
-    images.splice(cap)
+    images.splice(refOverflow(shape) ?? images.length)
+    const refPrep = images.map((): string | null => null)
+    picked.forEach(({ index }, i) => { refPrep[index + offset] = prep[i] })
     // reference images go to the image-edit feature; its default model is used unless the agent picked one
     const askedEdit = featureModelsOf(shape).image_edit
     const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)

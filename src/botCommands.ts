@@ -219,7 +219,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     ...(motion ? { motion } : {}),
     ...(speech ? { speech } : {}),
     ...(refs.length ? { refs } : {}),
-    ...(!video && modes.length ? { refModes: Object.fromEntries(refs.flatMap((src, i) => (modes[i] ? [[src, modes[i]]] : []))) } : {}),
+    ...(!video && modes.length ? { refModes: modes.slice(0, refs.length) } : {}),
     // #133 Auto: 2+ refs run on the multi-reference edit model the backend picked (edit_model)
     ...(!video && typeof args.edit_model === 'string' ? { featureModels: { image_edit: args.edit_model } } : {}),
     // A size lock that skipped a disabled candidate must edit with the model that is still allowed.

@@ -4,7 +4,7 @@ import { mediaMeta, refKind, type RefKind } from './comfy'
 import { capRefs, nearestRatio, refsOf, targetSize, videoModeOf } from './generate'
 import { DURATIONS, VIDEO_RATIOS } from './genOptions'
 import { agentModels, isVideo, modelOf } from './models'
-import { refLimit } from './refModes'
+import { refLimit, refModesOf } from './refModes'
 import { MAX_VIDEO_REF_KINDS } from './videoGraphs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 
@@ -33,7 +33,14 @@ export async function fillTarget(editor: Editor, id: TLShapeId, to: Target, srcs
   if (to === 'ref') {
     const refs = refsOf(shape)
     const added = srcs.filter((x) => !refs.includes(x) && acceptsKind(shape, to, refKind(x)))
-    return setMeta({ refs: isMediaRefs(shape) ? capRefs([...refs, ...added]) : [...refs, ...added].slice(-maxRefsOf(shape)) })
+    const all = [...refs, ...added]
+    if (isMediaRefs(shape)) return setMeta({ refs: capRefs(all) })
+    const next = all.slice(-maxRefsOf(shape))
+    const dropped = all.length - next.length
+    return setMeta({
+      refs: next,
+      ...(dropped && shape.meta.refModes ? { refModes: refModesOf(shape, refs).slice(dropped) } : {}),
+    })
   }
   if (!src) return
   if (to === 'motion') {
