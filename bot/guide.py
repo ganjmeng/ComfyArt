@@ -209,6 +209,8 @@ AGENT_GUIDE = (
     "To compare requested publication crops of one design, repeat its id with different tile_crops. "
     "For area, compare width fraction times height fraction. When present, crop_area_percent and "
     "crop_margins_px measure the selected rectangle relative to its source even in a scaled preview. "
+    "For complementary details, check crop_overlaps for reused source regions and inspect the tiles. "
+    "Reframe redundant views when possible. Disjoint crops can still show the same detail. "
     "For full subjects, check the entire outline along all four edges, including trailing details. "
     "Check the whole image "
     "to verify the rectangle follows the subject and any required details are fully in frame. "

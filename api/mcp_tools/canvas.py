@@ -5,6 +5,7 @@ import io
 import logging
 import math
 import re
+from itertools import combinations
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -219,6 +220,23 @@ def _tile_source(shape_id, reply, crop):
     return dict(info, source_width=sw, source_height=sh)
 
 
+def _crop_overlaps(tiles):
+    """Measure reuse in the source coordinate system, before sheet layout or scaling."""
+    pairs = []
+    for (i, a), (j, b) in combinations(enumerate(tiles, 1), 2):
+        if (a["id"] != b["id"] or "source_width" not in a
+                or a["source_width"] != b.get("source_width") or a["source_height"] != b.get("source_height")):
+            continue
+        first, second = a["crop"], b["crop"]
+        pixels = 1
+        for axis, size in (("x", "width"), ("y", "height")):
+            end = min(first[axis] + first[size], second[axis] + second[size])
+            pixels *= max(0, end - max(first[axis], second[axis]))
+        smaller = min(c["width"] * c["height"] for c in (first, second))
+        pairs.append({"tiles": [i, j], "pixels": pixels, "smaller_percent": round(100 * pixels / smaller, 4)})
+    return pairs
+
+
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
     if (set(args) - {"ids", "max_px", "tile_crops", "tile_width"} or not isinstance(ids, list)
@@ -271,6 +289,8 @@ async def _contact_sheet(args, timeout):
     result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
     for tile, info in zip(result["tiles"], tile_info):
         tile.update(info)
+    if crops and (pairs := _crop_overlaps(result["tiles"])):
+        result["crop_overlaps"] = pairs
     return result
 
 
@@ -1262,7 +1282,9 @@ SPECS: dict[str, dict] = {
              "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
              "Use each source's own dimensions. Returned tiles[].crop is in source pixels. "
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
-             "rectangle within the original, not the subject inside it."},
+             "rectangle within the original, not the subject inside it. For repeated ids with matching "
+             "source dimensions, crop_overlaps gives each pair of tiles (1-based), shared source pixels "
+             "and smaller_percent (intersection as a percentage of the smaller crop)."},
          "crop": _schema({
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
