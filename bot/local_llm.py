@@ -19,7 +19,7 @@ from ._cli_common import (
     merge_usage,
 )
 from . import lms
-from .assistant_history import assistant_history_message, hide_unanswered_ask_choices
+from .assistant_history import _is_ask_user, assistant_history_message, hide_unanswered_ask_choices
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
@@ -1076,7 +1076,26 @@ def system_prompt_for_turn(goal_text: str = "", ui_lang: str = "") -> str:
             + _reply_lang_first_directive(lang))
 
 
-_AFTER_ANSWER_TOOLS = PAID_TOOLS | {QUOTE_TOOL}
+def _batch_asks_user(tool_calls: list) -> bool:
+    return any(_is_ask_user(_tool_base(str((tc.get("function") or {}).get("name") or "")))
+               for tc in tool_calls)
+
+
+def _defer_until_answer(name: str, args: dict) -> bool:
+    """Allow questions, reads and progress updates. Even free edits can commit a stale choice."""
+    base = _tool_base(name)
+    if base in PAID_TOOLS or base == QUOTE_TOOL:
+        return True
+    if base == "skill":
+        return args.get("action") not in ("list", "read", "resources")
+    if base == "memory":
+        return args.get("action") != "list"
+    if base == "custom_workflow":
+        return args.get("action") not in ("rules", "list", "check")
+    # Preserve the normal error for unknown tools. A wait can itself place new shapes.
+    return _known_tool(name) and base not in _NON_CANVAS_WRITE_TOOLS
+
+
 _ASK_BEFORE_PLAN = {
     "zh": "本次调用未执行。请先读取同批 ask_user 的结果，根据实际答复重新规划。跳过或未回答不代表同意。",
     "en": "This call did not run. Read the ask_user result from this batch and replan using the actual "
@@ -3240,8 +3259,7 @@ class LocalLlmProvider(AgentProvider):
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
         # Every argument in a batch predates the user's answer, regardless of call order.
-        asking = any(_tool_base(str((call.get("function") or {}).get("name") or "")) == "ask_user"
-                     for call in tool_calls)
+        asking = _batch_asks_user(tool_calls)
         has_quote = not asking and any(
             (call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
@@ -3251,10 +3269,6 @@ class LocalLlmProvider(AgentProvider):
             fn = tool_call.get("function") or {}
             name = str(fn.get("name") or "")
             tc_id = str(tool_call.get("id") or "")
-            if asking and _tool_base(name) in _AFTER_ANSWER_TOOLS:
-                # Keep the protocol slot, but never bind, count, replay or emit an unsubmitted operation.
-                parsed.append({"name": name, "id": tc_id, "args": {}, "deferred": True})
-                continue
             raw_args = fn.get("arguments") or "{}"
             try:
                 args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
@@ -3262,6 +3276,10 @@ class LocalLlmProvider(AgentProvider):
                 args = {}
             if not isinstance(args, dict):
                 args = {}
+            if asking and _defer_until_answer(name, args):
+                # Keep the protocol slot, but never bind, count, replay or emit an unsubmitted operation.
+                parsed.append({"name": name, "id": tc_id, "args": {}, "deferred": True})
+                continue
             model_args = dict(args)  # what the model sent, before the skill fills sizes and models
             run = run_for_plan
             current_skill = getattr(run, "current_skill", "") if run is not None else ""

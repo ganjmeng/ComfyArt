@@ -219,19 +219,20 @@ class TestAgentLoop:
         ask = _tc(3, "ask_user", {"prompt": "Which color?", "options": [
             {"id": "blue", "label": "Blue"}, {"id": "orange", "label": "Orange"},
         ]})
-        old = [_tc(2, "generate_image", old_image)]
+        old = [_tc(2, "generate_image", old_image), _tc(5, "add_text", {"text": "orange"}),
+               _tc(6, "skill", {"action": "save", "name": "orange"})]
         if not ask_first:
             old.insert(0, _tc(1, "quote_plan", {"steps": [{"tool": "generate_image", "arguments": old_image}]}))
         read = _tc(0, "get_canvas", {})
         first = [ask, read, *old] if ask_first else [*old, ask, read]
-        batches = iter([first, [_tc(4, "generate_image", new_image)], []])
+        batches = iter([first, [_tc(4, "generate_image", new_image)], [_tc(7, "add_text", {"text": "blue"})], []])
         requests = []
         operations = []
 
         async def fake_request(session, method, url, *, headers, json_body=None, timeout=120):
             if not url.endswith("/chat/completions"):
                 return {"result": {"tools": [{"name": name} for name in
-                                             ("ask_user", "get_canvas", "generate_image")]}}
+                                             ("ask_user", "get_canvas", "generate_image", "add_text", "skill")]}}
             requests.append(list(json_body["messages"]))
             calls = next(batches)
             return {"choices": [{"message": {
@@ -239,7 +240,9 @@ class TestAgentLoop:
             }}]}
 
         async def fake_call(session, endpoint, name, arguments):
-            operations.append((name, arguments.get("prompt")))
+            operations.append((name, arguments.get("prompt", arguments.get("text"))))
+            if name in ("add_text", "skill"):
+                return '{"id":"title"}', []
             return {"get_canvas": '{"shapes":[]}', "ask_user": answer, "generate_image": '{"ids":["job-new"]}'}[name], []
 
         async def fake_quote(steps, lang, **kwargs):
@@ -257,13 +260,13 @@ class TestAgentLoop:
 
         assert result.error == ""
         assert operations == [("ask_user", "Which color?"), ("get_canvas", None), ("quote", 2),
-                              ("generate_image", new_image["prompt"])]
+                              ("generate_image", new_image["prompt"]), ("add_text", "blue")]
         receipts = [message for message in requests[1] if message["role"] == "tool"]
         assert [row["tool_call_id"] for row in receipts] == [tc["id"] for tc in first]
         by_id = {row["tool_call_id"]: row["content"] for row in receipts}
         assert by_id["t3"] == answer
         assert all("ask_user" in by_id[tc["id"]] and "not run" in by_id[tc["id"]] for tc in old)
-        assert not any(e.id in ("t1", "t2") for e in events if e.t in ("tool_use", "tool_result"))
+        assert not any(e.id in {tc["id"] for tc in old} for e in events if e.t in ("tool_use", "tool_result"))
 
     async def test_tool_call_then_answer(self, monkeypatch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
