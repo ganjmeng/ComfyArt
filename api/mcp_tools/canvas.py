@@ -240,6 +240,21 @@ def _band_crop(args):
     return rect
 
 
+def _regular_pitch(pitch):
+    """Accept uniform spacing or at least three equally sized, regularly separated groups."""
+    import numpy as np
+
+    wide = pitch > 1.6 * pitch.min()
+    if not wide.any():
+        return True
+    # A single break could be a missing item. Check the first and last groups too.
+    sizes = np.diff(np.r_[0, np.flatnonzero(wide) + 1, len(pitch) + 1])
+    if len(sizes) < 3 or sizes.min() < 2 or sizes.min() != sizes.max():
+        return False
+    gaps = pitch[wide]
+    return pitch[~wide].max() <= 1.25 * pitch.min() and gaps.max() <= 1.25 * gaps.min()
+
+
 def _band_axis(profile):
     """Estimate separated runs, rejecting clipped, irregular or unstable projections."""
     import numpy as np
@@ -261,7 +276,7 @@ def _band_axis(profile):
         widths = runs[:, 1] - runs[:, 0]
         centers = (runs.sum(axis=1) - 1) // 2
         pitch = np.diff(centers)
-        if widths.max() > 1.8 * widths.min() or pitch.max() > 1.6 * pitch.min():
+        if widths.max() > 1.8 * widths.min() or not _regular_pitch(pitch):
             return None
         if samples and (len(centers) != len(samples[0]) or np.any(abs(centers - samples[0]) > 0.25 * widths)):
             return None

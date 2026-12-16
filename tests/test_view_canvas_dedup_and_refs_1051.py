@@ -711,6 +711,23 @@ async def test_view_canvas_measures_bands_only_when_requested(monkeypatch):
     assert (await view(measured))["contrast_bands"] == {"columns": None, "rows": None}
 
 
+def test_repeated_band_groups_require_complete_consistent_spacing():
+    import numpy as np
+
+    def measure(centers):
+        profile = np.zeros(120)
+        for center in centers:
+            profile[center - 2:center + 3] = 1
+        return canvas._band_axis(profile)
+
+    centers = [5, 15, 25, 44, 54, 64, 82, 92, 102]
+    assert measure(centers) == {"count": 9, "centers_px": centers}
+    assert measure(centers[:-1]) is None  # Incomplete last group.
+    assert measure(centers[:6]) is None  # One wide gap alone is ambiguous.
+    assert measure(centers[:6] + [93, 103, 113]) is None  # Unequal gutters.
+    assert measure(centers[:3] + [44, 58, 68, 87, 97, 107]) is None  # Irregular within a group.
+
+
 async def test_view_canvas_band_measurement_rejects_invalid_requests(monkeypatch):
     async def unexpected_submit(*args, **kwargs):
         pytest.fail("Invalid measurement should be rejected before rendering")
