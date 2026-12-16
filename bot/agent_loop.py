@@ -1217,14 +1217,29 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 unavailable = await to_thread(_unavailable_saved_exports, saved)
         layers = None
         if pre.from_native_export and (pre.generated or pre.goal.layout_layers):
-            # The revision response only contains frames, not their children or generated images.
-            try:
-                full, _ = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
-                shapes = json.loads(full)["shapes"]
-            except Exception:
-                return pre
-            if not isinstance(shapes, list):
-                return pre
+            # Revision reads omit children. A page scan can hide the whole batch behind
+            # unrelated shapes, so filter by the recorded children before the browser's limit.
+            child_ids = list(dict.fromkeys(sid for group in pre.goal.layout_layers.values() for sid in group))
+            batch_size = 300  # MAX_SHAPES in botLayout.ts
+            queries = [{"ids": child_ids[i:i + batch_size]} for i in range(0, len(child_ids), batch_size)]
+            shapes = []
+            page = None
+            for query in queries or [{}]:  # Generated images still need the ordinary page read.
+                if page:
+                    query["page"] = page
+                try:
+                    raw, _ = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", query)
+                    result = json.loads(raw)
+                    batch = result["shapes"]
+                except Exception:
+                    return pre
+                if not isinstance(batch, list) or (query and result.get("truncated")):
+                    return pre
+                if len(queries) > 1:
+                    if not isinstance(result.get("page"), str) or not result["page"] or (page and result["page"] != page):
+                        return pre
+                    page = result["page"]
+                shapes.extend(batch)
             layers = {s["id"]: (s["frame"], s["type"]) for s in shapes if isinstance(s, dict)
                       and all(isinstance(s.get(k), str) for k in ("id", "frame", "type"))}
         return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes if isinstance(s, dict) and s.get("id")},
