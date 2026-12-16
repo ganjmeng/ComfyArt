@@ -666,6 +666,7 @@ def test_u6_direction_word_does_not_preselect_the_first_card():
 @pytest.mark.parametrize("text", [
     "四张依次为 4:5、1:1、16:9、9:16",
     "四张依次是画幅 4:5、1:1 · 方图、16:9、9:16",
+    "四张依次为详情页 4:5、社媒方图 1:1、横版 Banner 16:9、开屏主视觉 9:16",
     "Use 4:5, 1:1, 16:9 and 9:16 respectively.",
     "Use 4:5, 1:1, 16:9, and 9:16, in that order.",
 ])
@@ -691,6 +692,9 @@ def test_explicit_uniform_ratio_overrides_a_multi_image_plan():
 
 @pytest.mark.parametrize("text", [
     "角色立绘 + 9:16 开屏主视觉 + 16:9 横版 Banner",
+    "角色立绘、9:16 开屏主视觉、16:9 横版 Banner",
+    "分别为开屏 9:16、横版 Banner 16:9",
+    "请做：9:16 开屏主视觉、16:9 横版 Banner",
     "Assets: cover 9:16 + wide banner 16:9",
     "9：16 竖图＋16：9 横图",
 ])
@@ -708,6 +712,9 @@ def test_additive_deliverables_keep_each_ratio_through_quote_and_relay(text):
 @pytest.mark.parametrize("text", [
     "全部使用 9:16 + 16:9", "9:16 封面。另议 + 16:9", "9:16 + 不要 16:9",
     "Use 9:16 + not 16:9", "封面 9:16 + 16:9 海报\n画幅：4:5 · 竖版",
+    "以原始图片为基准 9:16、横版 Banner 16:9",
+    "参考图 9:16、横版 Banner 16:9", "9:16 开屏、16:9 仅作参考",
+    "角色立绘、9:16 开屏主视觉、16:9 横版 Banner\n画幅：4:5 · 竖版",
 ])
 def test_addition_does_not_override_explicit_scope_or_unrelated_ratios(text):
     sid = "poster-differentiated-compiler"

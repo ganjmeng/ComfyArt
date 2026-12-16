@@ -1199,6 +1199,37 @@ _RATIO_SEPARATOR = re.compile(r"\s*(?:[·・•]\s*(?:方图|横版|竖版)\s*)?
 # Do not cross clauses or treat exclusions and corrections as deliverables.
 _ADDITIVE_GAP = re.compile(r"[A-Za-z一-鿿 \t-]{0,32}[+＋][A-Za-z一-鿿 \t-]{0,32}")
 _RATIO_EXCEPTION = re.compile(r"不|别|非|除|改|取消|忽略|而是|或|\b(?:not|no|except|instead|ignore|or)\b", re.I)
+_DELIVERABLE_LABEL = re.compile(r"[A-Za-z一-鿿 \t-]{1,32}")
+_LIST_INTRO = re.compile(
+    r"^(?:请?(?:做|制作|交付)|(?:[一二三四五六七八九十0-9]+张)?(?:分别|依次|按顺序)(?:为|是)?)\s*[:：]?\s*"
+)
+_SOURCE_LABEL = re.compile(r"参考|原始|原图|原稿|素材|示例|样例|旧版|选项|\b(?:ref|reference|source|input|example)\b", re.I)
+
+
+def _enumerated_deliverables(text: str, found: list[tuple[str, int, int]]) -> bool:
+    """A Chinese enumeration comma needs a short label on every item, unlike '+'."""
+    _, first, end = found[0]
+    last = found[-1][2]
+    left, right = _clause_bounds(text, first, end)
+    if last > right:
+        return False
+    # Drop surrounding list entries without a ratio (e.g. an anchor illustration).
+    prefix = text[left:first].rsplit("、", 1)[-1]
+    suffix = text[last:right].split("、", 1)[0]
+    items = (prefix + text[first:last] + suffix).split("、")
+    if len(items) != len(found):
+        return False
+    items[0] = _LIST_INTRO.sub("", items[0].strip())
+    for item in items:
+        item = item.strip()
+        match = _RATIO_RE.search(item)
+        if not match or (match.start() and match.end() != len(item)):
+            return False
+        label = (item[:match.start()] or item[match.end():]).strip()
+        if (not _DELIVERABLE_LABEL.fullmatch(label)
+                or _RATIO_EXCEPTION.search(label) or _SOURCE_LABEL.search(label)):
+            return False
+    return True
 
 
 def _ordered_ratios(text: str, found: list[tuple[str, int, int]]) -> bool:
@@ -1206,7 +1237,8 @@ def _ordered_ratios(text: str, found: list[tuple[str, int, int]]) -> bool:
     if len(found) < 2:
         return False
     gaps = [text[left[2]:right[1]] for left, right in zip(found, found[1:])]
-    if all(_ADDITIVE_GAP.fullmatch(gap) and not _RATIO_EXCEPTION.search(gap) for gap in gaps):
+    additive = all(_ADDITIVE_GAP.fullmatch(gap) and not _RATIO_EXCEPTION.search(gap) for gap in gaps)
+    if additive or (all("、" in gap for gap in gaps) and _enumerated_deliverables(text, found)):
         return (len({ratio for ratio, _, _ in found}) > 1
                 and not any(_scope_modifies_ratio(text, start, end) or _ratio_is_label(text, start, end)
                             for _, start, end in found))
