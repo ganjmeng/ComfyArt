@@ -85,22 +85,35 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                 assert (mobile["width"], mobile["height"]) == (75, 40)
                 with Image.open(BytesIO(mobile_png)) as image:
                     assert image.size == (75, 40) and image.convert("RGB").getpixel((5, 5)) == (39, 79, 142)
+
+                preview = {"ids": [fid], "max_px": 75}
+                full_view, [_] = await call("view_canvas", preview)
+                assert full_view["text_box_overlaps"] == [[title["id"], label["id"]]]
+                assert "_text_boxes" not in full_view
+                overlap_crop = full_view["text_overlap_crop"]
+                x, y, width, height = (overlap_crop[k] for k in ("x", "y", "width", "height"))
+                assert x <= 232 < 236 <= x + width and y <= 56 < y + height
+                overlap_view, [overlap_png] = await call("view_canvas", {"ids": [fid], "crop": overlap_crop})
+                assert overlap_view["crop"] == overlap_crop
+                assert {"text_box_overlaps", "text_overlap_crop", "_text_boxes"}.isdisjoint(overlap_view)
                 assert await page.evaluate(delivery, fid) is None
 
                 receipt, _ = await call("export_artboard", {"id": fid, "width": 260, "height": 180})
                 saved = await page.request.get(urljoin(page.url, receipt["url"]))
                 assert saved.ok
-                with Image.open(BytesIO(await saved.body())) as full, Image.open(BytesIO(full_size_crop)) as closeup:
+                with (Image.open(BytesIO(await saved.body())) as full,
+                      Image.open(BytesIO(full_size_crop)) as closeup,
+                      Image.open(BytesIO(overlap_png)) as overlap):
                     assert ImageChops.difference(full.crop((30, 35, 180, 115)).convert("RGB"),
                                                  closeup.convert("RGB")).getbbox() is None
+                    assert overlap.size == (width, height)
+                    assert ImageChops.difference(full.crop((x, y, x + width, y + height)).convert("RGB"),
+                                                 overlap.convert("RGB")).getbbox() is None
 
-                preview = {"ids": [fid]}
-                full_view, [_] = await call("view_canvas", preview)
-                assert full_view["text_box_overlaps"] == [[title["id"], label["id"]]]
                 # update_shapes takes page coordinates. The title ends at artboard x=236.
                 await call("update_shapes", {"updates": [{"id": label["id"], "x": 120 + 236}]})
                 touching, [_] = await call("view_canvas", preview)
-                assert "text_box_overlaps" not in touching
+                assert {"text_box_overlaps", "text_overlap_crop"}.isdisjoint(touching)
 
                 await call("update_shapes", {"updates": [{"id": fid, "rotation": 90}]})
                 await call("view_canvas", params, error="upright artboard")

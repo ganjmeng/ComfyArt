@@ -274,15 +274,35 @@ async def _contact_sheet(args, timeout):
     return result
 
 
-def _text_box_overlaps(shapes: list, *, preview_frame: str | None = None) -> list[list[str]]:
+def _overlap_crop(preview: dict, left: int, top: int, right: int, bottom: int) -> dict | None:
+    """Convert a page intersection to one full-resolution detail, with room for nearby glyphs."""
+    bounds = preview.get("bounds")
+    if not isinstance(bounds, dict):
+        return None
+    x, y, w, h = (bounds.get(k) for k in ("x", "y", "width", "height"))
+    sw, sh = preview.get("source_width"), preview.get("source_height")
+    if (not all(type(v) is int and abs(v) < 2**53 for v in (x, y, w, h, sw, sh))
+            or (w, h) != (sw, sh) or not (x <= left < right <= x + w and y <= top < bottom <= y + h)):
+        return None
+    # Preserve the entire intersection at 1x with the default 1024 px view_canvas limit.
+    if max(right - left, bottom - top) > 1024:
+        return None
+    pad_x, pad_y = min(64, (1024 - (right - left)) // 2), min(64, (1024 - (bottom - top)) // 2)
+    cx, cy = max(0, left - x - pad_x), max(0, top - y - pad_y)
+    width, height = min(w, right - x + pad_x) - cx, min(h, bottom - y + pad_y) - cy
+    return {"x": cx, "y": cy, "width": width, "height": height}
+
+
+def _text_box_hints(shapes: list, *, preview: dict | None = None) -> dict:
     """Compare page bounds within this browser batch, not glyphs or line spacing."""
     frames = {}
     pairs = []
+    hints = {}
     for shape in shapes[:300]:  # shared browser batch limit
         if not isinstance(shape, dict):
             continue
         sid = shape.get("id")
-        if preview_frame is None:
+        if preview is None:
             frame, name = shape.get("frame"), shape.get("name")
             if shape.get("type") != "ca-text" or not isinstance(name, str) or not name.strip():
                 continue
@@ -290,7 +310,7 @@ def _text_box_overlaps(shapes: list, *, preview_frame: str | None = None) -> lis
             # Preview boxes come from visible direct text children, without their copy.
             if not isinstance(sid, str) or not re.fullmatch(r"shape:\S+", sid):
                 continue
-            frame = preview_frame
+            frame = preview["id"]
         if not all(isinstance(v, str) and v.strip() for v in (frame, sid)):
             continue
         x, y, w, h = (shape.get(key) for key in ("x", "y", "width", "height"))
@@ -301,10 +321,15 @@ def _text_box_overlaps(shapes: list, *, preview_frame: str | None = None) -> lis
         for other, left, top, right, bottom in siblings:
             if other != sid and x < right and left < x + w and y < bottom and top < y + h:
                 pairs.append([other, sid])
+                hints["text_box_overlaps"] = pairs
+                if preview is not None and len(pairs) == 1:
+                    crop = _overlap_crop(preview, max(left, x), max(top, y), min(right, x + w), min(bottom, y + h))
+                    if crop:
+                        hints["text_overlap_crop"] = crop
                 if len(pairs) == 8:
-                    return pairs
+                    return hints
         siblings.append((sid, x, y, x + w, y + h))
-    return pairs
+    return hints
 
 
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
@@ -425,13 +450,9 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             frame = result.get("id")
             if (isinstance(boxes, list) and isinstance(frame, str) and frame.startswith("shape:")
                     and args.get("ids") == [frame] and "crop" not in args and "skill_image" not in args):
-                overlaps = _text_box_overlaps(boxes, preview_frame=frame)
-                if overlaps:
-                    result["text_box_overlaps"] = overlaps
+                result.update(_text_box_hints(boxes, preview=result))
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
-            overlaps = _text_box_overlaps(result["shapes"])
-            if overlaps:
-                return {**result, "text_box_overlaps": overlaps}
+            return {**result, **_text_box_hints(result["shapes"])}
         if action == "skill":
             from ...bot.skill_output import apply_agent_visible_skill_read
             return apply_agent_visible_skill_read(result, args)
@@ -1257,8 +1278,9 @@ SPECS: dict[str, dict] = {
         "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
         "For one full crop-ready frame, text_box_overlaps may list up to 8 pairs of visible text IDs "
-        "among the first 300 direct children. Check those IDs with get_canvas and inspect a crop before "
-        "adjusting. Intersecting boxes do not prove glyph collisions. "
+        "among the first 300 direct children. For the first pair, pass text_overlap_crop if present as "
+        "crop with the same frame id and default max_px. Inspect the pixels and check those IDs with "
+        "get_canvas before adjusting. Intersecting boxes do not prove glyph collisions. "
         "With crop, pass one upright "
         "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
         "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "

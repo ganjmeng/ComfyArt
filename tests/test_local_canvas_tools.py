@@ -89,10 +89,53 @@ async def test_frame_preview_keeps_raw_text_bounds_private(monkeypatch):
     expected = {"id": frame, "_images": [{"data": "bytes", "mime": "image/png"}]}
     assert await view({"ids": [frame]}) == expected  # old browser
     box = {"x": 0, "y": 0, "width": 60, "height": 24}
-    reply["_text_boxes"] = [None, {**box, "id": "bad id"}, {**box, "id": "shape:a"}, {**box, "id": "shape:b"}]
+    reply["_text_boxes"] = [None, {**box, "id": "bad id"}, {**box, "id": "shape:a", "text": "Private copy"},
+                            {**box, "id": "shape:b"}]
+    overlaps = {"text_box_overlaps": [["shape:a", "shape:b"]]}
+    reply.update(source_width=300, source_height=180)
+    expected.update(source_width=300, source_height=180)
+    assert await view({"ids": [frame]}) == {**expected, **overlaps}
+    bounds = {"x": 0, "y": 0, "width": 300, "height": 180}
+    for invalid in ({**bounds, "x": True}, {**bounds, "width": 180}):
+        reply["bounds"] = expected["bounds"] = invalid
+        assert await view({"ids": [frame]}) == {**expected, **overlaps}
+    reply["bounds"] = expected["bounds"] = bounds
     for args in ({}, {"ids": ["shape:other"]}, {"ids": [frame, "shape:other"]}, {"ids": [frame], "crop": box}):
         assert await view(args) == expected
-    assert await view({"ids": [frame]}) == {**expected, "text_box_overlaps": [["shape:a", "shape:b"]]}
+
+
+@pytest.mark.parametrize(("origin", "size", "box_width", "crop"), [
+    ((120, 180), (400, 300), 80, {"x": 66, "y": 55, "width": 168, "height": 149}),
+    ((-420, -500), (220, 180), 80, {"x": 66, "y": 55, "width": 154, "height": 125}),
+    ((120, 180), (2000, 1500), 970, {"x": 83, "y": 55, "width": 1024, "height": 149}),
+    ((120, 180), (2000, 1500), 1100, None),
+], ids=["scaled-preview", "negative-origin-clipped", "reduced-margin", "too-wide"])
+async def test_frame_preview_text_overlap_crop_uses_first_pair_in_source_pixels(monkeypatch, origin, size, box_width, crop):
+    frame = "shape:frame"
+    x, y = origin
+    width, height = size
+
+    async def submit(*args, **kwargs):
+        return {
+            "id": frame, "png": "bytes", "width": 64, "height": round(height * 64 / width),
+            "source_width": width, "source_height": height,
+            "bounds": {"x": x, "y": y, "width": width, "height": height},
+            "_text_boxes": [
+                {"id": "shape:a", "x": x + 90, "y": y + 100, "width": box_width, "height": 40},
+                {"id": "shape:b", "x": x + 130, "y": y + 119, "width": box_width, "height": 40},
+                {"id": "shape:c", "x": x + 180, "y": y + 124, "width": 35, "height": 40},
+            ],
+        }
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    result = await canvas.TOOLS["view_canvas"]["handler"]({"ids": [frame], "max_px": 64})
+    assert result["text_box_overlaps"][0] == ["shape:a", "shape:b"]
+    assert len(result["text_box_overlaps"]) >= 2
+    assert "_text_boxes" not in result
+    if crop is None:
+        assert "text_overlap_crop" not in result
+    else:
+        assert result["text_overlap_crop"] == crop
 
 
 def test_canvas_pagination_drops_cross_page_overlap_hints():
