@@ -16,12 +16,27 @@ _MODEL_ID = re.compile(
     r"fal-ai|stability-ai|recraft-ai|ideogram-ai)/"
     r"[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+){0,3}\b"
 )
-_PIXELS = re.compile(r"(\d{3,5})\s*[×xX*]\s*(\d{3,5})")
-_DONE_LINE = re.compile(r"(?:已生成完成|Generation complete)[:：][^\n]*")
+_PIXELS = re.compile(r"(?<!\d)\d{3,5}\s*[×xX*]\s*\d{3,5}(?!\d)")
+_DONE_LINE = re.compile(
+    r"^(?P<head>[ \t]*(?:(?:[-+*]|#{1,6})[ \t]+)?(?:✅[ \t]*)?(?P<mark>\*\*|__)?"
+    r"(?P<title>已生成完成|Generation complete))"
+    r"(?P<colon>(?P=mark)[ \t]*[:：]|[ \t]*[:：](?P=mark)?)"
+    r"(?P<body>[^\r\n]*)", re.I | re.M,
+)
+_NEXT_STEP = re.compile(r"(?:\*\*|__)?(?:下一步建议|\bNext steps?)(?:\*\*|__)?[ \t]*[:：]", re.I)
+# A summary can compare the brief with the actual file or mention a product's
+# physical dimensions. Keep those spans out of both replacement and omission.
+_CONTEXT_SIZE = re.compile(
+    rf"(?:\b(?:requested|planned|target)(?:\s+(?:size|resolution|dimensions?))?"
+    rf"|(?:要求|请求|计划|目标)(?:尺寸|分辨率)?)\s*[:：]?\s*{_PIXELS.pattern}"
+    rf"|{_PIXELS.pattern}(?:\s*[×x*]\s*\d+)?\s*"
+    r"(?:(?:mm|cm|inches|inch|ft|m)(?![a-z])|毫米|厘米|英寸|英尺|米)", re.I,
+)
+_WITH_UNITS = _PIXELS.pattern + r"(?:\s*(?:像素|px\b|pixels?\b))?"
 _SIZE_TEXT = (
     r"(?:(?:分辨率|输出尺寸|文件尺寸|尺寸|交付)\s*(?:为|[:：])?\s*|"
-    r"\b(?:resolution|dimensions?|size)\s*(?:is\b|[:：])?\s*|\bat\s+)?"
-    + _PIXELS.pattern + r"(?:\s*(?:像素|px\b|pixels?\b))?"
+    r"\b(?:resolution|dimensions?|size|delivered)\s*(?:is\b|[:：])?\s*|\bat\s+)?"
+    rf"(?:\*\*{_WITH_UNITS}\*\*|__{_WITH_UNITS}__|{_WITH_UNITS})"
 )
 _UNVERIFIED_SIZE = re.compile(
     rf"[（(]\s*{_SIZE_TEXT}\s*[）)]|[,，、—–/／]\s*{_SIZE_TEXT}|{_SIZE_TEXT}\s*[,，、/／]\s*|{_SIZE_TEXT}",
@@ -97,16 +112,30 @@ def scrub_closing_copy(text: str, delivered: tuple[int, int] | None = None) -> s
     def _name(match: re.Match[str]) -> str:
         return short_name(match.group(0)) or match.group(0)
 
-    def _line(match: re.Match[str]) -> str:
-        line = _MODEL_ID.sub(_name, match.group(0))
+    def _sizes(part: str) -> str:
         if delivered:
             w, h = delivered
-            return _PIXELS.sub(f"{w}×{h}", line)
-        line, omitted = _UNVERIFIED_SIZE.subn("", line)
-        if not omitted:
-            return line
-        line = re.sub(r"[ \t]+(?=[,，。.;；：)）])", "", line).rstrip()
-        return re.sub(r"^(已生成完成|Generation complete)[:：]\s*([。.])?$",
-                      lambda match: match[1] + ("。" if match[1] == "已生成完成" else "."), line)
+            return _PIXELS.sub(f"{w}×{h}", part)
+        return _UNVERIFIED_SIZE.sub("", part)
+
+    def _line(match: re.Match[str]) -> str:
+        body = match["body"]
+        suggestion = _NEXT_STEP.search(body)
+        end = len(body[:suggestion.start()].rstrip()) if suggestion else len(body)
+        line = _MODEL_ID.sub(_name, body[:end])
+        parts: list[str] = []
+        start = 0
+        for keep in _CONTEXT_SIZE.finditer(line):
+            parts.extend((_sizes(line[start:keep.start()]), keep.group()))
+            start = keep.end()
+        parts.append(_sizes(line[start:]))
+        clean = "".join(parts)
+        if not delivered and clean != line:
+            clean = re.sub(r"[ \t]+(?=[,，。.;；：)）])", "", clean).rstrip()
+            if clean.strip() in ("", "。", "."):
+                closing = match["mark"] or ""
+                stop = "。" if match["title"] == "已生成完成" else "."
+                return match["head"] + closing + stop + body[end:]
+        return match["head"] + match["colon"] + clean + body[end:]
 
     return _DONE_LINE.sub(_line, str(text or ""))

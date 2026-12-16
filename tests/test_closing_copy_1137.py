@@ -120,3 +120,26 @@ def test_guide_done_line_forbids_paths_and_planned_pixels():
     assert "must not contain a model id, owner, vendor slug, or path" in AGENT_GUIDE
     assert "delivered file size" in AGENT_GUIDE
     assert "planned" in AGENT_GUIDE and "lock size" in AGENT_GUIDE
+
+
+def test_formatted_summary_uses_actual_pixels_only_for_delivery():
+    measured = (1920, 1920)
+    line = "**已生成完成**：1 张主图（2048×2048），已放到画布。"
+    suggestion = " **下一步建议**：另做 2048×2048 的版本。"
+    assert scrub_closing_copy(line + suggestion, measured) == line.replace("2048", "1920") + suggestion
+    assert scrub_closing_copy(line + suggestion) == line.replace("（2048×2048）", "") + suggestion
+    assert scrub_closing_copy("已生成完成：**2048×2048**。") == "已生成完成。"
+    en = "- **Generation Complete:** 2048 x 2048 px. Next step: export 1200×1200."
+    assert scrub_closing_copy(en, measured) == en.replace("2048 x 2048", "1920×1920")
+    assert scrub_closing_copy(en) == "- **Generation Complete**. Next step: export 1200×1200."
+
+
+def test_preserve_non_delivery_dimensions_and_quoted_examples():
+    line = "已生成完成：包装尺寸 115×120 mm，要求 2048×2048，文件尺寸 2048×2048。"
+    assert scrub_closing_copy(line, (1920, 1920)) == line.replace("文件尺寸 2048×2048", "文件尺寸 1920×1920")
+    assert scrub_closing_copy(line) == "已生成完成：包装尺寸 115×120 mm，要求 2048×2048。"
+    en = "Generation complete: requested 2048×2048, delivered 1920×1920."
+    assert scrub_closing_copy(en, (1920, 1920)) == en
+    assert scrub_closing_copy(en) == "Generation complete: requested 2048×2048."
+    quoted = "说明中提到「已生成完成：旧图 2048×2048」。"
+    assert scrub_closing_copy(quoted, (1920, 1920)) == quoted
