@@ -382,10 +382,12 @@ def _accept_call(args, holder):
 
 
 def test_with_product_photo_4_calls_anchor_3x4_then_4x3_sunburst_edit_2k(relay):
-    calls = [_call("anchor: box + bottle key visual", ["shape:product"]),
-             _call("outer box multi-angle board", ["shape:product", "shape:anchor"]),
-             _call("bottle label close-ups", ["shape:anchor"], ref_modes=["content"]),  # model dropped the product photo
-             _call("unboxing with inner tray", ["shape:product", "shape:anchor"])]
+    original_refs = ["shape:product", "shape:style"]
+    extension_refs = [*original_refs, "shape:anchor"]
+    calls = [_call("anchor: box + bottle key visual", original_refs, ref_modes=["content", "style"]),
+             _call("outer box multi-angle board", extension_refs),
+             _call("bottle label close-ups", ["shape:anchor"], ref_modes=["composition"]),
+             _call("unboxing with inner tray", extension_refs, ref_modes=["content", "composition", "content"])]
     _run_turn("zh", calls)
     assert [a for a, _ in SENT] == ["generate_image"] * 4
     reqs = [r for _, r in SENT]
@@ -396,9 +398,14 @@ def test_with_product_photo_4_calls_anchor_3x4_then_4x3_sunburst_edit_2k(relay):
         assert r["count"] == 1
         assert "width" not in r and "height" not in r and "size_lock" not in r
         assert r["refs"][0] == "shape:product"  # the turn's product photo stays first
-    assert reqs[0]["refs"] == ["shape:product"]
-    assert reqs[2]["ref_modes"] == ["content", "content"]
-    assert all(r["refs"] == ["shape:product", "shape:anchor"] for r in reqs[1:])
+    assert reqs[0]["refs"] == original_refs
+    assert all(r["refs"] == extension_refs for r in reqs[1:])
+    assert [r.get("ref_modes") for r in reqs] == [
+        ["content", "style"],
+        ["content", "style", "content"],
+        ["content", "style", "composition"],
+        ["content", "composition", "content"],
+    ]
     assert [r["prompt"] for r in reqs] == [c["prompt"] for c in calls]  # prompts are the model's
 
 
@@ -573,7 +580,7 @@ PINNED_SHA256 = {
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
     "bot/skill_output.py": "3ce45cf8bbf3e14eeea7602bc74157cac61af6d189386bac8ff4f891203e4b24",  # #1106 packaging plan
-    "api/portrait_studio.py": "05c27e78001f95098b97bc432d6a90c71d64a5db23de713b9cd97c59e70c4c1c",  # #1368 reference framing
+    "api/portrait_studio.py": "96a31db315e189f7c0e2b6ec82d4ff2f48c12efc92dbba1901eccb1d21dcb801",  # #1106 shared reference roles
     "bot/self_check.py": "f4525ff3a08d1ab3375087d205723625a1bb1367a837cb352d3f674743513431",  # #1452 standalone exports and coordinated exclusions
 }
 

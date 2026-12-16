@@ -438,6 +438,21 @@ def test_per_image_calls_lock_the_first_description_and_reference_when_the_model
     _assert_only_shot_and_pose_differ(SENT, ("closeup", "half", "three_quarter"))
 
 
+def test_per_image_calls_keep_modes_with_restored_references(relay):
+    original_refs = ["shape:person", "shape:style"]
+    reversed_refs = original_refs[::-1]
+    base = {"prompt": SUBJECT, "skill": "portrait-studio", "count": 1}
+    _run_turn("en", [
+        {**base, "shot": "closeup", "refs": original_refs, "ref_modes": ["content", "style"]},
+        {**base, "shot": "half", "refs": reversed_refs, "ref_modes": ["style"]},
+        {**base, "shot": "three_quarter", "refs": reversed_refs},
+    ])
+
+    assert len(SENT) == 3
+    assert all(args["refs"] == original_refs for _, args in SENT)
+    assert [args.get("ref_modes") for _, args in SENT] == [["content", "style"]] * 3
+
+
 def test_per_image_calls_without_shot_are_refused_and_submit_nothing(relay):
     """#957: a missing shot is refused before submit; the server does not guess the Lovart order."""
     calls = [{"prompt": SUBJECT, "skill": "portrait-studio", "refs": ["shape:person"], "count": 1}] * 4

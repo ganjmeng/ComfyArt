@@ -417,6 +417,8 @@ def lock_request(args: dict, preview_position: int | None = None, *, chat_id: st
     submit would get. Preparing either the preview or the real call leaves the image position
     unchanged until the browser returns the accepted generation holder.
     """
+    from .reference_roles import restore_references
+
     args = dict(args)
     lock = _turn_lock(chat_id)
     # A fallback_for retry re-submits the same image on another model: same place in the set.
@@ -426,22 +428,7 @@ def lock_request(args: dict, preview_position: int | None = None, *, chat_id: st
     else:
         # #959: virtual image number. A quoted step is never a fallback retry of the image before it.
         index = lock["n"] + max(0, int(preview_position))
-    refs = list(lock["refs"] or [])
-    for r in args.get("refs") or []:
-        if str(r) not in refs:
-            refs.append(str(r))
-    if refs:
-        # Keep each supplied mode with its own image when restoring the original
-        # product in front of a dependent image. Preserve invalid inputs for validation.
-        supplied = args.get("refs") or []
-        modes = args.get("ref_modes")
-        if (refs != supplied and isinstance(modes, list) and len(modes) == len(supplied)
-                and all(isinstance(ref, str) for ref in supplied)):
-            by_ref = dict(zip(supplied, modes))
-            args["ref_modes"] = [by_ref.get(ref, "content") for ref in refs]
-        args["refs"] = refs
-    else:
-        args.pop("refs", None)
+    restore_references(args, lock, append=True)
     for k in _SIZE_KEYS:
         args.pop(k, None)
     args["ratio"] = ratio_for(index)
@@ -497,6 +484,7 @@ def mark_handoff_unknown(relay: asyncio.Lock) -> None:
 def record_submitted(result: dict, args: dict, relay: asyncio.Lock) -> None:
     """Advance only once for an accepted holder on the same live turn."""
     from ..bot.run_budget import generation_ids
+    from .reference_roles import remember_references
 
     lock = _live_lock()
     if lock is None or lock["relay"] is not relay or not isinstance(result, dict):
@@ -518,7 +506,7 @@ def record_submitted(result: dict, args: dict, relay: asyncio.Lock) -> None:
         lock["anchor_holder"] = holder
         lock["anchor"] = ""
         if lock["refs"] is None:
-            lock["refs"] = list(args.get("refs") or [])
+            remember_references(lock, args)
     if not retry:
         lock["n"] += 1
 
