@@ -174,12 +174,11 @@ export async function toMedia(ref: ImageRef, kind: MediaKind): Promise<Media> {
   return { ref, src, w, h, kind }
 }
 
-export function placeMedia(editor: Editor, m: Media, name: string, x: number, y: number, w: number, parentId?: TLShape['parentId']): TLShapeId {
-  const assetId = AssetRecordType.createId()
+export function buildMediaAsset(m: Media, name: string): TLImageAsset | TLVideoAsset {
   const file = placedFile(m.ref.filename, name, m.kind === 'video')
   const svg = svgAsset(m.ref)
-  editor.createAssets([{
-    id: assetId,
+  return {
+    id: AssetRecordType.createId(),
     typeName: 'asset',
     type: m.kind,
     props: {
@@ -190,7 +189,13 @@ export function placeMedia(editor: Editor, m: Media, name: string, x: number, y:
       isAnimated: svg ? false : file.isAnimated,
     },
     meta: svg ? { svgDownload: svg.downloadUrl, svgName: svg.downloadName, svgState: svg.state, svgMessage: svg.message, inlineSvg: false } : {},
-  } as any])
+  } as TLImageAsset | TLVideoAsset
+}
+
+export function placeMedia(editor: Editor, m: Media, name: string, x: number, y: number, w: number, parentId?: TLShape['parentId']): TLShapeId {
+  const asset = buildMediaAsset(m, name)
+  const assetId = asset.id
+  editor.createAssets([asset])
   const id = createShapeId()
   editor.createShape({ id, type: m.kind, x, y, ...(parentId ? { parentId } : {}), props: { assetId, w, h: w * m.h / m.w } } as any)
   return id

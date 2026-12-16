@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { strToU8, zipSync } from 'fflate'
-import type { Editor } from 'tldraw'
+import type { Editor, TLShapeId } from 'tldraw'
 
 import { LAYOUT_HANDLERS } from '../../src/botLayout'
 import { BUILTIN_SKILLS, importZip, listedSkills, skillTool } from '../../src/skills'
@@ -71,6 +71,7 @@ async function main() {
   const frame = { id: 'shape:fr', type: 'frame', props: { w: 200, h: 200 } }
   const shapes = new Map<string, any>([[frame.id, frame]])
   const assets = new Map<string, any>()
+  let failBatch = false
   const editor = {
     getShape: (id: string) => shapes.get(id),
     getAsset: (id: string) => assets.get(id),
@@ -78,9 +79,22 @@ async function main() {
       new Set([...ids, ...[...shapes.values()].filter((shape) => ids.includes(shape.parentId)).map((shape) => shape.id)]),
     getBindingsFromShape: () => [],
     getShapeAncestors: () => [],
+    getAncestorPageId: () => 'page:page',
+    getCurrentPageId: () => 'page:page',
+    isShapeOrAncestorLocked: () => false,
+    getIsReadonly: () => false,
+    canCreateShapes: () => true,
     getColorMode: () => 'light',
     createAssets: (entries: any[]) => entries.forEach((entry) => assets.set(entry.id, entry)),
     createShape: (shape: any) => shapes.set(shape.id, shape),
+    createShapes: (entries: any[]) => {
+      for (const entry of entries) {
+        shapes.set(entry.id, entry)
+        if (failBatch) throw new Error('simulated partial shape creation')
+      }
+    },
+    deleteShapes: (ids: string[]) => ids.forEach((id) => shapes.delete(id)),
+    deleteAssets: (ids: string[]) => ids.forEach((id) => assets.delete(id)),
     updateShape: (update: any) => Object.assign(shapes.get(update.id).props, update.props),
     run: (operation: () => void) => operation(),
   } as unknown as Editor
@@ -161,8 +175,6 @@ async function main() {
   assert.ok(shapes.has(attachmentId))
   assert.deepEqual(attachmentReceipt, { crop_width_px: 1.25, crop_height_px: 2, scale_x: 60.2, scale_y: 60 })
 
-  const writes = shapes.size
-  const assetCount = assets.size
   const reads = requests.length
   await assert.rejects(place({ ...args, id }), /either a canvas id or a skill_image/)
   await assert.rejects(place({ ...args, skill_image: { id: second, path: 'references/missing.png' } }), /installed local image/)
@@ -177,6 +189,57 @@ async function main() {
   assert.equal(requests.length, reads, 'an untrusted stored URL was never resolved')
   skillFiles.set(imageList, originalFiles)
   await assert.rejects(place({ ...args, width: 100 }), /aspect ratio/)
+  const items = [
+    { x: 4, y: 6, width: 50, height: 100, crop: args.crop },
+    { x: 22, y: 30, width: 60, height: 30, crop: { left: 0, top: .5, right: 1, bottom: 1 } },
+  ]
+  type BatchReceipt = { shapes: string[]; metrics: Array<typeof receipt> }
+  const batchArgs = { frame: frame.id, skill_image: result.skill_image, items }
+  const placeBatch = async (input: object = batchArgs) =>
+    LAYOUT_HANDLERS.place_image(editor, input, () => {}, '') as BatchReceipt
+  const beforeBatch = { shapes: shapes.size, assets: assets.size, requests: requests.length }
+  const batch = await placeBatch()
+  assert.deepEqual(batch.metrics, [
+    receipt,
+    { crop_width_px: 2, crop_height_px: 1, scale_x: 30, scale_y: 30 },
+  ])
+  assert.equal(new Set(batch.shapes).size, items.length)
+  assert.equal(shapes.size, beforeBatch.shapes + items.length)
+  assert.equal(assets.size, beforeBatch.assets + 1)
+  assert.deepEqual(requests.slice(beforeBatch.requests), [requests[0]])
+  const batchShapes = batch.shapes.map((id) => shapes.get(id))
+  const batchAssetId = batchShapes[0].props.assetId
+  assert.equal(assets.get(batchAssetId).props.src, asset.props.src)
+  for (const [index, layer] of batchShapes.entries()) {
+    const item = items[index]
+    assert.equal(layer.type, 'image')
+    assert.equal(layer.parentId, frame.id)
+    assert.equal(layer.props.assetId, batchAssetId)
+    assert.deepEqual([layer.x, layer.y, layer.props.w, layer.props.h], [item.x, item.y, item.width, item.height])
+    assert.deepEqual(layer.props.crop, {
+      topLeft: { x: item.crop.left, y: item.crop.top },
+      bottomRight: { x: item.crop.right, y: item.crop.bottom },
+    })
+  }
+  editor.updateShape({ id: batch.shapes[0] as TLShapeId, type: 'image', props: { w: 70 } })
+  assert.deepEqual(batchShapes.map((layer) => layer.props.w), [70, 60])
+
+  const previousShapes = new Map(shapes)
+  const previousAssets = new Map(assets)
+  const beforeInvalid = requests.length
+  await assert.rejects(placeBatch({ ...batchArgs, items: [] }))
+  await assert.rejects(placeBatch({ ...batchArgs, items: Array(33).fill(items[0]) }))
+  assert.equal(requests.length, beforeInvalid, 'invalid item counts do not resolve source metadata')
+  await assert.rejects(placeBatch({ ...batchArgs, items: [items[0], { ...items[1], width: 100 }] }), /aspect ratio/)
+  failBatch = true
+  await assert.rejects(placeBatch())
+  failBatch = false
+  assert.deepEqual(shapes, previousShapes)
+  assert.deepEqual(assets, previousAssets)
+  assert.equal(storedImages.size, ids.length)
+
+  const writes = shapes.size
+  const assetCount = assets.size
   observeRead(() => { shapes.delete(frame.id) })
   await assert.rejects(place(args), /destination must be a frame/)
   assert.equal(shapes.size, writes - 1)

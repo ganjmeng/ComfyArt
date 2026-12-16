@@ -255,6 +255,35 @@ def test_native_export_requires_recovery_of_failed_placement_on_the_exported_fra
     assert result.failed_placement_ids == ([] if passed else [FRAME])
 
 
+def test_batch_placement_requires_every_layer_before_export():
+    source = {"id": "loose:1", "frame": FRAME}
+    a, b = [{"x": 0, "y": 0, "width": 100, "height": 100,
+             "crop": {"left": left, "top": 0, "right": left + 0.5, "bottom": 1}} for left in (0, 0.5)]
+
+    def place(cid, rows, receipt):
+        args = {"items": rows} if isinstance(rows, list) else rows
+        return [
+            {"type": "tool_use", "name": "place_image", "id": cid, "input": {**source, **args}},
+            {"type": "tool_result", "name": "place_image", "id": cid,
+             "status": "success" if receipt else "error", "text": json.dumps(receipt)},
+        ]
+
+    def passes(steps):
+        return check(GOAL, steps + export_blocks(), canvas_export_revisions=LIVE).passed
+
+    failed = place("fail", [a, b], {})
+    first = place("a", a, {"id": "shape:a"})
+    both = place("both", [a, b], {"shapes": ["shape:a", "shape:b"]})
+    assert not passes(failed + first)
+    assert passes(failed + first + place("b", b, {"id": "shape:b"}))
+    assert passes(place("single", b, {}) + both)
+    assert not passes(place("double", [a, a], {}) + first)
+    assert passes(failed + both)
+    assert not check(GOAL, failed + export_blocks() + both, canvas_export_revisions=LIVE).passed
+    for ids in (["shape:a"], ["shape:a", "shape:a"], ["shape:a", FRAME]):
+        assert not passes(place("bad", [a, b], {"shapes": ids}))
+
+
 @pytest.mark.parametrize("frame_map", [None, {}, {FRAME: ArtboardState((2048, 1153), CURRENT_REVISION)}])
 def test_file_receipt_needs_a_live_frame_with_same_size(frame_map):
     sc = check(GOAL, export_blocks(), canvas_ids={FRAME}, canvas_export_revisions=frame_map)
@@ -418,6 +447,12 @@ def test_composing_on_a_blank_board_requires_live_layers_and_a_current_export():
     assert not evaluate(prompt.replace("2048", "1024")).from_native_export
     assert not evaluate("Generate one image.").from_native_export
     assert not evaluate(steps=export_blocks() + blocks).from_native_export
+    batch = [blocks[0], {**blocks[1], "input": {"frame": FRAME, "items": [{}, {}]}},
+             {**blocks[2], "text": json.dumps({"shapes": ["shape:place_image", "shape:other"]})}, *blocks[3:]]
+    # As with separate placements, an editable layout can keep either copy after revisions.
+    live = {"shape:add_text": (FRAME, "ca-text")}
+    assert not evaluate(steps=batch + export_blocks(), live=live).passed
+    assert evaluate(steps=batch + export_blocks(), live={**live, "shape:other": (FRAME, "image")}).passed
     blocks[0]["text"] = json.dumps({**start, "truncated": True})
     assert not evaluate().from_native_export
     start["shapes"].append({"id": "shape:old", "frame": FRAME})

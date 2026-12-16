@@ -175,6 +175,38 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             vertical, = json.loads(mirror["content"][0]["text"])["shapes"]
             assert vertical["flip_y"] and "flip_x" not in vertical
             assert vertical["crop"] == {"left": 0.2, "top": 0, "right": 1, "bottom": 0.9}
+
+            shared = {"id": exact["id"], "frame": frame_id}
+            left = {key: exact[key] for key in ("x", "y", "width", "height", "crop")}
+            right = {**left, "x": 160, "width": 80, "height": 90}
+            children = "(id) => window.__caEditor.getSortedChildIdsForParent(id)"
+            before = await page.evaluate(children, frame_id)
+            for invalid in (
+                {"items": [right, {**left, "x": 161}]},
+                {"items": [right, {**left, "id": recrop_id}]},
+                {"items": [right, {**left, "frame": frame_id}]},
+                {"items": [right], "x": 0},
+            ):
+                rejected = await call("place_image", {**shared, **invalid})
+                assert rejected["isError"]
+                assert await page.evaluate(children, frame_id) == before
+
+            batch = await call("place_image", {**shared, "items": [right, left]})
+            assert not batch["isError"], batch
+            result = json.loads(batch["content"][0]["text"])
+            ids = result["shapes"]
+            assert len(ids) == len(set(ids)) == 2 and set(ids).isdisjoint(before)
+            assert await page.evaluate(children, frame_id) == before + ids
+            assert result["metrics"] == [
+                pytest.approx({**receipt, "scale_x": receipt["scale_x"] / 2, "scale_y": receipt["scale_y"] / 2}),
+                pytest.approx(receipt),
+            ]
+            placements = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", ids)
+            for placement, item in zip(placements, (right, left)):
+                assert placement["parentId"] == frame_id
+                assert (placement["x"], placement["y"]) == (item["x"], item["y"])
+                assert (placement["props"]["w"], placement["props"]["h"]) == (item["width"], item["height"])
+                assert placement["props"]["assetId"] == original["asset"]["id"]
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()

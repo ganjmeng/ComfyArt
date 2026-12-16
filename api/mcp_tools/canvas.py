@@ -47,6 +47,14 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+_IMAGE_PLACEMENT = {
+    **_REGION,
+    "crop": _schema(
+        {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
+        ["left", "top", "right", "bottom"],
+    ),
+}
+
 _CROP_RECT = {
     "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
     "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
@@ -318,6 +326,17 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     size = update["font_size"]
                     if type(size) not in (int, float) or not 0 < size < float("inf"):
                         raise ValueError("font_size must be a finite positive number")
+        if action == "place_image" and "items" in args:
+            items = args["items"]
+            if not isinstance(items, list) or not 1 <= len(items) <= 32:
+                raise ValueError("expected 1-32 placements")
+            if set(args) - {"id", "frame", "skill_image", "items"} or ("id" in args) == ("skill_image" in args):
+                raise ValueError("pass one source and frame, with geometry inside items only")
+            for index, item in enumerate(items):
+                if (not isinstance(item, dict) or item.keys() != _IMAGE_PLACEMENT.keys()
+                        or not isinstance(item["crop"], dict)
+                        or item["crop"].keys() != _IMAGE_PLACEMENT["crop"]["properties"].keys()):
+                    raise ValueError(f"expected x, y, width, height and crop bounds only in items[{index}]")
         if action == "add_shape":
             _validate_arrow(args)
         if action == "add_gradient_shape":
@@ -1560,18 +1579,19 @@ SPECS: dict[str, dict] = {
         "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
-        "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id. "
+        "Match the destination aspect ratio to the cropped image. No generation or upload. "
+        "Pass x, y, width, height and crop directly for one new id, or in items (1–32 copies of the same "
+        "source in this frame, back to front). A batch creates all or none and returns shapes (ids) "
+        "and metrics in input order. "
         "When available, crop_width_px and crop_height_px estimate the crop from recorded asset dimensions "
         "(SVG preview only). scale_x and scale_y are canvas units per source pixel. Above 1, inspect detail "
         "at 1:1 before delivery. Enlarging adds no source detail.",
         {"id": {"type": "string", "description": "Canvas image shape id or attached image id such as loose:0. Never a URL."},
          "skill_image": _SKILL_IMAGE,
-         "frame": _PLACE["frame"], **_REGION,
-         "crop": _schema(
-             {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
-             ["left", "top", "right", "bottom"],
-         )},
-        ["frame", "x", "y", "width", "height", "crop"]),
+         "frame": _PLACE["frame"], **_IMAGE_PLACEMENT,
+         "items": {"type": "array", "minItems": 1, "maxItems": 32,
+                   "items": _schema(_IMAGE_PLACEMENT, list(_IMAGE_PLACEMENT))}},
+        ["frame"]),
     "export_artboard": _tool(
         "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
         "The required integer width and height must match the existing artboard and the physical PNG pixels. "

@@ -1,6 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
-import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
+import { Box, createShapeId, type Editor, type TLAsset, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { chatIdAtom, settingsAtom } from './bot'
@@ -10,7 +10,7 @@ import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
-import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
+import { buildMediaAsset, type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
 import { plainOf } from './richText'
@@ -90,6 +90,54 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
   return { frame, x, y, props: { w: width, h: height, crop }, metrics: valid ? metrics : undefined }
 }
 
+function onlyFields(value: unknown, fields: string[]) {
+  return value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every(key => fields.includes(key))
+}
+
+function editableImageFrame(editor: Editor, args: Args) {
+  const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
+  if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== editor.getCurrentPageId() ||
+      editor.isShapeOrAncestorLocked(frame) || editor.getIsReadonly()) throw new CanvasInputError('items require an editable frame on this page')
+  return frame
+}
+
+function placeImageBatch(editor: Editor, args: Args, asset: TLAsset, source?: TLImageShape) {
+  const frame = editableImageFrame(editor, args)
+  if (asset.type !== 'image') throw new CanvasInputError('expected an image asset')
+  const placements = Array.from(args.items as Args[], (item, index) => {
+    if (!onlyFields(item, ['x', 'y', 'width', 'height', 'crop']) ||
+        !onlyFields(item.crop, ['left', 'top', 'right', 'bottom'])) {
+      throw new CanvasInputError(`expected only geometry and crop in items[${index}]`)
+    }
+    try {
+      return imagePlacement(editor, { ...item, frame: frame.id }, asset.props)
+    } catch (error) {
+      throw new CanvasInputError(`items[${index}]: ${(error as Error).message}`)
+    }
+  })
+  const shapes = placements.map(({ x, y, props }) => ({
+    id: createShapeId(), type: 'image' as const, parentId: frame.id, x, y,
+    props: { ...props, assetId: asset.id, ...(source && { altText: source.props.altText }) },
+  }))
+  const ids = shapes.map(shape => shape.id)
+  if (!editor.canCreateShapes(ids)) throw new CanvasInputError('items exceed the page shape limit')
+  editor.run(() => {
+    try {
+      if (!source) editor.createAssets([asset])
+      editor.createShapes<TLImageShape>(shapes)
+      if (!editor.getAsset(asset.id) || ids.some(id => {
+        const shape = editor.getShape(id)
+        return shape?.type !== 'image' || shape.parentId !== frame.id || shape.props.assetId !== asset.id
+      })) throw new CanvasInputError('could not place all images in frame')
+    } catch (error) {
+      editor.deleteShapes(ids)
+      if (!source) editor.deleteAssets([asset.id])
+      throw error
+    }
+  })
+  return { shapes: ids, metrics: placements.map(p => p.metrics ?? null) }
+}
+
 function checkAttachedImage(args: Args, id: unknown) {
   const attached = args._attached_image
   if (args.skill_image !== undefined || typeof id !== 'string' || !/^loose:\d+$/.test(id) ||
@@ -111,13 +159,15 @@ async function placeSourceImage(editor: Editor, args: Args) {
   const revision = artboardContentRevision(editor, frameBefore)
   const ref = attached !== undefined ? refFromUrl(attached) : await skillImageSource(id, path)
   const media = await toMedia(ref, 'image')
-  const placed = imagePlacement(editor, args, media)
-  if (placed.frame !== frameBefore || artboardContentRevision(editor, placed.frame) !== revision) {
+  const placed = 'items' in args ? undefined : imagePlacement(editor, args, media)
+  if (editor.getShape(args.frame) !== frameBefore || artboardContentRevision(editor, frameBefore) !== revision) {
     throw new CanvasInputError('destination frame changed while reading the image')
   }
+  const name = attached !== undefined ? ref.filename : path.split('/').pop() || ref.filename
+  if (!placed) return placeImageBatch(editor, args, buildMediaAsset(media, name))
   let shapeId!: TLShapeId
   editor.run(() => {
-    shapeId = placeMedia(editor, media, attached !== undefined ? ref.filename : path.split('/').pop() || ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)
+    shapeId = placeMedia(editor, media, name, placed.x, placed.y, placed.props.w, placed.frame.id)
     editor.updateShape<TLImageShape>({ id: shapeId, type: 'image', props: placed.props })
   })
   return { id: shapeId, ...placed.metrics }
@@ -695,10 +745,19 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     return { id }
   },
   place_image: (editor, args) => {
+    if ('items' in args) {
+      if (!Array.isArray(args.items) || !args.items.length || args.items.length > 32) throw new CanvasInputError('expected 1-32 items')
+      if (!onlyFields(args, ['frame', 'items', 'id', '_attached_image', 'skill_image']) ||
+          ('skill_image' in args && !onlyFields(args.skill_image, ['id', 'path']))) {
+        throw new CanvasInputError('pass one source and frame, with geometry inside items only')
+      }
+      editableImageFrame(editor, args)
+    }
     if (args.skill_image !== undefined || args._attached_image !== undefined) return placeSourceImage(editor, args)
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
     const asset = source?.type === 'image' && source.props.assetId ? editor.getAsset(source.props.assetId) : undefined
     if (source?.type !== 'image' || asset?.type !== 'image' || !asset.props.src) throw new Error('source must be an image with an available canvas asset')
+    if ('items' in args) return placeImageBatch(editor, args, asset, source)
     const { frame, x, y, props, metrics } = imagePlacement(editor, args, asset.props)
     const id = createShapeId()
     editor.createShape<TLImageShape>({
