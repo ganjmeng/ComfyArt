@@ -149,7 +149,7 @@ class TestAgentLoop:
         mcp_widths = []
         crops = [{"ids": ["shape:board"], "max_px": width,
                   "crop": {"x": 10, "y": 10, "width": 400, "height": 100}}
-                 for width in (280, 320, 390)]
+                 for width in (280, 320, 390, 480)]
         calls = [
             {"id": f"crop-{args['max_px']}", "type": "function",
              "function": {"name": "view_canvas", "arguments": json.dumps(args)}}
@@ -157,8 +157,10 @@ class TestAgentLoop:
         ]
 
         retry = [dict(call, id="retry-" + call["id"]) for call in (calls[0], calls[2], calls[1])]
-        batches = [calls[:2], calls[2:]] if split_batch else [calls]
-        responses = iter(batches + [retry, []])
+        batches = [calls[:2], calls[2:3]] if split_batch else [calls[:3]]
+        pair = [dict(call, id="pair-" + call["id"]) for call in (calls[0], calls[3])]
+        repeat_pair = [dict(call, id="repeat-" + call["id"]) for call in pair]
+        responses = iter(batches + [retry, pair, repeat_pair, []])
 
         async def fake_request(session, method, url, *, headers, json_body=None, timeout=120):
             if not url.endswith("/chat/completions"):
@@ -182,9 +184,9 @@ class TestAgentLoop:
             _collect([]), TurnHandle())
 
         assert result.error == ""
-        assert len(requests) == len(batches) + 2
+        assert len(requests) == len(batches) + 4
         assert [message["role"] for message in requests[0]["messages"]] == ["system", "user"]
-        messages = requests[-2]["messages"]
+        messages = requests[-4]["messages"]
         offset = 2
         for calls_in_batch in batches:
             count = len(calls_in_batch)
@@ -200,13 +202,28 @@ class TestAgentLoop:
         assert [part["image_url"]["url"] for part in screenshots[1:]] == [
             "https://example.com/crop-320.jpg", "https://example.com/crop-390.jpg"]
         # Re-reading 280 displaces 320 within this batch. Only 390 is still visible.
-        first, unchanged, last, raw, target = requests[-1]["messages"][-5:]
+        first, unchanged, last, raw, target = requests[-3]["messages"][-5:]
         assert [m["role"] for m in (first, unchanged, last, raw, target)] == ["tool"] * 3 + ["user"] * 2
         assert [m["tool_call_id"] for m in (first, unchanged, last)] == [call["id"] for call in retry]
         assert "[unchanged]" in unchanged["content"]
         assert [m["content"][1]["image_url"]["url"] for m in (raw, target)] == [
             "https://example.com/crop-280.jpg", "https://example.com/crop-320.jpg"]
-        assert mcp_widths == [280, 320, 390, 280, 320]
+        # The exact repeat of 280 must stay visible when the new 480 crop arrives.
+        for request, widths in zip(requests[-3:], [(280, 320), (280, 480), (280, 480)]):
+            assert [
+                part["image_url"]["url"]
+                for message in request["messages"]
+                if isinstance(message["content"], list)
+                for part in message["content"]
+                if part["type"] == "image_url"
+            ] == [f"https://example.com/crop-{width}.jpg" for width in widths]
+
+        repeated_replies = requests[-1]["messages"][-2:]
+        assert [reply["tool_call_id"] for reply in repeated_replies] == [
+            call["id"] for call in repeat_pair
+        ]
+        assert all("[unchanged]" in reply["content"] for reply in repeated_replies)
+        assert mcp_widths == [280, 320, 390, 280, 320, 480]
 
     async def test_tool_call_then_answer(self, monkeypatch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
@@ -664,6 +681,16 @@ class TestPruneScreenshots233:
         current = _visible_previews([board, fallback], previous, 2)
         assert [key for key, _ in current] == ["second", ""]
         assert not _visible_previews([board, fallback], previous, 0)
+
+    def test_comparison_uses_the_latest_valid_version_at_its_actual_zoom(self):
+        from ComfyArt.bot.local_llm import _cached_preview
+        a, b = "view:512:[]", "view:1024:[]"
+        old, current, other = self._shot("view_canvas", "old", "current", "other")["content"][1:]
+        previews = [(a, old), (a, current), (b, other)]
+        assert _cached_preview(a, {a, b}, previews) is current
+        assert _cached_preview("view:900:[]", {a, b}, previews) is other
+        assert _cached_preview("view:900:[]", {a}, previews) is current
+        assert _cached_preview(a, set(), previews) is None
 
     def test_noop_with_two_or_fewer(self):
         from ComfyArt.bot.local_llm import _prune_screenshots

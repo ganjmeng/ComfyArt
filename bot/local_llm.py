@@ -2137,6 +2137,15 @@ def _visible_previews(messages, previous, keep):
     return previews
 
 
+def _cached_preview(key, viewed, previews):
+    """Match the newest live pixels, preferring the exact size over a nearby zoom."""
+    # A write followed by a fresh read can leave two versions of one key in history.
+    for prior, image in reversed(previews):
+        if prior in viewed and (prior == key or (key not in viewed and _already_viewed(key, {prior}))):
+            return image
+    return None
+
+
 def _group_tool_replies(messages: list[dict]) -> list[dict]:
     """On the wire, complete each tool-call batch before its image follow-ups."""
     ordered = []
@@ -3382,6 +3391,11 @@ class LocalLlmProvider(AgentProvider):
                                      loop.get("keep_screenshots", KEEP_SCREENSHOTS))
         loop["canvas_previews"] = previews
         viewed_canvas.intersection_update(key for key, _ in previews)
+        # Only protect comparisons that fit. Mixed batches can mutate the canvas,
+        # and oversized batches must still give priority to newly rendered images.
+        comparison = (1 < len(parsed) <= previews.maxlen
+                      and all(_tool_base(it["name"]) == "view_canvas" for it in parsed))
+        skipped = {}
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
@@ -3391,6 +3405,9 @@ class LocalLlmProvider(AgentProvider):
 
         async def run_mcp(i: int) -> None:
             ran.append(i)
+            key = _view_canvas_key(parsed[i]["name"], parsed[i]["args"])
+            if comparison and (hit := _cached_preview(key, viewed_canvas, previews)) is not None:
+                skipped.setdefault(id(hit), i)
             chunks[i] = await self._emit_mcp(
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
@@ -3399,8 +3416,18 @@ class LocalLlmProvider(AgentProvider):
 
             # A tool can evict a comparison image before the next call in this
             # same batch. Intersect only: a write invalidates even retained images.
-            key = _view_canvas_key(parsed[i]["name"], parsed[i]["args"])
-            previews.extend((key, part) for part in _tool_images(chunks[i]))
+            for part in _tool_images(chunks[i]):
+                # A,B visible + requests A,C: the cache hit on A has no new
+                # image. Reuse its existing pixels only if C would evict it.
+                while skipped and len(previews) == previews.maxlen and id(previews[0][1]) in skipped:
+                    image = previews[0][1]
+                    slot = skipped.pop(id(image))
+                    chunks[slot].append({"role": "user", "content": [
+                        {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}view_canvas (cached):"},
+                        image,
+                    ]})
+                    previews.rotate(-1)
+                previews.append((key, part))
             viewed_canvas.intersection_update(k for k, _ in previews)
 
         # Checklist (and any other free tool) lands before the confirm card.
