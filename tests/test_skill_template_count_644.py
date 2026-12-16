@@ -1,5 +1,6 @@
 """#644 design HOLD (c): the skill dialog's 「N 个模板」 / 'N templates' label must equal the real thumbnail count the
-dialog shows (Examples strip + preset tiles with media). taobao-product / before-after = 8, clothing-swap = 2.
+dialog shows (Examples strip + preset tiles with media). taobao-product = 8, clothing-swap = 2.
+#1091: before-after is plaza / no_template_default, so the template label is absent.
 Runs src/skills.ts through tests/js/thumb_count_644.ts; $0, no network."""
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 needs_node = pytest.mark.skipif(
     not shutil.which("node") or not (ROOT / "node_modules/.bin/rolldown").exists(), reason="needs node + rolldown")
 
-EXPECTED = {"taobao-product": 8, "before-after": 8, "clothing-swap": 2}
+EXPECTED = {"taobao-product": 8, "clothing-swap": 2}
 
 
 @pytest.fixture(scope="module")
@@ -37,3 +38,10 @@ def test_skill_template_label_matches_thumbnails_644(got, sid, n):
 def test_skill_template_label_equals_thumbs_for_every_skill_644(got):
     bad = {k: v for k, v in got.items() if v["templates"] not in (0, v["thumbs"])}  # 0 = effect skill, no label
     assert not bad, bad
+
+
+@needs_node
+def test_before_after_has_no_template_label_644(got):
+    """#1091: before-after dropped the template dialog; wall thumbs may remain."""
+    s = got["before-after"]
+    assert s["templates"] == 0 and s["label"] is None, s

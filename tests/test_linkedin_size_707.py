@@ -232,7 +232,6 @@ def test_hidden_size_allowlist_only_covers_qwen_image_20():
 
 @pytest.mark.parametrize("skill,w,h", [
     ("linkedin-banner", 1584, 396),
-    ("before-after", 1920, 1080),
     ("game-art", 1024, 1824),
 ])
 def test_relay_exact_skills_with_refs_submit_qwen_edit_size(relay, skill, w, h):
@@ -369,7 +368,7 @@ def test_exact_skills_pin_inventory():
     from ComfyArt.api.skill_size import EXACT_SKILLS
     pins = {s: skill_pin(s) for s in sorted(EXACT_SKILLS)}
     pinned = {s: p for s, p in pins.items() if p}
-    assert set(EXACT_SKILLS) == {"linkedin-banner", "before-after", "pose-fission", "game-art"}
+    assert set(EXACT_SKILLS) == {"linkedin-banner", "pose-fission", "game-art"}  # #1091: before-after left exact-size
     assert set(pinned) == {"pose-fission"}
     row = pinned["pose-fission"]
     assert row["model"] == PRO_EDIT
@@ -428,7 +427,6 @@ def test_relay_every_auto_models_pin_is_honoured_with_refs(relay, monkeypatch):
 
 
 @pytest.mark.parametrize("skill,w,h,size", [
-    ("before-after", 1920, 1080, "1920*1080"),
     ("game-art", 1024, 1824, "1024*1824"),
     ("linkedin-banner", 1584, 396, "1584*396"),
 ])
@@ -454,10 +452,8 @@ def test_select_model_without_catalog_does_not_block_unpinned_exact_skills():
     # fallback path used to do picked["model"] and throw on a block dict.
     cases = [
         {"prompt": "price/local_llm no-catalog path", "skill": "linkedin-banner"},
-        {"prompt": "price/local_llm no-catalog path", "skill": "before-after"},
         {"prompt": "price/local_llm no-catalog path", "skill": "game-art"},
         {"prompt": "price/local_llm no-catalog path", "skill": "linkedin-banner", "refs": ["shape:r"]},
-        {"prompt": "price/local_llm no-catalog path", "skill": "before-after", "refs": ["shape:r"]},
         {"prompt": "price/local_llm no-catalog path", "skill": "game-art", "refs": ["shape:r"]},
     ]
     for args in cases:
@@ -498,16 +494,16 @@ def test_relay_and_price_survive_when_catalog_raises(relay, monkeypatch):
     assert priced and priced != QWEN
 
 
-def test_relay_before_after_uses_exact_size_not_flare(relay):
-    out = _run("generate_image", prompt="beauty before after comparison banner", skill="before-after")
+def test_relay_before_after_is_not_on_exact_size_path(relay):
+    """#1091: before-after left EXACT_SKILLS; a named table ratio uses 2K pixels and the shared router."""
+    from ComfyArt.api.skill_size import EXACT_SKILLS
+    assert "before-after" not in EXACT_SKILLS
+    out = _run("generate_image", prompt="before after comparison banner", skill="before-after", ratio="16:9")
     assert SENT
     sent = SENT[-1][1]
-    assert sent["model"] == QWEN and sent.get("model") != FLARE
-    assert sent["size_lock"] is True and sent["size_candidates"] == [QWEN]
-    assert sent["width"] == 1920 and sent["height"] == 1080
-    assert out["model_choice"]["model"] == QWEN
-    assert out["model_choice"]["category"] == "skill_size"
-    assert out["provider_submit"] == {"size": "1920*1080"}
+    assert sent.get("width") == 2048 and sent.get("height") == 1152
+    assert sent.get("ratio") == "16:9"
+    assert out.get("model_choice", {}).get("category") != "skill_size"
 
 
 def test_size_lock_model_submits_without_joining_the_dropdown():

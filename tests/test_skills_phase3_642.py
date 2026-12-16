@@ -54,12 +54,15 @@ def test_new19_present_production_copy_dialog_inputs():
         e = entries[sid]
         instr = _instructions(e)
         low = instr.lower()
-        assert "you are a production" in low, sid
+        if sid == "taobao-product":
+            assert "single hero" in low and "product references" in low and "quote_plan" in low, sid
+        else:
+            assert "you are a production" in low, sid
         assert "lovart" not in low, sid
         assert "demo" not in low, sid
         assert "inputs:" in e, sid
         assert "presetChips" not in e, sid
-        if sid in ("logo-animation", "restaurant-website", "animated-poster"):
+        if sid in ("before-after", "logo-animation", "restaurant-website", "animated-poster"):
             # #1127 logo-animation + #1129 restaurant-website + #1138 animated-poster plaza default:
             # REF_CARD composer entry, no hardcoded presets. The >=2 preset floor does not apply.
             assert "plazaComposerDefault: true" in e and e.index("plazaComposerDefault: true") < e.index("inputs:"), sid

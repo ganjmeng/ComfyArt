@@ -1,4 +1,4 @@
-"""#905: before-after follows the card orientation inside the reference, decided on the server."""
+"""#905: reference card orientation helpers stay; #1091 before-after uses the agent-plan 2K table per call."""
 from __future__ import annotations
 
 import base64
@@ -91,31 +91,39 @@ def test_first_image_bytes_reads_base64_attachment():
 
 
 def _gen(user_text, ref, refs=("shape:r",), skill="before-after", **extra):
-    args = {"skill": skill, "prompt": "p", "width": 1920, "height": 1080, "ratio": "16:9", **extra}
+    args = {"skill": skill, "prompt": "p", **extra}
     if refs:
         args["refs"] = list(refs)
     return apply_generate(args, skill, user_text=user_text, ref_image=ref)
 
 
-def test_priority_user_ratio_then_reference_then_default():
-    out = _gen("make a before-after card", COVER)
-    assert (out["width"], out["height"], out["ratio"]) == (1024, 1280, "4:5")
-    out = _gen("make a before-after card, ratio 16:9", COVER)
-    assert (out["width"], out["height"], out["ratio"]) == (1920, 1080, "16:9")
-    out = _gen("比例 1:1", COVER)
-    assert (out["width"], out["height"]) == (1024, 1024)
-    out = _gen("make a before-after card", None, refs=())
-    assert (out["width"], out["height"], out["ratio"]) == (1920, 1080, "16:9")
+def test_named_table_ratio_wins_over_reference_orientation():
+    # #1091: each call names its ratio from AGENT_PLAN_RATIO_PIXELS. A reference no longer
+    # forces a skill-wide USER_RATIOS size (anchors and the final comparison may differ).
+    out = _gen("make a before-after card", COVER, ratio="16:9")
+    assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
+    out = _gen("make a before-after card", COVER, ratio="4:5")
+    assert (out["width"], out["height"], out["ratio"]) == (1638, 2048, "4:5")
+    out = _gen("比例 1:1", COVER, ratio="1:1")
+    assert (out["width"], out["height"], out["ratio"]) == (2048, 2048, "1:1")
+    out = _gen("make a before-after card", None, refs=(), ratio="16:9")
+    assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
+    bare = _gen("make a before-after card", COVER)
+    assert "width" not in bare and "height" not in bare
 
 
-def test_model_invented_ratio_still_overridden_with_reference():
+def test_off_table_ratio_is_not_rewritten_from_the_reference():
+    # 21:9 is not in AGENT_PLAN_RATIO_PIXELS; a reference no longer remaps it to 4:5.
     out = _gen("make a before-after card", COVER, ratio="21:9", width=2100, height=900)
-    assert (out["width"], out["height"], out["ratio"]) == (1024, 1280, "4:5")
+    assert out.get("ratio") == "21:9"
+    assert (out.get("width"), out.get("height")) != (1638, 2048)
 
 
-def test_reference_bytes_without_refs_arg_do_not_change_size():
+def test_reference_bytes_without_refs_arg_do_not_invent_a_size():
     out = _gen("make a before-after card", COVER, refs=())
-    assert (out["width"], out["height"]) == (1920, 1080)
+    assert "width" not in out and "height" not in out
+    named = _gen("make a before-after card", COVER, refs=(), ratio="16:9")
+    assert (named["width"], named["height"], named["ratio"]) == (2048, 1152, "16:9")
 
 
 def test_other_fixed_size_skills_ignore_reference_orientation():
@@ -125,9 +133,11 @@ def test_other_fixed_size_skills_ignore_reference_orientation():
     assert (out["width"], out["height"]) == (1584, 396)
 
 
-def test_output_lock_line_follows_reference_card():
-    assert "width=1024 height=1280 ratio=4:5" in run_hint("before-after", "make a card", COVER)
-    assert "width=1920 height=1080 ratio=16:9" in run_hint("before-after", "ratio 16:9", COVER)
+def test_output_lock_line_is_agent_plan():
+    hint = run_hint("before-after", "make a card", COVER)
+    assert "no template selected" in hint
+    assert "width=1024 height=1280 ratio=4:5" not in hint
+    assert "width=1920 height=1080 ratio=16:9" not in run_hint("before-after", "ratio 16:9", COVER)
     assert "4:5" not in run_hint("game-art", "make it", COVER)
 
 
@@ -151,7 +161,7 @@ def test_canvas_shape_ref_made_from_cover_webp_gives_4_5():
     assert data == COVER
     out = apply_generate({"skill": "before-after", "refs": ["shape:ba-ref"], "width": 1920, "height": 1080, "ratio": "16:9"},
                          "before-after", user_text=text, ref_image=data)
-    assert (out["width"], out["height"], out["ratio"]) == (1024, 1280, "4:5")
+    assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
 
 
 def test_ref_url_is_read_directly_and_refs_beat_attachments():
@@ -191,7 +201,7 @@ def test_landscape_attachment_loses_to_cover_webp_shape_ref():
         {"skill": "before-after", "refs": ["shape:ba-ref"], "width": 1920, "height": 1080, "ratio": "16:9"},
         "before-after", user_text=text, ref_image=data,
     )
-    assert (out["width"], out["height"], out["ratio"]) == (1024, 1280, "4:5")
+    assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
 
 
 def test_unreadable_shape_falls_back_to_attachment_orientation():
@@ -209,7 +219,7 @@ def test_unreadable_shape_falls_back_to_attachment_orientation():
         {"skill": "before-after", "refs": ["shape:missing"], "width": 1920, "height": 1080, "ratio": "16:9"},
         "before-after", user_text=text_missing, ref_image=data,
     )
-    assert (out["width"], out["height"], out["ratio"]) == (1920, 1080, "16:9")
+    assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
 
     # Attached-line points at a file that cannot be read; a later refs entry must not be used
     text_bad = (
@@ -223,7 +233,7 @@ def test_unreadable_shape_falls_back_to_attachment_orientation():
         {"skill": "before-after", "refs": ["shape:gone", other_src], "width": 1920, "height": 1080, "ratio": "16:9"},
         "before-after", user_text=text_bad, ref_image=data,
     )
-    assert (out["width"], out["height"], out["ratio"]) == (1920, 1080, "16:9")
+    assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
 
 
 def test_unreadable_shape_and_no_attachment_defaults_to_16_9():
@@ -237,6 +247,6 @@ def test_unreadable_shape_and_no_attachment_defaults_to_16_9():
         {"skill": "before-after", "refs": ["shape:gone"], "width": 1920, "height": 1080, "ratio": "16:9"},
         "before-after", user_text=text, ref_image=data,
     )
-    assert (out["width"], out["height"], out["ratio"]) == (1920, 1080, "16:9")
+    assert (out["width"], out["height"], out["ratio"]) == (2048, 1152, "16:9")
     data_none = ref_image_bytes(["shape:gone"], text, attachments=None)
     assert data_none is None

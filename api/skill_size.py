@@ -18,7 +18,7 @@ from .wavespeed import _nearest, _resolution, _schema, _size_value, submits_size
 
 SKILL = "linkedin-banner"
 # Skills whose auto path must submit exact pixels. Others stay on the normal table.
-EXACT_SKILLS = frozenset({SKILL, "before-after", "pose-fission", "game-art"})
+EXACT_SKILLS = frozenset({SKILL, "pose-fission", "game-art"})  # #1091: before-after moved to agent_plan 2K table
 # Used only after accepts_exact_pixels is true and the id is on the curated feature list.
 VERIFIED = {
     "text_to_image": "wavespeed-ai/qwen-image-2.0/text-to-image",
