@@ -50,6 +50,7 @@ async def test_png_artboard_export_has_selected_physical_scale(app_url, scale, p
 
 
 async def test_uploaded_kit_font_embeds_only_when_used_after_cold_open(app_url):
+    import asyncio
     import base64
 
     font = next((ROOT / "dist/assets").glob("IBMPlexMono-Medium-*.woff2")).read_bytes()
@@ -81,5 +82,35 @@ async def test_uploaded_kit_font_embeds_only_when_used_after_cold_open(app_url):
                 return [await copies(ids.slice(0, 2)), await copies(ids.slice(2))]
             }""", encoded)
             assert result == [1, 0]
+            props = "() => window.__caEditor.getShape('shape:first').props"
+            saved = await page.evaluate(props)
+            assert saved["w"] > 1
+            for _ in range(45):
+                result = await page.request.get(app_url + "../api/comfyart/projects/font-export")
+                if (await result.json())["document"]["store"].get("shape:first", {}).get("props") == saved:
+                    break
+                await asyncio.sleep(.15)
+            else:
+                raise AssertionError("missing saved label")
+            await page.close()
+
+            # A late face must not replace saved dimensions with fallback metrics.
+            page = await browser.new_page()
+            release = asyncio.Event()
+
+            async def hold_font(route):
+                await release.wait()
+                await route.continue_()
+
+            await page.route("**/view?**", hold_font)
+            await page.goto(app_url + "?project=font-export", wait_until="domcontentloaded")
+            await page.locator(".ca-text__box").first.wait_for()
+            await page.wait_for_function("""() => [...document.fonts].some(
+                f => f.family.includes('Grid Test') && f.status === 'loading')""")
+            pending = await page.evaluate(props)
+            release.set()
+            await page.evaluate("() => document.fonts.ready")
+            assert await page.evaluate(props) == saved
+            assert pending == saved
         finally:
             await browser.close()
