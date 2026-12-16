@@ -53,7 +53,7 @@ export function htmlPackage(editor: Editor, source: string) {
       if (/[^\S\t\n\f\r ]/.test(candidate)) unavailable()
       const [url, descriptor, extra] = candidate.trim().split(/\s+/)
       // Without a descriptor the browser reads up to whitespace, including commas.
-      if (!descriptor && i + 1 < list.length && !/^\s/.test(list[i + 1])) unavailable()
+      if (!descriptor && i + 1 < list.length && !/\s$/.test(candidate) && !/^\s/.test(list[i + 1])) unavailable()
       if (extra || !url || (descriptor && !/^(?:[1-9]\d*w|(?:\d+|\d*\.\d+)x)$/.test(descriptor))) unavailable()
       const unit = descriptor?.slice(-1) ?? 'x'
       const size = descriptor ? Number(descriptor.slice(0, -1)) : 1

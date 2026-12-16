@@ -43,15 +43,16 @@ async def test_html_download_and_local_image_zip(app_url, ws_forward):
             await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files([
                 {"name": "included.png", "mimeType": "image/png", "buffer": source},
                 {"name": "responsive.png", "mimeType": "image/png", "buffer": responsive},
+                {"name": "unused.png", "mimeType": "image/png", "buffer": _png(lambda draw: None)},
             ])
             image, other = await (await page.wait_for_function("""() => {
               const editor = window.__caEditor;
               const images = editor.getCurrentPageShapes().filter(shape => shape.type === 'image')
                 .map(shape => ({ id: shape.id, src: editor.getAsset(shape.props.assetId)?.props.src }))
                 .filter(({ src }) => src?.startsWith('/api/view?'));
-              const included = images.find(({ src }) =>
-                new URL(src, location.href).searchParams.get('filename') === 'included.png');
-              return images.length === 2 && included && [included, images.find(({ id }) => id !== included.id)];
+              const find = name => images.find(({ src }) =>
+                new URL(src, location.href).searchParams.get('filename') === name);
+              return images.length === 3 && [find('included.png'), find('responsive.png')];
             }""")).json_value()
             hide_image = "id => { window.__caEditor.updateShape({ id, type: 'image', opacity: 0 }) }"
             escaped_url = escape(image["src"], quote=True)
@@ -62,7 +63,7 @@ async def test_html_download_and_local_image_zip(app_url, ws_forward):
                 f'<img alt="One" src="{escaped_url}"><img alt="Two" src="{escaped_url}">'
                 f'<picture><source media="(max-width: 480px)" sizes="100vw" srcset="{responsive_url} 320w, {escaped_url} 800w">'
                 f'<source media="(min-width: 600px)" srcset="{responsive_url}">'
-                f'<img alt="Responsive" src="{escaped_url}" srcset="{escaped_url} 1x, {responsive_url} 2x"></picture>'
+                f'<img alt="Responsive" src="{escaped_url}" srcset="{escaped_url} ,{responsive_url} 2x"></picture>'
                 f'<script>const originalImage = {json.dumps(image["src"])}</script></body></html>'
             )
             response = await page.request.post(urljoin(page.url, f"/api/comfyart/mcp?project={project}"), data={
@@ -107,7 +108,7 @@ async def test_html_download_and_local_image_zip(app_url, ws_forward):
                 expected = (
                     markup.replace(f'src="{escaped_url}"', 'src="./assets/1.png"')
                     .replace(f'srcset="{responsive_url}"', 'srcset="./assets/2.png"')
-                    .replace(f'{escaped_url} 1x, {responsive_url} 2x', './assets/1.png 1x, ./assets/2.png 2x')
+                    .replace(f'{escaped_url} ,{responsive_url} 2x', './assets/1.png, ./assets/2.png 2x')
                     .replace(f'{responsive_url} 320w, {escaped_url} 800w', './assets/2.png 320w, ./assets/1.png 800w')
                 )
                 assert saved.read("index.html") == expected.encode()
