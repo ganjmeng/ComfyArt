@@ -66,6 +66,19 @@ async def test_history_that_fits_makes_zero_model_calls(monkeypatch):
     assert m.calls == [] and all(x["role"] != "system" for x in msgs)
 
 
+async def test_answer_cards_are_kept_out_of_the_rolling_system_summary(monkeypatch):
+    p = _p()
+    model = Model().install(monkeypatch, p)
+    turn = _turn()
+    turn.history[0].update(text="Poster", refs=[{"id": "shape:1", "notes": "Use for palette"}])
+    turn.history[1]["answer_cards"] = ["Initial choice", "x" * 8000, "Latest choice"]
+    msgs = await _hist(p, turn)
+    assert msgs[1]["role"] == "user" and "Use for palette" in msgs[1]["content"]
+    assert msgs[2] == {"role": "assistant", "content": "Latest choice"}
+    assert "choice" not in model.calls[0][2] and "Initial choice" not in str(msgs)
+    assert await _hist(p, turn) == msgs and len(model.calls) == 1
+
+
 async def test_old_turns_summarized_once_then_cached(monkeypatch):
     p = _p()
     m = Model().install(monkeypatch, p)

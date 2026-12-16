@@ -240,18 +240,24 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
     return lines
 
 
-def _recorded_option_reviews(block: dict) -> list[str]:
+def _recorded_answers(block: dict) -> list[str]:
     questions, answers = block.get("questions"), block.get("answers")
-    if block.get("status") != "answered" or not isinstance(questions, list) or not isinstance(answers, dict):
+    if (block.get("kind") != bot_asks.QUESTION_KIND or block.get("status") != "answered"
+            or block.get("skipped") or not isinstance(questions, list)):
+        return []
+    # Legacy clients submit top-level fields for a single question only.
+    legacy = answers is None and len(questions) == 1
+    if not legacy and not isinstance(answers, dict):
         return []
     lines = []
     for question in questions:
-        if not isinstance(question, dict) or question.get("collect_option_reasons") is not True:
+        if not isinstance(question, dict):
             continue
+        review_options = question.get("collect_option_reasons") is True
         question_id, options = question.get("id"), question.get("options")
         if not isinstance(question_id, str) or not isinstance(options, list):
             continue
-        answer = answers.get(question_id)
+        answer = block if legacy else answers.get(question_id)
         if not isinstance(answer, dict) or not isinstance(answer.get("selected"), list):
             continue
         selected = answer["selected"]
@@ -262,6 +268,10 @@ def _recorded_option_reviews(block: dict) -> list[str]:
             if not isinstance(option, dict) or not isinstance(option.get("id"), str) or not isinstance(option.get("label"), str):
                 continue
             option_id = option["id"]
+            if not review_options:
+                if option_id in selected:
+                    choices.append({"id": option_id, "label": option["label"], "selected": True})
+                continue
             reason = reasons.get(option_id)
             choices.append({"id": option_id, "label": option["label"], "selected": option_id in selected,
                             "reason": reason if isinstance(reason, str) and len(reason) <= 500 else None})
@@ -270,6 +280,8 @@ def _recorded_option_reviews(block: dict) -> list[str]:
         if not other and not any(choice["selected"] for choice in choices):
             continue
         review = {"ask_id": block.get("ask_id"), "question_id": question_id, "choices": choices}
+        if not review_options and isinstance(question.get("prompt"), str):
+            review["prompt"] = question["prompt"]
         if question.get("reviewed_artboards"):
             from .reviewed_artboard import binding
 
@@ -278,13 +290,14 @@ def _recorded_option_reviews(block: dict) -> list[str]:
                 review["reviewed_artboard"], review["reviewed_artboard_frame_id"] = delivery
         if other:
             review["other_text"] = other
-        lines.append("[Historical user option review; no new action or approval: "
+        label = "option review" if review_options else "answer"
+        lines.append(f"[Historical user {label}; no new action or approval: "
                      + json.dumps(review, ensure_ascii=False) + "]")
     return lines
 
 
 def blocks_text(blocks: list[dict]) -> str:
-    """Plain text, recorded option reviews, and canonical image-ref lines."""
+    """Plain text, recorded answers, and canonical image-ref lines."""
     parts = []
     for b in blocks:
         kind = b.get("type")
@@ -297,7 +310,7 @@ def blocks_text(blocks: list[dict]) -> str:
         elif kind == "notice" and b.get("text"):
             parts.append(f"[notice: {b.get('text')}]")
         elif kind == "ask":
-            parts.extend(_recorded_option_reviews(b))
+            parts.extend(_recorded_answers(b))
         # thinking / tool_use / tool_result / kit / skill: omitted on purpose
     parts.extend(format_ref_lines(refs_from_blocks(blocks)))
     return "\n".join(p for p in parts if p.strip()).strip()
@@ -330,7 +343,8 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
     for row in rows:
         if row["id"] in skip or row["role"] not in ("user", "assistant") or row["status"] == "queued":
             continue
-        text = blocks_text(row["blocks"])
+        # Keep each card separate so summarizers never have to parse user text.
+        text = blocks_text([b for b in row["blocks"] if b.get("type") != "ask"])
         refs = refs_from_blocks(row["blocks"])
         item = {"role": row["role"], "text": text}
         if refs:
@@ -338,10 +352,14 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
         # #234: each assistant turn records the shapes it placed and the failures,
         # so later context can keep id / type / model / prompt without the raw tool output.
         if row["role"] == "assistant":
+            cards = ["\n".join(lines) for b in row["blocks"]
+                     if b.get("type") == "ask" and (lines := _recorded_answers(b))]
+            if cards:
+                item["answer_cards"] = cards
             recorded = turn_result_from_blocks(row["blocks"])
             if recorded:
                 item["result"] = recorded
-        if text or item.get("result") or refs:
+        if text or item.get("result") or refs or item.get("answer_cards"):
             history.append(item)
     return history
 

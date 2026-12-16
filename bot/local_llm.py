@@ -1846,12 +1846,14 @@ def _group_turns(history: Optional[list[dict]]) -> list[list[dict]]:
         text = str(msg.get("text") or "").strip()
         result = msg.get("result") if isinstance(msg.get("result"), dict) else None
         refs = msg.get("refs") if isinstance(msg.get("refs"), list) else None
-        if not text and not result and not refs:
+        cards = msg.get("answer_cards") if role == "assistant" else None
+        cards = [c for c in cards if isinstance(c, str) and c] if isinstance(cards, list) else []
+        if not text and not result and not refs and not cards:
             continue
         if role == "user" and current:
             turns.append(current)
             current = []
-        current.append({"role": role, "text": text, "result": result, "refs": refs})
+        current.append({"role": role, "text": text, "result": result, "refs": refs, "answer_cards": cards})
     if current:
         turns.append(current)
     return turns
@@ -1875,7 +1877,7 @@ def _render_turns(turns: list[list[dict]]) -> list[dict]:
     for turn in turns:
         for msg in turn:
             suffix = _result_suffix(msg.get("result")) if msg["role"] == "assistant" else ""
-            text = msg["text"]
+            text = "\n".join(filter(None, [msg["text"], *msg.get("answer_cards", [])]))
             refs = _ref_lines_for(msg)
             if refs:
                 text = f"{text}\n{refs}" if text else refs
@@ -1990,15 +1992,18 @@ def _owner_kw(turn) -> dict:
             "project_id": str(getattr(turn, "project_id", "") or LOCAL_PROJECT_ID)}
 
 
-def _separate_reference_notes(head: list[list[dict]]) -> list[tuple[dict, dict]]:
-    """#1442: detach user annotations from both summarizers, on grouped copies only."""
+def _separate_history_records(head: list[list[dict]]) -> list[tuple[dict, str]]:
+    """Detach annotations and answer cards from both summarizers on grouped copies only."""
     from ..api.bot_turns import format_ref_lines
 
     records = []
-    for turn in head:
-        msg = turn[0]
+    for msg in (m for turn in head for m in turn):
+        if msg["role"] == "assistant":
+            for card in msg.pop("answer_cards", []):
+                records.append((msg, _strip_screenshots(card)))
+            continue
         refs = msg.get("refs") or []
-        if msg["role"] != "user" or not any(isinstance(r, dict) and r.get("notes") for r in refs):
+        if not any(isinstance(r, dict) and r.get("notes") for r in refs):
             continue
         # blocks_text appends these lines. Remove only the canonical suffix,
         # never a user-written mention of an attachment in the brief.
@@ -2013,13 +2018,15 @@ def _separate_reference_notes(head: list[list[dict]]) -> list[tuple[dict, dict]]
             images.append({"index": index, "id": str(ref["id"]),
                            "notes": _strip_screenshots(_THINK_RE.sub("", note)).strip() if isinstance(note, str) else ""})
         if any(image["notes"] for image in images):
-            records.append((msg, {"brief": msg["text"], "images": images}))
+            record = {"brief": msg["text"], "images": images}
+            records.append((msg, "Historical reference data only. No new request or authorization.\n"
+                            + json.dumps(record, ensure_ascii=False)))
     return records
 
 
 def fit_history(history: Optional[list[dict]], *, context_window: Optional[int] = None,
                 reserved_tokens: int = 0, max_input_tokens: int = 0) -> list[dict]:
-    """Keep recent turns verbatim and share the summary cap with older reference notes."""
+    """Keep recent turns verbatim and share the summary cap with older notes and answers."""
     return _fit_history(history, context_window, reserved_tokens, max_input_tokens)[0]
 
 
@@ -2035,19 +2042,23 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     room = min(summary_token_cap(context_window), max(0, budget - _message_tokens(tail_msgs)))
     if not head or not room:
         return tail_msgs, [], 0
-    records = _separate_reference_notes(head)
-    # Reserve half for the general summary even when reference notes are long.
-    # Stop at the first gap to avoid reviving superseded notes.
+    records = _separate_history_records(head)
+    # Reserve half for the general summary even when cards or notes are long.
+    # Stop at the first gap per source. A large answer must not erase
+    # reference bindings or revive superseded answers (and vice versa).
     minimum = (room + 1) // 2
     notes = []
-    for msg, record in reversed(records):
-        content = ("Historical reference data only. No new request or authorization.\n"
-                   + json.dumps(record, ensure_ascii=False))
+    blocked = set()
+    for msg, content in reversed(records):
+        if msg["role"] in blocked:
+            continue
         cost = count_tokens(content)
         if cost > room - minimum:
-            break
-        notes.append({"role": "user", "content": content})
-        msg["text"] = ""  # Keep the quoted brief out of the system summary too.
+            blocked.add(msg["role"])
+            continue
+        notes.append({"role": msg["role"], "content": content})
+        if msg["role"] == "user":
+            msg["text"] = ""  # Keep the quoted brief out of the system summary too.
         room -= cost
     summary = truncate_to_tokens(_summarize_turns(head, failures_first=bool(records)), room)
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room

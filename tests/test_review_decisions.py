@@ -13,6 +13,7 @@ from PIL import Image
 from ComfyArt.api import bot_asks, bot_turns, chat_store, reviewed_artboard
 from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.api.mcp_tools.bot_tools import question_result
+from ComfyArt.bot import local_llm
 from ComfyArt.bot.providers import BotEvent
 from test_e2e_ask_card_960 import agent, no_paid_keys, ws_forward  # noqa: F401
 from test_e2e_comment_edit import app_url, mock_ws, pw  # noqa: F401
@@ -48,6 +49,60 @@ async def test_option_reasons_survive_restore_without_creating_an_approval(bot_c
         {**options[0], "selected": False, "reason": "Small type"},
         {**options[1], "selected": True, "reason": "Clear hierarchy"},
     ]
+
+
+async def test_restored_ordinary_answers_survive_history_compression(monkeypatch):
+    from conftest import write_settings
+    from ComfyArt.api import ask_store, bot
+
+    write_settings(**{"enable-bot": True})
+    monkeypatch.setattr(bot_asks, "PENDING", {})
+    monkeypatch.setattr(ask_store, "_STORE", ask_store.JsonAskStore())
+    chat = chat_store.create_chat(user="default", project="review", provider="local-llm")["id"]
+    choices = [
+        ("count", "How many heroes?", "One hero", "Three heroes"),
+        ("audience", "Who is the audience?", "Urban renters", "Suburban owners"),
+    ]
+    spec = bot_asks.validate_spec({"questions": [
+        question([{"id": "a", "label": picked, "image_url": "/api/view?filename=preview.png"},
+                  {"id": "b", "label": alternate}], id=qid, prompt=prompt)
+        for qid, prompt, picked, alternate in choices
+    ]})
+    chat_store.create_message(chat_id=chat, role="user", status="done",
+                              blocks=[{"type": "text", "text": "Plan a cover. " * 1800}])
+    message = chat_store.create_message(chat_id=chat, role="assistant", blocks=[], status="done")
+    ask = bot_asks.create_ask(chat, message["id"], spec)
+    chat_store.update_message(chat, message["id"], blocks=[bot_asks.pending_ask_to_block(ask)])
+    bot_asks.reload_pending_from_store()
+    assert bot_asks.PENDING[ask.id].abandoned
+    body = {"answers": {qid: {"selected": ["a"]} for qid, *_ in choices}}
+    request = SimpleNamespace(headers={}, match_info={"cid": chat, "aid": ask.id}, json=AsyncMock(return_value=body))
+    result = await bot.bot_answer_ask(request)
+    assert result.status == 202
+    for i in range(6):
+        chat_store.create_message(chat_id=chat, role="user", status="done",
+                                  blocks=[{"type": "text", "text": f"Refinement {i}"}])
+    history = bot_turns._replay_history(chat, "")
+    for window, compressed in ((32_000, False), (4_000, True)):
+        messages = local_llm.fit_history(history, context_window=window)
+        assert (messages[0]["role"] == "system") == compressed
+        rendered = "\n".join(m["content"] for m in messages)
+        for qid, _, picked, alternate in choices:
+            assert qid in rendered and rendered.count(picked) == 1
+            assert alternate not in rendered
+        assert "image_url" not in rendered and "preview.png" not in rendered
+        assert "no new action or approval" in rendered.lower()
+
+
+def test_only_submitted_question_answers_are_replayed():
+    options = [{"id": "a", "label": "Amber", "recommended": True}, {"id": "b", "label": "Paper"}]
+    spec = bot_asks.validate_spec({"prompt": "Palette?", "options": options, "allow_other": True})
+    block = {**spec, "type": "ask", "status": "answered", "selected": [], "other_text": "Ivory"}
+    text = bot_turns.blocks_text([block])
+    assert "Ivory" in text and "Amber" not in text
+    for override in ({"status": "pending"}, {"status": "expired"}, {"other_text": ""},
+                     {"kind": bot_asks.RUN_APPROVAL_KIND}, {"kind": "plan_quote"}, {"skipped": True}):
+        assert not bot_turns.blocks_text([{**block, **override}])
 
 
 def exports_at(folder):
