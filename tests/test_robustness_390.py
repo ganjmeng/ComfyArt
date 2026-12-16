@@ -133,6 +133,40 @@ async def test_empty_error_or_timeout_falls_back_without_cache_and_retries(monke
     assert len(m.calls) == 2  # tried again next round
 
 
+@pytest.mark.parametrize("finish_reason,refusal", [
+    pytest.param("length", None, id="truncated"),
+    pytest.param("error", None, id="finish-error"),
+    pytest.param("stop", "Provider refusal.", id="refusal"),
+])
+async def test_failed_summary_cannot_be_reused_or_extended(monkeypatch, tmp_path, finish_reason, refusal):
+    from ComfyArt.bot import llm_call_guard as guard
+
+    monkeypatch.setattr(guard, "ledger_path", lambda: str(tmp_path / "calls.json"))
+    calls = []
+    p = _p()
+
+    async def fake(session, method, url, *, headers, json_body, timeout):
+        calls.append(json_body["messages"][-1]["content"])
+        if len(calls) <= 2:
+            message = {"content": "Keep the approved"}
+            if refusal:
+                message["refusal"] = refusal
+            return {"choices": [{"finish_reason": finish_reason, "message": message}]}
+        return {"choices": [{"finish_reason": "stop", "message": {"content": "Keep the approved logo."}}]}
+
+    monkeypatch.setattr(p, "_request_json", fake)
+    turn = _turn()
+    expected = p._history_messages(turn.history, context_window=WINDOW)
+    assert await _hist(p, turn) == expected
+    assert len(calls) == 1  # no retry in this turn
+    assert await _hist(p, turn) == expected
+    assert len(calls) == 2  # the partial response was not cached
+    complete = await _hist(p, _turn(32))
+    assert "Keep the approved" not in calls[2]  # no partial prefix
+    assert "Keep the approved logo." in complete[0]["content"]
+    assert await _hist(p, _turn(32)) == complete and len(calls) == 3
+
+
 async def test_summary_cut_to_remaining_budget_and_prompt_fits_window(monkeypatch):
     p = _p()
     Model("- 目标 " + "很长的摘要" * 3000).install(monkeypatch, p)

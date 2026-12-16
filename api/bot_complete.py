@@ -260,8 +260,12 @@ async def llm_complete(request: web.Request) -> web.Response:
                 timeout=chat_timeout,
                 transport=_completion_transport,
             )
-            from ..bot.llm_call_guard import record_response
+            from ..bot.llm_call_guard import output_truncated, record_response, rejection_text, response_failure, truncated_text
             record_response(completion_url, chat_body, reply)
+            if output_truncated(reply):
+                return error(truncated_text(notice_lang), 502)
+            if failure := response_failure(reply):
+                return error(rejection_text(failure, notice_lang), 502)
     except LlmBudgetBlocked as exc:
         return _notice_response(exc.code, notice_lang)
     except RequestNotWritten as exc:

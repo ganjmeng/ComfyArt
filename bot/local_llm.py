@@ -17,6 +17,7 @@ from ._cli_common import (
     PROBE_CACHE_S,
     TOOL_RESULT_CAP,
     merge_usage,
+    normalize_usage,
 )
 from . import lms
 from .assistant_history import assistant_history_message, hide_unanswered_ask_choices
@@ -2745,7 +2746,7 @@ class LocalLlmProvider(AgentProvider):
         """
         from .llm_call_guard import (
             AttemptBudget, LlmCallAborted, LlmOutputTruncated, output_truncated,
-            prepare_chat_body, record_response, record_unknown,
+            prepare_chat_body, record_response, record_unknown, LlmResponseRejected, response_failure,
         )
 
         self._refuse_blocked_model_post(handle)
@@ -2809,6 +2810,8 @@ class LocalLlmProvider(AgentProvider):
                         attempts.used, attempts.limit)
                     raise LlmOutputTruncated(account)
                 self._note_llm_account(record_response(url, body, data))
+                if failure := response_failure(data):
+                    raise LlmResponseRejected(failure, normalize_usage(data.get("usage")))
                 return data
 
     async def _emit_retry(self, emit, kind: str, ordinal: int, attempts, exc: BaseException) -> None:
@@ -2876,7 +2879,7 @@ class LocalLlmProvider(AgentProvider):
 
     async def _summarize_llm(self, session, base: str, model: str, previous: str, new_turns: str) -> str:
         """One model call: previous summary + newly pushed-out turns -> updated summary. No retries."""
-        from .llm_call_guard import prepare_chat_body, record_response, record_unknown
+        from .llm_call_guard import output_truncated, prepare_chat_body, record_response, record_unknown, response_failure
 
         self._refuse_blocked_model_post()
         url = f"{base}/chat/completions"
@@ -2900,6 +2903,9 @@ class LocalLlmProvider(AgentProvider):
             self._note_llm_account(record_unknown(url, body, "cancelled"))
             raise
         self._note_llm_account(record_response(url, body, data))
+        if output_truncated(data) or response_failure(data):
+            # Keep the usage receipt, but let model_summary fall back without caching a partial prefix.
+            return ""
         msg = (data.get("choices") or [{}])[0].get("message") or {}
         return _THINK_RE.sub("", self._extract_text(msg.get("content") or "")).strip()
 
@@ -4033,7 +4039,7 @@ class LocalLlmProvider(AgentProvider):
                     if handle.stop_requested:
                         return TurnResult(aborted=True, usage=usage)
                     try:
-                        from .llm_call_guard import AttemptBudget, LlmOutputTruncated
+                        from .llm_call_guard import AttemptBudget, LlmOutputTruncated, LlmResponseRejected, rejection_text
                         data, fitted = await self._llm_request_fit(
                             session, f"{base}/chat/completions", {
                                 "model": model,
@@ -4046,6 +4052,8 @@ class LocalLlmProvider(AgentProvider):
                         if fitted != window:  # #493: later steps of this turn use the real window
                             window = fitted
                             messages[:] = refit_messages(messages, window, self._declared_max_input(model))
+                    except LlmResponseRejected as e:
+                        return TurnResult(usage=merge_usage(usage, e.usage), error=rejection_text(e.code, lang))
                     except LlmOutputTruncated as e:
                         from .llm_call_guard import truncated_text
                         return TurnResult(usage=usage, error=truncated_text(lang))
