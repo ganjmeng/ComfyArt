@@ -582,38 +582,49 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
             await view(sized)
 
 
-@pytest.mark.parametrize(("crop_height", "max_px", "sheet_size"), [
-    (780, 1024, (912, 784)),
-    (100, 320, (304, 312)),
+@pytest.mark.parametrize(("crop_heights", "max_px", "sheet_size", "positions"), [
+    ((780, 780, 780), 1024, (912, 784), [(2, 2), (306, 2), (610, 2)]),
+    ((100, 100, 100), 320, (304, 312), [(2, 2), (2, 106), (2, 210)]),
+    ((533, 533, 169), 710, (608, 710), [(2, 2), (306, 2), (2, 539)]),
+    ((533, 533, 169), 709, None, None),
 ])
-async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch, crop_height, max_px, sheet_size):
+async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch, crop_heights, max_px, sheet_size, positions):
     import base64
     import io
     from PIL import Image
 
-    crops = [dict(x=x, y=0, width=300, height=crop_height) for x in (600, 0, 300)]
+    crops = [dict(x=x, y=0, width=300, height=height) for x, height in zip((600, 0, 300), crop_heights)]
+    requests = []
     colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255)]
 
     async def render(action, options, *_, **kwargs):
         crop = options["crop"]
+        requests.append(crop)
         png = io.BytesIO()
         Image.new("RGB", (crop["width"], crop["height"]), colors[crops.index(crop)]).save(png, "PNG")
-        return dict(id="shape:a", crop=crop, source_width=900, source_height=crop_height,
+        return dict(id="shape:a", crop=crop, source_width=900, source_height=max(crop_heights),
                     png=base64.b64encode(png.getvalue()).decode())
 
     monkeypatch.setattr(canvas, "submit_command", render)
-    result = await canvas._relay("view_canvas")({
+    view = canvas._relay("view_canvas")
+    args = {
         "contact_sheet": True, "ids": ["shape:a"] * 3, "tile_crops": crops,
         "tile_width": 300, "max_px": max_px,
-    })
+    }
+    if sheet_size is None:
+        with pytest.raises(ValueError):
+            await view(args)
+        assert requests == []
+        return
+
+    result = await view(args)
 
     assert [tile["crop"] for tile in result["tiles"]] == crops
-    assert [(tile["width"], tile["height"]) for tile in result["tiles"]] == [(300, crop_height)] * 3
+    assert [(tile["width"], tile["height"]) for tile in result["tiles"]] == [(300, height) for height in crop_heights]
     block, = result["_images"]
     with Image.open(io.BytesIO(base64.b64decode(block["data"]))) as image:
         assert image.size == sheet_size
-        positions = [(tile["x"], tile["y"]) for tile in result["tiles"]]
-        assert positions == sorted(positions, key=lambda point: (point[1], point[0]))
+        assert [(tile["x"], tile["y"]) for tile in result["tiles"]] == positions
         assert [image.getpixel(point) for point in positions] == colors
 
 
