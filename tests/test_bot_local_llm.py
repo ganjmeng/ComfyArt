@@ -209,23 +209,28 @@ class TestAgentLoop:
         assert sorted(mcp_widths) == [280, 280, 320, 390]
 
     @pytest.mark.parametrize("ask_first", [True, False], ids=["implicit", "explicit-legacy"])
-    async def test_ask_user_discards_same_batch_operations(self, monkeypatch, ask_first):
+    @pytest.mark.parametrize("ask_name", ["ask_user", "ask_human", "mcp__comfyart__ask_human"])
+    async def test_ask_user_discards_same_batch_operations(self, monkeypatch, ask_first, ask_name):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
         if not ask_first:
             monkeypatch.setenv("COMFYART_AGENT_BUDGET_LOOP", "0")
         old_image = {"model": "m1", "prompt": "old orange poster"}
         new_image = {"model": "m1", "prompt": "new blue poster"}
         answer = json.dumps({"status": "answered", "selected": ["blue"]})
-        ask = _tc(3, "ask_user", {"prompt": "Which color?", "options": [
+        ask_args = {"prompt": "Which color?", "options": [
             {"id": "blue", "label": "Blue"}, {"id": "orange", "label": "Orange"},
-        ]})
+        ]}
+        ask = _tc(3, ask_name, ask_args)
+        retry_ask = ask_name != "ask_user"
         old = [_tc(2, "generate_image", old_image), _tc(5, "add_text", {"text": "orange"}),
                _tc(6, "skill", {"action": "save", "name": "orange"})]
         if not ask_first:
             old.insert(0, _tc(1, "quote_plan", {"steps": [{"tool": "generate_image", "arguments": old_image}]}))
         read = _tc(0, "get_canvas", {})
         first = [ask, read, *old] if ask_first else [*old, ask, read]
-        batches = iter([first, [_tc(4, "generate_image", new_image)], [_tc(7, "add_text", {"text": "blue"})], []])
+        retry = [[_tc(8, "ask_user", ask_args)]] if retry_ask else []
+        batches = iter([first, *retry, [_tc(4, "generate_image", new_image)],
+                        [_tc(7, "add_text", {"text": "blue"})], []])
         requests = []
         operations = []
 
@@ -259,12 +264,22 @@ class TestAgentLoop:
             _collect(events), TurnHandle())
 
         assert result.error == ""
-        assert operations == [("ask_user", "Which color?"), ("get_canvas", None), ("quote", 2),
-                              ("generate_image", new_image["prompt"]), ("add_text", "blue")]
+        ask_op, read_op = ("ask_user", "Which color?"), ("get_canvas", None)
+        assert operations[:2] == ([read_op, ask_op] if retry_ask else [ask_op, read_op])
+        assert operations[2:] == [("quote", 3 if retry_ask else 2),
+                                  ("generate_image", new_image["prompt"]), ("add_text", "blue")]
         receipts = [message for message in requests[1] if message["role"] == "tool"]
         assert [row["tool_call_id"] for row in receipts] == [tc["id"] for tc in first]
         by_id = {row["tool_call_id"]: row["content"] for row in receipts}
-        assert by_id["t3"] == answer
+        if retry_ask:
+            assert by_id["t3"].startswith("[tool error]")
+            assert "call ask_user" in by_id["t3"]
+            retry_receipt = requests[2][-1]
+            assert retry_receipt["role"] == "tool"
+            assert retry_receipt["tool_call_id"] == "t8"
+            assert retry_receipt["content"] == answer
+        else:
+            assert by_id["t3"] == answer
         assert all("ask_user" in by_id[tc["id"]] and "not run" in by_id[tc["id"]] for tc in old)
         assert not any(e.id in {tc["id"] for tc in old} for e in events if e.t in ("tool_use", "tool_result"))
 

@@ -19,7 +19,7 @@ from ._cli_common import (
     merge_usage,
 )
 from . import lms
-from .assistant_history import _is_ask_user, assistant_history_message, hide_unanswered_ask_choices
+from .assistant_history import _tool_leaf, assistant_history_message, hide_unanswered_ask_choices
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
@@ -1077,7 +1077,9 @@ def system_prompt_for_turn(goal_text: str = "", ui_lang: str = "") -> str:
 
 
 def _batch_asks_user(tool_calls: list) -> bool:
-    return any(_is_ask_user(_tool_base(str((tc.get("function") or {}).get("name") or "")))
+    # An imported instruction can name an unavailable question tool. Its batch
+    # still predates any answer, even though it cannot produce an ask_user receipt.
+    return any(_tool_leaf((tc.get("function") or {}).get("name")) in ("ask_user", "ask_human")
                for tc in tool_calls)
 
 
@@ -1097,9 +1099,15 @@ def _defer_until_answer(name: str, args: dict) -> bool:
 
 
 _ASK_BEFORE_PLAN = {
-    "zh": "本次调用未执行。请先读取同批 ask_user 的结果，根据实际答复重新规划。跳过或未回答不代表同意。",
-    "en": "This call did not run. Read the ask_user result from this batch and replan using the actual "
-          "answer. A skipped or unanswered question does not grant approval.",
+    "zh": "本次调用未执行。请先核对 ask_user 的实际答复再重新规划。跳过、未回答或调用失败不代表同意。",
+    "en": "This call did not run. Replan using the actual ask_user response. A skipped, unanswered "
+          "or failed question does not grant approval.",
+}
+
+_UNKNOWN_ASK = {
+    "zh": "未执行 ask_human。若仍需提问，请按 ask_user 的参数格式重新提问，等待用户实际答复。",
+    "en": "ask_human did not run. If the question is still needed, call ask_user using its schema "
+          "and wait for the user's answer.",
 }
 
 _PLAN_REFUSE = {
@@ -3336,7 +3344,9 @@ class LocalLlmProvider(AgentProvider):
             reject = ""
             if not _known_tool(name):
                 from .run_budget import unknown_tool_message
-                reject = "[tool error] " + unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang)
+                hint = (_UNKNOWN_ASK["zh" if lang == "zh" else "en"] if _tool_leaf(name) == "ask_human"
+                        else unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang))
+                reject = "[tool error] " + hint
             from .skill_output import is_single, output_of, single_image_skip
             base_gens = int(getattr(run, "single_image_gens", 0) or 0) if run is not None else 0
             if failed_quote and failed_quote.get("single_image") and _tool_base(name) == "generate_image":
