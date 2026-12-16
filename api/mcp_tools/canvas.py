@@ -236,7 +236,7 @@ def _band_crop(args):
     w, h = rect["width"], rect["height"]
     if (any(type(v) is not int or not _CROP_RECT[k]["minimum"] <= v < 2**53 for k, v in rect.items())
             or type(limit) is not int or max(w, h) > min(limit, 2048) or w * h > 1024**2):
-        raise ValueError("Use a 1x crop up to 1 MiPixel, with max_px covering its long side (up to 2048)")
+        raise ValueError("Use a 1x crop up to 1048576 pixels, with max_px covering its long side (up to 2048)")
     return rect
 
 
@@ -245,7 +245,9 @@ def _band_axis(profile):
     import numpy as np
 
     low, high = np.percentile(profile, [10, 90])
-    if high - low < 0.15:
+    # Check the border before filtering thin dividers: an edge fragment
+    # may belong to another mark just outside the requested crop.
+    if high - low < 0.15 or max(profile[0], profile[-1]) >= 0.4:
         return None
     samples = []
     for fraction in (0.35, 0.45, 0.55):

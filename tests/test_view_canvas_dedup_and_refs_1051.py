@@ -701,6 +701,10 @@ async def test_view_canvas_measures_bands_only_when_requested(monkeypatch):
         "columns": {"count": 3, "centers_px": [7, 19, 31]},
         "rows": {"count": 2, "centers_px": [7, 21]},
     }
+    # A cropped fourth mark must not silently disappear as a narrow separator.
+    draw.line((0, 0, 0, 30), fill="black")
+    assert (await view(measured))["contrast_bands"]["columns"] is None
+    draw.line((0, 0, 0, 30), fill="white")
     image.putpixel((0, 0), (255, 255, 255, 0))
     assert (await view(measured))["contrast_bands"] == {"columns": None, "rows": None}
     image.paste("white", (0, 0, 41, 31))
@@ -718,6 +722,8 @@ async def test_view_canvas_band_measurement_rejects_invalid_requests(monkeypatch
         {"crop": {**crop, "measure_bands": 1}},
         {"crop": {**crop, "width": 2049}},
         {"max_px": 40},
+        {"ids": ["shape:a", "shape:b"]},
+        {"crop": {**crop, "width": 1025, "height": 1024}, "max_px": 2048},
     ):
         with pytest.raises(ValueError):
             await view({"ids": ["shape:a"], "crop": crop, **options})
