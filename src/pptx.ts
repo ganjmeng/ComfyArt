@@ -2,6 +2,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import PptxGenJS from 'pptxgenjs'
 import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
 
+import { cssFamily } from './fontName'
 import { alphaOf } from './palette'
 import { download } from './psd'
 import type { RichDoc } from './richText'
@@ -110,6 +111,25 @@ async function render(editor: Editor, ids: TLShapeId[], scale: number) {
   return dataUrl((await editor.toImage(ids, { format: 'png', scale, background: false })).blob)
 }
 
+// CSS centres the font metrics in each line. With exact point spacing, Impress places
+// the first baseline one fifth of an em above the end of the line. Keep the original
+// editable box and align its first line using the canvas font, independent of the glyphs.
+function lineLayout(p: TextShape['props'], k: number): PptxGenJS.TextPropsOptions {
+  if (p.rich || !(p.line > 0)) return { margin: 0 }
+  const pitch = p.size * p.line
+  const points = k * PT_PER_IN
+  const ctx = typeof document !== 'undefined' && document.createElement('canvas').getContext('2d')
+  let top = 0
+  if (ctx) {
+    ctx.font = `${p.weight} ${p.size}px ${cssFamily(p.font)}`
+    const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = ctx.measureText('Mg')
+    const baseline = (pitch + ascent - descent) / 2
+    if (Number.isFinite(baseline)) top = baseline - (pitch - p.size / 5)
+  }
+  // pptxgenjs 4.0.1 writes the fourth text margin to a:bodyPr/@tIns.
+  return { lineSpacing: pitch * points, margin: [0, 0, 0, top * points] }
+}
+
 async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number) {
   if (s.rotation) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
@@ -124,7 +144,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
     return slide.addText(p.rich ? textRuns(p.rich, k) : p.text, {
       ...at, fontFace: p.font.split(',')[0].replace(/['"]/g, '').trim(), fontSize: p.size * k * PT_PER_IN,
       charSpacing: p.letter * k * PT_PER_IN,
-      color: hex(p.color), bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', margin: 0, fit: 'none',
+      color: hex(p.color), bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', fit: 'none', ...lineLayout(p, k),
     })
   }
   if (s.type === 'note') {
