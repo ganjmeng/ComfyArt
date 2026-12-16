@@ -79,6 +79,10 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
     throw new Error('the destination aspect ratio must match the cropped image')
   }
   const crop = { topLeft: { x: left, y: top }, bottomRight: { x: right, y: bottom } }
+  return { frame, x, y, props: { w: width, h: height, crop }, metrics: imageMetrics(width, height, cropWidth, cropHeight) }
+}
+
+function imageMetrics(width: number, height: number, cropWidth: number, cropHeight: number) {
   // Keep subpixel crops intact. Round only the receipt to suppress floating-point noise at 1:1.
   const metrics = {
     crop_width_px: Number(cropWidth.toPrecision(10)),
@@ -87,7 +91,14 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
     scale_y: Number((height / cropHeight).toPrecision(10)),
   }
   const valid = Object.values(metrics).every(value => Number.isFinite(value) && value > 0)
-  return { frame, x, y, props: { w: width, h: height, crop }, metrics: valid ? metrics : undefined }
+  return valid ? metrics : undefined
+}
+
+function liveImageMetrics(image: TLImageShape['props'], asset: { w: number; h: number }) {
+  // Mirrors preserve the stored crop spans. Page bounds would swap axes on a quarter turn.
+  const { topLeft, bottomRight } = image.crop ?? { topLeft: { x: 0, y: 0 }, bottomRight: { x: 1, y: 1 } }
+  if (topLeft.x < 0 || topLeft.y < 0 || bottomRight.x > 1 || bottomRight.y > 1) return
+  return imageMetrics(image.w, image.h, asset.w * (bottomRight.x - topLeft.x), asset.h * (bottomRight.y - topLeft.y))
 }
 
 function onlyFields(value: unknown, fields: string[]) {
@@ -190,7 +201,7 @@ function nameOf(editor: Editor, shape: TLShape): string {
   return mediaAsset(editor, shape)?.props.name || (shape.props as { name?: string }).name || ''
 }
 
-function describe(editor: Editor, shape: TLShape) {
+function describe(editor: Editor, shape: TLShape, targeted: boolean) {
   const b = editor.getShapePageBounds(shape)!
   const parent = editor.getShape(shape.parentId as TLShapeId)
   const gen = genInfoOf(shape)
@@ -214,6 +225,7 @@ function describe(editor: Editor, shape: TLShape) {
       right: image.flipX ? 1 - crop.topLeft.x : crop.bottomRight.x,
       bottom: image.flipY ? 1 - crop.topLeft.y : crop.bottomRight.y,
     } } : {}),
+    ...(targeted && image && media?.type === 'image' ? liveImageMetrics(image, media.props) : {}),
     ...(image?.flipX ? { flip_x: true } : {}),
     ...(image?.flipY ? { flip_y: true } : {}),
     ...(media?.props.src ? { url: media.props.src, pixels: `${media.props.w}x${media.props.h}` } : fileSrc(editor, shape) ? { url: fileSrc(editor, shape) } : {}),
@@ -638,7 +650,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
     const wanted = args.ids ? new Set(args.ids) : null
     const matches = toPageShapes(editor, ids).filter(s => s.type !== COMMENT && (!wanted || wanted.has(s.id)))
-    const shapes = matches.slice(offset, offset + MAX_SHAPES).map(s => describe(editor, s))
+    const shapes = matches.slice(offset, offset + MAX_SHAPES).map(s => describe(editor, s, wanted !== null))
     const next = offset + shapes.length
     const kit = linkedKit(editor.getDocumentSettings().meta.brandKit)
     return {

@@ -77,6 +77,8 @@ AGENT_GUIDE = (
     "and export_artboard to save an exact-size PNG of the finished editable artboard. "
     "When a layout must reproduce supplied artwork exactly and composition is allowed, "
     "use place_image for the original on its own layer. Design around it. "
+    "After resizing or reopening image placements, use get_canvas with their ids to recheck scale_x "
+    "and scale_y. Above 1 inspect the artboard detail at 1:1 before delivery. "
     "Generation may alter details. Keep essential copy clear of known overlay zones. "
     "place_html puts a complete web page you write on the canvas; "
     "create_slides builds a deck of 16:9 frames.\n"

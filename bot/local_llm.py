@@ -595,7 +595,9 @@ def _canvas_page(text: str, offset: int) -> str | None:
                 break
             if not isinstance(shape, dict):
                 return None
-            shape = {key: shape[key] for key in ("id", "type", "kind", "frame", "x", "y", "width", "height") if key in shape}
+            fields = ("id", "type", "kind", "frame", "x", "y", "width", "height",
+                      "crop_width_px", "crop_height_px", "scale_x", "scale_y")
+            shape = {key: shape[key] for key in fields if key in shape}
             shape["details_omitted"] = True
         batch.append(shape)
     if len(batch) < len(shapes):
