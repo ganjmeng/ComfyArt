@@ -4,6 +4,7 @@ import math
 import threading
 import warnings
 from collections import deque
+from fractions import Fraction
 
 import av
 from PIL import Image, ImageChops, ImageDraw, ImageStat
@@ -34,21 +35,46 @@ def video_duration(container) -> float:
 
 
 def video_frames(path: str, count: int, start: float = 0.0, end: float | None = None) -> tuple[list[tuple[float, Image.Image]], float]:
+    """Sample the frame on screen at each midpoint, labelled by its stream-relative PTS."""
+    if not math.isfinite(start) or (end is not None and not math.isfinite(end)):
+        raise ValueError("video sample times must be finite")
     with av.open(path) as container:
+        if not container.streams.video:
+            raise ValueError("no video stream")
         stream = container.streams.video[0]
+        base = stream.time_base
+        origin = stream.start_time
+        if origin is None:
+            first = next(container.decode(stream), None)
+            if first is None or first.pts is None:
+                raise ValueError("missing video start timestamp")
+            origin = first.pts
         duration = video_duration(container)
-        end = min(end if end is not None else duration, duration)
-        start = max(0.0, min(start, end))
-        times = [start + (end - start) * (i + 0.5) / count for i in range(count)]
+        # Form midpoints in ticks so an exact frame boundary stays on that frame.
+        stop = stream.duration or Fraction(str(duration)) / base
+        if end is not None:
+            stop = max(0, min(stop, Fraction(str(end)) / base))
+        begin = max(0, min(stop, Fraction(str(start)) / base))
+        step = Fraction(stop - begin, count)
         frames = []
-        for at in times:
-            container.seek(int(at / stream.time_base), stream=stream)
-            for frame in container.decode(stream):
-                if frame.time is None or frame.time >= at - 0.05:
-                    frames.append((at, frame.to_image()))
+        for i in range(count):
+            target = origin + int(begin + (2 * i + 1) * step / 2)
+            # Decode nearby samples together, but still seek across long gaps.
+            if i == 0 or step * base > 1:
+                container.seek(target, stream=stream)
+                decoded = container.decode(stream)
+                current = None
+                following = next(decoded, None)
+            while following is not None:
+                if following.pts is None:
+                    raise ValueError("missing video frame timestamp")
+                if following.pts > target:
                     break
-    if not frames:
-        raise ValueError("video has no frames")
+                current = following
+                following = next(decoded, None)
+            if current is None or current.is_corrupt:
+                raise ValueError("cannot verify video sample")
+            frames.append((float((current.pts - origin) * base), current.to_image()))
     return frames, duration
 
 
@@ -219,7 +245,7 @@ def render_attachment(url: str) -> dict:
             raise ImageUnreadable(str(exc)) from exc
         raise
     if path.lower().endswith(VIDEO_EXT):
-        return jpeg(contact_sheet(video_frames(path, SHEET_FRAMES)[0], _ATTACH_MAX_PX))
+        return jpeg(contact_sheet(video_frames(path, SHEET_FRAMES)[0], _ATTACH_MAX_PX, precise=True))
     with open(path, "rb") as handle:
         data = handle.read()
     try:

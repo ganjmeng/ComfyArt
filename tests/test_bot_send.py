@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import zipfile
+from fractions import Fraction
 
 import av
 import pytest
@@ -67,14 +68,16 @@ async def test_a_missing_canvas_ref_is_an_error(fresh_user_dir):
         await bot_send.prepare_attachments(bot_send.parse_refs([{"src": "/api/view?filename=nope.png&type=output"}]), [])
 
 
-def _video(base, name="clip.mp4", seconds=2, fps=10):
+def _video(base, name="clip.mp4", seconds=2, fps=10, ticks=None):
     folder = base / "output" / "comfyart"
     folder.mkdir(parents=True, exist_ok=True)
     with av.open(str(folder / name), "w") as out:
         stream = out.add_stream("mpeg4", rate=fps)
         stream.width, stream.height, stream.pix_fmt = 64, 48, "yuv420p"
-        for i in range(seconds * fps):
+        for i in (range(seconds * fps) if ticks is None else ticks):
             frame = av.VideoFrame.from_image(Image.new("RGB", (64, 48), (i * 10 % 255, 0, 0)))
+            if ticks is not None:
+                frame.pts, frame.time_base = i, Fraction(1, fps)
             for packet in stream.encode(frame):
                 out.mux(packet)
         for packet in stream.encode():
@@ -107,7 +110,7 @@ async def test_video_refs_attach_a_frame_sheet(fresh_user_dir):
     assert len(attachments) == 1 and "view_video" in lines[0]
     frames, duration = video_frames(view_path(src), 4)
     assert len(frames) == 4 and 1.5 < duration <= 2.1
-    assert [round(at, 2) for at, _ in frames] == [round(duration * (i + 0.5) / 4, 2) for i in range(4)]
+    assert [at for at, _ in frames] == [0.2, 0.7, 1.2, 1.7]
 
 
 async def test_documents_send_their_text(fresh_user_dir):
@@ -347,6 +350,30 @@ async def test_kit_preview_positions_count_document_pages_and_skip_missing_image
     assert "could not be attached: missing" in lines[-2]
     assert "attached image 3: outfit" in lines[-1]
     assert "not attached (limit): extra" in lines[-1]
+
+
+def test_video_frames_use_relative_time_and_hold_until_the_next_pts(fresh_user_dir):
+    src = _video(fresh_user_dir, fps=10, ticks=[5, 6, 11, 12])
+    # The frame at 0.1 stays on screen until 0.6. The final target is exactly 0.6.
+    frames, _ = video_frames(view_path(src), 3, start=0.1, end=0.7)
+    assert [at for at, _ in frames] == [0.1, 0.1, 0.6]
+
+
+async def test_view_video_samples_the_frames_visible_at_requested_times(fresh_user_dir):
+    import base64
+    import io
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    src = _video(fresh_user_dir, fps=30)
+    # The two sample midpoints are 1.9175 and 1.9725 seconds.
+    result = await view({"url": src, "start": 1.89, "end": 2, "frames": 2})
+    assert result["frames_at_s"] == [1.9, 1.966667]
+    with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as sheet:
+        w, h = sheet.width // 2, sheet.height
+        for column, frame_index in enumerate((57, 59)):
+            red = sheet.getpixel((column * w + w // 2, h // 2))[0]
+            assert red == pytest.approx(frame_index * 10 % 255, abs=6)
 
 
 @pytest.mark.parametrize(("seconds", "fps", "times"), [

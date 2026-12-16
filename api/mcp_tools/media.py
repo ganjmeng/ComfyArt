@@ -19,9 +19,9 @@ async def _view_video(args: dict) -> dict:
         start = float(args.get("start") or 0)
         end = float(args["end"]) if args.get("end") is not None else None
         frames, duration = await asyncio.to_thread(video_frames, path, count, start, end)
-    sheet = await asyncio.to_thread(lambda: jpeg(contact_sheet(frames, SHEET_PX, precise=boundary), SHEET_PX))
+    sheet = await asyncio.to_thread(lambda: jpeg(contact_sheet(frames, SHEET_PX, precise=True), SHEET_PX))
     result = {"duration_s": round(duration, 2),
-              "frames_at_s": [round(at, 6 if boundary else 2) for at, _ in frames],
+              "frames_at_s": [round(at, 6) for at, _ in frames],
               "_images": [{"data": sheet["data"], "mime": sheet["media_type"]}]}
     if boundary:
         result["loop_cut_after"] = len(frames) // 2
@@ -33,8 +33,9 @@ async def _view_video(args: dict) -> dict:
 TOOLS: dict[str, dict] = {
     "view_video": {
         "description": (
-            "Look inside a video: returns one image with frames evenly spaced between start and end "
-            "seconds (whole video by default), each labelled with its time, plus the duration. url is "
+            "Look inside a video: sample at evenly spaced midpoints between start and end "
+            "seconds (whole video by default). The sheet and frames_at_s report the displayed frames’ "
+            "actual start times relative to the video. Times can repeat or precede start. url is "
             "the video URL from get_canvas or an attached video. frames 2-16 (default 8); narrow "
             "start/end to study one moment closely. For loops up to 900 frames use only url and "
             "loop_boundary=true for the last two then first two frames with actual timestamps. "
