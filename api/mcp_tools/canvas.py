@@ -676,6 +676,14 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         # Older clients ignore the new selector and render the page instead.
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
             raise ValueError("This client cannot preview that installed image. Refresh the canvas.")
+        if "crop" in args:
+            # Do not present an uncropped preview as evidence about a detail.
+            crop = args["crop"]
+            actual = result.get("crop")
+            if (not isinstance(crop, dict) or not isinstance(actual, dict)
+                    or any(type(crop.get(k)) is not int or type(actual.get(k)) is not int
+                           or actual[k] != crop[k] for k in _CROP_RECT)):
+                raise ValueError("This client did not return the requested installed image crop.")
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
@@ -1233,13 +1241,14 @@ SPECS: dict[str, dict] = {
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
          "export_revisions_for": _IDS}),
     "view_canvas": _tool(
-        "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
+        "Preview an installed image before placement with skill_image {id, path} and no ids. For PNG or JPEG, "
+        "use crop to inspect details in original pixels without placing the example on the canvas. "
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
         "pixel dimensions from that preview. Do not mix uploads and canvas shapes. "
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
-        "With crop, pass one upright "
+        "For a canvas crop, pass one upright "
         "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
         "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "
         "An uncropped, unflipped image shows source detail alone. Use its artboard for the layout. "

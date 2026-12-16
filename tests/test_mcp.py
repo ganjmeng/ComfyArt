@@ -90,6 +90,20 @@ async def test_view_canvas_png_becomes_an_image_block(bot_client):
     result = (await (await call).json())["result"]
     assert result["isError"] and all(item["type"] != "image" for item in result["content"])
 
+    crop = {"x": 1, "y": 2, "width": 4, "height": 3}
+    args["crop"] = {**crop, "contrast_against": "#ffffff"}
+    for returned_crop, is_error in ((None, True), ({**crop, "x": 0}, True), (crop, False)):
+        browser_result = {"width": 4, "png": "QUJD", "skill_image": args["skill_image"]}
+        if returned_crop is not None:
+            browser_result["crop"] = returned_crop
+        call = asyncio.create_task(bot_client.post("/comfyart/mcp", json=_rpc(
+            "tools/call", {"name": "view_canvas", "arguments": args})))
+        await _answer_commands(bot_client, lambda c: {"ok": True, "result": browser_result})
+        result = (await (await call).json())["result"]
+        assert result["isError"] is is_error
+        images = [item for item in result["content"] if item["type"] == "image"]
+        assert images == ([] if is_error else [{"type": "image", "data": "QUJD", "mimeType": "image/png"}])
+
 
 async def test_list_models_is_served_by_the_backend(bot_client, monkeypatch):
     from ComfyArt.api import wavespeed
