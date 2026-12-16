@@ -671,6 +671,86 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     assert json.loads(await call(**args))["crop_pixels"] == "unchanged"
 
 
+async def test_view_canvas_measures_bands_only_when_requested(monkeypatch):
+    import base64
+    import io
+    from PIL import Image, ImageDraw
+
+    rect = dict(x=9, y=7, width=41, height=31)
+    args = dict(ids=["shape:a"], crop={**rect, "contrast_against": "#ffffff"})
+    measured = {**args, "crop": {**args["crop"], "measure_bands": True}}
+    assert _view_canvas_key("view_canvas", measured) != _view_canvas_key("view_canvas", args)
+    image = Image.new("RGBA", (41, 31), "white")
+    draw = ImageDraw.Draw(image)
+    for x in (4, 16, 28):
+        for y in (4, 18):
+            draw.rectangle((x, y, x + 6, y + 6), fill="black")
+
+    async def render(action, options, *_, **kwargs):
+        assert action == "view_canvas"
+        png = io.BytesIO()
+        image.save(png, "PNG")
+        return dict(id=options["ids"][0], crop=rect, width=41, height=31,
+                    source_width=80, source_height=60,
+                    png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    assert "contrast_bands" not in await view(args)
+    assert (await view(measured))["contrast_bands"] == {
+        "columns": {"count": 3, "centers_px": [7, 19, 31]},
+        "rows": {"count": 2, "centers_px": [7, 21]},
+    }
+    image.putpixel((0, 0), (255, 255, 255, 0))
+    assert (await view(measured))["contrast_bands"] == {"columns": None, "rows": None}
+    image.paste("white", (0, 0, 41, 31))
+    assert (await view(measured))["contrast_bands"] == {"columns": None, "rows": None}
+
+
+async def test_view_canvas_band_measurement_rejects_invalid_requests(monkeypatch):
+    async def unexpected_submit(*args, **kwargs):
+        pytest.fail("Invalid measurement should be rejected before rendering")
+
+    monkeypatch.setattr(canvas, "submit_command", unexpected_submit)
+    view = canvas._relay("view_canvas")
+    crop = dict(x=9, y=7, width=41, height=31, contrast_against="#ffffff", measure_bands=True)
+    for options in (
+        {"crop": {**crop, "measure_bands": 1}},
+        {"crop": {**crop, "width": 2049}},
+        {"max_px": 40},
+    ):
+        with pytest.raises(ValueError):
+            await view({"ids": ["shape:a"], "crop": crop, **options})
+
+
+async def test_view_canvas_band_measurement_rejects_unverified_png(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    rect = dict(x=9, y=7, width=41, height=31)
+    args = dict(ids=["shape:a"], crop={**rect, "contrast_against": "#ffffff", "measure_bands": True})
+    png = io.BytesIO()
+    Image.new("RGB", (20, 15), "white").save(png, "PNG")
+    reply = dict(id="shape:a", crop=rect, width=41, height=31, source_width=80, source_height=60)
+
+    async def render(*_, **kwargs):
+        return dict(reply)
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    with pytest.raises(ValueError):
+        await view(args)
+    reply["png"] = base64.b64encode(png.getvalue()).decode()
+    with pytest.raises(ValueError):
+        await view(args)
+    png = io.BytesIO()
+    Image.new("RGB", (41, 31), "white").save(png, "PNG")
+    reply.update(id="shape:other", png=base64.b64encode(png.getvalue()).decode())
+    with pytest.raises(ValueError):
+        await view(args)
+
+
 @pytest.mark.parametrize("flag,count", [("ON", 1), ("ON", 8), ("OFF", 2), ("", 2)])
 async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, flag, count):
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")

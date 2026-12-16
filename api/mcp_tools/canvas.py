@@ -219,6 +219,86 @@ def _tile_source(shape_id, reply, crop):
     return dict(info, source_width=sw, source_height=sh)
 
 
+def _band_crop(args):
+    crop = args.get("crop")
+    if not isinstance(crop, dict) or "measure_bands" not in crop:
+        return None
+    if type(crop["measure_bands"]) is not bool:
+        raise ValueError("crop.measure_bands must be boolean")
+    if not crop["measure_bands"]:
+        return None
+    ids = args.get("ids")
+    if ("skill_image" in args or not isinstance(ids, list) or len(ids) != 1
+            or not isinstance(ids[0], str) or not re.fullmatch(r"shape:\S+", ids[0])):
+        raise ValueError("measure_bands requires one artboard or static image shape")
+    rect = {k: crop.get(k) for k in _CROP_RECT}
+    limit = args.get("max_px", 1024)
+    w, h = rect["width"], rect["height"]
+    if (any(type(v) is not int or not _CROP_RECT[k]["minimum"] <= v < 2**53 for k, v in rect.items())
+            or type(limit) is not int or max(w, h) > min(limit, 2048) or w * h > 1024**2):
+        raise ValueError("Use a 1x crop up to 1 MiPixel, with max_px covering its long side (up to 2048)")
+    return rect
+
+
+def _band_axis(profile):
+    """Estimate separated runs, rejecting clipped, irregular or unstable projections."""
+    import numpy as np
+
+    low, high = np.percentile(profile, [10, 90])
+    if high - low < 0.15:
+        return None
+    samples = []
+    for fraction in (0.35, 0.45, 0.55):
+        mask = profile > low + fraction * (high - low)
+        runs = np.flatnonzero(np.diff(np.r_[False, mask, False])).reshape(-1, 2)
+        widths = runs[:, 1] - runs[:, 0]
+        # Ignore thin separators. Never assume a target count or infer missing positions.
+        runs = runs[widths >= max(3, np.percentile(widths, 75) * 0.4)]
+        if not 2 <= len(runs) <= 64 or runs[0, 0] == 0 or runs[-1, 1] == len(profile):
+            return None
+        widths = runs[:, 1] - runs[:, 0]
+        centers = (runs.sum(axis=1) - 1) // 2
+        pitch = np.diff(centers)
+        if widths.max() > 1.8 * widths.min() or pitch.max() > 1.6 * pitch.min():
+            return None
+        if samples and (len(centers) != len(samples[0]) or np.any(abs(centers - samples[0]) > 0.25 * widths)):
+            return None
+        samples.append(centers)
+    return {"count": len(samples[1]), "centers_px": samples[1].tolist()}
+
+
+def _contrast_bands(shape_id, rect, reply, image):
+    """Use the native crop, never the resized/compressed planner preview."""
+    import numpy as np
+
+    w, h = rect["width"], rect["height"]
+    if (not isinstance(image, str) or len(image) > 8 * 1024**2
+            or "source_width" not in _tile_source(shape_id, reply, rect)
+            or reply.get("crop") != rect or (reply.get("width"), reply.get("height")) != (w, h)):
+        raise ValueError("Missing or mismatched 1x crop for band measurement")
+    try:
+        with Image.open(io.BytesIO(base64.b64decode(image, validate=True)), formats=["PNG"]) as png:
+            if png.size != (w, h) or png.is_animated:
+                raise ValueError("Expected a static 1x PNG")
+            pixels = np.asarray(png.convert("RGBA"))
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
+        raise ValueError("Cannot verify 1x crop PNG") from exc
+
+    unknown = {"columns": None, "rows": None}
+    if pixels[:, :, 3].min() != 255:
+        return unknown
+    rgb = pixels[:, :, :3].astype(np.int16)
+    border = np.concatenate((rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]))
+    background = np.median(border, axis=0).astype(np.int16)
+    distance = np.abs(rgb - background).max(axis=2)
+    # Cap the contribution of highlights so a few bright cells don't dominate.
+    typical, peak = np.percentile(distance, [65, 95])
+    if peak < 24:
+        return unknown
+    contrast = np.minimum(1, distance / max(24, typical))
+    return {"columns": _band_axis(contrast.mean(axis=0)), "rows": _band_axis(contrast.mean(axis=1))}
+
+
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
     if (set(args) - {"ids", "max_px", "tile_crops", "tile_width"} or not isinstance(ids, list)
@@ -447,6 +527,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     from .. import product_packaging
     from .. import multi_angle
     multi_meta = None
+    band_crop = _band_crop(args) if action == "view_canvas" else None
     if action == "generate_image":
         args, blocked_multi = multi_angle.prepare(args)
         if blocked_multi is not None:
@@ -636,7 +717,6 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             return {**multi_angle.mark_unknown(multi_meta, type(exc).__name__), **unresolved}
         return unresolved
     except Exception as exc:
-        import asyncio
         import aiohttp
         if multi_meta is not None and isinstance(exc, (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, OSError)):
             # The reservation stays. A timeout is not a free slot and is not a new submit.
@@ -677,6 +757,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
             raise ValueError("This client cannot preview that installed image. Refresh the canvas.")
     image = result.pop("png", None)
+    if action == "view_canvas":
+        result.pop("contrast_bands", None)
+        if band_crop is not None:
+            result["contrast_bands"] = await asyncio.to_thread(_contrast_bands, args["ids"][0], band_crop, result, image)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
     return result
@@ -1264,6 +1348,11 @@ SPECS: dict[str, dict] = {
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it."},
          "crop": _schema({
+             "measure_bands": {"type": "boolean", "description":
+                 "One shape at 1x only (max_px >= crop long side, <=2048 per side and <=1048576 pixels). "
+                 "For regular separated marks on an opaque plain field, leave a small clear border, exclude labels. "
+                 "contrast_bands gives candidate rows/columns and center offsets in crop pixels. "
+                 "Null means uncertain. Verify visually, not an object or occupied-cell count."},
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
