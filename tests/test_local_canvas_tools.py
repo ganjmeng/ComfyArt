@@ -129,13 +129,26 @@ async def test_adjust_image_schema_is_shared():
     signed = {"exposure", "contrast", "highlights", "shadows", "whites", "blacks", "saturation",
               "vibrance", "temperature", "tint", "clarity", "vignette"}
     unsigned = {"sharpen", "grain", "bloom", "glamour"}
-    assert set(patch["properties"]) == signed | unsigned
-    for name, field in patch["properties"].items():
+    properties = patch["properties"]
+    assert set(properties) == signed | unsigned | {"hue_range"}
+    for name in signed | unsigned:
+        field = properties[name]
         assert (field["type"], field["minimum"], field["maximum"]) == ("integer", -100 if name in signed else 0, 100)
+    hue_branches = {field["type"]: field for field in properties["hue_range"]["anyOf"]}
+    assert set(hue_branches) == {"object", "null"}
+    hue_range = hue_branches["object"]
+    assert hue_range["additionalProperties"] is False
+    assert set(hue_range["required"]) == set(hue_range["properties"]) == {"center", "radius"}
+    for name, minimum, maximum in (("center", 0, 359), ("radius", 1, 180)):
+        field = hue_range["properties"][name]
+        assert (field["type"], field["minimum"], field["maximum"]) == ("integer", minimum, maximum)
 
 
 @pytest.mark.parametrize("adjust", [
     pytest.param({"exposure": -100, "saturation": 100, "sharpen": 0, "bloom": 100}, id="patch"),
+    pytest.param({"hue_range": {"center": 0, "radius": 180}}, id="range-only"),
+    pytest.param({"saturation": -100, "hue_range": {"center": 359, "radius": 1}}, id="scoped-patch"),
+    pytest.param({"hue_range": None}, id="remove-range"),
     pytest.param(None, id="reset"),
 ])
 async def test_adjust_image_relays_patch_or_reset(monkeypatch, adjust):
@@ -160,6 +173,12 @@ async def test_adjust_image_relays_patch_or_reset(monkeypatch, adjust):
     {"sharpen": -1}, {"grain": -1}, {"bloom": -1}, {"glamour": -1},
     {"contrast": True}, {"contrast": 1.5}, {"contrast": "1"},
     {"contrast": float("nan")}, {"contrast": float("inf")},
+    {"hue_range": []}, {"hue_range": {}}, {"hue_range": {"center": 0}},
+    {"hue_range": {"radius": 10}}, {"hue_range": {"center": 0, "radius": 10, "extra": 1}},
+    {"hue_range": {"center": -1, "radius": 10}}, {"hue_range": {"center": 360, "radius": 10}},
+    {"hue_range": {"center": 0, "radius": 0}}, {"hue_range": {"center": 0, "radius": 181}},
+    {"hue_range": {"center": True, "radius": 10}}, {"hue_range": {"center": 0, "radius": 1.5}},
+    {"hue_range": {"center": 0, "radius": "10"}},
 )])
 async def test_adjust_image_rejects_invalid_arguments_before_dispatch(monkeypatch, args):
     browser = AsyncMock()

@@ -68,6 +68,18 @@ _ADJUST_FIELDS = {
 }
 
 
+_HUE_FIELDS = {
+    "center": {"type": "integer", "minimum": 0, "maximum": 359},
+    "radius": {"type": "integer", "minimum": 1, "maximum": 180},
+}
+_HUE_RANGE = {
+    "anyOf": [_schema(_HUE_FIELDS, list(_HUE_FIELDS)), {"type": "null"}],
+    "description": "Limit all active sliders to original hues within radius degrees of center "
+                   "(HSV degrees, red 0, green 120, blue 240). Soft outer half, protects neutrals. "
+                   "Matches every region of that hue. Omit to keep, null to apply sliders globally.",
+}
+
+
 def _validate_adjustment(args: dict) -> None:
     if set(args) != {"id", "adjust"} or not isinstance(args["id"], str) or not re.fullmatch(r"shape:\S+", args["id"]):
         raise ValueError("adjust_image requires a canvas image id and adjust")
@@ -77,6 +89,14 @@ def _validate_adjustment(args: dict) -> None:
     if not isinstance(patch, dict) or not patch:
         raise ValueError("adjust must be a nonempty object or null to reset")
     for name, value in patch.items():
+        if name == "hue_range":
+            if value is not None and (
+                not isinstance(value, dict) or value.keys() != _HUE_FIELDS.keys()
+                or any(type(value[k]) is not int or not spec["minimum"] <= value[k] <= spec["maximum"]
+                       for k, spec in _HUE_FIELDS.items())
+            ):
+                raise ValueError("hue_range requires integer center 0–359 and radius 1–180, or null")
+            continue
         field = _ADJUST_FIELDS.get(name)
         if not field or type(value) is not int or not field["minimum"] <= value <= field["maximum"]:
             raise ValueError("Unknown adjustment or integer outside the slider range")
@@ -1614,10 +1634,10 @@ SPECS: dict[str, dict] = {
     "adjust_image": _tool(
         "Apply local, reversible tone, color or detail adjustments to a static canvas image. "
         "Pass its shape id and only the sliders to change (absolute integer values). "
-        "Omitted sliders stay unchanged, 0 clears one, null for adjust resets all. "
+        "Omitted sliders stay unchanged, 0 clears one, null for adjust resets all. A hue_range requires active sliders to persist. "
         "Preserves the source asset. No model call. Returns id and active settings.",
         {"id": _ID, "adjust": {"anyOf": [
-            {**_schema(_ADJUST_FIELDS), "minProperties": 1}, {"type": "null"},
+            {**_schema({**_ADJUST_FIELDS, "hue_range": _HUE_RANGE}), "minProperties": 1}, {"type": "null"},
         ]}}, ["id", "adjust"], timeout=SLOW_S),
     "place_image": _tool(
         "Place a new editable copy of an image inside a frame without changing its source. "

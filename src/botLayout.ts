@@ -2,7 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
-import { adjustedCanvas, loadImage, NO_ADJUST, type Adjust } from './adjust'
+import { adjustedCanvas, loadImage, NO_ADJUST, sameRange, type Adjust } from './adjust'
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { chatIdAtom, settingsAtom } from './bot'
 import { canvasBlob } from './canvasBlob'
@@ -125,14 +125,18 @@ async function placeSourceImage(editor: Editor, args: Args) {
   return { id: shapeId, ...placed.metrics }
 }
 
-const ADJUST_KEYS = Object.keys(NO_ADJUST) as (keyof Adjust)[]
+const ADJUST_KEYS = Object.keys(NO_ADJUST) as (keyof typeof NO_ADJUST)[]
 // Even a reset on an unchanged shape supersedes an in-flight render of that record.
 const latestAdjustment = new WeakMap<TLImageShape, symbol>()
 
 function activeAdjustments(adjust?: Adjust) {
   if (!adjust) return null
   const active = ADJUST_KEYS.filter(key => adjust[key])
-  return active.length ? Object.fromEntries(active.map(key => [key, adjust[key]])) : null
+  if (!active.length) return null
+  return {
+    ...Object.fromEntries(active.map(key => [key, adjust[key]])),
+    ...(adjust.hue_range ? { hue_range: adjust.hue_range } : {}),
+  }
 }
 
 async function adjustImage(editor: Editor, args: Args) {
@@ -145,6 +149,16 @@ async function adjustImage(editor: Editor, args: Args) {
       throw new CanvasInputError('adjust must be a nonempty object or null to reset')
     }
     for (const [key, value] of Object.entries(adjust)) {
+      if (key === 'hue_range') {
+        if (value === null) continue
+        if (typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== 2 ||
+            !('center' in value) || !('radius' in value) ||
+            typeof value.center !== 'number' || !Number.isInteger(value.center) || value.center < 0 || value.center > 359 ||
+            typeof value.radius !== 'number' || !Number.isInteger(value.radius) || value.radius < 1 || value.radius > 180) {
+          throw new CanvasInputError('hue_range requires integer center 0–359 and radius 1–180, or null')
+        }
+        continue
+      }
       if (!Object.hasOwn(NO_ADJUST, key)) throw new CanvasInputError(`unknown adjustment ${key}`)
       const min = ['sharpen', 'grain', 'bloom', 'glamour'].includes(key) ? 0 : -100
       if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > 100) {
@@ -168,7 +182,8 @@ async function adjustImage(editor: Editor, args: Args) {
   const active = activeAdjustments(next)
   const request = Symbol()
   latestAdjustment.set(shape, request)
-  if (active ? ADJUST_KEYS.some(key => next[key] !== (previous?.adjust[key] ?? 0)) : previous) {
+  const changed = !sameRange(next, previous?.adjust) || ADJUST_KEYS.some(key => next[key] !== (previous?.adjust[key] ?? 0))
+  if (active ? changed : previous) {
     const assertCurrent = () => {
       if (latestAdjustment.get(shape) !== request || !editable(shape) || editor.getShape(shape.id) !== shape ||
           mediaAsset(editor, shape) !== asset || sourceAsset(editor, shape) !== source) {
