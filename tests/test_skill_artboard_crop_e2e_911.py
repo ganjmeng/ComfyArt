@@ -78,6 +78,25 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                 empty, _ = await call("view_canvas", {"ids": [clear["id"]], "crop": patch})
                 assert empty["color_sample"] == {"opaque_pixels": 0, "median_rgb": None}
                 await call("view_canvas", {**params, "crop": {**patch, "sample_color": 1}}, error="boolean")
+
+                tile_crop = {**crop, "width": 80, "height": 40}
+                sampled_tile = {**tile_crop, "sample_color": True}
+                sheet_args = {
+                    "contact_sheet": True, "ids": [fid, clear["id"]], "tile_width": 8,
+                    "tile_crops": [sampled_tile, sampled_tile],
+                }
+                sheet, [_] = await call("view_canvas", sheet_args)
+                first, second = sheet["tiles"]
+                assert [tile["id"] for tile in (first, second)] == sheet_args["ids"]
+                assert [tile["color_sample"] for tile in (first, second)] == [
+                    sample["color_sample"], empty["color_sample"],
+                ]
+                assert [tile["crop"] for tile in (first, second)] == [tile_crop, tile_crop]
+                assert [(tile["width"], tile["height"]) for tile in (first, second)] == [(8, 4), (8, 4)]
+                mixed, [_] = await call("view_canvas", {**sheet_args, "tile_crops": [sampled_tile, tile_crop]})
+                assert mixed["tiles"][0]["color_sample"] == sample["color_sample"]
+                assert "color_sample" not in mixed["tiles"][1]
+
                 mobile, [mobile_png] = await call("view_canvas", {**params, "max_px": 75})
                 assert (mobile["width"], mobile["height"]) == (75, 40)
                 with Image.open(BytesIO(mobile_png)) as image:

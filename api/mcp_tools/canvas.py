@@ -52,6 +52,10 @@ _CROP_RECT = {
     "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
 }
 
+_SAMPLE_COLOR = {"type": "boolean", "description":
+    "For a tight interior patch, return color_sample with opaque_pixels and per-channel median_rgb "
+    "at 1x before scaling or compositing. Only alpha 255 counts. No opaque pixels gives null RGB."}
+
 _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"])
 
 _ADJUST_FIELDS = {
@@ -243,6 +247,19 @@ def _tile_source(shape_id, reply, crop):
     return dict(info, source_width=sw, source_height=sh)
 
 
+def _color_sample(reply, rect):
+    sample = reply.get("color_sample")
+    if isinstance(sample, dict) and "median_rgb" in sample:
+        n, rgb = sample.get("opaque_pixels"), sample["median_rgb"]
+        if type(n) is int and 0 <= n <= rect["width"] * rect["height"]:
+            if n == 0 and rgb is None:
+                return sample
+            if (n and isinstance(rgb, list) and len(rgb) == 3
+                    and all(type(c) in (int, float) and 0 <= c <= 255 for c in rgb)):
+                return sample
+    raise ValueError("Canvas did not return a valid color sample. Refresh the editor before sampling.")
+
+
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
     if (set(args) - {"ids", "max_px", "tile_crops", "tile_width"} or not isinstance(ids, list)
@@ -255,8 +272,9 @@ async def _contact_sheet(args, timeout):
         if not isinstance(crops, list) or len(crops) != len(ids):
             raise ValueError("Supply one tile_crops rectangle per id")
         for rect in crops:
-            if (not isinstance(rect, dict) or rect.keys() != _CROP_RECT.keys()
-                    or any(type(v) is not int or v < _CROP_RECT[k]["minimum"] for k, v in rect.items())):
+            if (not isinstance(rect, dict) or rect.keys() - {"sample_color"} != _CROP_RECT.keys()
+                    or type(rect.get("sample_color", False)) is not bool
+                    or any(type(rect[k]) is not int or rect[k] < spec["minimum"] for k, spec in _CROP_RECT.items())):
                 raise ValueError("Invalid tile_crops rectangle")
         regions = {(sid, *(rect[k] for k in _CROP_RECT)) for sid, rect in zip(ids, crops)}
         if len(regions) != len(ids):
@@ -286,12 +304,19 @@ async def _contact_sheet(args, timeout):
         # Whole previews may omit source metadata, but must not contradict the requested tile.
         if not crops and (reply.get("id") not in (None, shape_id) or reply.get("crop") is not None):
             raise ValueError(f"Unexpected preview for {shape_id}: expected the whole shape")
-        if crops and (reply.get("id") != shape_id or reply.get("crop") != crops[i]):
+        # The editor echoes geometry only. Measurement flags are not source coordinates.
+        rect = {k: crops[i][k] for k in _CROP_RECT} if crops else None
+        if crops and (reply.get("id") != shape_id or reply.get("crop") != rect):
             raise ValueError(f"Unconfirmed crop for {shape_id}")
         if not reply.get("png"):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
-        tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
+        info = _tile_source(shape_id, reply, rect)
+        if crops and crops[i].get("sample_color"):
+            if "source_width" not in info:
+                raise ValueError(f"Unconfirmed sample bounds for {shape_id}")
+            info["color_sample"] = _color_sample(reply, rect)
+        tile_info.append(info)
     result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
     for tile, info in zip(result["tiles"], tile_info):
         tile.update(info)
@@ -703,8 +728,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
             raise ValueError("This client cannot preview that installed image. Refresh the canvas.")
     if (action == "view_canvas" and isinstance(args.get("crop"), dict)
-            and args["crop"].get("sample_color") is True and "png" in result and "color_sample" not in result):
-        raise ValueError("Canvas did not return a color sample. Refresh the editor before sampling.")
+            and args["crop"].get("sample_color") is True and "png" in result):
+        _color_sample(result, args["crop"])
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
@@ -1287,15 +1312,14 @@ SPECS: dict[str, dict] = {
          "tile_width": {"type": "integer", "minimum": 1, "description":
              "With tile_crops, preview each crop at this exact width in pixels, preserving aspect ratio. "
              "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},
-         "tile_crops": {"type": "array", "items": _schema(_CROP_RECT, list(_CROP_RECT)),
+         "tile_crops": {"type": "array", "items": _schema({**_CROP_RECT, "sample_color": _SAMPLE_COLOR}, list(_CROP_RECT)),
              "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
              "Use each source's own dimensions. Returned tiles[].crop is in source pixels. "
+             "Set sample_color on individual rectangles for tiles[].color_sample in the same order. "
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it."},
          "crop": _schema({
-             "sample_color": {"type": "boolean", "description":
-                 "For a tight interior patch, return color_sample with opaque_pixels and per-channel median_rgb "
-                 "at 1x before scaling or compositing. Only alpha 255 counts. No opaque pixels gives null RGB."},
+             "sample_color": _SAMPLE_COLOR,
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
