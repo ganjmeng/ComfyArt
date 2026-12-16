@@ -175,6 +175,23 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             vertical, = json.loads(mirror["content"][0]["text"])["shapes"]
             assert vertical["flip_y"] and "flip_x" not in vertical
             assert vertical["crop"] == {"left": 0.2, "top": 0, "right": 1, "bottom": 0.9}
+
+            # A grade is local to one placement. Reset must restore the same asset and geometry.
+            async def adjust(patch):
+                result = await call("adjust_image", {"id": recrop_id, "adjust": patch})
+                assert not result["isError"], result
+                return json.loads(result["content"][0]["text"])["adjust"]
+
+            assert await adjust({"contrast": 15}) == {"contrast": 15}
+            assert await adjust({"exposure": -8}) == {"contrast": 15, "exposure": -8}
+            graded = await call("get_canvas", {"ids": [new_id, recrop_id]})
+            after = {s["id"]: s for s in json.loads(graded["content"][0]["text"])["shapes"]}
+            assert after[new_id] == layers[new_id]
+            assert after[recrop_id]["adjust"] == {"contrast": 15, "exposure": -8}
+            assert after[recrop_id]["url"] != vertical["url"]
+            assert await adjust(None) is None
+            restored = await call("get_canvas", {"ids": [recrop_id]})
+            assert json.loads(restored["content"][0]["text"])["shapes"] == [vertical]
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()
