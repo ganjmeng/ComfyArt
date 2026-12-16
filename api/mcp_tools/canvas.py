@@ -318,6 +318,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     size = update["font_size"]
                     if type(size) not in (int, float) or not 0 < size < float("inf"):
                         raise ValueError("font_size must be a finite positive number")
+        if action == "place_image" and any(type(args.get(k, False)) is not bool for k in ("flip_x", "flip_y")):
+            raise ValueError("flip_x and flip_y must be booleans")
         if action == "add_shape":
             _validate_arrow(args)
         if action == "add_gradient_shape":
@@ -1564,6 +1566,8 @@ SPECS: dict[str, dict] = {
         "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
+        "Optional flip_x (horizontal) and flip_y (vertical) mirror the cropped copy, never the input coordinates. "
+        "Both default to false even when copying a flipped layer. Avoid reversing text, logos or required orientation. "
         "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id. "
         "When available, crop_width_px and crop_height_px estimate the crop from recorded asset dimensions "
         "(SVG preview only). scale_x and scale_y are canvas units per source pixel. Above 1, inspect detail "
@@ -1571,6 +1575,7 @@ SPECS: dict[str, dict] = {
         {"id": {"type": "string", "description": "Canvas image shape id or attached image id such as loose:0. Never a URL."},
          "skill_image": _SKILL_IMAGE,
          "frame": _PLACE["frame"], **_REGION,
+         "flip_x": {"type": "boolean"}, "flip_y": {"type": "boolean"},
          "crop": _schema(
              {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
              ["left", "top", "right", "bottom"],

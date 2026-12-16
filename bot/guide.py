@@ -76,6 +76,8 @@ AGENT_GUIDE = (
     "and export_artboard to save an exact-size PNG of the finished editable artboard. "
     "When a layout must reproduce supplied artwork exactly and composition is allowed, "
     "use place_image for the original on its own layer. Design around it. "
+    "Use flip_x or flip_y on a copy only if orientation is flexible and no text, marks or directional "
+    "details would be reversed. Check the resulting frame and clear space before export. "
     "Generation may alter details. Keep essential copy clear of known overlay zones. "
     "place_html puts a complete web page you write on the canvas; "
     "create_slides builds a deck of 16:9 frames.\n"

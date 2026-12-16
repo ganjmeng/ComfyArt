@@ -78,7 +78,18 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
       Math.abs(width - height * cropWidth / cropHeight) > 0.5) {
     throw new Error('the destination aspect ratio must match the cropped image')
   }
-  const crop = { topLeft: { x: left, y: top }, bottomRight: { x: right, y: bottom } }
+  const { flip_x: flipX = false, flip_y: flipY = false } = args
+  if (typeof flipX !== 'boolean' || typeof flipY !== 'boolean') {
+    throw new CanvasInputError('flip_x and flip_y must be booleans')
+  }
+  // The API uses source coordinates. tldraw stores bounds after reflection.
+  const crop = {
+    topLeft: { x: flipX ? 1 - right : left, y: flipY ? 1 - bottom : top },
+    bottomRight: { x: flipX ? 1 - left : right, y: flipY ? 1 - top : bottom },
+  }
+  if (crop.topLeft.x >= crop.bottomRight.x || crop.topLeft.y >= crop.bottomRight.y) {
+    throw new CanvasInputError('crop is too small to mirror')
+  }
   // Keep subpixel crops intact. Round only the receipt to suppress floating-point noise at 1:1.
   const metrics = {
     crop_width_px: Number(cropWidth.toPrecision(10)),
@@ -87,7 +98,7 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
     scale_y: Number((height / cropHeight).toPrecision(10)),
   }
   const valid = Object.values(metrics).every(value => Number.isFinite(value) && value > 0)
-  return { frame, x, y, props: { w: width, h: height, crop }, metrics: valid ? metrics : undefined }
+  return { frame, x, y, props: { w: width, h: height, crop, flipX, flipY }, metrics: valid ? metrics : undefined }
 }
 
 function checkAttachedImage(args: Args, id: unknown) {
