@@ -216,26 +216,37 @@ def test_late_receipt_cannot_replace_a_later_failed_export():
     assert sc.exported_artboards == sc.generated == sc.placed == 0
 
 
-@pytest.mark.parametrize(("failed_frame", "retry", "passed"), [
-    (FRAME, None, False),
-    (FRAME, (FRAME, "loose:1", 0, 499), False),
-    (FRAME, (FRAME, "loose:1"), True),
-    (FRAME, ("shape:other", "loose:1"), False),
-    (FRAME, (FRAME, "loose:0"), False),
-    ("shape:other", None, True),
+_TITLE = (0, 0, 0.4, 0.4)
+
+
+@pytest.mark.parametrize(("failed_frame", "crop", "retry", "passed"), [
+    (FRAME, None, None, False),
+    (FRAME, None, (FRAME, "loose:1", 0, 499), False),
+    (FRAME, None, (FRAME, "loose:1"), True),
+    (FRAME, None, ("shape:other", "loose:1"), False),
+    (FRAME, None, (FRAME, "loose:0"), False),
+    ("shape:other", None, None, True),
+    (FRAME, _TITLE, (FRAME, "loose:1", 481, 1209, (0.4, 0, 0.8, 0.4)), False),
+    (FRAME, _TITLE, (FRAME, "loose:1", 481, 1209, (0, 0.4, 0.4, 0.8)), False),
+    (FRAME, _TITLE, (FRAME, "loose:1", 481, 1199, (0, 0.6, 0.4, 1)), False),
+    (FRAME, _TITLE, (FRAME, "loose:1", 481, 1199, (0, 0, 0.4, 0.397)), True),
+    (FRAME, (0.5, 0, 0.4, 0.4), (FRAME, "loose:1", 481, 1199, _TITLE), True),
 ])
-def test_native_export_requires_recovery_of_failed_placement_on_the_exported_frame(failed_frame, retry, passed):
-    def place(call, frame, source, y=481, height=1199, *, failed=False):
+def test_native_export_requires_recovery_of_failed_placement_on_the_exported_frame(failed_frame, crop, retry, passed):
+    def place(call, frame, source, y=481, height=1199, crop=None, *, failed=False):
         payload = {"error": "Unable to place image"} if failed else {"id": f"shape:{call}"}
+        args = {"frame": frame, "id": source, "x": 0, "y": y, "width": 1170, "height": height}
+        if crop is not None:
+            args["crop"] = dict(zip(("left", "top", "right", "bottom"), crop))
         return [
             {"type": "tool_use", "name": "place_image", "id": call,
-             "input": {"frame": frame, "id": source, "x": 0, "y": y, "width": 1170, "height": height}},
+             "input": args},
             {"type": "tool_result", "name": "place_image", "id": call,
              "status": "error" if failed else "success", "text": json.dumps(payload)},
         ]
 
     blocks = place("first", FRAME, "loose:1", 0, 499)
-    blocks += place("failed", failed_frame, "loose:1", height=1209, failed=True)
+    blocks += place("failed", failed_frame, "loose:1", height=1209, crop=crop, failed=True)
     if retry:
         blocks += place("retry", *retry)
     result = check(GOAL, blocks + export_blocks(), canvas_export_revisions=LIVE)

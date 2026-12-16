@@ -732,7 +732,23 @@ def _composed_frames(blocks: list[dict], candidates: set[str]) -> dict[str, dict
     return composed
 
 
+def _source_crop(args: dict) -> tuple[float, float, float, float] | None:
+    crop = args.get("crop")
+    if not isinstance(crop, dict):
+        return None
+    left, top, right, bottom = (crop.get(edge) for edge in ("left", "top", "right", "bottom"))
+    if (all(type(n) in (int, float) for n in (left, top, right, bottom))
+            and 0 <= left < right <= 1 and 0 <= top < bottom <= 1):
+        return left, top, right, bottom
+    return None
+
+
 def _same_placement(first: dict, retry: dict) -> bool:
+    # A title and its paper background can share a source and destination.
+    # Only compare valid crops: an invalid crop may itself be what the retry fixes.
+    a, b = _source_crop(first), _source_crop(retry)
+    if a and b and (a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]):
+        return False
     # One source can supply a background strip and a separate product photo.
     # Permit corrected dimensions, but require both centers to remain in the overlapping area.
     for axis, dim in (("x", "width"), ("y", "height")):
