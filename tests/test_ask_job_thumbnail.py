@@ -1,4 +1,3 @@
-import asyncio
 from types import SimpleNamespace
 
 import pytest
@@ -32,31 +31,29 @@ def ask(monkeypatch, tmp_path):
     monkeypatch.setattr(bot_tools, "_active_skill", lambda chat_id: "")
     monkeypatch.setattr(bot_tools, "_await_ask", capture)
 
-    async def dispatch(results, args):
+    async def run(results, *, multi=False, **option_fields):
         async def wait(*a, **kw):
             return {"results": results}
 
         monkeypatch.setattr(canvas, "submit_command", wait)
         monkeypatch.setattr(canvas, "bot_turn_state", bot_tools.bot_turn_state)
         await canvas._wait_generation({"ids": [row["id"] for row in results]})
-        await bot_tools.ask_user(args)
 
-    def run(results, *, multi=False, **option_fields):
         question = {"id": "pick", "prompt": "Pick a preview", "options": [
             {"id": "first", "label": "First", **option_fields},
             {"id": "second", "label": "Second", "image_url": view("legacy")},
         ]}
-        asyncio.run(dispatch(results, {"questions": [question]} if multi else question))
+        await bot_tools.ask_user({"questions": [question]} if multi else question)
         return (cards[-1]["questions"][0] if multi else cards[-1])["options"]
 
     return run, cards
 
 
 @pytest.mark.parametrize("multi", [False, True])
-def test_thumbnail_resolves_by_job_id_and_preserves_legacy_url(ask, multi):
+async def test_thumbnail_resolves_by_job_id_and_preserves_legacy_url(ask, multi):
     run, _ = ask
     rows = [done("other"), done("wanted", status="running"), done("wanted", prompt="x" * 6000), done("wanted")]
-    options = run(rows, multi=multi, image_job_id="wanted")
+    options = await run(rows, multi=multi, image_job_id="wanted")
     assert [option["image_url"] for option in options] == [view("wanted"), view("legacy")]
 
 
@@ -73,10 +70,10 @@ def test_thumbnail_resolves_by_job_id_and_preserves_legacy_url(ask, multi):
     ([done("wanted", urls=["https://example.com/preview.png"])], {}),
     ([done("wanted")], {"image_url": view("legacy")}),
 ])
-def test_invalid_job_thumbnail_raises_before_asking(ask, results, extra):
+async def test_invalid_job_thumbnail_raises_before_asking(ask, results, extra):
     run, cards = ask
     with pytest.raises(ValueError):
-        run(results, image_job_id="wanted", **extra)
+        await run(results, image_job_id="wanted", **extra)
     assert not cards
 
 
