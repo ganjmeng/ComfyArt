@@ -2053,7 +2053,7 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 
 
-def planner_image_url(url: str, *, background: Optional[str] = None) -> str:
+def planner_image_url(url: str, *, background: Optional[str] = None, detail_crop: bool = False) -> str:
     """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
@@ -2071,7 +2071,7 @@ def planner_image_url(url: str, *, background: Optional[str] = None) -> str:
     _header, payload = url.split(",", 1)
     try:
         raw = base64.b64decode(payload, validate=True)
-        planned = planner_jpeg(raw, background=background)
+        planned = planner_jpeg(raw, background=background, detail_crop=detail_crop)
     except PlannerPixelOverflow:
         from .llm_usd_gate import LlmBudgetBlocked
         raise LlmBudgetBlocked("image_too_large", "declared pixel count exceeds the planner decode limit")
@@ -3163,6 +3163,7 @@ class LocalLlmProvider(AgentProvider):
             tool_failed = True
         successful_tool = not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]"))
         preview_background = None
+        detail_crop = False
         if (crop_baselines is not None and successful_tool and view_key.startswith("crop:")
                 and len(images) == 1 and (reply := _json_obj(result_text))):
             sample = await asyncio.to_thread(_crop_readback, args, reply, images[0])
@@ -3177,6 +3178,7 @@ class LocalLlmProvider(AgentProvider):
                     preview_background = reply["preview_background"] = paper
                 # A canvas edit invalidates preview deduplication, but keep the first sample this turn.
                 if digest is not None:
+                    detail_crop = True
                     if key not in crop_baselines:
                         crop_baselines[key] = digest
                         reply["crop_pixels"] = "baseline"
@@ -3212,7 +3214,8 @@ class LocalLlmProvider(AgentProvider):
         if images:
             out.append({"role": "user", "content": [
                 {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u, background=preview_background)}}
+                *({"type": "image_url", "image_url": {"url": planner_image_url(
+                    u, background=preview_background, detail_crop=detail_crop)}}
                   for u in images),
             ]})
         return out

@@ -132,18 +132,21 @@ class ImageUnreadable(Exception):
     """The chat attachment is not a local image file, or its pixels do not decode."""
 
 
-def _encode_planner(im: Image.Image) -> dict:
+def _encode_planner(im: Image.Image, *, detail_crop: bool = False) -> dict:
     frame = im.convert("RGB")
     frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
     width, height = frame.size
     buf = io.BytesIO()
-    frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY)
+    # Keep adjacent colored strokes distinct on small 1:1 inspection crops.
+    # Bound the extra chroma data and leave ordinary photos at the JPEG default.
+    sampling = 0 if detail_crop and max(width, height) <= 512 else -1
+    frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY, subsampling=sampling)
     raw = buf.getvalue()
     return {"data": base64.b64encode(raw).decode("ascii"), "media_type": "image/jpeg",
             "width": width, "height": height, "jpeg_bytes": len(raw)}
 
 
-def planner_jpeg(data: bytes, *, background: str | None = None) -> dict:
+def planner_jpeg(data: bytes, *, background: str | None = None, detail_crop: bool = False) -> dict:
     """Downscale a reference for the planning LLM. Does not touch the caller's bytes.
 
     Every format may be up to PLANNER_MAX_PIXELS (250MP). A larger declared size,
@@ -185,7 +188,7 @@ def planner_jpeg(data: bytes, *, background: str | None = None) -> dict:
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))
                         frame = frame.reduce(factor)
-                    return _encode_planner(frame)
+                    return _encode_planner(frame, detail_crop=detail_crop)
         except Image.DecompressionBombError:
             raise PlannerPixelOverflow from None
         except MemoryError:

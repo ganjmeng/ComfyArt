@@ -754,3 +754,51 @@ async def test_contrast_preview_matches_paper_without_changing_crop_fingerprint(
             assert image.getpixel((32, 16)) == (expected,) * 3
         assert json.loads(result["content"])["crop_pixels"] == status
         assert json.loads(result["content"])["preview_background"] == paper
+
+
+@pytest.mark.parametrize("edge, max_px", [(512, 512), (512, 256), (513, 513)])
+async def test_verified_crop_planner_preview_preserves_fine_colors(monkeypatch, edge, max_px):
+    import base64
+    import io
+    from PIL import Image, ImageDraw, JpegImagePlugin
+
+    crop = dict(x=16, y=8, width=edge, height=edge)
+    pixels = Image.new("RGB", (edge, edge), (229, 229, 229))
+    draw = ImageDraw.Draw(pixels)
+    draw.line((13, 8, 13, 54), fill=(240, 20, 90))
+    draw.line((14, 8, 14, 54), fill=(20, 85, 255))
+    if max_px < edge:
+        pixels = pixels.resize((max_px, max_px))
+
+    async def render(session, endpoint, name, args):
+        png = io.BytesIO()
+        pixels.save(png, "PNG")
+        meta = dict(id="shape:a", crop=crop, width=max_px, height=max_px,
+                    source_width=640, source_height=640)
+        return json.dumps(meta), ["data:image/png;base64," + base64.b64encode(png.getvalue()).decode()]
+
+    async def emit(event):
+        pass
+
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    monkeypatch.setattr(provider, "_mcp_call_tool", render)
+    turn = SimpleNamespace(chat_id="c", user_text="test", mcp_endpoint="unused")
+    args = dict(ids=["shape:a"], crop=crop, max_px=max_px)
+    item = dict(name="view_canvas", args=args, id="tc", skill_key="", cached=False)
+    result, preview = await provider._emit_mcp(
+        item, session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",
+        skill_cache={}, llm_model="test", viewed_canvas=set(), crop_baselines={},
+    )
+    assert ("crop_pixels" in json.loads(result["content"])) == (max_px == edge)
+    header, data = preview["content"][1]["image_url"]["url"].split(",", 1)
+    assert header == "data:image/jpeg;base64"
+    with Image.open(io.BytesIO(base64.b64decode(data))) as image:
+        assert image.size == (max_px, max_px)
+        if edge == max_px == 512:
+            assert JpegImagePlugin.get_sampling(image) == 0  # 4:4:4
+            red, _, blue = image.getpixel((13, 30))
+            assert red - blue > 100
+            red, _, blue = image.getpixel((14, 30))
+            assert blue - red > 120
+        else:
+            assert JpegImagePlugin.get_sampling(image) == 2  # 4:2:0
