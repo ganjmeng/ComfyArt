@@ -123,6 +123,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
     const p = (s as TextShape).props
     return slide.addText(p.rich ? textRuns(p.rich, k) : p.text, {
       ...at, fontFace: p.font.split(',')[0].replace(/['"]/g, '').trim(), fontSize: p.size * k * PT_PER_IN,
+      charSpacing: p.letter * k * PT_PER_IN,
       color: hex(p.color), bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', margin: 0, fit: 'none',
     })
   }

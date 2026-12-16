@@ -163,15 +163,19 @@ def test_pptx_editable_text_keeps_text_runs(exported):
         assert [n for n in names if n.startswith("ppt/media/") and not n.endswith("/")] == []  # nothing rasterized
         slide = ET.fromstring(z.read("ppt/slides/slide1.xml"))
     runs = slide.findall(f".//{a}r")
-    assert [r.find(f"{a}t").text for r in runs] == ["Hello ", "可编辑文字", " mixed", "第二段"]
+    assert [r.find(f"{a}t").text for r in runs] == ["Hello ", "可编辑文字", " mixed", "第二段", "紧排文字"]
     rpr = runs[0].find(f"{a}rPr")
     assert rpr.get("b") == "1" and rpr.find(f"{a}latin").get("typeface") == "Inter"
     assert rpr.find(f"{a}solidFill/{a}srgbClr").get("val") == "112233"
     assert int(rpr.get("sz")) == round(24 * 13.333 / 800 * 72 * 100)  # 24px on an 800px frame -> ~28.8pt
+    # DrawingML stores spacing in hundredths of a point at the slide's scale.
+    assert [r.find(f"{a}rPr").get("spc") for r in runs] == [
+        str(round(px * 13.333 / 800 * 72 * 100)) for px in (6, 6, 6, 6, -2.5)
+    ]
     # the solid rect stays a native shape, not a picture
-    assert [g.get("prst") for g in slide.findall(f".//{a}prstGeom")] == ["rect", "rect"]
+    assert [g.get("prst") for g in slide.findall(f".//{a}prstGeom")] == ["rect", "rect", "rect"]
     assert slide.find(".//{http://schemas.openxmlformats.org/presentationml/2006/main}pic") is None
-    assert not any(c["ids"] in (["shape:t1"], ["shape:r1"], ["shape:f3"]) for c in data["toImageCalls"])
+    assert not any(c["ids"] in (["shape:t1"], ["shape:t2"], ["shape:r1"], ["shape:f3"]) for c in data["toImageCalls"])
 
 
 @needs_node
@@ -192,9 +196,9 @@ def test_pptx_one_ppr_per_paragraph_first_child(exported):
             if fmt == "pptx-text":
                 slide = ET.fromstring(z.read("ppt/slides/slide1.xml"))
     paras = [p for p in slide.iter(f"{a}p") if p.find(f"{a}r") is not None]
-    # two paragraphs survive, each with its single pPr carrying the text box's align
-    assert [[r.find(f"{a}t").text for r in p.findall(f"{a}r")] for p in paras] == [["Hello ", "可编辑文字", " mixed"], ["第二段"]]
-    assert [p.find(f"{a}pPr").get("algn") for p in paras] == ["l", "l"]
+    # Both rich-text paragraphs and the plain-text paragraph preserve their alignment.
+    assert [[r.find(f"{a}t").text for r in p.findall(f"{a}r")] for p in paras] == [["Hello ", "可编辑文字", " mixed"], ["第二段"], ["紧排文字"]]
+    assert [p.find(f"{a}pPr").get("algn") for p in paras] == ["l", "l", "l"]
     # mixed-style runs keep their own styles
     r0, r1, r2 = paras[0].findall(f"{a}r")
     r3 = paras[1].find(f"{a}r")
