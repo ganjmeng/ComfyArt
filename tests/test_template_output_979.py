@@ -287,6 +287,31 @@ def test_compose_carries_the_template_id_into_the_lock():
     assert preset_from_text(provider) == "gold"
 
 
+@pytest.mark.parametrize(("selection", "expected"), [
+    ({}, (PACKAGING, "eco")),
+    ({"skill_name": PACKAGING, "preset_id": "gold", "preset_prompt": "Gold packaging"}, (PACKAGING, "gold")),
+    ({"skill_name": PACKAGING}, (PACKAGING, "")),
+    ({"skill_id": "condition-pair"}, ("condition-pair", "")),
+])
+def test_follow_up_uses_latest_explicit_skill_selection(selection, expected):
+    from ComfyArt.api.bot_send import compose_provider_text
+    from ComfyArt.bot.agent_loop import current_preset_from_messages, current_skill_from_messages
+
+    first = compose_provider_text(
+        "Design a package", skill_name=PACKAGING, preset_id="eco", preset_prompt="Eco packaging",
+    )
+    latest = compose_provider_text("Develop a new direction", **selection)
+    messages = [
+        {"role": "user", "content": first},
+        {"role": "assistant", "content": "Here is the initial direction."},
+        {"role": "user", "content": [{"type": "text", "text": latest}]},
+        {"role": "assistant", "content": "Here is the updated direction."},
+        {"role": "user", "content": compose_provider_text("Refine the colors")},
+    ]
+
+    assert (current_skill_from_messages(messages), current_preset_from_messages(messages)) == expected
+
+
 def test_template_lock_ratios_are_not_read_as_user_intent():
     """#978/HOLD: the hint names 1:1/16:9, but only the user's own words may pick a ratio."""
     from ComfyArt.api.bot_send import compose_provider_text

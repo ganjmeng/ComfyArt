@@ -2300,7 +2300,7 @@ def _call_price_params(args: dict) -> dict:
 
 
 def _resolve_active_skill(run, messages, chat_id: str = "") -> str:
-    """Skill already on the run, else the first user turn (#705 / #1064), else the
+    """Skill already on the run, else the latest selection (#705 / #1064), else the
     chat session's loaded skill (#1072 / #1067 context_from_chat).
 
     A follow-up turn may upload an image without re-attaching the skill chip;
@@ -2313,10 +2313,10 @@ def _resolve_active_skill(run, messages, chat_id: str = "") -> str:
     skill = (getattr(run, "current_skill", None) if run is not None else None) or ""
     if skill:
         return str(skill)
-    from .agent_loop import current_skill_from_chat, current_skill_from_messages
+    from .agent_loop import current_selection
     if not chat_id:
         chat_id = (getattr(run, "chat_id", None) if run is not None else None) or ""
-    return current_skill_from_messages(messages) or current_skill_from_chat(str(chat_id or "")) or ""
+    return current_selection(messages, str(chat_id or ""))[0]
 
 
 async def abort_upstream(session, reason: str, *, final: bool = True) -> None:
@@ -4009,11 +4009,9 @@ class LocalLlmProvider(AgentProvider):
                 skill_cache: dict[str, str] = {}
                 gens: dict[str, dict] = {}
                 run_ctx = self._paid_run_context(turn, window=window, lang=lang, policy=policy)
-                # #979: same run-scoped skill/template the budget loop resolves from the first turn.
-                from .agent_loop import current_preset_from_messages, current_skill_from_chat, current_skill_from_messages
-                run_ctx.current_skill = (current_skill_from_messages(messages)
-                                         or current_skill_from_chat(turn.chat_id))
-                run_ctx.current_preset = current_preset_from_messages(messages)
+                # #979: Use the same selection boundary as the budget loop.
+                from .agent_loop import current_selection
+                run_ctx.current_skill, run_ctx.current_preset = current_selection(messages, turn.chat_id)
                 loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "run": run_ctx}
                 gate = _PlanGate(turn.chat_id)
                 from .closing_copy import delivered_pixels_from_blocks, scrub_closing_copy
