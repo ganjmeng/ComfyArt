@@ -1,8 +1,8 @@
 import { zipSync } from 'fflate'
-import { html, parse, type DefaultTreeAdapterTypes } from 'parse5'
 import type { Editor } from 'tldraw'
 
 import { isViewUrl, refFromUrl, viewUrl } from './comfy'
+import { htmlElements } from './htmlElements'
 import { t } from './i18n'
 import { mediaAsset } from './jobs'
 import { htmlDownload } from './ui/HtmlEmbedFrame'
@@ -66,11 +66,7 @@ export function htmlPackage(editor: Editor, source: string) {
 
   // Avoid loading any subresources while inspecting markup. Keep scripts, comments,
   // text, and fragment links byte-for-byte instead of serializing the DOM.
-  const stack: DefaultTreeAdapterTypes.Node[] = [parse(source, { sourceCodeLocationInfo: true })]
-  while (stack.length) {
-    const node = stack.pop()!
-    if ('childNodes' in node) for (let i = node.childNodes.length - 1; i >= 0; i--) stack.push(node.childNodes[i])
-    if (!('tagName' in node) || node.namespaceURI !== html.NS.HTML) continue
+  for (const node of htmlElements(source)) {
     if (node.tagName === 'base') unavailable()
     const pictureSource = node.tagName === 'source' && node.parentNode?.nodeName === 'picture'
     if (node.tagName !== 'img' && !pictureSource) continue

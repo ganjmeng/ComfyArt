@@ -61,9 +61,11 @@ async def test_html_download_and_local_image_zip(app_url, ws_forward):
                 '<!doctype html><html><head><meta charset="utf-8"><title>网页</title></head><body>'
                 f'<a href="{escaped_url}">Image link</a>'
                 f'<img alt="One" src="{escaped_url}"><img alt="Two" src="{escaped_url}">'
+                '<template id="menu"><a href="#dish">Details</a>'
                 f'<picture><source media="(max-width: 480px)" sizes="100vw" srcset="{responsive_url} 320w, {escaped_url} 800w">'
                 f'<source media="(min-width: 600px)" srcset="{responsive_url}">'
-                f'<img alt="Responsive" src="{escaped_url}" srcset="{escaped_url} ,{responsive_url} 2x"></picture>'
+                f'<img alt="Responsive" src="{escaped_url}" srcset="{escaped_url} ,{responsive_url} 2x"></picture></template>'
+                '<div id="dish"></div><script>document.body.append(document.querySelector("template").content.cloneNode(true))</script>'
                 f'<script>const originalImage = {json.dumps(image["src"])}</script></body></html>'
             )
             response = await page.request.post(urljoin(page.url, f"/api/comfyart/mcp?project={project}"), data={
@@ -115,7 +117,9 @@ async def test_html_download_and_local_image_zip(app_url, ws_forward):
 
             assert await page.evaluate("id => window.__caEditor.getShape(id).props.html", shape_id) == markup
             await toolbar.get_by_role("button", name="Preview", exact=True).click()
-            await pw.expect(page.locator(".ca-htmlpreview iframe")).to_have_attribute("srcdoc", markup)
+            preview = page.locator(".ca-htmlpreview iframe")
+            await pw.expect(preview).to_have_attribute("srcdoc", markup.replace('href="#dish"', 'href="about:srcdoc#dish"'))
+            await pw.expect(preview.content_frame.get_by_role("link", name="Details")).to_be_visible()
             await page.get_by_title("Close Preview", exact=True).click()
 
             async with page.expect_download() as plain_after_zip:

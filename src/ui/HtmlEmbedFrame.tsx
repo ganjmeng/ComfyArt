@@ -1,5 +1,7 @@
-import { html, parse, type DefaultTreeAdapterTypes } from 'parse5'
+import { parse } from 'parse5'
 import { useMemo } from 'react'
+
+import { htmlElements } from '../htmlElements'
 
 // A saved Blob loses its MIME headers. Keep an early UTF-8 declaration
 // byte-identical, otherwise mark the download only, never the canvas source.
@@ -25,12 +27,9 @@ export function htmlDownload(source: string) {
 }
 
 function embeddedHtml(source: string) {
-  const pending: DefaultTreeAdapterTypes.Node[] = [parse(source, { sourceCodeLocationInfo: true })]
   const replacements: { start: number; end: number; attribute: string }[] = []
 
-  for (let node = pending.pop(); node; node = pending.pop()) {
-    if ('childNodes' in node) for (const child of node.childNodes) pending.push(child)
-    if (!('tagName' in node) || node.namespaceURI !== html.NS.HTML) continue
+  for (const node of htmlElements(source)) {
     if (node.tagName === 'base') return source
     if (node.tagName !== 'a' && node.tagName !== 'area') continue
     if (node.attrs.some(({ name, value }) => name === 'download' || name === 'onclick'
