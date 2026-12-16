@@ -27,11 +27,29 @@ VIDEO_EXT = (".mp4", ".webm", ".mov", ".mkv")
 MEDIA_ERRORS = (ValueError, OSError, av.FFmpegError)
 
 
-def video_duration(container) -> float:
+def video_duration(container, origin: int, *, last=None) -> float:
     stream = container.streams.video[0]
     if stream.duration and stream.time_base:
         return float(stream.duration * stream.time_base)
-    return container.duration / av.time_base if container.duration else 0.0
+    fallback = container.duration / av.time_base if container.duration else 0.0
+    if not origin:
+        return fallback
+    # Some containers count the leading offset in their duration, others don't.
+    # Use the actual video end. A loop read already decoded the final frame.
+    if last is None and fallback:
+        try:
+            container.seek(origin + int(fallback / stream.time_base) - 1, stream=stream)
+            # Bound the tail probe and compare presentation order, not decode order.
+            for index, packet in enumerate(container.demux(stream)):
+                if index >= 4096:
+                    return fallback
+                if packet.pts is not None and (last is None or packet.pts > last.pts):
+                    last = packet
+        except av.FFmpegError:
+            return fallback
+    if last is not None and last.pts >= origin and last.duration and last.duration > 0:
+        return float((last.pts + last.duration - origin) * stream.time_base)
+    return fallback
 
 
 def video_frames(path: str, count: int, start: float = 0.0, end: float | None = None) -> tuple[list[tuple[float, Image.Image]], float]:
@@ -49,7 +67,7 @@ def video_frames(path: str, count: int, start: float = 0.0, end: float | None = 
             if first is None or first.pts is None:
                 raise ValueError("missing video start timestamp")
             origin = first.pts
-        duration = video_duration(container)
+        duration = video_duration(container, origin)
         # Form midpoints in ticks so an exact frame boundary stays on that frame.
         stop = stream.duration or Fraction(str(duration)) / base
         if end is not None:
@@ -93,7 +111,7 @@ def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
                 raise ValueError("loop_boundary supports up to 900 frames")
             if frame.width * frame.height > max_pixels:
                 raise ValueError("loop_boundary supports up to 8,847,360 pixels per frame")
-            if frame.time is None or frame.is_corrupt:
+            if frame.pts is None or frame.is_corrupt:
                 raise ValueError("cannot verify loop frame or presentation timestamp")
             if index < 2:
                 head.append(frame)
@@ -101,9 +119,12 @@ def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
                 tail.append(frame)
         if len(head) < 2:
             raise ValueError("loop_boundary requires at least two frames")
+        origin = stream.start_time if stream.start_time is not None else head[0].pts
+        duration = video_duration(container, origin, last=tail[-1] if tail else head[-1])
         if not tail:
             tail.append(head.pop())
-        return [(f.time, f.to_image()) for f in [*tail, *head]], video_duration(container)
+        return [(float((f.pts - origin) * stream.time_base), f.to_image())
+                for f in [*tail, *head]], duration
 
 
 def loop_change(frames: list[tuple[float, Image.Image]]) -> dict | None:

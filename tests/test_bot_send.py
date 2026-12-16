@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 
 from ComfyArt.api import bot_send
-from ComfyArt.api.bot_media import video_frames, view_path
+from ComfyArt.api.bot_media import loop_frames, video_frames, view_path
 from ComfyArt.api.bot_turns import format_ref_lines, refs_from_blocks
 
 
@@ -352,11 +352,23 @@ async def test_kit_preview_positions_count_document_pages_and_skip_missing_image
     assert "not attached (limit): extra" in lines[-1]
 
 
-def test_video_frames_use_relative_time_and_hold_until_the_next_pts(fresh_user_dir):
-    src = _video(fresh_user_dir, fps=10, ticks=[5, 6, 11, 12])
+@pytest.mark.parametrize("name", ["clip.mp4", "clip.mkv"])
+def test_video_frames_use_relative_time_and_hold_until_the_next_pts(fresh_user_dir, name):
+    src = _video(fresh_user_dir, name=name, fps=10, ticks=[5, 6, 11, 12])
+    # Matroska can include the leading gap in its container duration.
+    full, duration = video_frames(view_path(src), 4)
+    assert duration == pytest.approx(0.8)
+    assert [at for at, _ in full] == [0.1, 0.1, 0.1, 0.7]
     # The frame at 0.1 stays on screen until 0.6. The final target is exactly 0.6.
     frames, _ = video_frames(view_path(src), 3, start=0.1, end=0.7)
     assert [at for at, _ in frames] == [0.1, 0.1, 0.6]
+
+    boundary, loop_duration = loop_frames(view_path(src))
+    assert loop_duration == duration
+    assert [at for at, _ in boundary] == pytest.approx([0.6, 0.7, 0.0, 0.1])
+    assert [frame.getpixel((32, 24))[0] for _, frame in boundary] == pytest.approx(
+        [110, 120, 50, 60], abs=6
+    )
 
 
 async def test_view_video_samples_the_frames_visible_at_requested_times(fresh_user_dir):
