@@ -33,7 +33,7 @@ const props: Record<string, Record<string, unknown>> = {
         { type: 'text', text: ' mixed', marks: [{ type: 'italic' }, { type: 'underline' }, { type: 'textStyle', attrs: { color: '#AA0000', fontSize: '12px', fontFamily: 'Georgia' } }] }] },
       { type: 'paragraph', content: [{ type: 'text', text: '第二段', marks: [{ type: 'textStyle', attrs: { color: '#00AA00' } }] }] },
     ] } },
-  'shape:t2': { text: '紧排文字\nNext', font: 'Inter', size: 24, line: 1.6, letter: -2.5, color: '#112233', align: 'left' },
+  'shape:t2': { text: '紧排文字\nNext', font: 'Inter', size: 24, weight: 400, line: 1.6, letter: -2.5, color: '#112233', align: 'left' },
   'shape:r1': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#FF0000', stroke: '', strokeWidth: 0, radius: 0, w: 200, h: 100 },
 }
 const toImageCalls: unknown[] = []
@@ -117,6 +117,10 @@ for (const [name, fmt, scale] of [
 ] as const) {
   result[name] = await recordExport(name, fmt, ['shape:f1'], scale)
 }
+// Stable CSS font metrics for the editable text box. Keep real PptxGenJS serialization.
+g.document = { createElement: () => ({ getContext: () => ({
+  save() {}, restore() {}, measureText: () => ({ fontBoundingBoxAscent: 22, fontBoundingBoxDescent: 5 }),
+}) }) }
 // #176: pptx now goes through download() too (written, then each paragraph's duplicate <a:pPr> stripped).
 for (const [fmt, ids, scale] of [['pptx', ['shape:f1', 'shape:f2'], 1], ['pptx-text', ['shape:f3'], 2]] as const) {
   result[fmt] = await recordExport(fmt, fmt, [...ids], scale)

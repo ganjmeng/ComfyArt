@@ -114,23 +114,22 @@ async function render(editor: Editor, ids: TLShapeId[], scale: number) {
 // CSS centres the font metrics in each line. With exact point spacing, Impress places
 // the first baseline one fifth of an em above the end of the line. Keep the original
 // editable box and align its first line using the canvas font, independent of the glyphs.
-function lineLayout(p: TextShape['props'], k: number): PptxGenJS.TextPropsOptions {
-  if (p.rich || !(p.line > 0)) return { margin: 0 }
+function lineLayout(p: TextShape['props'], k: number, ctx: CanvasRenderingContext2D | null): PptxGenJS.TextPropsOptions {
+  if (!ctx || p.rich || !(p.line > 0)) return { margin: 0 }
   const pitch = p.size * p.line
   const points = k * PT_PER_IN
-  const ctx = typeof document !== 'undefined' && document.createElement('canvas').getContext('2d')
-  let top = 0
-  if (ctx) {
-    ctx.font = `${p.weight} ${p.size}px ${cssFamily(p.font)}`
-    const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = ctx.measureText('Mg')
-    const baseline = (pitch + ascent - descent) / 2
-    if (Number.isFinite(baseline)) top = baseline - (pitch - p.size / 5)
-  }
+  ctx.save()
+  ctx.font = `${p.weight} ${p.size}px ${cssFamily(p.font)}`
+  const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = ctx.measureText('Mg')
+  ctx.restore()
+  const baseline = (pitch + ascent - descent) / 2
+  if (!Number.isFinite(baseline) || ascent + descent <= 0) return { margin: 0 }
+  const top = baseline - (pitch - p.size / 5)
   // pptxgenjs 4.0.1 writes the fourth text margin to a:bodyPr/@tIns.
   return { lineSpacing: pitch * points, margin: [0, 0, 0, top * points] }
 }
 
-async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number) {
+async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, ctx: CanvasRenderingContext2D | null) {
   if (s.rotation) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
     const asset = editor.getAsset((s as TLImageShape).props.assetId!)
@@ -144,7 +143,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
     return slide.addText(p.rich ? textRuns(p.rich, k) : p.text, {
       ...at, fontFace: p.font.split(',')[0].replace(/['"]/g, '').trim(), fontSize: p.size * k * PT_PER_IN,
       charSpacing: p.letter * k * PT_PER_IN,
-      color: hex(p.color), bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', fit: 'none', ...lineLayout(p, k),
+      color: hex(p.color), bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', fit: 'none', ...lineLayout(p, k, ctx),
     })
   }
   if (s.type === 'note') {
@@ -171,6 +170,8 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
 }
 
 export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boolean, scale: number, name: string) {
+  const ctx = editable && typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
+  if (ctx) await document.fonts?.ready
   const groups = slidesOf(editor, ids)
   const first = boundsOf(editor, groups[0])
   const slideH = SLIDE_W * first.h / first.w
@@ -189,7 +190,7 @@ export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boo
     }
     const frame = group.length === 1 ? editor.getShape(group[0]) : null
     if (frame?.type === 'frame') slide.background = { color: 'FFFFFF' }
-    for (const s of leaves(editor, group)) await addObject(editor, pptx, slide, s, place(editor.getShapePageBounds(s)!), k, scale)
+    for (const s of leaves(editor, group)) await addObject(editor, pptx, slide, s, place(editor.getShapePageBounds(s)!), k, scale, ctx)
   }
   const data = (await pptx.write({ outputType: 'uint8array' })) as Uint8Array
   download(new Blob([fixParagraphs(data) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${name}.pptx`)
