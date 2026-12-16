@@ -518,3 +518,15 @@ async def test_focus_error_missing_shape(bot_client):
     data = await (await call).json()
     assert data["result"]["isError"] is True
     assert "no shape" in _text(data)
+
+
+async def test_view_canvas_does_not_silently_skip_color_sampling(monkeypatch):
+    response = await mcp._dispatch(_rpc("tools/list"), external=True)
+    schema = next(t["inputSchema"] for t in response["result"]["tools"] if t["name"] == "view_canvas")
+    assert schema["properties"]["crop"]["properties"]["sample_color"]["type"] == "boolean"
+    args = {"ids": ["shape:img1"], "crop": {"x": 0, "y": 0, "width": 4, "height": 2, "sample_color": True}}
+    browser = AsyncMock(return_value={"width": 4, "height": 2, "png": "AA=="})
+    monkeypatch.setattr(canvas, "submit_command", browser)
+    data = await mcp._dispatch(_rpc("tools/call", {"name": "view_canvas", "arguments": args}), external=True)
+    assert data["result"]["isError"] and "color sample" in _text(data)
+    assert browser.await_args.args[:2] == ("view_canvas", args)

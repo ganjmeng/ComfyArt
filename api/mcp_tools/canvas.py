@@ -702,6 +702,9 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         # Older clients ignore the new selector and render the page instead.
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
             raise ValueError("This client cannot preview that installed image. Refresh the canvas.")
+    if (action == "view_canvas" and isinstance(args.get("crop"), dict)
+            and args["crop"].get("sample_color") is True and "png" in result and "color_sample" not in result):
+        raise ValueError("Canvas did not return a color sample. Refresh the editor before sampling.")
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
@@ -1290,6 +1293,9 @@ SPECS: dict[str, dict] = {
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it."},
          "crop": _schema({
+             "sample_color": {"type": "boolean", "description":
+                 "For a tight interior patch, return color_sample with opaque_pixels and per-channel median_rgb "
+                 "at 1x before scaling or compositing. Only alpha 255 counts. No opaque pixels gives null RGB."},
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),

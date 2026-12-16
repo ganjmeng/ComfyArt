@@ -253,6 +253,37 @@ async function blobBase64(blob: Blob): Promise<string> {
 }
 
 // Measure before downscaling: thin strokes can disappear in a mobile preview.
+// Sample the 1x source before resampling or filling transparent pixels with paper.
+// Histograms and short strips keep memory bounded even for a full-size crop.
+function sampleColor(image: ImageBitmap | HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const channels = Array.from({ length: 3 }, () => new Uint32Array(256))
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = Math.min(h, 128)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  let count = 0
+  for (let row = 0; row < h; row += canvas.height) {
+    const rows = Math.min(canvas.height, h - row)
+    ctx.clearRect(0, 0, w, rows)
+    ctx.drawImage(image, x, y + row, w, rows, 0, 0, w, rows)
+    const { data } = ctx.getImageData(0, 0, w, rows)
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] !== 255) continue
+      count++
+      for (let c = 0; c < 3; c++) channels[c][data[i + c]]++
+    }
+  }
+  function median(histogram: Uint32Array) {
+    let total = 0, lower = -1
+    for (let value = 0; value < 256; value++) {
+      total += histogram[value]
+      if (lower < 0 && total * 2 >= count) lower = value
+      if (total * 2 > count) return (lower + value) / 2
+    }
+  }
+  return { opaque_pixels: count, median_rgb: count ? channels.map(median) : null }
+}
+
 function contrastMargins(image: ImageBitmap | HTMLImageElement, x: number, y: number, w: number, h: number, paper: string) {
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -338,7 +369,9 @@ function previewCrop(args: Args, w: number, h: number) {
   if (paper !== undefined && (typeof paper !== 'string' || !/^#[0-9a-f]{6}$/i.test(paper))) {
     throw new CanvasInputError('crop.contrast_against must be a #RRGGBB color')
   }
-  return { x, y, width, height, paper }
+  const sample = args.crop.sample_color
+  if (sample !== undefined && typeof sample !== 'boolean') throw new CanvasInputError('crop.sample_color must be a boolean')
+  return { x, y, width, height, paper, sample }
 }
 
 async function previewPixels(image: HTMLImageElement | ImageBitmap, limit: number, crop?: ReturnType<typeof previewCrop>) {
@@ -357,6 +390,7 @@ async function previewPixels(image: HTMLImageElement | ImageBitmap, limit: numbe
   return {
     width: canvas.width, height: canvas.height,
     ...(crop ? { crop: { x, y, width, height } } : {}),
+    ...(crop?.sample ? { color_sample: sampleColor(image, x, y, width, height) } : {}),
     ...(paper === undefined ? {} : { contrast_margins_px: contrastMargins(image, x, y, width, height, paper) }),
     png: await blobBase64(await canvasBlob(canvas, 'image/png')),
   }

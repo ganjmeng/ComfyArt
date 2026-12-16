@@ -69,6 +69,15 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                 assert tight["contrast_margins_px"] == {"left": 0, "top": 0, "right": 20, "bottom": 40}
                 blank, _ = await call("view_canvas", {**params, "crop": {**measured, "y": 90}})
                 assert blank["contrast_margins_px"] is None
+                # 60 blue columns and 20 beige ones. A 1px preview blends them.
+                patch = {**measured, "height": 40, "sample_color": True}
+                sample, _ = await call("view_canvas", {**params, "crop": patch, "max_px": 1})
+                assert sample["color_sample"] == {"opaque_pixels": 3200, "median_rgb": [39, 79, 142]}
+                assert sample["contrast_margins_px"]["right"] == 20
+                clear, _ = await call("create_frame", {"name": "Blank", "width": 120, "height": 100, "x": 600, "y": 0})
+                empty, _ = await call("view_canvas", {"ids": [clear["id"]], "crop": patch})
+                assert empty["color_sample"] == {"opaque_pixels": 0, "median_rgb": None}
+                await call("view_canvas", {**params, "crop": {**patch, "sample_color": 1}}, error="boolean")
                 mobile, [mobile_png] = await call("view_canvas", {**params, "max_px": 75})
                 assert (mobile["width"], mobile["height"]) == (75, 40)
                 with Image.open(BytesIO(mobile_png)) as image:

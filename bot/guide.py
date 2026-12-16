@@ -189,6 +189,8 @@ AGENT_GUIDE = (
     "Check the returned width and height before claiming readability at a requested size. "
     "Report small-screen issues separately even if details are clear when enlarged. "
     "For requested color edits compare the placed copy to its source at the same size. "
+    "For a suspected cast, use view_canvas crop.sample_color on matching interior patches. "
+    "A median can hide mixed colors. Inspect the image too. "
     "Flag any lost detail or unwanted color shift without editing during review. "
     "Respect explicit margins. Do not assume extra copy when none was requested. "
     "For layered delivery, check the assembled design for occlusion at the intended size. "
