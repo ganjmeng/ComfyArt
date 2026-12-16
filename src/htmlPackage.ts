@@ -35,7 +35,35 @@ function pageImages(editor: Editor) {
 export function htmlPackage(editor: Editor, source: string) {
   const allowed = pageImages(editor)
   const files = new Map<string, string>()
-  const edits: { start: number; end: number; path: string }[] = []
+  const edits: { start: number; end: number; attribute: string }[] = []
+  function pathFor(src: string) {
+    const local = src.startsWith(location.origin + '/') ? src.slice(location.origin.length) : src
+    if (!allowed.has(local)) unavailable()
+    const ext = refFromUrl(local).filename.split('.').pop()!.toLowerCase()
+    if (!files.has(local)) files.set(local, `assets/${files.size + 1}.${ext}`)
+    return `./${files.get(local)}`
+  }
+
+  // Canonical view URLs percent-encode commas and whitespace. Accept only that
+  // subset of srcset, never a partial list or a data URL with embedded commas.
+  function candidates(value: string) {
+    const seen = new Set<number>()
+    let kind = ''
+    return value.split(',').map((candidate, i, list) => {
+      if (/[^\S\t\n\f\r ]/.test(candidate)) unavailable()
+      const [url, descriptor, extra] = candidate.trim().split(/\s+/)
+      // Without a descriptor the browser reads up to whitespace, including commas.
+      if (!descriptor && i + 1 < list.length && !/^\s/.test(list[i + 1])) unavailable()
+      if (extra || !url || (descriptor && !/^(?:[1-9]\d*w|(?:\d+|\d*\.\d+)x)$/.test(descriptor))) unavailable()
+      const unit = descriptor?.slice(-1) ?? 'x'
+      const size = descriptor ? Number(descriptor.slice(0, -1)) : 1
+      if (!Number.isFinite(size) || size <= 0 || seen.has(size) || (i && unit !== kind)) unavailable()
+      seen.add(size)
+      kind = unit
+      return pathFor(url) + (descriptor ? ' ' + descriptor : '')
+    }).join(', ')
+  }
+
   // Avoid loading any subresources while inspecting markup. Keep scripts, comments,
   // text, and fragment links byte-for-byte instead of serializing the DOM.
   const stack: DefaultTreeAdapterTypes.Node[] = [parse(source, { sourceCodeLocationInfo: true })]
@@ -43,24 +71,27 @@ export function htmlPackage(editor: Editor, source: string) {
     const node = stack.pop()!
     if ('childNodes' in node) for (let i = node.childNodes.length - 1; i >= 0; i--) stack.push(node.childNodes[i])
     if (!('tagName' in node) || node.namespaceURI !== html.NS.HTML) continue
-    if (node.tagName === 'base' || node.tagName === 'picture') unavailable()
-    if (node.tagName !== 'img') continue
-    const src = node.attrs.find(a => a.name === 'src')?.value
-    const loc = node.sourceCodeLocation?.attrs?.src
-    if (!src || !loc || node.attrs.some(a => a.name === 'srcset')) unavailable()
-    if (src.startsWith('data:image/')) continue
-    const local = src.startsWith(location.origin + '/') ? src.slice(location.origin.length) : src
-    if (!allowed.has(local)) unavailable()
-    const ext = refFromUrl(local).filename.split('.').pop()!.toLowerCase()
-    if (!files.has(local)) files.set(local, `assets/${files.size + 1}.${ext}`)
-    edits.push({ start: loc.startOffset, end: loc.endOffset, path: files.get(local)! })
+    if (node.tagName === 'base') unavailable()
+    const pictureSource = node.tagName === 'source' && node.parentNode?.nodeName === 'picture'
+    if (node.tagName !== 'img' && !pictureSource) continue
+    const src = node.attrs.find(a => a.name === 'src')
+    const srcset = node.attrs.find(a => a.name === 'srcset')
+    if (!src && !srcset) unavailable()
+    if (pictureSource && src) unavailable()
+    for (const attr of [src, srcset]) {
+      if (!attr || (attr.name === 'src' && attr.value.startsWith('data:image/'))) continue
+      const loc = node.sourceCodeLocation?.attrs?.[attr.name]
+      if (!loc) unavailable()
+      const value = attr.name === 'src' ? pathFor(attr.value) : candidates(attr.value)
+      edits.push({ start: loc.startOffset, end: loc.endOffset, attribute: `${attr.name}="${value}"` })
+    }
   }
   if (!files.size) unavailable()
   const parts: string[] = []
   let i = 0
-  for (const { start, end, path } of edits.sort((a, b) => a.start - b.start)) {
+  for (const { start, end, attribute } of edits.sort((a, b) => a.start - b.start)) {
     if (start < i) unavailable()
-    parts.push(source.slice(i, start), `src="./${path}"`)
+    parts.push(source.slice(i, start), attribute)
     i = end
   }
   parts.push(source.slice(i))

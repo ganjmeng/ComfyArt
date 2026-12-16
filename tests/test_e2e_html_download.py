@@ -1,4 +1,4 @@
-"""Download the authored HTML and a ZIP containing its local canvas image."""
+"""Download the authored HTML and a ZIP containing its local canvas images."""
 
 import json
 import re
@@ -22,7 +22,7 @@ pytestmark = pytest.mark.skipif(not (ROOT / "dist/index.html").is_file(), reason
 async def test_html_download_and_local_image_zip(app_url, ws_forward):
     write_settings(**{"enable-mcp": True})
     source = _png(lambda draw: draw.rectangle((16, 24, 96, 128), fill=(80, 130, 200)))
-    unused = _png(lambda draw: draw.ellipse((10, 20, 40, 80), fill=(200, 130, 80)))
+    responsive = _png(lambda draw: draw.ellipse((10, 20, 40, 80), fill=(200, 130, 80)))
     async with pw.async_playwright() as playwright:
         try:
             browser = await playwright.chromium.launch(executable_path=which("chromium"))
@@ -42,7 +42,7 @@ async def test_html_download_and_local_image_zip(app_url, ws_forward):
 
             await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files([
                 {"name": "included.png", "mimeType": "image/png", "buffer": source},
-                {"name": "unused.png", "mimeType": "image/png", "buffer": unused},
+                {"name": "responsive.png", "mimeType": "image/png", "buffer": responsive},
             ])
             image, other = await (await page.wait_for_function("""() => {
               const editor = window.__caEditor;
@@ -54,12 +54,15 @@ async def test_html_download_and_local_image_zip(app_url, ws_forward):
               return images.length === 2 && included && [included, images.find(({ id }) => id !== included.id)];
             }""")).json_value()
             hide_image = "id => { window.__caEditor.updateShape({ id, type: 'image', opacity: 0 }) }"
-            await page.evaluate(hide_image, other["id"])
             escaped_url = escape(image["src"], quote=True)
+            responsive_url = escape(other["src"], quote=True)
             markup = (
                 '<!doctype html><html><head><meta charset="utf-8"><title>网页</title></head><body>'
                 f'<a href="{escaped_url}">Image link</a>'
                 f'<img alt="One" src="{escaped_url}"><img alt="Two" src="{escaped_url}">'
+                f'<picture><source media="(max-width: 480px)" sizes="100vw" srcset="{responsive_url} 320w, {escaped_url} 800w">'
+                f'<source media="(min-width: 600px)" srcset="{responsive_url}">'
+                f'<img alt="Responsive" src="{escaped_url}" srcset="{escaped_url} 1x, {responsive_url} 2x"></picture>'
                 f'<script>const originalImage = {json.dumps(image["src"])}</script></body></html>'
             )
             response = await page.request.post(urljoin(page.url, f"/api/comfyart/mcp?project={project}"), data={
@@ -85,8 +88,9 @@ async def test_html_download_and_local_image_zip(app_url, ws_forward):
             downloads = []
             page.on("download", lambda download: downloads.append(download.suggested_filename))
             await with_images.click()
-            await pw.expect(dialog.locator("img")).to_have_count(1)
-            await pw.expect(dialog.locator("img")).to_be_visible()
+            await pw.expect(dialog.locator("img")).to_have_count(2)
+            for thumbnail in await dialog.locator("img").all():
+                await pw.expect(thumbnail).to_be_visible()
             await dialog.get_by_role("button", name="Cancel", exact=True).click()
             await pw.expect(dialog).to_be_hidden()
             assert downloads == []
@@ -97,9 +101,15 @@ async def test_html_download_and_local_image_zip(app_url, ws_forward):
             archive = await zip_download.value
             assert archive.suggested_filename == "Landing.zip"
             with ZipFile(await archive.path()) as saved:
-                assert sorted(saved.namelist()) == ["assets/1.png", "index.html"]
+                assert sorted(saved.namelist()) == ["assets/1.png", "assets/2.png", "index.html"]
                 assert saved.read("assets/1.png") == source
-                expected = markup.replace(f'src="{escaped_url}"', 'src="./assets/1.png"')
+                assert saved.read("assets/2.png") == responsive
+                expected = (
+                    markup.replace(f'src="{escaped_url}"', 'src="./assets/1.png"')
+                    .replace(f'srcset="{responsive_url}"', 'srcset="./assets/2.png"')
+                    .replace(f'{escaped_url} 1x, {responsive_url} 2x', './assets/1.png 1x, ./assets/2.png 2x')
+                    .replace(f'{responsive_url} 320w, {escaped_url} 800w', './assets/2.png 320w, ./assets/1.png 800w')
+                )
                 assert saved.read("index.html") == expected.encode()
 
             assert await page.evaluate("id => window.__caEditor.getShape(id).props.html", shape_id) == markup
@@ -111,7 +121,7 @@ async def test_html_download_and_local_image_zip(app_url, ws_forward):
                 await original.click()
             assert (await (await plain_after_zip.value).path()).read_bytes() == markup.encode()
 
-            await page.evaluate(hide_image, image["id"])
+            await page.evaluate(hide_image, other["id"])
             await with_images.click()
             error = page.get_by_text("Use visible, uncropped images from this page to download a ZIP.", exact=True)
             await pw.expect(error).to_be_visible()

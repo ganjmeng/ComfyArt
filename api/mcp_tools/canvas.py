@@ -1505,6 +1505,9 @@ SPECS: dict[str, dict] = {
     "place_html": _tool(
         "Place a web page on the canvas: html is one complete self-contained HTML document you wrote "
         "(inline CSS/JS, images by absolute URL). width/height in canvas units. "
+        "For a portable ZIP, use visible, uncropped static image URLs from get_canvas in img src. "
+        "Responsive img and picture source srcset may list those URLs with width or density descriptors. "
+        "Keep sizes and media rules in the markup. CSS URLs and links stay unchanged. "
         'For scripted same-page navigation, keep href="#section" for fallback. Preview can rewrite it '
         'to about:srcdoc#section. Mark these links with data-nav, bind via a[data-nav] and read link.hash '
         'instead of matching raw href. Keep focus and aria-current in sync with the destination.',
