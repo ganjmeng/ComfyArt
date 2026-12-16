@@ -1591,6 +1591,7 @@ SPECS: dict[str, dict] = {
         ]}}, ["id", "adjust"], timeout=SLOW_S),
     "place_image": _tool(
         "Place a new editable copy of an image inside a frame without changing its source. "
+        "A canvas image copy keeps its current adjustments and can be reset independently with adjust_image. "
         "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "

@@ -766,6 +766,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     editor.createShape<TLImageShape>({
       id, type: 'image', parentId: frame.id, x, y,
       props: { ...props, assetId: asset.id, altText: source.props.altText },
+      // Keep the displayed pixels and their reversible grade, without copying job or prompt metadata.
+      meta: source.meta?.adjusted ? { adjusted: structuredClone(source.meta.adjusted) } : {},
     })
     return { id, ...metrics }
   },

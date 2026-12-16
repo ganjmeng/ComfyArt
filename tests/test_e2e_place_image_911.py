@@ -177,8 +177,8 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert vertical["crop"] == {"left": 0.2, "top": 0, "right": 1, "bottom": 0.9}
 
             # A grade is local to one placement. Reset must restore the same asset and geometry.
-            async def adjust(patch):
-                result = await call("adjust_image", {"id": recrop_id, "adjust": patch})
+            async def adjust(patch, image_id=recrop_id):
+                result = await call("adjust_image", {"id": image_id, "adjust": patch})
                 assert not result["isError"], result
                 return json.loads(result["content"][0]["text"])["adjust"]
 
@@ -189,6 +189,22 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert after[new_id] == layers[new_id]
             assert after[recrop_id]["adjust"] == {"contrast": 15, "exposure": -8}
             assert after[recrop_id]["url"] != vertical["url"]
+
+            placed_grade = await call("place_image", {**exact, "id": recrop_id})
+            assert not placed_grade["isError"], placed_grade
+            graded_clone_id = json.loads(placed_grade["content"][0]["text"])["id"]
+            graded_clone = await call("get_canvas", {"ids": [graded_clone_id]})
+            copied, = json.loads(graded_clone["content"][0]["text"])["shapes"]
+            assert copied["adjust"] == after[recrop_id]["adjust"]
+            assert copied["url"] == after[recrop_id]["url"]
+            assert await adjust(None, graded_clone_id) is None
+            reset = await call("get_canvas", {"ids": [recrop_id, graded_clone_id]})
+            reset_layers = {s["id"]: s for s in json.loads(reset["content"][0]["text"])["shapes"]}
+            assert "adjust" not in reset_layers[graded_clone_id]
+            assert reset_layers[graded_clone_id]["url"] == original["asset"]["props"]["src"]
+            assert reset_layers[recrop_id]["adjust"] == after[recrop_id]["adjust"]
+            assert reset_layers[recrop_id]["url"] == after[recrop_id]["url"]
+
             assert await adjust(None) is None
             restored = await call("get_canvas", {"ids": [recrop_id]})
             assert json.loads(restored["content"][0]["text"])["shapes"] == [vertical]
