@@ -126,6 +126,10 @@ async function placeSourceImage(editor: Editor, args: Args) {
 const MAX_SHAPES = 300
 const VIEW_MAX_PX = 1024
 const CROP_SOURCE_MAX_PIXELS = 4096 * 4096
+// A project photo can draw directly to a small preview. Its decoder can still
+// read the entire image, so bound the source independently of the requested crop.
+const PHOTO_SOURCE_MAX_PIXELS = 20 * 1024 * 1024
+const PHOTO_DETAIL_MAX_PIXELS = 1024 * 1024
 const PAGE_TEXT_CAP = 3000
 
 export function shapeOf(editor: Editor, id: unknown): TLShape {
@@ -240,8 +244,10 @@ function cropSource(editor: Editor, target: TLShape | undefined) {
       !Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {
     throw new CanvasInputError('crop requires an upright artboard or image with integer pixel dimensions')
   }
-  checkCropSize(w, h)
-  return { target, asset, w, h, e, f }
+  const detailOnly = asset?.type === 'image' && (asset.props.mimeType === 'image/png' || asset.props.mimeType === 'image/jpeg')
+    && w * h > CROP_SOURCE_MAX_PIXELS && w * h <= PHOTO_SOURCE_MAX_PIXELS && Math.max(w, h) <= 8192
+  if (!detailOnly) checkCropSize(w, h)
+  return { target, asset, w, h, e, f, detailOnly }
 }
 
 function checkCropSize(w: number, h: number) {
@@ -252,8 +258,9 @@ function checkCropSize(w: number, h: number) {
 
 function previewSource(editor: Editor, shape: TLShape) {
   try {
-    const { w, h } = cropSource(editor, shape)
-    return { id: shape.id, source_width: w, source_height: h }
+    const { w, h, detailOnly } = cropSource(editor, shape)
+    return { id: shape.id, source_width: w, source_height: h,
+      ...(detailOnly ? { max_crop_pixels: PHOTO_DETAIL_MAX_PIXELS } : {}) }
   } catch (error) {
     // A rotated layout or trimmed image can still be viewed as a whole.
     if (error instanceof CanvasInputError) return {}
@@ -337,20 +344,23 @@ async function viewSourceImage(args: Args) {
 
 async function viewCanvasCrop(editor: Editor, args: Args) {
   const { ids } = args
-  const { target, asset, w, h, e, f } = cropSource(editor,
+  const { target, asset, w, h, e, f, detailOnly } = cropSource(editor,
     Array.isArray(ids) && ids.length === 1 && typeof ids[0] === 'string'
       ? editor.getShape(ids[0] as TLShapeId)
       : undefined)
   const crop = previewCrop(args, w, h)
   const { x, y, width, height } = crop
   const limit = previewLimit(args)
-  let image: ImageBitmap
+  if (detailOnly && width * height > PHOTO_DETAIL_MAX_PIXELS) {
+    throw new CanvasInputError(`Use a smaller detail. Crop width × height must not exceed max_crop_pixels (${PHOTO_DETAIL_MAX_PIXELS}).`)
+  }
+  let image: ImageBitmap | HTMLImageElement
   if (asset) {
     const source = new Image()
     source.src = asset.props.src
     await source.decode()
     if (source.naturalWidth !== w || source.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
-    image = await createImageBitmap(source)
+    image = detailOnly ? source : await createImageBitmap(source)
   } else {
     const { blob } = await exportImage(editor, [target.id], {
       format: 'png', scale: 1, pixelRatio: 1, background: false,
@@ -358,7 +368,9 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
     image = await createImageBitmap(blob)
   }
   try {
-    if (image.width !== w || image.height !== h) throw new CanvasInputError('crop source does not match its pixel dimensions')
+    if (!('naturalWidth' in image) && (image.width !== w || image.height !== h)) {
+      throw new CanvasInputError('crop source does not match its pixel dimensions')
+    }
     const sx = target.props.w / w, sy = target.props.h / h
     return {
       id: target.id, source_width: w, source_height: h,
@@ -368,7 +380,7 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
         : { x: Math.round(e + x), y: Math.round(f + y), width, height },
     }
   } finally {
-    image.close()
+    if ('close' in image) image.close()
   }
 }
 

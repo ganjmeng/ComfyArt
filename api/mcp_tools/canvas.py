@@ -216,6 +216,9 @@ def _tile_source(shape_id, reply, crop):
         if crop["x"] + crop["width"] > sw or crop["y"] + crop["height"] > sh:
             return info
         info.update(crop_measurements(sw, sh, **crop))
+    budget = reply.get("max_crop_pixels")
+    if type(budget) is int and 0 < budget < sw * sh:
+        info["max_crop_pixels"] = budget
     return dict(info, source_width=sw, source_height=sh)
 
 
@@ -1239,7 +1242,8 @@ SPECS: dict[str, dict] = {
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
-        "With crop, pass one upright "
+        "When an overview or tile reports max_crop_pixels, keep each crop's width times height within "
+        "that budget before scaling. With crop, pass one upright "
         "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
         "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "
         "An uncropped, unflipped image shows source detail alone. Use its artboard for the layout. "
