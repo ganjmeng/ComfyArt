@@ -804,8 +804,8 @@ def pixels_for_ratio(ratio: object) -> tuple[int, int] | None:
 def fill_unpinned_fallback(args: dict, skill: object) -> dict:
     """#982: fill the documented floor for a skill that has no declared canvas.
 
-    A call that would otherwise submit no size gets pixels: the neutral 1:1
-    default, or the model's explicit ratio at the page's 1024 SHORT side. Explicit
+    A call that would otherwise submit no size gets the neutral square
+    or the provider dimensions for its requested ratio. Explicit
     width+height and a resolution tier win. A registered skill pin owns its size
     (#708/#911), so pinned skills are left untouched.
     """
@@ -817,6 +817,14 @@ def fill_unpinned_fallback(args: dict, skill: object) -> dict:
         return args
     if args.get("width") and args.get("height"):
         return args
+    # Imported plans may use the provider spelling. Resolve it before the
+    # square fallback so pricing and the canvas receive the same ratio.
+    provider_ratio = args.get("aspect_ratio")
+    if isinstance(provider_ratio, str):
+        candidate = provider_ratio.strip()
+        if candidate in TYPED_USER_RATIOS_994 or candidate in RATIO_ALIASES_982:
+            args["ratio"] = args.get("ratio") or candidate
+            args.pop("aspect_ratio")
     if args.get("resolution") or args.get("edit_resolution"):
         return args
     ratio = args.get("ratio")

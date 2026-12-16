@@ -465,6 +465,11 @@ def test_custom_skill_floor_is_neutral_but_ratio_aware():
     assert (wide["width"], wide["height"], wide["ratio"]) == (2048, 1152, "16:9")
     portrait = apply_generate({"prompt": "x", "ratio": "3:4"}, "my-custom-skill")
     assert (portrait["width"], portrait["height"], portrait["ratio"]) == (1536, 2048, "3:4")
+    imported = {"prompt": "x", "skill": "my-custom-skill", "aspect_ratio": "3:4"}
+    assert apply_generate(imported) == portrait
+    assert apply_generate({**imported, "ratio": "16:9"}) == wide
+    assert apply_generate(portrait) == portrait
+    assert apply_generate({"prompt": "x", "aspect_ratio": "auto"}, "my-custom-skill")["ratio"] == "1:1"
     assert apply_generate({"prompt": "cat"}) == {"prompt": "cat"}
     assert apply_generate({"prompt": "cat", "ratio": "1:1"}) == {"prompt": "cat", "ratio": "1:1"}
 
@@ -489,6 +494,7 @@ def test_explicit_size_wins_only_for_a_custom_floor():
     assert "width" not in tier and "height" not in tier
     tier_ratio = apply_generate({"prompt": "x", "ratio": "16:9", "resolution": "2k"}, "my-custom-skill")
     assert "width" not in tier_ratio and "height" not in tier_ratio
+    assert apply_generate({"prompt": "x", "aspect_ratio": "16:9", "resolution": "2k"}, "my-custom-skill") == tier_ratio
 
 
 def test_provisional_rows_are_explicit_not_final():
