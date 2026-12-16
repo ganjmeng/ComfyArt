@@ -83,6 +83,30 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                                                  closeup.convert("RGB")).getbbox() is None
                 await call("update_shapes", {"updates": [{"id": fid, "rotation": 90}]})
                 await call("view_canvas", params, error="upright artboard")
+
+                # Explicit destinations must be validated before anything lands on the page.
+                shape_ids = "() => [...window.__caEditor.getCurrentPageShapeIds()].sort()"
+                before = await page.evaluate(shape_ids)
+                await call("add_text", {"frame": fid}, error="requires a text string")
+                assert await page.evaluate(shape_ids) == before
+                cases = (("add_shape", {"kind": "rect"}), ("add_text", {"text": "Label"}))
+                children = []
+                for name, props in cases:
+                    created, _ = await call(name, {**props, "frame": fid, "x": 22, "y": 35})
+                    children.append(created["id"])
+                    assert await page.evaluate("""({id, fid}) => {
+                        const e = window.__caEditor, s = e.getShape(id)
+                        return s.parentId === fid && s.x === 22 && s.y === 35 &&
+                            Math.abs(e.getShapePageTransform(s).rotation()) < 1e-6
+                    }""", {"id": created["id"], "fid": fid})
+
+                await page.evaluate("id => { window.__caEditor.updateShape({id, type: 'frame', isLocked: true}) }", fid)
+                before = await page.evaluate(shape_ids)
+                for name, props in cases:
+                    for target in ("shape:missing", children[0], fid):
+                        await call(name, {**props, "frame": target}, error="frame editable on this page")
+                        assert await page.evaluate(shape_ids) == before
+
                 assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()
