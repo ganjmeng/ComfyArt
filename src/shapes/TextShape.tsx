@@ -95,12 +95,12 @@ function inkX(ctx: CanvasRenderingContext2D, p: TextShape['props']) {
   return left < right ? [left, right] : undefined
 }
 
-// Targeted reads only. Culled layers have no DOM box, and page bounds may be
+// Targeted reads and edited labels only. Culled layers have no DOM box, and page bounds may be
 // rotated or still awaiting layout. Measure the same plain text in one batch.
 export function measureTextLayout(editor: Editor, shapes: TLShape[]) {
   const host = document.createElement('div')
   host.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;contain:strict'
-  const boxes = new Map<TextShape['id'], { box: HTMLDivElement; props: TextShape['props'] }>()
+  const boxes = new Map<TextShape['id'], { box: HTMLDivElement; intrinsic?: HTMLDivElement; props: TextShape['props'] }>()
   for (const shape of shapes) {
     if (shape.type !== TEXT || shape.props.rich) continue
     const box = document.createElement('div')
@@ -108,17 +108,35 @@ export function measureTextLayout(editor: Editor, shapes: TLShape[]) {
     Object.assign(box.style, textBoxStyle(shape.props), { position: 'absolute', lineHeight: '16px' })
     box.textContent = displayText(shape.props.text)
     host.appendChild(box)
-    boxes.set(shape.id, { box, props: shape.props })
+    // A second box uses the same hard breaks and font, without the width
+    // constraint. Batch both before any layout reads, even for offscreen text.
+    let intrinsic: HTMLDivElement | undefined
+    if (!shape.props.autoSize) {
+      intrinsic = box.cloneNode(true) as HTMLDivElement
+      intrinsic.style.width = 'max-content'
+      intrinsic.style.whiteSpace = 'pre'
+      host.appendChild(intrinsic)
+    }
+    boxes.set(shape.id, { box, intrinsic, props: shape.props })
   }
-  const layout = new Map<TextShape['id'], { line_count: number; ink_x?: number[] }>()
+  const layout = new Map<TextShape['id'], { line_count: number; ink_x?: number[]; unwrapped_width?: number }>()
   if (boxes.size) {
     editor.getContainer().appendChild(host)
     try {
       const ctx = document.createElement('canvas').getContext('2d')
-      for (const [id, { box, props }] of boxes) {
+      for (const [id, { box, intrinsic, props }] of boxes) {
         const lines = box.offsetHeight / 16
         if (lines > 0 && Number.isInteger(lines)) {
-          layout.set(id, { line_count: lines, ink_x: lines === 1 && ctx ? inkX(ctx, props) : undefined })
+          const row = { line_count: lines, ink_x: lines === 1 && ctx ? inkX(ctx, props) : undefined }
+          if (intrinsic && box.offsetHeight > intrinsic.offsetHeight) {
+            // Computed width is independent of zoom and retains fractional pixels.
+            const width = Math.ceil(parseFloat(getComputedStyle(intrinsic).width))
+            if (width > props.w) {
+              layout.set(id, { ...row, unwrapped_width: width })
+              continue
+            }
+          }
+          layout.set(id, row)
         }
       }
     } finally {

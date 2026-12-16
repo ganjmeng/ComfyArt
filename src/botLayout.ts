@@ -404,6 +404,25 @@ function textProps(args: Args): Partial<TextShape['props']> {
   }
 }
 
+// Return only unexpected extra lines as hints. Never change copy or widen a
+// label automatically: wrapped body text may be exactly what the author wants.
+function wrapFeedback(editor: Editor, ids: Set<TLShapeId>) {
+  if (!ids.size) return {}
+  try {
+    const labels = toPageShapes(editor, [...ids].slice(0, MAX_SHAPES))
+      .filter(s => s.type === TEXT && !s.props.autoSize)
+    const wraps = []
+    for (const [id, { line_count, unwrapped_width }] of measureTextLayout(editor, labels)) {
+      if (unwrapped_width) wraps.push({ id, line_count, unwrapped_width })
+      if (wraps.length === 8) break
+    }
+    if (wraps.length) return { soft_wraps: wraps }
+  } catch {
+    // The edit already succeeded. Don't turn a missing measurement into a retry.
+  }
+  return {}
+}
+
 type ApprovedArtboardExport = { url: string; revision: string; sha256: string }
 
 async function exportArtboard(editor: Editor, args: Args, chat: string, review?: ApprovedArtboardExport) {
@@ -676,7 +695,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       editor.reparentShapes([id], frame.id)
       editor.updateShape({ id, type: TEXT, x: Number(args.x ?? GAP), y: Number(args.y ?? GAP) })
     }
-    return { id }
+    return { id, ...(args.width ? wrapFeedback(editor, new Set([id])) : {}) }
   },
   add_shape: (editor, args) => addVectorShape(editor, args),
   add_gradient_shape: (editor, args) => {
@@ -744,6 +763,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       return { u, id: shape.id, textStyle, restyle }
     })
     const updated: string[] = []
+    const reflowed = new Set<TLShapeId>()
     editor.run(() => {
       for (const { u, id, textStyle, restyle } of updates) {
         if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
@@ -757,6 +777,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
         if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
         if (current.type === TEXT && (u.text != null || restyle || (u.width != null && !current.props.autoSize))) {
+          if (!current.props.autoSize) reflowed.add(id)
           props.h = 1 // Re-measure wrapped text even when its frame is offscreen.
         }
         if (u.color != null && current.type === TEXT) props.color = String(u.color)
@@ -771,7 +792,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         updated.push(id)
       }
     })
-    return { updated }
+    return { updated, ...wrapFeedback(editor, reflowed) }
   },
   delete_shapes: (editor, args) => {
     const ids = (args.ids ?? []).map((id: string) => shapeOf(editor, id).id)

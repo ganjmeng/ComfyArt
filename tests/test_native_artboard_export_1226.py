@@ -111,10 +111,31 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             for target in (child, "shape:missing"):
                 await call("add_gradient_shape", {**fade, "frame": target}, error="destination must be a frame")
             overlay = (await call("add_gradient_shape", fade))["id"]
-            label = (await call("add_text", {
-                "frame": frame, "x": 10, "y": 100, "width": 180, "font_size": 20, "line_height": 1.0,
-                "letter_spacing": -0.5, "text": "Title",
-            }))["id"]
+            added_label = await call("add_text", {
+                "frame": frame, "x": 10, "y": 100, "width": 100, "font_size": 20, "line_height": 1.0,
+                "letter_spacing": -0.5, "font": "monospace", "text": "Title Caption",
+            })
+            label = added_label["id"]
+
+            def assert_wrap(reply, width, lines=2):
+                [wrap] = reply["soft_wraps"]
+                assert set(wrap) == {"id", "line_count", "unwrapped_width"}
+                assert wrap["id"] == label and wrap["line_count"] == lines
+                recommended = wrap["unwrapped_width"]
+                assert type(recommended) is int and recommended > width
+                return recommended
+
+            recommended = assert_wrap(added_label, 100)
+            moved = await call("update_shapes", {"updates": [{"id": label, "y": 101}]})
+            assert "soft_wraps" not in moved
+            # Measure once per ID, after the last edit in a batch.
+            widened = await call("update_shapes", {"updates": [
+                {"id": label, "y": 100, "width": 80}, {"id": label, "width": recommended},
+            ]})
+            assert "soft_wraps" not in widened
+            [layer] = (await call("get_canvas", {"ids": [label]}))["shapes"]
+            assert layer["line_count"] == 1
+            await call("update_shapes", {"updates": [{"id": label, "width": 180, "text": "Title"}]})
             page_shape_ids = "() => window.__caEditor.getCurrentPageShapes().map(shape => shape.id)"
             before_arrow = set(await page.evaluate(page_shape_ids))
             arrow = (await call("add_shape", {
@@ -135,7 +156,12 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                     assert layer["letter_spacing"] == spacing
                 return layer["height"]
 
-            async def assert_lines(count):
+            async def assert_lines(count, reply=None):
+                if reply is not None:
+                    if count == 2:
+                        assert_wrap(reply, 180)
+                    else:
+                        assert "soft_wraps" not in reply
                 layer = (await call("get_canvas", {"ids": [label]}))["shapes"][0]
                 assert layer["line_count"] == count
                 if count == 1:
@@ -148,21 +174,27 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             single = await measured_height(1, -0.5)
             await assert_lines(1)
             for tracking, count in [(6, 2), (0, 1)]:
-                await call("update_shapes", {"updates": [{"id": label, "text": "2026.12.20 ABC",
-                                                           "font": "monospace", "letter_spacing": tracking}]})
-                await assert_lines(count)
+                updated = await call("update_shapes", {"updates": [
+                    {"id": label, "text": "2026.12.20 ABC", "font": "monospace", "letter_spacing": tracking},
+                ]})
+                await assert_lines(count, updated)
             for size, count in [(24, 2), (20, 1)]:
-                await call("style_text", {"id": label, "font_size": size})
-                await assert_lines(count)
-            await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption",
-                                                        "font": "Arial", "letter_spacing": -0.5}]})
+                styled_label = await call("style_text", {"id": label, "font_size": size})
+                await assert_lines(count, styled_label)
+            explicit_lines = await call("update_shapes", {"updates": [
+                {"id": label, "text": "Title\nCaption", "font": "Arial", "letter_spacing": -0.5},
+            ]})
+            assert "soft_wraps" not in explicit_lines
             await assert_lines(2)
             double = await measured_height(single)
             assert 19 <= double - single <= 21
             await call("update_shapes", {"updates": [{"id": label, "line_height": 1.25}]})
             spaced = await measured_height(double, -0.5)
             assert 49 <= spaced <= 51
-            await call("update_shapes", {"updates": [{"id": label, "letter_spacing": 22}]})
+            mixed = await call("update_shapes", {"updates": [{"id": label, "letter_spacing": 22}]})
+            [wrapped] = (await call("get_canvas", {"ids": [label]}))["shapes"]
+            assert wrapped["line_count"] > 2
+            assert wrapped["unwrapped_width"] == assert_wrap(mixed, 180, wrapped["line_count"])
             assert await measured_height(spaced, 22) > spaced
             await call("update_shapes", {"updates": [{"id": label, "letter_spacing": 0}]})
             assert await measured_height(double, 0) == spaced
