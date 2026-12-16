@@ -473,6 +473,24 @@ def _already_viewed(key: str, viewed: Optional[set]) -> bool:
     return False
 
 
+def _review_batches(images: list[str]) -> list[dict]:
+    """Use the fewest sheets, balancing tile sizes without changing delivery order."""
+    if not images:
+        return []
+    count = (len(images) + 5) // 6
+    size, extra = divmod(len(images), count)
+    steps = []
+    start = 0
+    for i in range(count):
+        end = start + size + (i < extra)
+        args: dict = {"ids": images[start:end]}
+        if end - start > 1:
+            args["contact_sheet"] = True
+        steps.append({"name": "view_canvas", "arguments": args})
+        start = end
+    return steps
+
+
 def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) -> str:
     """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
     try:
@@ -481,33 +499,37 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         return raw
     if not isinstance(data, dict) or data.get("status") != "done" or data.get("refs_hint"):
         return raw
+    results = data.get("results")
+    if not isinstance(results, list):
+        return raw
     placed: list[str] = []
     images: list[str] = []
-    for item in data.get("results") or []:
+    for item in results:
         if not isinstance(item, dict):
             continue
         if (item.get("status") != "done" or item.get("placed") is False
                 or item.get("generation_succeeded") is False):
             continue
-        # waitResults only supplies delivered_size for confirmed raster image assets.
-        # A task ID can help identify a job but is not a preview target.
+        # A job ID can look like a shape ID even when its output has left the canvas.
         shapes = item.get("shapes")
+        if not isinstance(shapes, list):
+            continue
+        # waitResults only supplies delivered_size for confirmed raster image assets.
         size = item.get("delivered_size")
-        if (review and item.get("placed") is True and isinstance(shapes, list)
-                and isinstance(size, dict) and all(type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))):
-            for sid in shapes:
-                if isinstance(sid, str) and re.fullmatch(r"shape:\S+", sid) and sid not in images:
-                    images.append(sid)
-        raw_ids = shapes if isinstance(shapes, list) and shapes else (
-            [item["id"]] if isinstance(item.get("id"), str) and item.get("id") else []
-        )
-        for sid in raw_ids:
-            s = str(sid).strip()
-            if s and s not in placed:
-                placed.append(s)
+        previewable = (review and item.get("placed") is True and isinstance(size, dict)
+                       and all(type(size.get(k)) is int and size[k] > 0 for k in ("width", "height")))
+        for sid in shapes:
+            if not isinstance(sid, str) or not re.fullmatch(r"shape:\S+", sid):
+                continue
+            if sid not in placed:
+                placed.append(sid)
+            if previewable and sid not in images:
+                images.append(sid)
     if not placed:
         return raw
-    ids_str = ", ".join(placed[:6])
+    # A batch has no implicit hero. Point to the full receipt instead of
+    # repeating an arbitrary prefix of IDs for large sets.
+    ids_str = ", ".join(placed) if len(placed) <= 6 else ("见完整 results" if lang == "zh" else "see full results")
     data["review_hint"] = (
         "这里只确认交付，未返回成品像素。未看到成品或审核关闭时，只报件数和放置状态，不描述画面，"
         "不把提示词当作实测结果。预览失败请明确说未能核实，不要重做。"
@@ -517,24 +539,26 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         "Do not regenerate for review."
     )
     data["refs_hint"] = (
-        f"画布已落图 {ids_str}。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，"
-        f"请在 arguments.refs 中传入对应 shapeId（例如 {placed[0]}）以保持视觉一致。"
+        f"画布元素 {ids_str}。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，"
+        "按用户指定的用途在 arguments.refs 中仅传入已核实的图片 ID，保留所需原始参考。"
+        "顺序不代表选中，已有审图冲突只影响依赖该细节的步骤。"
         if lang == "zh" else
         f"Placed shape id(s): {ids_str}. If your next quote_plan / generate_image is a follow-up view, "
-        f"back panel, detail shot, or scene extension of this design, pass the placed shape id "
-        f"(e.g. {placed[0]}) in arguments.refs so visual identity stays consistent."
+        "back panel, detail shot, or scene extension, match only verified image IDs to the requested roles in "
+        "arguments.refs and retain required original references. Order does not imply selection. "
+        "A review conflict affects only steps relying on that detail."
     )
     if images:
-        args: dict = {"ids": images[:6]}
-        if len(images) > 1:
-            args["contact_sheet"] = True
-        data["review_next"] = {"name": "view_canvas", "arguments": args}
+        first, *remaining = _review_batches(images)
+        data["review_next"] = first
+        if remaining:
+            data["review_more"] = remaining
         receipt_hint = data["review_hint"]
         data["review_hint"] += (
-            " 如允许且尚未看到成品，先用 review_next 只读核对简报。超过六张分批检查。"
+            " 如允许，按 review_next、review_more（如有）的顺序只读核对尚未看过的成品，说明未核实项。"
             if lang == "zh" else
-            " If permitted and not yet seen, use review_next to check the brief before reporting. "
-            "Review remaining images in batches of up to six."
+            " If allowed, check unseen outputs against the brief in order using review_next "
+            "then review_more if present. Flag unverified items."
         )
         # Never truncate an otherwise usable receipt to fit optional guidance.
         suggested = json.dumps(data, ensure_ascii=False)
@@ -542,9 +566,32 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             return suggested
         if packed := _compact_wait_result(suggested):
             return packed
+        if len(images) > 1:
+            # The action and the actual job bindings matter more than the long examples.
+            brief = dict(data, refs_hint=(
+                "按用途保留原参考，顺序不代表选中。" if lang == "zh" else
+                "Keep required refs by role. Order does not imply selection."
+            ), review_hint=(
+                "无成品像素。获准后按顺序审图，说明未核实项，不为审图重做。" if lang == "zh" else
+                "No pixels. If allowed, review in order. Flag unseen items. No retries for review."
+            ))
+            if packed := _compact_wait_result(json.dumps(brief, ensure_ascii=False)):
+                return packed
+            if remaining:
+                # Retain every sheet when size notices leave little space.
+                brief["refs_hint"] = "顺序不代表选中。" if lang == "zh" else "Order ≠ selection."
+                brief["review_hint"] = "仅审图，勿重做。" if lang == "zh" else "No retries for review."
+                if packed := _compact_wait_result(json.dumps(brief, ensure_ascii=False)):
+                    return packed
+        data.pop("review_more", None)
         del data["review_next"]
         data["review_hint"] = receipt_hint
-    return json.dumps(data, ensure_ascii=False)
+    annotated = json.dumps(data, ensure_ascii=False)
+    if len(annotated) <= TOOL_RESULT_CAP:
+        return annotated
+    # Even the basic reference hint is optional. Let the normal result cap handle
+    # the original batch if adding guidance would break an otherwise valid reply.
+    return _compact_wait_result(annotated) or raw
 
 
 _VIEW_CANVAS_UNCHANGED_NOTE = {
@@ -618,6 +665,24 @@ def _compact_wait_result(text: str) -> Optional[str]:
         if isinstance(item, dict) and isinstance(item.get("prompt"), str):
             del item["prompt"]
             item["prompt_omitted"] = True
+    packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    if len(packed) <= TOOL_RESULT_CAP:
+        return packed
+    # When every row omitted its prompt, say it once for the entire batch.
+    rows = data["results"]
+    if len(rows) > 1 and all(isinstance(row, dict) and row.get("prompt_omitted") is True for row in rows):
+        data["prompts_omitted"] = True
+        for row in rows:
+            del row["prompt_omitted"]
+    # Size notices already include the measured dimensions. Only discard the
+    # stock success explanation from waitResults, never the notice or a custom note.
+    for item in data["results"]:
+        if (isinstance(item, dict) and item.get("status") == "done" and item.get("size_info")
+                and item.get("placed") is True and item.get("generation_succeeded") is True
+                and item.get("note") == (
+                    f"{item.get('delivered')} image(s) generated and placed on the canvas: report this as a success "
+                    "with the image delivered. size_info is a neutral note you may pass on as is.")):
+            del item["note"]
     packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     return packed if len(packed) <= TOOL_RESULT_CAP else None
 
