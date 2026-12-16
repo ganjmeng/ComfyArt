@@ -1076,6 +1076,13 @@ def system_prompt_for_turn(goal_text: str = "", ui_lang: str = "") -> str:
             + _reply_lang_first_directive(lang))
 
 
+_AFTER_ANSWER_TOOLS = PAID_TOOLS | {QUOTE_TOOL}
+_ASK_BEFORE_PLAN = {
+    "zh": "本次调用未执行。请先读取同批 ask_user 的结果，根据实际答复重新规划。跳过或未回答不代表同意。",
+    "en": "This call did not run. Read the ask_user result from this batch and replan using the actual "
+          "answer. A skipped or unanswered question does not grant approval.",
+}
+
 _PLAN_REFUSE = {
     "zh": "[tool error] 这个付费调用不在已确认的报价里。请先用 quote_plan 报价这一段要运行的付费步骤（分阶段任务每段单独报价即可），用户确认后再调用付费工具。这次调用没有执行。",
     "en": "[tool error] This paid call is not in the approved quote. Call quote_plan with the paid steps of the segment you are about to run (a staged task quotes one segment at a time) and wait for the user before any paid tool. This call did not run.",
@@ -3232,7 +3239,11 @@ class LocalLlmProvider(AgentProvider):
         accepted_single = 0  # #707: a second generate in the same step is still the extra call
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
-        has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
+        # Every argument in a batch predates the user's answer, regardless of call order.
+        asking = any(_tool_base(str((call.get("function") or {}).get("name") or "")) == "ask_user"
+                     for call in tool_calls)
+        has_quote = not asking and any(
+            (call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
         for tool_call in tool_calls:
             if handle.stop_requested:
@@ -3240,6 +3251,10 @@ class LocalLlmProvider(AgentProvider):
             fn = tool_call.get("function") or {}
             name = str(fn.get("name") or "")
             tc_id = str(tool_call.get("id") or "")
+            if asking and _tool_base(name) in _AFTER_ANSWER_TOOLS:
+                # Keep the protocol slot, but never bind, count, replay or emit an unsubmitted operation.
+                parsed.append({"name": name, "id": tc_id, "args": {}, "deferred": True})
+                continue
             raw_args = fn.get("arguments") or "{}"
             try:
                 args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
@@ -3327,7 +3342,7 @@ class LocalLlmProvider(AgentProvider):
 
         from .shot_plan import bind_generate
         for it in parsed:
-            if it["name"] != "generate_image":
+            if it.get("deferred") or it["name"] != "generate_image":
                 continue
             _bound, refuse = bind_generate(run_for_plan, it["args"], consume=False)
             if refuse:
@@ -3338,7 +3353,7 @@ class LocalLlmProvider(AgentProvider):
         for it in parsed:
             if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
-        quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
+        quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None) if has_quote else None
         chunks: list[Optional[list]] = [None] * len(parsed)
 
         ran: list[int] = []
@@ -3369,6 +3384,10 @@ class LocalLlmProvider(AgentProvider):
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
+            if it.get("deferred"):
+                chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or it["name"],
+                              "content": _ASK_BEFORE_PLAN["zh" if lang == "zh" else "en"]}]
+                continue
             if it.get("reject"):
                 chunks[i] = await self._emit_result(
                     it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)
