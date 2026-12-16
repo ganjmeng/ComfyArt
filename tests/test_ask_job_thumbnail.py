@@ -54,6 +54,7 @@ async def test_thumbnail_resolves_by_job_id_and_preserves_legacy_url(ask, multi)
     run, _ = ask
     rows = [done("other"), done("wanted", status="running"), done("wanted", prompt="x" * 6000), done("wanted")]
     options = await run(rows, multi=multi, image_job_id="wanted")
+    assert options[0]["image_job_id"] == "wanted" and "image_job_id" not in options[1]
     assert [option["image_url"] for option in options] == [view("wanted"), view("legacy")]
 
 

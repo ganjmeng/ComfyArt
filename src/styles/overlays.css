@@ -255,6 +255,7 @@
   flex: none; width: 132px; height: 74px; object-fit: contain; object-position: center;
   border-radius: 8px; border: 1px solid #E5E5E5; background: #F5F5F5;
 }
+.ca-q__thumb[data-zoom] { cursor: zoom-in; }
 .ca-q__opt[data-thumb],
 .ca-q__opt:has(.ca-q__desc) {
   height: auto; min-height: var(--ca-opt-h, 28px);

@@ -975,7 +975,7 @@ def validate_spec(args: dict, *, image_jobs: Optional[dict] = None) -> dict:
                 if "image_job_id" in option:
                     if question.get("reviewed_artboards"):
                         raise ValueError("Reviewed artboards require native exports, not image_job_id")
-                    option["image_url"] = _job_image((image_jobs or {}).get(option.pop("image_job_id")))
+                    option["image_url"] = _job_image((image_jobs or {}).get(option["image_job_id"]))
         return spec
     except ValueError as e:
         message = str(e)

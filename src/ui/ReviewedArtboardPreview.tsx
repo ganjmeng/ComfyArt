@@ -7,7 +7,8 @@ import { Icons } from './icons'
 export type ReviewedArtboardImage = { src: string; width: number; height: number }
 type ReviewOption = { id: string; label: string; letter: string; image?: ReviewedArtboardImage }
 
-export function ReviewedArtboardPreview({ options, active, onPreview, onClose }: {
+export function ReviewedArtboardPreview({ title, options, active, onPreview, onClose }: {
+  title: string
   options: ReviewOption[]
   active: ReviewOption & { image: ReviewedArtboardImage }
   onPreview: (id: string) => void
@@ -28,13 +29,13 @@ export function ReviewedArtboardPreview({ options, active, onPreview, onClose }:
     const view = viewport.current
     if (!nativeSize || !view) return
     view.scrollTo((view.scrollWidth - view.clientWidth) / 2, (view.scrollHeight - view.clientHeight) / 2)
-  }, [nativeSize])
+  }, [nativeSize, src])
 
   return (
     <dialog ref={dialog} onClose={onClose} className="ca-art-review" aria-labelledby={titleId}>
       <div className="ca-art-review__head">
         <div className="ca-art-review__details">
-          <h2 id={titleId}>{t('chatMessage.reviewArtboards')}</h2>
+          <h2 id={titleId}>{title}</h2>
           <span className="ca-art-review__name">{active.label}</span>
           <span className="ca-art-review__size">{width} × {height}</span>
         </div>
@@ -51,8 +52,8 @@ export function ReviewedArtboardPreview({ options, active, onPreview, onClose }:
         </div>
       </div>
       <div className="ca-art-review__controls">
-        <div className="ca-art-review__group" role="group" aria-label={t('chatMessage.reviewArtboards')}>
-          {options.map((option) => (
+        <div className="ca-art-review__group" role="group" aria-label={title}>
+          {options.length > 1 && options.map((option) => (
             <button key={option.id} type="button" className="ca-art-review__button"
               aria-label={`${option.letter}. ${option.label}`} title={option.label}
               disabled={!option.image} aria-pressed={option.id === active.id} onClick={() => onPreview(option.id)}>
