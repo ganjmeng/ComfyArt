@@ -54,8 +54,8 @@ def test_view_canvas_crop_key_includes_region_and_preview_size():
     assert key != _view_canvas_key("view_canvas", {"ids": mobile["ids"]})
 
 
-@pytest.mark.parametrize("lang", ["zh", "en"])
-async def test_view_canvas_unchanged_skips_image_and_resets_after_mutation(monkeypatch, lang):
+@pytest.mark.parametrize(("lang", "review_flag"), [("zh", "ON"), ("en", "ON"), ("en", "OFF"), ("zh", "")])
+async def test_view_canvas_repeats_skip_images_and_reset_after_mutation(monkeypatch, lang, review_flag):
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
     mcp_calls: list[tuple[str, dict]] = []
 
@@ -75,7 +75,10 @@ async def test_view_canvas_unchanged_skips_image_and_resets_after_mutation(monke
 
     monkeypatch.setattr(LocalLlmProvider, "_wait_stage_done", fake_wait)
 
-    turn = SimpleNamespace(chat_id="c1", user_text="test", mcp_endpoint="http://127.0.0.1:1/mcp")
+    prefix = f"[Review: {review_flag}]\n\n" if review_flag else ""
+    turn = SimpleNamespace(
+        chat_id="c1", user_text=prefix + "Check [Review: ON]", mcp_endpoint="http://127.0.0.1:1/mcp",
+    )
     handle = TurnHandle()
     events = []
 
@@ -105,16 +108,24 @@ async def test_view_canvas_unchanged_skips_image_and_resets_after_mutation(monke
     )
     assert _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"]}) in viewed
 
-    # 2nd view_canvas on same shapeIds (different order & max_px=900): skipped, no image_url, lightweight summary hint
-    out2 = await provider._emit_mcp(
-        make_item("view_canvas", {"ids": ["shape:b", "shape:a"], "max_px": 900}, "tc2"),
-        session=None, turn=turn, emit=emit, handle=handle, done=[], lang=lang,
-        skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
-    )
-    assert len(mcp_calls) == 2  # only view_canvas #1 + focus; view_canvas #2 did not hit MCP
-    assert len(out2) == 1 and out2[0]["role"] == "tool"
-    assert out2[0]["content"] == _VIEW_CANVAS_UNCHANGED_NOTE[lang]
-    assert not any(m["role"] == "user" for m in out2)
+    # Both nearby sizes and exact repeats skip the image, with distinct notices.
+    notices = []
+    for limit in (900, 1024):
+        [reply] = await provider._emit_mcp(
+            make_item("view_canvas", {"ids": ["shape:b", "shape:a"], "max_px": limit}, f"tc{limit}"),
+            session=None, turn=turn, emit=emit, handle=handle, done=[], lang=lang,
+            skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+        )
+        assert reply["role"] == "tool"
+        notices.append(reply["content"])
+
+    assert len(mcp_calls) == 2
+    similar, exact = notices
+    assert similar != exact and "max_px" in similar
+    assert exact.startswith(_VIEW_CANVAS_UNCHANGED_NOTE[lang])
+    for notice in notices:
+        assert notice.startswith("[unchanged]")
+        assert ("tile_crops" in notice) == (review_flag == "ON")
 
     # Canvas-mutating step (wait_generation landing new shapes) clears viewed_canvas
     await provider._emit_mcp(
@@ -623,7 +634,7 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     from PIL import Image
 
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
-    turn = SimpleNamespace(chat_id="c", user_text="test", mcp_endpoint="unused")
+    turn = SimpleNamespace(chat_id="c", user_text="[Review: ON]\n\ntest", mcp_endpoint="unused")
     crop = dict(x=3, y=4, width=2, height=2)
     args = dict(ids=["shape:a"], crop=crop)
     baselines, viewed = {}, set()

@@ -549,13 +549,20 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
 
 
 _VIEW_CANVAS_UNCHANGED_NOTE = {
-    "zh": ("[unchanged] 这些画布元素自上次查看以来未发生任何变化，不再重复附图。"
-           "如果要求的成品均已落到画布，请停止继续调用 view_canvas，直接向用户输出最终总结；"
-           "若需修改画布，请直接执行编辑或生成工具。"),
-    "en": ("[unchanged] These canvas shapes have not changed since you last inspected them, so no image "
-           "is re-attached. If all requested deliverables are already on the canvas, stop calling "
-           "view_canvas and write the final summary for the user; otherwise proceed directly to the "
-           "next edit or generation tool."),
+    "zh": "[unchanged] 相同预览请求已跳过。没有重新读取像素。请勿重复请求，看不清的细节标为未核实。",
+    "en": ("[unchanged] Duplicate preview skipped. No pixels were read again. "
+           "Do not repeat this request. Leave unclear details unverified."),
+}
+_VIEW_CANVAS_SIMILAR_NOTE = {
+    "zh": "[unchanged] 已有相近尺寸的预览，本次未重新取图。只按已有画面和实际尺寸判断，勿微调 max_px 重试。",
+    "en": ("[unchanged] A similar preview is available. This request returned no new pixels. "
+           "Use only the pixels and dimensions already shown. Do not retry by tweaking max_px."),
+}
+_VIEW_CANVAS_DETAIL_HINT = {
+    "zh": (" 如仍允许审图且关键细节不清，可只读查看一次局部。用 crop 看一处，或用 contact_sheet=true "
+           "和按 ids 排列的 tile_crops 比较多处。"),
+    "en": (" If further review is permitted and a key detail is unclear, inspect it once with a read-only crop. "
+           "For comparison use contact_sheet=true with tile_crops in ids order."),
 }
 
 
@@ -3155,9 +3162,15 @@ class LocalLlmProvider(AgentProvider):
                     note = _CACHED_SKILL_NOTE["zh" if lang == "zh" else "en"]
                     result_text = note + skill_cache[skill_key]
                 elif view_unchanged:
-                    # Skip repeat views at a scale already inspected.
+                    # A near match skips rendering too, but does not verify the requested size.
                     _log.info("[ComfyArt/agent] view_canvas unchanged, skipping image attach: %s", view_key)
-                    result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
+                    locale = "zh" if lang == "zh" else "en"
+                    exact = viewed_canvas is not None and view_key in viewed_canvas
+                    note = _VIEW_CANVAS_UNCHANGED_NOTE if exact else _VIEW_CANVAS_SIMILAR_NOTE
+                    result_text = note[locale]
+                    if ("crop" not in args and "tile_crops" not in args
+                            and turn.user_text.startswith("[Review: ON]\n\n")):
+                        result_text += _VIEW_CANVAS_DETAIL_HINT[locale]
                 elif name == "wait_generation":
                     result_text = await self._wait_stage_done(
                         session, turn.mcp_endpoint, args, llm_model, handle)
