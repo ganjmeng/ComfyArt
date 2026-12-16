@@ -64,6 +64,21 @@ def test_task_type_hits_table(prompt, model):
         assert SENT[-1][1]["model"] == model
 
 
+@pytest.mark.parametrize("prompt,category", [
+    ("创作者识别方向板，展示字标和横幅", "poster_text"),
+    ("两幅分别加标题", "poster_text"),
+    ("特别加粗标题", "poster_text"),
+    ("请别加任何文字", "default"),
+    ("请别加方向板，只保留图标", "logo"),
+    ("不要识别文字", "default"),
+])
+def test_chinese_compounds_and_prohibitions_at_quote_and_submit(prompt, category):
+    quoted, _ = canvas.quote_route("generate_image", {"prompt": prompt})
+    choice = run("generate_image", prompt=prompt)["model_choice"]
+    assert choice["category"] == category
+    assert quoted == choice["model"] == SENT[-1][1].get("model", default("text_to_image"))
+
+
 def test_user_named_model_wins():
     choice = run("generate_image", prompt="Anime poster", model="alibaba/qwen-image-3.0/text-to-image")["model_choice"]
     assert choice == {**choice, "model": "alibaba/qwen-image-3.0/text-to-image", "auto": False}
