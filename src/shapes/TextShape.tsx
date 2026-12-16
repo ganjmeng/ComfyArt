@@ -73,11 +73,23 @@ function Text({ shape }: { shape: TextShape }) {
   useLayoutEffect(() => {
     const el = box.current
     if (!el || culled) return
-    const w = p.autoSize ? Math.ceil(el.scrollWidth) : p.w
-    const h = Math.ceil(el.scrollHeight)
-    if (Math.abs(w - p.w) > 0.5 || Math.abs(h - p.h) > 0.5) {
-      editor.run(() => editor.updateShape<TextShape>({ id: shape.id, type: TEXT, props: { w, h } }), { history: 'ignore' })
+    const measure = () => {
+      const w = p.autoSize ? Math.ceil(el.scrollWidth) : p.w
+      const h = Math.ceil(el.scrollHeight)
+      if (Math.abs(w - p.w) > 0.5 || Math.abs(h - p.h) > 0.5) {
+        editor.run(() => editor.updateShape<TextShape>({ id: shape.id, type: TEXT, props: { w, h } }), { history: 'ignore' })
+      }
     }
+    // A cold project can mount before the kit font arrives. Never persist
+    // intermediate fallback metrics or apply a stale measurement after edits.
+    const font = `${el.style.fontWeight || 'normal'} 16px ${el.style.fontFamily}`
+    if (el.style.fontFamily && document.fonts.status === 'loading' && !document.fonts.check(font, p.text)) {
+      let active = true
+      const settled = () => { if (active) measure() }
+      void document.fonts.load(font, p.text).then(settled, settled)
+      return () => { active = false }
+    }
+    measure()
   })
 
   const style: React.CSSProperties = {
