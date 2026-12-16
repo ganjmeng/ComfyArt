@@ -11,10 +11,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+from unittest.mock import AsyncMock
 
 import pytest
 
+from ComfyArt.api import mcp
 from ComfyArt.api.mcp_tools import canvas
+from ComfyArt.bot.guide import HOST
 from conftest import SENT
 from server import PromptServer
 
@@ -111,6 +114,60 @@ async def test_vectorize_image_error_not_an_image(bot_client):
     data = await (await call).json()
     assert data["result"]["isError"] is True
     assert "not an image" in _text(data)
+
+
+async def test_adjust_image_schema_is_shared():
+    response = await mcp._dispatch(_rpc("tools/list"), external=True)
+    assert "adjust_image" in HOST.core_tools
+    schema = next(t["inputSchema"] for t in response["result"]["tools"] if t["name"] == "adjust_image")
+    assert set(schema["required"]) == {"id", "adjust"}
+    assert schema["additionalProperties"] is False
+    branches = {item["type"]: item for item in schema["properties"]["adjust"]["anyOf"]}
+    assert set(branches) == {"object", "null"}
+    patch = branches["object"]
+    assert patch["additionalProperties"] is False and patch["minProperties"] == 1
+    signed = {"exposure", "contrast", "highlights", "shadows", "whites", "blacks", "saturation",
+              "vibrance", "temperature", "tint", "clarity", "vignette"}
+    unsigned = {"sharpen", "grain", "bloom", "glamour"}
+    assert set(patch["properties"]) == signed | unsigned
+    for name, field in patch["properties"].items():
+        assert (field["type"], field["minimum"], field["maximum"]) == ("integer", -100 if name in signed else 0, 100)
+
+
+@pytest.mark.parametrize("adjust", [
+    pytest.param({"exposure": -100, "saturation": 100, "sharpen": 0, "bloom": 100}, id="patch"),
+    pytest.param(None, id="reset"),
+])
+async def test_adjust_image_relays_patch_or_reset(monkeypatch, adjust):
+    args = {"id": "shape:img1", "adjust": adjust}
+    reply = {"id": "shape:img1"}
+    browser = AsyncMock(return_value=reply)
+    monkeypatch.setattr(canvas, "submit_command", browser)
+    data = await mcp._dispatch(_rpc("tools/call", {"name": "adjust_image", "arguments": args}), external=True)
+    assert browser.await_count == 1
+    assert browser.await_args.args[:2] == ("adjust_image", args)
+    assert data["result"]["isError"] is False
+    assert _payload(data) == reply
+
+
+@pytest.mark.parametrize("args", [
+    {"adjust": None}, {"id": "shape:img1"},
+    {"id": "loose:1", "adjust": None}, {"id": "shape:", "adjust": None},
+    {"id": "shape:img 1", "adjust": None}, {"id": "shape:img1", "adjust": None, "extra": True},
+] + [{"id": "shape:img1", "adjust": adjust} for adjust in (
+    {}, [], {"": 10}, {"exposure": 10, "unknown": 10},
+    {"exposure": -101}, {"saturation": 101},
+    {"sharpen": -1}, {"grain": -1}, {"bloom": -1}, {"glamour": -1},
+    {"contrast": True}, {"contrast": 1.5}, {"contrast": "1"},
+    {"contrast": float("nan")}, {"contrast": float("inf")},
+)])
+async def test_adjust_image_rejects_invalid_arguments_before_dispatch(monkeypatch, args):
+    browser = AsyncMock()
+    monkeypatch.setattr(canvas, "submit_command", browser)
+    data = await mcp._dispatch(_rpc("tools/call", {"name": "adjust_image", "arguments": args}), external=True)
+    assert data["result"]["isError"] is True
+    assert "ValueError" in _text(data)
+    browser.assert_not_awaited()
 
 
 # --- place_design ------------------------------------------------------------------------------------

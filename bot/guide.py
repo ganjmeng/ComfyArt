@@ -76,6 +76,8 @@ AGENT_GUIDE = (
     "and export_artboard to save an exact-size PNG of the finished editable artboard. "
     "When a layout must reproduce supplied artwork exactly and composition is allowed, "
     "use place_image for the original on its own layer. Design around it. "
+    "For requested tone or color corrections on an existing image, use adjust_image and check the result "
+    "with view_canvas. Keep originals untouched when exact colors are required. "
     "Generation may alter details. Keep essential copy clear of known overlay zones. "
     "place_html puts a complete web page you write on the canvas; "
     "create_slides builds a deck of 16:9 frames.\n"
@@ -293,6 +295,7 @@ CORE_MCP_TOOLS = [
     "add_gradient_shape",
     "create_frame",
     "place_image",
+    "adjust_image",
     "export_artboard",
     "update_shapes",
     "style_text",

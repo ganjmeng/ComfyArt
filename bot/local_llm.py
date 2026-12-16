@@ -239,6 +239,7 @@ _STEP_LABELS: dict[str, tuple[str, str]] = {
     'add_gradient_shape': ('添加形状', 'Add shape'),
     'create_frame': ('创建画板', 'Create artboard'),
     'place_image': ('添加图片', 'Add image'),
+    'adjust_image': ('调整图片', 'Adjust image'),
     'export_artboard': ('导出画板', 'Export artboard'),
     'update_shapes': ('调整元素', 'Adjust elements'),
     'style_text': ('调整文字', 'Style text'),

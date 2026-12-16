@@ -2,6 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
+import { adjustedCanvas, loadImage, NO_ADJUST, type Adjust } from './adjust'
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { chatIdAtom, settingsAtom } from './bot'
 import { canvasBlob } from './canvasBlob'
@@ -10,6 +11,7 @@ import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
+import { adjustedOf, applyAdjust, sourceAsset } from './imageOps'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
@@ -123,6 +125,63 @@ async function placeSourceImage(editor: Editor, args: Args) {
   return { id: shapeId, ...placed.metrics }
 }
 
+const ADJUST_KEYS = Object.keys(NO_ADJUST) as (keyof Adjust)[]
+// Even a reset on an unchanged shape supersedes an in-flight render of that record.
+const latestAdjustment = new WeakMap<TLImageShape, symbol>()
+
+function activeAdjustments(adjust?: Adjust) {
+  if (!adjust) return null
+  const active = ADJUST_KEYS.filter(key => adjust[key])
+  return active.length ? Object.fromEntries(active.map(key => [key, adjust[key]])) : null
+}
+
+async function adjustImage(editor: Editor, args: Args) {
+  const { id, adjust } = args
+  if (Object.keys(args).some(key => key !== 'id' && key !== 'adjust') || typeof id !== 'string' || !/^shape:\S+$/.test(id)) {
+    throw new CanvasInputError('adjust_image requires an image id from get_canvas and adjust')
+  }
+  if (adjust !== null) {
+    if (!adjust || typeof adjust !== 'object' || Array.isArray(adjust) || !Object.keys(adjust).length) {
+      throw new CanvasInputError('adjust must be a nonempty object or null to reset')
+    }
+    for (const [key, value] of Object.entries(adjust)) {
+      if (!Object.hasOwn(NO_ADJUST, key)) throw new CanvasInputError(`unknown adjustment ${key}`)
+      const min = ['sharpen', 'grain', 'bloom', 'glamour'].includes(key) ? 0 : -100
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > 100) {
+        throw new CanvasInputError(`${key} must be an integer from ${min} to 100`)
+      }
+    }
+  }
+  const shape = editor.getShape(id as TLShapeId)
+  const editable = (image: TLImageShape) => !editor.isDisposed && !editor.getIsReadonly() &&
+    editor.getAncestorPageId(image) === editor.getCurrentPageId() && !editor.isShapeOrAncestorLocked(image)
+  if (shape?.type !== 'image' || !editable(shape)) throw new CanvasInputError('use an editable canvas image on this page')
+  const previous = adjustedOf(shape)
+  const source = sourceAsset(editor, shape)
+  const asset = mediaAsset(editor, shape)
+  // A missing original must never cause a second pass over previously adjusted pixels.
+  if (asset?.type !== 'image' || asset.props.isAnimated || !source?.props.src || source.props.isAnimated ||
+      (previous && previous.source !== source.id)) {
+    throw new CanvasInputError('the image must have an available static source')
+  }
+  const next: Adjust = adjust === null ? NO_ADJUST : { ...NO_ADJUST, ...previous?.adjust, ...adjust }
+  const active = activeAdjustments(next)
+  const request = Symbol()
+  latestAdjustment.set(shape, request)
+  if (active ? ADJUST_KEYS.some(key => next[key] !== (previous?.adjust[key] ?? 0)) : previous) {
+    const assertCurrent = () => {
+      if (latestAdjustment.get(shape) !== request || !editable(shape) || editor.getShape(shape.id) !== shape ||
+          mediaAsset(editor, shape) !== asset || sourceAsset(editor, shape) !== source) {
+        throw new CanvasInputError('image changed during adjustment')
+      }
+    }
+    const image = active ? await loadImage(source.props.src) : null
+    assertCurrent()
+    await applyAdjust(editor, shape, active ? next : null, () => adjustedCanvas(image!, next), assertCurrent)
+  }
+  return { id, adjust: active }
+}
+
 const MAX_SHAPES = 300
 const VIEW_MAX_PX = 1024
 const CROP_SOURCE_MAX_PIXELS = 4096 * 4096
@@ -148,6 +207,7 @@ function describe(editor: Editor, shape: TLShape) {
   const media = mediaAsset(editor, shape)
   const text = shape.type === TEXT ? (shape as TextShape).props : null
   const image = shape.type === 'image' ? shape.props : null
+  const adjust = shape.type === 'image' ? activeAdjustments(adjustedOf(shape)?.adjust) : null
   // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
   const crop = image?.crop
   return {
@@ -166,6 +226,7 @@ function describe(editor: Editor, shape: TLShape) {
     } } : {}),
     ...(image?.flipX ? { flip_x: true } : {}),
     ...(image?.flipY ? { flip_y: true } : {}),
+    ...(adjust ? { adjust } : {}),
     ...(media?.props.src ? { url: media.props.src, pixels: `${media.props.w}x${media.props.h}` } : fileSrc(editor, shape) ? { url: fileSrc(editor, shape) } : {}),
     ...(gen?.prompt ? { prompt: gen.prompt.slice(0, 300) } : {}),
     ...(shape.type === GENERATOR ? { prompt: (shape as GeneratorShape).props.prompt.slice(0, 300) } : {}),
@@ -694,6 +755,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
     return { id }
   },
+  adjust_image: adjustImage,
   place_image: (editor, args) => {
     if (args.skill_image !== undefined || args._attached_image !== undefined) return placeSourceImage(editor, args)
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined

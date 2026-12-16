@@ -197,6 +197,7 @@
   "bot.addShape": "添加形状",
   "bot.addText": "添加文字",
   "bot.adjustElements": "调整元素",
+  "bot.adjustImage": "调整图片",
   "bot.agentDone": "Agent 已完成：{0}",
   "bot.agentFailed": "Agent 出错：{0}",
   "bot.agentIsWaitingForYour": "Agent 在等你回答",

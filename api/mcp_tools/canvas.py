@@ -54,6 +54,30 @@ _CROP_RECT = {
 
 _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"])
 
+_ADJUST_FIELDS = {
+    name: {"type": "integer", "minimum": low, "maximum": 100}
+    for low, names in (
+        (-100, "exposure contrast highlights shadows whites blacks saturation vibrance temperature tint clarity vignette"),
+        (0, "sharpen grain bloom glamour"),
+    )
+    for name in names.split()
+}
+
+
+def _validate_adjustment(args: dict) -> None:
+    if set(args) != {"id", "adjust"} or not isinstance(args["id"], str) or not re.fullmatch(r"shape:\S+", args["id"]):
+        raise ValueError("adjust_image requires a canvas image id and adjust")
+    patch = args["adjust"]
+    if patch is None:
+        return
+    if not isinstance(patch, dict) or not patch:
+        raise ValueError("adjust must be a nonempty object or null to reset")
+    for name, value in patch.items():
+        field = _ADJUST_FIELDS.get(name)
+        if not field or type(value) is not int or not field["minimum"] <= value <= field["maximum"]:
+            raise ValueError("Unknown adjustment or integer outside the slider range")
+
+
 _GRADIENT_TYPES = ("linear", "radial")
 _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
 _ARROW_COORD = {"type": "number", "minimum": -100000, "maximum": 100000}
@@ -307,6 +331,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             raise ValueError("tile_crops and tile_width require contact_sheet=true")
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
+        if action == "adjust_image":
+            _validate_adjustment(args)
         if action == "add_text":
             _validate_text_style(args)
         if action == "update_shapes" and isinstance(args.get("updates"), list):
@@ -1222,7 +1248,7 @@ SPECS: dict[str, dict] = {
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
         "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and original pixel size, "
         "image crop (normalized left/top/right/bottom on the original as in place_image, omitted for an untrimmed default), "
-        "flip_x/flip_y when mirrored, generation prompt, the text of "
+        "flip_x/flip_y when mirrored, active image sliders (adjust), generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
         "brand kit and running generations. page selects another page by id or name. "
         "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
@@ -1555,6 +1581,14 @@ SPECS: dict[str, dict] = {
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
          "children": _IDS},
         ["width", "height"]),
+    "adjust_image": _tool(
+        "Apply local, reversible tone, color or detail adjustments to a static canvas image. "
+        "Pass its shape id and only the sliders to change (absolute integer values). "
+        "Omitted sliders stay unchanged, 0 clears one, null for adjust resets all. "
+        "Preserves the source asset. No model call. Returns id and active settings.",
+        {"id": _ID, "adjust": {"anyOf": [
+            {**_schema(_ADJUST_FIELDS), "minProperties": 1}, {"type": "null"},
+        ]}}, ["id", "adjust"], timeout=SLOW_S),
     "place_image": _tool(
         "Place a new editable copy of an image inside a frame without changing its source. "
         "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "

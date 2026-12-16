@@ -145,6 +145,7 @@ export const TOOL_LABELS: Record<string, string> = {
   add_gradient_shape: t('bot.addShape'),
   create_frame: t('bot.createArtboard'),
   place_image: t('skillsDialog.addImage'),
+  adjust_image: t('bot.adjustImage'),
   export_artboard: t('frameToolbar.exportArtboard'),
   update_shapes: t('bot.adjustElements'),
   style_text: t('bot.adjustElements'),
