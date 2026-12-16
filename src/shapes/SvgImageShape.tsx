@@ -34,18 +34,24 @@ export class ComfyImageShapeUtil extends ImageShapeUtil {
     if (!crop || crop.isCircle || flipX || flipY) return super.toSvg(shape, original)
 
     const size = getUncroppedSize(shape.props, crop)
-    // Ignore float noise from normalizing the same pixel crop at different offsets.
-    const key = JSON.stringify([asset.id, size.w.toPrecision(14), size.h.toPrecision(14)])
+    const key = asset.id
     let ids = exportIds.get(context)
     if (!ids) exportIds.set(context, ids = new Map())
     let id = ids.get(key)
     if (!id) {
       id = 'ca-raster-' + uniqueId()
       ids.set(key, id)
-      const full = { ...shape, props: { ...shape.props, ...size, crop: null, altText: '' } }
+      const { w: width, h: height } = asset.props
+      const full = { ...shape, props: { ...shape.props, w: width, h: height, crop: null, altText: '' } }
       context.addExportDef({
         key: id,
-        getElement: async () => <g id={id}>{await super.toSvg(full, original)}</g>,
+        // Set the image size on each use without scaling its coordinate system.
+        getElement: async () => (
+          <g id={id}>
+            <style>{`#${id} > image { width: var(--ca-w); height: var(--ca-h) }`}</style>
+            {await super.toSvg(full, original)}
+          </g>
+        ),
       })
     }
     return (
@@ -53,7 +59,11 @@ export class ComfyImageShapeUtil extends ImageShapeUtil {
         {/* Match tldraw's CSS translation so fractional crops sample the same pixels. */}
         <use
           href={`#${id}`}
-          style={{ transform: `translate(${-crop.topLeft.x * size.w}px, ${-crop.topLeft.y * size.h}px)` }}
+          style={{
+            '--ca-w': `${size.w}px`,
+            '--ca-h': `${size.h}px`,
+            transform: `translate(${-crop.topLeft.x * size.w}px, ${-crop.topLeft.y * size.h}px)`,
+          } as React.CSSProperties}
         />
       </svg>
     )

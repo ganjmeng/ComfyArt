@@ -146,13 +146,16 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
             assert source.ok and await source.body() == SOURCE
 
-            embedded_bitmaps = await page.evaluate(r"""async ids => {
-              const {svg} = await window.__caEditor.getSvgString(ids, {
-                background: false, padding: 0, scale: 1, pixelRatio: 1,
-              });
-              return (svg.match(/data:image\/(?:png|jpeg|webp);base64,/g) || []).length;
-            }""", [new_id, recrop_id])
-            assert embedded_bitmaps == 1
+            async def assert_one_embedded_bitmap():
+                embedded_bitmaps = await page.evaluate(r"""async ids => {
+                  const {svg} = await window.__caEditor.getSvgString(ids, {
+                    background: false, padding: 0, scale: 1, pixelRatio: 1,
+                  });
+                  return (svg.match(/data:image\/(?:png|jpeg|webp);base64,/g) || []).length;
+                }""", [new_id, recrop_id])
+                assert embedded_bitmaps == 1
+
+            await assert_one_embedded_bitmap()
 
             exported = await call("export_artboard", {
                 "id": frame_id, "width": 320, "height": 180, "background": False,
@@ -173,6 +176,27 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 assert rgb.getpixel((162, 30)) == blue
                 assert rgb.getpixel((158, 30)) == black
                 assert rgb.getpixel((212, 30)) == black
+
+            resize_crop = """([id, w, h]) => {
+              window.__caEditor.updateShape({id, type: 'image', props: {w, h}});
+            }"""
+            await page.evaluate(resize_crop, [recrop_id, 80, 90])
+            try:
+                await assert_one_embedded_bitmap()
+                scaled = await call("export_artboard", {
+                    "id": frame_id, "width": 320, "height": 180, "background": False,
+                })
+                assert not scaled["isError"]
+                scaled_url = json.loads(scaled["content"][0]["text"])["url"]
+                scaled_png = await page.request.get(urljoin(page.url, scaled_url))
+                assert scaled_png.ok
+                with Image.open(BytesIO(await scaled_png.body())) as image:
+                    rgb = image.convert("RGB")
+                    assert rgb.getpixel((170, 25)) == blue
+                    assert rgb.getpixel((192, 25)) == black
+                    assert rgb.getpixel((170, 52)) == black
+            finally:
+                await page.evaluate(resize_crop, [recrop_id, 160, 180])
 
             # The two crops share a source but occupy different pixels in the PSD.
             await page.evaluate("""([left, right]) => {
