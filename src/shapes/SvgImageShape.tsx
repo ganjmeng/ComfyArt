@@ -50,7 +50,11 @@ export class ComfyImageShapeUtil extends ImageShapeUtil {
     }
     return (
       <svg width={w} height={h} overflow="hidden" aria-label={altText}>
-        <use href={`#${id}`} x={-crop.topLeft.x * size.w} y={-crop.topLeft.y * size.h} />
+        {/* Match tldraw's CSS translation so fractional crops sample the same pixels. */}
+        <use
+          href={`#${id}`}
+          style={{ transform: `translate(${-crop.topLeft.x * size.w}px, ${-crop.topLeft.y * size.h}px)` }}
+        />
       </svg>
     )
   }

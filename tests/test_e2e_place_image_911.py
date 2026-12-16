@@ -204,6 +204,16 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             vertical, = json.loads(mirror["content"][0]["text"])["shapes"]
             assert vertical["flip_y"] and "flip_x" not in vertical
             assert vertical["crop"] == {"left": 0.2, "top": 0, "right": 1, "bottom": 0.9}
+            # Use the same CSS translation as tldraw's image. SVG x/y attributes
+            # can sample adjacent pixels differently for non-integer offsets.
+            offset = await page.evaluate("""async id => {
+              const ed = window.__caEditor;
+              ed.updateShape({id, type: 'image', props: {w: 159, h: 178.875}});
+              const {svg} = await ed.getSvgString([id], {padding: 0, scale: 1});
+              const use = new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('use');
+              return new DOMMatrix(use.style.transform).e;
+            }""", new_id)
+            assert offset == pytest.approx(-159 * 0.05 / 0.8)
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()
