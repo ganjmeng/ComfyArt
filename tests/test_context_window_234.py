@@ -119,6 +119,19 @@ def test_unknown_window_falls_back_to_270k():
     assert [m["content"] for m in tight[1:]] == [m["text"] for m in history[-6:]]
 
 
+def test_text_batches_match_their_call_even_when_replies_arrive_out_of_order():
+    def batch(cid):
+        return {"type": "tool_use", "id": cid, "name": "add_text",
+                "input": {"frame": "shape:f", "items": [{"text": cid, "x": 1, "y": 2}]}}
+
+    def reply(cid):
+        return {"type": "tool_result", "id": cid, "name": "add_text", "status": "success",
+                "text": json.dumps({"shapes": ["shape:" + cid]})}
+
+    history = turn_result_from_blocks([batch("A"), batch("B"), reply("B"), reply("A"), reply("C")])
+    assert [(s["id"], s["prompt"]) for s in history["shapes"]] == [("shape:B", "B"), ("shape:A", "A")]
+
+
 def test_each_turn_records_shape_id_and_model():
     blocks = [
         {"type": "tool_use", "name": "generate_image",

@@ -248,6 +248,35 @@ async def test_add_text_invalid_weight_is_actionable_before_browser_dispatch(bot
     assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
 
 
+async def test_text_batch_preflight_before_browser_dispatch(bot_client):
+    await _open(bot_client)
+    from ComfyArt.bot.local_llm import LocalLlmProvider
+    [tool] = LocalLlmProvider._build_tools([{"name": "add_text", **canvas.TOOLS["add_text"]}])
+    params = tool["function"]["parameters"]
+    assert "oneOf" not in params and not params["required"]
+    assert params["properties"]["items"]["items"]["required"] == ["text", "x", "y"]
+    row = {"text": "Name", "x": 1.5, "y": 0}
+    batch = {"frame": "shape:f", "items": [row], "font_size": 16}
+    for invalid in ({"text": "mixed"}, {"frame": None}, {"items": []}, {"items": [row] * 65},
+                    {"items": [row, {**row, "line_height": 0}]}, {"items": [{**row, "frame": "shape:g"}]}):
+        call = await _call(bot_client, "add_text", {**batch, **invalid})
+        assert (await (await call).json())["result"]["isError"]
+    assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
+
+
+async def test_text_batch_checks_receipt_on_imported_frame(bot_client):
+    await _open(bot_client)
+    args = {"frame": "shape:catalog:v2", "items": [{"text": "M", "x": 0, "y": 0}]}
+    for result in ({"id": "shape:legacy"}, {"shapes": ["shape:row:1"]}):
+        call = await _call(bot_client, "add_text", args)
+        await _answer_commands(bot_client, lambda c: {"ok": True, "result": result})
+        data = await (await call).json()
+        if "id" in result:
+            assert data["result"]["isError"] and "receipt" in _text(data)
+        else:
+            assert _payload(data) == result
+
+
 async def test_add_shape_happy(bot_client):
     await _open(bot_client)
     args = {"kind": "rect", "width": 200, "height": 100, "fill": "#112233"}

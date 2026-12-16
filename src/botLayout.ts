@@ -1,6 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
-import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
+import { Box, createShapeId, type Editor, type TLCreateShapePartial, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { chatIdAtom, settingsAtom } from './bot'
@@ -29,12 +29,34 @@ export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
 export class CanvasInputError extends Error {}
 
-function addVectorBatch(editor: Editor, args: Args) {
+function batchDestination(editor: Editor, args: Args) {
   const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
   if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== editor.getCurrentPageId() ||
       editor.isShapeOrAncestorLocked(frame) || editor.getIsReadonly()) throw new CanvasInputError('items require an editable frame on this page')
-  const { items, sides } = args
+  const { items } = args
   if (!Array.isArray(items) || !items.length || items.length > 64) throw new CanvasInputError('expected 1-64 items')
+  return { frame, items }
+}
+
+function createFrameBatch(editor: Editor, frame: TLFrameShape,
+    shapes: (TLCreateShapePartial<TextShape | VectorShape> & { id: TLShapeId })[]) {
+  const ids = shapes.map(shape => shape.id)
+  if (!editor.canCreateShapes(ids)) throw new CanvasInputError('items exceed the page shape limit')
+  try {
+    editor.createShapes<TextShape | VectorShape>(shapes)
+    if (ids.some(id => editor.getShape(id)?.parentId !== frame.id)) {
+      throw new CanvasInputError('could not place all items in frame')
+    }
+  } catch (error) {
+    editor.deleteShapes(ids)
+    throw error
+  }
+  return { shapes: ids }
+}
+
+function addVectorBatch(editor: Editor, args: Args) {
+  const { frame, items } = batchDestination(editor, args)
+  const { sides } = args
   const geometry = ['x', 'y', 'width', 'height']
   if (geometry.some(key => key in args)) throw new CanvasInputError('put geometry inside items only')
   if (sides !== undefined && (!Number.isInteger(sides) || sides < 3 || sides > 100)) throw new CanvasInputError('expected 3-100 sides')
@@ -49,14 +71,7 @@ function addVectorBatch(editor: Editor, args: Args) {
     return { id: createShapeId(), type: VECTOR as typeof VECTOR, parentId: frame.id, x, y,
       props: { kind: args.kind, w, h, ...(fill ? { fill } : {}), stroke: stroke || '', ...(sides ? { sides } : {}) } }
   })
-  const ids = shapes.map(shape => shape.id)
-  if (!editor.canCreateShapes(ids)) throw new CanvasInputError('items exceed the page shape limit')
-  editor.createShapes<VectorShape>(shapes)
-  if (ids.some(id => editor.getShape(id)?.parentId !== frame.id)) {
-    editor.deleteShapes(ids)
-    throw new CanvasInputError('could not place all items in frame')
-  }
-  return { shapes: ids }
+  return createFrameBatch(editor, frame, shapes)
 }
 
 function imagePlacement(editor: Editor, args: Args, source: { w: number; h: number }) {
@@ -404,6 +419,44 @@ function textProps(args: Args): Partial<TextShape['props']> {
   }
 }
 
+function batchTextProps(args: Args, location: string) {
+  const { width, font_size: size, color, align } = args
+  if (![width, size].every(v => v === undefined || (Number.isFinite(v) && v > 0)) ||
+      (color !== undefined && (typeof color !== 'string' || !color.trim())) ||
+      (align !== undefined && !['left', 'center', 'right'].includes(align))) {
+    throw new CanvasInputError(`invalid width, font_size, color or align in ${location}`)
+  }
+  try {
+    return textProps(args)
+  } catch (error) {
+    if (error instanceof Error) throw new CanvasInputError(`${location}: ${error.message}`)
+    throw error
+  }
+}
+
+function addTextBatch(editor: Editor, args: Args) {
+  const { frame, items } = batchDestination(editor, args)
+  const styles = ['width', 'font_size', 'font_weight', 'letter_spacing', 'line_height', 'color', 'font', 'align']
+  const allowed = new Set(['frame', 'items', ...styles])
+  if (Object.keys(args).some(key => !allowed.has(key))) {
+    throw new CanvasInputError('expected only frame, items and shared text styles')
+  }
+  // Validate defaults even when every item overrides them.
+  const defaults = batchTextProps(args, 'shared styles')
+  // Single add_text reparents page-upright text, including on a rotated frame.
+  const rotation = -editor.getShapePageTransform(frame).rotation()
+  const fields = new Set(['text', 'x', 'y', ...styles])
+  const shapes = items.map((item, index) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !fields.has(key)) ||
+        typeof item.text !== 'string' || !item.text.trim() || !Number.isFinite(item.x) || !Number.isFinite(item.y)) {
+      throw new CanvasInputError(`expected non-empty text, finite x/y and optional text styles in items[${index}]`)
+    }
+    return { id: createShapeId(), type: TEXT as typeof TEXT, parentId: frame.id, rotation, x: item.x, y: item.y,
+      props: { ...defaults, ...batchTextProps(item, `items[${index}]`) } }
+  })
+  return createFrameBatch(editor, frame, shapes)
+}
+
 type ApprovedArtboardExport = { url: string; revision: string; sha256: string }
 
 async function exportArtboard(editor: Editor, args: Args, chat: string, review?: ApprovedArtboardExport) {
@@ -666,6 +719,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     return { frames, ids, note: ids.length ? 'images are generating: call wait_generation with ids' : undefined }
   },
   add_text: (editor, args) => {
+    if (args.items !== undefined) return addTextBatch(editor, args)
     const id = createShapeId()
     const center = editor.getViewportPageBounds().center
     editor.createShape<TextShape>({ id, type: TEXT, x: Number(args.x ?? center.x), y: Number(args.y ?? center.y), props: textProps(args) })

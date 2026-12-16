@@ -687,12 +687,13 @@ def _same_layout_export(text: str, clauses: list[str], goal: Goal) -> bool:
 
 def _composed_frames(blocks: list[dict], candidates: set[str]) -> dict[str, dict[str, str]]:
     """Recognize an image and editable text placed on a previously empty board before export."""
-    from .local_llm import _json_obj, _tool_base
+    from .local_llm import _json_obj, _tool_base, text_receipts
 
     empty, seen, composed = set(), set(), {}
     pending = {}
     additions = {frame: {} for frame in candidates}
-    for b in blocks:
+    labels = text_receipts(blocks)
+    for index, b in enumerate(blocks):
         if not isinstance(b, dict):
             continue
         name = _tool_base(str(b.get("name") or ""))
@@ -726,9 +727,14 @@ def _composed_frames(blocks: list[dict], candidates: set[str]) -> dict[str, dict
                             empty.add(frame)
         elif isinstance(cid, str) and cid in pending:
             tool, frame = pending.pop(cid)
-            child = (_json_obj(str(b.get("text") or "")) or {}).get("id")
-            if tool == name and isinstance(child, str) and child.startswith("shape:"):
-                additions[frame][child] = "image" if name == "place_image" else "ca-text"
+            if tool != name:
+                continue
+            if name == "add_text":
+                additions[frame].update(dict.fromkeys(labels.get(index, ()), "ca-text"))
+            else:
+                child = (_json_obj(str(b.get("text") or "")) or {}).get("id")
+                if isinstance(child, str) and child.startswith("shape:"):
+                    additions[frame][child] = "image"
     return composed
 
 
@@ -977,8 +983,10 @@ def _export_check(native_goal, exports, required, canvas_export_revisions, unava
         current = live_revisions.get(frame)
         if current == exported_state:
             if layers := native_goal.layout_layers.get(frame):
-                present = {kind for child, kind in layers.items() if (live_layers or {}).get(child) == (frame, kind)}
-                if present != {"image", "ca-text"}:
+                live = live_layers or {}
+                if not any(live.get(child) == (frame, "image") for child, kind in layers.items() if kind == "image"):
+                    continue
+                if any(live.get(child) != (frame, "ca-text") for child, kind in layers.items() if kind == "ca-text"):
                     continue
             (unavailable_ids if frame in missing_files else live_ids).append(frame)
         elif current and current.size == exported_state.size:
@@ -1007,7 +1015,6 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
     if not goal:
         return sc
     generated = 0
-    text_out = 0
     html_ids: dict[str, None] = {}
     asked_input = attempted = False
     attempt_tools = _attempt_tools()
@@ -1060,9 +1067,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
             continue
         if not isinstance(data, dict):
             continue
-        if name == "add_text" and goal.kind == "text" and data.get("id"):
-            text_out += 1
-        elif name == "place_html" and goal.kind == "html" and not data.get("error"):
+        if name == "place_html" and goal.kind == "html" and not data.get("error"):
             sid = data.get("id")
             if isinstance(sid, str) and sid and data.get("status") not in ("error", "declined", "cancelled"):
                 html_ids[sid] = None
@@ -1070,6 +1075,10 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
     if goal.kind == "html":
         # Only direct place_html receipts count, never inferred wait_generation shapes.
         ids = list(html_ids)
+        generated = len(ids)
+    elif goal.kind == "text":
+        from .local_llm import text_receipts
+        ids = list(dict.fromkeys(sid for batch in text_receipts(blocks or []).values() for sid in batch))
         generated = len(ids)
     elif paired:
         ids = list(paired_ids)
@@ -1080,7 +1089,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
         sc.canvas_checked = True
     sc.placed_ids = ids
     sc.placed = len(ids)
-    sc.generated = text_out if goal.kind == "text" else generated
+    sc.generated = generated
     sc.failures = rec["failures"]
     # Waiting for the user only when nothing was submitted this turn; a submit that produced too few
     # results, or a generation call that errored, still fails the check.

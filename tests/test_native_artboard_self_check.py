@@ -407,11 +407,71 @@ def test_composing_on_a_blank_board_requires_live_layers_and_a_current_export():
     assert not evaluate(prompt.replace("2048", "1024")).from_native_export
     assert not evaluate("Generate one image.").from_native_export
     assert not evaluate(steps=export_blocks() + blocks).from_native_export
+    items = [{"text": "A", "x": 0, "y": 1}, {"text": "B", "x": 0, "y": 2}]
+    batch = blocks[:-2] + [
+        dict(blocks[-2], input={"frame": FRAME, "items": items}),
+        dict(blocks[-1], text='{"shapes":["shape:add_text","shape:subtitle"]}'),
+    ]
+    assert evaluate(steps=batch + export_blocks(), live={**parents, "shape:subtitle": (FRAME, "ca-text")}).passed
+    assert not evaluate(steps=batch + export_blocks()).passed
+    batch[-1]["text"] = '{"shapes":["shape:add_text"]}'
+    assert not evaluate(steps=batch + export_blocks()).passed
     blocks[0]["text"] = json.dumps({**start, "truncated": True})
     assert not evaluate().from_native_export
     start["shapes"].append({"id": "shape:old", "frame": FRAME})
     blocks[0]["text"] = json.dumps(start)
     assert not evaluate().from_native_export
+
+
+@pytest.mark.parametrize("labels,problem", [
+    (2, None), (300, None), (300, "missing"), (2, "wrong-frame"), (300, "changed-page"),
+])
+async def test_blank_board_export_verifies_layers_beyond_canvas_limit(monkeypatch, saved_export_png, labels, problem):
+    _, receipt = saved_export_png()
+    frame = {**REQUEST, "type": "frame"}
+    shapes = [frame]
+    last = f"shape:label-{labels - 1}"
+
+    def mcp(name, args, _index):
+        if name == "place_image":
+            shapes.append({"id": "shape:photo", "type": "image", "frame": FRAME})
+            return json.dumps({"id": "shape:photo"})
+        if name == "add_text":
+            ids = ["shape:" + row["text"] for row in args["items"]]
+            shapes.extend({"id": sid, "type": "ca-text", "frame": FRAME} for sid in ids)
+            return json.dumps({"shapes": ids})
+        if name == TOOL:
+            # Other artwork pushes this composition off the first get_canvas page.
+            shapes[:0] = [{"id": f"shape:decor-{i}", "type": "ca-shape"} for i in range(300)]
+            if problem in ("missing", "wrong-frame"):
+                child = next(s for s in shapes if s["id"] == last)
+                if problem == "missing":
+                    shapes.remove(child)
+                else:
+                    child["frame"] = "shape:other"
+            return json.dumps(receipt)
+        assert name == "get_canvas"
+        if args.get("export_revisions_for"):
+            return json.dumps(live_artboard(frame))
+        matches = [s for s in shapes if "ids" not in args or s["id"] in args["ids"]]
+        page = "page:other" if problem == "changed-page" and args.get("page") else "page:one"
+        return json.dumps({"page": page, "shapes": matches[:300], "truncated": len(matches) > 300})
+
+    rows = [{"text": f"label-{i}", "x": 0, "y": i} for i in range(labels)]
+    steps = [
+        calls(("get_canvas", {})),
+        calls(("place_image", {"id": "shape:original", "frame": FRAME})),
+        calls(*[("add_text", {"frame": FRAME, "items": rows[i:i + 64]}) for i in range(0, labels, 64)]),
+        calls((TOOL, REQUEST)),
+        reply("海報已匯出。"),
+    ]
+    rig = Rig(monkeypatch, steps, mcp=mcp)
+    result, _ = await rig.send("請用原圖做一張展覽海報，尺寸 2048 × 1152。")
+    assert not rig.paid_mcp() and sum(name == TOOL for name, _ in rig.mcp) == 1
+    assert stop_of(result)["code"] == ("stuck:self_check_failed" if problem else "done")
+    assert result.run["self_check"]["placed_ids"] == ([] if problem else [FRAME])
+    if labels == 300:
+        assert any(a.get("page") == "page:one" and a.get("ids") == [last] for n, a in rig.mcp if n == "get_canvas")
 
 
 def test_ordinary_design_can_include_an_export_of_an_artboard_authored_this_run():
