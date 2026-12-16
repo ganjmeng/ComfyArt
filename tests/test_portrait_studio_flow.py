@@ -194,30 +194,38 @@ def test_card_and_upload_prompt_are_one_language_and_have_no_debug_copy(lang):
 
 # --- skill text ----------------------------------------------------------------------------------
 
-def test_skill_text_carries_the_card_the_upload_prompt_and_default_3():
+def test_skill_text_is_zero_hardcode_upload_first_ask_and_refs_lock():
+    """#1108: instruction no longer bakes the 7fc60c86 stems, page_count, or pixels.
+
+    Server-side card_spec / normalize_card (legacy locked skeleton) is still
+    covered by the tests above; this asserts the agent-facing skill text.
+    """
     instr = _instructions()
-    for qid, prompt, labels, placeholder in LOVART_ZH:
-        assert f'id "{qid}"' in instr and prompt in instr and placeholder in instr, qid
-        for label in labels:
-            assert f'label:"{label}"' in instr, label
-    assert instr.index('id "ps_shots"') < instr.index('id "ps_outfit"') < instr.index('id "ps_scene"')
-    assert "page_count 3, so the header is 1 of 3" in instr
-    assert "Do not set defaults or recommended" in instr and "none is marked 推荐" in instr
-    assert "default 3 images" in instr and "One generate_image call per image with count 1" in instr
+    assert "7fc60c86" not in instr and "review-assets" not in instr
+    assert "page_count" not in instr and "ps_shots" not in instr
+    assert "ps_outfit" not in instr and "ps_scene" not in instr
+    assert "1536" not in instr and "2048" not in instr
+    assert "GPT Image" not in instr and "Sunburst" not in instr
+    assert "ask_user" in instr
+    assert "allow_other: true" in instr
+    assert "zero-preselection" in instr
+    assert "Do not re-ask" in instr
+    assert "shot count and framing/crop" in instr
+    assert "outfit handling" in instr
+    assert "studio backdrop or setting" in instr
+    assert "quote_plan" in instr
+    assert "skill ratio table" in instr
     assert 'skill: "portrait-studio"' in instr
-    assert UPLOAD["zh"] in instr and UPLOAD["en"] in instr
-    assert instr.index("If the user attached no reference photo") < instr.index('id "ps_shots"')
-    assert "do not call ask_user: call generate_image once with skill: \"portrait-studio\" and no refs" in instr
-    assert "Reply with that user_message verbatim and stop" in instr
+    assert "shape id" in instr
+    assert 'ref_modes: ["content"]' in instr
+    assert "authentic skin texture" in instr and "soft studio lighting" in instr
+    assert "single-shot redo" in instr and "backdrop swap" in instr and "landscape variant" in instr
+    assert "plain text" in instr
+    assert "Do not send another ask_user card" in instr
+    assert "0 cost to upload a portrait photo first" in instr
+    assert "do not call generate_image or quote_plan" in instr
     for needle in ("recommended: true", '"recommended"', "defaults: [", "PORTRAIT_SHOTS_708"):
         assert needle not in instr
-    # The original craft lines 1)-4) are kept as they were on main.
-    for line in ("1) Brief: subject cues, beauty and location from portraitBrief + refs.",
-                 "2) Craft: studio or environmental light; focal-length feel as asked.",
-                 "3) Subject: single person primary; honest skin and styling.",
-                 "4) Division: portrait craft — leave apparel product-in-hand studio sets to studio-model."):
-        assert line in instr
-    assert "5) Refs: pass refs in refs on every generate_image call." not in instr
 
 
 def test_default_output_is_3_images():
@@ -438,6 +446,26 @@ def test_per_image_calls_lock_the_first_description_and_reference_when_the_model
     _assert_only_shot_and_pose_differ(SENT, ("closeup", "half", "three_quarter"))
 
 
+def test_frame_direction_stays_local_to_one_image_in_quote_and_submit(relay):
+    from ComfyArt.api.skill_param_guard import preview_locked_args
+
+    directions = ["Look at camera", "Gaze left", "Turn shoulders right"]
+    shots = ("half", "three_quarter", "closeup")
+    calls = [dict(prompt=SUBJECT, skill="portrait-studio", shot=shot,
+                  refs=["shape:person"], frame_direction=direction)
+             for shot, direction in zip(shots, directions)]
+    previews = [preview_locked_args(call) for call in calls]
+    _run_turn("en", calls)
+    assert len(SENT) == len(calls)
+    for i, (_, sent) in enumerate(SENT):
+        for request in (previews[i], sent):
+            assert "frame_direction" not in request
+            assert request["refs"] == ["shape:person"]
+            assert SUBJECT in request["prompt"]
+            assert [d for d in directions if d in request["prompt"]] == [directions[i]]
+            assert request["prompt"].count(directions[i]) == 1
+
+
 def test_per_image_calls_without_shot_are_refused_and_submit_nothing(relay):
     """#957: a missing shot is refused before submit; the server does not guess the Lovart order."""
     calls = [{"prompt": SUBJECT, "skill": "portrait-studio", "refs": ["shape:person"], "count": 1}] * 4
@@ -460,8 +488,11 @@ def test_shot_and_pose_are_the_only_per_image_lines():
     for s in ps.SHOT_KEYS:
         p = ps.compose_prompt("X", s)
         assert p.split("\n") == [ps.IDENTITY_LINE, "X", ps.SHOT_LINE[s], ps.POSE_LINE[s]]
+    # #1108: the agent-facing instruction no longer hardcodes the per-image shot/pose lines;
+    # the server still composes them when a `shot` arg is supplied.
     instr = _instructions()
-    assert "only shot size and pose change between the images" in instr
+    assert "only framing and natural poses vary" in instr
+    assert "only shot size and pose change between the images" not in instr
     assert canvas.SPECS["generate_image"]["inputSchema"]["properties"]["shot"]["enum"] == list(ps.SHOT_KEYS)
 
 

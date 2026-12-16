@@ -221,6 +221,18 @@ OUTPUTS: dict[str, dict] = {
         "width": 1584, "height": 396, "images": 1,
         "names": ("linkedin-banner", "LinkedIn横幅", "LinkedIn Banner"),
     },
+    # #1108 (#911 #31): plaza default path. Agent-planned studio portraits; shot count
+    # and framing come from the brief. Default 3:4, pixels via AGENT_PLAN_RATIO_PIXELS.
+    "portrait-studio": {
+        "width": 1536, "height": 2048, "ratio": "3:4", "images": 1,
+        "agent_plan": True,
+        "no_template_default": True,
+        "no_placeholder_quote": True,
+        "ratio_pixels": AGENT_PLAN_RATIO_PIXELS,
+        "always_confirm": True,
+        "confirm_ttl_s": 600,
+        "names": ("portrait-studio", "摄影级人像生图工具", "Portrait Studio Generator"),
+    },
     # #911: clothing-swap follows the person photo (image 1); see FOLLOW_REF_SIZES.
     # This row is only the fallback when image 1's size cannot be read.
     "clothing-swap": {
@@ -921,6 +933,7 @@ USER_RATIOS["restaurant-website"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["interior-architectural-visualization"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["crt-interface"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["rednote-cover-maker"] = dict(TYPED_USER_RATIOS_994)
+USER_RATIOS["portrait-studio"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["mobile-app-visual-design"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["poster-differentiated-compiler"] = dict(TYPED_USER_RATIOS_994)
 USER_RATIOS["cover-design-director"] = dict(TYPED_USER_RATIOS_994)
