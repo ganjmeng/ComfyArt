@@ -506,7 +506,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     sources[1] = original
     with pytest.raises(ValueError, match="No preview"):
         await view({**args, "ids": ids + ["shape:missing"]})
-    for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}, {"ids": ["loose:0", ids[0]]}):
+    for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}, {"ids": ["loose:bad", ids[0]]}):
         with pytest.raises(ValueError, match="distinct"):
             await view({**args, **invalid})
     cropped = await view(cropped_args)
