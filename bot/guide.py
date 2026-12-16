@@ -15,6 +15,8 @@ IMAGE_PROMPT_RULES = (
     "count and placement where visible. Do not invent extra parts or guess hidden details. "
     "When using references, state each image's assigned role in reference order. Separate visible details "
     "to preserve from requested changes. For example, take lighting from one image without copying its subject. "
+    "Keep requested colors and materials distinct from incidental reference colors. "
+    "Within a required palette, describe how edge highlights, surface texture or finish distinguish similar tones. "
     "When the brief calls for simplification, name the identifying features to keep and the shapes or strokes "
     "that replace fine detail. Leave areas meant to stay realistic unchanged. "
     "For a new framing, keep key details clear of crop edges without forcing off-frame elements into view. "
@@ -32,6 +34,8 @@ IMAGE_PROMPT_RULES = (
 )
 
 VISUAL_REVIEW_RULES = (
+    "Check whether requested materials read as distinct at viewing size. If color alone is ambiguous, "
+    "look for visible differences in texture and reflected light before claiming a match. "
     "Before reusing an output for dependent views, check the visible relationships they rely on. "
     "For required matches, compare corresponding regions both ways for missing and added details. "
     "Use view_canvas with contact_sheet and tile_crops for small features when available. "
