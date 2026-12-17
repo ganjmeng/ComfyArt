@@ -24,7 +24,12 @@ _VIDEO_ACTION = re.compile(
     r"(?:an?\s+)?(?:[\w-]+\s+){0,2}(?:videos?|clips?|animations?)\b",
     re.I,
 )
-_GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
+# In canvas descriptions 画布 is a noun. Keep a separate drawing verb
+# (在画布上画两张海报) and objects beginning with 布 (画布偶猫的肖像图).
+_GEN_VERB = re.compile(
+    r"生成|画(?!布(?:[上的内中里外有和与及]|目前|现在|是否|[\W_]|$))|做|出图|出一|出两|出几|制作|创作|设计"
+    r"|generate|create|make|draw|render|design|produce|写", re.I,
+)
 _ZH_EXPORT = r"[导導]出"
 _ZH_ARTBOARD = r"[画畫]板"
 _ZH_COUNT = r"(?:\d+|[一两兩二三四五六七八九十]{1,2})"
@@ -370,6 +375,18 @@ _REFERENCE_INPUT = re.compile(
     r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+reference (?:images?|photos?)\b",
     re.I,
 )
+# Ignore the inspected object, not a request like 在画布上画三张图 or 生成画布上的三张图.
+_CANVAS_INSPECTION_INPUT = re.compile(
+    r"(?:查看|[检檢]查|核[对對]|[对對]照)\s*(?:当前|當前)?[画畫]布[上中里內内裡]的?"
+    rf"\s*(?:[这這那]?{_ZH_COUNT}\s*[张張幅]\s*)?"
+    r"(?:[参參]考)?(?:[图圖][片像]?|照片|海[报報]|插[画畫]|封面[图圖]?)"
+)
+# A bare remake refers back to the inspected images. An explicit new
+# object ("重新生成一张海报") supplies its own count instead.
+_REMAKE_INSPECTED = re.compile(
+    r"\s*[，,。；;]?\s*(?:然后)?请?再?[把将]?(?:它们?|这些图片?)?(?:都|全部)?"
+    r"(?:重新生成|重画|重做)(?:它们?)?\s*(?=[，,。！？.!?；;]|$)"
+)
 _REVIEW_TASK = re.compile(r"[检檢]查|核[对對]|[审審][图圖]|比[对對]|对照|對照|\b(?:check|review|compare)\b", re.I)
 
 
@@ -409,11 +426,11 @@ def _delivery_scope(text: str) -> str:
 
 def _requests_generation(text: str) -> bool:
     if not _REVIEW_ONLY.search(text):
-        if not _REVIEW_TASK.search(text):
+        if not _REVIEW_TASK.search(text) and not _CANVAS_INSPECTION_INPUT.search(text):
             return bool(_GEN_VERB.search(text))
         # A review may still ask for copy, e.g. "检查后写两条文案".
         if any(not _NO_GENERATION.search(text[:m.start()]) for m in re.finditer(
-                rf"写\s*(?:{_ZH_COUNT}\s*)?(?:条|个)?(?:文案|标语)", text)):
+                rf"写\s*(?:{_ZH_COUNT}\s*)?(?:条|段|个)?(?:文案|标语)", text)):
             return True
     return any(not _NO_GENERATION.search(text[:verb.start()]) for verb in _REVIEW_ACTION.finditer(text))
 
@@ -424,6 +441,9 @@ def parse_goal(text: str) -> Optional[Goal]:
     t = _GEN_GEOMETRY.sub(" ", _delivery_scope(text or ""))
     t = _MISSING_VISUAL_INPUT.sub(" ", t)
     requested = _requests_generation(t)
+    t = _CANVAS_INSPECTION_INPUT.sub(
+        lambda m: m.group() if _REMAKE_INSPECTED.match(m.string, m.end()) else " ", t,
+    )
     t = _REFERENCE_INPUT.sub(" ", t)
     html_only = _HTML_ONLY.search(t)
     if not requested and not html_only:
