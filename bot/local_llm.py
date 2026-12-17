@@ -3278,8 +3278,8 @@ class LocalLlmProvider(AgentProvider):
             name = str(fn.get("name") or "")
             # The local MCP registry expects the bare name. Leave the model's call
             # and its ID intact, and never redirect another server's tool.
-            if name == "mcp__comfyart__ask_user":
-                name = "ask_user"
+            if name in ("mcp__comfyart__ask_user", "mcp__comfyart__get_canvas", "mcp__comfyart__view_canvas"):
+                name = name.removeprefix("mcp__comfyart__")
             tc_id = str(tool_call.get("id") or "")
             raw_args = fn.get("arguments") or "{}"
             try:

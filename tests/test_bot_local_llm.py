@@ -209,10 +209,15 @@ class TestAgentLoop:
         assert sorted(mcp_widths) == [280, 280, 320, 390]
 
     @pytest.mark.parametrize("ask_first", [True, False], ids=["implicit", "explicit-legacy"])
-    @pytest.mark.parametrize("ask_name", [
-        "ask_user", "mcp__comfyart__ask_user", "ask_human", "mcp__comfyart__ask_human",
+    @pytest.mark.parametrize(("ask_name", "read_name"), [
+        ("ask_user", "get_canvas"),
+        ("mcp__comfyart__ask_user", "get_canvas"),
+        ("ask_human", "get_canvas"),
+        ("mcp__comfyart__ask_human", "get_canvas"),
+        ("mcp__comfyart__ask_user", "mcp__comfyart__get_canvas"),
+        ("mcp__comfyart__ask_user", "mcp__comfyart__view_canvas"),
     ])
-    async def test_ask_user_discards_same_batch_operations(self, monkeypatch, ask_first, ask_name):
+    async def test_ask_user_discards_same_batch_operations(self, monkeypatch, ask_first, ask_name, read_name):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
         if not ask_first:
             monkeypatch.setenv("COMFYART_AGENT_BUDGET_LOOP", "0")
@@ -228,8 +233,10 @@ class TestAgentLoop:
                _tc(6, "skill", {"action": "save", "name": "orange"})]
         if not ask_first:
             old.insert(0, _tc(1, "quote_plan", {"steps": [{"tool": "generate_image", "arguments": old_image}]}))
-        read = _tc(0, "get_canvas", {})
+        read = _tc(0, read_name, {})
+        canonical_read_name = read_name.removeprefix("mcp__comfyart__")
         first = [ask, read, *old] if ask_first else [*old, ask, read]
+        first_call_identity = [(call["id"], call["function"]["name"]) for call in first]
         retry = [[_tc(8, "ask_user", ask_args)]] if retry_ask else []
         batches = iter([first, *retry, [_tc(4, "generate_image", new_image)],
                         [_tc(7, "add_text", {"text": "blue"})], []])
@@ -239,7 +246,7 @@ class TestAgentLoop:
         async def fake_request(session, method, url, *, headers, json_body=None, timeout=120):
             if not url.endswith("/chat/completions"):
                 return {"result": {"tools": [{"name": name} for name in
-                                             ("ask_user", "get_canvas", "generate_image", "add_text", "skill")]}}
+                                             ("ask_user", "get_canvas", "view_canvas", "generate_image", "add_text", "skill")]}}
             requests.append(list(json_body["messages"]))
             calls = next(batches)
             return {"choices": [{"message": {
@@ -250,7 +257,10 @@ class TestAgentLoop:
             operations.append((name, arguments.get("prompt", arguments.get("text"))))
             if name in ("add_text", "skill"):
                 return '{"id":"title"}', []
-            return {"get_canvas": '{"shapes":[]}', "ask_user": answer, "generate_image": '{"ids":["job-new"]}'}[name], []
+            return {
+                "get_canvas": '{"shapes":[]}', "view_canvas": '{"preview":"ready"}',
+                "ask_user": answer, "generate_image": '{"ids":["job-new"]}',
+            }[name], []
 
         async def fake_quote(steps, lang, **kwargs):
             operations.append(("quote", len(requests)))
@@ -266,10 +276,12 @@ class TestAgentLoop:
             _collect(events), TurnHandle())
 
         assert result.error == ""
-        ask_op, read_op = ("ask_user", "Which color?"), ("get_canvas", None)
+        ask_op, read_op = ("ask_user", "Which color?"), (canonical_read_name, None)
         assert operations[:2] == ([read_op, ask_op] if retry_ask else [ask_op, read_op])
         assert operations[2:] == [("quote", 3 if retry_ask else 2),
                                   ("generate_image", new_image["prompt"]), ("add_text", "blue")]
+        assistant_calls = next(message["tool_calls"] for message in requests[1] if message.get("tool_calls"))
+        assert [(call["id"], call["function"]["name"]) for call in assistant_calls] == first_call_identity
         receipts = [message for message in requests[1] if message["role"] == "tool"]
         assert [row["tool_call_id"] for row in receipts] == [tc["id"] for tc in first]
         by_id = {row["tool_call_id"]: row["content"] for row in receipts}
