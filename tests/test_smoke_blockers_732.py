@@ -106,6 +106,14 @@ async def test_registered_model_is_untouched(monkeypatch):
     assert sent[0]["model"] == real and "requested_model" not in out
 
 
+@pytest.mark.parametrize("reference", [{"refs": ["shape:source"]}, {"base": "shape:source"}])
+def test_generate_image_registration_includes_edit_models_with_image_inputs(reference):
+    model = "openai/gpt-image-2.6-flare/edit"
+    assert model in canvas.registered_ids("edit_image")
+    assert canvas.unregistered_model("generate_image", {"model": model}) == model
+    assert canvas.unregistered_model("generate_image", {"model": model, **reference}) == ""
+
+
 async def test_unknown_model_is_priced_on_the_auto_model_before_the_call(monkeypatch):
     provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
     priced = []

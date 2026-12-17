@@ -20,7 +20,7 @@ export const OWN_ERROR_ALLOWLIST = new Set([
   'the destination rectangle must be inside the frame',
   'crop must be ordered normalized bounds inside the original image',
   'the destination aspect ratio must match the cropped image',
-  'font, font_size, font_weight, line_height and letter_spacing require an editable text shape',
+  'font, font_size, font_weight, line_height, letter_spacing and text_stroke require an editable text shape',
   'font_size must be a finite positive number',
   'font_weight must be an integer from 1 to 1000',
   'letter_spacing must be a finite number of at least -20 px',

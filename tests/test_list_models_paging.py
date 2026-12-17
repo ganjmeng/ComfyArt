@@ -31,6 +31,11 @@ def _cfg():
     return wavespeed.load_config()["features"]
 
 
+def _discoverable_ids(feature: dict) -> list[str]:
+    route_only = set(feature.get("route_only") or [])
+    return [model["id"] for model in feature["models"] if model["id"] not in route_only]
+
+
 def _agent_order(f: dict, ids: list[str]) -> list[str]:
     """#134: list_models shows the feature default first, the rest in curated order."""
     return sorted(ids, key=lambda i: i != f["default"])
@@ -52,25 +57,29 @@ async def test_every_page_of_every_query_fits(kind):
 @pytest.mark.parametrize("kind", KINDS)
 async def test_all_pages_cover_every_model_once_in_order(kind):
     pages = await _pages(kind)
+    cfg = _cfg()
     assert [p["page"] for p in pages] == list(range(1, len(pages) + 1))
     assert all(p["pages"] == len(pages) for p in pages)
     seen: dict[str, list[str]] = {}
     for p in pages:
         for n, f in p["features"].items():
             seen.setdefault(n, []).extend(m["id"] for m in f["models"])
-            assert f["total"] == len(_cfg()[n]["models"])
+            assert f["total"] == len(_discoverable_ids(cfg[n]))
     for n, ids in seen.items():
-        assert ids == _agent_order(_cfg()[n], [m["id"] for m in _cfg()[n]["models"]])
+        assert ids == _agent_order(cfg[n], _discoverable_ids(cfg[n]))
 
 
 async def test_default_view_is_recommended_first_with_hint():
     res = await canvas._list_models({"type": "image"})
     out = res["features"]
     cfg = _cfg()
-    assert [m["id"] for m in out["text_to_image"]["models"]] == _agent_order(cfg["text_to_image"], cfg["text_to_image"]["recommended"])
-    assert out["text_to_image"]["models"][0]["id"] == cfg["text_to_image"]["default"]
-    total = sum(len(cfg[n]["models"]) for n in out)
-    rec = sum(len(f["models"]) for f in out.values())
+    assert set(out) == {"text_to_image", "image_edit"}
+    for name, feature in out.items():
+        ids = [model["id"] for model in feature["models"]]
+        assert ids == _agent_order(cfg[name], cfg[name]["recommended"])
+        assert ids[0] == cfg[name]["default"]
+    total = sum(len(_discoverable_ids(cfg[name])) for name in out)
+    rec = sum(len(cfg[name]["recommended"]) for name in out)
     assert "hint" not in res and list(res)[-1] == "footer"
     assert res["footer"] == f"共 {total} 个，当前为推荐 {rec} 个，查看全部传 all=true、page=1"
     row = out["text_to_image"]["models"][0]

@@ -113,7 +113,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             overlay = (await call("add_gradient_shape", fade))["id"]
             label = (await call("add_text", {
                 "frame": frame, "x": 10, "y": 100, "width": 180, "font_size": 20, "line_height": 1.0,
-                "letter_spacing": -0.5, "text": "Title",
+                "letter_spacing": -0.5, "text": "Title", "text_stroke": "#123456",
             }))["id"]
             page_shape_ids = "() => window.__caEditor.getCurrentPageShapes().map(shape => shape.id)"
             before_arrow = set(await page.evaluate(page_shape_ids))
@@ -135,6 +135,14 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 return layer["height"]
 
             single = await measured_height(1, -0.5)
+
+            async def stroke():
+                return (await call("get_canvas", {"ids": [label]}))["shapes"][0]["text_stroke"]
+
+            assert await stroke() == "#123456"
+            await call("style_text", {"id": label, "text_stroke": "red"}, error="text_stroke")
+            await call("update_shapes", {"updates": [{"id": label, "text_stroke": ""}]})
+            assert await stroke() == ""
             await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption"}]})
             double = await measured_height(single)
             assert 19 <= double - single <= 21
@@ -156,11 +164,12 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                                   ({"font_weight": 700}, "require an editable text shape"),
                                   ({"line_height": 1}, "require an editable text shape"),
                                   ({"letter_spacing": 1}, "require an editable text shape"),
+                                  ({"text_stroke": "#123456"}, "require an editable text shape"),
                                   ({"text": "Wrong layer"}, "get_canvas")]:
                 await call("update_shapes", {"updates": [{"id": label, "text": "Unexpected"},
                                                           {"id": child, **invalid}]}, error=hint)
             await call("style_text", {"id": label, "font_size": 24, "font_weight": 650,
-                                      "line_height": 1.5, "letter_spacing": 1.5})
+                                      "line_height": 1.5, "letter_spacing": 1.5, "text_stroke": "#FF00FF"})
             await call("update_shapes", {"updates": [{"id": label, "font": " sans-serif "}]})
             styled = await measured_height(spaced)
             scene = await call("get_canvas", {})
@@ -171,7 +180,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert subset["shapes"] == wanted[1:]
             assert not (await call("get_canvas", {"ids": []}))["shapes"]
             text = layers[label]
-            assert text["font"] == "sans-serif"
+            assert text["font"] == "sans-serif" and text["text_stroke"] == "#FF00FF"
             assert 71 <= styled <= 73 and text["line_height"] == 1.5 and text["letter_spacing"] == 1.5
             assert (text["font_size"], text["font_weight"], text["name"]) == (24, 650, "Title\nCaption")
 
@@ -197,6 +206,10 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 assert image.getpixel((190, 25))[:3] == (255, 153, 0)
                 for region in ((165, 55, 185, 90), (198, 69, 211, 88)):
                     assert sum(n for n, rgb in image.crop(region).convert("RGB").getcolors(1000) if rgb == (197, 36, 104)) > 10
+                # The native outline is painted behind the fill. Count antialiased magenta edges.
+                title = image.crop((8, 98, 196, 173)).convert("RGBA")
+                assert sum(n for n, (r, g, b, a) in title.getcolors(title.width * title.height)
+                           if r > 200 and g < 100 and b > 200 and a > 30) > 10
                 alpha = image.getchannel("A")
                 assert alpha.getpixel((9, 185)) >= 240 and alpha.getpixel((124, 185)) <= 16
                 assert 80 < alpha.getpixel((67, 185)) < 170

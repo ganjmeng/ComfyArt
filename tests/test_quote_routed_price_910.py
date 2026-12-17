@@ -66,6 +66,47 @@ async def _no_models(feature):
     return []
 
 
+@pytest.mark.parametrize("catalog_available", [True, False])
+async def test_agent_exact_quote_resolves_a_cold_catalog_before_pricing(monkeypatch, catalog_available):
+    from ComfyArt.bot.local_llm import LocalLlmProvider
+
+    model = "wavespeed-ai/qwen-image-2.0/text-to-image"
+    schema = {"api_schema": {"api_schemas": [{"request_schema": {
+        "properties": {"size": {"type": "string"}}
+    }}]}}
+    fetches = []
+    priced = []
+
+    async def catalog():
+        fetches.append("fetch")
+        if not catalog_available:
+            raise wavespeed.WaveSpeedError("catalog unavailable")
+        return {model: schema}
+
+    async def price_one(model_id, inputs):
+        priced.append((model_id, inputs["width"], inputs["height"]))
+        return 0.03
+
+    monkeypatch.setattr(wavespeed, "cached_models", dict)
+    monkeypatch.setattr(wavespeed, "catalog", catalog)
+    provider = LocalLlmProvider.__new__(LocalLlmProvider)
+    monkeypatch.setattr(provider, "_threshold", lambda: 0.5)
+    monkeypatch.setattr(provider, "_price_one", price_one)
+    monkeypatch.setattr(provider, "_models_for", _no_models)
+
+    quote = await provider._quote_steps([{"tool": "generate_image", "arguments": {
+        "skill": "game-art", "prompt": "anime character design", "width": 1366, "height": 2048,
+    }}], "en", force_confirm=True)
+
+    assert fetches == ["fetch"]
+    if catalog_available:
+        assert priced == [(model, 1366, 2048)]
+        assert quote.lines[0].units == 1
+    else:
+        assert priced == []
+        assert quote.lines[0].reason == "param_blocked"
+
+
 @pytest.fixture
 def cat(monkeypatch):
     async def catalog():

@@ -27,12 +27,22 @@ SLOW_S = 90.0
 _RATIO_UNVERIFIED_EN = "catalog unavailable, ratio not verified"
 
 _FONT = {"type": "string", "minLength": 1, "description": "Font family or comma-separated stack. Unavailable fonts may fall back."}
+_TEXT_STROKE = {
+    "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$",
+    "description": "Native text outline, #RRGGBB or empty string to remove. Keep the same editable layer.",
+}
 _LETTER_SPACING = {"type": "number", "minimum": -20, "description": "Tracking in px. Use 0 to reset. Preserve the text without inserting spaces."}
 _LINE_HEIGHT = {"type": "number", "minimum": 0.5, "description": "Unitless line spacing relative to font size. Defaults to 1.3 on creation."}
 _ID = {"type": "string", "description": "shape id exactly as get_canvas returns it, e.g. shape:abc"}
 _IDS = {"type": "array", "items": {"type": "string"}}
 _POINT = {"type": "number"}
 _REGION = {"x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT}
+# Match imagePlacement in botLayout.ts. Other tools can extend past the frame.
+_PLACE_IMAGE_BOUNDS = "Use frame-local x, y >= 0 with x + width <= frame width and y + height <= frame height."
+_PLACE_IMAGE_RATIO = (
+    "Use original asset pixels, not preview dimensions. Keep width within 0.5 canvas units of "
+    "height * source_width * (right - left) / (source_height * (bottom - top))."
+)
 _PLACE = {
     "frame": {"type": "string", "description": "frame id to place the result inside"},
     "near": {"type": "string", "description": "shape id to place the result next to"},
@@ -130,6 +140,10 @@ def _validate_gradient(gradient: object) -> None:
 def _validate_text_style(args: dict) -> None:
     if "font" in args and (not isinstance(args["font"], str) or not re.search(r"""[^\s,'"]""", args["font"])):
         raise ValueError("font must be a non-empty family name")
+    if "text_stroke" in args:
+        stroke = args["text_stroke"]
+        if not isinstance(stroke, str) or not re.fullmatch(_TEXT_STROKE["pattern"], stroke):
+            raise ValueError("text_stroke must be #RRGGBB or an empty string")
     if "letter_spacing" in args:
         spacing = args["letter_spacing"]
         if type(spacing) not in (int, float) or not -20 <= spacing < float("inf"):
@@ -298,6 +312,23 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
     return pairs
 
 
+def _cutout_route(args: dict) -> tuple[str, dict | None]:
+    """Use the same configured remover that the browser's cutout job uses."""
+    from ..wavespeed import WaveSpeedError, resolve_model
+
+    if not isinstance(args.get("id"), str) or not args["id"].strip():
+        kind, message = "missingReference", "Select an image for background removal."
+    else:
+        try:
+            return resolve_model("remove_background", named_or_none(args.get("model"))), None
+        except WaveSpeedError as error:
+            kind, message = "unregisteredModel", str(error)
+    return "", {
+        "status": "failed", "generation_succeeded": False, "submitted": False,
+        "kind": kind, "error": message, "user_message": message,
+    }
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
@@ -357,6 +388,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             args = resolve_loose_refs(args, chat_id)
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
+        if action == "remove_background":
+            model, blocked = _cutout_route(args)
+            if blocked:
+                return blocked
+            # The browser forwards an explicit tool model to the underlying job.
+            args["model"] = model
         if action == "generate_image":
             # youtube-channel-banner: dry-run 精确排版 copy before any paid base call; then
             # one 16:9 2k image per step + the stage's fixed clause (no-text base etc.).
@@ -411,6 +448,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        except ValueError as exc:
+            if action == "place_image":
+                if str(exc) == "the destination rectangle must be inside the frame":
+                    raise ValueError(f"{exc}. {_PLACE_IMAGE_BOUNDS}") from exc
+                if str(exc) == "the destination aspect ratio must match the cropped image":
+                    raise ValueError(f"{exc}. {_PLACE_IMAGE_RATIO}") from exc
+            raise
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:
@@ -513,6 +557,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         ratio_unverified = False
         if action == "generate_image" and args.get("skill") in EXACT_SKILLS:
             from .. import wavespeed
+            from ..skill_size import linkedin_decision, pixels_of
             try:
                 catalog = await wavespeed.catalog()
             except Exception as e:  # catalog down must not block Auto / pin
@@ -520,6 +565,12 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
                 catalog = None
                 if args.get("size_lock"):
                     ratio_unverified = True
+            # An agent-planned exact skill may omit the placeholder canvas. A
+            # catalog outage must not turn that into a sizeless Auto submission.
+            if catalog is None and pixels_of(args) is None:
+                decision = linkedin_decision(args, {}, load_config())
+                if decision.get("block"):
+                    return decision["block"]
         elif action == "generate_image" and args.get("size_lock"):
             # #1148: same load as the exact-size branch, so a cold cache is warmed
             # before choose() and before resolve_model_choice reads cached_models().
@@ -962,13 +1013,16 @@ def _unregistered_block(choice: dict) -> dict:
             "note": f"没有提交：{choice['reason']['zh']}。/ Not submitted: {choice['reason']['en']}."}
 
 
-def registered_ids(action: str) -> set[str]:
+def registered_ids(action: str, args: dict | None = None) -> set[str]:
     """#734: model ids the catalog registers for this tool's feature (empty when the tool has no model feature)."""
     feature = tool_feature(action)
     if not feature:
         return set()
     feats = load_config()["features"]
-    return {m["id"] for m in (feats.get(feature) or {}).get("models") or []}
+    ids = {m["id"] for m in (feats.get(feature) or {}).get("models") or []}
+    if action == "generate_image" and args and (args.get("refs") or args.get("base")):
+        ids.update(m["id"] for m in feats["image_edit"]["models"])
+    return ids
 
 
 def unregistered_model(action: str, args: dict) -> str:
@@ -979,7 +1033,7 @@ def unregistered_model(action: str, args: dict) -> str:
     model = named_or_none(args.get("model")) or ""
     if not model or not tool_feature(action):
         return ""
-    return "" if model in registered_ids(action) else model
+    return "" if model in registered_ids(action, args) else model
 
 
 def _unregistered_reason(model: str) -> dict:
@@ -1074,13 +1128,17 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     prices the routed model (not the dearest model of the feature). Same pick as the tool: an unregistered model
     falls back to Auto (#734), refs/base run on image_edit, a skill pin brings its resolution/ratio. The references
     are counted as `images` (base first, then refs, as src/generate.ts sends them): WaveSpeed prices every input
-    image of a 2.6 edit (+$0.015 each). None when the call is refused or no model can be picked.
+    image of a 2.6 edit (+$0.015 each). Return a parameter block when the routed request cannot run
+    at its required size, so the quote cannot treat it as an unresolved model and price another tier.
 
     #959 `position`: the step's 0-based place in a quoted multi-image plan. The validated preview then carries
     that image's virtual number (ratio/role like the real submit) instead of always previewing image 1.
     """
     if not isinstance(args, dict):
         return None
+    if action == "remove_background":
+        model, blocked = _cutout_route(args)
+        return model, {"param_blocked": blocked} if blocked else {}
     clean = dict(args)
     multi_meta = None
     quoted_plan = None
@@ -1123,7 +1181,10 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         catalog = cached_models() or None
     text = user_text if user_text is not None else _current_user_text()
     choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
-    if choice.get("block") or choice.get("svg_error"):
+    blocked = choice.get("block")
+    if blocked and choice.get("category") == "skill_size_block":
+        return "", {"param_blocked": blocked}
+    if blocked or choice.get("svg_error"):
         return None
     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
             and str(clean.get("skill") or "") in _QUOTE_PIN_POSTPROCESS_SKILLS):
@@ -1220,7 +1281,7 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
 SPECS: dict[str, dict] = {
     "get_canvas": _tool(
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
-        "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and original pixel size, "
+        "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color/text_stroke, image or video URL and original pixel size, "
         "image crop (normalized left/top/right/bottom on the original as in place_image, omitted for an untrimmed default), "
         "flip_x/flip_y when mirrored, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
@@ -1285,7 +1346,7 @@ SPECS: dict[str, dict] = {
         "prompt: detailed English description (put exact text to render in quotes). "
         + IMAGE_PROMPT_RULES + " ratio like 1:1, "
         "3:4, 16:9. width and height are pixels when a skill declares an exact canvas "
-        "(linkedin-banner 1584x396, before-after 1920x1080, game-art 1024x1824, pose-fission 1536x2048); "
+        "(linkedin-banner 1584x396, before-after 1920x1080, pose-fission 1536x2048); "
         "pass them so the result is not the skill's type default. Known unpinned skills carry a typed "
         "default (16:9 1824x1024, 3:4 1024x1360, 1024x1024, ...); a custom/unknown skill with no "
         "canvas gets a neutral 1024x1024 (1:1) floor by the server. Never submit a skill run with no size. "
@@ -1524,7 +1585,7 @@ SPECS: dict[str, dict] = {
         "color as hex, font family name (brand fonts work), "
         "width wraps the text. x/y are page coordinates, or relative to frame when frame is given.",
         {"text": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT, "font_size": _POINT,
-         "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
+         "text_stroke": _TEXT_STROKE, "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
          "color": {"type": "string"}, "font": _FONT,
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
         ["text"]),
@@ -1558,15 +1619,19 @@ SPECS: dict[str, dict] = {
     "place_image": _tool(
         "Place a new editable copy of an image inside a frame without changing its source. "
         "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
-        "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
+        f"{_PLACE_IMAGE_BOUNDS} Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
-        "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id. "
+        f"Match the destination aspect ratio to the cropped image. {_PLACE_IMAGE_RATIO} "
+        "No generation or upload. Returns the new shape id. "
         "When available, crop_width_px and crop_height_px estimate the crop from recorded asset dimensions "
         "(SVG preview only). scale_x and scale_y are canvas units per source pixel. Above 1, inspect detail "
         "at 1:1 before delivery. Enlarging adds no source detail.",
         {"id": {"type": "string", "description": "Canvas image shape id or attached image id such as loose:0. Never a URL."},
          "skill_image": _SKILL_IMAGE,
-         "frame": _PLACE["frame"], **_REGION,
+         "frame": _PLACE["frame"],
+         "x": {"type": "number", "minimum": 0}, "y": {"type": "number", "minimum": 0},
+         "width": {"type": "number", "exclusiveMinimum": 0},
+         "height": {"type": "number", "exclusiveMinimum": 0},
          "crop": _schema(
              {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
              ["left", "top", "right", "bottom"],
@@ -1584,7 +1649,7 @@ SPECS: dict[str, dict] = {
         ["id", "width", "height"], timeout=SLOW_S),
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
-        "(degrees), name (frames), text, font (family), font_size (px), letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
+        "(degrees), name (frames), text, font (family), font_size (px), text_stroke, letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
         "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
         "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "
         "text IDs. A text or font update on another shape type rejects the full batch.",
@@ -1592,14 +1657,14 @@ SPECS: dict[str, dict] = {
             "id": _ID, "x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT, "rotation": _POINT,
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
             "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
-            "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "text_stroke": _TEXT_STROKE, "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
             "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
         ["updates"]),
     "style_text": _tool(
         "Style an existing editable text layer, keeping its id and copy. "
-        "Set one or more of font (family), font_size (px), font_weight (CSS integer, 1 to 1000), letter_spacing (px) and line_height (multiplier). Use the id returned by get_canvas.",
+        "Set one or more of font (family), font_size (px), font_weight (CSS integer, 1 to 1000), text_stroke, letter_spacing (px) and line_height (multiplier). Use the id returned by get_canvas.",
         {"id": _ID, "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
-         "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000}},
+         "text_stroke": _TEXT_STROKE, "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000}},
         ["id"]),
     "delete_shapes": _tool("Delete shapes by id.", {"ids": _IDS}, ["ids"]),
     "focus": _tool(
@@ -1719,7 +1784,7 @@ async def _export_artboard(args: dict) -> dict:
 
 
 async def _style_text(args: dict) -> dict:
-    fields = ("font", "font_size", "font_weight", "line_height", "letter_spacing")
+    fields = ("font", "font_size", "font_weight", "line_height", "letter_spacing", "text_stroke")
     update = {key: args[key] for key in fields if key in args}
     if "id" not in args or not update:
         raise ValueError("style_text requires id and at least one text style")
