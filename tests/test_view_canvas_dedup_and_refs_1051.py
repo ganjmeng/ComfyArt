@@ -811,6 +811,10 @@ async def test_contact_sheet_previews_target_ratio_before_scaling(monkeypatch):
     assert [t["trim_px"] for t in tiles] == [
         dict(left=0, top=2, right=0, bottom=3), dict(left=4, top=0, right=5, bottom=0),
     ]
+    # Recheck a separate same-size artboard without the original board offset.
+    assert [t["panel_crop"] for t in tiles] == [
+        dict(x=0, y=2, width=42, height=18), dict(x=4, y=0, width=42, height=18),
+    ]
     assert tiles[0]["crop_margins_px"]["top"] == 4
     assert panels[0]["height"] == 23
     keys = [_view_canvas_key("view_canvas", a) for a in (args, wide, dict(wide, tile_ratio="4:5"))]
@@ -824,7 +828,9 @@ async def test_contact_sheet_previews_target_ratio_before_scaling(monkeypatch):
     # Exact fits and explicit reframing do not ask for another pass.
     assert "placement_review" not in await view(dict(wide, tile_crops=expected))
     shifted = [dict(expected[0], y=2), dict(expected[1], x=1)]
-    assert "placement_review" not in await view(dict(args, tile_crops=shifted))
+    explicit = await view(dict(args, tile_crops=shifted))
+    assert "placement_review" not in explicit
+    assert all("panel_crop" not in t for t in explicit["tiles"])
     assert requests[-2:] == shifted
     # The centered preview fits, but the declared panel spills beyond the source.
     with pytest.raises(ValueError):

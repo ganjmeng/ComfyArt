@@ -296,9 +296,11 @@ async def _contact_sheet(args, timeout):
             if (panel["x"] + panel["width"] > info.get("source_width", 0)
                     or panel["y"] + panel["height"] > info.get("source_height", 0)):
                 raise ValueError(f"Cannot verify the original panel within {shape_id}")
+            # A new frame matching this panel starts at (0, 0), even for later rows.
+            local = dict(crop, x=crop["x"] - panel["x"], y=crop["y"] - panel["y"])
+            info["panel_crop"] = local
             info["trim_px"] = crop_measurements(
-                panel["width"], panel["height"], crop["x"] - panel["x"], crop["y"] - panel["y"],
-                crop["width"], crop["height"],
+                panel["width"], panel["height"], **local,
             )["crop_margins_px"]
         tile_info.append(info)
     result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
@@ -309,7 +311,10 @@ async def _contact_sheet(args, timeout):
             "Compare with the full panels for clipped text or subjects. If one edge clips, "
             "preview a shift with the returned crops as tile_crops, omitting tile_ratio. "
             "Keep width and height fixed and move x or y toward the lost content by at most "
-            "that side's trim_px. If opposite edges clip, flag for recomposition."
+            "that side's trim_px. If opposite edges clip, flag for recomposition. "
+            "When authorized to reflow, keep the original, fit editable text inside panel_crop "
+            "on a separate frame the size of the full panel, then check that frame with "
+            "view_canvas(ids=[frame_id], crop=panel_crop) at the target preview size."
         )
     return result
 
@@ -1320,7 +1325,8 @@ SPECS: dict[str, dict] = {
              "relative to the tile, allowing for padding. No crop or skill_image. max_px at least 128."},
          "tile_ratio": {"type": "string", "pattern": f"^{_TILE_RATIO}$", "description":
              "With tile_crops, center-crop each panel to W:H before scaling, e.g. 21:9. "
-             "tiles[].crop is the resulting source rectangle rounded to pixels. trim_px measures "
+             "tiles[].crop is the resulting source rectangle rounded to pixels. panel_crop is "
+             "the same rectangle relative to the top left of the input panel. trim_px measures "
              "pixels removed from each panel edge, not subject clearance."},
          "tile_width": {"type": "integer", "minimum": 1, "description":
              "With tile_crops, preview each crop at this exact width in pixels, preserving aspect ratio. "
