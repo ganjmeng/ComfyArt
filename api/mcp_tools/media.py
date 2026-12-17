@@ -41,7 +41,8 @@ TOOLS: dict[str, dict] = {
             "loop_boundary=true for the last two then first two frames with actual timestamps. "
             "Clips under four frames show each frame once. loop_cut_after counts frames before the cut. "
             "Optional loop_change locates the 8x8 grid cell with the largest increase over both neighbors "
-            "(source left/top/right/bottom px, mean absolute luma changes 0-255 before/cut/after). "
+            "(left/top/right/bottom in full-resolution displayed pixels after quarter turns and mirrors, "
+            "mean absolute luma changes 0-255 before/cut/after). "
             "Check the pixels: motion can also cause a change."),
         "inputSchema": {"type": "object", "properties": {
             "url": {"type": "string"}, "loop_boundary": {"type": "boolean"}, "frames": {"type": "integer"},

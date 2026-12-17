@@ -68,14 +68,21 @@ async def test_a_missing_canvas_ref_is_an_error(fresh_user_dir):
         await bot_send.prepare_attachments(bot_send.parse_refs([{"src": "/api/view?filename=nope.png&type=output"}]), [])
 
 
-def _video(base, name="clip.mp4", seconds=2, fps=10, ticks=None):
+def _video(base, name="clip.mp4", seconds=2, fps=10, ticks=None, *, rotation=None):
     folder = base / "output" / "comfyart"
     folder.mkdir(parents=True, exist_ok=True)
     with av.open(str(folder / name), "w") as out:
         stream = out.add_stream("mpeg4", rate=fps)
         stream.width, stream.height, stream.pix_fmt = 64, 48, "yuv420p"
+        if rotation is not None:
+            if not hasattr(stream, "set_display_rotation"):
+                pytest.skip("PyAV cannot write display matrices")
+            stream.set_display_rotation(*rotation)
         for i in (range(seconds * fps) if ticks is None else ticks):
-            frame = av.VideoFrame.from_image(Image.new("RGB", (64, 48), (i * 10 % 255, 0, 0)))
+            image = Image.new("RGB", (64, 48), (i * 10 % 255, 0, 0))
+            if rotation is not None:
+                image.paste("white", (0, 0, 16, 16))
+            frame = av.VideoFrame.from_image(image)
             if ticks is not None:
                 frame.pts, frame.time_base = i, Fraction(1, fps)
             for packet in stream.encode(frame):
@@ -350,6 +357,28 @@ async def test_kit_preview_positions_count_document_pages_and_skip_missing_image
     assert "could not be attached: missing" in lines[-2]
     assert "attached image 3: outfit" in lines[-1]
     assert "not attached (limit): extra" in lines[-1]
+
+
+@pytest.mark.parametrize("rotation, size, point", [
+    ((90, False), (48, 64), (8, 56)),
+    ((-90, False), (48, 64), (40, 8)),
+    ((180, False), (64, 48), (56, 40)),
+    ((90, True), (48, 64), (40, 56)),
+])
+def test_video_samples_match_display_matrix(fresh_user_dir, rotation, size, point):
+    from ComfyArt.api.thumbs import thumb_for
+
+    src = _video(fresh_user_dir, fps=2, rotation=rotation)
+    frames, duration = video_frames(view_path(src), 4)
+    loop, loop_duration = loop_frames(view_path(src))
+    assert duration == loop_duration == 2
+    assert [at for at, _ in frames] == [0, 0.5, 1, 1.5]
+    assert [at for at, _ in loop] == [1, 1.5, 0, 0.5]
+    for at, image in loop:
+        assert image.size == size and min(image.getpixel(point)) > 230
+        assert image.tobytes() == dict(frames)[at].tobytes()
+    with Image.open(thumb_for(src, 256)) as thumb:
+        assert thumb.size == size and min(thumb.getpixel(point)) > 220
 
 
 @pytest.mark.parametrize("name", ["clip.mp4", "clip.mkv"])

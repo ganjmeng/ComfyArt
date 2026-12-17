@@ -1,6 +1,7 @@
 import base64
 import io
 import math
+import struct
 import threading
 import warnings
 from collections import deque
@@ -25,6 +26,33 @@ ATTACH_MAX_COUNT = 12
 SHEET_FRAMES = 4
 VIDEO_EXT = (".mp4", ".webm", ".mov", ".mkv")
 MEDIA_ERRORS = (ValueError, OSError, av.FFmpegError)
+
+
+# FFmpeg stores the two display axes in native-endian 16.16 fixed point.
+# Rotation alone cannot distinguish a front-camera mirror from a half turn.
+_UNIT = 1 << 16
+_VIDEO_TRANSPOSE = {
+    (0, -_UNIT, _UNIT, 0): Image.Transpose.ROTATE_90,
+    (-_UNIT, 0, 0, -_UNIT): Image.Transpose.ROTATE_180,
+    (0, _UNIT, -_UNIT, 0): Image.Transpose.ROTATE_270,
+    (-_UNIT, 0, 0, _UNIT): Image.Transpose.FLIP_LEFT_RIGHT,
+    (_UNIT, 0, 0, -_UNIT): Image.Transpose.FLIP_TOP_BOTTOM,
+    (0, _UNIT, _UNIT, 0): Image.Transpose.TRANSPOSE,
+    (0, -_UNIT, -_UNIT, 0): Image.Transpose.TRANSVERSE,
+}
+
+
+def _display_frame(frame: av.VideoFrame) -> Image.Image:
+    image = frame.to_image()
+    matrix = frame.side_data.get("DISPLAYMATRIX")
+    if matrix is None or matrix.buffer_size != 36:
+        return image
+    # Apply only lossless orthogonal orientations, independent of origin.
+    a, b, u, c, d, v, _, _, w = struct.unpack("=9i", bytes(matrix))
+    if u or v or w != 1 << 30:
+        return image
+    op = _VIDEO_TRANSPOSE.get((a, b, c, d))
+    return image.transpose(op) if op is not None else image
 
 
 def video_duration(container, origin: int, *, last=None) -> float:
@@ -92,7 +120,7 @@ def video_frames(path: str, count: int, start: float = 0.0, end: float | None = 
                 following = next(decoded, None)
             if current is None or current.is_corrupt:
                 raise ValueError("cannot verify video sample")
-            frames.append((float((current.pts - origin) * base), current.to_image()))
+            frames.append((float((current.pts - origin) * base), _display_frame(current)))
     return frames, duration
 
 
@@ -123,7 +151,7 @@ def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
         duration = video_duration(container, origin, last=tail[-1] if tail else head[-1])
         if not tail:
             tail.append(head.pop())
-        return [(float((f.pts - origin) * stream.time_base), f.to_image())
+        return [(float((f.pts - origin) * stream.time_base), _display_frame(f))
                 for f in [*tail, *head]], duration
 
 
