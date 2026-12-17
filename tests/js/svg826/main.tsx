@@ -70,6 +70,19 @@ function place(editor: Editor) {
     const frame = createShapeId()
     editor.createShape({ id: frame, type: 'frame', x: 100, y: 76, props: { w: 320, h: 320, name: 'Artwork' } })
     editor.reparentShapes([id], frame)
+    if (q.has('groups')) {
+      const png = (name: string) => {
+        const key = AssetRecordType.createId()
+        editor.createAssets([{ ...editor.getAsset(assetId)!, id: key, meta: {},
+          props: { name, src: file, w: 32, h: 32, mimeType: 'image/png', isAnimated: false } }])
+        const image = createShapeId()
+        editor.createShape({ id: image, type: 'image', parentId: frame, props: { assetId: key, w: 32, h: 32 } })
+        return image
+      }
+      const groupId = createShapeId()
+      editor.groupShapes([id, png('Mark.png')], { groupId })
+      editor.groupShapes([groupId, png('mark.PNG')])
+    }
     editor.select(frame)
   } else editor.select(id)
   editor.zoomToBounds({ x: 80, y: 40, w: 360, h: 420 }, { inset: 32 })

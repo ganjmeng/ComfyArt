@@ -130,9 +130,28 @@ export function registerFrameRules(editor: Editor) {
   return () => stops.forEach((stop) => stop())
 }
 
+function frameFileName(name: string, mime: string, used: Set<string>) {
+  const ext = mime === 'image/svg+xml' ? 'svg' : mime.split('/')[1]?.replace('jpeg', 'jpg') || 'png'
+  const safe = name.normalize('NFC').replace(/[\\/:*?"<>|]/g, '_')
+  const stem = safe.toLowerCase().endsWith(`.${ext}`) ? safe.slice(0, -ext.length - 1)
+    : ext === 'jpg' ? safe.replace(/\.jpeg$/i, '') : safe
+  let file = `${stem}.${ext}`
+  for (let i = 2; used.has(file.toLowerCase()); i++) file = `${stem}-${i}.${ext}`
+  used.add(file.toLowerCase())
+  return file
+}
+
 async function childFiles(editor: Editor, frame: TLFrameShape) {
   const files: { name: string; blob: Blob }[] = []
-  for (const id of editor.getSortedChildIdsForParent(frame.id)) {
+  const used = new Set<string>()
+  const ids: TLShapeId[] = []
+  // Groups organize the same frame's results. A nested artboard owns its own files.
+  editor.visitDescendants(frame.id, (id) => {
+    if (editor.getShape(id)?.type === 'group') return
+    ids.push(id)
+    return false
+  })
+  for (const id of ids) {
     const asset = mediaAsset(editor, editor.getShape(id))
     if (!asset) continue
     // SVG props.src is only a raster preview. Use the same attachment as ImageToolbar.
@@ -143,8 +162,11 @@ async function childFiles(editor: Editor, frame: TLFrameShape) {
     const response = await fetch(svg || asset.props.src)
     if (!response.ok) throw failed()
     const blob = await response.blob()
-    if (svg && (!blob.size || blob.type.split(';')[0] !== 'image/svg+xml')) throw failed()
-    files.push({ name, blob })
+    const type = blob.type.split(';')[0]
+    if (!blob.size || (svg && type !== 'image/svg+xml')) throw failed()
+    const mime = !type || type === 'application/octet-stream' ? asset.props.mimeType || '' : type
+    if (!svg && !mime.startsWith(asset.type + '/')) throw failed()
+    files.push({ name: frameFileName(name, mime, used), blob })
   }
   return files
 }
@@ -154,18 +176,8 @@ async function downloadChildren(editor: Editor, frame: TLFrameShape) {
 }
 
 async function downloadZip(editor: Editor, frame: TLFrameShape) {
-  const used = new Set<string>()
   const entries: Record<string, Uint8Array> = {}
-  for (const f of await childFiles(editor, frame)) {
-    const mime = f.blob.type.split(';')[0]
-    const ext = mime === 'image/svg+xml' ? 'svg' : mime.split('/')[1]?.replace('jpeg', 'jpg') || 'png'
-    const safe = f.name.replace(/[\\/:*?"<>|]/g, '_')
-    const stem = safe.toLowerCase().endsWith(`.${ext}`) ? safe.slice(0, -ext.length - 1) : safe
-    let name = `${stem}.${ext}`
-    for (let i = 2; used.has(name); i++) name = `${stem}-${i}.${ext}`
-    used.add(name)
-    entries[name] = new Uint8Array(await f.blob.arrayBuffer())
-  }
+  for (const f of await childFiles(editor, frame)) entries[f.name] = new Uint8Array(await f.blob.arrayBuffer())
   download(new Blob([zipSync(entries, { level: 0 }) as BlobPart]), `${frame.props.name || t('common.artboard')}.zip`)
 }
 
