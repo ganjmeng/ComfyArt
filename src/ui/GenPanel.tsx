@@ -208,6 +208,10 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   const gifBlocked = !!gifSpec(shape.meta) && (refs.length > 0 || !!base)
   const submit = () => {
     if (!ready) return
+    if (conflict) {
+      onError(t('genPanel.mixedGuides'))
+      return
+    }
     if (gifBlocked) {
       onError(t('imageToolbar.gifUnsupported'))
       return
@@ -225,7 +229,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   const model = modelOf(p.workflow) ?? modelOf(video ? AUTO_VIDEO : AUTO_IMAGE)!
   const overflow = video ? null : refOverflow(shape)
   const available = modesFor(model)
-  const { modes, picked, offset } = imageRefsOf(shape, video ? null : model, refs)
+  const { modes, picked, offset, conflict } = imageRefsOf(shape, video ? null : model, refs)
   const modeFor = (i: number) => refModeFor(model, modes[i])?.id
   const used = picked.map((r) => r.index)
   const unusedReason = (i: number) => {
@@ -331,9 +335,9 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
           }
         }}
       />}
-      {(adjusted || overflow != null || gifBlocked) && (
+      {(adjusted || overflow != null || gifBlocked || conflict) && (
         <div className="ca-gen__notice" role="status" data-testid={gifBlocked ? 'gif-still-unsupported' : 'gen-notice'}>
-          {[gifBlocked && t('imageToolbar.gifUnsupported'), adjusted && t('genPanel.adjusted'), overflow != null && t('genPanel.refsCapped', overflow)].filter(Boolean).join(' · ')}
+          {[conflict && t('genPanel.mixedGuides'), gifBlocked && t('imageToolbar.gifUnsupported'), adjusted && t('genPanel.adjusted'), overflow != null && t('genPanel.refsCapped', overflow)].filter(Boolean).join(' · ')}
         </div>
       )}
       <div className="ca-gen__foot">

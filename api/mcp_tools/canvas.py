@@ -13,6 +13,7 @@ from PIL import Image
 
 from .. import product_packaging
 from .._common import view_path
+from ..reference_roles import incompatible_guides
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
@@ -405,6 +406,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     if refused:
                         raise paid_guard.PaidRefused(refused)
                 args = product_packaging.lock_request(args)
+            if action == "generate_image":
+                blocked = incompatible_guides(args)
+                if blocked:
+                    return blocked
             if approval:
                 label = str(args.get("prompt") or args.get("to") or "")[:80]
                 blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
@@ -1123,6 +1128,9 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         clean, blocked_multi = multi_angle.prepare(clean)
         if blocked_multi is not None:
             return "", {"param_blocked": blocked_multi}
+        blocked = incompatible_guides(clean)
+        if blocked:
+            return "", {"param_blocked": blocked, "plan_blocked": True}
         multi_meta = clean.pop("_multi_angle", None)
         clean.pop("multi_angle_stage", None)
         clean.pop("composition_id", None)
@@ -1312,6 +1320,8 @@ SPECS: dict[str, dict] = {
         "product, style); naming a reference in the prompt does not send it, only refs do. ref_modes: one mode per ref, same order, saying how to use it: content, style, "
         "composition, or a structure guide canny, lineart, depth, normal, pose, mlsd, scribble, softedge, seg, "
         "tile (structure guides also work on models with control instead of refs, e.g. Qwen Image 2512). "
+        "Use structure guides only when every ref is a structure guide and base is absent. "
+        "For product or style edits, keep all needed refs and use composition for layout guidance. "
         "base: an image shape id to transform (image-to-image) with base_strength 0-100 (higher changes more). "
         "skill: the id of the skill you are running (e.g. pose-fission); a skill with a registered model runs on it. "
         "GIF / 动图: set output_format to gif (frame_count is clamped to 2-16, default 9; frame_duration_ms 20-2000, default 200). "

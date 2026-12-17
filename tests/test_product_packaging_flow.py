@@ -724,8 +724,13 @@ REVIEW_LOCALE = {
         "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
     },
 }
+MIXED_GUIDES_LOCALE = {
+    "zh": "使用结构控制时，所有参考图都需选择结构模式，并移除底图。如需保留普通参考图或底图，可将结构模式改为「构图」。",
+    "en": "Structure guides require a structure mode for every reference and no base image. To keep ordinary images, switch the guides to Composition."
+}
 LOCALE_EXTRAS = {
-    lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
+    lang: {"genPanel.mixedGuides": MIXED_GUIDES_LOCALE[lang],
+           "bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
            "wsErr.userRatioUnsupported": RATIO_REFUSAL_LOCALE_994[lang],
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],

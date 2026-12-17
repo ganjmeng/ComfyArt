@@ -717,6 +717,7 @@
   "genPanel.referenceImage": "Reference image",
   "genPanel.referenceStrength": "Reference strength",
   "genPanel.referenceToVideo": "References",
+  "genPanel.mixedGuides": "Structure guides require a structure mode for every reference and no base image. To keep ordinary images, switch the guides to Composition.",
   "genPanel.refsCapped": "This model takes up to {0} reference images; only the first {0} will be sent",
   "genPanel.speechAudio": "Speech",
   "genPanel.storyboard": "Storyboard",

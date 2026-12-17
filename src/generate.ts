@@ -8,7 +8,7 @@ import { agentModels, AUTO_IMAGE, AUTO_VIDEO, defaultOf, FEATURE_MODELS, feature
 import { CUSTOM_GENERATE } from './customWorkflows'
 import { modelIn, WS_NODE, wsBuilt } from './wavespeed'
 import { t } from './i18n'
-import { applyRefs, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
+import { applyRefs, mixedGuides, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
 import { palettePrompt } from './palette'
 import { annotated, randomSeed, type Built } from './workflows'
 import { MAX_VIDEO_REF_KINDS, VIDEO_AREAS, videoSize, type Scene } from './videoGraphs'
@@ -132,7 +132,7 @@ export function imageRefsOf(shape: GeneratorShape, model: ModelDef | null, refs:
   const control = !offset && usable.some(({ mode }) => mode.control)
   const cap = model && model.id !== CUSTOM_GENERATE && !control ? refOverflow(shape) : null
   const picked = cap == null ? usable : usable.filter(({ index }) => index + offset < cap)
-  return { modes, picked, offset }
+  return { modes, picked, offset, conflict: !!model && mixedGuides(model, refs, modes, !!baseOf(shape)) }
 }
 
 export const negativeOf = (shape: GeneratorShape) => (shape.meta.negative as string | undefined) ?? ''
@@ -178,7 +178,8 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   const refs = refsOf(shape)
   const model = isVideo(workflow) ? null : sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
   const colors = isVideo(workflow) ? [] : colorsOf(shape)
-  const { picked, offset } = imageRefsOf(shape, model, refs)
+  const { picked, offset, conflict } = imageRefsOf(shape, model, refs)
+  if (conflict) throw new Error(t('genPanel.mixedGuides'))
   const head = [shape.props.prompt, suffix, transparent && 'isolated subject on a plain white background'].filter(Boolean).join(', ')
   const hints = refHints(picked, offset).filter((hint) => hint && !head.includes(hint))
   const brandLead = head.startsWith('Use only the visual style') || head.startsWith('Use image 1 as the content reference')
@@ -368,6 +369,7 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
   }
   const model = sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
   if (!model || !(model.cloud || isCloudModel(model.id))) return null
+  if (mixedGuides(model, refs, refModesOf(shape, refs), !!baseOf(shape))) return null
   const [width, height] = pixelSizeOf(shape)
   const gif = gifSpec(shape.meta)
   const svg = svgSpec(shape.meta)

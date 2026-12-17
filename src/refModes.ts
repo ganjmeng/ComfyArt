@@ -114,6 +114,12 @@ export function refModeFor(model: ModelDef, picked: string | undefined): RefMode
   return picked ? available.find((m) => m.id === picked) ?? null : available[0] ?? null
 }
 
+/** Structure jobs send only control maps. Edits send ordinary images, never those maps. */
+export function mixedGuides(model: ModelDef, refs: string[], modes: string[], hasBase: boolean): boolean {
+  const controls = refs.filter((_, index) => refModeFor(model, modes[index])?.control)
+  return controls.length > 0 && (hasBase || controls.length !== refs.length)
+}
+
 export function usableRefs(model: ModelDef, refs: string[], picked: string[]): UsedRef[] {
   return refs.flatMap((src, index) => {
     const mode = refModeFor(model, picked[index])

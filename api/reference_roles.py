@@ -1,6 +1,24 @@
 """Keep reference roles attached to resolved image IDs across staged requests."""
 
 
+def incompatible_guides(args: dict) -> dict | None:
+    """Structure control accepts maps only. Image edits cannot apply those maps."""
+    from . import refprep
+
+    refs, modes = args.get("refs"), args.get("ref_modes")
+    if not isinstance(refs, list) or not isinstance(modes, list):
+        return None
+    guides = sum(isinstance(m, str) and (m in refprep.EXTRACTED or m in refprep.FILTERED or m in refprep.CLOUD_MAP)
+                 for m in modes[:len(refs)])
+    if guides and (args.get("base") or guides != len(refs)):
+        return {"status": "error", "kind": "invalidReference", "submitted": False,
+                "generation_succeeded": False,
+                "error": "Structure guides require a structure mode for every reference and no base image. "
+                         "To retain the product or style images, use ordinary reference modes only. "
+                         "Do not drop required references."}
+    return None
+
+
 def _slots(refs):
     """Match each occurrence of an ID independently, even after a reorder."""
     counts = {}

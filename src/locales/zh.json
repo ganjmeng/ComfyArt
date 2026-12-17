@@ -717,6 +717,7 @@
   "genPanel.referenceImage": "参考图",
   "genPanel.referenceStrength": "参考程度",
   "genPanel.referenceToVideo": "参考生视频",
+  "genPanel.mixedGuides": "使用结构控制时，所有参考图都需选择结构模式，并移除底图。如需保留普通参考图或底图，可将结构模式改为「构图」。",
   "genPanel.refsCapped": "该模型最多接受 {0} 张参考图，只发送前 {0} 张",
   "genPanel.speechAudio": "语音",
   "genPanel.storyboard": "分镜",

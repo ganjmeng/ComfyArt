@@ -203,6 +203,14 @@ async def test_same_source_canvas_references_keep_roles_after_base(app_url, mock
                 })));
                 window.__comfyartE2E.setPrefs({ auto: true, enabled: [] });
             }""")
+            for extra in ({"ref_modes": ["canny", "style"]},
+                          {"base": "shape:role-base", "ref_modes": ["depth", "pose"]}):
+                error = await page.evaluate("""async args => {
+                    try { return (await window.__comfyartE2E.command('generate_image', args)).error }
+                    catch (e) { return String(e) }
+                }""", {"model": model, "prompt": "Mixed guides",
+                       "refs": ["shape:role-color", "shape:role-style"], **extra})
+                assert ("Structure guides" in error or "结构控制" in error) and not payloads
             result = await page.evaluate(
                 "args => window.__comfyartE2E.command('generate_image', args)",
                 {"model": model, "edit_model": "openai/gpt-image-2.6-sunburst/edit",
