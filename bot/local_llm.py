@@ -19,7 +19,7 @@ from ._cli_common import (
     merge_usage,
 )
 from . import lms
-from .assistant_history import assistant_history_message, hide_unanswered_ask_choices
+from .assistant_history import _is_ask_user, assistant_history_message, compact_ask_result, hide_unanswered_ask_choices
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
@@ -630,6 +630,10 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     """
     if len(text) <= TOOL_RESULT_CAP:
         return text
+    if _is_ask_user(name):
+        packed = compact_ask_result(text, TOOL_RESULT_CAP)
+        if packed is not None:
+            return packed
     if _tool_base(name) == "wait_generation":
         packed = _compact_wait_result(text)
         if packed is not None:

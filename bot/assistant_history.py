@@ -65,6 +65,7 @@ def assistant_history_message(message: dict, content, tool_calls=None) -> dict:
     return row
 
 import json
+import re
 
 _ASK_CHOICE_KEYS = ("questions", "options", "defaults", "recommended")
 
@@ -79,7 +80,7 @@ def _tool_name(call) -> str:
 
 
 def _is_ask_user(name) -> bool:
-    return str(name or "").split(".")[-1] == "ask_user"
+    return re.sub(r"^mcp__\w+__", "", str(name or "").split(".")[-1]) == "ask_user"
 
 
 def _parse_json(value):
@@ -92,6 +93,31 @@ def _parse_json(value):
     except Exception:
         return None
     return parsed if type(parsed) is dict else None
+
+
+INCOMPLETE_ASK = '{"status":"incomplete","note":"Answer exceeds context. Stop. Do not infer choices or repeat this card."}'
+
+
+def compact_ask_result(text: str, limit: int = 0) -> str | None:
+    """Fit a question receipt without cutting JSON or treating partial choices as consent."""
+    data = _parse_json(text)
+    if not data or data.get("status") != "answered":
+        return None
+    packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    if len(packed) <= limit:
+        return packed
+    shown = data.get("displayed_choices")
+    if isinstance(shown, dict):
+        # This is a fresh parse. Only remove optional explanations, never user text,
+        # selected labels, review bindings, or instructions for the next step.
+        for choices in shown.values():
+            if isinstance(choices, list):
+                for choice in choices:
+                    if isinstance(choice, dict):
+                        choice.pop("description", None)
+        packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    # A context refit can fold the whole call. Only the hard tool limit needs a marker.
+    return INCOMPLETE_ASK if limit and len(packed) > limit else packed
 
 
 def selected_descriptions(options: list, selected: list) -> dict[str, str]:

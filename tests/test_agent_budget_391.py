@@ -533,6 +533,62 @@ def test_selected_descriptions_survive_refolding_without_crowding_out_answers():
     assert "layout" in tight and "light" in tight and "光" not in tight
 
 
+def test_long_card_survives_tool_limit_and_context_refit():
+    from ComfyArt.api import bot_asks
+    from ComfyArt.api.mcp_tools.bot_tools import question_result
+
+    options = [{"id": str(i), "label": f"Panel {i}", "description": "背光" * 240} for i in range(9)]
+    spec = bot_asks.validate_spec({"questions": [{
+        "id": "layout", "prompt": "Keep which panels?", "options": options,
+        "max_selections": 8, "collect_option_reasons": True,
+    }]})
+    answers = {"layout": {"selected": [str(i) for i in range(8)], "option_reasons": {"0": "Keep contrast"}}}
+    bot_asks.validate_answer(spec, [], "", answers)
+    receipt = question_result(spec, {"status": "answered", "answers": answers}, "")
+    raw = json.dumps(receipt, ensure_ascii=False)
+    assert len(raw) > local_llm.TOOL_RESULT_CAP
+    name = "mcp__comfyart__ask_user"
+    call = {"role": "assistant", "tool_calls": [_tc(0, name, {"questions": spec["questions"]})]}
+    group = [call, {"role": "tool", "tool_call_id": "t0", "content": raw}]
+    capped = local_llm.cap_tool_result(raw, name, {}, "zh")
+    policy = resolve_policy(user={}, env={})
+    window = (messages_tokens([call]) + 800) * 10 // 7
+    fitted, changed = agent_loop.compress(group, window=window, policy=policy)
+    assert changed and messages_tokens(fitted) <= window * 7 // 10 and group[-1]["content"] == raw
+    tiny, _ = agent_loop.compress(group, window=1500, policy=policy)
+    assert messages_tokens(tiny) <= 1050 and "Panel 7" in tiny[0]["content"]
+    for text in (capped, fitted[-1]["content"]):
+        assert len(text) <= local_llm.TOOL_RESULT_CAP
+        compact = json.loads(text)
+        assert compact["answers"] == answers
+        assert compact["displayed_choices"]["layout"] == [{"id": str(i), "label": f"Panel {i}"} for i in range(8)]
+        folded = agent_loop._summarize([[call, {**group[-1], "content": text}]])
+        assert "Panel 7" in folded and "Keep contrast" in folded and "Panel 8" not in folded
+
+
+def test_refolding_cannot_revive_a_superseded_choice_after_a_budget_gap():
+    def answer(i, other):
+        return [{"role": "assistant", "tool_calls": [_tc(i, "ask_user", {"prompt": "Layout?"})]},
+                {"role": "tool", "tool_call_id": f"t{i}",
+                 "content": json.dumps({"status": "answered", "other_text": other})}]
+
+    old = agent_loop._summarize([answer(0, "Old layout")])
+    previous = ({"content": f"{agent_loop._SUMMARY_HEAD}\n{old}"},)
+    folded = agent_loop._summarize([answer(1, "Custom layout " * 200)], previous=previous, cap=150)
+    assert "Old layout" not in folded and "Custom layout" not in folded
+
+    huge = answer(1, "Custom layout " * 400)
+    text = local_llm.cap_tool_result(huge[-1]["content"], "ask_user", {}, "en")
+    assert json.loads(text)["status"] == "incomplete"
+    huge[-1]["content"] = text
+    folded = agent_loop._summarize([huge], previous=previous)
+    assert "Old layout" not in folded and "incomplete" in folded
+    previous_step = answer(0, "Old layout")
+    previous_step[0]["tool_calls"][0]["function"]["arguments"] = json.dumps({"prompt": "Layout?" * 500})
+    refit, _ = agent_loop.compress(previous_step + huge, window=900, policy=resolve_policy(user={}, env={}))
+    assert "Old layout" not in str(refit) and refit[-1]["content"] == text
+
+
 def test_rolling_compaction_stays_bounded_and_keeps_the_latest_complete_step():
     heading = f"{agent_loop._SUMMARY_HEAD}\n"
     head = [{"role": "system", "content": "Keep the reference."},

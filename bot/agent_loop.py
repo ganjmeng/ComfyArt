@@ -24,7 +24,9 @@ from . import self_check as sc_mod
 from .guide import PAID_TOOLS
 from .plan_quote import canon_key
 from . import reasoning_boost
-from .assistant_history import _is_ask_user, _parse_json, ask_result_unanswered, selected_descriptions
+from .assistant_history import (
+    INCOMPLETE_ASK, _is_ask_user, _parse_json, ask_result_unanswered, compact_ask_result, selected_descriptions,
+)
 from .assistant_history import assistant_history_message as _assistant_history_message
 from .assistant_history import hide_unanswered_ask_choices as _hide_unanswered_ask_choices
 from .run_budget import ui_credits
@@ -589,7 +591,8 @@ def _summarize_ask_answers(function: dict, content: str) -> list[str]:
     return lines
 
 
-def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap: int = _SUMMARY_CAP) -> str:
+def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap: int = _SUMMARY_CAP,
+               incomplete: bool = False) -> str:
     previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
     answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
     lines = [line for line in previous_lines if not line.startswith(_ASK_ANSWER_LINE)]
@@ -610,13 +613,19 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
                 c = str(m.get("content") or "")
                 ask = asks.get(m.get("tool_call_id"))
                 if ask:
-                    answers.extend(_summarize_ask_answers(ask, c))
+                    if c == INCOMPLETE_ASK:
+                        answers.clear()
+                        lines.append("  → " + INCOMPLETE_ASK)
+                    else:
+                        answers.extend(_summarize_ask_answers(ask, c))
                     continue
                 lines.append("  → " + " ".join(c.split())[:160])
     from .local_llm import truncate_to_tokens
     # Keep recent, complete user answers before spending room on generic tool excerpts.
     retained = []
     answer_room = cap // 2
+    if incomplete:
+        answers.clear()
     for line in dict.fromkeys(reversed(answers)):
         record = _parse_json(line.removeprefix(_ASK_ANSWER_LINE))
         core = with_reasons = line
@@ -627,10 +636,12 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
             del record["option_reasons"]
             core = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
         size = text_tokens(core + "\n")
-        if size <= cap and (not retained or size <= answer_room):
-            retained.append((core, with_reasons, line))
-            cap -= size
-            answer_room -= size
+        # A missing correction must not bring back an older, superseded answer.
+        if size > cap or (retained and size > answer_room):
+            break
+        retained.append((core, with_reasons, line))
+        cap -= size
+        answer_room -= size
     # Prefer user reasons to displayed descriptions, even across different questions.
     answer_lines = [row[0] for row in retained]
     for tier in (1, 2):
@@ -704,6 +715,23 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
         if room >= answer_room or keep <= 1:
             break
         keep -= 1
+    # Keep user input intact. Shed optional descriptions first. If a whole
+    # question still exceeds the window, fold its call and answer together.
+    ask_ids = {tc["id"] for m in tail for tc in m.get("tool_calls") or []
+               if tc.get("id") and _is_ask_user((tc.get("function") or {}).get("name"))}
+    if ask_ids and room < 0:
+        for i, m in enumerate(tail):
+            if m.get("role") == "tool" and m.get("tool_call_id") in ask_ids and isinstance(m.get("content"), str):
+                if packed := compact_ask_result(m["content"]):
+                    tail[i] = {**m, "content": packed}
+        room = limit - messages_tokens(head + tail, img)
+        if room < 0 and len(tail[0].get("tool_calls") or []) == len(ask_ids) and (
+                len(tail) == len(ask_ids) + 1
+                and {m.get("tool_call_id") for m in tail[1:] if m.get("role") == "tool"} == ask_ids):
+            old, tail = groups, []
+            room = limit - messages_tokens(head, img)
+    # A missing correction in the verbatim tail invalidates older choices too.
+    incomplete = any(m.get("tool_call_id") in ask_ids and m.get("content") == INCOMPLETE_ASK for m in tail)
     summary = []
     if previous or old:
         row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
@@ -711,7 +739,7 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
         reserve = max(answer_room, min(_SUMMARY_RESERVE, limit // 10))
         cap = min(_SUMMARY_CAP, max(room, reserve) - message_tokens(row, img))
         if cap > 0:
-            condensed = _summarize(old, previous=previous, cap=cap)
+            condensed = _summarize(old, previous=previous, cap=cap, incomplete=incomplete)
             if condensed:
                 row["content"] += condensed
                 summary.append(row)
@@ -724,6 +752,7 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
     while messages_tokens(out, img) > limit and guard < 50:
         guard += 1
         idx = max((i for i, m in enumerate(out) if m.get("role") in ("tool", "user") and isinstance(m.get("content"), str)
+                   and m.get("tool_call_id") not in ask_ids
                    and i >= len(head) + len(summary) and text_tokens(m["content"]) > 60),
                   key=lambda i: message_tokens(out[i], img), default=None)
         if idx is None:
@@ -735,7 +764,7 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
         room = limit - messages_tokens(head + out[len(head) + 1:], img)
         row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
         cap = room - message_tokens(row, img)
-        condensed = _summarize(old, previous=previous, cap=cap) if cap > 0 else ""
+        condensed = _summarize(old, previous=previous, cap=cap, incomplete=incomplete) if cap > 0 else ""
         if condensed and message_tokens({**row, "content": row["content"] + condensed}, img) <= room:
             out[len(head)]["content"] = row["content"] + condensed
         else:
