@@ -2281,16 +2281,22 @@ def _view_call_label(call_id: str, position: int) -> str:
     return f"Tool call #{position} in this batch."
 
 
+def _crop_label(key: tuple) -> str | None:
+    target, _, _, x, y, w, h = key
+    return f"{target} ({x},{y}) {w}x{h}" if _canvas_handle(target) else None
+
+
 def _review_sheet(items: list[dict]) -> dict | None:
     """Bind each crop to its shape and source origin, even for two reads of one shape."""
     from ..api.bot_media import planner_crop_sheet
 
     labels, pixels = [], []
     for item in items:
-        (target, _, _, x, y, w, h), image = item["review_crop"]
-        if not _canvas_handle(target):
+        key, image = item["review_crop"]
+        label = _crop_label(key)
+        if not label:
             return None
-        labels.append(f"{target} ({x},{y}) {w}x{h}")
+        labels.append(label)
         pixels.append(base64.b64decode(image.split(",", 1)[1]))
     try:
         sheet = planner_crop_sheet(*pixels)
@@ -2328,7 +2334,10 @@ def _prior_crops(pending, messages, previews, viewed, current):
     key = current["review_crop"][0]
     for entry in prior:
         other = entry["review_crop"][0]
-        if other[:3] != key[:3] or other == key or entry["id"] == current["id"]:
+        # Each shape has its own source grid. Reject a changed grid even on A → B → A.
+        if other[0] == key[0] and other[1:3] != key[1:3]:
+            return []
+        if other == key or entry["id"] == current["id"]:
             return []
     return prior
 
@@ -3437,8 +3446,12 @@ class LocalLlmProvider(AgentProvider):
             await emit(BotEvent(t="notify", text=user_notice))
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if images:
+            caption = f"{_TOOL_IMAGES_PREFIX}{name}:"
+            if (item.get("native_crop") and isinstance(tc_id, str) and _VIEW_CALL_ID.fullmatch(tc_id)
+                    and (label := _crop_label(item["review_crop"][0]))):
+                caption += f" tool_call_id={tc_id}, source (x,y) {label}"
             out.append({"role": "user", "content": [
-                {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
+                {"type": "text", "text": caption},
                 *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
             ]})
         return out

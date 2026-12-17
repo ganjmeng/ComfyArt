@@ -222,7 +222,12 @@ class TestAgentLoop:
         assert len(reads) == (4 if review else 5)
 
     @pytest.mark.parametrize("review", [False, True], ids=["review-off", "review-on"])
-    async def test_serial_canvas_crops_keep_two_ordered_review_sheets(self, monkeypatch, review):
+    @pytest.mark.parametrize(("targets", "widths", "sheets"), [
+        ("aaabb", [64] * 5, [(0, 1, 2), (3, 4)]),
+        ("abc", [64, 80, 96], [(0, 1, 2)]),
+        ("aba", [64, 80, 96], [(0, 1), (2,)]),  # A changed size between reads.
+    ])
+    async def test_serial_canvas_crops_keep_two_ordered_review_sheets(self, monkeypatch, review, targets, widths, sheets):
         import base64
         import io
         from PIL import Image
@@ -231,19 +236,20 @@ class TestAgentLoop:
         requests = []
         colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (255, 0, 255)]
         calls = [_tc(i, "view_canvas", dict(ids=["shape:" + target], crop=dict(x=i, y=0, width=32, height=24)))
-                 for i, target in enumerate("aaabb")]
+                 for i, target in enumerate(targets)]
 
         async def request(session, method, url, *, headers, json_body=None, timeout=120):
             if not url.endswith("/chat/completions"):
                 return {"result": {"tools": [{"name": "view_canvas"}]}}
             i = len(requests)
             requests.append(json_body["messages"])
-            return {"choices": [{"message": dict(content="done" if i == 5 else "", tool_calls=calls[i:i + 1])}]}
+            return {"choices": [{"message": dict(content="done" if i == len(calls) else "", tool_calls=calls[i:i + 1])}]}
 
         async def crop(session, endpoint, name, args):
             data = io.BytesIO()
             Image.new("RGB", (32, 24), colors[args["crop"]["x"]]).save(data, "PNG")
-            reply = dict(id=args["ids"][0], source_width=64, source_height=64, width=32, height=24, crop=args["crop"])
+            reply = dict(id=args["ids"][0], source_width=widths[args["crop"]["x"]], source_height=64,
+                         width=32, height=24, crop=args["crop"])
             return json.dumps(reply), ["data:image/png;base64," + base64.b64encode(data.getvalue()).decode()]
 
         monkeypatch.setattr(provider, "_request_json", request)
@@ -252,18 +258,18 @@ class TestAgentLoop:
         turn = TurnRequest(chat_id="serial", user_text=f"[Review: {flag}]\n\nRead these crops.",
                            mcp_endpoint="http://x/mcp", model="m1")
         result = await provider.send(turn, _collect([]), TurnHandle())
-        assert not result.error and len(requests) == 6
+        assert not result.error and len(requests) == len(calls) + 1
         assert [m["tool_call_id"] for m in requests[-1] if m["role"] == "tool"] == [c["id"] for c in calls]
         rows = [(m["content"][0]["text"], part["image_url"]["url"]) for m in requests[-1]
                 if m["role"] == "user" and isinstance(m["content"], list)
                 for part in m["content"] if part["type"] == "image_url"]
-        groups = [(0, 1, 2), (3, 4)] if review else [(3,), (4,)]
+        groups = sheets if review else [(len(calls) - 2,), (len(calls) - 1,)]
         for (caption, url), group in zip(rows, groups, strict=True):
             image = Image.open(io.BytesIO(base64.b64decode(url.split(",")[1])))
             assert image.size == (32, 32 * len(group) - 8)
             for row, i in enumerate(group):
                 if review:
-                    assert f"tool_call_id=t{i}" in caption and f"({i},0) 32x24" in caption
+                    assert f"tool_call_id=t{i}" in caption and f"shape:{targets[i]} ({i},0) 32x24" in caption
                 assert image.getpixel((16, 12 + 32 * row)) == pytest.approx(colors[i], abs=12)
 
     @pytest.mark.parametrize("split_batch", [False, True], ids=["same-batch", "across-batches"])

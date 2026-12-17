@@ -242,6 +242,7 @@ AGENT_GUIDE = (
     "Distinguish tight clearance from clipping. For area targets, estimate the requested surface alone, "
     "excluding shadows. For material or craft claims, look for physical evidence at joins and lettering. "
     "If the overview is downscaled, use a 1:1 view_canvas crop for uncertain details when available. "
+    "Consecutive detail crops may share a sheet in call order. Match each to its shape ID and source coordinates. "
     "On 1:1 crops, similar_marks flags two similar shapes at source (x,y) and (next_x,y). "
     "For text, transcribe each marked character separately before reading the phrase. Preserve visible "
     "repetitions even when unexpected. A repeat can be intentional. No hint does not verify spelling. "
