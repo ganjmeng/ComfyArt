@@ -1,4 +1,4 @@
-"""An MCP crop creates one new editable placement of an existing canvas asset."""
+"""MCP crops and edge keys create new editable placements without altering the source."""
 
 import json
 from base64 import b64decode
@@ -17,7 +17,15 @@ from test_a_class_fullapp_e2e_911 import _bind_open_project
 from test_e2e_comment_edit import _png, app_url, mock_ws, pw  # noqa: F401
 from test_skill_e2e_portrait_studio import ws_forward  # noqa: F401
 
-SOURCE = _png(lambda d: d.rectangle((96, 96, 223, 255), fill=(80, 130, 200)))
+
+def _draw_source(draw):
+    draw.rectangle((0, 0, 511, 511), fill="white")
+    draw.rectangle((96, 96, 223, 255), fill=(80, 130, 200))
+    draw.rectangle((190, 220, 196, 226), fill="white")
+    draw.point((32, 32), fill=(230, 230, 230))
+
+
+SOURCE = _png(_draw_source)
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not (ROOT / "dist/index.html").is_file(), reason="needs built dist/")
@@ -143,8 +151,6 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert final[2]["parentId"] == frame_id and final[2]["x"] == 160
             assert final[2]["props"]["assetId"] == original["asset"]["id"]
             assert final[2]["props"]["crop"] == {"topLeft": {"x": 0.2, "y": 0.1}, "bottomRight": {"x": 1, "y": 1}}
-            source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
-            assert source.ok and await source.body() == SOURCE
             # The two crops share a source but occupy different pixels in the PSD.
             await page.evaluate("""([left, right]) => {
               const ed = window.__caEditor;
@@ -175,6 +181,50 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             vertical, = json.loads(mirror["content"][0]["text"])["shapes"]
             assert vertical["flip_y"] and "flip_x" not in vertical
             assert vertical["crop"] == {"left": 0.2, "top": 0, "right": 1, "bottom": 0.9}
+
+            edge_key = {"color": "#ffffff", "tolerance": 15, "softness": 20}
+            children = "(id) => window.__caEditor.getSortedChildIdsForParent(id)"
+            before_key = await page.evaluate(children, frame_id)
+            for invalid in ({"color": "white"}, {"tolerance": -1}, {"softness": 129}):
+                rejected = await call("place_image", {**exact, "edge_key": {**edge_key, **invalid}})
+                assert rejected["isError"]
+            blank = await call("place_image", {**exact, "edge_key": edge_key, "width": 64, "height": 64,
+                                               "crop": {"left": 0.75, "top": 0, "right": 1, "bottom": 0.25}})
+            assert blank["isError"] and "transparent" in blank["content"][0]["text"]
+            assert await page.evaluate(children, frame_id) == before_key
+
+            keyed = await call("place_image", {**exact, "edge_key": edge_key})
+            assert not keyed["isError"]
+            keyed_receipt = json.loads(keyed["content"][0]["text"])
+            keyed_id = keyed_receipt.pop("id")
+            assert keyed_receipt.pop("cleared_pixels") == 512 * 512 - 128 * 160 - 1
+            assert keyed_receipt.pop("softened_pixels") == 1
+            assert keyed_receipt == pytest.approx(receipt)
+            keyed_state = await page.evaluate("""([sourceId, keyedId]) => {
+              const editor = window.__caEditor;
+              const image = editor.getShape(sourceId);
+              const keyed = editor.getShape(keyedId);
+              return {image, asset: editor.getAsset(image.props.assetId),
+                      keyed, keyedAsset: editor.getAsset(keyed.props.assetId)};
+            }""", [original["image"]["id"], keyed_id])
+            assert keyed_state["image"] == original["image"] and keyed_state["asset"] == original["asset"]
+            for field in ("parentId", "x", "y"):
+                assert keyed_state["keyed"][field] == clone[field]
+            for field in ("w", "h", "crop"):
+                assert keyed_state["keyed"]["props"][field] == clone["props"][field]
+            keyed_src = keyed_state["keyedAsset"]["props"]["src"]
+            assert keyed_state["keyedAsset"]["id"] != original["asset"]["id"]
+            assert keyed_src != original["asset"]["props"]["src"]
+            keyed_file = await page.request.get(urljoin(page.url, keyed_src))
+            assert keyed_file.ok
+            with Image.open(BytesIO(await keyed_file.body())) as png:
+                assert png.format == "PNG" and png.mode == "RGBA" and png.size == (512, 512)
+                assert png.getpixel((0, 0))[3] == 0
+                assert 0 < png.getpixel((32, 32))[3] < 255
+                assert png.getpixel((193, 223)) == (255, 255, 255, 255)
+                assert png.getpixel((100, 100)) == (80, 130, 200, 255)
+            source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
+            assert source.ok and await source.body() == SOURCE
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()

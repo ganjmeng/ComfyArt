@@ -301,6 +301,17 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "place_image" and "edge_key" in args:
+            key = args["edge_key"]
+            if ("skill_image" in args or not isinstance(args.get("id"), str)
+                    or not args["id"].startswith("shape:") or not isinstance(key, dict)
+                    or key.keys() != {"color", "tolerance", "softness"}
+                    or not isinstance(key["color"], str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", key["color"])
+                    or type(key["tolerance"]) is not int or not 0 <= key["tolerance"] <= 100
+                    or type(key["softness"]) is not int or not 0 <= key["softness"] <= 128):
+                raise ValueError("edge_key requires a canvas shape id, #RRGGBB color, tolerance 0-100 and softness 0-128")
+            # A distinct browser command prevents older pages silently placing an opaque copy.
+            return await submit_command("place_keyed_image", args, PROJECT.get(), SLOW_S, chat=BOT_CHAT_ID.get())
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
@@ -1560,13 +1571,22 @@ SPECS: dict[str, dict] = {
         "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
-        "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id. "
+        "Match the destination aspect ratio to the cropped image. No generation. Returns the new shape id. "
         "When available, crop_width_px and crop_height_px estimate the crop from recorded asset dimensions "
         "(SVG preview only). scale_x and scale_y are canvas units per source pixel. Above 1, inspect detail "
         "at 1:1 before delivery. Enlarging adds no source detail.",
         {"id": {"type": "string", "description": "Canvas image shape id or attached image id such as loose:0. Never a URL."},
          "skill_image": _SKILL_IMAGE,
          "frame": _PLACE["frame"], **_REGION,
+         "edge_key": {**_schema({
+             "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+             "tolerance": {"type": "integer", "minimum": 0, "maximum": 100},
+             "softness": {"type": "integer", "minimum": 0, "maximum": 128},
+         }, ["color", "tolerance", "softness"]),
+             "description": "Optional for opaque project PNG/JPEG canvas shapes on a solid background. "
+             "Saves a local transparent PNG copy before cropping. Clears matching pixels connected to the "
+             "original edges within tolerance (max RGB channel difference), fading over the next softness levels. "
+             "Inspect the outline and print. Avoid similar subject colors or complex backgrounds."},
          "crop": _schema(
              {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
              ["left", "top", "right", "bottom"],

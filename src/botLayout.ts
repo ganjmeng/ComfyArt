@@ -7,6 +7,7 @@ import { chatIdAtom, settingsAtom } from './bot'
 import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
 import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
+import { clearEdgeColor } from './edgeKey'
 import { placeHtml } from './embeds'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
@@ -121,6 +122,73 @@ async function placeSourceImage(editor: Editor, args: Args) {
     editor.updateShape<TLImageShape>({ id: shapeId, type: 'image', props: placed.props })
   })
   return { id: shapeId, ...placed.metrics }
+}
+
+async function placeKeyedImage(editor: Editor, args: Args) {
+  const source = shapeOf(editor, args.id)
+  const asset = mediaAsset(editor, source)
+  const key = args.edge_key
+  if (!key || typeof key.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(key.color) ||
+      !Number.isInteger(key.tolerance) || key.tolerance < 0 || key.tolerance > 100 ||
+      !Number.isInteger(key.softness) || key.softness < 0 || key.softness > 128) {
+    throw new CanvasInputError('Invalid edge_key color, tolerance or softness')
+  }
+  if (source.type !== 'image' || asset?.type !== 'image' || asset.props.isAnimated ||
+      !isViewUrl(asset.props.src) || asset.meta.svgDownload || !['image/png', 'image/jpeg'].includes(asset.props.mimeType ?? '') ||
+      editor.getAncestorPageId(source) !== editor.getCurrentPageId()) {
+    throw new CanvasInputError('edge_key needs a static project PNG or JPEG on this page')
+  }
+  const { frame, x, y, props, metrics } = imagePlacement(editor, args, asset.props)
+  const revision = artboardContentRevision(editor, frame)
+  const checkPlacement = () => {
+    if (!editor.canCreateShape({ type: 'image' })) throw new CanvasInputError('Shape limit reached')
+    if (editor.getIsReadonly() || editor.getShape(source.id) !== source || editor.getAsset(asset.id) !== asset ||
+        editor.getShape(frame.id) !== frame || editor.getAncestorPageId(frame) !== editor.getCurrentPageId() ||
+        editor.isShapeOrAncestorLocked(frame) || artboardContentRevision(editor, frame) !== revision) {
+      throw new CanvasInputError('Source or destination changed or cannot be edited')
+    }
+  }
+  checkPlacement()
+  const { w, h, src } = asset.props
+  checkCropSize(w, h)
+  const image = new Image()
+  image.src = src
+  await image.decode()
+  if (image.naturalWidth !== w || image.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.drawImage(image, 0, 0)
+  const pixels = ctx.getImageData(0, 0, w, h)
+  for (let i = 3; i < pixels.data.length; i += 4) {
+    if (pixels.data[i] !== 255) throw new CanvasInputError('edge_key requires an opaque source')
+  }
+  const counts = clearEdgeColor(pixels, key)
+  if (!counts.cleared_pixels || counts.cleared_pixels + counts.softened_pixels === w * h) {
+    throw new CanvasInputError('No distinct foreground and edge color. Check the source and tolerance.')
+  }
+  const { left, top, right, bottom } = args.crop
+  let visible = false
+  for (let row = Math.floor(top * h); !visible && row < bottom * h; row++) {
+    for (let col = Math.floor(left * w); col < right * w; col++) {
+      if (pixels.data[4 * (row * w + col) + 3]) { visible = true; break }
+    }
+  }
+  if (!visible) throw new CanvasInputError('The selected crop would be transparent')
+  ctx.putImageData(pixels, 0, 0)
+  const png = await canvasBlob(canvas)
+  checkPlacement()
+  const ref = await uploadImage(png, 'edge-key.png')
+  const media = await toMedia(ref, 'image')
+  checkPlacement()
+  let id!: TLShapeId
+  editor.run(() => {
+    id = placeMedia(editor, media, ref.filename, x, y, props.w, frame.id)
+    editor.updateShape<TLImageShape>({ id, type: 'image', props: { ...props, altText: source.props.altText } })
+  })
+  if (editor.getShape(id)?.parentId !== frame.id) throw new CanvasInputError('Could not place the image')
+  return { id, ...metrics, ...counts }
 }
 
 const MAX_SHAPES = 300
@@ -694,6 +762,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
     return { id }
   },
+  place_keyed_image: placeKeyedImage,
   place_image: (editor, args) => {
     if (args.skill_image !== undefined || args._attached_image !== undefined) return placeSourceImage(editor, args)
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
