@@ -574,10 +574,8 @@ def _canvas_page(text: str, offset: int) -> str | None:
     def encode(data):
         return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
-    # On oversized replies prioritize complete shape records over cross-record hints.
-    # Pagination can remove one side of a pair.
-    scene.pop("text_box_overlaps", None)
-    scene.pop("image_reuse", None)
+    # Pack whole layers first. Optional pair hints must never move the page boundary.
+    hints = {key: scene.pop(key, None) for key in ("image_reuse", "text_box_overlaps")}
     shapes = scene.pop("shapes")
     # Large selections or page lists must not crowd out the first layer.
     first_page = {**scene, "shapes": shapes[:1]}
@@ -601,7 +599,20 @@ def _canvas_page(text: str, offset: int) -> str | None:
         batch.append(shape)
     if len(batch) < len(shapes):
         scene.update(truncated=True, next_offset=offset + len(batch))
-    out = encode({**scene, "shapes": batch})
+    page = {**scene, "shapes": batch}
+    visible = {s["id"] for s in batch if isinstance(s, dict) and isinstance(s.get("id"), str)}
+    for key, pairs in hints.items():
+        if not isinstance(pairs, list):
+            continue
+        for pair in pairs[:8]:
+            ids = pair.get("ids") if isinstance(pair, dict) else pair
+            if not (isinstance(ids, list) and len(ids) == 2
+                    and all(isinstance(sid, str) and sid in visible for sid in ids)):
+                continue
+            candidate = {**page, key: [*page.get(key, []), pair]}
+            if len(encode(candidate)) <= TOOL_RESULT_CAP:
+                page = candidate
+    out = encode(page)
     return out if len(out) <= TOOL_RESULT_CAP else None
 
 

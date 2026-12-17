@@ -126,6 +126,32 @@ def test_canvas_pagination_drops_cross_page_hints():
     assert {"text_box_overlaps", "image_reuse"}.isdisjoint(page)
 
 
+@pytest.mark.parametrize("key", ["image_reuse", "text_box_overlaps"])
+def test_canvas_pagination_retains_only_visible_pairs_that_fit(key):
+    from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
+
+    kind = "image" if key == "image_reuse" else "ca-text"
+    shapes = [{"id": f"shape:{i}", "type": kind, "name": ""} for i in range(5)]
+    shapes[-1]["name"] = "x" * 200
+    scene = {"page": "page:1", "shapes": shapes}
+
+    def pair(i, j):
+        ids = [f"shape:{i}", f"shape:{j}"]
+        return {"ids": ids, "iou_percent": 50.0} if key == "image_reuse" else ids
+
+    retained, over_budget, cross_page = pair(0, 1), pair(2, 3), pair(3, 4)
+    expected = {"page": scene["page"], "shapes": shapes[:4], "truncated": True, "next_offset": 4}
+    with_hint = {**expected, key: [retained]}
+    # Leave room for precisely the first on-page hint after packing the shapes.
+    shapes[0]["name"] = "x" * (TOOL_RESULT_CAP - len(json.dumps(with_hint, separators=(",", ":"))))
+
+    assert json.loads(cap_tool_result(json.dumps(scene), "get_canvas", {}, "en")) == expected
+    raw = json.dumps({**scene, key: [cross_page, retained, over_budget]})
+    capped = cap_tool_result(raw, "get_canvas", {}, "en")
+    assert json.loads(capped) == with_hint
+    assert len(capped) <= TOOL_RESULT_CAP
+
+
 # --- vectorize_image ---------------------------------------------------------------------------------
 
 async def test_vectorize_image_happy(bot_client):
