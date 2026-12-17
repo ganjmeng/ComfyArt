@@ -848,6 +848,61 @@ async def test_wait_suggests_review_comparison_for_matching_canvas_inputs(monkey
         assert "review_compare" not in receipt and "review_roles" not in receipt
 
 
+@pytest.mark.parametrize("case", [
+    "two_jobs", "long_prompts", "six_tiles", "too_many_tiles", "unknown_job", "different_roles",
+    "different_order", "invalid_row", "duplicate_job", "duplicate_output", "input_collision", "job_collision", "tight",
+])
+def test_wait_review_comparison_for_separate_jobs(monkeypatch, case):
+    count = {"six_tiles": 4, "too_many_tiles": 5}.get(case, 2)
+    inputs = ["shape:content", "shape:style"]
+    roles = ["content", "style"]
+    jobs = [f"shape:job{i}" for i in range(count)]
+    outputs = [f"shape:out{i}" for i in reversed(range(count))]
+    index = {}
+    for job in jobs:
+        refs = inputs[::-1] if case == "different_order" and job == jobs[-1] else inputs
+        modes = roles[::-1] if case == "different_roles" and job == jobs[-1] else roles
+        local_llm._remember_review_inputs(index, {"refs": refs, "ref_modes": modes}, json.dumps({"ids": [job]}))
+
+    rows = [
+        dict(id=job, status="done", placed=True, delivered=1, generation_succeeded=True,
+             shapes=[output], delivered_size={"width": 800, "height": 600})
+        for job, output in zip(reversed(jobs), outputs)
+    ]
+    if case == "unknown_job":
+        rows[-1]["id"] = "shape:unknown"
+    if case == "invalid_row":
+        rows[-1]["delivered"] = 2
+    if case == "duplicate_job":
+        rows[-1]["id"] = rows[0]["id"]
+    if case == "duplicate_output":
+        outputs[-1] = outputs[0]
+        rows[-1]["shapes"] = [outputs[-1]]
+    if case in ("input_collision", "job_collision"):
+        outputs[-1] = inputs[0] if case == "input_collision" else jobs[-1]
+        rows[-1]["shapes"] = [outputs[-1]]
+
+    if case == "long_prompts":
+        for row in rows:
+            row["prompt"] = "x" * 2100
+    raw = json.dumps({"status": "done", "results": rows})
+    if case == "tight":
+        fallback = local_llm._append_wait_refs_hint(raw, review=True)
+        monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", len(fallback))
+    receipt = json.loads(local_llm._append_wait_refs_hint(raw, review=True, review_inputs=index))
+    # The optional comparison must not change what the ordinary receipt retains.
+    assert receipt["results"] == json.loads(local_llm._append_wait_refs_hint(raw, review=True))["results"]
+    assert receipt["review_next"]["arguments"]["ids"] == list(dict.fromkeys(outputs))
+    if case in ("two_jobs", "long_prompts", "six_tiles"):
+        args = {"ids": inputs + outputs, "contact_sheet": True}
+        if case == "six_tiles":
+            args["max_px"] = 1536
+        assert receipt["review_compare"] == {"name": "view_canvas", "arguments": args}
+        assert receipt["review_roles"] == roles + ["output"] * count
+    else:
+        assert "review_compare" not in receipt and "review_roles" not in receipt
+
+
 @pytest.mark.parametrize("count", [1, 8])
 def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch, count):
     row = {"placed": True, "status": "done", "shapes": [f"shape:art{i}" for i in range(count)],

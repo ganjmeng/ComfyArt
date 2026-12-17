@@ -540,21 +540,49 @@ def _remember_review_inputs(index: _ReviewInputs, args: dict, raw: str) -> None:
     index[job] = ids, roles
 
 
-def _review_comparison(data: dict, inputs: tuple[list[str], list[str]], output: str, lang: str) -> str | None:
-    ids, roles = inputs
-    if output in ids or not _canvas_handle(output):
+def _review_comparison(data: dict, index: _ReviewInputs, outputs: list[str], lang: str) -> str | None:
+    """One shared reference set, one distinct placed image per submitted job."""
+    rows = data["results"]
+    if len(rows) != len(outputs) or not 1 <= len(outputs) <= 5:
         return None
+    # outputs are deduplicated in receipt order. Reject ambiguous joins rather
+    # than guessing a source from submission order or the first visible shape.
+    jobs = set()
+    shared = None
+    for row, output in zip(rows, outputs):
+        if not isinstance(row, dict):
+            return None
+        job = row.get("id")
+        if (not _canvas_handle(job) or job in jobs or row.get("job_id", job) != job
+                or type(row.get("delivered")) is not int or row["delivered"] != 1
+                or row.get("generation_succeeded") is not True or row.get("cancelled") or row.get("error")
+                or row.get("shapes") != [output] or row.get("shape_id", output) != output
+                or not _canvas_handle(output)):
+            return None
+        inputs = index.get(job)
+        if not inputs or (shared and shared != inputs):
+            return None
+        jobs.add(job)
+        shared = inputs
+    ids, roles = shared
+    tiles = ids + outputs
+    if len(tiles) > 6 or len(set(tiles)) != len(tiles) or not jobs.isdisjoint(tiles):
+        return None
+    args = {"ids": tiles, "contact_sheet": True}
+    if len(tiles) > 4:
+        args["max_px"] = 1536  # Three columns, same per-tile budget as review_next.
     hint = (
         " 需对照时可改用 review_compare，按 review_roles 核对当前画布。用途来自请求，非保真证明。"
-        "逐项说明必须保留的特征有无偏差，不能用美感抵消。看不到参考时仅查成品，保真待验。"
+        "延展前逐张对照原件与设计稿，分清必须保留的细节和允许的变化。核对可见连接、间距和方向，"
+        "不要把反复出现的偏差当作保真。美感另评。看不到参考时仅查成品，保真待验。"
         if lang == "zh" else
         " If comparison is needed, use review_compare instead. review_roles are requested uses, not proof. "
-        "Check current canvas details required for fidelity separately from aesthetics. "
+        "Before extending, compare each output to its sources. Separate required features from allowed changes. "
+        "Check visible connections, gaps and orientation. Repeated drift is not fidelity. Judge aesthetics separately. "
         "If references are unavailable, inspect only the output and leave fidelity unverified."
     )
-    compared = dict(data, review_hint=data["review_hint"] + hint, review_roles=[*roles, "output"],
-                    review_compare={"name": "view_canvas", "arguments": {
-                        "ids": [*ids, output], "contact_sheet": True}})
+    compared = dict(data, review_hint=data["review_hint"] + hint, review_roles=roles + ["output"] * len(outputs),
+                    review_compare={"name": "view_canvas", "arguments": args})
     packed = json.dumps(compared, ensure_ascii=False, separators=(",", ":"))
     return packed if len(packed) <= TOOL_RESULT_CAP else None
 
@@ -629,22 +657,17 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False,
             " If allowed, check unseen outputs against the brief in order using review_next "
             "then review_more if present. Flag unverified items."
         )
-        if review_inputs and len(results) == len(images) == 1:
-            row, output = results[0], images[0]
-            job = row.get("id")
-            if (_canvas_handle(job) and row.get("job_id", job) == job
-                    and type(row.get("delivered")) is int and row["delivered"] == 1
-                    and row.get("generation_succeeded") is True and not row.get("cancelled")
-                    and row.get("shapes") == [output] and row.get("shape_id", output) == output
-                    and output != job and not row.get("error") and (inputs := review_inputs.get(job))):
-                if comparison := _review_comparison(data, inputs, output, lang):
-                    return comparison
-        # Never truncate an otherwise usable receipt to fit optional guidance.
+        # Establish the normal delivery receipt first. Long prompts may already
+        # have been omitted, but never drop extra fields to fit a comparison.
         suggested = json.dumps(data, ensure_ascii=False)
-        if len(suggested) <= TOOL_RESULT_CAP:
+        if len(suggested) > TOOL_RESULT_CAP:
+            suggested = _compact_wait_result(suggested)
+            if suggested and review_inputs:
+                data = json.loads(suggested)
+        if suggested:
+            if review_inputs and (comparison := _review_comparison(data, review_inputs, images, lang)):
+                return comparison
             return suggested
-        if packed := _compact_wait_result(suggested):
-            return packed
         if len(images) > 1:
             # The action and the actual job bindings matter more than the long examples.
             brief = dict(data, refs_hint=(
