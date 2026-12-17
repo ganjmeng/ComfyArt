@@ -264,6 +264,77 @@ async def test_stuck_no_progress_after_one_nudge(monkeypatch, store):
     assert len(r.mcp) == 8                        # 4 unchanged -> nudge -> 4 unchanged -> stop
 
 
+@pytest.mark.parametrize(("multi", "canvas_order"), [
+    pytest.param(False, None, id="single-choice"),
+    pytest.param(True, None, id="grouped-free-text"),
+    pytest.param(False, "before", id="canvas-before-single-choice"),
+    pytest.param(True, "after", id="canvas-after-grouped-free-text"),
+])
+async def test_distinct_answered_ask_cards_reach_next_step(monkeypatch, store, multi, canvas_order):
+    options = [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]
+    cards = []
+    for prompt in ("确认风格", "确认配色", "确认版式", "确认文案"):
+        if multi:
+            cards.append({"questions": [
+                {"id": "q", "prompt": prompt, "options": [], "allow_other": True},
+                {"id": "alt", "prompt": "保留备选？", "options": options},
+            ]})
+        else:
+            cards.append({"prompt": prompt, "options": options})
+
+    receipts = []
+
+    def mcp(name, args, i):
+        if name == "get_canvas":
+            result = {"shapes": []}
+        elif multi:
+            result = {"status": "answered", "answers": {
+                "q": {"other_text": f"自定义 {i}"}, "alt": {"selected": ["a"]}}}
+        else:
+            result = {"status": "answered", "selected": ["a"]}
+        receipts.append(result)
+        return json.dumps(result)
+
+    def batch(spec):
+        ask, read = ("ask_user", spec), ("get_canvas", {})
+        return {None: (ask,), "before": (read, ask), "after": (ask, read)}[canvas_order]
+
+    script = [calls(*batch(spec)) for spec in cards] + [reply("已记录偏好")]
+    r = Rig(monkeypatch, script, store=store, mcp=mcp)
+    res, _ = await r.send("分步确认设计偏好")
+    assert stop_of(res)["reason"] == "done" and len(r.requests) == 5
+    # No stall nudge after the last card. Every result reaches the next model step.
+    size = len(batch(cards[-1]))
+    assert len(receipts) == len(cards) * size
+    tail = r.requests[-1][-size:]
+    assert [row["role"] for row in tail] == ["tool"] * size
+    assert [json.loads(row["content"]) for row in tail] == receipts[-size:]
+
+
+def test_ask_progress_excludes_repeat_and_unanswered_cards():
+    t = ProgressTracker()
+    for i in range(5):
+        args = {"questions": [{"id": str(i), "prompt": "  相同问题  ", "allow_other": True}]}
+        result = {"status": "answered", "answers": {str(i): {"other_text": str(i)}}}
+        obs = StepObservation("ask_user", local_llm._call_key("ask_user", args), json.dumps(result))
+        reason = t.observe(i, [obs])
+        if i < 4:
+            assert reason is None
+        if i == 0:
+            t = ProgressTracker.restore(t.snapshot())
+    assert reason == "same_tool"
+    for other in (obs, StepObservation("update_shapes", "{}", "{}")):
+        t = ProgressTracker()
+        t.observe(1, [obs, other])
+        assert not t.answered_prompts
+    for result in ({"status": "answered", "skipped": True}, {"status": "timeout"}, {"status": "answered"}):
+        t = ProgressTracker()
+        for i in range(4):
+            key = local_llm._call_key("ask_user", {"prompt": f"问题 {i}"})
+            reason = t.observe(i, [StepObservation("ask_user", key, json.dumps(result))])
+        assert reason == "no_progress"
+
+
 async def test_shape_edit_hint_keeps_same_tool_stop(monkeypatch, store):
     def script(_, n):
         return calls(("update_shapes", {"updates": [{"id": "shape:a", "x": n}]}), ("get_canvas", {}))
