@@ -304,6 +304,13 @@ async def _contact_sheet(args, timeout):
     result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
     for tile, info in zip(result["tiles"], tile_info):
         tile.update(info)
+    if panels and any(any(tile["trim_px"].values()) for tile in tile_info):
+        result["placement_review"] = (
+            "Compare with the full panels for clipped text or subjects. If one edge clips, "
+            "preview a shift with the returned crops as tile_crops, omitting tile_ratio. "
+            "Keep width and height fixed and move x or y toward the lost content by at most "
+            "that side's trim_px. If opposite edges clip, flag for recomposition."
+        )
     return result
 
 

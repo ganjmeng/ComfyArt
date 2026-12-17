@@ -804,7 +804,9 @@ async def test_contact_sheet_previews_target_ratio_before_scaling(monkeypatch):
 
     monkeypatch.setattr(canvas, "submit_command", render)
     wide = dict(args, tile_ratio="21:9")
-    tiles = (await view(wide))["tiles"]
+    centered = await view(wide)
+    tiles = centered["tiles"]
+    assert "trim_px" in centered["placement_review"] and "tile_crops" in centered["placement_review"]
     assert requests == expected == [t["crop"] for t in tiles]
     assert [t["trim_px"] for t in tiles] == [
         dict(left=0, top=2, right=0, bottom=3), dict(left=4, top=0, right=5, bottom=0),
@@ -819,6 +821,11 @@ async def test_contact_sheet_previews_target_ratio_before_scaling(monkeypatch):
         with pytest.raises(ValueError):
             await view({**wide, **bad})
     assert requests == expected
+    # Exact fits and explicit reframing do not ask for another pass.
+    assert "placement_review" not in await view(dict(wide, tile_crops=expected))
+    shifted = [dict(expected[0], y=2), dict(expected[1], x=1)]
+    assert "placement_review" not in await view(dict(args, tile_crops=shifted))
+    assert requests[-2:] == shifted
     # The centered preview fits, but the declared panel spills beyond the source.
     with pytest.raises(ValueError):
         await view(dict(wide, tile_crops=[panels[0], dict(panels[1], x=2)]))
