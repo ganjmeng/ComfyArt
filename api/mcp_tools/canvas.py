@@ -33,6 +33,12 @@ _ID = {"type": "string", "description": "shape id exactly as get_canvas returns 
 _IDS = {"type": "array", "items": {"type": "string"}}
 _POINT = {"type": "number"}
 _REGION = {"x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT}
+# Match imagePlacement in botLayout.ts. Other tools can extend past the frame.
+_PLACE_IMAGE_BOUNDS = "Use frame-local x, y >= 0 with x + width <= frame width and y + height <= frame height."
+_PLACE_IMAGE_RATIO = (
+    "Use original asset pixels, not preview dimensions. Keep width within 0.5 canvas units of "
+    "height * source_width * (right - left) / (source_height * (bottom - top))."
+)
 _PLACE = {
     "frame": {"type": "string", "description": "frame id to place the result inside"},
     "near": {"type": "string", "description": "shape id to place the result next to"},
@@ -434,6 +440,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        except ValueError as exc:
+            if action == "place_image":
+                if str(exc) == "the destination rectangle must be inside the frame":
+                    raise ValueError(f"{exc}. {_PLACE_IMAGE_BOUNDS}") from exc
+                if str(exc) == "the destination aspect ratio must match the cropped image":
+                    raise ValueError(f"{exc}. {_PLACE_IMAGE_RATIO}") from exc
+            raise
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:
@@ -1598,15 +1611,19 @@ SPECS: dict[str, dict] = {
     "place_image": _tool(
         "Place a new editable copy of an image inside a frame without changing its source. "
         "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
-        "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
+        f"{_PLACE_IMAGE_BOUNDS} Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
-        "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id. "
+        f"Match the destination aspect ratio to the cropped image. {_PLACE_IMAGE_RATIO} "
+        "No generation or upload. Returns the new shape id. "
         "When available, crop_width_px and crop_height_px estimate the crop from recorded asset dimensions "
         "(SVG preview only). scale_x and scale_y are canvas units per source pixel. Above 1, inspect detail "
         "at 1:1 before delivery. Enlarging adds no source detail.",
         {"id": {"type": "string", "description": "Canvas image shape id or attached image id such as loose:0. Never a URL."},
          "skill_image": _SKILL_IMAGE,
-         "frame": _PLACE["frame"], **_REGION,
+         "frame": _PLACE["frame"],
+         "x": {"type": "number", "minimum": 0}, "y": {"type": "number", "minimum": 0},
+         "width": {"type": "number", "exclusiveMinimum": 0},
+         "height": {"type": "number", "exclusiveMinimum": 0},
          "crop": _schema(
              {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
              ["left", "top", "right", "bottom"],
