@@ -691,6 +691,30 @@ def test_panel_boxes_with_downsampled_horizontal_dividers():
     assert _panel_boxes(gradient.resize((width, height), Image.Resampling.BOX)) == []
 
 
+def test_flat_rules_on_pale_art_require_repeated_edges_and_distinct_neighbors():
+    from PIL import Image
+    from ComfyArt.api.canvas_preview import _panel_boxes
+
+    board = Image.new("RGBA", (200, 150), "#fffbf7")
+    board.paste("orange", (10, 8, 90, 37))
+    board.paste("navy", (0, 46, 50, 95))
+    board.paste("teal", (50, 78, 200, 95))
+    board.paste("red", (92, 120, 167, 146))
+    for top in (44, 95):
+        board.paste("#dcdcdc", (0, top, 200, top + 2))
+    # The first rule touches cream on both sides for three quarters of its length.
+    boxes = [(0, 0, 200, 44), (0, 46, 200, 95), (0, 97, 200, 150)]
+    assert _panel_boxes(board) == boxes
+    assert _panel_boxes(board.transpose(Image.Transpose.TRANSPOSE)) == [
+        (t, l, b, r) for l, t, r, b in boxes]
+    # A blended edge next to the second rule belongs to that same gutter.
+    board.paste("#ededed", (0, 97, 200, 98))
+    assert _panel_boxes(board) == boxes[:2] + [(0, 98, 200, 150)]
+    # Two rules crossing a continuous field with only localized changes.
+    board.paste("#fffbf7", (18, 46, 200, 95))
+    assert _panel_boxes(board) == []
+
+
 async def test_panel_suggestions_from_confirmed_source_pixels(monkeypatch):
     import base64
     import io

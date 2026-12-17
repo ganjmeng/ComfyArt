@@ -85,6 +85,40 @@ def _pale_panel(row, previous, current):
     return None
 
 
+def _flat_gutters(sample, offset):
+    """Find repeated uniform rules, including gray on cream and white on pale art."""
+    import numpy as np
+
+    colors, flat = _flat_lines(sample, 12, .97)
+    if flat.all() or flat.sum() < 2:
+        return []
+    # A rule can touch a plain margin. Split at tone changes within flat runs too.
+    jumps = np.abs(np.diff(colors, axis=0)).max(axis=1) > 10
+    edges = np.flatnonzero((flat[:-1] != flat[1:]) | (flat[:-1] & flat[1:] & jumps)) + 1
+    gaps = []
+    for a, b in zip(edges, edges[1:]):
+        if not flat[a] or a < offset or b + offset > len(sample) or b - a > len(sample) * .05:
+            continue
+        tone = np.median(colors[a:b], axis=0)
+        before = sample[a - offset].astype(np.int16)
+        after = sample[b + offset - 1]
+        if any((np.abs(side - tone).max(axis=1) > 10).mean() < .9 for side in (before, after)):
+            continue
+        # Resizing can leave an adjacent flat fringe on the same rule.
+        if gaps and gaps[-1].stop == a:
+            a = gaps.pop().start
+        gaps.append(range(a, b))
+
+    # Matching rules alone often decorate one continuous illustration.
+    if not 2 <= len(gaps) <= 11:
+        return []
+    widths = [len(g) for g in gaps]
+    tones = [np.median(colors[g.start:g.stop], axis=0) for g in gaps]
+    if max(widths) > min(2 * min(widths), .05 * len(sample)) or np.ptp(tones, axis=0).max() > 12:
+        return []
+    return gaps
+
+
 def _strip_boxes(pixels):
     """Recover repeated full-bleed gutters blended with the art during resizing."""
     import numpy as np
@@ -97,16 +131,22 @@ def _strip_boxes(pixels):
         peak = light[2:-2] - np.maximum(light[:-4], light[4:])
         cuts = np.flatnonzero(((peak > 25) & (light[2:-2] >= 140)).mean(axis=1) >= .90) + 2
         if len(cuts) < 2:
-            return []
-        gaps = np.split(cuts, np.flatnonzero(np.diff(cuts) > 1) + 1)
+            offset = max(2, round(len(sample) * .004))
+            gaps = _flat_gutters(sample, offset)
+            minimum = .2  # A flat rule may touch matching pale margins on both sides.
+        else:
+            offset, minimum = 2, .4
+            gaps = np.split(cuts, np.flatnonzero(np.diff(cuts) > 1) + 1)
         if not 2 <= len(gaps) <= 11:
             return []
         # Paired rules on a continuous background are not panel boundaries.
+        contrast = []
         for gap in gaps:
-            before = sample[gap[0] - 2].astype(np.int16)
-            after = sample[gap[-1] + 2]
-            if (np.abs(before - after).max(axis=1) > 22).mean() < .4:
-                return []
+            before = sample[gap[0] - offset].astype(np.int16)
+            after = sample[gap[-1] + offset]
+            contrast.append((np.abs(before - after).max(axis=1) > 22).mean())
+        if min(contrast) < minimum or (minimum < .4 and np.mean(contrast) < .4):
+            return []
         starts = [0] + [int(g[-1]) + 1 for g in gaps]
         ends = [int(g[0]) for g in gaps] + [len(lines)]
         spans = list(zip(starts, ends))
@@ -163,11 +203,11 @@ def _panel_boxes(image):
                     boxes.append((panel[0], top, panel[1], bottom))
             boxes.append((left, top, right, bottom))
             previous = (left, right)
-    if len(boxes) < 2:
-        return _strip_boxes(pixels)
     # A few decorative blocks on an otherwise sparse board are ambiguous.
     area = sum((r - l) * (b - t) for l, t, r, b in boxes)
-    return boxes if len(boxes) <= 12 and area >= .15 * w * h else []
+    if len(boxes) < 2 or area < .15 * w * h:
+        return _strip_boxes(pixels)
+    return boxes if len(boxes) <= 12 else []
 
 
 def panel_candidates(args, reply, png, *, required=True):
