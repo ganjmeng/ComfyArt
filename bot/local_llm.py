@@ -2105,6 +2105,27 @@ KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM e
 _TOOL_IMAGES_PREFIX = "Images returned by "
 
 
+def _preview_tile_hint(tiles: object, w: int, h: int, size: tuple[int, int]) -> str:
+    """Estimate each tile's footprint after the whole sheet was resized for vision."""
+    if size[0] > w or size[1] > h or not isinstance(tiles, list) or not 2 <= len(tiles) <= 6:
+        return ""
+    sizes = []
+    for tile in tiles:
+        if not isinstance(tile, dict):
+            return ""
+        x, y, tw, th = (tile.get(k) for k in ("x", "y", "width", "height"))
+        if not all(type(n) is int for n in (x, y, tw, th)):
+            return ""
+        if min(x, y) < 0 or min(tw, th) < 1 or x + tw > w or y + th > h:
+            return ""
+        # JPEG rounding can make the two scale factors slightly different.
+        width, height = round(tw * size[0] / w), round(th * size[1] / h)
+        sizes.append(f"{width or '<1'}x{height or '<1'}")
+    label = (f"Each tile is approximately {sizes[0]}" if len(set(sizes)) == 1 else
+             "Approximate tile sizes in preview order: " + ", ".join(sizes))
+    return f" {label} px. For closer inspection, view one source crop separately."
+
+
 def _tool_image_message(name: str, result_text: str, images: list[str], *,
                         call_id: str, position: int = 1) -> dict:
     copies = [_planner_image_copy(url) for url in images]
@@ -2122,6 +2143,7 @@ def _tool_image_message(name: str, result_text: str, images: list[str], *,
         if type(w) is int and type(h) is int and w > 0 and h > 0 and (w, h) != size:
             caption += (f" Preview encoded at {size[0]}x{size[1]} from a {w}x{h} render."
                         " Tile positions refer to the render. Use source pixels for crop requests.")
+            caption += _preview_tile_hint(meta.get("tiles"), w, h, size)
     return {"role": "user", "content": [
         {"type": "text", "text": caption},
         *({"type": "image_url", "image_url": {"url": url}} for url, _ in copies),

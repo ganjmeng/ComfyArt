@@ -682,7 +682,14 @@ async def test_tool_images_use_the_planner_jpeg_and_unreadable_ones_stay_blocked
     assert user_notice(blocked.code, "en").startswith("This reference image can't be read directly")
 
     provider = local_llm.LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
-    receipt = '{"width":2000,"height":1000,"tiles":[]}'
+    receipt = json.dumps({
+        "width": 2000,
+        "height": 1000,
+        "tiles": [
+            {"id": "shape:a", "x": 2, "y": 2, "width": 900, "height": 600},
+            {"id": "shape:b", "x": 1002, "y": 2, "width": 800, "height": 500},
+        ],
+    })
 
     async def fake_mcp(*args):
         return receipt, [raw_url]
@@ -702,6 +709,14 @@ async def test_tool_images_use_the_planner_jpeg_and_unreadable_ones_stay_blocked
         assert f"tool_call_id={messages[-2]['tool_call_id']}" in caption["text"]
         assert image["image_url"]["url"] == planned
         assert "1568x784" in caption["text"] and "2000x1000" in caption["text"]
+        assert "Approximate tile sizes in preview order: 706x470, 627x392 px" in caption["text"]
+
+    # Never shift later tile labels past missing or invalid geometry.
+    tiles = json.loads(receipt)["tiles"]
+    tiles[0].update(width=800, height=500)
+    assert "Each tile is approximately 627x392 px" in local_llm._preview_tile_hint(tiles, 2000, 1000, (1568, 784))
+    tiles[0]["x"] = 1201
+    assert not local_llm._preview_tile_hint(tiles, 2000, 1000, (1568, 784))
 
 
 def _png_ihdr(width: int, height: int) -> bytes:
