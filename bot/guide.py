@@ -202,6 +202,8 @@ AGENT_GUIDE = (
     "when review is enabled. Keep max_px at least as large as the crop. crop_pixels compares actual 1x "
     "readbacks to the first matching crop this turn (baseline, changed, unchanged). Inspect changes for "
     "occlusion before delivery. A difference alone does not imply a defect. "
+    "If present, crop_changed_bounds_px encloses differences within the crop in absolute source pixels. "
+    "Inspect that area for unintended changes. It can include unchanged gaps between edits. "
     "An unchanged crop verifies only that region. A skipped read is not a pixel comparison. "
     "If a required 1x read returns the wrong dimensions, recheck once if allowed, then report "
     "any remaining uncertainty. "
