@@ -517,7 +517,10 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         reply = {"png": base64.b64encode(png.getvalue()).decode()}
         if "crop" in options:
             requested_crops.append((shape, options["crop"]))
-            reply.update({**sources[ids.index(shape)], "crop": options["crop"], **preview_metadata})
+            geometry = {key: value for key, value in options["crop"].items() if key != "contrast_against"}
+            reply.update({**sources[ids.index(shape)], "crop": geometry, **preview_metadata})
+            if "contrast_against" not in options["crop"]:
+                reply.pop("contrast_margins_px", None)
         else:
             reply.update(sources[ids.index(shape)])
         return reply
@@ -595,6 +598,35 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         await view({**same, "tile_crops": [crops[0], dict(reversed(list(crops[0].items())))]})
     assert len(requested_crops) == 2
 
+    paper = "#aBc123"
+    measured_crop = {**crops[0], "contrast_against": paper}
+    measured_args = {**cropped_args, "tile_crops": [measured_crop, crops[1]]}
+    requested_crops.clear()
+    for invalid in (
+        {**cropped_args, "tile_crops": [crops[0], {**crops[1], "contrast_against": "#123"}]},
+        {**same, "tile_crops": [measured_crop, {**crops[0], "contrast_against": "#ffffff"}]},
+    ):
+        with pytest.raises(ValueError):
+            await view(invalid)
+    assert requested_crops == []
+
+    margins = dict(left=1, top=2, right=3, bottom=4)
+    for measurement in (margins, None):
+        preview_metadata["contrast_margins_px"] = measurement
+        measured, unmeasured = (await view(measured_args))["tiles"]
+        assert requested_crops[-2:] == [(ids[0], measured_crop), (ids[1], crops[1])]
+        assert measured == {**first, "contrast_against": paper, "contrast_margins_px": measurement}
+        assert unmeasured == second
+    del preview_metadata["contrast_margins_px"]
+    with pytest.raises(ValueError):
+        await view(measured_args)
+    for invalid in ({}, {**margins, "left": True}, {**margins, "top": -1},
+                    {**margins, "right": 95}, {**margins, "bottom": 46}):
+        preview_metadata["contrast_margins_px"] = invalid
+        with pytest.raises(ValueError):
+            await view(measured_args)
+    preview_metadata.clear()
+
     sized = {**args, "max_px": 143, "tile_width": 64, "tile_crops": [crops[0], {**crops[1], "height": 208}]}
     sized_key = _view_canvas_key("view_canvas", sized)
     assert sized_key and sized_key != _view_canvas_key("view_canvas", {**sized, "tile_width": 48})
@@ -604,10 +636,22 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     async def render_sized(action, options, *_, **kwargs):
         requests.append(options["max_px"])
         shape, = options["ids"]
+        crop = dict(options["crop"])
+        paper = crop.pop("contrast_against", None)
+        size = sizes[ids.index(shape)]
+        metadata = {}
+        if paper is None:
+            tile = Image.new("RGB", size)
+        else:
+            assert paper == "#ffffff"
+            tile = Image.new("RGBA", size)
+            tile.putpixel((5, 7), (0, 0, 0, 63))
+            tile.putpixel((13, 21), (0, 0, 0, 64))
+            metadata["contrast_margins_px"] = dict(left=20, top=31, right=74, bottom=175)
         png = io.BytesIO()
-        Image.new("RGB", sizes[ids.index(shape)]).save(png, "PNG")
-        return dict(id=shape, crop=options["crop"], source_width=192, source_height=384,
-                    png=base64.b64encode(png.getvalue()).decode())
+        tile.save(png, "PNG")
+        return dict(id=shape, crop=crop, source_width=192, source_height=384,
+                    png=base64.b64encode(png.getvalue()).decode(), **metadata)
 
     monkeypatch.setattr(canvas, "submit_command", render_sized)
     result = await view(sized)
@@ -621,6 +665,15 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         with pytest.raises(ValueError):
             await view(invalid)
     assert requests == [64, 139]
+    measured_sized = {**sized, "tile_crops": [crops[0], {**sized["tile_crops"][1], "contrast_against": "#ffffff"}]}
+    unmeasured, scaled = (await view(measured_sized))["tiles"]
+    assert unmeasured == result["tiles"][0]
+    assert "preview_contrast_margins_px" not in result["tiles"][1]
+    assert scaled == {
+        **result["tiles"][1], "contrast_against": "#ffffff",
+        "contrast_margins_px": dict(left=20, top=31, right=74, bottom=175),
+        "preview_contrast_margins_px": dict(left=13, top=21, right=50, bottom=117),
+    }
     for bad_size in ((63, 139), (64, 138)):
         sizes[1] = bad_size
         with pytest.raises(ValueError):
