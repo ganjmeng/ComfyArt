@@ -77,7 +77,29 @@ async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch)
     assert await get_canvas({"export_revisions_for": ["shape:f"]}) == scene
 
 
-@pytest.mark.parametrize("headroom", [0, 80])
+async def test_get_canvas_flags_text_outside_its_visible_parent(monkeypatch):
+    frame = dict(id="shape:f", type="frame", x=-60, y=300, width=180, height=90)
+    text = dict(type="ca-text", frame=frame["id"], name="Title", x=-60, y=300, width=180, height=90)
+    shapes = [{**text, "id": f"shape:{i}", **edit} for i, edit in enumerate([
+        {"x": -61}, {"y": 299}, {"width": 181}, {"height": 91}, {}, {"x": -70, "height": 1},
+        {"y": 299, "name": " "}, {"x": -61, "frame": "shape:other"}, {"x": -61, "type": "image"},
+    ])]
+
+    async def submit(*args, **kwargs):
+        return {"page": "page:1", "shapes": list(shapes)}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    get_canvas = canvas.TOOLS["get_canvas"]["handler"]
+    assert "text_box_overflows" not in await get_canvas({})
+    shapes.append(frame)
+    scene = await get_canvas({})
+    assert scene["text_box_overflows"] == [[f"shape:{i}", frame["id"]] for i in range(4)]
+    assert len(scene["text_box_overlaps"]) == 8
+    shapes.extend({**text, "id": f"shape:extra{i}", "x": 120} for i in range(8))
+    assert len((await get_canvas({}))["text_box_overflows"]) == 8
+
+
+@pytest.mark.parametrize("headroom", [0, 80, 140])
 def test_canvas_pagination_drops_cross_page_overlap_hints(headroom):
     from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
 
@@ -86,18 +108,23 @@ def test_canvas_pagination_drops_cross_page_overlap_hints(headroom):
          "x": 10, "y": 20 + index, "width": 100, "height": 40}
         for index, key in enumerate("abc")
     ]
-    first_page = {"page": "page:1", "shapes": shapes[:2], "truncated": True, "next_offset": 2}
+    shapes.insert(0, {"id": "shape:f", "type": "frame"})
+    first_page = {"page": "page:1", "shapes": shapes[:3], "truncated": True, "next_offset": 10}
     base_size = len(json.dumps(first_page, separators=(",", ":")))
     shapes[1]["name"] += "x" * (TOOL_RESULT_CAP - base_size - headroom)
-    shapes[2]["name"] += "x" * 80
+    shapes[3]["name"] += "x" * 80
     same_page = ["shape:a", "shape:b"]
+    overflow = ["shape:a", "shape:f"]
     raw = json.dumps({"page": "page:1", "shapes": shapes,
+                      "text_box_overflows": [overflow, ["shape:c", "shape:f"], ["shape:a", "shape:gone"]],
                       "text_box_overlaps": [same_page, ["shape:a", "shape:c"]]})
     assert len(raw) > TOOL_RESULT_CAP
-    packed = cap_tool_result(raw, "get_canvas", {}, "en")
+    packed = cap_tool_result(raw, "get_canvas", {"offset": 7}, "en")
     assert len(packed) <= TOOL_RESULT_CAP
     if headroom:
         first_page["text_box_overlaps"] = [same_page]
+    if headroom == 140:
+        first_page["text_box_overflows"] = [overflow]
     assert json.loads(packed) == first_page
 
 

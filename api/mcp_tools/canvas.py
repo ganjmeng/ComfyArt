@@ -274,28 +274,47 @@ async def _contact_sheet(args, timeout):
     return result
 
 
-def _text_box_overlaps(shapes: list) -> list[list[str]]:
-    """Compare page bounds within this browser batch, not glyphs or line spacing."""
-    frames = {}
-    pairs = []
+def _text_box_hints(shapes: list) -> dict:
+    """Compare rounded page bounds in this batch. Glyphs may have different edges."""
+    parents = {}
+    texts = []
     for shape in shapes[:300]:  # get_canvas browser batch limit
-        if not isinstance(shape, dict) or shape.get("type") != "ca-text":
+        if not isinstance(shape, dict) or shape.get("type") not in ("ca-text", "frame"):
             continue
-        frame, sid, name = shape.get("frame"), shape.get("id"), shape.get("name")
-        if not all(isinstance(v, str) and v.strip() for v in (frame, sid, name)):
+        sid = shape.get("id")
+        if not isinstance(sid, str) or not sid.strip():
             continue
         x, y, w, h = (shape.get(key) for key in ("x", "y", "width", "height"))
-        # describe() rounds to integer pixels. Height 1 is the initial layout placeholder.
-        if not all(type(v) is int for v in (x, y, w, h)) or w <= 0 or h <= 1:
+        if not all(type(v) is int for v in (x, y, w, h)) or min(w, h) <= 0:
             continue
-        siblings = frames.setdefault(frame, [])
-        for other, left, top, right, bottom in siblings:
-            if other != sid and x < right and left < x + w and y < bottom and top < y + h:
-                pairs.append([other, sid])
-                if len(pairs) == 8:
-                    return pairs
-        siblings.append((sid, x, y, x + w, y + h))
-    return pairs
+        bounds = (x, y, x + w, y + h)
+        if shape["type"] == "frame":
+            parents[sid] = bounds
+        else:
+            frame, name = shape.get("frame"), shape.get("name")
+            # Height 1 is the initial text layout placeholder.
+            if h > 1 and all(isinstance(v, str) and v.strip() for v in (frame, name)):
+                texts.append((frame, sid, bounds))
+
+    frames = {}
+    overlaps, overflows = [], []
+    for frame, sid, bounds in texts:
+        x, y, right, bottom = bounds
+        if frame in parents and len(overflows) < 8:
+            left, top, far_x, far_y = parents[frame]
+            if x < left or y < top or right > far_x or bottom > far_y:
+                overflows.append([sid, frame])
+        if len(overlaps) < 8:
+            siblings = frames.setdefault(frame, [])
+            for other, (ox, oy, oright, obottom) in siblings:
+                if other != sid and x < oright and ox < right and y < obottom and oy < bottom:
+                    overlaps.append([other, sid])
+                    if len(overlaps) == 8:
+                        break
+            siblings.append((sid, bounds))
+    return {key: pairs for key, pairs in (
+        ("text_box_overlaps", overlaps), ("text_box_overflows", overflows)
+    ) if pairs}
 
 
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
@@ -412,9 +431,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
-            overlaps = _text_box_overlaps(result["shapes"])
-            if overlaps:
-                return {**result, "text_box_overlaps": overlaps}
+            return {**result, **_text_box_hints(result["shapes"])}
         if action == "skill":
             from ...bot.skill_output import apply_agent_visible_skill_read
             return apply_agent_visible_skill_read(result, args)
@@ -1228,7 +1245,9 @@ SPECS: dict[str, dict] = {
         "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
-        "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
+        "same frame in this batch. Include frame and text IDs together for text_box_overflows: up to 8 "
+        "[text_id, frame_id] pairs where a text box extends beyond its frame's page bounds. "
+        "These are box hints only. Check the frame with view_canvas for actual clipping or collisions before editing. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
          "export_revisions_for": _IDS}),

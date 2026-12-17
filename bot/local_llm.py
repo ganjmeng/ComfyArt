@@ -575,7 +575,7 @@ def _canvas_page(text: str, offset: int) -> str | None:
         return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
     # Fit complete records first. A hint must never change the page boundary.
-    overlaps = scene.pop("text_box_overlaps", None)
+    hints = {key: scene.pop(key, None) for key in ("text_box_overlaps", "text_box_overflows")}
     shapes = scene.pop("shapes")
     # Large selections or page lists must not crowd out the first layer.
     first_page = {**scene, "shapes": shapes[:1]}
@@ -601,17 +601,18 @@ def _canvas_page(text: str, offset: int) -> str | None:
         scene.update(truncated=True, next_offset=offset + len(batch))
     page = {**scene, "shapes": batch}
     out = encode(page)
-    if isinstance(overlaps, list) and overlaps:
-        visible = {s["id"] for s in batch if isinstance(s, dict) and isinstance(s.get("id"), str)}
-        kept = []
-        for pair in overlaps[:8]:  # get_canvas reports at most eight pairs per browser batch.
+    visible = {s["id"] for s in batch if isinstance(s, dict) and isinstance(s.get("id"), str)}
+    for key, pairs in hints.items():
+        if not isinstance(pairs, list):
+            continue
+        for pair in pairs[:8]:
             if not (isinstance(pair, list) and len(pair) == 2
                     and all(isinstance(sid, str) and sid in visible for sid in pair)):
                 continue
-            candidate = encode({**page, "text_box_overlaps": [*kept, pair]})
-            if len(candidate) <= TOOL_RESULT_CAP:
-                kept.append(pair)
-                out = candidate
+            candidate = {**page, key: [*page.get(key, []), pair]}
+            packed = encode(candidate)
+            if len(packed) <= TOOL_RESULT_CAP:
+                page, out = candidate, packed
     return out if len(out) <= TOOL_RESULT_CAP else None
 
 
