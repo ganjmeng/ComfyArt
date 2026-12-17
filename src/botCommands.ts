@@ -8,8 +8,8 @@ import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
 import { referenceSourceKey } from './refDedupe'
 import { addProjectReferences, projectReferences } from './projectReferences'
-import { api, isViewUrl, refFromUrl, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
-import { CanvasInputError, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
+import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
+import { CanvasInputError, LAYOUT_HANDLERS, isProjectImageSource, projectReferenceId, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate, nearestRatio } from './generate'
 import { durationNote, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
@@ -348,16 +348,19 @@ const HANDLERS: Record<string, Handler> = {
     }
     const asset = mediaAsset(editor, shape)
     const src = asset?.props.src
-    if (asset?.type !== 'image' ||
-      !src || !isViewUrl(src) || !refFromUrl(src).filename || asset.meta.svgDownload) {
+    if (asset?.type !== 'image' || !src || !isProjectImageSource(src) || asset.meta.svgDownload) {
       throw new CanvasInputError('Use a local image on the current page')
     }
     const notes = typeof args.purpose === 'string' ? args.purpose.trim() : ''
     if (!notes || notes.length > 500) throw new CanvasInputError('Provide a reference purpose of 1–500 characters')
     const key = referenceSourceKey(src)
-    if (projectReferences(editor).some(ref => referenceSourceKey(ref.src) === key)) return { id: shape.id, saved: false }
-    addProjectReferences(editor, [{ src, name: asset.props.name, source: 'canvas', notes }])
-    return { id: shape.id, saved: true }
+    const existing = projectReferences(editor).find(ref => referenceSourceKey(ref.src) === key)
+    if (existing && !isProjectImageSource(existing.src)) throw new CanvasInputError('Use the original local project image')
+    const card = existing ?? addProjectReferences(editor, [{ src, name: asset.props.name, source: 'canvas', notes }])[0]
+    return {
+      id: shape.id, saved: !existing, reference_id: projectReferenceId(card),
+      source_width: asset.props.w, source_height: asset.props.h,
+    }
   },
   generate_image: (editor, args, onError, chat) => startGenerator(editor, false, args, onError, chat),
   generate_video: (editor, args, onError, chat) => startGenerator(editor, true, args, onError, chat),

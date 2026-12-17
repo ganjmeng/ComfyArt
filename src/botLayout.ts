@@ -13,6 +13,9 @@ import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
+import { currentProject } from './notices'
+import { projectReferences, referenceKey, type ProjectReference } from './projectReferences'
+import { referenceSourceKey } from './refDedupe'
 import { plainOf } from './richText'
 import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
@@ -98,10 +101,34 @@ function checkAttachedImage(args: Args, id: unknown) {
   }
 }
 
+// Keep local paths and notes out of tool receipts. A copied project has a new
+// scope even if it inherited the entire reference shelf, including card keys.
+export function projectReferenceId(card: ProjectReference) {
+  const identity = JSON.stringify([currentProject(), referenceKey(card), card.src])
+  return 'reference:' + bytesToHex(sha256(new TextEncoder().encode(identity)))
+}
+
+// Never turn a thumbnail or a transformed preview into a handle for the full original.
+export function isProjectImageSource(src: string) {
+  return isViewUrl(src) && refKind(src) === 'image' && !!refFromUrl(src).filename &&
+    referenceSourceKey(src) === viewUrl(refFromUrl(src))
+}
+
+function savedImage(editor: Editor, id: string) {
+  const card = projectReferences(editor).find(item => projectReferenceId(item) === id)
+  if (!card || !isProjectImageSource(card.src)) {
+    throw new CanvasInputError('Reference unavailable in this project. Ask the user to attach the intended image.')
+  }
+  return card
+}
+
 async function placeSourceImage(editor: Editor, args: Args) {
   const attached = args._attached_image
   const { id, path } = args.skill_image ?? {}
-  if (attached !== undefined) {
+  const saved = typeof args.id === 'string' && args.id.startsWith('reference:')
+  if (saved) {
+    if (attached !== undefined || args.skill_image !== undefined) throw new CanvasInputError('Use one image source')
+  } else if (attached !== undefined) {
     checkAttachedImage(args, args.id)
   } else if (args.id !== undefined || typeof id !== 'string' || !id || typeof path !== 'string' || !path) {
     throw new Error('pass either a canvas id or a skill_image with an installed skill id and relative path')
@@ -109,15 +136,27 @@ async function placeSourceImage(editor: Editor, args: Args) {
   const frameBefore = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
   if (frameBefore?.type !== 'frame') throw new Error('destination must be a frame')
   const revision = artboardContentRevision(editor, frameBefore)
-  const ref = attached !== undefined ? refFromUrl(attached) : await skillImageSource(id, path)
-  const media = await toMedia(ref, 'image')
+  const source = saved ? savedImage(editor, args.id).src : attached
+  const ref = source !== undefined ? refFromUrl(source) : await skillImageSource(id, path)
+  const media = await toMedia(ref, 'image').catch(error => {
+    if (saved) throw new CanvasInputError('Cannot load the saved project image')
+    throw error
+  })
+  if (saved) {
+    // Re-resolve after async decoding in case the card was removed or the project switched.
+    savedImage(editor, args.id)
+    if (editor.getIsReadonly() || editor.getAncestorPageId(frameBefore) !== editor.getCurrentPageId() ||
+        editor.isShapeOrAncestorLocked(frameBefore) || !editor.canCreateShape({ type: 'image' })) {
+      throw new CanvasInputError('Choose an editable frame on this page with room for an image')
+    }
+  }
   const placed = imagePlacement(editor, args, media)
   if (placed.frame !== frameBefore || artboardContentRevision(editor, placed.frame) !== revision) {
     throw new CanvasInputError('destination frame changed while reading the image')
   }
   let shapeId!: TLShapeId
   editor.run(() => {
-    shapeId = placeMedia(editor, media, attached !== undefined ? ref.filename : path.split('/').pop() || ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)
+    shapeId = placeMedia(editor, media, source !== undefined ? ref.filename : path.split('/').pop() || ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)
     editor.updateShape<TLImageShape>({ id: shapeId, type: 'image', props: placed.props })
   })
   return { id: shapeId, ...placed.metrics }
@@ -695,7 +734,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     return { id }
   },
   place_image: (editor, args) => {
-    if (args.skill_image !== undefined || args._attached_image !== undefined) return placeSourceImage(editor, args)
+    if (args.skill_image !== undefined || args._attached_image !== undefined ||
+        (typeof args.id === 'string' && args.id.startsWith('reference:'))) return placeSourceImage(editor, args)
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
     const asset = source?.type === 'image' && source.props.assetId ? editor.getAsset(source.props.assetId) : undefined
     if (source?.type !== 'image' || asset?.type !== 'image' || !asset.props.src) throw new Error('source must be an image with an available canvas asset')
