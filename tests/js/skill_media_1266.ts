@@ -175,6 +175,11 @@ async function main() {
   await assert.rejects(preview({ skill_image: result.skill_image }), /installed local image/)
   await assert.rejects(place(args), /installed local image/)
   assert.equal(requests.length, reads, 'an untrusted stored URL was never resolved')
+  const detail = { skill_image: result.skill_image, crop: { x: 0, y: 0, width: 1, height: 1 } }
+  await assert.rejects(preview(detail), /installed local image/)
+  // The resolved file decides crop eligibility, even if the bundle path ends in .png.
+  skillFiles.set(imageList, JSON.stringify({ [path]: '/api/view?type=input&subfolder=comfyart&filename=clip.gif' }))
+  await assert.rejects(preview(detail), /static raster image/)
   skillFiles.set(imageList, originalFiles)
   await assert.rejects(place({ ...args, width: 100 }), /aspect ratio/)
   observeRead(() => { shapes.delete(frame.id) })

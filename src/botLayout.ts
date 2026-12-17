@@ -308,16 +308,16 @@ async function viewSourceImage(args: Args) {
   let src: string
   if (attached !== undefined) {
     checkAttachedImage(args, Array.isArray(args.ids) && args.ids.length === 1 ? args.ids[0] : undefined)
-    if (args.crop !== undefined && /\.(gif|webp|svg)$/i.test(refFromUrl(attached).filename)) {
-      throw new CanvasInputError('crop requires a static raster image')
-    }
     src = attached
   } else {
-    if (args.ids !== undefined || args.crop !== undefined || typeof id !== 'string' || !id ||
+    if (args.ids !== undefined || typeof id !== 'string' || !id ||
         typeof path !== 'string' || !path) {
       throw new CanvasInputError('preview an installed skill_image with id and path alone')
     }
     src = viewUrl(await skillImageSource(id, path))
+  }
+  if (args.crop !== undefined && /\.(gif|webp|svg)$/i.test(refFromUrl(src).filename)) {
+    throw new CanvasInputError('crop requires a static raster image')
   }
   const image = new Image()
   image.src = src

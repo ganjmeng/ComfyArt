@@ -719,3 +719,56 @@ def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
     receipt = json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh"))
     assert receipt == json.loads(normal)
     assert "未返回成品像素" in receipt["review_hint"]
+
+
+async def test_sheet_compares_installed_examples_with_the_canvas_without_placing_them(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    a = {"id": "deck", "path": "examples/a.png"}
+    b = {**a, "path": "samples/a.png"}
+    crop = dict(x=0, y=0, width=12, height=6)
+    args = dict(contact_sheet=True, ids=["shape:proof"], skill_images=[b, a], tile_crops=[crop] * 3)
+    assert not _view_canvas_key("view_canvas", args)  # installed media can change independently
+    view = canvas._relay("view_canvas")
+    calls = []
+    override = {}
+
+    async def render(action, options, *_, **kw):
+        assert action == "view_canvas"
+        assert ("ids" in options) != ("skill_image" in options)
+        ref = options.get("skill_image")
+        calls.append(ref or options["ids"][0])
+        png = io.BytesIO()
+        Image.new("RGB", (12, 6), "red" if ref == a else "blue").save(png, "PNG")
+        reply = dict(png=base64.b64encode(png.getvalue()).decode(), source_width=24, source_height=12)
+        if "crop" in options:
+            reply["crop"] = options["crop"]
+        if ref:
+            return {**reply, "skill_image": ref, **override}
+        return {**reply, "id": options["ids"][0]}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    for invalid in ({"contact_sheet": False}, {"skill_images": [a, a]}, {"skill_images": [a, {}]},
+                    {"skill_images": [a, {**a, "url": "ignored"}]}, {"skill_images": [a] * 6}):
+        with pytest.raises(ValueError):
+            await view({**args, **invalid})
+    assert not calls
+    result = await view(args)
+    assert calls == ["shape:proof", b, a]
+    assert [t.get("skill_image", t.get("id")) for t in result["tiles"]] == calls
+    assert result["tiles"][1]["crop_area_percent"] == 25
+    with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as sheet:
+        assert [sheet.getpixel((t["x"], t["y"])) for t in result["tiles"]] == [(0, 0, 255)] * 2 + [(255, 0, 0)]
+    whole = dict(contact_sheet=True, skill_images=[a, b])
+    assert [t["skill_image"] for t in (await view(whole))["tiles"]] == [a, b]
+    for mismatch in ({"skill_image": None}, {"skill_image": b}, {"crop": crop}):
+        override.clear()
+        override.update(mismatch)
+        with pytest.raises(ValueError):
+            await view(whole)
+    override.clear()
+    override.update(crop={**crop, "x": False})
+    with pytest.raises(ValueError):
+        await view(args)
