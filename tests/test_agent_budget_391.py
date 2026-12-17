@@ -670,3 +670,15 @@ def _known_low_price(monkeypatch):
         return [("known-low/model", 0.01)]
     from ComfyArt.bot.local_llm import LocalLlmProvider as _P
     monkeypatch.setattr(_P, "_models_for", _cheap_models)
+
+
+async def test_continue_preserves_original_image_ratio(monkeypatch, store):
+    first = Rig(monkeypatch, [calls(("get_canvas", {}))], policy={"hard_cap_steps": 1}, store=store)
+    paused, _ = await first.send("Earlier format 16:9.\n\nUse 4:5", goal="Use 4:5")
+    assert stop_of(paused)["reason"] == "hard_cap"
+    args = {"skill": "banner-design-director", "prompt": "New season"}
+    resumed = Rig(monkeypatch, [calls(("generate_image", args)), reply("Done")], store=store)
+    done, _ = await resumed.send("", resume=paused.run["run_id"])
+    assert not done.error
+    (_, image), = resumed.paid_mcp()
+    assert image["ratio"] == "4:5"

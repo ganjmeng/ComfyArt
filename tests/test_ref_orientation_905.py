@@ -165,8 +165,15 @@ def test_ref_url_is_read_directly_and_refs_beat_attachments():
 
 
 def test_chat_loop_resolves_reference_from_refs():
-    src = (ROOT / "bot/local_llm.py").read_text(encoding="utf-8")
-    assert 'ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None))' in src
+    from ComfyArt.api.bot_send import compose_provider_text, format_ref_lines
+    from ComfyArt.bot.local_llm import _prepare_image_args
+    from ComfyArt.bot.providers import TurnRequest
+
+    ref = {"id": "shape:card", "src": _put_input("card.webp", COVER), "notes": "Older file was 16:9"}
+    text = compose_provider_text("", skill_id="before-after", lines=format_ref_lines([ref]))
+    turn = TurnRequest(chat_id="c", user_text=text, goal_text="")
+    out = _prepare_image_args({"skill": "before-after", "refs": [ref["id"]]}, turn, None)
+    assert out["ratio"] == "4:5"
 
 
 def _landscape_att():

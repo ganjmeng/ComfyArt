@@ -31,7 +31,8 @@ class TurnRequest:
     comfy_mcp_argv: list[str] = field(default_factory=list)
     lang: str = ""  # UI language of the sender ("zh" / "en"), "" if unknown
     # #391: run identity / mode. Ownership defaults to the local single user.
-    goal_text: str = ""                # #383: the user's own words (user_text may carry memory/context)
+    # None for direct callers without a separate original. A blank chat turn explicitly supplies "".
+    goal_text: Optional[str] = None  # #383: user_text can also contain memory and references
     run_mode: str = "interactive"      # interactive | unattended (schedules, patrols: #388)
     resume_run_id: str = ""            # continue a paused run from its server-side checkpoint
     lease_owner: str = ""              # DB lease already taken by the API for this resume
