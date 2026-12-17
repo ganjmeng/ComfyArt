@@ -135,6 +135,10 @@ class ImageUnreadable(Exception):
 def _encode_planner(im: Image.Image) -> dict:
     frame = im.convert("RGB")
     frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
+    # Keep provider imports lazy and rotate only the bounded preview.
+    from ..bot.ref_orientation import display_pixels
+
+    frame = display_pixels(frame)
     width, height = frame.size
     buf = io.BytesIO()
     frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY)
@@ -181,6 +185,10 @@ def planner_jpeg(data: bytes) -> dict:
                         rgba = im if im.mode == "RGBA" else im.convert("RGBA")
                         frame = Image.new("RGB", im.size, "#e5e5e5")
                         frame.paste(rgba, mask=rgba)
+                        # The new matte has no source orientation. As with opaque
+                        # inputs, keep EXIF through reduction for display_pixels.
+                        if "exif" in im.info:
+                            frame.info["exif"] = im.info["exif"]
                     long_edge = max(im.size)
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))
