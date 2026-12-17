@@ -446,18 +446,24 @@ def _unregistered_copy() -> str:
 _IMAGE_TIERS = ("1k", "2k", "4k")
 
 
-def _sync_image_tier(args: dict) -> None:
+def _prepare_image_size(args: dict) -> None:
     """The page reads edit_resolution for both text and reference images.
     Preserve the explicit tier on model pins. Otherwise, an explicit canvas
     supersedes the public tier. Internal edit_resolution still takes precedence.
     """
+    from ...bot.skill_output import resolve
+    from ..skill_size import pixels_of
+
     public = args.pop("resolution", None)
+    skill = str(args.get("skill") or "").strip()
+    if pixels_of(args) and not skill_pin(skill):
+        # Unpinned Auto stills with an explicit canvas need the same #924 audit
+        # as a ratio-derived canvas. Let #974 choose the edit model for refs.
+        if (skill and not resolve(skill) and not named_or_none(args.get("model"))
+                and not requests_svg(args) and not requests_gif(args)):
+            args["size_lock"] = True
+        public = None
     tier = args.get("edit_resolution") or public
-    if not tier:
-        return
-    if (not args.get("edit_resolution") and args.get("width") and args.get("height")
-            and not skill_pin(args.get("skill"))):
-        return
     if isinstance(tier, str) and tier.lower() in _IMAGE_TIERS:
         args["resolution"] = args["edit_resolution"] = tier.lower()
 
@@ -484,7 +490,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             from ...bot.ref_orientation import ref_image_bytes
             ref_image = ref_image_bytes(args.get("refs"))
         args = apply_generate(args, ref_image=ref_image)
-        _sync_image_tier(args)
+        _prepare_image_size(args)
         if args.get(RATIO_REFUSAL_994):
             return args[RATIO_REFUSAL_994]
         if requests_svg(args) and not svg_block(args):
@@ -1135,7 +1141,7 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         elif clean.get("resolution") and clean.get("skill") and not skill_pin(clean["skill"]):
             # A direct MCP quote can precede the chat loop's canvas fill.
             clean = apply_generate(clean)
-        _sync_image_tier(clean)
+        _prepare_image_size(clean)
         from .. import multi_angle
         clean, blocked_multi = multi_angle.prepare(clean)
         if blocked_multi is not None:

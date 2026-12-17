@@ -531,6 +531,7 @@ def test_agent_can_request_image_tiers():
     ({"skill": ""}, "4k"),
     ({"skill": "taobao-product"}, "2k"),
     ({"width": 2048, "height": 1152}, "2k"),
+    ({"width": 2048, "height": 1152, "refs": ["shape:subject"], "resolution": None}, "2k"),
     ({"skill": "taobao-product", "width": 2048, "height": 1152}, "2k"),
 ])
 async def test_imported_tier_reaches_canvas_and_quote(monkeypatch, extra, tier):
@@ -547,6 +548,8 @@ async def test_imported_tier_reaches_canvas_and_quote(monkeypatch, extra, tier):
     args = {"prompt": "x", "skill": "my-custom-skill", "ratio": "16:9", "resolution": "4k", **extra}
     if "aspect_ratio" in extra:
         args.pop("ratio")
+    if args["resolution"] is None:
+        args.pop("resolution")
     _, inputs = canvas.quote_route("generate_image", args)
     _, prefilled = canvas.quote_route("generate_image", apply_generate(args))
     assert inputs["resolution"] == prefilled["resolution"]
@@ -556,8 +559,13 @@ async def test_imported_tier_reaches_canvas_and_quote(monkeypatch, extra, tier):
     assert inputs["resolution"] == actual == tier
     if "width" in extra:
         assert "resolution" not in sent and "edit_resolution" not in sent
+        assert inputs["size_lock"] is sent["size_lock"] is True
+        if args.get("refs"):
+            assert sent["edit_model"] == inputs["_model_choice"]["model"]
         assert receipt["requested_size"] == {"width": 2048, "height": 1152}
         assert receipt["delivered_size"] is None
+    elif not sent.get("width"):
+        assert not sent.get("size_lock") and "requested_size" not in receipt
 
 
 def test_provisional_rows_are_explicit_not_final():
