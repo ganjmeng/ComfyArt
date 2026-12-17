@@ -481,6 +481,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     monkeypatch.setattr(canvas, "submit_command", render)
     view = canvas._relay("view_canvas")
     result = await view(args)
+    assert "crop_overlaps" not in result
     block, = result["_images"]
     with Image.open(io.BytesIO(base64.b64decode(block["data"]))) as image:
         assert image.size == (200, 100)
@@ -510,6 +511,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         with pytest.raises(ValueError, match="distinct"):
             await view({**args, **invalid})
     cropped = await view(cropped_args)
+    assert "crop_overlaps" not in cropped
     assert requested_crops == list(zip(ids, crops))
     assert [(tile["id"], tile["crop"]) for tile in cropped["tiles"]] == list(zip(ids, crops))
     with Image.open(io.BytesIO(base64.b64decode(cropped["_images"][0]["data"]))) as image:
@@ -555,14 +557,16 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     assert sized_key and sized_key != _view_canvas_key("view_canvas", {**sized, "tile_width": 48})
     requests = []
     sizes = [(64, 32), (64, 139)]
+    second_source = dict(source_width=192, source_height=384)
 
     async def render_sized(action, options, *_, **kwargs):
         requests.append(options["max_px"])
         shape, = options["ids"]
         png = io.BytesIO()
-        Image.new("RGB", sizes[ids.index(shape)]).save(png, "PNG")
-        return dict(id=shape, crop=options["crop"], source_width=192, source_height=384,
-                    png=base64.b64encode(png.getvalue()).decode())
+        index = int(options["crop"]["height"] == 208)
+        Image.new("RGB", sizes[index]).save(png, "PNG")
+        metadata = second_source if index else dict(source_width=192, source_height=384)
+        return dict(id=shape, crop=options["crop"], png=base64.b64encode(png.getvalue()).decode(), **metadata)
 
     monkeypatch.setattr(canvas, "submit_command", render_sized)
     result = await view(sized)
@@ -576,10 +580,52 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         with pytest.raises(ValueError):
             await view(invalid)
     assert requests == [64, 139]
+    assert "crop_overlaps" not in result
+    same_image = {**sized, "ids": [ids[0], ids[0]]}
+    result = await view(same_image)
+    assert result["crop_overlaps"] == [{"tiles": [1, 2], "pixels": 2128, "smaller_percent": 46.1806}]
+    contained = [crops[0], {**same_image["tile_crops"][1], "x": 10, "y": 0}]
+    result = await view({**same_image, "tile_crops": contained})
+    assert result["crop_overlaps"] == [{"tiles": [1, 2], "pixels": 4608, "smaller_percent": 100.0}]
+    second_source["source_width"] = 200
+    assert "crop_overlaps" not in await view(same_image)
+    del second_source["source_width"]
+    assert "crop_overlaps" not in await view(same_image)
+
     for bad_size in ((63, 139), (64, 138)):
         sizes[1] = bad_size
         with pytest.raises(ValueError):
             await view(sized)
+
+
+async def test_contact_sheet_compares_crops_by_source_asset(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    png = io.BytesIO()
+    Image.new("RGB", (100, 100)).save(png, "PNG")
+    preview = base64.b64encode(png.getvalue()).decode()
+    crops = [dict(x=x, y=0, width=100, height=100) for x in (0, 50, 25)]
+
+    async def render(action, options, *_, **kwargs):
+        shape, = options["ids"]
+        crop = options["crop"]
+        asset = "asset:two" if crop == crops[2] else "asset:one"
+        return dict(id=shape, crop=crop, png=preview, source_width=200, source_height=100,
+                    source_asset_id=asset)
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    args = {"contact_sheet": True, "ids": ["shape:a", "shape:b", "shape:c"], "tile_crops": crops}
+    shared = await view(args)
+    assert shared["crop_overlaps"] == [{"tiles": [1, 2], "pixels": 5000, "smaller_percent": 50.0}]
+    changed = await view({**args, "ids": ["shape:a"] * 2, "tile_crops": [crops[0], crops[2]]})
+    assert "crop_overlaps" not in changed
+    single = await view({"ids": ["shape:a"], "crop": crops[0]})
+    for result in (shared, changed, single):
+        serialized = json.dumps(result)
+        assert all(token not in serialized for token in ("source_asset_id", "asset:one", "asset:two"))
 
 
 @pytest.mark.parametrize(("crop_height", "max_px", "sheet_size"), [
@@ -609,6 +655,11 @@ async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch,
 
     assert [tile["crop"] for tile in result["tiles"]] == crops
     assert [(tile["width"], tile["height"]) for tile in result["tiles"]] == [(300, crop_height)] * 3
+    assert result["crop_overlaps"] == [
+        {"tiles": [1, 2], "pixels": 0, "smaller_percent": 0.0},
+        {"tiles": [1, 3], "pixels": 0, "smaller_percent": 0.0},
+        {"tiles": [2, 3], "pixels": 0, "smaller_percent": 0.0},
+    ]
     block, = result["_images"]
     with Image.open(io.BytesIO(base64.b64decode(block["data"]))) as image:
         assert image.size == sheet_size

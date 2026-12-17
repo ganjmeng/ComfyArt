@@ -77,14 +77,79 @@ async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch)
     assert await get_canvas({"export_revisions_for": ["shape:f"]}) == scene
 
 
-def test_canvas_pagination_drops_cross_page_overlap_hints():
+async def test_get_canvas_reports_best_overlapping_crop_pair_per_image_source(monkeypatch):
+    first = {"id": "shape:a", "type": "image", "frame": "shape:f",
+             "url": "/assets/product.png", "pixels": "100x80"}
+    left_half = {"left": 0, "top": 0, "right": 0.5, "bottom": 1}
+    right_quarter = {**left_half, "left": 0.75, "right": 1}
+    second = {**first, "id": "shape:b", "crop": left_half, "flip_x": True}
+    shapes = [first, second, {**first, "id": "shape:c", "crop": right_quarter}]
+    scene = {"page": "page:1", "shapes": shapes}
+
+    async def submit(*args, **kwargs):
+        return dict(scene)
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    get_canvas = canvas.TOOLS["get_canvas"]["handler"]
+    expected = [{"ids": ["shape:a", "shape:b"], "iou_percent": 50.0}]
+    assert await get_canvas({}) == {**scene, "image_reuse": expected}
+
+    shapes[:] = [{**first, "crop": left_half},
+                 {**second, "crop": {**left_half, "right": 0.25}}]
+    assert await get_canvas({}) == {**scene, "image_reuse": expected}
+    shapes[1] = {**second, "crop": {**left_half, "left": 0.25, "right": 0.75}}
+    assert (await get_canvas({}))["image_reuse"][0]["iou_percent"] == 33.3333
+    for change in ({"frame": "shape:g"}, {"frame": None}, {"url": "/assets/other.png"},
+                   {"pixels": "100x81"}, {"type": "geo"},
+                   {"crop": {**left_half, "left": -0.1}},
+                   {"crop": {**left_half, "left": 0.5}},
+                   {"crop": {**left_half, "left": 0.5, "right": 1}},
+                   {"crop": {**left_half, "left": 0.49999999999999994, "right": 1}}):
+        shapes[1] = {**second, **change}
+        assert await get_canvas({}) == scene
+
+    shapes[:] = [{**shape, "id": f'{shape["id"]}{i}', "url": f"/assets/{i}.png"}
+                 for i in range(9) for shape in (first, second)]
+    assert len((await get_canvas({}))["image_reuse"]) == 8
+    shapes[:] = [{**shape, "url": ""} for shape in (first, second)]
+    assert await get_canvas({}) == scene
+
+
+def test_canvas_pagination_drops_cross_page_hints():
     from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
 
     shapes = [{"id": sid, "name": "x" * (TOOL_RESULT_CAP // 2)} for sid in ("shape:a", "shape:b")]
-    raw = json.dumps({"page": "page:1", "shapes": shapes, "text_box_overlaps": [["shape:a", "shape:b"]]})
+    raw = json.dumps({"page": "page:1", "shapes": shapes, "text_box_overlaps": [["shape:a", "shape:b"]],
+                      "image_reuse": [{"ids": ["shape:a", "shape:b"], "iou_percent": 50.0}]})
     page = json.loads(cap_tool_result(raw, "get_canvas", {}, "en"))
     assert page["shapes"] == shapes[:1] and page["next_offset"] == 1
-    assert "text_box_overlaps" not in page
+    assert {"text_box_overlaps", "image_reuse"}.isdisjoint(page)
+
+
+@pytest.mark.parametrize("key", ["image_reuse", "text_box_overlaps"])
+def test_canvas_pagination_retains_only_visible_pairs_that_fit(key):
+    from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
+
+    kind = "image" if key == "image_reuse" else "ca-text"
+    shapes = [{"id": f"shape:{i}", "type": kind, "name": ""} for i in range(5)]
+    shapes[-1]["name"] = "x" * 200
+    scene = {"page": "page:1", "shapes": shapes}
+
+    def pair(i, j):
+        ids = [f"shape:{i}", f"shape:{j}"]
+        return {"ids": ids, "iou_percent": 50.0} if key == "image_reuse" else ids
+
+    retained, over_budget, cross_page = pair(0, 1), pair(2, 3), pair(3, 4)
+    expected = {"page": scene["page"], "shapes": shapes[:4], "truncated": True, "next_offset": 4}
+    with_hint = {**expected, key: [retained]}
+    # Leave room for precisely the first on-page hint after packing the shapes.
+    shapes[0]["name"] = "x" * (TOOL_RESULT_CAP - len(json.dumps(with_hint, separators=(",", ":"))))
+
+    assert json.loads(cap_tool_result(json.dumps(scene), "get_canvas", {}, "en")) == expected
+    raw = json.dumps({**scene, key: [cross_page, retained, over_budget]})
+    capped = cap_tool_result(raw, "get_canvas", {}, "en")
+    assert json.loads(capped) == with_hint
+    assert len(capped) <= TOOL_RESULT_CAP
 
 
 # --- vectorize_image ---------------------------------------------------------------------------------

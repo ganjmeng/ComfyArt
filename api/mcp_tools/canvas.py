@@ -5,6 +5,7 @@ import io
 import logging
 import math
 import re
+from itertools import combinations
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -219,6 +220,24 @@ def _tile_source(shape_id, reply, crop):
     return dict(info, source_width=sw, source_height=sh)
 
 
+def _crop_overlaps(tiles, sources):
+    """Measure reuse in the source coordinate system, before sheet layout or scaling."""
+    pairs = []
+    for i, j in combinations(range(len(tiles)), 2):
+        a, b = tiles[i], tiles[j]
+        if (sources[i] is None or sources[i] != sources[j] or "source_width" not in a
+                or a["source_width"] != b.get("source_width") or a["source_height"] != b.get("source_height")):
+            continue
+        first, second = a["crop"], b["crop"]
+        pixels = 1
+        for axis, size in (("x", "width"), ("y", "height")):
+            end = min(first[axis] + first[size], second[axis] + second[size])
+            pixels *= max(0, end - max(first[axis], second[axis]))
+        smaller = min(c["width"] * c["height"] for c in (first, second))
+        pairs.append({"tiles": [i + 1, j + 1], "pixels": pixels, "smaller_percent": round(100 * pixels / smaller, 4)})
+    return pairs
+
+
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
     if (set(args) - {"ids", "max_px", "tile_crops", "tile_width"} or not isinstance(ids, list)
@@ -248,6 +267,7 @@ async def _contact_sheet(args, timeout):
     side = limit // columns
     previews = []
     tile_info = []
+    sources = []
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
@@ -268,10 +288,63 @@ async def _contact_sheet(args, timeout):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
         tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
+        if crops:
+            # Upright image copies share asset pixels despite different placement sizes.
+            # Older clients and artboards only establish identity within one shape.
+            asset = reply.get("source_asset_id")
+            if "source_asset_id" not in reply:
+                sources.append(shape_id)
+            else:
+                sources.append(asset if isinstance(asset, str) and re.fullmatch(r"asset:\S+", asset) else None)
     result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
     for tile, info in zip(result["tiles"], tile_info):
         tile.update(info)
+    if crops and (pairs := _crop_overlaps(result["tiles"], sources)):
+        result["crop_overlaps"] = pairs
     return result
+
+
+def _image_reuse(shapes: list) -> list[dict]:
+    """Closest pair per frame and source, using original (already unmirrored) crop bounds."""
+    groups = {}
+    for shape in shapes[:300]:
+        if not isinstance(shape, dict) or shape.get("type") != "image":
+            continue
+        sid, frame, url, pixels = (shape.get(key) for key in ("id", "frame", "url", "pixels"))
+        if not all(isinstance(v, str) and v.strip() for v in (sid, frame, url, pixels)):
+            continue
+        if not re.fullmatch(r"[1-9][0-9]*x[1-9][0-9]*", pixels):
+            continue
+        bounds = (0, 0, 1, 1)
+        if "crop" in shape:
+            crop = shape["crop"]
+            if not isinstance(crop, dict):
+                continue
+            bounds = tuple(crop.get(k) for k in ("left", "top", "right", "bottom"))
+            if not all(type(v) in (int, float) and 0 <= v <= 1 for v in bounds):
+                continue
+        left, top, right, bottom = bounds
+        if left < right and top < bottom:
+            groups.setdefault((frame, url, pixels), {})[sid] = bounds
+
+    matches = []
+    for group in groups.values():
+        best = 0
+        for (first, a), (second, b) in combinations(group.items(), 2):
+            x1, y1, x2, y2 = a
+            left, top, right, bottom = b
+            width = min(x2, right) - max(x1, left)
+            height = min(y2, bottom) - max(y1, top)
+            if width <= 0 or height <= 0:
+                continue
+            shared = width * height
+            union = (x2 - x1) * (y2 - y1) + (right - left) * (bottom - top) - shared
+            if union > 0 and (iou := shared / union) > best:
+                best, pair = iou, [first, second]
+        # Ignore floating-point slivers at mirrored crop boundaries.
+        if percent := round(best * 100, 4):
+            matches.append({"ids": pair, "iou_percent": percent})
+    return sorted(matches, key=lambda m: -m["iou_percent"])[:8]
 
 
 def _text_box_overlaps(shapes: list) -> list[list[str]]:
@@ -412,9 +485,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
-            overlaps = _text_box_overlaps(result["shapes"])
-            if overlaps:
-                return {**result, "text_box_overlaps": overlaps}
+            if overlaps := _text_box_overlaps(result["shapes"]):
+                result = {**result, "text_box_overlaps": overlaps}
+            if reuse := _image_reuse(result["shapes"]):
+                result = {**result, "image_reuse": reuse}
         if action == "skill":
             from ...bot.skill_output import apply_agent_visible_skill_read
             return apply_agent_visible_skill_read(result, args)
@@ -672,6 +746,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if choice.get("requested_model"):
             result["requested_model"] = choice["requested_model"]
             result["model_fallback_reason"] = choice["fallback_reason"]
+    if action == "view_canvas":
+        result.pop("source_asset_id", None)  # Internal comparison key, not a tool argument.
     if action == "view_canvas" and "skill_image" in args:
         # Older clients ignore the new selector and render the page instead.
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
@@ -1229,6 +1305,9 @@ SPECS: dict[str, dict] = {
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
         "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
+        "Optional image_reuse reports up to 8 overlapping image pairs in this batch, the closest "
+        "per frame and matching source URL and pixel size. iou_percent is source crop intersection "
+        "over union. For large boards narrow ids to image layers. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
          "export_revisions_for": _IDS}),
@@ -1262,7 +1341,9 @@ SPECS: dict[str, dict] = {
              "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
              "Use each source's own dimensions. Returned tiles[].crop is in source pixels. "
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
-             "rectangle within the original, not the subject inside it."},
+             "rectangle within the original, not the subject inside it. For repeated shapes or copies of one image asset with matching "
+             "source dimensions, crop_overlaps gives each pair of tiles (1-based), shared source pixels "
+             "and smaller_percent (intersection as a percentage of the smaller crop)."},
          "crop": _schema({
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
