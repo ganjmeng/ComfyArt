@@ -340,7 +340,7 @@ def local_agent(monkeypatch):
     monkeypatch.setattr(provider, "_context_window", context_window)
     monkeypatch.setattr(provider, "_price_one", price_one)
     monkeypatch.setattr(provider, "_models_for", no_models)
-    # No over-quote card: the scripted runs stay under the mock's 5-USD run budget.
+    # Suppress threshold prompts only. Skills with always_confirm still need approval.
     monkeypatch.setattr(provider, "_threshold", lambda: 100.0)
     monkeypatch.setattr(provider, "_run_store", run_store)
     monkeypatch.setattr(provider, "send", send_capture)
@@ -456,6 +456,15 @@ async def _send_default(pg):
         timeout=60000,
     )
     await box.press("Enter")
+
+
+async def _confirm_generation(pg, mock_ws, lang):
+    confirm = pg.get_by_test_id("chat-inline-confirm-ok")
+    await confirm.wait_for(timeout=15000)
+    assert await confirm.inner_text() == LOC[lang]["jobs.confirmOk"]
+    assert not mock_ws["submits"]
+    await confirm.click()
+    await _wait(lambda: mock_ws["submits"], timeout=15.0)
 
 
 async def _submit_answer(pg):
@@ -641,7 +650,7 @@ async def test_fullapp_clothing_swap_default_refs_card_one_sunburst_submit(
             assert answered.get("selected") == ["A"], answered
             assert answered["answers"]["upper_body_swap"]["selected"] == ["A"], answered
 
-            await _wait(lambda: mock_ws["submits"], timeout=90.0)
+            await _confirm_generation(pg, mock_ws, lang)
             assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
             await _wait(lambda: state.get("wait"), timeout=90.0)
             rows = (state.get("wait") or {}).get("results") or []
@@ -733,7 +742,7 @@ async def test_fullapp_clothing_swap_dialog_ref_then_composer_ref_keeps_person_f
             answered = await _wait(lambda: state.get("ask"), timeout=30.0)
             assert answered.get("status") == "answered", answered
             assert answered["answers"]["upper_body_swap"]["selected"] == ["A"], answered
-            await _wait(lambda: mock_ws["submits"], timeout=90.0)
+            await _confirm_generation(pg, mock_ws, "zh")
             assert len(mock_ws["submits"]) == 1, mock_ws["submits"]
             model, body = mock_ws["submits"][0]
             assert model == SUNBURST_EDIT, model
