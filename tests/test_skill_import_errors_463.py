@@ -39,6 +39,10 @@ def report() -> dict:
     ("notZip", "unreadable"),
     ("slipDots", "unreadable"),
     ("slipAbs", "unreadable"),
+    ("normalizedZipCollision", "unreadable"),
+    ("normalizedMissingBasename", "unreadable"),
+    ("normalizedDrivePath", "unreadable"),
+    ("normalizedResourceDrivePath", "unreadable"),
     ("tooLarge", "tooLarge"),
     ("tooLargeUnzipped", "tooLarge"),
 ])
@@ -109,9 +113,10 @@ def test_zip_with_multiple_skills_imports_only_the_selected_directory() -> None:
         "description": "Poster typography with a quiet palette.",
         "skipped": ["tool.exe"],
         "attachments": {
-            "styles/guide.md": "Keep one type family.",
+            "references/type.md": "Keep one type family.",
             "styles/SKILL.md": "Style notes for this skill.",
         },
+        "referenceContent": "Keep one type family.",
         "wroteOnlySelected": True,
     }
 

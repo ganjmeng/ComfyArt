@@ -1104,8 +1104,23 @@ export function unsafeEntryPath(path: string): boolean {
   return path.split('/').some((part) => part === '..')
 }
 
+// Compare roots and store resources using the same spelling, even when a ZIP
+// mixes "a/", "./a/" and "a//". Never turn an unsafe path into a valid one.
+function canonicalEntryPath(raw: string, seen: Set<string>): string {
+  const basename = raw.slice(raw.lastIndexOf('/') + 1)
+  if (!basename || basename === '.' || unsafeEntryPath(raw)) throw new SkillImportError('unreadable')
+  const parts = raw.split('/').filter(part => part && part !== '.')
+  if (parts.some(part => /^[a-zA-Z]:/.test(part))) throw new SkillImportError('unreadable')
+  const path = parts.join('/')
+  // The manifest lookup is case-insensitive, even on case-sensitive storage.
+  const key = path.replace(/(^|\/)SKILL\.md$/i, '$1SKILL.md')
+  if (seen.has(key)) throw new SkillImportError('unreadable')
+  seen.add(key)
+  return path
+}
+
 export interface ImportOptions {
-  /** ZIP / drop dialog: enforce path safety + size limit. Folder import in the manage dialog keeps its old behaviour. */
+  /** ZIP / drop dialog: enforce the size limit and allocate a new ID. All imports validate paths. */
   strict?: boolean
 }
 
@@ -1145,11 +1160,10 @@ function packageRoots(entries: SkillEntry[]) {
 }
 
 export async function importEntries(all: SkillEntry[], fallbackName = '', opts: ImportOptions = {}): Promise<{ skill: Skill; skipped: string[] }> {
-  if (opts.strict) {
-    if (all.some((e) => unsafeEntryPath(e.path))) throw new SkillImportError('unreadable')
-    if (all.reduce((n, e) => n + e.file.size, 0) > SKILL_IMPORT_MAX_BYTES) throw new SkillImportError('tooLarge')
-  }
-  const entries = all.filter((e) => e.path && !/(^|\/)(__MACOSX|\.DS_Store)(\/|$)/.test(e.path))
+  const seen = new Set<string>()
+  const entries = all.map(({ path, file }) => ({ path: canonicalEntryPath(path, seen), file }))
+    .filter(e => !/(^|\/)(__MACOSX|\.DS_Store)(\/|$)/.test(e.path))
+  if (opts.strict && all.reduce((n, e) => n + e.file.size, 0) > SKILL_IMPORT_MAX_BYTES) throw new SkillImportError('tooLarge')
   const roots = packageRoots(entries)
   if (roots.length > 1) {
     throw new SkillImportChoice(roots, async root => {
@@ -1196,11 +1210,14 @@ export async function importFolder(list: FileList | File[]): Promise<{ skill: Sk
 /** #463 — list the files of a skill ZIP (directories dropped). Pure: used by tests too. */
 export function zipEntries(bytes: Uint8Array): SkillEntry[] {
   let expandedBytes = 0
+  const seen = new Set<string>()
   // The filter sees the ZIP directory before fflate allocates an output buffer.
   unzipSync(bytes, {
     filter: ({ name, size, originalSize, compression }) => {
       if (name.endsWith('/')) return false
-      if (unsafeEntryPath(name) || !Number.isSafeInteger(originalSize) || originalSize < 0 ||
+      // Check before unzipSync collapses duplicate names into a single key.
+      canonicalEntryPath(name, seen)
+      if (!Number.isSafeInteger(originalSize) || originalSize < 0 ||
         (compression === 0 && size !== originalSize)) {
         throw new SkillImportError('unreadable')
       }
