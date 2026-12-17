@@ -17,6 +17,7 @@ from ._cli_common import (
     PROBE_CACHE_S,
     TOOL_RESULT_CAP,
     base_spawn_env,
+    cli_result_text,
     kill_process_tree,
     normalize_usage,
     run_cli_turn,
@@ -223,14 +224,15 @@ class _CodexStreamParser:
                     id=item_id,
                     is_error=True,
                 )]
+            name = name or self._tool_names.get(item_id, "")
             result = item.get("result") or {}
             text = _flatten_mcp_content(result.get("content"))
             if not text and result.get("structured_content") is not None:
                 text = json.dumps(result["structured_content"], ensure_ascii=False)
             return [BotEvent(
                 t="tool_result",
-                name=name or self._tool_names.get(item_id, ""),
-                text=text[:TOOL_RESULT_CAP],
+                name=name,
+                text=cli_result_text(text, name),
                 id=item_id,
             )]
 

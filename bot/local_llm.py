@@ -16,6 +16,7 @@ import aiohttp
 from ._cli_common import (
     PROBE_CACHE_S,
     TOOL_RESULT_CAP,
+    compact_placement_result,
     merge_usage,
 )
 from . import lms
@@ -632,6 +633,10 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     """
     if len(text) <= TOOL_RESULT_CAP:
         return text
+    if _tool_base(name) == "place_image":
+        packed = compact_placement_result(text)
+        if packed is not None:
+            return packed
     if _tool_base(name) == "wait_generation":
         packed = _compact_wait_result(text)
         if packed is not None:

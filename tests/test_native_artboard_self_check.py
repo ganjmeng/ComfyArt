@@ -8,6 +8,7 @@ import pytest
 from PIL import Image
 
 from ComfyArt.bot import agent_loop, local_llm
+from ComfyArt.bot._cli_common import cli_result_text
 from ComfyArt.bot.self_check import ArtboardState, TextReplacement, check, missing_note
 from test_agent_budget_391 import Rig, calls, card, reply, stop_of
 from test_self_check_383 import gen_blocks
@@ -282,6 +283,33 @@ def test_batch_placement_requires_every_layer_before_export():
     assert not check(GOAL, failed + export_blocks() + both, canvas_export_revisions=LIVE).passed
     for ids in (["shape:a"], ["shape:a", "shape:a"], ["shape:a", FRAME]):
         assert not passes(place("bad", [a, b], {"shapes": ids}))
+
+
+def test_full_batch_keeps_subpixel_metrics_and_export_evidence():
+    args = {"id": "loose:1", "frame": FRAME, "items": [
+        {"x": i * 60, "y": 0, "width": 60, "height": 80} for i in range(32)
+    ]}
+    ids = [f"shape:{i:021d}" for i in range(32)]
+    metrics = [dict(crop_width_px=101.8295178, crop_height_px=86.66666667,
+                    scale_x=0.5892198765, scale_y=0.9230769231) for _ in ids]
+    metrics[0] = None
+    metrics[-1]["scale_y"] = 0.9230769232
+    raw = json.dumps({"shapes": ids, "metrics": metrics})
+    name = "mcp__comfyart__place_image"
+    text = local_llm.cap_tool_result(raw, name, args, "zh")
+    assert len(text) <= local_llm.TOOL_RESULT_CAP < len(raw)
+    assert text == cli_result_text(raw, name)
+    data = json.loads(text)
+    assert data["shapes"] == ids
+    assert [dict(zip(data["metric_columns"], row)) if row else None
+            for row in data["metric_rows"]] == metrics
+    blocks = [
+        {"type": "tool_use", "name": "place_image", "id": "batch", "input": args},
+        {"type": "tool_result", "name": "place_image", "id": "batch", "status": "success", "text": text},
+    ]
+    assert check(GOAL, blocks + export_blocks(), canvas_export_revisions=LIVE).passed
+    failed = json.dumps({**json.loads(raw), "error": "partial"})
+    assert "truncated" in local_llm.cap_tool_result(failed, name, args, "en")
 
 
 @pytest.mark.parametrize("frame_map", [None, {}, {FRAME: ArtboardState((2048, 1153), CURRENT_REVISION)}])
