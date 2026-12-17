@@ -499,7 +499,63 @@ def _review_batches(images: list[str], *, overlap: bool = True) -> list[dict]:
     return steps
 
 
-def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) -> str:
+# Only retain the canvas handles sent in this turn. A role describes a request,
+# not proof that the provider used a particular image or preserved its contents.
+_ReviewInputs = dict[str, tuple[list[str], list[str]] | None]
+
+
+def _canvas_handle(value: object) -> bool:
+    return isinstance(value, str) and bool(re.fullmatch(r"shape:[A-Za-z0-9_-]{1,128}", value))
+
+
+def _remember_review_inputs(index: _ReviewInputs, args: dict, raw: str) -> None:
+    data = _json_obj(raw) or {}
+    jobs = data.get("ids")
+    if not isinstance(jobs, list) or len(jobs) != 1 or not _canvas_handle(jobs[0]):
+        return
+    job = jobs[0]
+    # Never reassign a recycled job ID, even when the second call had no refs.
+    duplicate = job in index
+    index[job] = None
+    if (duplicate or data.get("error") or data.get("cancelled") or data.get("submitted") is False
+            or data.get("started") is False or data.get("generation_succeeded") is False
+            or data.get("status") not in (None, "submitted", "running", "done")):
+        return
+    refs = args.get("refs", [])
+    modes = args.get("ref_modes", [])
+    if not isinstance(refs, list) or not isinstance(modes, list) or len(refs) > 5:
+        return
+    if modes and (len(modes) != len(refs) or any(m not in ("content", "style", "composition") for m in modes)):
+        return
+    ids = ([args["base"]] if args.get("base") else []) + refs
+    if (not 1 <= len(ids) <= 5 or not all(map(_canvas_handle, ids))
+            or job in ids or len(set(ids)) != len(ids)):
+        return
+    roles = (["base"] if args.get("base") else []) + (modes or ["reference"] * len(refs))
+    index[job] = ids, roles
+
+
+def _review_comparison(data: dict, inputs: tuple[list[str], list[str]], output: str, lang: str) -> str | None:
+    ids, roles = inputs
+    if output in ids or not _canvas_handle(output):
+        return None
+    hint = (
+        " 需对照时可改用 review_compare，按 review_roles 核对当前画布。用途来自请求，非保真证明。"
+        "逐项说明必须保留的特征有无偏差，不能用美感抵消。看不到参考时仅查成品，保真待验。"
+        if lang == "zh" else
+        " If comparison is needed, use review_compare instead. review_roles are requested uses, not proof. "
+        "Check current canvas details required for fidelity separately from aesthetics. "
+        "If references are unavailable, inspect only the output and leave fidelity unverified."
+    )
+    compared = dict(data, review_hint=data["review_hint"] + hint, review_roles=[*roles, "output"],
+                    review_compare={"name": "view_canvas", "arguments": {
+                        "ids": [*ids, output], "contact_sheet": True}})
+    packed = json.dumps(compared, ensure_ascii=False, separators=(",", ":"))
+    return packed if len(packed) <= TOOL_RESULT_CAP else None
+
+
+def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False,
+                           review_inputs: Optional[_ReviewInputs] = None) -> str:
     """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
     try:
         data = json.loads(raw)
@@ -568,6 +624,16 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             " If allowed, check unseen outputs against the brief in order using review_next "
             "then review_more if present. Flag unverified items."
         )
+        if review_inputs and len(results) == len(images) == 1:
+            row, output = results[0], images[0]
+            job = row.get("id")
+            if (_canvas_handle(job) and row.get("job_id", job) == job
+                    and type(row.get("delivered")) is int and row["delivered"] == 1
+                    and row.get("generation_succeeded") is True and not row.get("cancelled")
+                    and row.get("shapes") == [output] and row.get("shape_id", output) == output
+                    and output != job and not row.get("error") and (inputs := review_inputs.get(job))):
+                if comparison := _review_comparison(data, inputs, output, lang):
+                    return comparison
         # Never truncate an otherwise usable receipt to fit optional guidance.
         suggested = json.dumps(data, ensure_ascii=False)
         if len(suggested) <= TOOL_RESULT_CAP:
@@ -3157,7 +3223,8 @@ class LocalLlmProvider(AgentProvider):
     async def _emit_mcp(self, item: dict, *, session, turn, emit, handle,
                         done: list, lang: str, skill_cache: dict, llm_model: str,
                         run=None, cache_hits: int = 0,
-                        viewed_canvas: Optional[set] = None, crop_baselines: Optional[dict] = None) -> list[dict]:
+                        viewed_canvas: Optional[set] = None, crop_baselines: Optional[dict] = None,
+                        review_inputs: Optional[_ReviewInputs] = None) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
         skill_key = item["skill_key"]
@@ -3220,6 +3287,7 @@ class LocalLlmProvider(AgentProvider):
                         session, turn.mcp_endpoint, args, llm_model, handle)
                     result_text = _append_wait_refs_hint(
                         result_text, lang, review=turn.user_text.startswith("[Review: ON]\n\n"),
+                        review_inputs=review_inputs,
                     )
                 else:
                     result_text, images = await self._mcp_call_tool(
@@ -3237,6 +3305,9 @@ class LocalLlmProvider(AgentProvider):
             result_text, user_notice = explained
             tool_failed = True
         successful_tool = not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]"))
+        if (name == "generate_image" and successful_tool and review_inputs is not None
+                and turn.user_text.startswith("[Review: ON]\n\n")):
+            _remember_review_inputs(review_inputs, args, result_text)
         if (crop_baselines is not None and successful_tool and view_key.startswith("crop:")
                 and len(images) == 1 and (reply := _json_obj(result_text))):
             sample = await asyncio.to_thread(_crop_readback, args, reply, images[0])
@@ -3443,7 +3514,8 @@ class LocalLlmProvider(AgentProvider):
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
-                viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
+                viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}),
+                review_inputs=loop.setdefault("review_inputs", {}))
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):

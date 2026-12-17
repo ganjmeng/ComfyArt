@@ -18,7 +18,7 @@ from ComfyArt.bot.local_llm import (
 )
 from ComfyArt.bot.run_budget import READONLY_LIMIT_NUDGE
 from ComfyArt.bot.skill_output import apply_generate
-from test_agent_budget_391 import Rig, calls, stop_of, store  # noqa: F401
+from test_agent_budget_391 import Rig, calls, reply, stop_of, store  # noqa: F401
 
 
 @pytest.mark.parametrize("ids", [[], ["shape:a"], ["shape:a", "shape:b"]])
@@ -756,6 +756,57 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
             assert "max_px" not in args
         start += batch - 1
     assert start == len(ids) - 1
+
+
+@pytest.mark.parametrize("case", ["matching", "review_off", "other_job", "url_ref", "copies", "cancelled", "tight"])
+async def test_wait_suggests_review_comparison_for_matching_canvas_inputs(monkeypatch, store, case):
+    job = "shape:other" if case == "other_job" else "shape:job"
+    url = "https://example.com/private-style.png"
+    ref = url if case == "url_ref" else "shape:style"
+    flag = "OFF" if case == "review_off" else "ON"
+    edit = dict(prompt="Edit the box.", base="shape:source", refs=[ref], ref_modes=["style"])
+    outputs = ["shape:out", "shape:copy"] if case == "copies" else ["shape:out"]
+    row = dict(id=job, status="done", placed=True, delivered=1, generation_succeeded=True,
+               shapes=outputs, delivered_size={"width": 800, "height": 600})
+    if case == "tight":
+        row["note"] = ""
+        raw = json.dumps({"status": "done", "results": [row]})
+        normal = local_llm._append_wait_refs_hint(raw, "zh", review=True)
+        row["note"] = "x" * (local_llm.TOOL_RESULT_CAP - len(normal))
+
+    def mcp(name, args, index):
+        if name == "generate_image":
+            result = {"ids": ["shape:job"]}
+            if case == "cancelled":
+                result["cancelled"] = True
+            return json.dumps(result)
+        if name == "wait_generation":
+            return json.dumps({"status": "done", "results": [row]})
+        assert name == "get_canvas"
+        return json.dumps({"shapes": [{"id": sid, "type": "image"} for sid in outputs]})
+
+    script = [calls(("generate_image", edit)), calls(("wait_generation", {"ids": [job]})), reply("Done")]
+    rig = Rig(monkeypatch, script, store=store, mcp=mcp)
+    res, events = await rig.send(f"[Review: {flag}]\n\n画一张外盒图")
+    assert not res.error
+    assert [name for name, _ in rig.mcp if name != "get_canvas"] == ["generate_image", "wait_generation"]
+    content = next(e.text for e in events if e.t == "tool_result" and e.name == "wait_generation")
+    assert url not in content
+    receipt = json.loads(content)
+    assert receipt["results"] == [row]
+    if flag == "ON":
+        assert receipt["review_next"]["arguments"]["ids"] == outputs
+    else:
+        assert "review_next" not in receipt
+    if case == "matching":
+        assert receipt["review_compare"] == {
+            "name": "view_canvas",
+            "arguments": {"ids": ["shape:source", "shape:style", "shape:out"], "contact_sheet": True},
+        }
+        assert receipt["review_roles"] == ["base", "style", "output"]
+        assert any("review_compare" in msg.get("content", "") for msg in rig.requests[-1] if msg["role"] == "tool")
+    else:
+        assert "review_compare" not in receipt and "review_roles" not in receipt
 
 
 @pytest.mark.parametrize("count", [1, 8])
