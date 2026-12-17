@@ -27,6 +27,10 @@ SLOW_S = 90.0
 _RATIO_UNVERIFIED_EN = "catalog unavailable, ratio not verified"
 
 _FONT = {"type": "string", "minLength": 1, "description": "Font family or comma-separated stack. Unavailable fonts may fall back."}
+_TEXT_STROKE = {
+    "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$",
+    "description": "Native text outline, #RRGGBB or empty string to remove. Keep the same editable layer.",
+}
 _LETTER_SPACING = {"type": "number", "minimum": -20, "description": "Tracking in px. Use 0 to reset. Preserve the text without inserting spaces."}
 _LINE_HEIGHT = {"type": "number", "minimum": 0.5, "description": "Unitless line spacing relative to font size. Defaults to 1.3 on creation."}
 _ID = {"type": "string", "description": "shape id exactly as get_canvas returns it, e.g. shape:abc"}
@@ -136,6 +140,10 @@ def _validate_gradient(gradient: object) -> None:
 def _validate_text_style(args: dict) -> None:
     if "font" in args and (not isinstance(args["font"], str) or not re.search(r"""[^\s,'"]""", args["font"])):
         raise ValueError("font must be a non-empty family name")
+    if "text_stroke" in args:
+        stroke = args["text_stroke"]
+        if not isinstance(stroke, str) or not re.fullmatch(_TEXT_STROKE["pattern"], stroke):
+            raise ValueError("text_stroke must be #RRGGBB or an empty string")
     if "letter_spacing" in args:
         spacing = args["letter_spacing"]
         if type(spacing) not in (int, float) or not -20 <= spacing < float("inf"):
@@ -1273,7 +1281,7 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
 SPECS: dict[str, dict] = {
     "get_canvas": _tool(
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
-        "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and original pixel size, "
+        "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color/text_stroke, image or video URL and original pixel size, "
         "image crop (normalized left/top/right/bottom on the original as in place_image, omitted for an untrimmed default), "
         "flip_x/flip_y when mirrored, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
@@ -1577,7 +1585,7 @@ SPECS: dict[str, dict] = {
         "color as hex, font family name (brand fonts work), "
         "width wraps the text. x/y are page coordinates, or relative to frame when frame is given.",
         {"text": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT, "font_size": _POINT,
-         "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
+         "text_stroke": _TEXT_STROKE, "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
          "color": {"type": "string"}, "font": _FONT,
          "align": {"type": "string", "enum": ["left", "center", "right"]}, "frame": _PLACE["frame"]},
         ["text"]),
@@ -1641,7 +1649,7 @@ SPECS: dict[str, dict] = {
         ["id", "width", "height"], timeout=SLOW_S),
     "update_shapes": _tool(
         "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
-        "(degrees), name (frames), text, font (family), font_size (px), letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
+        "(degrees), name (frames), text, font (family), font_size (px), text_stroke, letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
         "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
         "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "
         "text IDs. A text or font update on another shape type rejects the full batch.",
@@ -1649,14 +1657,14 @@ SPECS: dict[str, dict] = {
             "id": _ID, "x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT, "rotation": _POINT,
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
             "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
-            "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "text_stroke": _TEXT_STROKE, "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
             "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
         ["updates"]),
     "style_text": _tool(
         "Style an existing editable text layer, keeping its id and copy. "
-        "Set one or more of font (family), font_size (px), font_weight (CSS integer, 1 to 1000), letter_spacing (px) and line_height (multiplier). Use the id returned by get_canvas.",
+        "Set one or more of font (family), font_size (px), font_weight (CSS integer, 1 to 1000), text_stroke, letter_spacing (px) and line_height (multiplier). Use the id returned by get_canvas.",
         {"id": _ID, "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
-         "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000}},
+         "text_stroke": _TEXT_STROKE, "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000}},
         ["id"]),
     "delete_shapes": _tool("Delete shapes by id.", {"ids": _IDS}, ["ids"]),
     "focus": _tool(
@@ -1776,7 +1784,7 @@ async def _export_artboard(args: dict) -> dict:
 
 
 async def _style_text(args: dict) -> dict:
-    fields = ("font", "font_size", "font_weight", "line_height", "letter_spacing")
+    fields = ("font", "font_size", "font_weight", "line_height", "letter_spacing", "text_stroke")
     update = {key: args[key] for key in fields if key in args}
     if "id" not in args or not update:
         raise ValueError("style_text requires id and at least one text style")
