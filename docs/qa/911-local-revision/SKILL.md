@@ -1,0 +1,7 @@
+---
+name: Preserve Exterior
+description: Check a localized revision against its source and protect small details inside an edited area.
+---
+Work from existing, authorized assets only. Do not generate or overwrite. Confirm the edit region, compare framing at two separated landmarks, and check each local alignment independently. Stop if an edge cannot be matched without stretching the subject. Identify foreground objects and untouched openings inside the region. Record protected sample areas before placing anything.
+Use create_frame at the original pixel size. Set the untouched source as a full-size editable base. Use place_image with normalized source crops and integer destinations. Keep aspect and align shared landmarks. Check again at the opposite edge. If it drifts, align a second crop locally, with a transition only in low-detail areas. Do not cross high-contrast details with a straight seam. For irregular edges or islands within the change, restore registered source areas above the edit using a short series of adjacent horizontal bands. Batch copies of each source, back to front, no more than 32 per call. If edge detail cannot be reconstructed cleanly, flag the mismatch.
+Use export_artboard and reopen. Inspect seams, small details and protected areas at full size. Hide all revision layers to check the base, restore and compare the exported state. Report residual differences. Exact exterior preservation alone cannot prove that all requested details survived.
