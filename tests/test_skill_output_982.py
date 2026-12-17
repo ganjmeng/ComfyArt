@@ -513,22 +513,51 @@ def test_explicit_size_wins_only_for_a_custom_floor():
     assert apply_generate(pixels, custom) == pixels
 
 
+def test_agent_can_request_image_tiers():
+    from ComfyArt.api import mcp
+    from ComfyArt.bot.local_llm import LocalLlmProvider
+
+    tool = next(t for t in mcp._tools_list()["tools"] if t["name"] == "generate_image")
+    chat = LocalLlmProvider._build_tools([tool])[0]["function"]
+    for schema in (tool["inputSchema"], chat["parameters"]):
+        assert schema["properties"]["resolution"]["enum"] == ["1k", "2k", "4k"]
+        assert "resolution" not in schema["required"]
+
+
 @pytest.mark.asyncio
-async def test_imported_tier_reaches_canvas_and_quote(monkeypatch):
+@pytest.mark.parametrize("extra,tier", [
+    ({}, "4k"),
+    ({"refs": ["shape:subject"], "aspect_ratio": " 16 ： 9 "}, "4k"),
+    ({"skill": ""}, "4k"),
+    ({"skill": "taobao-product"}, "2k"),
+    ({"width": 2048, "height": 1152}, "2k"),
+    ({"skill": "taobao-product", "width": 2048, "height": 1152}, "2k"),
+])
+async def test_imported_tier_reaches_canvas_and_quote(monkeypatch, extra, tier):
     from ComfyArt.api.mcp_tools import canvas
+    from ComfyArt.api.wavespeed import resolution_from_inputs
 
     sent = {}
 
     async def capture(action, args, *rest, **kwargs):
         sent.update(args)
-        return {}
+        return {"ids": ["shape:job"], **{k: args[k] for k in ("width", "height") if k in args}}
 
     monkeypatch.setattr(canvas, "submit_command", capture)
-    args = {"prompt": "x", "skill": "my-custom-skill", "aspect_ratio": " 16 ： 9 ", "resolution": "4k"}
+    args = {"prompt": "x", "skill": "my-custom-skill", "ratio": "16:9", "resolution": "4k", **extra}
+    if "aspect_ratio" in extra:
+        args.pop("ratio")
     _, inputs = canvas.quote_route("generate_image", args)
-    await canvas._relay_run("generate_image", args, "", 20)
+    _, prefilled = canvas.quote_route("generate_image", apply_generate(args))
+    assert inputs["resolution"] == prefilled["resolution"]
+    receipt = await canvas._relay_run("generate_image", args, "", 20)
     assert inputs["ratio"] == sent["ratio"] == "16:9"
-    assert inputs["resolution"] == sent["edit_resolution"] == "4k"
+    actual = sent.get("edit_resolution") or resolution_from_inputs(sent, ["1k", "2k", "4k"])
+    assert inputs["resolution"] == actual == tier
+    if "width" in extra:
+        assert "resolution" not in sent and "edit_resolution" not in sent
+        assert receipt["requested_size"] == {"width": 2048, "height": 1152}
+        assert receipt["delivered_size"] is None
 
 
 def test_provisional_rows_are_explicit_not_final():

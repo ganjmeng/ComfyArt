@@ -443,15 +443,22 @@ def _unregistered_copy() -> str:
     return " / ".join(_json.loads((loc / f"{l}.json").read_text(encoding="utf-8"))["wsErr.unregisteredModel"] for l in ("zh", "en"))
 
 
-def _sync_imported_tier(args: dict) -> None:
-    """The canvas reads editResolution for both text and reference images."""
-    from ...bot.skill_output import resolve
+_IMAGE_TIERS = ("1k", "2k", "4k")
 
-    tier = args.get("edit_resolution") or args.get("resolution")
-    if not isinstance(tier, str) or tier.lower() not in {"1k", "2k", "4k"}:
+
+def _sync_image_tier(args: dict) -> None:
+    """The page reads edit_resolution for both text and reference images.
+    Preserve the explicit tier on model pins. Otherwise, an explicit canvas
+    supersedes the public tier. Internal edit_resolution still takes precedence.
+    """
+    public = args.pop("resolution", None)
+    tier = args.get("edit_resolution") or public
+    if not tier:
         return
-    skill = str(args.get("skill") or "").strip()
-    if skill and not resolve(skill) and not skill_pin(skill) and not (args.get("width") and args.get("height")):
+    if (not args.get("edit_resolution") and args.get("width") and args.get("height")
+            and not skill_pin(args.get("skill"))):
+        return
+    if isinstance(tier, str) and tier.lower() in _IMAGE_TIERS:
         args["resolution"] = args["edit_resolution"] = tier.lower()
 
 
@@ -477,7 +484,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             from ...bot.ref_orientation import ref_image_bytes
             ref_image = ref_image_bytes(args.get("refs"))
         args = apply_generate(args, ref_image=ref_image)
-        _sync_imported_tier(args)
+        _sync_image_tier(args)
         if args.get(RATIO_REFUSAL_994):
             return args[RATIO_REFUSAL_994]
         if requests_svg(args) and not svg_block(args):
@@ -685,6 +692,13 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if choice.get("requested_model"):
             result["requested_model"] = choice["requested_model"]
             result["model_fallback_reason"] = choice["fallback_reason"]
+    if action == "generate_image" and isinstance(result, dict) and result.get("ids"):
+        # A submitted holder is sized before the provider has returned any file.
+        if result.get("width") and result.get("height") and not result.get("delivered_size"):
+            result.setdefault("requested_size", {"width": result["width"], "height": result["height"]})
+            result["delivered_size"] = None
+            result["note"] = (str(result.get("note") or "") +
+                              " Width and height are targets. Report only wait_generation delivered_size.").strip()
     if action == "view_canvas" and "skill_image" in args:
         # Older clients ignore the new selector and render the page instead.
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
@@ -1115,10 +1129,13 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         clean = validated
         # Direct MCP callers can quote a raw imported plan before the chat
         # loop has applied the same fallback as generate_image.
-        from ...bot.skill_output import fill_unpinned_fallback, resolve
+        from ...bot.skill_output import apply_generate, fill_unpinned_fallback, resolve
         if clean.get("skill") and not resolve(clean["skill"]):
             clean = fill_unpinned_fallback(clean, clean["skill"])
-            _sync_imported_tier(clean)
+        elif clean.get("resolution") and clean.get("skill") and not skill_pin(clean["skill"]):
+            # A direct MCP quote can precede the chat loop's canvas fill.
+            clean = apply_generate(clean)
+        _sync_image_tier(clean)
         from .. import multi_angle
         clean, blocked_multi = multi_angle.prepare(clean)
         if blocked_multi is not None:
@@ -1303,9 +1320,10 @@ SPECS: dict[str, dict] = {
         "Start generating images on the canvas. Returns ids at once; call wait_generation with them. "
         "prompt: detailed English description (put exact text to render in quotes). "
         + IMAGE_PROMPT_RULES + " ratio like 1:1, "
-        "3:4, 16:9. width and height are pixels when a skill declares an exact canvas "
-        "(linkedin-banner 1584x396, before-after 1920x1080, game-art 1024x1824, pose-fission 1536x2048); "
-        "pass them so the result is not the skill's type default. Known unpinned skills carry a typed "
+        "3:4, 16:9. width and height are target pixels. A resolution tier does not guarantee exact pixels. "
+        "Use wait_generation delivered_size for file dimensions. Pass declared canvas dimensions "
+        "(linkedin-banner 1584x396, before-after 1920x1080, game-art 1024x1824, pose-fission 1536x2048). "
+        "Known unpinned skills carry a typed "
         "default (16:9 1824x1024, 3:4 1024x1360, 1024x1024, ...); a custom/unknown skill with no "
         "canvas gets a neutral 1024x1024 (1:1) floor by the server. Never submit a skill run with no size. "
         "count 1-4. refs: image shape ids or image URLs the result must follow (subject, "
@@ -1328,6 +1346,9 @@ SPECS: dict[str, dict] = {
         "unless the user picked a tier.",
         {"prompt": {"type": "string"}, "model": _MODEL_AUTO, "ratio": {"type": "string"},
          "width": {"type": "integer"}, "height": {"type": "integer"},
+         "resolution": {"type": "string", "enum": list(_IMAGE_TIERS),
+                        "description": "Only for an explicitly requested image tier without width and height. "
+                                       "Use ratio for the aspect ratio. Skill model pins take precedence."},
          "count": {"type": "integer"}, "refs": _IDS, "ref_modes": {"type": "array", "items": {"type": "string"}}, "base": {"type": "string"},
          "base_strength": {"type": "integer"}, "skill": {"type": "string"},
          "preset": {"type": "string",
