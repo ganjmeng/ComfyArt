@@ -142,6 +142,69 @@ class TestWaitLoop:
 
 
 class TestAgentLoop:
+    def test_crop_sheet_preserves_scale_or_falls_back(self):
+        import base64
+        import io
+        from PIL import Image
+        from ComfyArt.api.bot_media import planner_crop_pair
+
+        def png(width):
+            data = io.BytesIO()
+            Image.new("RGB", (width, 800)).save(data, "PNG")
+            return data.getvalue()
+
+        order, url = planner_crop_pair(png(780), png(780))
+        assert order == "left to right"
+        assert Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))).size == (1568, 800)
+        assert planner_crop_pair(png(781), png(780)) is None
+
+    @pytest.mark.parametrize("review", [False, True])
+    async def test_paired_crops_keep_previous_details_at_preview_scale(self, monkeypatch, review):
+        import base64
+        import io
+        from PIL import Image
+
+        provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
+        requests, reads = [], []
+
+        async def request(session, method, url, *, headers, json_body=None, timeout=120):
+            if not url.endswith("/chat/completions"):
+                return {"result": {"tools": [{"name": "view_canvas"}]}}
+            requests.append(json_body)
+            # Bottom labels, then headings. Recheck one label before finalizing.
+            calls = []
+            for key in ("ab", "ab", "a", "")[len(requests) - 1]:
+                y = 0 if len(requests) == 2 else 96
+                args = dict(ids=["shape:" + key], crop=dict(x=0, y=y, width=160, height=64))
+                calls.append(dict(id=f"{key}{len(requests)}", type="function",
+                                  function=dict(name="view_canvas", arguments=json.dumps(args))))
+            return {"choices": [{"message": dict(content="" if calls else "done", tool_calls=calls)}]}
+
+        async def crop(session, endpoint, name, args):
+            target = args["ids"][0]
+            reads.append(target)
+            data = io.BytesIO()
+            Image.new("RGB", (160, 64), "red" if target.endswith("a") else "blue").save(data, "PNG")
+            reply = dict(id=target, source_width=160, source_height=160, width=160, height=64, crop=args["crop"])
+            return json.dumps(reply), ["data:image/png;base64," + base64.b64encode(data.getvalue()).decode()]
+
+        monkeypatch.setattr(provider, "_request_json", request)
+        monkeypatch.setattr(provider, "_mcp_call_tool", crop)
+        user = ("[Review: ON]\n\n" if review else "") + "Read the labels and headings."
+        result = await provider.send(TurnRequest(chat_id="labels", user_text=user, mcp_endpoint="http://x/mcp",
+                                                 model="m1"), _collect([]), TurnHandle())
+        assert not result.error
+        rows = [m["content"] for m in requests[2]["messages"][2:] if m["role"] == "user"
+                and m["content"][1]["type"] == "image_url"]
+        assert len(rows) == 2
+        if review:
+            for (caption, part), y in zip(rows, [96, 0]):
+                assert caption["text"].endswith(f"shape:a (0,{y}) 160x64, shape:b (0,{y}) 160x64")
+                panel = Image.open(io.BytesIO(base64.b64decode(part["image_url"]["url"].split(",")[1])))
+                assert panel.size == (160, 136)
+                assert panel.getpixel((80, 32))[0] > 240 and panel.getpixel((80, 104))[2] > 240
+        assert len(reads) == (4 if review else 5)
+
     @pytest.mark.parametrize("split_batch", [False, True], ids=["same-batch", "across-batches"])
     async def test_parallel_canvas_crops_send_tool_replies_before_images(self, monkeypatch, split_batch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")

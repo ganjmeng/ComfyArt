@@ -2245,6 +2245,31 @@ KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM e
 _TOOL_IMAGES_PREFIX = "Images returned by "
 
 
+def _paired_review_preview(items: list[dict]) -> dict | None:
+    """Bind each crop to its shape and source origin, even for two reads of one shape."""
+    from ..api.bot_media import planner_crop_pair
+
+    labels, pixels = [], []
+    for item in items:
+        (target, _, _, x, y, w, h), image = item["review_crop"]
+        if not _canvas_handle(target):
+            return None
+        labels.append(f"{target} ({x},{y}) {w}x{h}")
+        pixels.append(base64.b64decode(image.split(",", 1)[1]))
+    try:
+        pair = planner_crop_pair(*pixels)
+    except (OSError, MemoryError):
+        return None  # Both individual previews are already available.
+    if pair is None:
+        return None
+    order, url = pair
+    caption = f"{_TOOL_IMAGES_PREFIX}view_canvas, {order} by source (x,y): " + ", ".join(labels)
+    return {"role": "user", "content": [
+        {"type": "text", "text": caption},
+        {"type": "image_url", "image_url": {"url": url}},
+    ]}
+
+
 def _tool_image_parts(message: dict) -> list[dict] | None:
     content = message.get("content")
     if (message.get("role") == "user" and isinstance(content, list) and content and isinstance(content[0], dict)
@@ -3313,6 +3338,8 @@ class LocalLlmProvider(AgentProvider):
             sample = await asyncio.to_thread(_crop_readback, args, reply, images[0])
             if sample is not None:
                 key, digest = sample
+                if turn.user_text.startswith("[Review: ON]\n\n"):
+                    item["review_crop"] = (key, images[0])
                 from ..api.mcp_tools.canvas import crop_measurements
                 reply.update(crop_measurements(*key[1:]))
                 # A canvas edit invalidates preview deduplication, but keep the first sample this turn.
@@ -3499,8 +3526,8 @@ class LocalLlmProvider(AgentProvider):
         if previews:
             retained = {id(part) for message in messages for part in _tool_image_parts(message) or ()
                         if part.get("type") == "image_url"}
-            previews[:] = [(key, part) for key, part in previews if id(part) in retained]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            previews[:] = [(keys, part) for keys, part in previews if id(part) in retained]
+            viewed_canvas.intersection_update(key for keys, _ in previews for key in keys)
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
@@ -3868,18 +3895,28 @@ class LocalLlmProvider(AgentProvider):
 
         # All tools and batches share one screenshot cap. Only intersect:
         # a retained screenshot must never restore a view invalidated by a write.
-        for item, ch in zip(parsed, chunks):
-            if ch:
-                messages.extend(ch)
-                for message in ch:
-                    parts = _tool_image_parts(message)
-                    if parts:
-                        key = _view_canvas_key(item["name"], item["args"])
-                        previews.extend((key, part) for part in parts if part.get("type") == "image_url")
+        pair = None
+        if len(parsed) == 2 and all("review_crop" in item for item in parsed):
+            pair = await asyncio.to_thread(_paired_review_preview, parsed)
+        if pair:
+            # Keep each tool receipt intact. The two keys share one eviction lifetime.
+            messages.extend(ch[0] for ch in chunks)
+            messages.append(pair)
+            keys = tuple(_view_canvas_key(item["name"], item["args"]) for item in parsed)
+            previews.append((keys, pair["content"][1]))
+        else:
+            for item, ch in zip(parsed, chunks):
+                if ch:
+                    messages.extend(ch)
+                    for message in ch:
+                        parts = _tool_image_parts(message)
+                        if parts:
+                            key = _view_canvas_key(item["name"], item["args"])
+                            previews.extend(((key,), part) for part in parts if part.get("type") == "image_url")
         keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
         if len(previews) > keep:
             del previews[:len(previews) - keep]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            viewed_canvas.intersection_update(key for keys, _ in previews for key in keys)
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"

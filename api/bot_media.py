@@ -143,6 +143,33 @@ def _encode_planner(im: Image.Image) -> dict:
             "width": width, "height": height, "jpeg_bytes": len(raw)}
 
 
+def planner_crop_pair(first: bytes, second: bytes) -> tuple[str, str] | None:
+    """Pack two validated canvas PNGs only if both keep their individual planner scale."""
+    frames = []
+    for raw in (first, second):
+        with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
+            rgba = image.convert("RGBA")
+            frame = Image.new("RGB", image.size, "#e5e5e5")
+            frame.paste(rgba, mask=rgba)
+            frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
+            frames.append(frame)
+    a, b = frames
+    gap = 8
+    if a.height + gap + b.height <= PLANNER_LONG_EDGE:
+        offset = (0, a.height + gap)
+        order = "top to bottom"
+    elif a.width + gap + b.width <= PLANNER_LONG_EDGE:
+        offset = (a.width + gap, 0)
+        order = "left to right"
+    else:
+        return None
+    size = (max(a.width, offset[0] + b.width), max(a.height, offset[1] + b.height))
+    sheet = Image.new("RGB", size, "#303030")
+    sheet.paste(a)
+    sheet.paste(b, offset)
+    return order, "data:image/jpeg;base64," + _encode_planner(sheet)["data"]
+
+
 def planner_jpeg(data: bytes) -> dict:
     """Downscale a reference for the planning LLM. Does not touch the caller's bytes.
 
