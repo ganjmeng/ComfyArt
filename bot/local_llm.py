@@ -2137,6 +2137,21 @@ def _visible_previews(messages, previous, keep):
     return previews
 
 
+def _is_view_comparison(calls: list[dict], keep: int) -> bool:
+    """Only count views. Interleaved context must leave the canvas and image slots alone."""
+    views = 0
+    for call in calls:
+        name = _tool_base(call["name"])
+        if name == "view_canvas":
+            views += 1
+        elif name == "skill" and call["args"].get("action") in ("read", "list", "resources"):
+            # Skill reads return text or metadata. Viewing a bundled image takes its own view_canvas.
+            continue
+        elif name not in ("get_canvas", "update_plan"):
+            return False
+    return 1 < views <= keep
+
+
 def _cached_preview(key, viewed, previews):
     """Match the newest live pixels, preferring the exact size over a nearby zoom."""
     # A write followed by a fresh read can leave two versions of one key in history.
@@ -3411,12 +3426,7 @@ class LocalLlmProvider(AgentProvider):
                                      loop.get("keep_screenshots", KEEP_SCREENSHOTS))
         loop["canvas_previews"] = previews
         viewed_canvas.intersection_update(key for key, _ in previews)
-        # A structure read or checklist update neither edits shapes nor consumes
-        # a screenshot slot. Other tools may write or return images of their own.
-        batch = [_tool_base(it["name"]) for it in parsed]
-        views = batch.count("view_canvas")
-        comparison = (1 < views <= previews.maxlen
-                      and all(name in {"view_canvas", "get_canvas", "update_plan"} for name in batch))
+        comparison = _is_view_comparison(parsed, previews.maxlen)
         skipped = {}
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)

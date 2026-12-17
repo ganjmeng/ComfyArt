@@ -168,12 +168,14 @@ class TestAgentLoop:
             args = {} if split_batch else {"steps": [{"text": "Inspect crops", "status": "active"}]}
             pair.insert(1, {"id": "context", "type": "function",
                             "function": {"name": name, "arguments": json.dumps(args)}})
+            if split_batch:
+                pair.insert(2, _tc("skill-context", "skill", {"action": "read", "id": "review-guide"}))
         responses = iter(batches + [retry, pair, repeat_pair, []])
 
         async def fake_request(session, method, url, *, headers, json_body=None, timeout=120):
             if not url.endswith("/chat/completions"):
                 return {"result": {"tools": [{"name": "view_canvas"}, {"name": "get_canvas"},
-                                               {"name": "update_plan"}]}}
+                                               {"name": "update_plan"}, {"name": "skill"}]}}
             requests.append(json_body)
             tool_calls = next(responses)
             if tool_calls:
@@ -183,6 +185,9 @@ class TestAgentLoop:
         async def fake_call(session, endpoint, name, arguments):
             if name in ("get_canvas", "update_plan"):
                 return "{}", []
+            if name == "skill":
+                assert arguments == {"action": "read", "id": "review-guide"}
+                return json.dumps({"id": "review-guide", "instructions": "Compare both crops."}), []
             assert name == "view_canvas"
             width = arguments["max_px"]
             mcp_widths.append(width)
@@ -243,6 +248,10 @@ class TestAgentLoop:
         cached = requests[-2]["messages"][-2]["content"][0]["text"]
         assert "(cached)" in cached and "tool_call_id=pair-crop-280" in cached
         assert "max_px" not in cached  # Exact crop, not whole-view zoom reuse.
+        if include_canvas_read and split_batch:
+            replies = [message for message in requests[-2]["messages"] if message["role"] == "tool"][-len(pair):]
+            assert [reply["tool_call_id"] for reply in replies] == [call["id"] for call in pair]
+            assert json.loads(replies[2]["content"])["instructions"] == "Compare both crops."
         repeated_replies = requests[-1]["messages"][-2:]
         assert [reply["tool_call_id"] for reply in repeated_replies] == [
             call["id"] for call in repeat_pair
@@ -706,6 +715,16 @@ class TestPruneScreenshots233:
         current = _visible_previews([board, fallback], previous, 2)
         assert [key for key, _ in current] == ["second", ""]
         assert not _visible_previews([board, fallback], previous, 0)
+
+    def test_comparison_allows_skill_lookups_but_not_writes_or_extra_pixels(self):
+        from ComfyArt.bot.local_llm import _is_view_comparison
+        view = {"name": "view_canvas", "args": {}}
+        for action in ("list", "resources", "read", "save", "unknown", None):
+            lookup = {"name": "skill", "args": {"action": action}}
+            assert _is_view_comparison([view, lookup, view], 2) == (action in ("list", "resources", "read"))
+        for name in ("update_shapes", "wait_generation", "view_video", "view_canvas"):
+            assert not _is_view_comparison([view, {"name": name, "args": {}}, view], 2)
+        assert not _is_view_comparison([view, view], 1)
 
     def test_comparison_uses_the_latest_valid_version_at_its_actual_zoom(self):
         from ComfyArt.bot.local_llm import _cached_preview
