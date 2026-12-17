@@ -145,7 +145,23 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
-def _compose_sheet(previews, columns, side, sizes=None, compact=False):
+def _preview_edge_alpha(alpha):
+    """Mean alpha of each outer row or column, including both corners."""
+    w, h = alpha.size
+    edges = {
+        "top": (0, 0, w, 1),
+        "right": (w - 1, 0, w, h),
+        "bottom": (0, h - 1, w, h),
+        "left": (0, 0, 1, h),
+    }
+    means = {}
+    for name, box in edges.items():
+        values = alpha.crop(box).tobytes()
+        means[name] = round(sum(values) / len(values), 1)
+    return means
+
+
+def _compose_sheet(previews, columns, side, sizes=None, compact=False, background=None):
     images = []
     for i, (shape_id, data) in enumerate(previews):
         with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
@@ -167,8 +183,15 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False):
     for i, ((shape_id, _), image) in enumerate(zip(previews, images)):
         x = (i % columns) * cell_w + (cell_w - image.width) // 2
         y = (i // columns) * cell_h + (cell_h - image.height) // 2
+        if background:
+            sheet.paste(background, (x, y, x + image.width, y + image.height))
         sheet.paste(image, (x, y), image)
         tiles.append({"id": shape_id, "x": x, "y": y, "width": image.width, "height": image.height})
+        if background:
+            # The planner sees a flattened JPEG. Report alpha of the rendered tile, not the source.
+            with image.getchannel("A") as alpha:
+                tiles[-1]["preview_alpha_range"] = list(alpha.getextrema())
+                tiles[-1]["preview_edge_alpha"] = _preview_edge_alpha(alpha)
         image.close()
     buffer = io.BytesIO()
     sheet.save(buffer, format="PNG")
@@ -221,7 +244,12 @@ def _tile_source(shape_id, reply, crop):
 
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
-    if (set(args) - {"ids", "max_px", "tile_crops", "tile_width"} or not isinstance(ids, list)
+    background = args.get("sheet_background")
+    if "sheet_background" in args:
+        if not isinstance(background, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", background):
+            raise ValueError("sheet_background must be #RRGGBB")
+        background = background.lower()
+    if (set(args) - {"ids", "max_px", "tile_crops", "tile_width", "sheet_background"} or not isinstance(ids, list)
             or not 2 <= len(ids) <= 6
             or not all(isinstance(i, str) and re.fullmatch(r"shape:\S+", i) for i in ids)
             or ("tile_crops" not in args and len(set(ids)) != len(ids))):
@@ -258,7 +286,11 @@ async def _contact_sheet(args, timeout):
         options = {"ids": [shape_id], "max_px": max(sizes[i]) if sizes else side - 4}
         if crops:
             options["crop"] = crops[i]
+        elif background:
+            options["_transparent_tile"] = True
         reply = await submit_command("view_canvas", options, PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
+        if background and not crops and reply.get("_transparent_tile") is not True:
+            raise ValueError("Reload the canvas to preview a sheet_background with transparency")
         # Whole previews may omit source metadata, but must not contradict the requested tile.
         if not crops and (reply.get("id") not in (None, shape_id) or reply.get("crop") is not None):
             raise ValueError(f"Unexpected preview for {shape_id}: expected the whole shape")
@@ -268,7 +300,11 @@ async def _contact_sheet(args, timeout):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
         tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
-    result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
+    result = await asyncio.to_thread(
+        _compose_sheet, previews, columns, side, sizes, compact=bool(crops), background=background,
+    )
+    if background:
+        result["sheet_background"] = background
     for tile, info in zip(result["tiles"], tile_info):
         tile.update(info)
     return result
@@ -303,8 +339,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         args = dict(args)
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
-        if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
-            raise ValueError("tile_crops and tile_width require contact_sheet=true")
+        if action == "view_canvas" and args.keys() & {"tile_crops", "tile_width", "sheet_background"}:
+            raise ValueError("tile_crops, tile_width and sheet_background require contact_sheet=true")
+        if action == "view_canvas":
+            args.pop("_transparent_tile", None)
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
@@ -1255,6 +1293,12 @@ SPECS: dict[str, dict] = {
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "
              "source_width and source_height give the original size for tile_crops. Estimate positions "
              "relative to the tile, allowing for padding. No crop or skill_image. max_px at least 128."},
+         "sheet_background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description":
+             "Only with contact_sheet=true. Preview transparent tiles on #RRGGBB after resizing. "
+             "Default and gutters are #e5e5e5. When specified, tiles[].preview_alpha_range gives "
+             "[min,max] before compositing. [255,255] means this tile is opaque and hides the color. "
+             "preview_edge_alpha gives the mean alpha (0–255) of each outer row or column of "
+             "the rendered tile before compositing. A subject touching an edge can raise its mean."},
          "tile_width": {"type": "integer", "minimum": 1, "description":
              "With tile_crops, preview each crop at this exact width in pixels, preserving aspect ratio. "
              "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},
