@@ -820,11 +820,12 @@ class ProgressTracker:
             return None
         seen = set(self.seen_artifacts)
         new_ids: set[str] = set()
-        all_ro = True
+        actions = []
         for o in obs:
             if o.tool not in READ_ONLY_TOOLS:
                 # Polling (wait_generation / get_canvas ...) is not "repeat"; read-only steps are
                 # bounded only by readonly_max.
+                actions.append(o)
                 call = _h(o.tool, o.args_key)
                 self.repeat_run = self.repeat_run + 1 if call == self.last_call else 1
                 self.last_call = call
@@ -832,8 +833,6 @@ class ProgressTracker:
             new_ids |= o.artifacts() - seen
             if not o.failed and o.tool == "skill" and _call_args(o).get("action") == "save":
                 self.skill_read_cursors.clear()
-            if o.tool not in READ_ONLY_TOOLS:
-                all_ro = False
         self.seen_artifacts = sorted(seen | new_ids)[-2000:]
         if self.fail_run >= self.tool_fail_max:
             return self._stall(step, "tool_error")
@@ -841,8 +840,10 @@ class ProgressTracker:
             return self._stall(step, "repeat")
         # Fingerprint = canvas state + normalized tool results + new artifact ids.
         fp = _h(canvas_fp, *(normalize_result(o.result) for o in obs), *sorted(new_ids))
-        answered = len(obs) == 1 and self._answer_advances(obs[0])
-        if all_ro:
+        # A single answered card still advances the brief alongside canvas reads.
+        # Multiple cards or a mixed write batch must not consume prompt hashes.
+        answered = len(actions) == 1 and self._answer_advances(actions[0])
+        if not actions:
             bases = {re.sub(r"^mcp__\w+__", "", o.tool or "") for o in obs}
             # Waiting on a live generation is not a read-only stall or nudge.
             if bases and bases <= {"wait_generation"}:
@@ -860,7 +861,7 @@ class ProgressTracker:
         self.last_fp = fp
         # #705 P1: one step = one assistant message, so a parallel batch (4x generate_image) counts once;
         # a step that lands a new artifact (shape / job id) is progress and resets the run.
-        tools = {o.tool for o in obs if o.tool not in READ_ONLY_TOOLS}
+        tools = {o.tool for o in actions}
         step_tool = next(iter(tools)) if len(tools) == 1 else ""
         skill_page_progress = len(obs) == 1 and self._skill_read_advances(obs[0])
         if new_ids or answered or skill_page_progress or not step_tool:
