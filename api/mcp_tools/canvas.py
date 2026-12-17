@@ -1250,7 +1250,8 @@ SPECS: dict[str, dict] = {
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
         "same frame in this batch. Include frame and text IDs together for text_box_overflows: up to 8 "
         "[text_id, frame_id] pairs where a text box extends beyond its frame's page bounds. "
-        "If text_box_recheck lists visible IDs from pairs split by pagination, finish paging, "
+        "For pairs split across pages, text_box_recheck lists visible IDs or text_box_partial "
+        "flags limited space. In either case, finish paging, "
         "then use get_canvas with the frame and small groups of related text IDs together. "
         "These are box hints only. Check the frame with view_canvas for actual clipping or collisions before editing. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",

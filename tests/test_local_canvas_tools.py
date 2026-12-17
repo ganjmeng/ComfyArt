@@ -99,7 +99,7 @@ async def test_get_canvas_flags_text_outside_its_visible_parent(monkeypatch):
     assert len((await get_canvas({}))["text_box_overflows"]) == 8
 
 
-@pytest.mark.parametrize("headroom", [0, 80, 125, 140])
+@pytest.mark.parametrize("headroom", [0, 30, 31, 80, 125, 140])
 def test_canvas_pagination_drops_cross_page_overlap_hints(headroom):
     from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
 
@@ -121,12 +121,14 @@ def test_canvas_pagination_drops_cross_page_overlap_hints(headroom):
     assert len(raw) > TOOL_RESULT_CAP
     packed = cap_tool_result(raw, "get_canvas", {"offset": 7}, "en")
     assert len(packed) <= TOOL_RESULT_CAP
-    if headroom:
+    if headroom >= 80:
         first_page["text_box_overlaps"] = [same_page]
     if headroom >= 125:
         first_page["text_box_overflows"] = [overflow]
     # A split pair can prompt a focused read, without exposing any off-page ID.
-    if headroom:
+    if headroom == 30:
+        first_page["text_box_partial"] = True
+    elif headroom >= 31:
         first_page["text_box_recheck"] = ["shape:a", "shape:f"] if headroom == 140 else ["shape:a"]
     assert json.loads(packed) == first_page
 

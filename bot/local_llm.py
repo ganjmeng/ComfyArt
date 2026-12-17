@@ -631,6 +631,11 @@ def _canvas_page(text: str, offset: int) -> str | None:
         packed = encode({**page, "text_box_recheck": recheck[:count]})
         if len(packed) <= TOOL_RESULT_CAP:
             return packed
+    if recheck:
+        # A short flag may still fit when even one full shape ID cannot.
+        packed = encode({**page, "text_box_partial": True})
+        if len(packed) <= TOOL_RESULT_CAP:
+            return packed
     return out if len(out) <= TOOL_RESULT_CAP else None
 
 
