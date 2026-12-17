@@ -454,6 +454,18 @@ async def test_quote_plan_with_refs_back_panel_and_scene_routes_edit_model_ratio
     assert q2.total_credits == 18
 
 
+async def test_preview_distinguishes_layout_from_independent_tiles(monkeypatch):
+    async def render(*args, **kwargs):
+        return {"png": "pixels"}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    layout = await view({"ids": ["shape:a", "shape:b"]})
+    assert "contact_sheet=true" in layout["layout_hint"]
+    assert layout["_images"] == (await view({}))["_images"]
+    assert "layout_hint" not in await view({"ids": ["shape:a"]})
+
+
 async def test_contact_sheet_requires_exact_canvas_ids_before_render(monkeypatch):
     async def unexpected_render(*args, **kwargs):
         pytest.fail("Never infer a canvas target from a shortened id")
@@ -514,6 +526,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     view = canvas._relay("view_canvas")
     result = await view(args)
     block, = result["_images"]
+    assert "layout_hint" not in result
     with Image.open(io.BytesIO(base64.b64decode(block["data"]))) as image:
         assert image.size == (200, 100)
         assert [tile["id"] for tile in result["tiles"]] == ids
@@ -612,6 +625,20 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         sizes[1] = bad_size
         with pytest.raises(ValueError):
             await view(sized)
+
+
+@pytest.mark.parametrize(("dimensions", "limit", "maximum"), [
+    ([(190, 200), (140, 210), (160, 210)], 2048, 140),
+    ([(96, 48), (96, 208)], 142, 63),
+    ([(900, 900)] * 6, 1024, 337),
+])
+def test_tile_width_error_offers_largest_usable_size(dimensions, limit, maximum):
+    crops = [dict(width=w, height=h) for w, h in dimensions]
+    for width in (680, maximum + 1):
+        with pytest.raises(ValueError, match=rf"tile_width={maximum}\b"):
+            canvas._tile_layout(crops, width, 2, limit)
+    sizes, _ = canvas._tile_layout(crops, maximum, 2, limit)
+    assert [w for w, _ in sizes] == [maximum] * len(crops)
 
 
 @pytest.mark.parametrize(("crop_height", "max_px", "sheet_size"), [

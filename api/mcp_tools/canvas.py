@@ -179,14 +179,34 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False):
 def _tile_layout(crops, width, columns, limit):
     if not crops or type(width) is not int or width < 1:
         raise ValueError("tile_width requires tile_crops and a positive integer width")
+    if any(max(c["width"], c["height"]) >= 2**53 for c in crops):
+        raise ValueError("Use safe integer crop dimensions")
+    ceiling = min(limit - 4, min(c["width"] for c in crops))
+    if width <= ceiling and (layout := _fit_tiles(crops, width, columns, limit)):
+        return layout
+
+    # Both cell dimensions are nondecreasing. Search only on failure and use
+    # the renderer's exact rounding and gutter rules for the suggested width.
+    low, high = 0, min(width - 1, ceiling)
+    while low < high:
+        mid = (low + high + 1) // 2
+        if _fit_tiles(crops, mid, columns, limit):
+            low = mid
+        else:
+            high = mid - 1
+    if low:
+        raise ValueError(
+            "Requested width would enlarge a crop or exceed the sheet. For these rectangles "
+            f"and max_px={limit}, use tile_width={low} or smaller. Keep ids and tile_crops in order."
+        )
+    raise ValueError("No equal width fits. Omit tile_width or compare fewer crops.")
+
+
+def _fit_tiles(crops, width, columns, limit):
     max_columns = min(len(crops), limit // (width + 4))
-    if not max_columns:
-        raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
     sizes = []
     for crop in crops:
         w, h = crop["width"], crop["height"]
-        if max(w, h) >= 2**53 or width > w:
-            raise ValueError("Use safe integer crop dimensions and do not enlarge the source crop")
         # Keep the same order of operations as previewPixels for landscape crops.
         height = max(1, int(h * (width / w) + 0.5))
         sizes.append((width, height))
@@ -194,7 +214,7 @@ def _tile_layout(crops, width, columns, limit):
     # while wide crops may fit only when stacked.
     max_rows = limit // (max(h for _, h in sizes) + 4)
     if max_rows * max_columns < len(crops):
-        raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
+        return None
     min_columns = math.ceil(len(crops) / max_rows)
     return sizes, min(max(columns, min_columns), max_columns)
 
@@ -686,6 +706,11 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
+        if action == "view_canvas" and isinstance(args.get("ids"), list) and len(args["ids"]) > 1:
+            result["layout_hint"] = (
+                "One canvas layout. Overlapping layers may hide entire images. To inspect independent "
+                "designs, use contact_sheet=true with 2–6 distinct shape IDs per sheet."
+            )
     return result
 
 
@@ -1244,7 +1269,9 @@ SPECS: dict[str, dict] = {
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
         "pixel dimensions from that preview. Do not mix uploads and canvas shapes. "
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
-        "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
+        "see layout and results. Multiple IDs render together in place and may hide one another. "
+        "For independent designs use contact_sheet=true. max_px caps the long side (default 1024). "
+        "For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
         "With crop, pass one upright "
         "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
