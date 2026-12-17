@@ -1555,16 +1555,23 @@ SPECS: dict[str, dict] = {
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
          "children": _IDS},
         ["width", "height"]),
+    "save_project_reference": _tool(
+        "Keep a placed local image in this project's References with a short visual purpose. "
+        "Use the image shape id, never a job id or URL. Saves the source, not a crop. "
+        "An existing reference keeps its notes and position (saved=false). Does not attach or approve it. "
+        "Returns reference_id for later place_image in this project plus source_width and source_height.",
+        {"id": _ID, "purpose": {"type": "string", "minLength": 1, "maxLength": 500}},
+        ["id", "purpose"]),
     "place_image": _tool(
         "Place a new editable copy of an image inside a frame without changing its source. "
-        "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
+        "Supply a canvas shape id, reference_id from save_project_reference, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
         "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id. "
         "When available, crop_width_px and crop_height_px estimate the crop from recorded asset dimensions "
         "(SVG preview only). scale_x and scale_y are canvas units per source pixel. Above 1, inspect detail "
         "at 1:1 before delivery. Enlarging adds no source detail.",
-        {"id": {"type": "string", "description": "Canvas image shape id or attached image id such as loose:0. Never a URL."},
+        {"id": {"type": "string", "description": "Canvas image shape id, saved reference_id in this project, or chat image id such as loose:0. Never a URL."},
          "skill_image": _SKILL_IMAGE,
          "frame": _PLACE["frame"], **_REGION,
          "crop": _schema(

@@ -6,8 +6,10 @@ import { generateAudio, imageTo3d, musicModels, viewsTo3d, voices } from './asse
 import { clampMusicSeconds, musicMissing } from './music'
 import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
+import { referenceSourceKey } from './refDedupe'
+import { addProjectReferences, projectReferences } from './projectReferences'
 import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
-import { CanvasInputError, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
+import { CanvasInputError, LAYOUT_HANDLERS, isProjectImageSource, projectReferenceId, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate, nearestRatio } from './generate'
 import { durationNote, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
@@ -339,6 +341,27 @@ const HANDLERS: Record<string, Handler> = {
   ...LAYOUT_HANDLERS,
   // list_models is answered by the backend (api/mcp_tools/canvas.py _list_models: paged, under the 4000-char cap);
   // the MCP tool never reaches the page, so there is no frontend handler (#95).
+  save_project_reference: (editor, args) => {
+    const shape = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
+    if (!shape || shape.type !== 'image' || editor.getAncestorPageId(shape) !== editor.getCurrentPageId() || editor.getIsReadonly()) {
+      throw new CanvasInputError('Use an image shape on the current editable page')
+    }
+    const asset = mediaAsset(editor, shape)
+    const src = asset?.props.src
+    if (asset?.type !== 'image' || !src || !isProjectImageSource(src) || asset.meta.svgDownload) {
+      throw new CanvasInputError('Use a local image on the current page')
+    }
+    const notes = typeof args.purpose === 'string' ? args.purpose.trim() : ''
+    if (!notes || notes.length > 500) throw new CanvasInputError('Provide a reference purpose of 1–500 characters')
+    const key = referenceSourceKey(src)
+    const existing = projectReferences(editor).find(ref => referenceSourceKey(ref.src) === key)
+    if (existing && !isProjectImageSource(existing.src)) throw new CanvasInputError('Use the original local project image')
+    const card = existing ?? addProjectReferences(editor, [{ src, name: asset.props.name, source: 'canvas', notes }])[0]
+    return {
+      id: shape.id, saved: !existing, reference_id: projectReferenceId(card),
+      source_width: asset.props.w, source_height: asset.props.h,
+    }
+  },
   generate_image: (editor, args, onError, chat) => startGenerator(editor, false, args, onError, chat),
   generate_video: (editor, args, onError, chat) => startGenerator(editor, true, args, onError, chat),
   edit_video: (editor, args, onError) => {
