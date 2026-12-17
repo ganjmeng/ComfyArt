@@ -105,17 +105,31 @@ def test_resume_does_not_rewrite_the_prompt():
     assert "EARLIER_GOAL" in guided.user_text and guided.user_text.endswith("go")
 
 
+def _preview_status(blocks, counts):
+    assert blocks[-1]["type"] == "text"
+    assert counts in blocks[-1]["text"]
+    assert sum("Preview images in this response:" in block.get("text", "") for block in blocks) == 1
+    return blocks[-1]["text"]
+
+
 def test_one_response_keeps_its_latest_images():
     blocks = [{"type": "text", "text": "{}"}] + [
         {"type": "image", "data": letter, "mimeType": "image/png"} for letter in "ABC"
     ]
     clipped, sent = clip_image_blocks(blocks, already_sent=0)
     assert sent == 2
-    assert [b.get("data") for b in clipped if b["type"] == "image"] == ["B", "C"]
-    assert clipped[1] == {"type": "text", "text": SCREENSHOT_OMITTED}
-    again, sent = clip_image_blocks(
-        [{"type": "image", "data": "D", "mimeType": "image/png"}], already_sent=sent)
-    assert sent == 2 and again == [{"type": "text", "text": SCREENSHOT_OMITTED}]
+    assert clipped[:-1] == [
+        blocks[0], {"type": "text", "text": "[current preview omitted: turn limit]"}, *blocks[2:],
+    ]
+    _preview_status(clipped, "Preview images in this response: 2 of 3. Remaining this turn: 0.")
+
+
+def test_empty_preview_does_not_consume_a_slot():
+    image = {"type": "image", "data": "A", "mimeType": "image/png"}
+    clipped, sent = clip_image_blocks([{"type": "image"}, image], already_sent=0)
+    assert sent == 1
+    assert clipped[:-1] == [{"type": "text", "text": "[preview unavailable: empty image]"}, image]
+    assert "contact_sheet" in _preview_status(clipped, "Remaining this turn: 1.")
 
 
 def test_external_step_limit_prefers_the_env(monkeypatch):
@@ -219,19 +233,35 @@ async def test_external_mcp_keeps_two_screenshots_per_turn(bot_client, monkeypat
     def image_data(content):
         return [block["data"] for block in content if block.get("type") == "image"]
 
+    async def description(endpoint, headers=None):
+        resp = await bot_client.post(endpoint, headers=headers, json={"jsonrpc": "2.0", "id": 11, "method": "tools/list"})
+        tools = (await resp.json())["result"]["tools"]
+        return next(t["description"] for t in tools if t["name"] == "view_canvas")
+
     try:
-        # No images dropped inside the response that fills the budget: the latest two stay.
-        first = await call("batch", ["A", "B", "C"], rid=1)
-        assert image_data(first) == ["B", "C"]
-        assert any(block.get("text") == SCREENSHOT_OMITTED for block in first)
-        # The built-in agent's internal calls are not part of this cap.
+        assert "Reserve a preview" in await description(url)
+        original = mcp.TOOLS["view_canvas"]["description"]
+        assert await description(url, {INTERNAL_HEADER: INTERNAL_TOKEN}) == original
+        assert await description("/comfyart/mcp") == original
+        first = await call("first", ["A"], rid=1)
+        assert image_data(first) == ["A"]
+        assert "contact_sheet" in _preview_status(first, "1 of 1. Remaining this turn: 1.")
+
         internal = await call("internal", ["D"], internal=True, rid=2)
         assert image_data(internal) == ["D"]
-        # A later external screenshot is the placeholder; two images were already returned.
-        later = await call("later", ["E"], rid=3)
+        assert len(internal) == 2
+
+        partial = await call("partial", ["B", "C"], rid=3)
+        assert image_data(partial) == ["C"]
+        assert partial[1]["text"] == "[current preview omitted: turn limit]"
+        _preview_status(partial, "1 of 2. Remaining this turn: 0.")
+
+        later = await call("later", ["E"], rid=4)
         assert image_data(later) == []
-        assert any(block.get("text") == SCREENSHOT_OMITTED for block in later)
-        assert shots == ["batch", "internal", "later"]
+        assert later[1]["text"] == "[current preview omitted: turn limit]"
+        warning = _preview_status(later, "0 of 1. Remaining this turn: 0.")
+        assert "Do not retry" in warning and "unverified" in warning
+        assert shots == ["first", "internal", "partial", "later"]
     finally:
         paid_guard.end_turn(chat["id"])
 
@@ -245,6 +275,7 @@ async def test_screenshot_cap_is_off_without_a_bot_turn(bot_client, monkeypatch)
     resp = await bot_client.post("/comfyart/mcp", json=_rpc("server_info"))
     content = (await resp.json())["result"]["content"]
     assert [block["data"] for block in content if block.get("type") == "image"] == ["A", "B", "C"]
+    assert len(content) == 4
 
 
 async def _capture_send(monkeypatch, module, provider, turn):
