@@ -617,6 +617,40 @@ async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch,
         assert [image.getpixel(point) for point in positions] == colors
 
 
+def test_one_pixel_lines_require_visible_contrast_on_both_sides():
+    import base64
+    import io
+    from PIL import Image
+
+    crop = dict(x=23, y=41, width=64, height=48)
+    args = dict(ids=["shape:a"], crop=crop)
+    meta = dict(id="shape:a", crop=crop, source_width=100, source_height=100, width=64, height=48)
+    frame = Image.new("RGBA", (64, 48), "black")
+    frame.paste((0, 0, 0, 207), (1, 7, 61, 8))
+    frame.paste("white", (9, 10, 10, 45))
+
+    def read(img, limit=64, keys=None):
+        png = io.BytesIO()
+        img.save(png, "PNG")
+        url = "data:image/png;base64," + base64.b64encode(png.getvalue()).decode()
+        return local_llm._crop_readback(dict(args, max_px=limit),
+                                        dict(meta, width=img.width, height=img.height), url, keys)[2]
+
+    assert read(frame) == [dict(x=24, y=48, width=60, height=1), dict(x=32, y=51, width=1, height=35)]
+    assert not read(frame, keys=set())
+    assert not read(frame.resize((32, 24)), limit=32)
+    # Neither a single step nor hidden RGB is a visible hairline.
+    frame.paste("black", (0, 0, 64, 48))
+    frame.paste("white", (0, 20, 64, 48))
+    assert not read(frame)
+    frame.putalpha(0)
+    frame.paste((255, 255, 255, 0), (0, 10, 64, 11))
+    assert not read(frame)
+    for y in range(3, 22, 3):
+        frame.paste("red", (0, y, 64, y + 1))
+    assert len(read(frame)) == 4
+
+
 async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch):
     import base64
     import io
@@ -628,12 +662,16 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     args = dict(ids=["shape:a"], crop=crop)
     baselines, viewed = {}, set()
     color, level, size = "red", 0, 2
+    alpha_edit = False
 
     async def render(session, endpoint, name, options):
         if name != "view_canvas":
             return "{}", []
         png = io.BytesIO()
-        Image.new("RGB", (size, size), color).save(png, "PNG", compress_level=level)
+        frame = Image.new("RGBA", (size, size), color)
+        if alpha_edit:
+            frame.putpixel((1, 0), (255, 0, 0, 254))
+        frame.save(png, "PNG", compress_level=level)
         meta = dict(id=options["ids"][0], crop=crop, width=size, height=size, source_width=20, source_height=10)
         return json.dumps(meta), ["data:image/png;base64," + base64.b64encode(png.getvalue()).decode()]
 
@@ -649,8 +687,9 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
                                        viewed_canvas=viewed, crop_baselines=baselines)
         return out[0]["content"]
 
+    monkeypatch.setattr("ComfyArt.bot.local_llm._CROP_DETAIL_LIMIT", 1)
     first = json.loads(await call(**args))
-    assert first["crop_pixels"] == "baseline"
+    assert first["crop_pixels"] == "baseline" and "crop_changed_bounds_px" not in first
     assert first["crop_area_percent"] == 2
     assert first["crop_margins_px"] == {"left": 3, "top": 4, "right": 15, "bottom": 4}
     assert await call(**args) == _VIEW_CANVAS_UNCHANGED_NOTE["en"]
@@ -659,16 +698,27 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     scaled = json.loads(await call(**args, max_px=1))
     assert scaled["crop_area_percent"] == first["crop_area_percent"]
     assert scaled["crop_margins_px"] == first["crop_margins_px"]
-    assert "crop_pixels" not in scaled and len(baselines) == 1
+    assert not {"crop_pixels", "crop_changed_bounds_px"}.intersection(scaled) and len(baselines) == 1
     mismatched = json.loads(await call(**args, max_px=2))
     assert not {"crop_pixels", "crop_area_percent", "crop_margins_px"}.intersection(mismatched)
-    await call("update_shapes")
+    # A wrong-sized response must not suppress the next read of that exact crop.
     size = 2
-    assert json.loads(await call(**args))["crop_pixels"] == "changed"
+    changed = json.loads(await call(**args, max_px=2))
+    assert changed["crop_pixels"] == "changed"
+    assert changed["crop_changed_bounds_px"] == crop
+    assert await call(**args, max_px=2) == _VIEW_CANVAS_UNCHANGED_NOTE["en"]
     assert json.loads(await call(ids=["shape:b"], crop=crop))["crop_pixels"] == "baseline"
     await call("update_shapes")
     color, level = "red", 9
-    assert json.loads(await call(**args))["crop_pixels"] == "unchanged"
+    restored = json.loads(await call(**args))
+    assert restored["crop_pixels"] == "unchanged" and "crop_changed_bounds_px" not in restored
+    await call("update_shapes")
+    alpha_edit = True
+    pixel = json.loads(await call(**args))
+    assert pixel["crop_changed_bounds_px"] == dict(x=4, y=4, width=1, height=1)
+    # Later crops retain whole-crop comparisons even after the line budget fills.
+    over = json.loads(await call(ids=["shape:b"], crop=crop))
+    assert over["crop_pixels"] == "changed" and "crop_changed_bounds_px" not in over
 
 
 @pytest.mark.parametrize("flag,count", [("ON", 1), ("ON", 8), ("OFF", 2), ("", 2)])

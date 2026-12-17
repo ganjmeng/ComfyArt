@@ -424,7 +424,89 @@ def _view_canvas_key(name: str, args: dict) -> str:
     return f"view:{size}:" + json.dumps(targets, separators=(",", ":"))
 
 
-def _crop_readback(args: dict, reply: dict, image: str):
+# At most 2 MiB of line fingerprints per turn (32 crops × 2 axes × 2048 × 16).
+# Further crops still get the usual whole-image comparison.
+_CROP_DETAIL_LIMIT = 32
+_LINE_HASH_BYTES = 16
+
+
+def _crop_fingerprint(rgba, *, detail: bool):
+    """Locate changed rows and columns without retaining a copy of the image."""
+    from PIL import Image
+
+    def lines(pixels, stride):
+        view = memoryview(pixels)
+        return b"".join(hashlib.sha256(view[i:i + stride]).digest()[:_LINE_HASH_BYTES]
+                        for i in range(0, len(view), stride))
+
+    pixels = rgba.tobytes()
+    digest = hashlib.sha256(pixels).digest()
+    if not detail:
+        return digest, b"", b""
+    rows = lines(pixels, 4 * rgba.width)
+    columns = lines(rgba.transpose(Image.Transpose.TRANSPOSE).tobytes(), 4 * rgba.height)
+    return digest, columns, rows
+
+
+def _crop_changed_bounds(before, after, x, y):
+    """Enclose changes in source coordinates, including gaps between edits."""
+    def extent(a, b):
+        step = _LINE_HASH_BYTES
+        changed = [i // step for i in range(0, len(a), step) if a[i:i + step] != b[i:i + step]]
+        return (changed[0], changed[-1] + 1) if changed else None
+
+    horizontal = extent(before[1], after[1])
+    vertical = extent(before[2], after[2])
+    if horizontal and vertical:
+        left, right = horizontal
+        top, bottom = vertical
+        return dict(x=x + left, y=y + top, width=right - left, height=bottom - top)
+    return None
+
+
+def _thin_crop_lines(rgba, x, y):
+    """Suggest up to four long, one-pixel rules to inspect, including transparent gaps."""
+    from heapq import nlargest
+    from PIL import Image, ImageChops
+
+    if max(rgba.size) < 24:
+        return []
+    alpha = rgba.getchannel("A")
+    # Ignore hidden RGB. Alpha can reveal a gap even against a black background.
+    luma = ImageChops.multiply(rgba.convert("L"), alpha)
+    planes = [luma] if alpha.getextrema() == (255, 255) else [luma, alpha]
+
+    def contrast(plane):
+        w, h = plane.size
+        above = plane.crop((0, 0, w, h - 2))
+        middle = plane.crop((0, 1, w, h - 1))
+        below = plane.crop((0, 2, w, h))
+        # Require a spike relative to BOTH neighbours, discounting ordinary step edges.
+        spike = ImageChops.darker(ImageChops.difference(middle, above), ImageChops.difference(middle, below))
+        return ImageChops.subtract(spike, ImageChops.difference(above, below))
+
+    def candidates():
+        for vertical in (False, True):
+            w, h = rgba.size[::-1] if vertical else rgba.size
+            if w < 24 or h < 3:
+                continue
+            score = None
+            for plane in planes:
+                part = contrast(plane.transpose(Image.Transpose.TRANSPOSE) if vertical else plane)
+                score = part if score is None else ImageChops.lighter(score, part)
+            data = score.tobytes()
+            for i in range(0, len(data), w):
+                for run in re.finditer(rb"[\x10-\xff]{24,}", data[i:i + w]):
+                    length, col, row = run.end() - run.start(), run.start(), 1 + i // w
+                    if vertical:
+                        yield length, dict(x=x + row, y=y + col, width=1, height=length)
+                    else:
+                        yield length, dict(x=x + col, y=y + row, width=length, height=1)
+
+    return [rect for _, rect in nlargest(4, candidates(), key=lambda pair: pair[0])]
+
+
+def _crop_readback(args: dict, reply: dict, image: str, detail_keys=None):
     """Validate source geometry at any preview size. Fingerprint only full-resolution pixels."""
     from PIL import Image
 
@@ -450,8 +532,13 @@ def _crop_readback(args: dict, reply: dict, image: str):
             if png.size != size:
                 return None
             png.load()
-            digest = hashlib.sha256(png.convert("RGBA").tobytes()).digest() if size == (w, h) else None
-            return (target, sw, sh, x, y, w, h), digest
+            key = (target, sw, sh, x, y, w, h)
+            if size != (w, h):
+                return key, None, []
+            detail = detail_keys is None or key in detail_keys
+            rgba = png.convert("RGBA")
+            lines = _thin_crop_lines(rgba, x, y) if detail else []
+            return key, _crop_fingerprint(rgba, detail=detail), lines
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return None
 
@@ -3159,25 +3246,40 @@ class LocalLlmProvider(AgentProvider):
             result_text, user_notice = explained
             tool_failed = True
         successful_tool = not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]"))
-        if (crop_baselines is not None and successful_tool and view_key.startswith("crop:")
-                and len(images) == 1 and (reply := _json_obj(result_text))):
-            sample = await asyncio.to_thread(_crop_readback, args, reply, images[0])
+        # An unusable crop must not turn the next read into an "unchanged" cache hit.
+        check_crop = crop_baselines is not None and view_key.startswith("crop:")
+        sample = None
+        if check_crop and successful_tool and len(images) == 1 and (reply := _json_obj(result_text)):
+            detail_keys = None
+            if len(crop_baselines) >= _CROP_DETAIL_LIMIT:
+                detail_keys = {k for k, v in crop_baselines.items() if v[1]}
+            sample = await asyncio.to_thread(_crop_readback, args, reply, images[0], detail_keys)
             if sample is not None:
-                key, digest = sample
+                key, fingerprint, lines = sample
+                if lines:
+                    reply["crop_thin_lines_px"] = lines
                 from ..api.mcp_tools.canvas import crop_measurements
                 reply.update(crop_measurements(*key[1:]))
                 # A canvas edit invalidates preview deduplication, but keep the first sample this turn.
-                if digest is not None:
-                    if key not in crop_baselines:
-                        crop_baselines[key] = digest
+                if fingerprint is not None:
+                    baseline = crop_baselines.get(key)
+                    if baseline is None:
+                        if len(crop_baselines) >= _CROP_DETAIL_LIMIT:
+                            fingerprint = (fingerprint[0], b"", b"")
+                        crop_baselines[key] = fingerprint
                         reply["crop_pixels"] = "baseline"
+                    elif baseline[0] == fingerprint[0]:
+                        reply["crop_pixels"] = "unchanged"
                     else:
-                        reply["crop_pixels"] = "unchanged" if crop_baselines[key] == digest else "changed"
+                        reply["crop_pixels"] = "changed"
+                        bounds = _crop_changed_bounds(baseline, fingerprint, key[3], key[4])
+                        if bounds:
+                            reply["crop_changed_bounds_px"] = bounds
                 result_text = json.dumps(reply, ensure_ascii=False)
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
         if viewed_canvas is not None and successful_tool and not view_unchanged:
-            if view_key and images:
+            if view_key and images and (not check_crop or sample is not None):
                 viewed_canvas.add(view_key)
             elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
                 viewed_canvas.clear()

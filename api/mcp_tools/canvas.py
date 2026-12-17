@@ -1239,7 +1239,8 @@ SPECS: dict[str, dict] = {
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
-        "With crop, pass one upright "
+        "For a 1x check with known dimensions, pass crop directly and max_px at least the crop's long "
+        "side (up to 2048). With crop, pass one upright "
         "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
         "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "
         "An uncropped, unflipped image shows source detail alone. Use its artboard for the layout. "
@@ -1249,7 +1250,9 @@ SPECS: dict[str, dict] = {
         "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
         "against the original for cut strokes; intentional bleed is fine.",
-        {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
+        {"ids": {**_IDS, "description": "Copy each full id including shape: or loose: exactly. "
+                 "Omitting ids for a canvas view shows the whole page."},
+         "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "
