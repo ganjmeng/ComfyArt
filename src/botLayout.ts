@@ -14,6 +14,7 @@ import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
+import { projection } from './perspective'
 import { plainOf } from './richText'
 import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
@@ -60,7 +61,7 @@ function addVectorBatch(editor: Editor, args: Args) {
   return { shapes: ids }
 }
 
-function imagePlacement(editor: Editor, args: Args, source: { w: number; h: number }) {
+function imagePlacement(editor: Editor, args: Args, source: { w: number; h: number }, project = false) {
   const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
   if (frame?.type !== 'frame') throw new Error('destination must be a frame')
   const { x, y, width, height } = args
@@ -76,7 +77,7 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
   const cropWidth = source.w * (right - left)
   const cropHeight = source.h * (bottom - top)
   if (![cropWidth, cropHeight].every(Number.isFinite) || cropWidth <= 0 || cropHeight <= 0 ||
-      Math.abs(width - height * cropWidth / cropHeight) > 0.5) {
+      (!project && Math.abs(width - height * cropWidth / cropHeight) > 0.5)) {
     throw new Error('the destination aspect ratio must match the cropped image')
   }
   const crop = { topLeft: { x: left, y: top }, bottomRight: { x: right, y: bottom } }
@@ -124,21 +125,45 @@ async function placeSourceImage(editor: Editor, args: Args) {
   return { id: shapeId, ...placed.metrics }
 }
 
-async function placeKeyedImage(editor: Editor, args: Args) {
+function keyCrop(pixels: ImageData, args: Args) {
+  const { width: w, height: h } = pixels
+  const key = args.edge_key
+  const counts = clearEdgeColor(pixels, key)
+  if (!counts.cleared_pixels || counts.cleared_pixels + counts.softened_pixels === w * h) {
+    throw new CanvasInputError('No distinct foreground and edge color. Check the source and tolerance.')
+  }
+  const { left, top, right, bottom } = args.crop
+  let visible = false
+  for (let row = Math.floor(top * h); !visible && row < bottom * h; row++) {
+    for (let col = Math.floor(left * w); col < right * w; col++) {
+      if (pixels.data[4 * (row * w + col) + 3]) { visible = true; break }
+    }
+  }
+  if (!visible) throw new CanvasInputError('The selected crop would be transparent')
+  return counts
+}
+
+async function placeRasterCopy(editor: Editor, args: Args, project: boolean) {
+  if (project !== ('perspective' in args) || project === ('edge_key' in args) ||
+      'skill_image' in args || '_attached_image' in args) {
+    throw new CanvasInputError('Use a canvas image and one of edge_key or perspective')
+  }
   const source = shapeOf(editor, args.id)
   const asset = mediaAsset(editor, source)
   const key = args.edge_key
-  if (!key || typeof key.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(key.color) ||
+  if (!project && (!key || typeof key.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(key.color) ||
       !Number.isInteger(key.tolerance) || key.tolerance < 0 || key.tolerance > 100 ||
-      !Number.isInteger(key.softness) || key.softness < 0 || key.softness > 128) {
+      !Number.isInteger(key.softness) || key.softness < 0 || key.softness > 128)) {
     throw new CanvasInputError('Invalid edge_key color, tolerance or softness')
   }
   if (source.type !== 'image' || asset?.type !== 'image' || asset.props.isAnimated ||
       !isViewUrl(asset.props.src) || asset.meta.svgDownload || !['image/png', 'image/jpeg'].includes(asset.props.mimeType ?? '') ||
       editor.getAncestorPageId(source) !== editor.getCurrentPageId()) {
-    throw new CanvasInputError('edge_key needs a static project PNG or JPEG on this page')
+    throw new CanvasInputError('Raster copy needs a static project PNG or JPEG on this page')
   }
-  const { frame, x, y, props, metrics } = imagePlacement(editor, args, asset.props)
+  const { frame, x, y, props, metrics } = imagePlacement(editor, args, asset.props, project)
+  if (project) checkCropSize(props.w, props.h)
+  const warp = project ? projection(props.w, props.h, args.perspective) : undefined
   const revision = artboardContentRevision(editor, frame)
   const checkPlacement = () => {
     if (!editor.canCreateShape({ type: 'image' })) throw new CanvasInputError('Shape limit reached')
@@ -162,33 +187,31 @@ async function placeKeyedImage(editor: Editor, args: Args) {
   ctx.drawImage(image, 0, 0)
   const pixels = ctx.getImageData(0, 0, w, h)
   for (let i = 3; i < pixels.data.length; i += 4) {
-    if (pixels.data[i] !== 255) throw new CanvasInputError('edge_key requires an opaque source')
+    if (pixels.data[i] !== 255) throw new CanvasInputError('Raster copy requires an opaque source')
   }
-  const counts = clearEdgeColor(pixels, key)
-  if (!counts.cleared_pixels || counts.cleared_pixels + counts.softened_pixels === w * h) {
-    throw new CanvasInputError('No distinct foreground and edge color. Check the source and tolerance.')
+  let receipt
+  if (warp) {
+    const result = warp(pixels, args.crop)
+    canvas.width = props.w
+    canvas.height = props.h
+    ctx.putImageData(result.pixels, 0, 0)
+    receipt = { projected_pixels: result.projected_pixels, crop_width_px: metrics?.crop_width_px, crop_height_px: metrics?.crop_height_px }
+  } else {
+    receipt = { ...metrics, ...keyCrop(pixels, args) }
+    ctx.putImageData(pixels, 0, 0)
   }
-  const { left, top, right, bottom } = args.crop
-  let visible = false
-  for (let row = Math.floor(top * h); !visible && row < bottom * h; row++) {
-    for (let col = Math.floor(left * w); col < right * w; col++) {
-      if (pixels.data[4 * (row * w + col) + 3]) { visible = true; break }
-    }
-  }
-  if (!visible) throw new CanvasInputError('The selected crop would be transparent')
-  ctx.putImageData(pixels, 0, 0)
   const png = await canvasBlob(canvas)
   checkPlacement()
-  const ref = await uploadImage(png, 'edge-key.png')
+  const ref = await uploadImage(png, project ? 'perspective.png' : 'edge-key.png')
   const media = await toMedia(ref, 'image')
   checkPlacement()
   let id!: TLShapeId
   editor.run(() => {
     id = placeMedia(editor, media, ref.filename, x, y, props.w, frame.id)
-    editor.updateShape<TLImageShape>({ id, type: 'image', props: { ...props, altText: source.props.altText } })
+    editor.updateShape<TLImageShape>({ id, type: 'image', props: { ...props, crop: project ? null : props.crop, altText: source.props.altText } })
   })
   if (editor.getShape(id)?.parentId !== frame.id) throw new CanvasInputError('Could not place the image')
-  return { id, ...metrics, ...counts }
+  return { id, ...receipt }
 }
 
 const MAX_SHAPES = 300
@@ -762,9 +785,10 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
     return { id }
   },
-  place_keyed_image: placeKeyedImage,
+  place_keyed_image: (editor, args) => placeRasterCopy(editor, args, false),
+  place_projected_image: (editor, args) => placeRasterCopy(editor, args, true),
   place_image: (editor, args) => {
-    if ('edge_key' in args) throw new CanvasInputError('edge_key requires the updated server')
+    if ('edge_key' in args || 'perspective' in args) throw new CanvasInputError('Raster copies require the updated server')
     if (args.skill_image !== undefined || args._attached_image !== undefined) return placeSourceImage(editor, args)
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
     const asset = source?.type === 'image' && source.props.assetId ? editor.getAsset(source.props.assetId) : undefined

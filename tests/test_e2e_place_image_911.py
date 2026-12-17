@@ -1,4 +1,4 @@
-"""MCP crops and edge keys create new editable placements without altering the source."""
+"""MCP crops, edge keys, and perspective create editable placements without altering the source."""
 
 import json
 from base64 import b64decode
@@ -223,6 +223,51 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 assert 0 < png.getpixel((32, 32))[3] < 255
                 assert png.getpixel((193, 223)) == (255, 255, 255, 255)
                 assert png.getpixel((100, 100)) == (80, 130, 200, 255)
+
+            perspective = {
+                **exact, "x": 14, "y": 20, "width": 112, "height": 72,
+                "crop": {"left": 112 / 512, "top": 112 / 512, "right": 208 / 512, "bottom": 240 / 512},
+                "perspective": {"quad": [0.15, 0.12, 0.9, 0.05, 0.8, 0.9, 0.2, 0.75], "feather_px": 1},
+            }
+            before_projection = await page.evaluate(children, frame_id)
+            for invalid in (
+                {"edge_key": edge_key},
+                {"perspective": {"quad": [0, 0, 1, 1, 1, 0, 0, 1], "feather_px": 1}},
+            ):
+                assert (await call("place_image", {**perspective, **invalid}))["isError"]
+            assert await page.evaluate(children, frame_id) == before_projection
+
+            projected = await call("place_image", perspective)
+            assert not projected["isError"], projected["content"]
+            projection = json.loads(projected["content"][0]["text"])
+            assert "scale_x" not in projection and "scale_y" not in projection
+            warped = await page.evaluate("""([sourceId, warpedId]) => {
+              const editor = window.__caEditor;
+              const image = editor.getShape(sourceId);
+              const shape = editor.getShape(warpedId);
+              return {image, asset: editor.getAsset(image.props.assetId), shape,
+                      warpedAsset: editor.getAsset(shape.props.assetId)};
+            }""", [original["image"]["id"], projection["id"]])
+            assert warped["image"] == original["image"] and warped["asset"] == original["asset"]
+            shape = warped["shape"]
+            assert (shape["type"], shape["parentId"], shape["x"], shape["y"]) == ("image", frame_id, 14, 20)
+            props = shape["props"]
+            assert (props["w"], props["h"], props["crop"]) == (112, 72, None)
+            assert props["assetId"] != original["asset"]["id"]
+            projected_src = warped["warpedAsset"]["props"]["src"]
+            assert "/view?" in projected_src
+            projected_file = await page.request.get(urljoin(page.url, projected_src))
+            assert projected_file.ok
+            with Image.open(BytesIO(await projected_file.body())) as png:
+                assert (png.format, png.mode, png.size) == ("PNG", "RGBA", (112, 72))
+                assert png.getpixel((56, 36)) == (80, 130, 200, 255)
+                # The white mark centered at (193.5, 223.5) projects to (77.53, 56.67).
+                assert png.getpixel((77, 56)) == (255, 255, 255, 255)
+                assert all(png.getpixel(corner)[3] == 0 for corner in ((0, 0), (111, 0), (111, 71), (0, 71)))
+                histogram = png.getchannel("A").histogram()
+                assert sum(histogram[1:255]) > 0
+                assert projection["projected_pixels"] == sum(histogram[1:])
+
             source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
             assert source.ok and await source.body() == SOURCE
             assert not mock_ws["submits"] and not mock_ws["quotes"]

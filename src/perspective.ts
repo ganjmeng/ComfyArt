@@ -1,0 +1,80 @@
+// Map an opaque source rectangle to a convex quad in a transparent local layer.
+type Crop = { left: number; top: number; right: number; bottom: number }
+type Perspective = { quad: number[]; feather_px: number }
+
+export function projection(width: number, height: number, spec: Perspective) {
+  const { quad, feather_px: feather } = spec ?? {}
+  if (!Number.isInteger(width) || !Number.isInteger(height) ||
+      !Array.isArray(quad) || quad.length !== 8 || !quad.every(n => Number.isFinite(n) && n >= 0 && n <= 1) ||
+      !Number.isFinite(feather) || feather < 0 || feather > 32) {
+    throw new Error('Perspective needs integer dimensions, four normalized xy pairs and feather_px from 0 to 32')
+  }
+  const points = [0, 2, 4, 6].map(i => ({ x: quad[i] * width, y: quad[i + 1] * height }))
+  const edges = points.map((p, i) => {
+    const q = points[(i + 1) % 4]
+    const dx = q.x - p.x
+    const dy = q.y - p.y
+    const length = Math.hypot(dx, dy)
+    const distance = (x: number, y: number) => ((y - p.y) * dx - (x - p.x) * dy) / length
+    const r = points[(i + 2) % 4]
+    if (!(distance(r.x, r.y) > 1e-6)) throw new Error('Quad must be convex and clockwise from top left')
+    return distance
+  })
+
+  // In the affine basis TL, TR, BL the fourth corner BR is (a,b).
+  // Undo the remaining projective distortion with one shared denominator.
+  const [top, right, bottom, left] = edges
+  const [, tr, br, bl] = points
+  const sx = left(tr.x, tr.y)
+  const sy = top(bl.x, bl.y)
+  const a = left(br.x, br.y) / sx
+  const b = top(br.x, br.y) / sy
+  const d = a + b - 1
+  return (src: ImageData, crop: Crop) => {
+    const out = new ImageData(width, height)
+    const ox = crop.left * src.width
+    const oy = crop.top * src.height
+    const w = crop.right * src.width - ox
+    const h = crop.bottom * src.height - oy
+    // Clamp bilinear taps to pixel centers inside the crop, never adjacent artwork.
+    const minX = Math.ceil(ox - 0.5)
+    const minY = Math.ceil(oy - 0.5)
+    const maxX = Math.ceil(ox + w - 0.5) - 1
+    const maxY = Math.ceil(oy + h - 0.5) - 1
+    if (minX > maxX || minY > maxY) throw new Error('Perspective crop must contain a pixel center')
+    let count = 0
+    for (let y = 0.5; y < height; y++) {
+      for (let x = 0.5; x < width; x++) {
+        const l = left(x, y)
+        const t = top(x, y)
+        const distance = Math.min(l, t, right(x, y), bottom(x, y))
+        if (distance < 0) continue
+        const alpha = Math.round(255 * Math.min(1, (distance + 0.5) / (1 + feather)))
+        if (!alpha) continue
+        const X = l / sx
+        const Y = t / sy
+        const factor = d / (1 - (1 - d / a) * X - (1 - d / b) * Y)
+        const u = Math.max(minX, Math.min(maxX, ox + w * X * factor / a - 0.5))
+        const v = Math.max(minY, Math.min(maxY, oy + h * Y * factor / b - 0.5))
+        const i = Math.floor(u)
+        const j = Math.floor(v)
+        const du = u - i
+        const dv = v - j
+        const start = 4 * (j * src.width + i)
+        const dx = i < maxX ? 4 : 0
+        const dy = j < maxY ? 4 * src.width : 0
+        const index = 4 * (Math.floor(y) * width + Math.floor(x))
+        for (let c = 0; c < 3; c++) {
+          const k = start + c
+          const row1 = src.data[k] * (1 - du) + src.data[k + dx] * du
+          const row2 = src.data[k + dy] * (1 - du) + src.data[k + dy + dx] * du
+          out.data[index + c] = row1 * (1 - dv) + row2 * dv
+        }
+        out.data[index + 3] = alpha
+        count++
+      }
+    }
+    if (!count) throw new Error('Projected area contains no visible pixels')
+    return { pixels: out, projected_pixels: count }
+  }
+}
