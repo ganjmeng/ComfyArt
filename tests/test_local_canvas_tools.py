@@ -133,6 +133,40 @@ def test_canvas_pagination_drops_cross_page_overlap_hints(headroom):
     assert json.loads(packed) == first_page
 
 
+@pytest.mark.parametrize("room", [23, 24, 67, 95, 180])
+def test_canvas_page_recovers_visible_pairs_when_long_ids_crowd_out_hints(room):
+    from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
+
+    rows = [{"id": f"shape:{i:021d}", "type": "ca-text", "name": "Title"} for i in range(4)]
+    scene = {"page": "page:1", "shapes": rows}
+    rows[0]["name"] += "x" * (TOOL_RESULT_CAP - room - len(json.dumps(scene, separators=(",", ":"))))
+    pairs = [[rows[i]["id"], rows[i + 1]["id"]] for i in (0, 2)]
+    raw = json.dumps({**scene, "text_box_overlaps": pairs}, indent=2)
+    packed = cap_tool_result(raw, "get_canvas", {"offset": 17}, "en")
+    assert len(packed) <= TOOL_RESULT_CAP
+    if room == 24:
+        scene["text_box_partial"] = True
+    elif room in (67, 95):
+        scene["text_box_overlap_rows"] = [[0, 1], [2, 3]]
+    elif room == 180:
+        scene["text_box_overlaps"] = pairs
+    assert json.loads(packed) == scene
+
+
+def test_canvas_page_compact_overflow_uses_visible_rows_only():
+    from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
+
+    rows = [{"id": "shape:" + "t" * 21, "type": "ca-text", "name": "Title"},
+            {"id": "shape:" + "f" * 21, "type": "frame"}]
+    scene = {"page": "page:1", "shapes": rows}
+    rows[0]["name"] += "x" * (TOOL_RESULT_CAP - 60 - len(json.dumps(scene, separators=(",", ":"))))
+    pairs = [[rows[0]["id"], rows[1]["id"]], [rows[0]["id"], "shape:missing"]]
+    raw = json.dumps({**scene, "text_box_overflows": pairs})
+    assert json.loads(cap_tool_result(raw, "get_canvas", {}, "en")) == {
+        **scene, "text_box_overflow_rows": [[0, 1]],
+    }
+
+
 def test_overflow_limit_prefers_pairs_complete_in_an_earlier_prefix():
     frame = dict(type="frame", x=0, y=0, width=100, height=100)
     text = dict(type="ca-text", name="Title", x=-5, y=0, width=40, height=10)
