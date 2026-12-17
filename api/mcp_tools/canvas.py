@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from PIL import Image
 
 from .._common import view_path
+from ..bot_media import PLANNER_LONG_EDGE
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
@@ -145,7 +146,7 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
-def _compose_sheet(previews, columns, side, sizes=None, compact=False):
+def _compose_sheet(previews, columns, side, sizes=None, compact=False, row_heights=None):
     images = []
     for i, (shape_id, data) in enumerate(previews):
         with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
@@ -161,12 +162,14 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False):
     if sizes or compact:
         cell_w = max(image.width for image in images) + 4
         cell_h = max(image.height for image in images) + 4
-    rows = math.ceil(len(images) / columns)
-    sheet = Image.new("RGB", (columns * cell_w, rows * cell_h), "#e5e5e5")
+    if row_heights is None:
+        row_heights = [cell_h] * math.ceil(len(images) / columns)
+    sheet = Image.new("RGB", (columns * cell_w, sum(row_heights)), "#e5e5e5")
     tiles = []
     for i, ((shape_id, _), image) in enumerate(zip(previews, images)):
         x = (i % columns) * cell_w + (cell_w - image.width) // 2
-        y = (i // columns) * cell_h + (cell_h - image.height) // 2
+        row = i // columns
+        y = sum(row_heights[:row]) + (row_heights[row] - image.height) // 2
         sheet.paste(image, (x, y), image)
         tiles.append({"id": shape_id, "x": x, "y": y, "width": image.width, "height": image.height})
         image.close()
@@ -176,12 +179,26 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False):
             "_images": [{"data": base64.b64encode(buffer.getvalue()).decode("ascii"), "mime": "image/png"}]}
 
 
+_SHEET_LIMIT = 2048
+
+
+def _fit_rows(sizes, column_counts, limit):
+    cell_width = max(w for w, _ in sizes) + 4
+    needed = _SHEET_LIMIT + 1
+    for count in column_counts:
+        heights = [max(h for _, h in sizes[i:i + count]) + 4
+                   for i in range(0, len(sizes), count)]
+        span = max(count * cell_width, sum(heights))
+        if span <= limit:
+            return (sizes, count, heights), span
+        needed = min(needed, span)
+    return None, needed
+
+
 def _tile_layout(crops, width, columns, limit):
     if not crops or type(width) is not int or width < 1:
         raise ValueError("tile_width requires tile_crops and a positive integer width")
     max_columns = min(len(crops), limit // (width + 4))
-    if not max_columns:
-        raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
     sizes = []
     for crop in crops:
         w, h = crop["width"], crop["height"]
@@ -193,10 +210,19 @@ def _tile_layout(crops, width, columns, limit):
     # Keep the usual layout when possible. Tall crops may need more columns,
     # while wide crops may fit only when stacked.
     max_rows = limit // (max(h for _, h in sizes) + 4)
-    if max_rows * max_columns < len(crops):
-        raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
-    min_columns = math.ceil(len(crops) / max_rows)
-    return sizes, min(max(columns, min_columns), max_columns)
+    if max_rows * max_columns >= len(crops):
+        min_columns = math.ceil(len(crops) / max_rows)
+        return sizes, min(max(columns, min_columns), max_columns), None
+
+    # Mixed aspect ratios may fit with per-row padding. Try every column
+    # count: splitting tall neighbors across rows can make a wider grid taller.
+    # Include wider grids too when computing the smallest viable retry limit.
+    layout, needed = _fit_rows(sizes, range(len(sizes), 0, -1), limit)
+    if layout:
+        return layout
+    if needed <= _SHEET_LIMIT:
+        raise ValueError(f"To keep tile_width, retry with max_px={needed} or split the contact sheet")
+    raise ValueError(f"Contact sheet exceeds the {_SHEET_LIMIT} px cap. Reduce tile_width or use smaller crops")
 
 
 def crop_measurements(sw, sh, x, y, width, height):
@@ -241,10 +267,20 @@ async def _contact_sheet(args, timeout):
     if type(limit) is not int or limit < 128:
         raise ValueError("A contact sheet needs max_px of at least 128")
     columns = 2 if len(ids) <= 4 else 3
-    limit = min(limit, 2048)
-    sizes = None
+    limit = min(limit, _SHEET_LIMIT)
+    sizes = row_heights = None
     if "tile_width" in args:
-        sizes, columns = _tile_layout(crops, args["tile_width"], columns, limit)
+        sizes, columns, row_heights = _tile_layout(crops, args["tile_width"], columns, limit)
+    elif crops:
+        # Prevent both per-tile shrinking and a second resize of the assembled
+        # planner preview. Change the grid only if every crop fits at 1:1.
+        budget = min(limit, PLANNER_LONG_EDGE)
+        native = [(rect["width"], rect["height"]) for rect in crops]
+        if max(max(size) for size in native) + 4 > budget // columns:
+            counts = sorted(range(1, len(native) + 1), key=lambda n: abs(n - columns))
+            layout, _ = _fit_rows(native, counts, budget)
+            if layout:
+                sizes, columns, row_heights = layout
     side = limit // columns
     previews = []
     tile_info = []
@@ -268,7 +304,9 @@ async def _contact_sheet(args, timeout):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
         tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
-    result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
+    result = await asyncio.to_thread(
+        _compose_sheet, previews, columns, side, sizes, compact=bool(crops), row_heights=row_heights,
+    )
     for tile, info in zip(result["tiles"], tile_info):
         tile.update(info)
     return result
