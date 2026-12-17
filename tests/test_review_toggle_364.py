@@ -47,6 +47,7 @@ def test_guide_review_on_off_paths() -> None:
     assert "intended viewing size" in on and "Respect explicit margins" in on and "assume extra copy" in on
     assert "max_px caps the long side" in on and "returned width and height" in on
     assert "without zooming" in on and "small-screen issues separately" in on
+    assert "full artboard crop" in on and "visual impact separately" in on
     assert "relative size and position" in on and "unintended carryover" in on
     assert "excess detail" in on and "lost identifying features" in on
     assert "trace any visible effect back to its source" in on and "without assuming a defect" in on
