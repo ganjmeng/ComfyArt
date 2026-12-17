@@ -80,8 +80,9 @@ def video_duration(container, origin: int, *, last=None) -> float:
     return fallback
 
 
-def video_frames(path: str, count: int, start: float = 0.0, end: float | None = None) -> tuple[list[tuple[float, Image.Image]], float]:
-    """Sample the frame on screen at each midpoint, labelled by its stream-relative PTS."""
+def video_frames(path: str, count: int, start: float = 0.0, end: float | None = None, *,
+                 at_s: list[float] | None = None) -> tuple[list[tuple[float, Image.Image]], float]:
+    """Sample displayed frames at elapsed seconds or evenly spaced midpoints, labelled by relative PTS."""
     if not math.isfinite(start) or (end is not None and not math.isfinite(end)):
         raise ValueError("video sample times must be finite")
     with av.open(path) as container:
@@ -96,17 +97,23 @@ def video_frames(path: str, count: int, start: float = 0.0, end: float | None = 
                 raise ValueError("missing video start timestamp")
             origin = first.pts
         duration = video_duration(container, origin)
-        # Form midpoints in ticks so an exact frame boundary stays on that frame.
         stop = stream.duration or Fraction(str(duration)) / base
-        if end is not None:
-            stop = max(0, min(stop, Fraction(str(end)) / base))
-        begin = max(0, min(stop, Fraction(str(start)) / base))
-        step = Fraction(stop - begin, count)
+        if at_s is not None:
+            ticks = [Fraction(str(t)) / base for t in at_s]
+            if ticks[-1] >= stop:
+                raise ValueError("at_s must be before the end of the video")
+        else:
+            # Form midpoints in ticks so an exact frame boundary stays on that frame.
+            if end is not None:
+                stop = max(0, min(stop, Fraction(str(end)) / base))
+            begin = max(0, min(stop, Fraction(str(start)) / base))
+            step = Fraction(stop - begin, count)
+            ticks = [begin + (2 * i + 1) * step / 2 for i in range(count)]
         frames = []
-        for i in range(count):
-            target = origin + int(begin + (2 * i + 1) * step / 2)
+        for i, tick in enumerate(ticks):
+            target = origin + int(tick)
             # Decode nearby samples together, but still seek across long gaps.
-            if i == 0 or step * base > 1:
+            if i == 0 or (tick - ticks[i - 1]) * base > 1:
                 container.seek(target, stream=stream)
                 decoded = container.decode(stream)
                 current = None

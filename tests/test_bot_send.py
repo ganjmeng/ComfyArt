@@ -417,6 +417,54 @@ async def test_view_video_samples_the_frames_visible_at_requested_times(fresh_us
             assert red == pytest.approx(frame_index * 10 % 255, abs=6)
 
 
+@pytest.mark.parametrize("fps, frame_indices", [(24, [0, 3, 46, 47, 47]), (30, [0, 3, 57, 59, 59])])
+async def test_view_video_at_s_compares_the_same_moments_across_frame_rates(fresh_user_dir, fps, frame_indices):
+    import base64
+    import io
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    moments = [0, 0.125, 1.9175, 1.9725, 1.9999999]
+    view = TOOLS["view_video"]["handler"]
+    result = await view({"url": _video(fresh_user_dir, fps=fps), "at_s": moments})
+    assert result["requested_at_s"] == moments
+    assert result["frames_at_s"] == [round(index / fps, 6) for index in frame_indices]
+    with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as sheet:
+        w, h = sheet.width // 3, sheet.height // 2
+        for i, frame_index in enumerate(frame_indices):
+            red = sheet.getpixel(((i % 3) * w + w // 2, (i // 3) * h + h // 2))[0]
+            assert red == pytest.approx(frame_index * 10 % 255, abs=6)
+
+
+async def test_view_video_at_s_uses_relative_pts_and_holds_sparse_frames(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    url = _video(fresh_user_dir, name="clip.mkv", fps=10, ticks=[5, 6, 11, 12])
+    moments = [0, 0.1, 0.5999, 0.6, 0.7999]
+    result = await view({"url": url, "at_s": moments})
+    assert result["requested_at_s"] == moments
+    assert result["frames_at_s"] == [0, 0.1, 0.1, 0.6, 0.7]
+    for count in (1, 16):
+        moments = [i / 100 for i in range(count)]
+        result = await view({"url": url, "at_s": moments, "loop_boundary": False})
+        assert result["requested_at_s"] == moments
+        assert len(result["frames_at_s"]) == count
+
+
+async def test_view_video_at_s_rejects_invalid_requests(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    url = _video(fresh_user_dir)
+    for times in (0, None, [], list(range(17)), ["0"], [False], [float("nan")], [float("inf")],
+                  [-0.1], [0.1, 0], [0, 0], [2], [2.1]):
+        with pytest.raises(ValueError, match="at_s"):
+            await view({"url": url, "at_s": times})
+    for conflict in ({"start": 0}, {"end": 1}, {"frames": 2}, {"loop_boundary": True}):
+        with pytest.raises(ValueError, match="at_s"):
+            await view({"url": url, "at_s": [0], **conflict})
+
+
 @pytest.mark.parametrize(("seconds", "fps", "times"), [
     (2, 10, [1.8, 1.9, 0.0, 0.1]), (2, 1, [1.0, 0.0]), (3, 1, [2.0, 0.0, 1.0]),
 ])

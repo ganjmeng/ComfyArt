@@ -35,6 +35,8 @@ AGENT_GUIDE = (
     "- Look first: get_canvas lists pages, frames and shapes with their ids; "
     "view_canvas returns the real pixels of the page, a frame or some shapes; "
     "view_video shows frames across a video (or one stretch of it). "
+    "To check motion against a source, use the same at_s seconds on both clips within their "
+    "shared duration. Compare corresponding tiles even if frame start times differ. "
     "Never judge visual quality without seeing the resulting pixels.\n"
     "- Models: pass model only when the user named one; otherwise omit it and "
     "Auto picks by task type. A model you pass must be an id exactly as "

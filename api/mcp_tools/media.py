@@ -1,4 +1,5 @@
 import asyncio
+import math
 
 from .._common import view_path
 from ..bot_media import contact_sheet, jpeg, loop_change, loop_frames, video_frames
@@ -10,7 +11,16 @@ SHEET_PX = 1536
 async def _view_video(args: dict) -> dict:
     path = view_path(str(args.get("url") or ""))
     boundary = args.get("loop_boundary") is True
-    if boundary:
+    if "at_s" in args:
+        times = args["at_s"]
+        if boundary or any(key in args for key in ("start", "end", "frames")):
+            raise ValueError("use at_s without start, end, frames or loop_boundary")
+        if (not isinstance(times, list) or not 1 <= len(times) <= MAX_FRAMES
+                or any(type(t) not in (int, float) or not 0 <= t < math.inf for t in times)
+                or any(a >= b for a, b in zip(times, times[1:]))):
+            raise ValueError("at_s requires 1-16 strictly increasing finite nonnegative seconds")
+        frames, duration = await asyncio.to_thread(video_frames, path, len(times), at_s=times)
+    elif boundary:
         if any(key in args for key in ("start", "end", "frames")):
             raise ValueError("use loop_boundary alone with url")
         frames, duration = await asyncio.to_thread(loop_frames, path)
@@ -23,6 +33,8 @@ async def _view_video(args: dict) -> dict:
     result = {"duration_s": round(duration, 2),
               "frames_at_s": [round(at, 6) for at, _ in frames],
               "_images": [{"data": sheet["data"], "mime": sheet["media_type"]}]}
+    if "at_s" in args:
+        result["requested_at_s"] = args["at_s"]
     if boundary:
         result["loop_cut_after"] = len(frames) // 2
         if region := await asyncio.to_thread(loop_change, frames):
@@ -37,7 +49,9 @@ TOOLS: dict[str, dict] = {
             "seconds (whole video by default). The sheet and frames_at_s report the displayed frames’ "
             "actual start times relative to the video. Times can repeat or precede start. url is "
             "the video URL from get_canvas or an attached video. frames 2-16 (default 8); narrow "
-            "start/end to study one moment closely. For loops up to 900 frames use only url and "
+            "start/end to study one moment closely. Alternatively pass at_s alone with url for "
+            "1-16 increasing playback times in seconds before the end. requested_at_s echoes "
+            "those instants so you can match samples across clips. For loops up to 900 frames use only url and "
             "loop_boundary=true for the last two then first two frames with actual timestamps. "
             "Clips under four frames show each frame once. loop_cut_after counts frames before the cut. "
             "Optional loop_change locates the 8x8 grid cell with the largest increase over both neighbors "
@@ -46,6 +60,8 @@ TOOLS: dict[str, dict] = {
             "Check the pixels: motion can also cause a change."),
         "inputSchema": {"type": "object", "properties": {
             "url": {"type": "string"}, "loop_boundary": {"type": "boolean"}, "frames": {"type": "integer"},
+            "at_s": {"type": "array", "items": {"type": "number", "minimum": 0},
+                     "minItems": 1, "maxItems": MAX_FRAMES},
             "start": {"type": "number"}, "end": {"type": "number"}},
             "required": ["url"], "additionalProperties": False},
         "handler": _view_video,
