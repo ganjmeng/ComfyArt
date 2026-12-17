@@ -222,10 +222,17 @@ def _tile_source(shape_id, reply, crop):
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
     if (set(args) - {"ids", "max_px", "tile_crops", "tile_width"} or not isinstance(ids, list)
-            or not 2 <= len(ids) <= 6
-            or not all(isinstance(i, str) and re.fullmatch(r"shape:\S+", i) for i in ids)
-            or ("tile_crops" not in args and len(set(ids)) != len(ids))):
+            or not 2 <= len(ids) <= 6):
         raise ValueError("Use 2–6 distinct shapes or regions without crop or skill_image for a contact sheet")
+    invalid = [f"ids[{i}]" for i, sid in enumerate(ids)
+               if not isinstance(sid, str) or not re.fullmatch(r"shape:\S+", sid)]
+    if invalid:
+        raise ValueError(
+            f"Invalid {', '.join(invalid)}. Copy each full canvas ID including shape: from the "
+            "request or get_canvas. Never guess IDs. Preview attachments separately."
+        )
+    if "tile_crops" not in args and len(set(ids)) != len(ids):
+        raise ValueError("Use distinct IDs for whole shapes. Repeat an ID only for different tile_crops.")
     crops = args.get("tile_crops")
     if "tile_crops" in args:
         if not isinstance(crops, list) or len(crops) != len(ids):
@@ -1251,7 +1258,7 @@ SPECS: dict[str, dict] = {
         "against the original for cut strokes; intentional bleed is fine.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "contact_sheet": {"type": "boolean", "description":
-             "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
+             "Pack 2–6 shapes in order. Keep the shape: prefix on every ID. Repeat an id only for different tile_crops. "
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "
              "source_width and source_height give the original size for tile_crops. Estimate positions "
              "relative to the tile, allowing for padding. No crop or skill_image. max_px at least 128."},

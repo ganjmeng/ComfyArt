@@ -59,6 +59,8 @@ VISUAL_REVIEW_RULES = (
     "Check landmarks, supports and shadows for drift inherited from the draft. "
     "Respect reference roles and leave unseen details unverified. "
     "For required matches, compare corresponding regions both ways for missing and added details. "
+    "For repeated features, check count and position separately. Compare each state against the "
+    "same landmark or label in each view. Keep that anchor in the crop. "
     "Use view_canvas with contact_sheet and tile_crops for small features when available. "
     "Check only what both views reveal and allow for the requested changes. "
     "Across angles, report sides relative to the subject using clear front and back landmarks. "

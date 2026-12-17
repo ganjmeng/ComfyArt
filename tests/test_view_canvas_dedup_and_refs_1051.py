@@ -454,6 +454,18 @@ async def test_quote_plan_with_refs_back_panel_and_scene_routes_edit_model_ratio
     assert q2.total_credits == 18
 
 
+async def test_contact_sheet_requires_exact_canvas_ids_before_render(monkeypatch):
+    async def unexpected_render(*args, **kwargs):
+        pytest.fail("Never infer a canvas target from a shortened id")
+
+    monkeypatch.setattr(canvas, "submit_command", unexpected_render)
+    view = canvas._relay("view_canvas")
+    for invalid in ("b", "loose:0", "https://example.org/ref", None):
+        with pytest.raises(ValueError, match=r"ids\[1\].*shape:") as err:
+            await view({"contact_sheet": True, "ids": ["shape:a", invalid, "shape:c"]})
+        assert "example.org" not in str(err.value)
+
+
 async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeypatch):
     import base64
     import io
@@ -526,7 +538,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     sources[1] = original
     with pytest.raises(ValueError, match="No preview"):
         await view({**args, "ids": ids + ["shape:missing"]})
-    for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}, {"ids": ["loose:0", ids[0]]}):
+    for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}):
         with pytest.raises(ValueError, match="distinct"):
             await view({**args, **invalid})
     cropped = await view(cropped_args)
