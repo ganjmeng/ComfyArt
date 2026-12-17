@@ -250,10 +250,23 @@ function checkCropSize(w: number, h: number) {
   }
 }
 
+// Only the relay needs these bounds. Keep text and unrelated layers out of preview metadata.
+function previewTextBoxes(editor: Editor, frame: TLFrameShape) {
+  if (frame.opacity <= 0 || editor.isShapeHidden(frame)) return []
+  return editor.getSortedChildIdsForParent(frame.id).slice(0, MAX_SHAPES).flatMap(id => {
+    const shape = editor.getShape(id)
+    if (shape?.type !== TEXT || shape.opacity <= 0 || editor.isShapeHidden(shape) ||
+        !nameOf(editor, shape).trim()) return []
+    const b = editor.getShapeMaskedPageBounds(shape)
+    return b ? [{ id, x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h) }] : []
+  })
+}
+
 function previewSource(editor: Editor, shape: TLShape) {
   try {
     const { w, h } = cropSource(editor, shape)
-    return { id: shape.id, source_width: w, source_height: h }
+    const boxes = shape.type === 'frame' ? previewTextBoxes(editor, shape) : []
+    return { id: shape.id, source_width: w, source_height: h, ...(boxes.length > 1 ? { _text_boxes: boxes } : {}) }
   } catch (error) {
     // A rotated layout or trimmed image can still be viewed as a whole.
     if (error instanceof CanvasInputError) return {}

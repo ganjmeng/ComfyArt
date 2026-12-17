@@ -77,6 +77,91 @@ async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch)
     assert await get_canvas({"export_revisions_for": ["shape:f"]}) == scene
 
 
+async def test_frame_preview_keeps_raw_text_bounds_private(monkeypatch):
+    frame = "shape:frame"
+    view = canvas.TOOLS["view_canvas"]["handler"]
+    reply = {"id": frame, "png": "bytes"}
+
+    async def submit(*args, **kwargs):
+        return dict(reply)
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    expected = {"id": frame, "_images": [{"data": "bytes", "mime": "image/png"}]}
+    assert await view({"ids": [frame]}) == expected  # old browser
+    box = {"x": 0, "y": 0, "width": 60, "height": 24}
+    reply["_text_boxes"] = [None, {**box, "id": "bad id"}, {**box, "id": "shape:a", "text": "Private copy"},
+                            {**box, "id": "shape:b"}]
+    overlaps = {"text_box_overlaps": [["shape:a", "shape:b"]]}
+    reply.update(source_width=300, source_height=180)
+    expected.update(source_width=300, source_height=180)
+    assert await view({"ids": [frame]}) == {**expected, **overlaps}
+    bounds = {"x": 0, "y": 0, "width": 300, "height": 180}
+    for invalid in ({**bounds, "x": True}, {**bounds, "width": 180}):
+        reply["bounds"] = expected["bounds"] = invalid
+        assert await view({"ids": [frame]}) == {**expected, **overlaps}
+    reply["bounds"] = expected["bounds"] = bounds
+    for args in ({}, {"ids": ["shape:other"]}, {"ids": [frame, "shape:other"]}, {"ids": [frame], "crop": box}):
+        assert await view(args) == expected
+
+
+@pytest.mark.parametrize(("origin", "size", "box_width", "crop"), [
+    ((120, 180), (400, 300), 80, {"x": 66, "y": 55, "width": 168, "height": 149}),
+    ((-420, -500), (220, 180), 80, {"x": 66, "y": 55, "width": 154, "height": 125}),
+    ((120, 180), (2000, 1500), 970, {"x": 83, "y": 55, "width": 1024, "height": 149}),
+    ((120, 180), (2000, 1500), 1100, None),
+], ids=["scaled-preview", "negative-origin-clipped", "reduced-margin", "too-wide"])
+async def test_frame_preview_text_overlap_crop_uses_first_pair_in_source_pixels(monkeypatch, origin, size, box_width, crop):
+    frame = "shape:frame"
+    x, y = origin
+    width, height = size
+
+    async def submit(*args, **kwargs):
+        return {
+            "id": frame, "png": "bytes", "width": 64, "height": round(height * 64 / width),
+            "source_width": width, "source_height": height,
+            "bounds": {"x": x, "y": y, "width": width, "height": height},
+            "_text_boxes": [
+                {"id": "shape:a", "x": x + 90, "y": y + 100, "width": box_width, "height": 40},
+                {"id": "shape:b", "x": x + 130, "y": y + 119, "width": box_width, "height": 40},
+                {"id": "shape:c", "x": x + 180, "y": y + 124, "width": 35, "height": 40},
+            ],
+        }
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    result = await canvas.TOOLS["view_canvas"]["handler"]({"ids": [frame], "max_px": 64})
+    assert result["text_box_overlaps"][0] == ["shape:a", "shape:b"]
+    assert len(result["text_box_overlaps"]) >= 2
+    assert "_text_boxes" not in result
+    if crop is None:
+        assert "text_overlap_crop" not in result
+    else:
+        assert result["text_overlap_crop"] == crop
+
+
+def test_reduced_frame_locates_two_small_text_boxes_without_returning_copy():
+    preview = dict(id="shape:f", width=768, height=1024, source_width=1536, source_height=2048,
+                   bounds=dict(x=-700, y=50, width=1536, height=2048))
+    boxes = [
+        dict(id="shape:title", x=-641, y=176, width=658, height=400),
+        dict(id="shape:caption", x=-635, y=1938, width=350, height=53),
+        dict(id="shape:vertical", x=38, y=208, width=60, height=318, text="Private"),
+        dict(id="shape:hidden", x=-705, y=55, width=10, height=10),
+        dict(id="shape:wide", x=-690, y=805, width=1100, height=4),
+    ]
+    hints = canvas._text_box_hints(boxes, preview=preview)
+    assert hints == {"text_detail_crops": [
+        {"id": "shape:caption", "crop": dict(x=1, y=1824, width=478, height=181)},
+        {"id": "shape:vertical", "crop": dict(x=674, y=94, width=188, height=446)},
+    ]}
+    assert not canvas._text_box_hints(boxes, preview={**preview, "width": 1536, "height": 2048})
+    assert not canvas._text_box_hints(boxes, preview={**preview, "height": True})
+    # Even if the overlap list fills early, inspect later labels in this batch.
+    stacked = [{**boxes[0], "id": f"shape:{i}"} for i in range(6)]
+    crowded = canvas._text_box_hints(stacked + boxes[1:], preview=preview)
+    assert len(crowded["text_box_overlaps"]) == 8
+    assert crowded["text_detail_crops"] == hints["text_detail_crops"]
+
+
 def test_canvas_pagination_drops_cross_page_overlap_hints():
     from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
 
