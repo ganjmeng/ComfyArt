@@ -1095,7 +1095,11 @@ def _default_gif_route(tool: str | None, inputs: dict, revision: int) -> dict | 
 
 
 def _snapshot(inputs: dict) -> dict:
+    from .reference_video import CONTRACT
     from .tool_routing import capability_for, tool_of
+    if CONTRACT in inputs:
+        # Price reconciliation uses the same authorized native route as submit.
+        return {"passthrough": True, "tool": "generate_video", "revision": 0}
     params = inputs.get("params") if isinstance(inputs.get("params"), dict) else {}
     fmt = str(params.get("output_format") or inputs.get("output_format") or "").lower()
     tool = tool_of(inputs)
@@ -1565,6 +1569,10 @@ def install() -> None:
     _poll_orig = wavespeed.poll
 
     async def submit(inputs):
+        from .reference_video import CONTRACT
+        if CONTRACT in inputs:
+            # The approved native route already names the provider/model.
+            return await _image_orig(inputs)
         return await dispatch_submit(inputs, _image_orig)
 
     async def estimate(inputs):

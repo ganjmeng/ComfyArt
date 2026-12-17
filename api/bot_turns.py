@@ -114,7 +114,7 @@ _LOOSE_REF_KEYS = (
 )
 
 
-def _replay_uploads(rows: list[dict]) -> list[dict]:
+def replay_uploads(rows: list[dict]) -> list[dict]:
     """Keep the newest loose:N and disambiguate earlier uploads in a read-only copy.
 
     History and tools derive identical labels from delivered messages.
@@ -157,7 +157,7 @@ def loose_src_map(chat_id: str, *, images_only: bool = False, history: bool = Fa
     found: dict[str, str] = {}
     rows = chat_store.list_messages(chat_id)
     if history:
-        rows = _replay_uploads(rows)
+        rows = replay_uploads(rows)
     for msg in rows:
         # A queued message has not been sent to the model. It must not replace
         # a live turn's reference after its quote card has been shown.
@@ -321,7 +321,7 @@ def unverified_write_notice(blocks: list[dict]) -> dict | None:
 
 
 def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
-    rows = _replay_uploads(chat_store.list_messages(chat_id))
+    rows = replay_uploads(chat_store.list_messages(chat_id))
     current = next((r for r in rows if r["id"] == current_message_id), None)
     skip = {current_message_id}
     if current and current.get("parent_id"):

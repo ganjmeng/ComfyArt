@@ -49,7 +49,7 @@ async def _check(pg, sid, lang):
         await click_packaging_featured_goes_to_composer(pg, sid, lang)
         await back_to_skills_wall(pg)
         return None
-    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "taobao-product", "logo-animation", "cover-design-director", "interior-architectural-visualization", "motion-poster-generator"):
+    if sid in ("logo-material-explorer", "character-sheet-design", "meta-ads-creative-director", "product-tvc-advertisement-generator", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "taobao-product", "logo-animation", "cover-design-director", "interior-architectural-visualization", "motion-poster-generator", "anim-2d"):
         # #1052 / #1054 / #1056 / #1060 / #1062 / #1064 / #1066 / #1069 / #1073 / #1075 / #1078 / #1080 / #1081 / #1084 / #1127 / #1137 / #1125 plaza default is composer chip + brief (no SkillRunDialog).
         from tests.packaging_plaza_e2e import back_to_skills_wall
         chip = pg.get_by_test_id("composer-skill-chip")
@@ -69,6 +69,7 @@ async def _check(pg, sid, lang):
             "cover-design-director": ("封面设计", "Cover Design Director"),
             "logo-animation": ("LOGO动画视频", "Logo Animation Video"),
             "interior-architectural-visualization": ("室内与建筑可视化", "Interior & Architectural Visualization"),
+            "anim-2d": ("2D动画转换器", "2D Animation Converter"),
             "motion-poster-generator": ("动态海报", "Motion Poster"),
             "lifestyle-scene": ('电商生活场景设计师', 'E-commerce Lifestyle Scene Designer'),
             "taobao-product": ("淘宝商品视觉", "Taobao Product Visuals"),
@@ -125,7 +126,7 @@ async def test_skill_dialog_fields_match_lovart_687(app_url, lang, theme):  # no
         await pg.goto(app_url)
         await pg.get_by_test_id("rail-skills").click()
         await pg.get_by_test_id("skills-wall").wait_for()
-        for sid in [*CHANGED, "product-tvc-advertisement-generator", "cover-design-director", "universal-multi-angle-grid", "logo-animation", "taobao-product"]:
+        for sid in [*CHANGED, "product-tvc-advertisement-generator", "cover-design-director", "universal-multi-angle-grid", "logo-animation", "taobao-product", "anim-2d"]:
             dlg = await _check(pg, sid, lang)
             if dlg is None:
                 continue  # packaging: real clicks already restored the skills wall; no dialog to close

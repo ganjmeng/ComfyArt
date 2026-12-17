@@ -509,10 +509,10 @@ PINNED_SHA256 = {
     "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
-    "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "d4fc2bf28fe835fb15c5ec4fe94bb52175aa8139525830d94ce623b8027238bc",  # #1089 Taobao agent plan
+    "api/wavespeed_models.json": "8636eed7f26fdabb69a7eb939a8f4fee01b31a5b28d2f69128f11412d9ad2849",
+    "bot/skill_output.py": "f1a22e42f1549ed02ed76b3eb4d2faa9fc0b397b760e3a297284c96c1befe792",  # #1097 source video
     "api/portrait_studio.py": "05c27e78001f95098b97bc432d6a90c71d64a5db23de713b9cd97c59e70c4c1c",  # #1368 reference framing
-    "bot/self_check.py": "f4525ff3a08d1ab3375087d205723625a1bb1367a837cb352d3f674743513431",  # #1452 standalone exports and coordinated exclusions
+    "bot/self_check.py": "7ed07fabac521e07419b2ded2bd9c36080d14546b7b9df36adba417d44a42008",  # #1097 + #1452
 }
 
 
@@ -651,8 +651,8 @@ LOCALE_EXTRAS = {
 }
 # Canonical locale JSON minus the extras above, including the two standalone import labels pinned in #463.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "cc9c1548966a429b50c6ab478eb45ae17c4294aa4308043a9727604caa11300e",
-    "src/locales/en.json": "6a9909ca4072681c53b4d7f4aa03c99a25251eba8e14e2bac69022a799e62e0e",
+    "src/locales/zh.json": "1d166a3152dee46fcc1f4ad0b97784bafb9265322f775f1ebf75500ea8250a1a",
+    "src/locales/en.json": "9c23028deb99451c60fadfb96738d5ce135eb121af9c5c2867bd6510875acc2f",
 }
 
 
