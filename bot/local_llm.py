@@ -464,6 +464,48 @@ def _crop_changed_bounds(before, after, x, y):
     return None
 
 
+def _thin_crop_lines(rgba, x, y):
+    """Suggest up to four long, one-pixel rules to inspect, including transparent gaps."""
+    from heapq import nlargest
+    from PIL import Image, ImageChops
+
+    if max(rgba.size) < 24:
+        return []
+    alpha = rgba.getchannel("A")
+    # Ignore hidden RGB. Alpha can reveal a gap even against a black background.
+    luma = ImageChops.multiply(rgba.convert("L"), alpha)
+    planes = [luma] if alpha.getextrema() == (255, 255) else [luma, alpha]
+
+    def contrast(plane):
+        w, h = plane.size
+        above = plane.crop((0, 0, w, h - 2))
+        middle = plane.crop((0, 1, w, h - 1))
+        below = plane.crop((0, 2, w, h))
+        # Require a spike relative to BOTH neighbours, discounting ordinary step edges.
+        spike = ImageChops.darker(ImageChops.difference(middle, above), ImageChops.difference(middle, below))
+        return ImageChops.subtract(spike, ImageChops.difference(above, below))
+
+    def candidates():
+        for vertical in (False, True):
+            w, h = rgba.size[::-1] if vertical else rgba.size
+            if w < 24 or h < 3:
+                continue
+            score = None
+            for plane in planes:
+                part = contrast(plane.transpose(Image.Transpose.TRANSPOSE) if vertical else plane)
+                score = part if score is None else ImageChops.lighter(score, part)
+            data = score.tobytes()
+            for i in range(0, len(data), w):
+                for run in re.finditer(rb"[\x10-\xff]{24,}", data[i:i + w]):
+                    length, col, row = run.end() - run.start(), run.start(), 1 + i // w
+                    if vertical:
+                        yield length, dict(x=x + row, y=y + col, width=1, height=length)
+                    else:
+                        yield length, dict(x=x + col, y=y + row, width=length, height=1)
+
+    return [rect for _, rect in nlargest(4, candidates(), key=lambda pair: pair[0])]
+
+
 def _crop_readback(args: dict, reply: dict, image: str, detail_keys=None):
     """Validate source geometry at any preview size. Fingerprint only full-resolution pixels."""
     from PIL import Image
@@ -492,9 +534,11 @@ def _crop_readback(args: dict, reply: dict, image: str, detail_keys=None):
             png.load()
             key = (target, sw, sh, x, y, w, h)
             if size != (w, h):
-                return key, None
+                return key, None, []
             detail = detail_keys is None or key in detail_keys
-            return key, _crop_fingerprint(png.convert("RGBA"), detail=detail)
+            rgba = png.convert("RGBA")
+            lines = _thin_crop_lines(rgba, x, y) if detail else []
+            return key, _crop_fingerprint(rgba, detail=detail), lines
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return None
 
@@ -3211,7 +3255,9 @@ class LocalLlmProvider(AgentProvider):
                 detail_keys = {k for k, v in crop_baselines.items() if v[1]}
             sample = await asyncio.to_thread(_crop_readback, args, reply, images[0], detail_keys)
             if sample is not None:
-                key, fingerprint = sample
+                key, fingerprint, lines = sample
+                if lines:
+                    reply["crop_thin_lines_px"] = lines
                 from ..api.mcp_tools.canvas import crop_measurements
                 reply.update(crop_measurements(*key[1:]))
                 # A canvas edit invalidates preview deduplication, but keep the first sample this turn.

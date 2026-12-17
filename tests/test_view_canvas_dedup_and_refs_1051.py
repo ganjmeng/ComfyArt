@@ -617,6 +617,40 @@ async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch,
         assert [image.getpixel(point) for point in positions] == colors
 
 
+def test_one_pixel_lines_require_visible_contrast_on_both_sides():
+    import base64
+    import io
+    from PIL import Image
+
+    crop = dict(x=23, y=41, width=64, height=48)
+    args = dict(ids=["shape:a"], crop=crop)
+    meta = dict(id="shape:a", crop=crop, source_width=100, source_height=100, width=64, height=48)
+    frame = Image.new("RGBA", (64, 48), "black")
+    frame.paste((0, 0, 0, 207), (1, 7, 61, 8))
+    frame.paste("white", (9, 10, 10, 45))
+
+    def read(img, limit=64, keys=None):
+        png = io.BytesIO()
+        img.save(png, "PNG")
+        url = "data:image/png;base64," + base64.b64encode(png.getvalue()).decode()
+        return local_llm._crop_readback(dict(args, max_px=limit),
+                                        dict(meta, width=img.width, height=img.height), url, keys)[2]
+
+    assert read(frame) == [dict(x=24, y=48, width=60, height=1), dict(x=32, y=51, width=1, height=35)]
+    assert not read(frame, keys=set())
+    assert not read(frame.resize((32, 24)), limit=32)
+    # Neither a single step nor hidden RGB is a visible hairline.
+    frame.paste("black", (0, 0, 64, 48))
+    frame.paste("white", (0, 20, 64, 48))
+    assert not read(frame)
+    frame.putalpha(0)
+    frame.paste((255, 255, 255, 0), (0, 10, 64, 11))
+    assert not read(frame)
+    for y in range(3, 22, 3):
+        frame.paste("red", (0, y, 64, y + 1))
+    assert len(read(frame)) == 4
+
+
 async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch):
     import base64
     import io
