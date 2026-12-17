@@ -145,6 +145,22 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
+def _preview_edge_alpha(alpha):
+    """Mean alpha of each outer row or column, including both corners."""
+    w, h = alpha.size
+    edges = {
+        "top": (0, 0, w, 1),
+        "right": (w - 1, 0, w, h),
+        "bottom": (0, h - 1, w, h),
+        "left": (0, 0, 1, h),
+    }
+    means = {}
+    for name, box in edges.items():
+        values = alpha.crop(box).tobytes()
+        means[name] = round(sum(values) / len(values), 1)
+    return means
+
+
 def _compose_sheet(previews, columns, side, sizes=None, compact=False, background=None):
     images = []
     for i, (shape_id, data) in enumerate(previews):
@@ -173,7 +189,9 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False, backgroun
         tiles.append({"id": shape_id, "x": x, "y": y, "width": image.width, "height": image.height})
         if background:
             # The planner sees a flattened JPEG. Report alpha of the rendered tile, not the source.
-            tiles[-1]["preview_alpha_range"] = list(image.getextrema()[3])
+            with image.getchannel("A") as alpha:
+                tiles[-1]["preview_alpha_range"] = list(alpha.getextrema())
+                tiles[-1]["preview_edge_alpha"] = _preview_edge_alpha(alpha)
         image.close()
     buffer = io.BytesIO()
     sheet.save(buffer, format="PNG")
@@ -1278,7 +1296,9 @@ SPECS: dict[str, dict] = {
          "sheet_background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description":
              "Only with contact_sheet=true. Preview transparent tiles on #RRGGBB after resizing. "
              "Default and gutters are #e5e5e5. When specified, tiles[].preview_alpha_range gives "
-             "[min,max] before compositing. [255,255] means this tile is opaque and hides the color."},
+             "[min,max] before compositing. [255,255] means this tile is opaque and hides the color. "
+             "preview_edge_alpha gives the mean alpha (0–255) of each outer row or column of "
+             "the rendered tile before compositing. A subject touching an edge can raise its mean."},
          "tile_width": {"type": "integer", "minimum": 1, "description":
              "With tile_crops, preview each crop at this exact width in pixels, preserving aspect ratio. "
              "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},
