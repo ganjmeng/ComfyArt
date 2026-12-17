@@ -16,7 +16,7 @@ import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
 import { plainOf } from './richText'
 import { buildSlides } from './slides'
-import { exportImage } from './shapes/ArtboardShape'
+import { artboardStyle, exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
 import { HTML, type HtmlShape } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -124,18 +124,23 @@ async function placeSourceImage(editor: Editor, args: Args) {
   return { id: shapeId, ...placed.metrics }
 }
 
+function projectRaster(editor: Editor, shape: TLShape | undefined) {
+  const asset = mediaAsset(editor, shape)
+  if (asset?.type !== 'image' || asset.props.isAnimated || !isViewUrl(asset.props.src) ||
+      asset.meta.svgDownload || !['image/png', 'image/jpeg'].includes(asset.props.mimeType ?? '')) return null
+  return asset
+}
+
 async function placeKeyedImage(editor: Editor, args: Args) {
   const source = shapeOf(editor, args.id)
-  const asset = mediaAsset(editor, source)
+  const asset = projectRaster(editor, source)
   const key = args.edge_key
   if (!key || typeof key.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(key.color) ||
       !Number.isInteger(key.tolerance) || key.tolerance < 0 || key.tolerance > 100 ||
       !Number.isInteger(key.softness) || key.softness < 0 || key.softness > 128) {
     throw new CanvasInputError('Invalid edge_key color, tolerance or softness')
   }
-  if (source.type !== 'image' || asset?.type !== 'image' || asset.props.isAnimated ||
-      !isViewUrl(asset.props.src) || asset.meta.svgDownload || !['image/png', 'image/jpeg'].includes(asset.props.mimeType ?? '') ||
-      editor.getAncestorPageId(source) !== editor.getCurrentPageId()) {
+  if (source.type !== 'image' || !asset || editor.getAncestorPageId(source) !== editor.getCurrentPageId()) {
     throw new CanvasInputError('edge_key needs a static project PNG or JPEG on this page')
   }
   const { frame, x, y, props, metrics } = imagePlacement(editor, args, asset.props)
@@ -440,6 +445,81 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
 }
 
+// Render each placement in isolation at the same 1x frame origin. The source
+// asset alone cannot account for a crop, mirror, rotation or placement scale.
+async function layerAlpha(editor: Editor, id: TLShapeId, bounds: Box) {
+  const { blob } = await exportImage(editor, [id], {
+    format: 'png', bounds, background: false, padding: 0, scale: 1, pixelRatio: 1,
+  })
+  const bitmap = await createImageBitmap(blob)
+  try {
+    const { width, height } = bitmap
+    if (width !== bounds.w || height !== bounds.h) throw new CanvasInputError('Unexpected overlap raster size')
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(bitmap, 0, 0)
+    const rgba = ctx.getImageData(0, 0, width, height).data
+    const alpha = new Uint8Array(width * height)
+    for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[4 * i + 3]
+    // A missing image can also produce a transparent export.
+    if (!alpha.some(Boolean)) throw new CanvasInputError('Cannot verify overlap: a layer rendered empty')
+    return alpha
+  } finally {
+    bitmap.close()
+  }
+}
+
+async function imageOverlap(editor: Editor, ids: TLShapeId[]) {
+  if (!Array.isArray(ids) || ids.length !== 2 || ids[0] === ids[1]) {
+    throw new CanvasInputError('Provide two distinct image ids')
+  }
+  const [a, b] = ids.map(id => {
+    const shape = editor.getShape(id)
+    const asset = projectRaster(editor, shape)
+    if (shape?.type !== 'image' || !asset || editor.isShapeHidden(shape) || !shape.opacity) {
+      throw new CanvasInputError('Use visible static project PNG or JPEG layers')
+    }
+    checkCropSize(asset.props.w, asset.props.h)
+    return shape
+  })
+  const frame = editor.getShape(a.parentId as TLShapeId)
+  if (frame?.type !== 'frame' || b.parentId !== frame.id || frame.parentId !== editor.getCurrentPageId() ||
+      !frame.opacity || editor.isShapeHidden(frame) || artboardStyle(frame).radius) {
+    throw new CanvasInputError('Use two children of one rectangular top-level artboard on this page')
+  }
+  const { w, h, e, f } = cropSource(editor, frame)
+  const bounds = new Box(e, f, w, h)
+  const [lower, upper] = editor.getSortedChildIdsForParent(frame.id).filter(id => id === a.id || id === b.id)
+  const watch = watchArtboardExport(editor, frame)
+  try {
+    const below = await layerAlpha(editor, lower, bounds)
+    const above = await layerAlpha(editor, upper, bounds)
+    if (watch.hasChanged() || editor.getCurrentPageId() !== frame.parentId ||
+        artboardContentRevision(editor, frame) !== watch.revision) {
+      throw new CanvasInputError('Artboard changed during overlap check')
+    }
+    let shared = 0, opaque = 0, left = w, top = h, right = 0, bottom = 0
+    for (let i = 0; i < below.length; i++) {
+      if (!below[i] || !above[i]) continue
+      shared++
+      if (below[i] === 255) opaque++
+      const x = i % w, y = Math.floor(i / w)
+      left = Math.min(left, x)
+      top = Math.min(top, y)
+      right = Math.max(right, x)
+      bottom = Math.max(bottom, y)
+    }
+    return { image_overlap: {
+      frame: frame.id, lower, upper, shared_pixels: shared, opaque_lower_pixels: opaque,
+      bounds: shared ? { x: left, y: top, width: right - left + 1, height: bottom - top + 1 } : null,
+    } }
+  } finally {
+    watch.dispose()
+  }
+}
+
 function textStyleProps({ font, font_weight: weight, line_height: line, letter_spacing: letter }: Args): Partial<TextShape['props']> {
   if (font !== undefined && (typeof font !== 'string' || !cssFamily(font))) {
     throw new CanvasInputError('font must be a non-empty family name')
@@ -622,7 +702,9 @@ function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
 }
 
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
+  image_overlap: (editor, args) => imageOverlap(editor, args.image_overlap),
   get_canvas: (editor, args) => {
+    if ('image_overlap' in args) throw new CanvasInputError('image_overlap requires the updated server')
     const exportIds = Array.isArray(args.export_revisions_for) ? args.export_revisions_for : null
     const verifyTexts = Array.isArray(args._verify_texts) ? args._verify_texts : null
     if (exportIds || verifyTexts) {

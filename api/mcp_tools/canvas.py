@@ -316,6 +316,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
             raise ValueError("tile_crops and tile_width require contact_sheet=true")
+        if action == "get_canvas" and "image_overlap" in args:
+            ids = args["image_overlap"]
+            if (len(args) != 1 or not isinstance(ids, list) or len(ids) != 2 or ids[0] == ids[1]
+                    or not all(isinstance(s, str) and re.fullmatch(r"shape:\S+", s) for s in ids)):
+                raise ValueError("Use image_overlap alone with two distinct image shape IDs")
+            return await submit_command("image_overlap", args, PROJECT.get(), SLOW_S, chat=BOT_CHAT_ID.get())
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
@@ -1240,8 +1246,13 @@ SPECS: dict[str, dict] = {
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
         "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
+        "Use image_overlap=[id1,id2] alone before export to check two static project PNG/JPEG layers "
+        "in one upright top-level rectangular artboard. Returns stacking order, shared_pixels where both "
+        "layers have nonzero alpha, opaque_lower_pixels among those, and shared 1x frame bounds for view_canvas "
+        "crop (null if disjoint). Measures this pair only, not color changes. Check intent before moving anything. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
+         "image_overlap": {**_IDS, "minItems": 2, "maxItems": 2, "uniqueItems": True},
          "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "

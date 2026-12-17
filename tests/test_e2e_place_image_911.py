@@ -159,7 +159,9 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
               ed.zoomToSelection({animation: {duration: 0}});
             }""", [new_id, recrop_id])
             snapshot = await call("get_canvas", {"ids": [original["image"]["id"], new_id, recrop_id]})
-            layers = {s["id"]: s for s in json.loads(snapshot["content"][0]["text"])["shapes"]}
+            canvas = json.loads(snapshot["content"][0]["text"])
+            assert "image_overlap" not in canvas
+            layers = {s["id"]: s for s in canvas["shapes"]}
             assert "crop" not in layers[original["image"]["id"]]
             assert layers[new_id]["crop"] == exact["crop"] and "flip_x" not in layers[new_id]
             assert layers[recrop_id]["crop"] == {"left": 0, "top": 0.1, "right": 0.8, "bottom": 1}
@@ -223,6 +225,36 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 assert 0 < png.getpixel((32, 32))[3] < 255
                 assert png.getpixel((193, 223)) == (255, 255, 255, 255)
                 assert png.getpixel((100, 100)) == (80, 130, 200, 255)
+
+            async def overlap(first, second):
+                result = await call("get_canvas", {"image_overlap": [first, second]})
+                assert not result["isError"]
+                return json.loads(result["content"][0]["text"])["image_overlap"]
+
+            shared = await overlap(keyed_id, new_id)
+            assert (shared["frame"], shared["lower"], shared["upper"]) == (frame_id, new_id, keyed_id)
+            assert 0 < shared["shared_pixels"] == shared["opaque_lower_pixels"] < 160 * 180
+            bounds = shared["bounds"]
+            assert bounds["x"] > 0 and bounds["y"] > 0
+            assert bounds["x"] + bounds["width"] < 160 and bounds["y"] + bounds["height"] < 180
+
+            corner = await call("place_image", {
+                **exact, "x": 144, "width": 16, "height": 16,
+                "crop": {"left": 0, "top": 0, "right": 1, "bottom": 1},
+            })
+            assert not corner["isError"]
+            corner_id = json.loads(corner["content"][0]["text"])["id"]
+            assert await overlap(corner_id, keyed_id) == {
+                "frame": frame_id, "lower": keyed_id, "upper": corner_id,
+                "shared_pixels": 0, "opaque_lower_pixels": 0, "bounds": None,
+            }
+            # Suppressing a layer must not be reported as successful clearance.
+            await page.evaluate("id => { window.__caEditor.updateShape({id, type:'image', opacity:0}) }", corner_id)
+            hidden = await call("get_canvas", {"image_overlap": [corner_id, keyed_id]})
+            assert hidden["isError"]
+            for invalid in ([keyed_id, keyed_id], [keyed_id, original["image"]["id"]]):
+                rejected = await call("get_canvas", {"image_overlap": invalid})
+                assert rejected["isError"]
             source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
             assert source.ok and await source.body() == SOURCE
             assert not mock_ws["submits"] and not mock_ws["quotes"]
