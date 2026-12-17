@@ -103,6 +103,10 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 "crop_width_px": 409.6, "crop_height_px": 460.8,
                 "scale_x": 160 / 409.6, "scale_y": 180 / 460.8,
             })
+
+            def metrics(shape):
+                return {key: shape[key] for key in receipt}
+
             after = await page.evaluate("""([source, clone]) => {
               const editor = window.__caEditor;
               const image = editor.getShape(source);
@@ -158,6 +162,15 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert layers[new_id]["crop"] == exact["crop"] and "flip_x" not in layers[new_id]
             assert layers[recrop_id]["crop"] == {"left": 0, "top": 0.1, "right": 0.8, "bottom": 1}
             assert layers[recrop_id]["flip_x"] and "flip_y" not in layers[recrop_id]
+            assert metrics(layers[original["image"]["id"]]) == {
+                "crop_width_px": 512, "crop_height_px": 512, "scale_x": 64 / 512, "scale_y": 64 / 512,
+            }
+            assert metrics(layers[new_id]) == pytest.approx(receipt)
+            assert metrics(layers[recrop_id]) == pytest.approx(second)
+            scan = await call("get_canvas", {})
+            scan_shapes = json.loads(scan["content"][0]["text"])["shapes"]
+            assert set(layers) <= {shape["id"] for shape in scan_shapes}
+            assert all(receipt.keys().isdisjoint(shape) for shape in scan_shapes)
             await page.locator('.ca-toolbar button[title="Download"], .ca-toolbar button[title="下载"]').click()
             async with page.expect_download() as pending:
                 await page.get_by_role("button", name=re.compile("PSD")).click()
@@ -169,12 +182,49 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 for x in (0.23, 0.86):
                     assert rgb.getpixel((round(w * x), h // 3)) == (80, 130, 200)
             await page.evaluate("""id => window.__caEditor.updateShape({
-              id, type: 'image', props: {flipX: false, flipY: true}
+              id, type: 'image', rotation: Math.PI / 2, props: {w: 120, h: 90, flipX: false, flipY: true}
             }) && true""", recrop_id)
             mirror = await call("get_canvas", {"ids": [recrop_id]})
             vertical, = json.loads(mirror["content"][0]["text"])["shapes"]
             assert vertical["flip_y"] and "flip_x" not in vertical
             assert vertical["crop"] == {"left": 0.2, "top": 0, "right": 1, "bottom": 0.9}
+            assert (vertical["width"], vertical["height"]) == (90, 120)
+            assert metrics(vertical) == pytest.approx({**second, "scale_x": 120 / 409.6, "scale_y": 90 / 460.8})
+
+            shared = {"id": exact["id"], "frame": frame_id}
+            left = {key: exact[key] for key in ("x", "y", "width", "height", "crop")}
+            right = {**left, "x": 160, "width": 80, "height": 90}
+            children = "(id) => window.__caEditor.getSortedChildIdsForParent(id)"
+            before = await page.evaluate(children, frame_id)
+            for invalid in (
+                {"items": [right, {**left, "x": 161}]},
+                {"items": [right, {**left, "id": recrop_id}]},
+                {"items": [right, {**left, "frame": frame_id}]},
+                {"items": [right], "x": 0},
+            ):
+                rejected = await call("place_image", {**shared, **invalid})
+                assert rejected["isError"]
+                assert await page.evaluate(children, frame_id) == before
+
+            batch = await call("place_image", {**shared, "items": [right, left]})
+            assert not batch["isError"], batch
+            result = json.loads(batch["content"][0]["text"])
+            ids = result["shapes"]
+            assert len(ids) == len(set(ids)) == 2 and set(ids).isdisjoint(before)
+            assert await page.evaluate(children, frame_id) == before + ids
+            assert result["metrics"] == [
+                pytest.approx({**receipt, "scale_x": receipt["scale_x"] / 2, "scale_y": receipt["scale_y"] / 2}),
+                pytest.approx(receipt),
+            ]
+            batch_snapshot = await call("get_canvas", {"ids": ids})
+            batch_layers = {s["id"]: s for s in json.loads(batch_snapshot["content"][0]["text"])["shapes"]}
+            assert [metrics(batch_layers[id_]) for id_ in ids] == [pytest.approx(value) for value in result["metrics"]]
+            placements = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", ids)
+            for placement, item in zip(placements, (right, left)):
+                assert placement["parentId"] == frame_id
+                assert (placement["x"], placement["y"]) == (item["x"], item["y"])
+                assert (placement["props"]["w"], placement["props"]["h"]) == (item["width"], item["height"])
+                assert placement["props"]["assetId"] == original["asset"]["id"]
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()

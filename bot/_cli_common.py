@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import math
 import os
 import shlex
 import shutil
@@ -101,6 +102,44 @@ def tool_result_text(content) -> str:
     return ""
 
 
+def compact_placement_result(text: str) -> Optional[str]:
+    """Keep the complete batch proof under the history cap, without changing MCP."""
+    try:
+        data = json.loads(text)
+    except (ValueError, RecursionError):
+        return None
+    # Never discard errors, statuses or new fields when shortening a receipt.
+    if not isinstance(data, dict) or data.keys() != {"shapes", "metrics"}:
+        return None
+    ids, metrics = data["shapes"], data["metrics"]
+    if not (isinstance(ids, list) and 1 <= len(ids) <= 32
+            and all(isinstance(s, str) and s for s in ids) and len(set(ids)) == len(ids)
+            and isinstance(metrics, list) and len(metrics) == len(ids)):
+        return None
+    columns = ("crop_width_px", "crop_height_px", "scale_x", "scale_y")
+    rows = []
+    for metric in metrics:
+        if metric is None:
+            rows.append(None)
+            continue
+        if not isinstance(metric, dict) or metric.keys() != set(columns):
+            return None
+        if not all(type(v) in (int, float) and 0 < v < math.inf for v in metric.values()):
+            return None
+        rows.append([metric[key] for key in columns])
+    packed = json.dumps({"shapes": ids, "metric_columns": columns, "metric_rows": rows},
+                        separators=(",", ":"))
+    return packed if len(packed) <= TOOL_RESULT_CAP else None
+
+
+def cli_result_text(text: str, name: str) -> str:
+    if len(text) > TOOL_RESULT_CAP and name.rsplit("__", 1)[-1] == "place_image":
+        packed = compact_placement_result(text)
+        if packed is not None:
+            return packed
+    return text[:TOOL_RESULT_CAP]
+
+
 class CliStreamParser:
     def __init__(self, *, text_from_assistant: bool = False) -> None:
         self.session_id: Optional[str] = None
@@ -199,7 +238,7 @@ class CliStreamParser:
             events.append(BotEvent(
                 t="tool_result",
                 name=name,
-                text=tool_result_text(block.get("content"))[:TOOL_RESULT_CAP],
+                text=cli_result_text(tool_result_text(block.get("content")), name),
                 id=tool_use_id,
                 is_error=bool(block.get("is_error")),
             ))

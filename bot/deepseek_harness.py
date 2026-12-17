@@ -8,10 +8,10 @@ from .agent_host import AgentHost
 from ._acp import AcpError, AcpProcessError, AcpTransport
 from ._cli_common import (
     PROBE_CACHE_S,
-    TOOL_RESULT_CAP,
     TURN_IDLE_TIMEOUT_S,
     TURN_MAX_S,
     base_spawn_env,
+    cli_result_text,
     kill_process_tree,
     run_command,
 )
@@ -187,8 +187,10 @@ class DeepSeekHarnessProvider(AgentProvider):
             await emit(BotEvent(t="tool_use", name=names[call_id], id=call_id,
                                 input=raw if isinstance(raw, dict) else {}))
         elif kind == "tool_call_update" and update.get("status") in ("completed", "failed"):
-            await emit(BotEvent(t="tool_result", name=names.get(call_id, ""), id=call_id,
-                                text=_tool_result_text(update.get("content"))[:TOOL_RESULT_CAP],
+            name = names.get(call_id, "")
+            text = _tool_result_text(update.get("content"))
+            await emit(BotEvent(t="tool_result", name=name, id=call_id,
+                                text=cli_result_text(text, name),
                                 is_error=update.get("status") == "failed"))
 
     @staticmethod

@@ -135,10 +135,17 @@ def test_preview_and_placement_use_only_the_delivered_upload(relay):
     _run(chat["id"], {"ids": ["loose:0"], "_attached_image": UPLOAD_URL_1}, "view_canvas")
     _run(chat["id"], args, "place_image")
     _run(chat["id"], {**args, "id": "shape:abc"}, "place_image")
+    item = {"x": 0, "y": 0, "width": 10, "height": 10, "crop": {"left": 0, "top": 0, "right": 1, "bottom": 1}}
+    batch = {"id": "loose:0", "frame": "shape:page", "items": [item, {**item, "x": 10}]}
+    _run(chat["id"], batch.copy(), "place_image")
+    for bad in ([], [item] * 33, [item, {**item, "id": "loose:1"}]):
+        with pytest.raises(ValueError):
+            _run(chat["id"], {**batch, "items": bad}, "place_image")
     assert SENT == [
         ("view_canvas", {"ids": ["loose:0"], "_attached_image": UPLOAD_URL}, chat["id"]),
         ("place_image", {"id": "loose:0", "_attached_image": UPLOAD_URL}, chat["id"]),
         ("place_image", {"id": "shape:abc"}, chat["id"]),
+        ("place_image", {**batch, "_attached_image": UPLOAD_URL}, chat["id"]),
     ]
 
 

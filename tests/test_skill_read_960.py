@@ -113,11 +113,12 @@ def test_canvas_pages_keep_whole_shapes_and_resume_before_browser_boundary():
 
 
 def test_canvas_oversized_record_preserves_identity_and_reaches_next_shape():
+    metrics = {"crop_width_px": 64.5, "crop_height_px": 128, "scale_x": 2, "scale_y": 3}
     raw = json.dumps({"page": "p", "selection": ["z" * 4500],
-                      "shapes": [{"id": "a", "url": "x" * 5000}, {"id": "b"}]})
-    page = json.loads(cap_tool_result(raw, "get_canvas", {}, "en"))
+                      "shapes": [{"id": "a", "url": "x" * 5000, **metrics}, {"id": "b"}]})
+    page = json.loads(cap_tool_result(raw, "get_canvas", {"ids": ["a", "b"]}, "en"))
     assert page["metadata_omitted"]
-    assert page["shapes"] == [{"id": "a", "details_omitted": True}, {"id": "b"}]
+    assert page["shapes"] == [{"id": "a", "details_omitted": True, **metrics}, {"id": "b"}]
 
 
 def test_truncation_marker_on_a_skill_read_names_offset_and_limit() -> None:

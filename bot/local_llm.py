@@ -16,6 +16,7 @@ import aiohttp
 from ._cli_common import (
     PROBE_CACHE_S,
     TOOL_RESULT_CAP,
+    compact_placement_result,
     merge_usage,
 )
 from . import lms
@@ -595,7 +596,9 @@ def _canvas_page(text: str, offset: int) -> str | None:
                 break
             if not isinstance(shape, dict):
                 return None
-            shape = {key: shape[key] for key in ("id", "type", "kind", "frame", "x", "y", "width", "height") if key in shape}
+            fields = ("id", "type", "kind", "frame", "x", "y", "width", "height",
+                      "crop_width_px", "crop_height_px", "scale_x", "scale_y")
+            shape = {key: shape[key] for key in fields if key in shape}
             shape["details_omitted"] = True
         batch.append(shape)
     if len(batch) < len(shapes):
@@ -630,6 +633,10 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     """
     if len(text) <= TOOL_RESULT_CAP:
         return text
+    if _tool_base(name) == "place_image":
+        packed = compact_placement_result(text)
+        if packed is not None:
+            return packed
     if _tool_base(name) == "wait_generation":
         packed = _compact_wait_result(text)
         if packed is not None:

@@ -685,6 +685,21 @@ def _same_layout_export(text: str, clauses: list[str], goal: Goal) -> bool:
             and len(_DESIGN_OUTPUT_COUNT.findall(brief)) <= 1)
 
 
+def _placement_ids(args: dict, data: dict) -> list[str]:
+    """A batch has one distinct child per requested layer, or no usable receipt."""
+    if "items" not in args:
+        child = data.get("id")
+        return [child] if isinstance(child, str) and re.fullmatch(_SHAPE_ID, child) else []
+    items, ids = args["items"], data.get("shapes")
+    if ("id" in data or not isinstance(items, list) or not 1 <= len(items) <= 32
+            or not isinstance(ids, list) or len(ids) != len(items)
+            or not all(isinstance(s, str) and re.fullmatch(_SHAPE_ID, s)
+                       and s not in (args.get("id"), args.get("frame")) for s in ids)
+            or len(set(ids)) != len(ids)):
+        return []
+    return ids
+
+
 def _composed_frames(blocks: list[dict], candidates: set[str]) -> dict[str, dict[str, str]]:
     """Recognize an image and editable text placed on a previously empty board before export."""
     from .local_llm import _json_obj, _tool_base
@@ -707,7 +722,7 @@ def _composed_frames(blocks: list[dict], candidates: set[str]) -> dict[str, dict
             elif name in ("place_image", "add_text") and isinstance(cid, str) and cid:
                 frame = args.get("frame")
                 if isinstance(frame, str) and frame in empty:
-                    pending[cid] = (name, frame)
+                    pending[cid] = (name, frame, args)
             continue
         if kind != "tool_result" or b.get("status") != "success":
             continue
@@ -725,10 +740,11 @@ def _composed_frames(blocks: list[dict], candidates: set[str]) -> dict[str, dict
                         if frame not in occupied:
                             empty.add(frame)
         elif isinstance(cid, str) and cid in pending:
-            tool, frame = pending.pop(cid)
-            child = (_json_obj(str(b.get("text") or "")) or {}).get("id")
-            if tool == name and isinstance(child, str) and child.startswith("shape:"):
-                additions[frame][child] = "image" if name == "place_image" else "ca-text"
+            tool, frame, args = pending.pop(cid)
+            if tool == name:
+                data = _json_obj(str(b.get("text") or "")) or {}
+                for child in _placement_ids(args, data):
+                    additions[frame][child] = "image" if name == "place_image" else "ca-text"
     return composed
 
 
@@ -800,17 +816,26 @@ def _failed_placements(blocks: list[dict], exports: dict[str, ArtboardState]) ->
         elif kind == "tool_result" and cid in pending:
             frame, source, start, args = pending.pop(cid)
             data = _json_obj(str(block.get("text") or "")) or {}
-            child = data.get("id")
-            if (block.get("status") in ("error", "cancelled") or data.get("error")
-                    or data.get("status") in ("error", "failed", "cancelled")):
-                failed[frame].append((source, index, args))
+            items = args.get("items")
+            rows = [row for row in items if isinstance(row, dict)] if isinstance(items, list) else []
+            rows = rows or [args]
+            ids = _placement_ids(args, data)
+            if (block.get("status") in ("error", "cancelled", "failed") or data.get("error")
+                    or data.get("cancelled") or data.get("status") in ("error", "failed", "cancelled")
+                    or ("items" in args and (not ids or block.get("status") != "success"))):
+                failed[frame].append((source, index, rows))
                 blocked.add(frame)
-            elif (source and block.get("status") == "success" and isinstance(child, str)
-                  and re.fullmatch(_SHAPE_ID, child)):
-                failed[frame] = [
-                    item for item in failed[frame]
-                    if item[0] != source or item[1] >= start or not _same_placement(item[2], args)
-                ]
+            elif source and block.get("status") == "success" and ids:
+                # Each retry layer repairs at most one member of each failed call.
+                # Prefer exact matches when two crops or targets overlap.
+                for original, end, missing in failed[frame]:
+                    if original != source or end >= start:
+                        continue
+                    for row in rows:
+                        match = row if row in missing else next((m for m in missing if _same_placement(m, row)), None)
+                        if match is not None:
+                            missing.remove(match)
+                failed[frame] = [entry for entry in failed[frame] if entry[2]]
     return blocked
 
 
