@@ -1104,16 +1104,45 @@ export async function freeSkillId(id: string): Promise<string> {
   return `${id}-${n}`
 }
 
-/** Folder and ZIP import read the shallowest SKILL.md and its sibling resources. */
+/** Pause before reading or uploading any package in a collection. */
+export class SkillImportChoice extends Error {
+  constructor(
+    readonly roots: readonly string[],
+    readonly select: (root: string) => Promise<{ skill: Skill; skipped: string[] }>,
+  ) {
+    super(t('skillsImport.title'))
+  }
+}
+
+// A nested SKILL.md belongs to its enclosing skill. Independent roots may have
+// different depths. Sort full directories (including the slash) so each parent
+// is followed by all its descendants, without treating "artwork" as part of "art".
+function packageRoots(entries: SkillEntry[]) {
+  const paths = entries.filter(e => /(^|\/)SKILL\.md$/i.test(e.path))
+    .map(e => e.path.slice(0, -'SKILL.md'.length)).sort()
+  const roots: string[] = []
+  for (const path of paths) {
+    if (!roots.length || !path.startsWith(roots[roots.length - 1])) roots.push(path)
+  }
+  return roots
+}
+
 export async function importEntries(all: SkillEntry[], fallbackName = '', opts: ImportOptions = {}): Promise<{ skill: Skill; skipped: string[] }> {
   if (opts.strict) {
     if (all.some((e) => unsafeEntryPath(e.path))) throw new SkillImportError('unreadable')
     if (all.reduce((n, e) => n + e.file.size, 0) > SKILL_IMPORT_MAX_BYTES) throw new SkillImportError('tooLarge')
   }
   const entries = all.filter((e) => e.path && !/(^|\/)(__MACOSX|\.DS_Store)(\/|$)/.test(e.path))
-  const md = entries.filter((e) => /(^|\/)SKILL\.md$/i.test(e.path)).sort((a, b) => a.path.split('/').length - b.path.split('/').length)[0]
+  const roots = packageRoots(entries)
+  if (roots.length > 1) {
+    throw new SkillImportChoice(roots, async root => {
+      if (!roots.includes(root)) throw new SkillImportError('unreadable')
+      return importEntries(entries.filter(e => e.path.startsWith(root)), fallbackName, opts)
+    })
+  }
+  const [root = ''] = roots
+  const md = entries.find(e => e.path.startsWith(root) && /^SKILL\.md$/i.test(e.path.slice(root.length)))
   if (!md) throw opts.strict ? new SkillImportError('noSkillMd') : new Error(t('skills.noSkillMdInFolder'))
-  const root = md.path.replace(/SKILL\.md$/i, '')
   let parsed: { name: string; description: string; instructions: string }
   try { parsed = parseMarkdown(await md.file.text()) } catch { throw opts.strict ? new SkillImportError('unreadable') : new Error(t('skills.noSkillMdInFolder')) }
   const folder = root.replace(/\/$/, '').split('/').pop() || fallbackName

@@ -122,6 +122,40 @@ async function main() {
     })
     out[lang] = r
   }
+  out.zipChoice = await safe(async () => {
+    reset()
+    const selectedRoot = 'collection/typography/'
+    const file = zipFile({
+      ...GOOD,
+      [`${selectedRoot}SKILL.md`]: '---\nname: Typography\n---\nSet the type scale.',
+      [`${selectedRoot}styles/guide.md`]: 'Keep one type family.',
+      [`${selectedRoot}styles/SKILL.md`]: 'Style notes for this skill.',
+      [`${selectedRoot}tool.exe`]: 'Unsupported tool',
+      '__MACOSX/SKILL.md': 'Archive metadata',
+      'collection/readme.md': 'Collection notes',
+    })
+    try {
+      await S.importZip(file)
+    } catch (error) {
+      if (!(error instanceof S.SkillImportChoice)) throw error
+      const writesBeforeSelection = writes.length
+      let invalidRejected = false
+      try {
+        await error.select(`${selectedRoot}styles/`)
+      } catch {
+        invalidRejected = true
+      }
+      const writesAfterInvalid = writes.length
+      const { skill, skipped } = await error.select(selectedRoot)
+      const saved = (await S.loadSkills()).find((item) => item.id === skill.id)
+      return {
+        roots: [...error.roots].sort(), writesBeforeSelection, invalidRejected, writesAfterInvalid,
+        id: skill.id, name: skill.name, skipped, attachments: saved?.files,
+        wroteOnlySelected: writes.every((path) => path.startsWith(`comfyart/skills/${skill.id}/`)),
+      }
+    }
+    throw new Error('ZIP import completed without asking for a skill directory')
+  })
   // #463 progress: a large ZIP read in chunks reports 上传中...N% with N non-decreasing to 100, then 解析中...
   out.progress = await safe(async () => {
     reset()
