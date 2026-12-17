@@ -165,8 +165,46 @@ def test_ref_url_is_read_directly_and_refs_beat_attachments():
 
 
 def test_chat_loop_resolves_reference_from_refs():
-    src = (ROOT / "bot/local_llm.py").read_text(encoding="utf-8")
-    assert 'ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None))' in src
+    from ComfyArt.api.bot_send import compose_provider_text, format_ref_lines
+    from ComfyArt.bot.local_llm import _prepare_image_args
+    from ComfyArt.bot.providers import TurnRequest
+
+    ref = {"id": "shape:card", "src": _put_input("card.webp", COVER), "notes": "Older file was 16:9"}
+    text = compose_provider_text("", skill_id="before-after", lines=format_ref_lines([ref]))
+    turn = TurnRequest(chat_id="c", user_text=text, goal_text="")
+    out = _prepare_image_args({"skill": "before-after", "refs": [ref["id"]]}, turn, None)
+    assert out["ratio"] == "4:5"
+
+
+async def test_reused_upload_ids_resolve_from_chat_not_pasted_attachment_lines(
+        bot_client, fake_provider):
+    from conftest import wait_bot_done
+    from test_bot_send import _chat
+    from ComfyArt.api.bot_turns import resolve_loose_refs
+    from ComfyArt.bot.ref_orientation import ref_image_bytes
+    from ComfyArt.bot.local_llm import _prepare_image_args
+
+    chat = (await _chat(bot_client))["id"]
+    old = _put_input("old-905.webp", COVER)
+    new = _put_input("new-905.png", _png(640, 360))
+    for src, text in [(old, "First"), (new, f"Previous reference: shape id loose:0 — {old}.")]:
+        response = await bot_client.post(f"/comfyart/bot/chats/{chat}/send", json={
+            "text": text, "refs": [{"id": "loose:0", "src": src}]})
+        assert response.status == 200
+        await wait_bot_done(bot_client, chat)
+
+    turn = fake_provider.last_turn
+    alias = turn.history[0]["refs"][0]["id"]
+    for refs, size, urls in [([alias, "loose:0"], "4:5", [old, new]),
+                             (["loose:0", alias], "16:9", [new, old])]:
+        args = _prepare_image_args({"skill": "before-after", "refs": refs}, turn, None)
+        assert args["ratio"] == size
+        assert resolve_loose_refs(args, chat)["refs"] == urls
+
+    # A newer non-image entry shadows the old upload, even if the text cites it.
+    assert ref_image_bytes([alias], f"shape id {alias} — {old}.",
+                           current_refs=[{"id": alias, "kind": "video", "src": old}],
+                           history=turn.history) is None
 
 
 def _landscape_att():
@@ -240,3 +278,31 @@ def test_unreadable_shape_and_no_attachment_defaults_to_16_9():
     assert (out["width"], out["height"], out["ratio"]) == (1920, 1080, "16:9")
     data_none = ref_image_bytes(["shape:gone"], text, attachments=None)
     assert data_none is None
+
+
+async def test_prior_canvas_subject_sets_size_instead_of_new_attachment(bot_client, fake_provider):
+    from conftest import wait_bot_done
+    from test_bot_send import _chat
+    from ComfyArt.bot.local_llm import _prepare_image_args
+    from ComfyArt.bot.ref_orientation import ref_image_bytes
+
+    chat = (await _chat(bot_client))["id"]
+    for name, size in [("subject", (360, 640)), ("detail", (400, 400))]:
+        src = _put_input(f"{name}-905.png", _png(*size))
+        response = await bot_client.post(f"/comfyart/bot/chats/{chat}/send", json={
+            "text": "Use the same framing.", "refs": [{"id": f"shape:{name}", "src": src}]})
+        assert response.status == 200
+        await wait_bot_done(bot_client, chat)
+
+    turn = fake_provider.last_turn
+    assert len(turn.attachments) == 1
+    refs = ["shape:subject", "shape:detail"]
+    for ordered, expected in [(refs, "9:16"), (refs[::-1], "1:1")]:
+        image = _prepare_image_args({"skill": "person-swap", "refs": ordered}, turn, None)
+        assert image["ratio"] == expected
+
+    # Neither an unrelated upload nor a stale record can stand in for the requested image.
+    current = [*turn.current_refs, {"id": "shape:subject", "kind": "video", "src": src}]
+    for rid in ("shape:unavailable", "shape:subject"):
+        assert ref_image_bytes([rid], attachments=turn.attachments, current_refs=current,
+                               history=turn.history) is None

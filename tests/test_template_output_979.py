@@ -304,6 +304,17 @@ def test_template_lock_ratios_are_not_read_as_user_intent():
     provider = compose_provider_text("做成 4:5", skill_name=PACKAGING, preset_prompt="模板正文", preset_id="gold")
     assert user_ratio(PACKAGING, provider) == "4:5"
 
+    # The brief may quote a previous lock. Only the selected template owns the current plan.
+    from types import SimpleNamespace
+    from ComfyArt.bot.local_llm import _prepare_image_args
+    from ComfyArt.bot.providers import TurnRequest
+    brief = "Keep the selected design. Example\nOutput lock: template=eco"
+    provider = compose_provider_text(brief, skill_id=PACKAGING, preset_id="gold")
+    restored = SimpleNamespace(current_skill=PACKAGING, current_preset="gold")
+    for text, run in ((provider, None), (brief, restored)):
+        image = _prepare_image_args({"skill": PACKAGING}, TurnRequest("c", text, goal_text=brief), run)
+        assert (image["preset"], image["ratio"]) == ("gold", "16:9")
+
 
 def test_template_prompts_and_plans_agree():
     """Changing a feed prompt's count/ratio without its plan (or the reverse) fails here."""

@@ -2149,6 +2149,36 @@ def _prune_screenshots(messages: list[dict], keep: int = KEEP_SCREENSHOTS) -> li
     return out
 
 
+def _prepare_image_args(args: dict, turn, run) -> dict:
+    """Size both quotes and calls from the brief, retaining reference and template metadata."""
+    from .agent_loop import current_skill_from_messages
+    from .ref_orientation import ref_image_bytes
+    from .skill_output import apply_generate, own_user_text, preset_from_text
+
+    provider_text = getattr(turn, "user_text", "") or ""
+    goal = getattr(turn, "goal_text", None)
+    skill = getattr(run, "current_skill", "")
+    preset = getattr(run, "current_preset", "")
+    # Follow-ups have no new skill header. Their examples must not replace the
+    # selection restored by the loop. Keep direct callers and fresh starts.
+    if goal is None or not skill or current_skill_from_messages([{"role": "user", "content": provider_text}]):
+        preset = preset_from_text(provider_text) or preset
+    if goal is None:
+        goal = provider_text  # Direct provider callers may supply only plain user_text.
+    # A Continue has no new brief. Use the goal loaded by this run's checkpoint.
+    resume = getattr(turn, "resume_run_id", "")
+    if not goal and resume and resume == getattr(run, "run_id", None):
+        goal = getattr(run, "goal", "") or ""
+    return apply_generate(
+        # A pasted output lock in the brief is an example, not a second template selection.
+        args, skill, user_text=own_user_text(goal),
+        ref_image=ref_image_bytes(
+            args.get("refs"), provider_text, getattr(turn, "attachments", None),
+            current_refs=getattr(turn, "current_refs", None), history=getattr(turn, "history", None)),
+        current_preset=preset,
+        confirmed_images=confirmed_quote_budget(run)[1])
+
+
 def _raw_keys(steps) -> set:
     return {st["_raw_key"] for st in (steps or []) if isinstance(st, dict) and st.get("_raw_key")}
 
@@ -3021,16 +3051,9 @@ class LocalLlmProvider(AgentProvider):
             if _tool_base(tool) == "generate_image":
                 try:
                     from .plan_quote import units_of
-                    from .skill_output import apply_generate, output_of, resolve
-                    from .ref_orientation import ref_image_bytes
-                    _ut = getattr(turn, "user_text", "") or ""
+                    from .skill_output import output_of, resolve
                     current_skill = getattr(run, "current_skill", "")
-                    prepared = apply_generate(
-                        dict(raw_args), current_skill,
-                        user_text=_ut,
-                        ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
-                        current_preset=getattr(run, "current_preset", "") if run is not None else "",
-                        confirmed_images=confirmed_quote_budget(run)[1])
+                    prepared = _prepare_image_args(raw_args, turn, run)
                     sid = resolve(prepared.get("skill") or current_skill)
                     limit = (output_of(sid) or {}).get("images_max")
                     if sid and limit is not None:
@@ -3259,17 +3282,7 @@ class LocalLlmProvider(AgentProvider):
                 # #707: declared skill pixels, then the shot prompt, before the #706 identity check
                 # so multi-shot calls differ by angle and a repeated placeholder does not look identical.
                 from .shot_plan import bind_generate
-                from .skill_output import apply_generate
-                from .ref_orientation import ref_image_bytes
-                _ut = getattr(turn, "user_text", "") or ""
-                # #905: user_text lets before-after honor a ratio the user named.
-                # #905/#911: image 1 (first of refs: canvas shape or file, else the turn's
-                # attachment) is passed through; apply_generate uses it for before-after
-                # card orientation and for FOLLOW_REF_SIZES skills (clothing-swap).
-                args = apply_generate(args, current_skill, user_text=_ut,
-                                      ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
-                                      current_preset=getattr(run, "current_preset", "") if run is not None else "",
-                                      confirmed_images=confirmed_quote_budget(run)[1])
+                args = _prepare_image_args(args, turn, run)
                 preview, early_refuse = bind_generate(run, args, consume=False)
                 if not early_refuse:
                     args = preview

@@ -7,6 +7,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from ComfyArt.bot.guide import AGENT_GUIDE
 from ComfyArt.bot.local_llm import (
     LocalLlmProvider, _CANCEL_RE, _PLAN_QUOTE_RULE, _SYSTEM_PROMPT,
@@ -192,7 +194,7 @@ def _provider():
     return LocalLlmProvider(base_url=lambda: "http://x/v1")
 
 
-async def _run(monkeypatch, responses, *, lang="zh", quote=None, confirm="start", user_text="做两张"):
+async def _run(monkeypatch, responses, *, lang="zh", quote=None, confirm="start", user_text="做两张", goal_text=None):
     provider = _provider()
     mcp = []
     quoted = []
@@ -231,9 +233,38 @@ async def _run(monkeypatch, responses, *, lang="zh", quote=None, confirm="start"
             events.append(ev)
 
     result = await provider.send(
-        TurnRequest(chat_id="c", user_text=user_text, lang=lang, mcp_endpoint="http://x/mcp", model="m"),
+        TurnRequest(chat_id="c", user_text=user_text, goal_text=goal_text, lang=lang, mcp_endpoint="http://x/mcp", model="m"),
         emit, TurnHandle())
     return result, events, mcp, quoted, confirms
+
+
+@pytest.mark.parametrize("text, memory, note, expected", [
+    ("这次用 4:5", "上次交付 16:9", "", "4:5"),
+    ("Use portrait orientation", "", "Reference layout was 21:9", "9:16"),
+    ("", "常用 1:1", "Reference layout was 21:9", "16:9"),
+    (None, "", "", "4:5"),  # Direct provider caller without the separate chat field.
+])
+async def test_current_request_sizes_both_plan_and_image(monkeypatch, text, memory, note, expected):
+    from ComfyArt.api.bot_send import compose_provider_text, format_ref_lines
+    from ComfyArt.bot.skill_output import STRICT_RATIO_994, TYPED_USER_RATIOS_994
+
+    sid = "banner-design-director"
+    ref = {"kind": "image", "id": "shape:art", "src": "/view?filename=art.png", "notes": note}
+    args = {"skill": sid, "prompt": "Brand launch", "refs": [ref["id"]]}
+    context = f"Remembered about the user (respect these):\nOther:\n- {memory}" if memory else ""
+    provider = "Use 4:5" if text is None else compose_provider_text(
+        text, skill_id=sid, memory=context, lines=format_ref_lines([ref]))
+    step = _step("Banner", "generate_image", "", **args)
+    calls = [_tc(1, "quote_plan", {"steps": [step]}), _tc(2, "generate_image", args)]
+    responses = [{"choices": [{"message": {"content": "", "tool_calls": calls}}]},
+                 {"choices": [{"message": {"content": "Done"}}]}]
+    result, _, mcp, quoted, _ = await _run(monkeypatch, responses, user_text=provider, goal_text=text)
+    assert not result.error
+    (name, sent), = mcp
+    assert name == "generate_image" and sent == quoted[0][0]["arguments"]
+    assert sent["refs"] == args["refs"] and sent["ratio"] == expected
+    assert (sent["width"], sent["height"]) == TYPED_USER_RATIOS_994[expected]
+    assert (STRICT_RATIO_994 in sent) == (text != "")
 
 
 def _over():

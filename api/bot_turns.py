@@ -490,6 +490,7 @@ def _apply_event(state: _TurnState, ev: BotEvent) -> Optional[dict]:
 
 async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                     provider_text: str | None = None,
+                    current_refs: list[dict] | None = None,
                     attachments: list[dict] | None = None,
                     lang: str = "", resume_run_id: str = "", lease_owner: str = "",
                     run_mode: str = "interactive") -> None:
@@ -546,6 +547,7 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                 mcp_endpoint=_mcp_endpoint(chat_id),
                 allowed_tools=_allowed_tools(comfy_mcp_argv),
                 attachments=attachments or [],
+                current_refs=current_refs,
                 model=provider_model(chat["provider"]),
                 comfy_mcp_argv=comfy_mcp_argv,
                 lang=lang,
@@ -647,6 +649,7 @@ def begin_turn(chat: dict, *, text: str, provider_text: str,
     })
     asyncio.create_task(
         _run_turn(chat, text, state, provider_text=provider_text,
+                  current_refs=refs_from_blocks(user_msg.get("blocks") or []),
                   attachments=attachments, lang=lang, resume_run_id=resume_run_id,
                   lease_owner=lease_owner, run_mode=run_mode),
         name=f"comfyart-bot-{chat['id'][:8]}",

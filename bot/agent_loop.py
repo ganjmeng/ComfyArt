@@ -1135,7 +1135,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                          tracker=tracker, mode=turn.run_mode or "interactive", goal=turn.user_text, lang=lang,
                          owner_id=turn.owner_id, workspace_id=turn.workspace_id,
                          project_id=turn.project_id or "local", window=window)
-        ctx.goal = turn.goal_text  # set by the chat turn (api/bot_turns); empty = no #383 check
+        ctx.goal = turn.goal_text or ""  # empty = no #383 check
         if store:
             store.create_run(run_id=run_id, chat_id=turn.chat_id, message_id="", mode=ctx.mode,
                              goal=ctx.goal, owner_id=turn.owner_id, workspace_id=turn.workspace_id,
