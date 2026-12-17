@@ -33,16 +33,33 @@ _PIXEL_PAIR = re.compile(r"(?<!\d)(\d{3,5})\s*[x×*]\s*(\d{3,5})(?!\d)", re.IGNO
 _PIXEL_WH = re.compile(
     r"(?i)(?:\bwidth\b|宽)\s*[=:：]?\s*(\d{3,5}).{0,40}?(?:\bheight\b|高)\s*[=:：]?\s*(\d{3,5})"
 )
+# A brief can list physical dimensions before the requested raster. Include
+# optional depth in a shared unit (115×120×45 mm). Keep 米白 etc. usable as copy.
+_LENGTH_UNIT = (
+    r"(?:(?:mm|cm|m|inch|inches|ft|(?:milli|centi)?met(?:er|re)s?)(?![a-z])"
+    r"|毫米|厘米|英寸|英尺|米(?![\u4e00-\u9fff])|㎜|㎝)"
+)
+_PHYSICAL_PREFIX = re.compile(rf"[(（]\s*{_LENGTH_UNIT}\s*[)）]\s*[:：]?\s*$", re.I)
+_PHYSICAL_SUFFIX = re.compile(rf"(?:\.\d+)?(?:\s*[x×*]\s*\d+(?:\.\d+)?)?\s*{_LENGTH_UNIT}", re.I)
 
 
 def _pixel_pair(text: str) -> tuple[int, int] | None:
-    m = _PIXEL_PAIR.search(text) or _PIXEL_WH.search(text)
-    if not m:
-        return None
-    w, h = int(m.group(1)), int(m.group(2))
-    if w < 64 or h < 64:
-        return None
-    return w, h
+    for pattern in (_PIXEL_PAIR, _PIXEL_WH):
+        start = 0
+        while match := pattern.search(text, start):
+            # A rejected width can share the next height with a real canvas
+            # request ("box width 115 mm, render width 1600 height 2000").
+            start = match.end(1) if pattern is _PIXEL_WH else match.end()
+            if _PHYSICAL_PREFIX.search(text, max(0, match.start() - 40), match.start()):
+                continue
+            if _PHYSICAL_SUFFIX.match(text, match.end()) or (
+                pattern is _PIXEL_WH and _PHYSICAL_SUFFIX.match(text, match.end(1))
+            ):
+                continue
+            w, h = int(match[1]), int(match[2])
+            if w >= 64 and h >= 64:
+                return w, h
+    return None
 
 
 def explicit_user_pixels(user_text: str | None, args: dict | None = None) -> tuple[int, int] | None:

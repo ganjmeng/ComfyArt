@@ -308,6 +308,32 @@ def test_default_path_uses_agent_plan_and_does_not_emit_hardcoded_979_counts():
     assert not (OUTPUTS["brand-identity-director"].get("no_placeholder_quote"))
 
 
+def test_packaging_physical_dimensions_do_not_override_pixel_size():
+    args = {"skill": SKILL, "prompt": "front of pack", "ratio": "1:1"}
+    control = apply_generate(args, user_text="画布 1:1")
+    for dimensions in ("115×120 mm", "115×120×45 毫米", "宽 115 毫米 高 120 毫米",
+                       "115 x 120 millimeters", "（mm）：115×120×180"):
+        out = apply_generate(args, user_text=f"包装尺寸 {dimensions}，画布 1:1")
+        assert out == control
+        assert out["size_lock_mode"] == "ratio"
+        assert "exact_size_pin" not in out and "_user_pixels" not in out
+        assert not out.get("model") and not out.get("edit_model")
+
+    labelled = apply_generate(args, user_text="盒宽115毫米，画布宽1600高2000像素")
+    assert labelled["_user_pixels"] == "1600*2000"
+
+    refs = ["shape:package"]
+    out = apply_generate(
+        {**args, "refs": refs},
+        user_text="包装尺寸 115×120 mm，纸盒 115×120×45 毫米，画布 1600×2000 px",
+    )
+    for result in (out, apply_generate(out)):
+        assert (result["width"], result["height"]) == (1600, 2000)
+        assert result["exact_size_pin"] is True and result["_user_pixels"] == "1600*2000"
+        assert result["edit_model"] == OUTPUTS[SKILL]["exact_size_models"]["edit"]
+        assert result["refs"] == refs
+
+
 # --- agent asks from the brief rather than generating from a template ----------------------------
 
 def test_default_path_instructions_ask_from_the_brief_and_do_not_hardcode_a_template_chain():
