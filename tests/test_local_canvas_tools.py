@@ -99,7 +99,7 @@ async def test_get_canvas_flags_text_outside_its_visible_parent(monkeypatch):
     assert len((await get_canvas({}))["text_box_overflows"]) == 8
 
 
-@pytest.mark.parametrize("headroom", [0, 80, 140])
+@pytest.mark.parametrize("headroom", [0, 80, 125, 140])
 def test_canvas_pagination_drops_cross_page_overlap_hints(headroom):
     from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
 
@@ -123,9 +123,36 @@ def test_canvas_pagination_drops_cross_page_overlap_hints(headroom):
     assert len(packed) <= TOOL_RESULT_CAP
     if headroom:
         first_page["text_box_overlaps"] = [same_page]
-    if headroom == 140:
+    if headroom >= 125:
         first_page["text_box_overflows"] = [overflow]
+    # A split pair can prompt a focused read, without exposing any off-page ID.
+    if headroom:
+        first_page["text_box_recheck"] = ["shape:a", "shape:f"] if headroom == 140 else ["shape:a"]
     assert json.loads(packed) == first_page
+
+
+def test_overflow_limit_prefers_pairs_complete_in_an_earlier_prefix():
+    frame = dict(type="frame", x=0, y=0, width=100, height=100)
+    text = dict(type="ca-text", name="Title", x=-5, y=0, width=40, height=10)
+    rows = [dict(frame, id="shape:early")]
+    rows.extend(dict(text, id=f"shape:{i}", frame="shape:late", y=i * 10) for i in range(8))
+    rows.extend([dict(text, id="shape:visible", frame="shape:early"), dict(frame, id="shape:late")])
+    pairs = canvas._text_box_hints(rows)["text_box_overflows"]
+    assert pairs == [["shape:visible", "shape:early"]] + [[f"shape:{i}", "shape:late"] for i in range(7)]
+
+
+def test_canvas_page_leaves_room_for_both_kinds_of_review():
+    from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
+
+    shapes = [dict(id="shape:f", type="frame", x=0, y=0, width=100, height=100)]
+    shapes.extend(dict(id=f"shape:{i}", type="ca-text", frame="shape:f", name="Title",
+                       x=i - 1, y=0, width=40, height=30) for i in range(4))
+    hints = canvas._text_box_hints(shapes)
+    expected = {"page": "page:1", "shapes": shapes, "truncated": True, "next_offset": 5,
+                "text_box_overlaps": [["shape:0", "shape:1"]], "text_box_overflows": [["shape:0", "shape:f"]]}
+    shapes[1]["name"] += "x" * (TOOL_RESULT_CAP - len(json.dumps(expected, separators=(",", ":"))))
+    raw = json.dumps({"page": "page:1", "shapes": shapes + [{"id": "shape:last", "name": "x" * 200}], **hints})
+    assert json.loads(cap_tool_result(raw, "get_canvas", {}, "en")) == expected
 
 
 # --- vectorize_image ---------------------------------------------------------------------------------

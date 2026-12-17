@@ -602,17 +602,35 @@ def _canvas_page(text: str, offset: int) -> str | None:
     page = {**scene, "shapes": batch}
     out = encode(page)
     visible = {s["id"] for s in batch if isinstance(s, dict) and isinstance(s.get("id"), str)}
+    # Offer one visible pair of each kind before spending the remaining
+    # characters on repeated overlaps. Never displace a complete record.
+    later = {s["id"] for s in shapes[len(batch):] if isinstance(s, dict) and isinstance(s.get("id"), str)}
+    queues, recheck = {}, []
     for key, pairs in hints.items():
         if not isinstance(pairs, list):
             continue
+        queues[key] = []
         for pair in pairs[:8]:
-            if not (isinstance(pair, list) and len(pair) == 2
-                    and all(isinstance(sid, str) and sid in visible for sid in pair)):
+            if not (isinstance(pair, list) and len(pair) == 2 and all(isinstance(s, str) for s in pair)):
                 continue
+            if all(s in visible for s in pair):
+                queues[key].append(pair)
+            elif any(s in later for s in pair):
+                recheck.extend(s for s in pair if s in visible and s not in recheck)
+    for index in range(8):
+        for key, pairs in queues.items():
+            if index >= len(pairs):
+                continue
+            pair = pairs[index]
             candidate = {**page, key: [*page.get(key, []), pair]}
             packed = encode(candidate)
             if len(packed) <= TOOL_RESULT_CAP:
                 page, out = candidate, packed
+    # The next read starts after these layers. Only name the visible endpoint.
+    for count in range(min(8, len(recheck)), 0, -1):
+        packed = encode({**page, "text_box_recheck": recheck[:count]})
+        if len(packed) <= TOOL_RESULT_CAP:
+            return packed
     return out if len(out) <= TOOL_RESULT_CAP else None
 
 

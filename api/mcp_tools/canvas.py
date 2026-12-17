@@ -278,7 +278,7 @@ def _text_box_hints(shapes: list) -> dict:
     """Compare rounded page bounds in this batch. Glyphs may have different edges."""
     parents = {}
     texts = []
-    for shape in shapes[:300]:  # get_canvas browser batch limit
+    for index, shape in enumerate(shapes[:300]):  # get_canvas browser batch limit
         if not isinstance(shape, dict) or shape.get("type") not in ("ca-text", "frame"):
             continue
         sid = shape.get("id")
@@ -289,21 +289,23 @@ def _text_box_hints(shapes: list) -> dict:
             continue
         bounds = (x, y, x + w, y + h)
         if shape["type"] == "frame":
-            parents[sid] = bounds
+            parents[sid] = index, bounds
         else:
             frame, name = shape.get("frame"), shape.get("name")
             # Height 1 is the initial text layout placeholder.
             if h > 1 and all(isinstance(v, str) and v.strip() for v in (frame, name)):
-                texts.append((frame, sid, bounds))
+                texts.append((index, frame, sid, bounds))
 
     frames = {}
     overlaps, overflows = [], []
-    for frame, sid, bounds in texts:
+    for index, frame, sid, bounds in texts:
         x, y, right, bottom = bounds
-        if frame in parents and len(overflows) < 8:
-            left, top, far_x, far_y = parents[frame]
+        if frame in parents:
+            parent_index, (left, top, far_x, far_y) = parents[frame]
             if x < left or y < top or right > far_x or bottom > far_y:
-                overflows.append([sid, frame])
+                # The planner may only see a prefix. Rank by when both records
+                # become available, even if the parent comes after its text.
+                overflows.append((max(index, parent_index), [sid, frame]))
         if len(overlaps) < 8:
             siblings = frames.setdefault(frame, [])
             for other, (ox, oy, oright, obottom) in siblings:
@@ -312,8 +314,9 @@ def _text_box_hints(shapes: list) -> dict:
                     if len(overlaps) == 8:
                         break
             siblings.append((sid, bounds))
+    overflows.sort(key=lambda item: item[0])
     return {key: pairs for key, pairs in (
-        ("text_box_overlaps", overlaps), ("text_box_overflows", overflows)
+        ("text_box_overlaps", overlaps), ("text_box_overflows", [pair for _, pair in overflows[:8]])
     ) if pairs}
 
 
@@ -1247,6 +1250,8 @@ SPECS: dict[str, dict] = {
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
         "same frame in this batch. Include frame and text IDs together for text_box_overflows: up to 8 "
         "[text_id, frame_id] pairs where a text box extends beyond its frame's page bounds. "
+        "If text_box_recheck lists visible IDs from pairs split by pagination, finish paging, "
+        "then use get_canvas with the frame and small groups of related text IDs together. "
         "These are box hints only. Check the frame with view_canvas for actual clipping or collisions before editing. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
