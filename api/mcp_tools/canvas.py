@@ -277,9 +277,10 @@ async def _contact_sheet(args, timeout):
 def _text_box_hints(shapes: list) -> dict:
     """Compare rounded page bounds in this batch. Glyphs may have different edges."""
     parents = {}
+    dividers = {}
     texts = []
     for index, shape in enumerate(shapes[:300]):  # get_canvas browser batch limit
-        if not isinstance(shape, dict) or shape.get("type") not in ("ca-text", "frame"):
+        if not isinstance(shape, dict) or shape.get("type") not in ("ca-text", "frame", "ca-shape"):
             continue
         sid = shape.get("id")
         if not isinstance(sid, str) or not sid.strip():
@@ -290,6 +291,12 @@ def _text_box_hints(shapes: list) -> dict:
         bounds = (x, y, x + w, y + h)
         if shape["type"] == "frame":
             parents[sid] = index, bounds
+        elif shape["type"] == "ca-shape":
+            # Only thin rules, not panels or regular background fills.
+            frame = shape.get("frame")
+            if (shape.get("kind") == "rect" and isinstance(frame, str) and
+                    min(w, h) <= 4 and max(w, h) >= 8 * min(w, h)):
+                dividers.setdefault(frame, []).append((index, sid, bounds))
         else:
             frame, name = shape.get("frame"), shape.get("name")
             # Height 1 is the initial text layout placeholder.
@@ -297,7 +304,7 @@ def _text_box_hints(shapes: list) -> dict:
                 texts.append((index, frame, sid, bounds))
 
     frames = {}
-    overlaps, overflows = [], []
+    overlaps, overflows, crossings = [], [], []
     for index, frame, sid, bounds in texts:
         x, y, right, bottom = bounds
         if frame in parents:
@@ -306,6 +313,12 @@ def _text_box_hints(shapes: list) -> dict:
                 # The planner may only see a prefix. Rank by when both records
                 # become available, even if the parent comes after its text.
                 overflows.append((max(index, parent_index), [sid, frame]))
+        for rule_index, rule, (left, top, far_x, far_y) in dividers.get(frame, ()):
+            # Span the whole text box on one axis, strictly inside on the other.
+            horizontal = left <= x and right <= far_x and y < top and far_y < bottom
+            vertical = top <= y and bottom <= far_y and x < left and far_x < right
+            if sid != rule and (horizontal if far_x - left > far_y - top else vertical):
+                crossings.append((max(index, rule_index), [sid, rule]))
         if len(overlaps) < 8:
             siblings = frames.setdefault(frame, [])
             for other, (ox, oy, oright, obottom) in siblings:
@@ -315,8 +328,10 @@ def _text_box_hints(shapes: list) -> dict:
                         break
             siblings.append((sid, bounds))
     overflows.sort(key=lambda item: item[0])
+    crossings.sort(key=lambda item: item[0])
     return {key: pairs for key, pairs in (
-        ("text_box_overlaps", overlaps), ("text_box_overflows", [pair for _, pair in overflows[:8]])
+        ("text_box_overlaps", overlaps), ("text_box_overflows", [pair for _, pair in overflows[:8]]),
+        ("text_box_dividers", [pair for _, pair in crossings[:8]]),
     ) if pairs}
 
 
@@ -1250,7 +1265,10 @@ SPECS: dict[str, dict] = {
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
         "same frame in this batch. Include frame and text IDs together for text_box_overflows: up to 8 "
         "[text_id, frame_id] pairs where a text box extends beyond its frame's page bounds. "
-        "On tight pages text_box_overlap_rows and text_box_overflow_rows give equivalent pairs "
+        "text_box_dividers gives up to 8 [text_id, rect_id] pairs for thin rectangles spanning a text box "
+        "inside its frame. Include nearby rules and text together. Check the actual pixels with view_canvas "
+        "before adjusting long copy or moving a rule, which may be decorative or hidden. "
+        "On tight pages text_box_overlap_rows, text_box_overflow_rows and text_box_divider_rows give equivalent pairs "
         "as zero-based indices into this reply's shapes array. Use the records' IDs for tools. "
         "text_box_recheck lists visible IDs of split pairs. text_box_partial flags omitted hints. "
         "For either, finish paging, "

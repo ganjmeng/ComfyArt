@@ -99,6 +99,33 @@ async def test_get_canvas_flags_text_outside_its_visible_parent(monkeypatch):
     assert len((await get_canvas({}))["text_box_overflows"]) == 8
 
 
+async def test_get_canvas_reports_same_frame_dividers_through_text_boxes(monkeypatch):
+    title = dict(id="shape:title", type="ca-text", name="Title", frame="shape:f",
+                 x=10, y=20, width=31, height=32)
+    rect = dict(type="ca-shape", kind="rect", frame="shape:f", x=10, y=30, width=32, height=4)
+    shapes = [title, dict(rect, id="shape:h"), dict(rect, id="shape:v", x=20, y=18, width=4, height=36)]
+    for i, edit in enumerate((dict(width=30), dict(width=31), dict(x=9, width=31), dict(y=20), dict(y=48),
+                              dict(y=16), dict(width=40, height=5), dict(x=8, y=18, width=36, height=36),
+                              dict(frame="shape:other"), dict(kind="ellipse"), dict(type="geo"))):
+        shapes.append(dict(rect, id=f"shape:ignored{i}", **edit))
+
+    async def submit(*args, **kwargs):
+        return {"page": "page:1", "shapes": shapes}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    scene = await canvas.TOOLS["get_canvas"]["handler"]({})
+    assert scene["text_box_dividers"] == [["shape:title", "shape:h"], ["shape:title", "shape:v"]]
+
+    from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
+
+    # Force the vertical rule onto the next page. Only recheck the visible endpoint.
+    shapes[2]["name"] = "x" * TOOL_RESULT_CAP
+    page = json.loads(cap_tool_result(json.dumps(scene), "get_canvas", {}, "en"))
+    assert page["shapes"] == shapes[:2] and page["next_offset"] == 2
+    assert page["text_box_dividers"] == [["shape:title", "shape:h"]]
+    assert page["text_box_recheck"] == ["shape:title"]
+
+
 @pytest.mark.parametrize("headroom", [0, 30, 31, 80, 125, 140])
 def test_canvas_pagination_drops_cross_page_overlap_hints(headroom):
     from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
@@ -153,18 +180,31 @@ def test_canvas_page_recovers_visible_pairs_when_long_ids_crowd_out_hints(room):
     assert json.loads(packed) == scene
 
 
-def test_canvas_page_compact_overflow_uses_visible_rows_only():
+@pytest.mark.parametrize(("hint_key", "rows_key", "target_type"), [
+    ("text_box_overflows", "text_box_overflow_rows", "frame"),
+    ("text_box_dividers", "text_box_divider_rows", "ca-shape"),
+])
+def test_canvas_page_compact_hints_use_visible_rows_only(hint_key, rows_key, target_type):
     from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
 
     rows = [{"id": "shape:" + "t" * 21, "type": "ca-text", "name": "Title"},
-            {"id": "shape:" + "f" * 21, "type": "frame"}]
+            {"id": "shape:" + "f" * 21, "type": target_type}]
     scene = {"page": "page:1", "shapes": rows}
     rows[0]["name"] += "x" * (TOOL_RESULT_CAP - 60 - len(json.dumps(scene, separators=(",", ":"))))
     pairs = [[rows[0]["id"], rows[1]["id"]], [rows[0]["id"], "shape:missing"]]
-    raw = json.dumps({**scene, "text_box_overflows": pairs})
+    raw = json.dumps({**scene, hint_key: pairs})
     assert json.loads(cap_tool_result(raw, "get_canvas", {}, "en")) == {
-        **scene, "text_box_overflow_rows": [[0, 1]],
+        **scene, rows_key: [[0, 1]],
     }
+    if hint_key == "text_box_dividers":
+        # Both groups together cost more than 60 chars. Don't lose the original warning.
+        rows.append({"id": "shape:" + "x" * 21, "type": "ca-text"})
+        rows[0]["name"] = ""
+        rows[0]["name"] = "x" * (TOOL_RESULT_CAP - 60 - len(json.dumps(scene, separators=(",", ":"))))
+        raw = json.dumps({**scene, hint_key: pairs, "text_box_overlaps": [[rows[0]["id"], rows[2]["id"]]]})
+        assert json.loads(cap_tool_result(raw, "get_canvas", {}, "en")) == {
+            **scene, "text_box_overlap_rows": [[0, 2]], "text_box_partial": True,
+        }
 
 
 def test_overflow_limit_prefers_pairs_complete_in_an_earlier_prefix():

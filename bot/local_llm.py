@@ -575,7 +575,12 @@ def _canvas_page(text: str, offset: int) -> str | None:
         return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
     # Fit complete records first. A hint must never change the page boundary.
-    hints = {key: scene.pop(key, None) for key in ("text_box_overlaps", "text_box_overflows")}
+    row_keys = {
+        "text_box_overlaps": "text_box_overlap_rows",
+        "text_box_overflows": "text_box_overflow_rows",
+        "text_box_dividers": "text_box_divider_rows",
+    }
+    hints = {key: scene.pop(key, None) for key in row_keys}
     shapes = scene.pop("shapes")
     # Large selections or page lists must not crowd out the first layer.
     first_page = {**scene, "shapes": shapes[:1]}
@@ -617,6 +622,8 @@ def _canvas_page(text: str, offset: int) -> str | None:
                 queues[key].append(pair)
             elif any(s in later for s in pair):
                 recheck.extend(s for s in pair if s in visible and s not in recheck)
+    # Keep established overlap/overflow diagnostics ahead of inferred rules.
+    dividers = queues.pop("text_box_dividers", [])
     records = page
     for index in range(8):
         for key, pairs in queues.items():
@@ -633,8 +640,7 @@ def _canvas_page(text: str, offset: int) -> str | None:
     missing = any(len(page.get(key, [])) < len(pairs) for key, pairs in queues.items())
     if missing and len(visible) == len(batch):
         compact = dict(records)
-        for key, rows_key in (("text_box_overlaps", "text_box_overlap_rows"),
-                              ("text_box_overflows", "text_box_overflow_rows")):
+        for key, rows_key in row_keys.items():
             if queues.get(key):
                 compact[rows_key] = [[visible[a], visible[b]] for a, b in queues[key]]
         packed = encode(compact)
@@ -642,9 +648,25 @@ def _canvas_page(text: str, offset: int) -> str | None:
             page, out, missing = compact, packed, False
     # The next read starts after these layers. Only name the visible endpoint.
     for count in range(min(8, len(recheck)), 0, -1):
-        packed = encode({**page, "text_box_recheck": recheck[:count]})
+        candidate = {**page, "text_box_recheck": recheck[:count]}
+        packed = encode(candidate)
         if len(packed) <= TOOL_RESULT_CAP:
-            return packed
+            page, out = candidate, packed
+            break
+    if dividers:
+        formats = {"text_box_dividers": dividers}
+        if len(visible) == len(batch):
+            formats[row_keys["text_box_dividers"]] = [[visible[a], visible[b]] for a, b in dividers]
+        for key, pairs in formats.items():
+            candidate = {**page, key: pairs}
+            packed = encode(candidate)
+            if len(packed) <= TOOL_RESULT_CAP:
+                page, out = candidate, packed
+                break
+        else:
+            missing = True
+    if "text_box_recheck" in page:
+        return out
     if recheck or missing:
         # A short flag may still fit when even one full shape ID cannot.
         packed = encode({**page, "text_box_partial": True})
