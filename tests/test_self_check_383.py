@@ -22,10 +22,27 @@ def test_canvas_inspection_does_not_request_image_delivery():
     assert parse_goal("请先问我使用场景，查看画布和预览，保留原图。") is None
     assert parse_goal("画布目前有几张图？") is None
     assert parse_goal("当前画布：两张图") is None
+    assert not check("查看画布上的三张图，写出改进建议。", []).applies
+    poster = "查看画布上的三张图，再生成一张海报"
+    assert check(poster, []).missing == 1
+    assert check(poster, gen_blocks(1), ids(1)).passed
     assert parse_goal("画布偶猫的肖像图").count == 1
     assert not check("画布有几张图？", []).applies
     goal = parse_goal("在画布上画两张海报")
     assert goal is not None and (goal.kind, goal.count) == ("image", 2)
+
+
+@pytest.mark.parametrize("brief, kind, count", [
+    ("查看画布上的 3 张图片，再生成一段视频", "video", 1),
+    ("检查画布里的两幅插画，仅交付 HTML", "html", 1),
+    ("生成画布上的三张图", "image", 3),
+    ("查看画布上的三张图，写两条文案", "text", 2),
+    ("核对画布上的两张照片，写三段文案", "text", 3),
+    ("在画布上画三张图，再查看效果", "image", 3),
+])
+def test_canvas_inspection_preserves_requested_delivery(brief, kind, count):
+    goal = parse_goal(brief)
+    assert goal is not None and (goal.kind, goal.count) == (kind, count)
 
 
 def test_reference_inputs_do_not_set_delivery_count():
