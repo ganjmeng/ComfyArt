@@ -12,6 +12,7 @@ import hmac
 import secrets
 
 from .settings import mcp_enabled
+from ..bot.external_context import PREVIEW_GUIDANCE
 from ..bot.guide import CORE_MCP_TOOLS, PAID_TOOLS
 from ..bot.run_budget import unknown_tool_message
 
@@ -170,7 +171,7 @@ async def _dispatch(msg: dict, *, external: bool = False) -> dict | None:
     if method == "ping":
         return _result(msg_id, {})
     if method == "tools/list":
-        return _result(msg_id, _tools_list())
+        return _result(msg_id, _tools_list(external=external))
     if method == "tools/call":
         outcome = await _tools_call(params, external=external)
         if outcome is None:
@@ -188,9 +189,16 @@ async def _dispatch(msg: dict, *, external: bool = False) -> dict | None:
     return _error(msg_id, -32601, f"method not found: {method}")
 
 
-def _tools_list() -> dict:
-    return {"tools": [{"name": name, "description": spec["description"], "inputSchema": spec["inputSchema"]}
-                      for name, spec in TOOLS.items() if _tool_visible(name)]}
+def _tools_list(*, external: bool = False) -> dict:
+    tools = []
+    for name, spec in TOOLS.items():
+        if not _tool_visible(name):
+            continue
+        description = spec["description"]
+        if external and name in {"view_canvas", "view_video"} and BOT_CHAT_ID.get() in paid_guard.TURNS:
+            description = PREVIEW_GUIDANCE + description
+        tools.append({"name": name, "description": description, "inputSchema": spec["inputSchema"]})
+    return {"tools": tools}
 
 
 # #219: the built-in agent calls this endpoint in-process with a per-process secret header, so it works while

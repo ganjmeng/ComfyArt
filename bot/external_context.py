@@ -31,6 +31,11 @@ from .providers import TurnRequest
 
 _LABEL_RESERVE = 200  # "User:" / "Assistant:" lines added when the fitted turns are flattened
 SCREENSHOT_OMITTED = "[older screenshot omitted]"
+PREVIEW_GUIDANCE = (
+    f"External agents share a limit of {KEEP_SCREENSHOTS} preview images per turn across tools. "
+    "Reserve a preview for the output. When comparing canvas images, one view_canvas "
+    "call with contact_sheet=true counts as one preview. Leave unseen details unverified. "
+)
 
 
 def prune_screenshot_urls(text: str, keep: int = KEEP_SCREENSHOTS) -> str:
@@ -103,14 +108,29 @@ def clip_image_blocks(blocks: list[dict], *, already_sent: int,
     keep_at = set(indexes[-room:]) if room else set()
     out: list[dict] = []
     sent = max(0, already_sent)
+    requested = 0
     for i, block in enumerate(blocks):
         is_image = isinstance(block, dict) and block.get("type") == "image"
         if not is_image:
             out.append(block)
             continue
+        requested += 1
         if i in keep_at:
             sent += 1
             out.append(block)
+        elif not block.get("data"):
+            out.append({"type": "text", "text": "[preview unavailable: empty image]"})
         else:
-            out.append({"type": "text", "text": SCREENSHOT_OMITTED})
+            out.append({"type": "text", "text": "[current preview omitted: turn limit]"})
+    if requested:
+        remaining = max(0, keep - sent)
+        note = (f"Preview images in this response: {len(keep_at)} of {requested}. "
+                f"Remaining this turn: {remaining}. ")
+        if remaining:
+            note += "For canvas comparisons, use view_canvas with contact_sheet=true."
+        else:
+            note += "No further preview pixels this turn. Do not retry for review."
+        if requested > len(keep_at):
+            note += " Leave unseen details unverified."
+        out.append({"type": "text", "text": note})
     return out, sent
