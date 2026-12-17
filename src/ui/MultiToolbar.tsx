@@ -6,7 +6,7 @@ import { MAX_VIEWS, viewsTo3d } from '../assetGen'
 import { booleanOp, type BoolOp } from '../booleans'
 import { openCanvasChat } from '../canvasChat'
 import { errorText, mediaAsset } from '../jobs'
-import { download, downloadUrl, exportPsd } from '../psd'
+import { download, exportPsd, originalMedia } from '../psd'
 import { VECTOR } from '../shapes/VectorShape'
 import { exportAtom } from './ExportDialog'
 import { Icons } from './icons'
@@ -83,7 +83,8 @@ export function MultiToolbar({ onError }: { onError: (msg: string) => void }) {
     for (const s of shapes) {
       const asset = mediaAsset(editor, s)
       if (asset) {
-        await downloadUrl(asset.props.src, asset.props.name || 'download')
+        const file = await originalMedia(asset)
+        download(file.blob, file.name)
       }
     }
     const rest = shapes.filter((s) => !(s.props as { assetId?: string }).assetId).map((s) => s.id)

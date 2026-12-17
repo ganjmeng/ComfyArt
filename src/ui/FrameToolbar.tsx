@@ -9,7 +9,7 @@ import { chatViewAtom } from './AgentPanel'
 import { ComposePanel } from './ComposePanel'
 import { createGenerator } from '../generate'
 import { errorText, mediaAsset } from '../jobs'
-import { download } from '../psd'
+import { download, originalMedia } from '../psd'
 import { artboardStyle, type ArtboardStyle } from '../shapes/ArtboardShape'
 import type { GeneratorShape } from '../shapes/GeneratorShape'
 import { ColorPicker } from './ColorPicker'
@@ -130,11 +130,32 @@ export function registerFrameRules(editor: Editor) {
   return () => stops.forEach((stop) => stop())
 }
 
+function frameFileName(name: string, mime: string, used: Set<string>) {
+  const ext = mime === 'image/svg+xml' ? 'svg' : mime.split('/')[1]?.replace('jpeg', 'jpg') || 'png'
+  const safe = name.normalize('NFC').replace(/[\\/:*?"<>|]/g, '_')
+  const stem = safe.toLowerCase().endsWith(`.${ext}`) ? safe.slice(0, -ext.length - 1)
+    : ext === 'jpg' ? safe.replace(/\.jpeg$/i, '') : safe
+  let file = `${stem}.${ext}`
+  for (let i = 2; used.has(file.toLowerCase()); i++) file = `${stem}-${i}.${ext}`
+  used.add(file.toLowerCase())
+  return file
+}
+
 async function childFiles(editor: Editor, frame: TLFrameShape) {
   const files: { name: string; blob: Blob }[] = []
-  for (const id of editor.getSortedChildIdsForParent(frame.id)) {
+  const used = new Set<string>()
+  const ids: TLShapeId[] = []
+  // Groups organize the same frame's results. A nested artboard owns its own files.
+  editor.visitDescendants(frame.id, (id) => {
+    if (editor.getShape(id)?.type === 'group') return
+    ids.push(id)
+    return false
+  })
+  for (const id of ids) {
     const asset = mediaAsset(editor, editor.getShape(id))
-    if (asset) files.push({ name: asset.props.name || 'download', blob: await (await fetch(asset.props.src)).blob() })
+    if (!asset) continue
+    const { name, blob, mime } = await originalMedia(asset)
+    files.push({ name: frameFileName(name, mime, used), blob })
   }
   return files
 }
@@ -144,15 +165,8 @@ async function downloadChildren(editor: Editor, frame: TLFrameShape) {
 }
 
 async function downloadZip(editor: Editor, frame: TLFrameShape) {
-  const used = new Set<string>()
   const entries: Record<string, Uint8Array> = {}
-  for (const f of await childFiles(editor, frame)) {
-    const ext = f.blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png'
-    let name = `${f.name.replace(/[\\/:*?"<>|]/g, '_')}.${ext}`
-    for (let i = 2; used.has(name); i++) name = `${f.name}-${i}.${ext}`
-    used.add(name)
-    entries[name] = new Uint8Array(await f.blob.arrayBuffer())
-  }
+  for (const f of await childFiles(editor, frame)) entries[f.name] = new Uint8Array(await f.blob.arrayBuffer())
   download(new Blob([zipSync(entries, { level: 0 }) as BlobPart]), `${frame.props.name || t('common.artboard')}.zip`)
 }
 
