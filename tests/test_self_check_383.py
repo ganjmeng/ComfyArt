@@ -18,6 +18,16 @@ def test_missing_inputs_do_not_request_images():
     assert parse_goal("设计一张线框图").count == 1
 
 
+def test_canvas_inspection_does_not_request_image_delivery():
+    assert parse_goal("请先问我使用场景，查看画布和预览，保留原图。") is None
+    assert parse_goal("画布目前有几张图？") is None
+    assert parse_goal("当前画布：两张图") is None
+    assert parse_goal("画布偶猫的肖像图").count == 1
+    assert not check("画布有几张图？", []).applies
+    goal = parse_goal("在画布上画两张海报")
+    assert goal is not None and (goal.kind, goal.count) == ("image", 2)
+
+
 def test_reference_inputs_do_not_set_delivery_count():
     assert parse_goal("用三张参考图生成一张海报").count == 1
     assert parse_goal("Using three reference images, generate two posters.").count == 2

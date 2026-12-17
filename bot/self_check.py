@@ -24,7 +24,12 @@ _VIDEO_ACTION = re.compile(
     r"(?:an?\s+)?(?:[\w-]+\s+){0,2}(?:videos?|clips?|animations?)\b",
     re.I,
 )
-_GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
+# In canvas descriptions 画布 is a noun. Keep a separate drawing verb
+# (在画布上画两张海报) and objects beginning with 布 (画布偶猫的肖像图).
+_GEN_VERB = re.compile(
+    r"生成|画(?!布(?:[上的内中里外有和与及]|目前|现在|是否|[\W_]|$))|做|出图|出一|出两|出几|制作|创作|设计"
+    r"|generate|create|make|draw|render|design|produce|写", re.I,
+)
 _ZH_EXPORT = r"[导導]出"
 _ZH_ARTBOARD = r"[画畫]板"
 _ZH_COUNT = r"(?:\d+|[一两兩二三四五六七八九十]{1,2})"
