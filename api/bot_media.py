@@ -137,13 +137,20 @@ def _encode_planner(im: Image.Image, *, detail_crop: bool = False) -> dict:
     frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
     width, height = frame.size
     buf = io.BytesIO()
-    # Keep adjacent colored strokes distinct on small 1:1 inspection crops.
-    # Bound the extra chroma data and leave ordinary photos at the JPEG default.
-    sampling = 0 if detail_crop and max(width, height) <= 512 else -1
-    frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY, subsampling=sampling)
+    # Compare only verified small 1:1 crops. Flat lettering and line work can
+    # fit losslessly in less space than the high-chroma JPEG used for photos.
+    detail = detail_crop and max(width, height) <= 512
+    frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY, subsampling=0 if detail else -1)
     raw = buf.getvalue()
-    return {"data": base64.b64encode(raw).decode("ascii"), "media_type": "image/jpeg",
-            "width": width, "height": height, "jpeg_bytes": len(raw)}
+    media_type = "image/jpeg"
+    if detail:
+        png = io.BytesIO()
+        frame.info.clear()  # Don't forward embedded profiles or EXIF from the source.
+        frame.save(png, "PNG")
+        if png.tell() <= len(raw):
+            raw, media_type = png.getvalue(), "image/png"
+    return {"data": base64.b64encode(raw).decode("ascii"), "media_type": media_type,
+            "width": width, "height": height, "jpeg_bytes": buf.tell()}
 
 
 def planner_jpeg(data: bytes, *, background: str | None = None, detail_crop: bool = False) -> dict:
@@ -153,8 +160,9 @@ def planner_jpeg(data: bytes, *, background: str | None = None, detail_crop: boo
     a Pillow bomb error past that cap, or a decode MemoryError raises
     PlannerPixelOverflow. JPEG is drafted down before load. Other formats are
     reduced before the 1568px thumbnail. Smaller images are not enlarged. The
-    result is JPEG quality 85 so the vision guide's 1024-token cap applies to
-    the sent pixels. Corrupt bytes still raise the decoder's own error.
+    default is quality-85 JPEG. For verified native PNG detail crops up to
+    512px, prefer lossless RGB when it fits the same byte budget. jpeg_bytes
+    always describes the JPEG candidate. Corrupt bytes still raise the decoder's own error.
     Image.MAX_IMAGE_PIXELS is restored before this function returns.
     """
     with _planner_pixels_lock:

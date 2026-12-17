@@ -2054,12 +2054,12 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
 
 
 def planner_image_url(url: str, *, background: Optional[str] = None, detail_crop: bool = False) -> str:
-    """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
+    """Planner preview for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
     ``image_too_large`` before HTTP. Corrupt or non-image bytes are returned
-    unchanged so the gate refuses them as unreadable. The sent copy is a JPEG
-    whose long edge is at most 1568px, reserved at 1024 tokens per image.
+    unchanged so the gate refuses them as unreadable. JPEG previews and small
+    lossless detail PNGs share the 1568px long-edge limit and 1024-token reserve.
     """
     import base64
     import binascii

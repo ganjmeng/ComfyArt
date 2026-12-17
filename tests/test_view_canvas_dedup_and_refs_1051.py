@@ -756,14 +756,19 @@ async def test_contrast_preview_matches_paper_without_changing_crop_fingerprint(
         assert json.loads(result["content"])["preview_background"] == paper
 
 
-@pytest.mark.parametrize("edge, max_px", [(512, 512), (512, 256), (513, 513)])
-async def test_verified_crop_planner_preview_preserves_fine_colors(monkeypatch, edge, max_px):
+@pytest.mark.parametrize("edge, max_px, noisy", [
+    (512, 512, False), (512, 512, True), (512, 256, False), (513, 513, False),
+])
+async def test_verified_crop_planner_preview_preserves_fine_colors(monkeypatch, edge, max_px, noisy):
     import base64
     import io
     from PIL import Image, ImageDraw, JpegImagePlugin
 
     crop = dict(x=16, y=8, width=edge, height=edge)
     pixels = Image.new("RGB", (edge, edge), (229, 229, 229))
+    if noisy:
+        import random
+        pixels = Image.frombytes("RGB", pixels.size, random.Random(1552).randbytes(edge * edge * 3))
     draw = ImageDraw.Draw(pixels)
     draw.line((13, 8, 13, 54), fill=(240, 20, 90))
     draw.line((14, 8, 14, 54), fill=(20, 85, 255))
@@ -772,7 +777,7 @@ async def test_verified_crop_planner_preview_preserves_fine_colors(monkeypatch, 
 
     async def render(session, endpoint, name, args):
         png = io.BytesIO()
-        pixels.save(png, "PNG")
+        pixels.save(png, "PNG", icc_profile=b"fixture-profile")
         meta = dict(id="shape:a", crop=crop, width=max_px, height=max_px,
                     source_width=640, source_height=640)
         return json.dumps(meta), ["data:image/png;base64," + base64.b64encode(png.getvalue()).decode()]
@@ -791,14 +796,25 @@ async def test_verified_crop_planner_preview_preserves_fine_colors(monkeypatch, 
     )
     assert ("crop_pixels" in json.loads(result["content"])) == (max_px == edge)
     header, data = preview["content"][1]["image_url"]["url"].split(",", 1)
-    assert header == "data:image/jpeg;base64"
-    with Image.open(io.BytesIO(base64.b64decode(data))) as image:
+    raw = base64.b64decode(data)
+    with Image.open(io.BytesIO(raw)) as image:
         assert image.size == (max_px, max_px)
         if edge == max_px == 512:
+            jpeg = io.BytesIO()
+            pixels.save(jpeg, "JPEG", quality=85, subsampling=0)
+            if not noisy:
+                assert header == "data:image/png;base64" and image.format == "PNG"
+                assert "icc_profile" not in image.info
+                assert len(raw) <= jpeg.tell()
+                assert image.mode == "RGB" and image.tobytes() == pixels.tobytes()
+                return
+            assert raw == jpeg.getvalue()
+            assert header == "data:image/jpeg;base64"
             assert JpegImagePlugin.get_sampling(image) == 0  # 4:4:4
             red, _, blue = image.getpixel((13, 30))
             assert red - blue > 100
             red, _, blue = image.getpixel((14, 30))
             assert blue - red > 120
         else:
+            assert header == "data:image/jpeg;base64"
             assert JpegImagePlugin.get_sampling(image) == 2  # 4:2:0
