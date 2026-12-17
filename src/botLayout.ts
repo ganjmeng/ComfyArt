@@ -9,6 +9,7 @@ import { placeInChatFrame } from './chatFrame'
 import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
 import { cssFamily } from './fontName'
+import { htmlViewport } from './htmlViewport'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
@@ -602,6 +603,22 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
   },
   view_canvas: async (editor, args) => {
+    if (args.html_viewport !== undefined) {
+      const { width, height } = args.html_viewport ?? {}
+      if (![width, height].every(n => Number.isInteger(n) && n > 0 && n <= 2048) ||
+          !Array.isArray(args.ids) || args.ids.length !== 1) throw new CanvasInputError('Invalid HTML viewport')
+      const target = shapeOf(editor, args.ids[0])
+      if (target.type !== HTML || editor.getAncestorPageId(target) !== editor.getCurrentPageId()) {
+        throw new CanvasInputError('Use one HTML shape on the current page')
+      }
+      const limit = previewLimit(args)
+      const { image, omitted } = await htmlViewport((target as HtmlShape).props.html, width, height)
+      const pixels = await previewPixels(image, limit)
+      if (editor.getShape(target.id) !== target || editor.getAncestorPageId(target) !== editor.getCurrentPageId()) {
+        throw new CanvasInputError('HTML changed during preview')
+      }
+      return { id: target.id, html_static: true, html_viewport: { width, height }, omitted, ...pixels }
+    }
     if (args.skill_image !== undefined || args._attached_image !== undefined) return viewSourceImage(args)
     if (args.crop !== undefined) return viewCanvasCrop(editor, args)
     const ids = Array.isArray(args.ids) && args.ids.length ? args.ids.map((id: string) => shapeOf(editor, id).id) : [...editor.getCurrentPageShapeIds()]
@@ -609,6 +626,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     const shapes = toPageShapes(editor, ids)
     const bounds = Box.Common(shapes.map((s) => editor.getShapePageBounds(s)!))
     const source = args.ids?.length === 1 && shapes.length === 1 ? previewSource(editor, shapes[0]) : {}
+    const hint = shapes.some(shape => shape.type === HTML)
+      ? { review_hint: 'Canvas export omits HTML content. Use one HTML id with html_viewport for a static preview.' }
+      : {}
     const maxPx = Math.max(1, Math.min(2048, Math.floor(Number(args.max_px) || VIEW_MAX_PX)))
     // Retain up to 2x detail on small placements when the requested budget allows it.
     const scale = Math.min(2, maxPx / Math.max(bounds.w, bounds.h))
@@ -628,7 +648,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         preview = await canvasBlob(canvas, 'image/png')
       }
       return {
-        ...source, width, height,
+        ...source, ...hint, width, height,
         bounds: { x: Math.round(bounds.x), y: Math.round(bounds.y), width: Math.round(bounds.w), height: Math.round(bounds.h) },
         png: await blobBase64(preview),
       }
