@@ -398,7 +398,7 @@ def _view_canvas_key(name: str, args: dict) -> str:
         return ""
     ids = args.get("ids") if isinstance(args, dict) else None
     # Installed files can change independently of the page, including under the same id and path.
-    if isinstance(args, dict) and "skill_image" in args:
+    if isinstance(args, dict) and ("skill_image" in args or "skill_images" in args):
         return ""
     if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args)
             and args.get("contact_sheet") is not True):
