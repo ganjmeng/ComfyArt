@@ -246,6 +246,88 @@ async def test_size_lock_poll_delivers_unreadable_bytes_with_a_notice(ws):
     assert len(ws["submits"]) == 1
 
 
+async def test_download_preserves_distinct_outputs_with_same_task_prefix(ws):
+    url = wavespeed._base().rstrip("/") + "/cdn/out.png"
+    async with aiohttp.ClientSession() as session:
+        ws["cdn"] = first = _png(17, 19)
+        old = await wavespeed._download(session, "abcdef012345aa", 0, url)
+        ws["cdn"] = second = _png(19, 17)
+        new = await wavespeed._download(session, "abcdef012345bb", 0, url)
+        retry = await wavespeed._download(session, "abcdef012345bb", 0, url)
+    assert old["filename"] == "ws_abcdef012345_0.png"
+    assert old != new == retry
+    assert wavespeed._read(wavespeed._ref_path(old)) == first
+    assert wavespeed._read(wavespeed._ref_path(new)) == second
+
+
+def test_download_rechecks_another_workers_publication(tmp_path, monkeypatch):
+    target = tmp_path / "same.png"
+    exists = os.path.lexists
+
+    def racing_check(path):
+        present = exists(path)
+        if not present and path == str(target):
+            target.write_bytes(b"first")  # another worker won after the check
+        return present
+
+    monkeypatch.setattr(os.path, "lexists", racing_check)
+    save = wavespeed._save_download
+    name = save(str(tmp_path), target.name, b"other")
+    assert target.read_bytes() == b"first"
+    assert (tmp_path / name).read_bytes() == b"other"
+    assert save(str(tmp_path), target.name, b"other") == name
+    assert not list(tmp_path.glob("*.part"))
+
+
+@pytest.mark.parametrize("shared_preview", [False, True])
+async def test_same_prefix_svg_keeps_both_downloads_and_previews(ws, monkeypatch, shared_preview):
+    from types import SimpleNamespace
+
+    def admit(data):
+        if shared_preview:
+            return SimpleNamespace(status="preview_failed", message="", download=data, preview_png=b"placeholder")
+        return SimpleNamespace(status="accepted", message="", download=data, preview_png=b"preview-" + data)
+
+    monkeypatch.setattr(wavespeed.svg_image, "isolated_admit", admit)
+    url = wavespeed._base().rstrip("/") + "/cdn/out.png"
+    refs = []
+    async with aiohttp.ClientSession() as session:
+        for color in ("red", "blue"):
+            ws["cdn"] = f'<svg fill="{color}"/>'.encode()
+            refs.append((await wavespeed._download(session, "abcdef012345" + color, 0, url), ws["cdn"]))
+        assert await wavespeed._download(session, "abcdef012345blue", 0, url) == refs[1][0]
+    assert refs[0][0]["svg_preview"] == "ws_abcdef012345_0.preview.png"
+    assert refs[0][0]["svg_preview"] != refs[1][0]["svg_preview"]
+    for ref, body in refs:
+        assert wavespeed._read(wavespeed._ref_path(ref)) == body
+        preview = {**ref, "filename": ref["svg_preview"]}
+        expected = b"placeholder" if shared_preview else b"preview-" + body
+        assert wavespeed._read(wavespeed._ref_path(preview)) == expected
+
+
+async def test_shared_original_keeps_both_cover_sizes(ws, monkeypatch):
+    from PIL import Image
+
+    ws["cdn"] = body = _png(1024, 1024)
+    async with aiohttp.ClientSession() as session:
+        original = await wavespeed._download(session, "sharedcover", 0, wavespeed._base().rstrip("/") + "/cdn/out.png")
+    small, large = original.copy(), original.copy()
+    wavespeed._audit_cover_delivery(small, body, (512, 512))
+    wavespeed._audit_cover_delivery(large, body, (768, 768))
+    for ref, side in ((small, 512), (large, 768)):
+        assert ref["metadata"]["original"] == original
+        with Image.open(wavespeed._ref_path(ref)) as image:
+            assert image.size == (side, side)
+
+    def conflict(*args):
+        raise wavespeed.WaveSpeedError("Conflicting WaveSpeed output files")
+
+    monkeypatch.setattr(wavespeed, "_save_download", conflict)
+    fallback = original.copy()
+    audit = wavespeed._audit_cover_delivery(fallback, body, (512, 512))
+    assert fallback == original and audit["notice"] and not audit["match"]
+
+
 async def test_text_to_image_submit_poll_download(ws):
     task = await wavespeed.submit({"feature": "generate_image", "prompt": "a red apple", "width": 1024, "height": 768, "seed": 7})
     model, payload = ws["submits"][0]

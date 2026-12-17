@@ -8,6 +8,8 @@ directory). It is never logged, and the browser only ever sees whether it is set
 """
 
 import asyncio
+import errno
+import hashlib
 import io
 import json
 import logging
@@ -2592,6 +2594,68 @@ def output_ext(url: str, data: bytes = b"", content_type: str = "") -> str:
     return _ext(url, ".png")
 
 
+_download_lock = threading.Lock()
+
+
+def _publish_download(path: str, data: bytes) -> bool:
+    """Publish complete bytes only if a concurrent worker hasn't claimed the name."""
+    directory = os.path.dirname(path)
+    tmp = os.path.join(directory, f".{uuid.uuid4().hex}.part")
+    output = open(tmp, "xb")
+    try:
+        with output:
+            output.write(data)
+        if os.name == "nt":
+            os.rename(tmp, path)  # Windows rename refuses existing targets.
+        else:
+            try:
+                os.link(tmp, path)
+            except OSError as exc:
+                if exc.errno not in (errno.EPERM, errno.EOPNOTSUPP, errno.ENOSYS):
+                    raise
+                # Some shared volumes lack hard links. Serialize cooperating publishers.
+                import fcntl
+                with open(os.path.join(directory, ".download.lock"), "a+b") as lock:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    if os.path.lexists(path):
+                        return False
+                    os.rename(tmp, path)
+        return True
+    except FileExistsError:
+        return False
+    finally:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+
+
+def _save_download(directory: str, filename: str, data: bytes) -> str:
+    """Keep legacy refs stable without binding a new download to unrelated bytes."""
+    os.makedirs(directory, exist_ok=True)
+
+    def store(name: str) -> bool:
+        path = os.path.join(directory, name)
+        if not os.path.lexists(path) and _publish_download(path, data):
+            return True
+        if os.path.islink(path) or not os.path.isfile(path) or os.path.getsize(path) != len(data):
+            return False
+        # Avoid a second video-sized allocation on retries.
+        chunk = 1024 * 1024
+        view = memoryview(data)
+        with open(path, "rb") as saved:
+            return all(saved.read(chunk) == view[i:i + chunk] for i in range(0, len(data), chunk))
+
+    with _download_lock:
+        if store(filename):
+            return filename
+        stem, ext = os.path.splitext(filename)
+        alternate = f"{stem}_{hashlib.sha256(data).hexdigest()}{ext}"
+        if store(alternate):
+            return alternate
+    raise WaveSpeedError("Conflicting WaveSpeed output files")
+
+
 async def _download(session: aiohttp.ClientSession, task: str, index: int, url: str) -> dict:
     root = os.path.abspath(folder_paths.get_output_directory())
     async with session.get(url) as res:
@@ -2606,13 +2670,13 @@ async def _download(session: aiohttp.ClientSession, task: str, index: int, url: 
         verdict = svg_image.isolated_admit(data)
         if verdict.status == "rejected" or verdict.download is None or verdict.preview_png is None:
             raise WaveSpeedError(verdict.message, 400, kind=verdict.kind or "svgRejected")
-        filename = f"ws_{task[:12]}_{index}.svg"
-        path = os.path.join(root, SUBFOLDER, filename)
-        preview = f"ws_{task[:12]}_{index}.preview.png"
-        if not os.path.isfile(path):
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            _write(path, verdict.download)
-            _write(os.path.join(root, SUBFOLDER, preview), verdict.preview_png)
+        directory = os.path.join(root, SUBFOLDER)
+        stem = f"ws_{task[:12]}_{index}"
+        filename = _save_download(directory, f"{stem}.svg", verdict.download)
+        # wait_generation matches shapes by preview URL. Different SVGs can
+        # render identical pixels or share the transparent failure placeholder.
+        preview_stem = os.path.splitext(filename)[0]
+        preview = _save_download(directory, f"{preview_stem}.preview.png", verdict.preview_png)
         return {"filename": filename, "subfolder": SUBFOLDER, "type": "output",
                 "svg_preview": preview, "svg_state": verdict.status, "svg_message": verdict.message}
     if (_jobs.get(task) or {}).get("opaque_output"):
@@ -2623,10 +2687,7 @@ async def _download(session: aiohttp.ClientSession, task: str, index: int, url: 
             ctype = "image/png"
             url = url.split("?", 1)[0] + ".png"
     filename = f"ws_{task[:12]}_{index}{output_ext(url, data, ctype)}"
-    path = os.path.join(root, SUBFOLDER, filename)
-    if not os.path.isfile(path):
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        _write(path, data)
+    filename = _save_download(os.path.join(root, SUBFOLDER), filename, data)
     return {"filename": filename, "subfolder": SUBFOLDER, "type": "output"}
 
 
@@ -2803,11 +2864,10 @@ def _audit_cover_delivery(ref: dict, data: bytes, requested: tuple[int, int]) ->
     fitted = audit.pop("fitted", None)
     if fitted is not None:
         original = {key: ref[key] for key in ("filename", "subfolder", "type")}
-        filename = f"{root}.fitted{ext}"
-        path = os.path.join(os.path.abspath(folder_paths.get_output_directory()), ref["subfolder"], filename)
+        directory = os.path.join(os.path.abspath(folder_paths.get_output_directory()), ref["subfolder"])
         try:
-            _write(path, fitted)
-        except OSError as exc:
+            filename = _save_download(directory, f"{root}.fitted{ext}", fitted)
+        except (OSError, WaveSpeedError) as exc:
             log.warning("Could not save fitted WaveSpeed output (%s); using paid original", type(exc).__name__)
             notice = {
                 "kind": "size",
