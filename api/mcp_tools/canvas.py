@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from PIL import Image
 
 from .._common import view_path
+from ..bot_media import PLANNER_LONG_EDGE
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
@@ -181,6 +182,19 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False, row_heigh
 _SHEET_LIMIT = 2048
 
 
+def _fit_rows(sizes, column_counts, limit):
+    cell_width = max(w for w, _ in sizes) + 4
+    needed = _SHEET_LIMIT + 1
+    for count in column_counts:
+        heights = [max(h for _, h in sizes[i:i + count]) + 4
+                   for i in range(0, len(sizes), count)]
+        span = max(count * cell_width, sum(heights))
+        if span <= limit:
+            return (sizes, count, heights), span
+        needed = min(needed, span)
+    return None, needed
+
+
 def _tile_layout(crops, width, columns, limit):
     if not crops or type(width) is not int or width < 1:
         raise ValueError("tile_width requires tile_crops and a positive integer width")
@@ -203,14 +217,9 @@ def _tile_layout(crops, width, columns, limit):
     # Mixed aspect ratios may fit with per-row padding. Try every column
     # count: splitting tall neighbors across rows can make a wider grid taller.
     # Include wider grids too when computing the smallest viable retry limit.
-    needed = _SHEET_LIMIT + 1
-    for count in range(len(sizes), 0, -1):
-        heights = [max(h for _, h in sizes[i:i + count]) + 4
-                   for i in range(0, len(sizes), count)]
-        span = max(count * (width + 4), sum(heights))
-        if span <= limit:
-            return sizes, count, heights
-        needed = min(needed, span)
+    layout, needed = _fit_rows(sizes, range(len(sizes), 0, -1), limit)
+    if layout:
+        return layout
     if needed <= _SHEET_LIMIT:
         raise ValueError(f"To keep tile_width, retry with max_px={needed} or split the contact sheet")
     raise ValueError(f"Contact sheet exceeds the {_SHEET_LIMIT} px cap. Reduce tile_width or use smaller crops")
@@ -262,6 +271,16 @@ async def _contact_sheet(args, timeout):
     sizes = row_heights = None
     if "tile_width" in args:
         sizes, columns, row_heights = _tile_layout(crops, args["tile_width"], columns, limit)
+    elif crops:
+        # Prevent both per-tile shrinking and a second resize of the assembled
+        # planner preview. Change the grid only if every crop fits at 1:1.
+        budget = min(limit, PLANNER_LONG_EDGE)
+        native = [(rect["width"], rect["height"]) for rect in crops]
+        if max(max(size) for size in native) + 4 > budget // columns:
+            counts = sorted(range(1, len(native) + 1), key=lambda n: abs(n - columns))
+            layout, _ = _fit_rows(native, counts, budget)
+            if layout:
+                sizes, columns, row_heights = layout
     side = limit // columns
     previews = []
     tile_info = []

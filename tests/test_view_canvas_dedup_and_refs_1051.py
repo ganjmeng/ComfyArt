@@ -636,6 +636,42 @@ async def test_contact_sheet_fits_same_image_crops_without_resizing(
         assert [image.getpixel(point) for point in positions] == colors
 
 
+@pytest.mark.parametrize(("limit", "sheet_size", "caps"), [
+    (1024, (654, 1000), [360, 370, 370, 310, 650]),  # one compact column
+    (1568, (1308, 682), [360, 370, 370, 310, 650]),
+    (2048, (1308, 682), [360, 370, 370, 310, 650]),  # avoid a second planner resize
+    (999, (999, 332), [329] * 5),  # no native grid fits
+])
+async def test_mixed_detail_sheet_avoids_downscaling_when_it_fits(monkeypatch, limit, sheet_size, caps):
+    import base64
+    import io
+    from PIL import Image
+
+    sizes = [(360, 160), (370, 175), (370, 175), (310, 150), (650, 320)]
+    crops = [dict(x=i, y=0, width=w, height=h) for i, (w, h) in enumerate(sizes)]
+    requests = []
+
+    async def render(action, options, *_, **kwargs):
+        crop = options["crop"]
+        requests.append(options["max_px"])
+        w, h = sizes[crop["x"]]
+        width = min(w, options["max_px"])
+        png = io.BytesIO()
+        Image.new("RGB", (width, round(h * width / w))).save(png, "PNG")
+        return dict(id="shape:a", crop=crop, source_width=700, source_height=400,
+                    png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    result = await canvas._relay("view_canvas")({
+        "contact_sheet": True, "ids": ["shape:a"] * len(crops), "tile_crops": crops, "max_px": limit,
+    })
+    assert requests == caps
+    assert (result["width"], result["height"]) == sheet_size
+    assert [t["crop"] for t in result["tiles"]] == crops
+    if limit >= 1024:
+        assert [(t["width"], t["height"]) for t in result["tiles"]] == sizes
+
+
 async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch):
     import base64
     import io
