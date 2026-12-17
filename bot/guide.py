@@ -36,6 +36,10 @@ AGENT_GUIDE = (
     "view_canvas returns the real pixels of the page, a frame or some shapes; "
     "view_video shows frames across a video (or one stretch of it). "
     "Never judge visual quality without seeing the resulting pixels.\n"
+    "- When a brief needs a lasting visual anchor across stages, call save_project_reference "
+    "once with its placed image shape id and a short purpose in the user's language. "
+    "Save only the intended source, not alternatives. This does not approve a direction "
+    "or attach it: still ask for confirmation when required and pass refs explicitly.\n"
     "- Models: pass model only when the user named one; otherwise omit it and "
     "Auto picks by task type. A model you pass must be an id exactly as "
     "list_models returns it (registered ids only); never guess or invent one, and never "
@@ -292,6 +296,7 @@ CORE_MCP_TOOLS = [
     "add_shape",
     "add_gradient_shape",
     "create_frame",
+    "save_project_reference",
     "place_image",
     "export_artboard",
     "update_shapes",
