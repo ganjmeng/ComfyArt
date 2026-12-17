@@ -693,11 +693,14 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
 
 @pytest.mark.parametrize("flag,count,has_size,batches", [
     ("ON", 1, True, (1,)),
-    ("ON", 7, True, (4, 3)),
-    ("ON", 8, True, (4, 4)),
-    ("ON", 13, True, (5, 4, 4)),
-    ("OFF", 2, True, ()),
-    ("", 2, True, ()),
+    ("ON", 6, True, (6,)),
+    ("ON", 7, True, (4, 4)),
+    ("ON", 8, True, (4, 5)),
+    ("ON", 11, True, (6, 6)),
+    ("ON", 12, True, (4, 5, 5)),
+    ("ON", 13, True, (5, 5, 5)),
+    ("OFF", 8, True, ()),
+    ("", 8, True, ()),
     ("ON", 2, False, ()),
 ])
 async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, flag, count, has_size, batches):
@@ -741,11 +744,18 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
     actions = [receipt["review_next"], *receipt.get("review_more", [])]
     assert ("review_more" in receipt) == (len(batches) > 1)
     assert tuple(len(step["arguments"]["ids"]) for step in actions) == batches
-    assert [sid for step in actions for sid in step["arguments"]["ids"]] == ids
-    for step in actions:
+    start = 0
+    for step, batch in zip(actions, batches, strict=True):
         assert step["name"] == "view_canvas"
         args = step["arguments"]
-        assert args.get("contact_sheet") is (True if len(args["ids"]) > 1 else None)
+        assert args["ids"] == ids[start:start + batch]
+        assert args.get("contact_sheet") is (True if batch > 1 else None)
+        if len(batches) > 1 and batch >= 5:
+            assert args["max_px"] == 1536
+        else:
+            assert "max_px" not in args
+        start += batch - 1
+    assert start == len(ids) - 1
 
 
 @pytest.mark.parametrize("count", [1, 8])
@@ -802,9 +812,10 @@ def test_eight_jobs_keep_receipts_and_review_at_normal_id_lengths(lang, notices)
     assert receipt["review_next"] == {
         "name": "view_canvas", "arguments": {"ids": shapes[:4], "contact_sheet": True},
     }
-    assert receipt["review_more"] == [
-        {"name": "view_canvas", "arguments": {"ids": shapes[4:], "contact_sheet": True}},
-    ]
+    # Size notices leave room for the two original sheets without overlap.
+    following = ({"ids": shapes[4:], "contact_sheet": True} if notices else
+                 {"ids": shapes[3:], "contact_sheet": True, "max_px": 1536})
+    assert receipt["review_more"] == [{"name": "view_canvas", "arguments": following}]
     assert receipt.get("prompts_omitted") or all(row.get("prompt_omitted") for row in receipt["results"])
     for before, after in zip(rows, receipt["results"], strict=True):
         assert all(after[key] == val for key, val in before.items() if key not in ("prompt", "note"))

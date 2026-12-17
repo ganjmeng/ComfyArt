@@ -35,7 +35,11 @@ IMAGE_PROMPT_RULES = (
 
 VISUAL_REVIEW_RULES = (
     "For more than six images, review in balanced batches of up to six in delivery order. "
-    "Identify unseen items before judging the series. "
+    "Inspect one sheet at a time. Check transitions between sheets, using the shared image when present. "
+    "Count shared images once. Identify unseen items before judging the series. "
+    "For a visual sequence, check what each step adds. Distinguish a consistent motif from a page "
+    "that only repeats the previous claim. Ground comparisons in supplied facts and visible details. "
+    "Flag missing evidence without inventing differences. "
     "Check whether requested materials read as distinct at viewing size. If color alone is ambiguous, "
     "look for visible differences in texture and reflected light before claiming a match. "
     "Before reusing an output for dependent views, check the visible relationships they rely on. "

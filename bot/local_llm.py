@@ -473,21 +473,29 @@ def _already_viewed(key: str, viewed: Optional[set]) -> bool:
     return False
 
 
-def _review_batches(images: list[str]) -> list[dict]:
-    """Use the fewest sheets, balancing tile sizes without changing delivery order."""
+def _review_batches(images: list[str], *, overlap: bool = True) -> list[dict]:
+    """Keep adjacent delivered images together, including across sheet boundaries."""
     if not images:
         return []
-    count = (len(images) + 5) // 6
-    size, extra = divmod(len(images), count)
+    # With a shared tile we distribute transitions (five per sheet).
+    # A tight receipt can still use the original six independent slots.
+    shared = int(overlap and len(images) > 6)
+    units = len(images) - shared
+    capacity = 6 - shared
+    count = (units + capacity - 1) // capacity
+    size, extra = divmod(units, count)
     steps = []
     start = 0
     for i in range(count):
-        end = start + size + (i < extra)
+        end = start + shared + size + (i >= count - extra)
         args: dict = {"ids": images[start:end]}
         if end - start > 1:
             args["contact_sheet"] = True
+        if shared and end - start > 4:
+            # Three columns instead of two. Keep the same 512px tile budget.
+            args["max_px"] = 1536
         steps.append({"name": "view_canvas", "arguments": args})
-        start = end
+        start = end - shared
     return steps
 
 
@@ -581,6 +589,11 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
                 # Retain every sheet when size notices leave little space.
                 brief["refs_hint"] = "顺序不代表选中。" if lang == "zh" else "Order ≠ selection."
                 brief["review_hint"] = "仅审图，勿重做。" if lang == "zh" else "No retries for review."
+                if packed := _compact_wait_result(json.dumps(brief, ensure_ascii=False)):
+                    return packed
+                # Preserve full coverage and the size notices before overlap.
+                first, *remaining = _review_batches(images, overlap=False)
+                brief.update(review_next=first, review_more=remaining)
                 if packed := _compact_wait_result(json.dumps(brief, ensure_ascii=False)):
                     return packed
         data.pop("review_more", None)
