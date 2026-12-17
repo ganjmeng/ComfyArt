@@ -1,7 +1,5 @@
 import asyncio
-import base64
 import hashlib
-import io
 import json
 import logging
 import os
@@ -400,18 +398,19 @@ def _view_canvas_key(name: str, args: dict) -> str:
     # Installed files can change independently of the page, including under the same id and path.
     if isinstance(args, dict) and "skill_image" in args:
         return ""
-    if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args)
+    if (isinstance(args, dict) and args.keys() & {"tile_crops", "tile_width", "tile_ratio"}
             and args.get("contact_sheet") is not True):
         return ""
     if isinstance(args, dict) and args.get("contact_sheet"):
         limit = args.get("max_px", 1024)
-        if type(limit) is not int or set(args) - {"ids", "max_px", "contact_sheet", "tile_crops", "tile_width"}:
+        if type(limit) is not int or set(args) - {"ids", "max_px", "contact_sheet", "tile_crops", "tile_width", "tile_ratio"}:
             return ""
         key = [ids, min(limit, 2048)]
         if "tile_crops" in args:
             key.append(args["tile_crops"])
-        if "tile_width" in args:
-            key.append({"tile_width": args["tile_width"]})
+        for option in ("tile_width", "tile_ratio"):
+            if option in args:
+                key.append({option: args[option]})
         return "sheet:" + json.dumps(key, sort_keys=True, separators=(",", ":"))
     if isinstance(args, dict) and "crop" in args:
         return "crop:" + json.dumps(
@@ -426,34 +425,15 @@ def _view_canvas_key(name: str, args: dict) -> str:
 
 def _crop_readback(args: dict, reply: dict, image: str):
     """Validate source geometry at any preview size. Fingerprint only full-resolution pixels."""
-    from PIL import Image
+    from ..api.canvas_preview import read_crop_png
 
-    crop = args.get("crop")
-    target = reply.get("id")
-    if (not isinstance(crop, dict) or not isinstance(target, str) or not target.startswith("shape:")
-            or args.get("ids") != [target] or not image.startswith("data:image/png;base64,")):
+    if not image.startswith("data:image/png;base64,"):
         return None
-    rect = {k: crop.get(k) for k in ("x", "y", "width", "height")}
-    x, y, w, h = rect.values()
-    sw, sh = reply.get("source_width"), reply.get("source_height")
-    limit = args.get("max_px", 1024)
-    if (not all(type(n) is int and 0 <= n < 2**53 for n in (x, y, w, h, sw, sh, limit))
-            or min(w, h, limit) < 1 or x + w > sw or y + h > sh or reply.get("crop") != rect):
+    sample = read_crop_png(args, reply, image.split(",", 1)[1])
+    if sample is None:
         return None
-    # Match previewPixels in the browser, including Math.round on half pixels.
-    scale = min(1, min(limit, 2048) / max(w, h))
-    size = tuple(max(1, int(n * scale + 0.5)) for n in (w, h))
-    if (reply.get("width"), reply.get("height")) != size:
-        return None
-    try:
-        with Image.open(io.BytesIO(base64.b64decode(image.split(",", 1)[1], validate=True)), formats=["PNG"]) as png:
-            if png.size != size:
-                return None
-            png.load()
-            digest = hashlib.sha256(png.convert("RGBA").tobytes()).digest() if size == (w, h) else None
-            return (target, sw, sh, x, y, w, h), digest
-    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
-        return None
+    key, pixels = sample
+    return key, hashlib.sha256(pixels.tobytes()).digest() if pixels.size == key[-2:] else None
 
 
 def _already_viewed(key: str, viewed: Optional[set]) -> bool:
@@ -2153,12 +2133,26 @@ def _raw_keys(steps) -> set:
     return {st["_raw_key"] for st in (steps or []) if isinstance(st, dict) and st.get("_raw_key")}
 
 
+def _image_goal_text(turn, run) -> str:
+    goal = getattr(turn, "goal_text", "")
+    resumed_id = getattr(turn, "resume_run_id", "")
+    if not goal and resumed_id and resumed_id == getattr(run, "run_id", None):
+        return getattr(run, "goal", "") or ""
+    return goal
+
+
 def _quote_call_keys(name: str, args: dict, model_args: dict | None, chat_id: str):
     # #963: only the placed packaging anchor matches the semantic slot shown on the quote.
     anchor = ""
     if chat_id and name == "generate_image":
         from ..api import product_packaging
         anchor = product_packaging.anchor_for(chat_id)
+    if name == "generate_image":
+        from .skill_output import uses_staged_user_ratio
+        if uses_staged_user_ratio(args):
+            # A final-stage draft can disagree with what the user approved
+            # after normalization. Only the prepared key authorizes it.
+            model_args = None
     key = canon_key(name, args, plan=True, anchor=anchor)
     raw_key = canon_key(name, model_args, plan=True, anchor=anchor) if model_args is not None else None
     return key, raw_key
@@ -3030,7 +3024,8 @@ class LocalLlmProvider(AgentProvider):
                         user_text=_ut,
                         ref_image=ref_image_bytes(raw_args.get("refs"), _ut, getattr(turn, "attachments", None)),
                         current_preset=getattr(run, "current_preset", "") if run is not None else "",
-                        confirmed_images=confirmed_quote_budget(run)[1])
+                        confirmed_images=confirmed_quote_budget(run)[1],
+                        goal_text=_image_goal_text(turn, run))
                     sid = resolve(prepared.get("skill") or current_skill)
                     limit = (output_of(sid) or {}).get("images_max")
                     if sid and limit is not None:
@@ -3269,7 +3264,8 @@ class LocalLlmProvider(AgentProvider):
                 args = apply_generate(args, current_skill, user_text=_ut,
                                       ref_image=ref_image_bytes(args.get("refs"), _ut, getattr(turn, "attachments", None)),
                                       current_preset=getattr(run, "current_preset", "") if run is not None else "",
-                                      confirmed_images=confirmed_quote_budget(run)[1])
+                                      confirmed_images=confirmed_quote_budget(run)[1],
+                                      goal_text=_image_goal_text(turn, run))
                 preview, early_refuse = bind_generate(run, args, consume=False)
                 if not early_refuse:
                     args = preview

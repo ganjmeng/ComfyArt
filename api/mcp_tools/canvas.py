@@ -219,14 +219,34 @@ def _tile_source(shape_id, reply, crop):
     return dict(info, source_width=sw, source_height=sh)
 
 
+_TILE_RATIO = r"[1-9][0-9]{0,4}:[1-9][0-9]{0,4}"
+
+
+def _center_tile(rect, rw, rh):
+    """Center-cover in source pixels. Round to nearest pixel, trimming odd extras at right/bottom."""
+    w, h = rect["width"], rect["height"]
+    if max(rect["x"] + w, rect["y"] + h) >= 2**53 or w * rh < rw or h * rw < rh:
+        raise ValueError("Use safe pixel coordinates and a tile_ratio that fits the panel")
+    width = min(w, (2 * h * rw + rh) // (2 * rh))
+    height = min(h, (2 * w * rh + rw) // (2 * rw))
+    return dict(x=rect["x"] + (w - width) // 2, y=rect["y"] + (h - height) // 2,
+                width=width, height=height)
+
+
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
-    if (set(args) - {"ids", "max_px", "tile_crops", "tile_width"} or not isinstance(ids, list)
+    if (set(args) - {"ids", "max_px", "tile_crops", "tile_width", "tile_ratio"} or not isinstance(ids, list)
             or not 2 <= len(ids) <= 6
             or not all(isinstance(i, str) and re.fullmatch(r"shape:\S+", i) for i in ids)
             or ("tile_crops" not in args and len(set(ids)) != len(ids))):
         raise ValueError("Use 2–6 distinct shapes or regions without crop or skill_image for a contact sheet")
     crops = args.get("tile_crops")
+    panels = None
+    if "tile_ratio" in args:
+        ratio = args["tile_ratio"]
+        if not crops or not isinstance(ratio, str) or not re.fullmatch(_TILE_RATIO, ratio):
+            raise ValueError("tile_ratio requires tile_crops and a positive W:H ratio")
+        panels = crops
     if "tile_crops" in args:
         if not isinstance(crops, list) or len(crops) != len(ids):
             raise ValueError("Supply one tile_crops rectangle per id")
@@ -234,6 +254,9 @@ async def _contact_sheet(args, timeout):
             if (not isinstance(rect, dict) or rect.keys() != _CROP_RECT.keys()
                     or any(type(v) is not int or v < _CROP_RECT[k]["minimum"] for k, v in rect.items())):
                 raise ValueError("Invalid tile_crops rectangle")
+        if panels:
+            rw, rh = map(int, ratio.split(":"))
+            crops = [_center_tile(rect, rw, rh) for rect in panels]
         regions = {(sid, *(rect[k] for k in _CROP_RECT)) for sid, rect in zip(ids, crops)}
         if len(regions) != len(ids):
             raise ValueError("Use distinct regions for repeated shape ids")
@@ -267,10 +290,32 @@ async def _contact_sheet(args, timeout):
         if not reply.get("png"):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
-        tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
+        info = _tile_source(shape_id, reply, crops[i] if crops else None)
+        if panels:
+            panel, crop = panels[i], crops[i]
+            if (panel["x"] + panel["width"] > info.get("source_width", 0)
+                    or panel["y"] + panel["height"] > info.get("source_height", 0)):
+                raise ValueError(f"Cannot verify the original panel within {shape_id}")
+            # A new frame matching this panel starts at (0, 0), even for later rows.
+            local = dict(crop, x=crop["x"] - panel["x"], y=crop["y"] - panel["y"])
+            info["panel_crop"] = local
+            info["trim_px"] = crop_measurements(
+                panel["width"], panel["height"], **local,
+            )["crop_margins_px"]
+        tile_info.append(info)
     result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
     for tile, info in zip(result["tiles"], tile_info):
         tile.update(info)
+    if panels and any(any(tile["trim_px"].values()) for tile in tile_info):
+        result["placement_review"] = (
+            "Compare with the full panels for clipped text or subjects. If one edge clips, "
+            "preview a shift with the returned crops as tile_crops, omitting tile_ratio. "
+            "Keep width and height fixed and move x or y toward the lost content by at most "
+            "that side's trim_px. If opposite edges clip, flag for recomposition. "
+            "When authorized to reflow, keep the original, fit editable text inside panel_crop "
+            "on a separate frame the size of the full panel, then check that frame with "
+            "view_canvas(ids=[frame_id], crop=panel_crop) at the target preview size."
+        )
     return result
 
 
@@ -303,8 +348,24 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         args = dict(args)
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
-        if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
-            raise ValueError("tile_crops and tile_width require contact_sheet=true")
+        if action == "view_canvas" and args.keys() & {"tile_crops", "tile_width", "tile_ratio"}:
+            raise ValueError("tile_crops, tile_width and tile_ratio require contact_sheet=true")
+        find_panels = auto_panels = False
+        if action == "view_canvas" and isinstance(args.get("crop"), dict):
+            args["crop"] = dict(args["crop"])
+            auto_panels = args["crop"].keys() == _CROP_RECT.keys()
+            find_panels = args["crop"].pop("find_panels", False)
+            if type(find_panels) is not bool:
+                raise ValueError("crop.find_panels must be boolean")
+            ids = args.get("ids")
+            target = ids[0] if isinstance(ids, list) and len(ids) == 1 else None
+            if find_panels and ("skill_image" in args or not isinstance(target, str)
+                                or not re.fullmatch(r"shape:\S+", target)):
+                raise ValueError("For crop.find_panels pass ids=['shape:…'] alongside crop. "
+                                 "Copy the full shape id including its prefix from get_canvas.")
+            if not isinstance(target, str) or not target:
+                raise ValueError("crop requires exactly one artboard or image id. Pass ids=['shape:…'] "
+                                 "alongside crop using the full id from get_canvas.")
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
@@ -411,6 +472,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if find_panels or (auto_panels and args["crop"] == {
+            "x": 0, "y": 0, "width": result.get("source_width"), "height": result.get("source_height"),
+        }):
+            from ..canvas_preview import panel_review
+            result.update(await asyncio.to_thread(panel_review, args, result, required=find_panels))
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:
@@ -1249,12 +1315,19 @@ SPECS: dict[str, dict] = {
         "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
         "against the original for cut strokes; intentional bleed is fine.",
-        {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
+        {"ids": {**_IDS, "description": "For a canvas crop, pass exactly one full id from get_canvas, "
+                  "including the shape: prefix. For a sheet, supply one id per tile, repeating it for the same board."},
+         "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "
              "source_width and source_height give the original size for tile_crops. Estimate positions "
              "relative to the tile, allowing for padding. No crop or skill_image. max_px at least 128."},
+         "tile_ratio": {"type": "string", "pattern": f"^{_TILE_RATIO}$", "description":
+             "With tile_crops, center-crop each panel to W:H before scaling, e.g. 21:9. "
+             "tiles[].crop is the resulting source rectangle rounded to pixels. panel_crop is "
+             "the same rectangle relative to the top left of the input panel. trim_px measures "
+             "pixels removed from each panel edge, not subject clearance."},
          "tile_width": {"type": "integer", "minimum": 1, "description":
              "With tile_crops, preview each crop at this exact width in pixels, preserving aspect ratio. "
              "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},
@@ -1264,6 +1337,10 @@ SPECS: dict[str, dict] = {
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it."},
          "crop": _schema({
+             "find_panels": {"type": "boolean", "description":
+                 "For one canvas shape, suggest panel_candidates in source pixels from this crop. "
+                 "A full-source crop suggests panels automatically unless set to false. "
+                 "Estimates only, in reading order. Check visually before reusing as tile_crops."},
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
@@ -1314,8 +1391,9 @@ SPECS: dict[str, dict] = {
                                    "playful/panels/shelf). The output contract is per template; omit only when the "
                                    "user did not pick one (the skill's default template is used)."},
          "stage": {"type": "integer",
-                   "description": "1-based delivery stage of the selected template's output contract; "
-                                  "the Output lock names each stage's count and size. Default 1."},
+                   "description": "1-based delivery stage. For a selected template the Output lock names each stage's "
+                                  "count and size (default stage 1). For a staged agent plan follow the skill's "
+                                  "stage instructions and use the same stage in quote_plan and generate_image."},
          "multi_angle_stage": {"type": "string", "enum": ["preview", "final"],
                                "description": "multi-angle only: preview lineart, then final after composition answer"},
          "composition_id": {"type": "string", "description": "multi-angle final: one answered panel number 1..9"},

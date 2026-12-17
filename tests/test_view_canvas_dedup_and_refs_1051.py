@@ -617,6 +617,226 @@ async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch,
         assert [image.getpixel(point) for point in positions] == colors
 
 
+def test_panel_gutters_and_ambiguous_content():
+    from PIL import Image
+    from ComfyArt.api.canvas_preview import _panel_boxes
+
+    # A thin cross between full-bleed images can fall between sampled lines.
+    board = Image.new("RGBA", (768, 768), "white")
+    boxes = [(l, t, r, b) for t, b in [(0, 202), (204, 768)]
+             for l, r in [(0, 238), (240, 768)]]
+    for box, color in zip(boxes, ("red", "green", "blue", "black")):
+        board.paste(color, box)
+    assert _panel_boxes(board) == boxes
+    # Ignore an isolated hairline but keep a one-pixel crossing after downsampling.
+    board = Image.new("RGBA", (120, 84), "navy")
+    board.paste("white", (0, 40, 120, 41))
+    assert _panel_boxes(board) == []
+    board.paste("white", (58, 0, 59, 84))
+    assert _panel_boxes(board) == [
+        (0, 0, 58, 40), (59, 0, 120, 40), (0, 41, 58, 84), (59, 41, 120, 84)]
+    board = Image.new("RGBA", (160, 100), "#202020")
+    board.paste("#dc5030", (0, 0, 160, 48))
+    board.paste("#3070dc", (0, 52, 160, 100))
+    assert _panel_boxes(board) == [(0, 0, 160, 48), (0, 52, 160, 100)]
+
+    # A pale middle image has visible texture, unlike a genuinely empty gap.
+    board = Image.new("RGBA", (180, 100), "#cccccc")
+    board.paste("navy", (5, 5, 55, 95))
+    board.paste("red", (125, 5, 175, 95))
+    outer = [(5, 5, 55, 95), (125, 5, 175, 95)]
+    assert _panel_boxes(board) == outer
+    board.paste("#bcbcbc", (66, 5, 114, 45))
+    board.paste("#dcdcdc", (66, 45, 114, 95))
+    assert _panel_boxes(board) == [outer[0], (66, 5, 114, 95), outer[1]]
+    board.paste("white", (0, 0, 180, 100))
+    board.paste("black", (15, 20, 32, 37))
+    board.paste("blue", (70, 20, 87, 37))
+    assert _panel_boxes(board) == []
+
+
+def test_panel_boxes_with_downsampled_horizontal_dividers():
+    from PIL import Image
+    from ComfyArt.api.canvas_preview import _panel_boxes
+
+    width, height = 120, 96
+    source_size = (2 * width, 2 * height)
+    cuts = (24, 55)
+    colors = ("#304866", "#643a52", "#345747")
+    board = Image.new("RGBA", source_size, colors[0])
+    for y, color in zip(cuts, colors[1:]):
+        board.paste(color, (0, 2 * y, 2 * width, 2 * height))
+
+    def preview_with_lines(lines):
+        source = board.copy()
+        for y, right in lines:
+            source.paste("white", (0, 2 * y, 2 * right, 2 * y + 1))
+        return source.resize((width, height), Image.Resampling.BOX)
+
+    # Each preview divider averages one white row with one content row.
+    preview = preview_with_lines([(y, width) for y in cuts])
+    expected = [
+        (0, 0, width, cuts[0]),
+        (0, cuts[0] + 1, width, cuts[1]),
+        (0, cuts[1] + 1, width, height),
+    ]
+    assert _panel_boxes(preview) == expected
+    assert _panel_boxes(preview.transpose(Image.Transpose.TRANSPOSE)) == [
+        (t, l, b, r) for l, t, r, b in expected]
+    assert _panel_boxes(preview_with_lines([(12, width)])) == []
+    assert _panel_boxes(preview_with_lines([(12, width), (42, width)])) == []
+    assert _panel_boxes(preview_with_lines([(y, width * 3 // 4) for y in cuts])) == []
+
+    gradient = Image.linear_gradient("L").resize(source_size).convert("RGBA")
+    assert _panel_boxes(gradient.resize((width, height), Image.Resampling.BOX)) == []
+
+
+def test_flat_rules_on_pale_art_require_repeated_edges_and_distinct_neighbors():
+    from PIL import Image
+    from ComfyArt.api.canvas_preview import _panel_boxes
+
+    board = Image.new("RGBA", (200, 150), "#fffbf7")
+    board.paste("orange", (10, 8, 90, 37))
+    board.paste("navy", (0, 46, 50, 95))
+    board.paste("teal", (50, 78, 200, 95))
+    board.paste("red", (92, 120, 167, 146))
+    for top in (44, 95):
+        board.paste("#dcdcdc", (0, top, 200, top + 2))
+    # The first rule touches cream on both sides for three quarters of its length.
+    boxes = [(0, 0, 200, 44), (0, 46, 200, 95), (0, 97, 200, 150)]
+    assert _panel_boxes(board) == boxes
+    assert _panel_boxes(board.transpose(Image.Transpose.TRANSPOSE)) == [
+        (t, l, b, r) for l, t, r, b in boxes]
+    # A blended edge next to the second rule belongs to that same gutter.
+    board.paste("#ededed", (0, 97, 200, 98))
+    assert _panel_boxes(board) == boxes[:2] + [(0, 98, 200, 150)]
+    # Two rules crossing a continuous field with only localized changes.
+    board.paste("#fffbf7", (18, 46, 200, 95))
+    assert _panel_boxes(board) == []
+
+
+async def test_panel_suggestions_from_confirmed_source_pixels(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    # A nonzero source offset and a half-size preview with uneven panels and gutters.
+    crop = dict(x=15, y=23, width=400, height=240)
+    args = dict(ids=["shape:board"], crop=dict(crop, find_panels=True), max_px=200)
+    assert _view_canvas_key("view_canvas", args) != _view_canvas_key("view_canvas", dict(args, crop=crop))
+    result = dict(id="shape:board", source_width=512, source_height=300,
+                  width=200, height=120, crop=crop)
+    pixels = Image.new("RGB", (200, 120), "#f0e8dd")
+    pixels.paste("navy", (4, 5, 194, 42))
+    pixels.paste("red", (4, 55, 194, 113))
+
+    async def render(action, options, *_, **kwargs):
+        assert action == "view_canvas" and options["crop"] == crop
+        png = io.BytesIO()
+        pixels.save(png, "PNG")
+        return {"png": base64.b64encode(png.getvalue()).decode(), **result}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    normal = await view(dict(args, crop=crop))
+    found = await view(args)
+    assert "panel_candidates" not in normal and found["_images"] == normal["_images"]
+    assert found["panel_candidates"] == [
+        dict(x=23, y=33, width=380, height=74), dict(x=23, y=133, width=380, height=116),
+    ]
+    assert args["crop"]["find_panels"] is True
+    # A planner can request the entire source as a crop without knowing find_panels.
+    with monkeypatch.context() as patch:
+        patch.setitem(crop, "x", 0)
+        patch.setitem(crop, "y", 0)
+        patch.setitem(result, "source_width", 400)
+        patch.setitem(result, "source_height", 240)
+        full = await view(dict(args, crop=crop))
+        assert full["panel_candidates"] == [
+            dict(x=8, y=10, width=380, height=74), dict(x=8, y=110, width=380, height=116),
+        ]
+        assert "tile_crops" in full["panel_review"] and "tile_ratio" in full["panel_review"]
+        assert "panel_candidates" not in await view(dict(args, crop=dict(crop, find_panels=False)))
+        patch.setitem(result, "id", "shape:wrong")
+        assert "panel_candidates" not in await view(dict(args, crop=crop))
+        with pytest.raises(ValueError, match="Unconfirmed crop"):
+            await view(dict(args, crop=dict(crop, find_panels=True)))
+    pixels.paste("red", (4, 42, 194, 55))
+    assert (await view(args))["panel_candidates"] == []
+    pixels.paste("black", (0, 0, 200, 120))
+    pixels.paste("white", (7, 6, 72, 116))
+    pixels.paste("orange", (78, 6, 192, 116))
+    assert (await view(args))["panel_candidates"] == [
+        dict(x=29, y=35, width=130, height=220), dict(x=171, y=35, width=228, height=220),
+    ]
+    for change in (dict(ids=["loose:0"]), dict(ids=[]), dict(crop=dict(crop, find_panels="yes"))):
+        with pytest.raises(ValueError, match="find_panels"):
+            await view({**args, **change})
+    for missing in (dict(crop=crop), dict(crop=args["crop"]), dict(crop=args["crop"], ids=["board"])):
+        with pytest.raises(ValueError, match=r"ids=.*shape:.*get_canvas"):
+            await view(missing)
+    for change in (dict(id="shape:other"), dict(crop=None), dict(png="not PNG"), dict(width=199)):
+        result.update(change)
+        with pytest.raises(ValueError, match="crop"):
+            await view(args)
+        result.update(id="shape:board", crop=crop, width=200)
+        result.pop("png", None)
+
+
+async def test_contact_sheet_previews_target_ratio_before_scaling(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    panels = [dict(x=7, y=2, width=42, height=23), dict(x=1, y=28, width=51, height=18)]
+    expected = [dict(x=7, y=4, width=42, height=18), dict(x=5, y=28, width=42, height=18)]
+    args = dict(contact_sheet=True, ids=["shape:a"] * 2, tile_crops=panels, tile_width=21)
+    view = canvas._relay("view_canvas")
+    requests = []
+
+    async def render(action, options, *_, **kwargs):
+        assert options["max_px"] == 21
+        requests.append(options["crop"])
+        png = io.BytesIO()
+        Image.new("RGB", (21, 9)).save(png, "PNG")
+        return dict(id="shape:a", crop=options["crop"], source_width=52, source_height=46,
+                    png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    wide = dict(args, tile_ratio="21:9")
+    centered = await view(wide)
+    tiles = centered["tiles"]
+    assert "trim_px" in centered["placement_review"] and "tile_crops" in centered["placement_review"]
+    assert requests == expected == [t["crop"] for t in tiles]
+    assert [t["trim_px"] for t in tiles] == [
+        dict(left=0, top=2, right=0, bottom=3), dict(left=4, top=0, right=5, bottom=0),
+    ]
+    # Recheck a separate same-size artboard without the original board offset.
+    assert [t["panel_crop"] for t in tiles] == [
+        dict(x=0, y=2, width=42, height=18), dict(x=4, y=0, width=42, height=18),
+    ]
+    assert tiles[0]["crop_margins_px"]["top"] == 4
+    assert panels[0]["height"] == 23
+    keys = [_view_canvas_key("view_canvas", a) for a in (args, wide, dict(wide, tile_ratio="4:5"))]
+    assert all(keys) and len(set(keys)) == 3
+    for bad in (dict(contact_sheet=False), dict(tile_crops=None), dict(tile_width=43),
+                dict(tile_ratio="16:0"), dict(tile_ratio=True), dict(tile_ratio="1:9999"),
+                dict(tile_crops=[panels[0], expected[0]])):
+        with pytest.raises(ValueError):
+            await view({**wide, **bad})
+    assert requests == expected
+    # Exact fits and explicit reframing do not ask for another pass.
+    assert "placement_review" not in await view(dict(wide, tile_crops=expected))
+    shifted = [dict(expected[0], y=2), dict(expected[1], x=1)]
+    explicit = await view(dict(args, tile_crops=shifted))
+    assert "placement_review" not in explicit
+    assert all("panel_crop" not in t for t in explicit["tiles"])
+    assert requests[-2:] == shifted
+    # The centered preview fits, but the declared panel spills beyond the source.
+    with pytest.raises(ValueError):
+        await view(dict(wide, tile_crops=[panels[0], dict(panels[1], x=2)]))
+
+
 async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch):
     import base64
     import io

@@ -75,15 +75,8 @@ SQUARE_1024 = {
     "logo-abstract", "fabric-collage", "naive-illustration",
 }
 WIDE_16_9 = {
-    "banner-design-director", "product-website",
+    "product-website",
 }
-# The non-provisional wide skill is one image; the website
-# skills that remain provisional multi-page sets are covered by CALLS.
-# #1129: restaurant-website left this table for a single 16:9 agent_plan hero.
-# #1137: interior-architectural-visualization left this table for a single 16:9 agent_plan hero.
-# #1123: premium-website left this table for a plaza agent_plan path.
-# #1133: ppt-visual left this table for one 16:9 presentation cover.
-WIDE_16_9_SINGLE = {"banner-design-director"}
 PORTRAIT_3_4 = {"yingzao"}
 PHOTO_SPLIT = {"photo-split-poster"}
 PACKS = set()
@@ -150,13 +143,14 @@ def test_the_typed_table_covers_every_unpinned_missing_skill():
     assert len(ids) == 49
     assert len(declared) == 43  # #911 multi-angle is interactive, not a static delivery row
     assert [sid for sid in ids if sid not in declared and sid != "universal-multi-angle-grid"] == PINNED_MISSING
-    assert TYPED == set(declared) - {  # 8 existing + 2 (logo/character) + 33 typed
+    assert TYPED == set(declared) - {
         "before-after", "universal-multi-angle-grid", "pose-fission", "game-art",
         "linkedin-banner", "clothing-swap", "brand-identity-director",
-        "taobao-product",
+        "taobao-product", "banner-design-director",
         "packaging-design-director", "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "mobile-app-visual-design", "rednote-cover-maker", "poster-differentiated-compiler", "lifestyle-scene", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "logo-animation", "restaurant-website", "interior-architectural-visualization", "crayon-sketch", "promo-ecommerce", "person-swap", "commerce-strategist", "cover-design-director", "premium-website", "ppt-visual", "crt-interface", "motion-poster-generator", "animated-poster", LOGO, CHARACTER,
     }
     assert CALL_PLAN_SKILLS == set(CALLS)
+    assert WIDE_16_9 <= set(CALLS)  # All remaining typed wide entries use the call-plan tests.
     assert VIDEO_SKILLS == VIDEO | {"product-tvc-advertisement-generator", "flash-cut-video", "logo-animation", "motion-poster-generator", "animated-poster"}
 
 
@@ -304,15 +298,6 @@ def test_character_and_rednote_sizes_are_unchanged_from_985():
     assert OUTPUTS["rednote-cover-maker"]["ratio_pixels"]["9:16"] == (1152, 2048)
     # #1056: meta-ads-creative-director moved to agent_plan + AGENT_PLAN_RATIO_PIXELS.
     assert OUTPUTS["meta-ads-creative-director"]["agent_plan"] is True
-
-
-@pytest.mark.parametrize("sid", sorted(WIDE_16_9_SINGLE))
-def test_wide_skills_use_provider_2k(sid):
-    args = apply_generate({"skill": sid, "prompt": "a wide frame"}, sid)
-    assert (args["width"], args["height"], args["ratio"], args["count"]) == (2048, 1152, "16:9", 1)
-    assert args["size_lock"] is True
-    assert (args["width"], args["height"]) != (1024, 1024)
-    assert is_single(sid) is True
 
 
 @pytest.mark.parametrize("sid", sorted(PORTRAIT_3_4))
