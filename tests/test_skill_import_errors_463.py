@@ -106,6 +106,7 @@ def test_zip_with_multiple_skills_imports_only_the_selected_directory() -> None:
         "writesAfterInvalid": 0,
         "id": "typography",
         "name": "Typography",
+        "description": "Poster typography with a quiet palette.",
         "skipped": ["tool.exe"],
         "attachments": {
             "styles/guide.md": "Keep one type family.",

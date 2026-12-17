@@ -40,6 +40,7 @@ def test_edit_chat_saves_same_id_and_leaves_namesake_byte_identical() -> None:
 
 def test_description_set_list_change_and_round_trip() -> None:
     r = report()["desc"]
+    assert r["folded"] == {"name": "Book", "description": "Set a title: keep “白”", "instructions": "Read the brief."}
     flat = 'Posters: "bold" titles second line: \'x\''  # #462 rule: newlines collapse to one space
     assert r.get("created") == {"saved": "Desc", "id": "desc", "description": flat}
     assert f"description: {json.dumps(flat)}\n" in r["md1"]

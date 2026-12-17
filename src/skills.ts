@@ -925,10 +925,27 @@ function unquote(v: string): string {
   return v.replace(/^'(.*)'$/, '$1')
 }
 
+// Catalog descriptions are single-line even when a package uses a literal
+// or folded YAML block. Only consume indented lines belonging to that field.
+function markdownDescription(header: string): string {
+  const field = /^description:([^\r\n]*)/m.exec(header)
+  if (!field) return ''
+  const value = field[1].trim()
+  if (!/^[|>][+-]?(?:[ \t]+#.*)?$/.test(value)) return unquote(value)
+  const lines = header.slice(field.index + field[0].length).split(/\r?\n/)
+  const parts = []
+  for (const line of lines) {
+    if (!line.trim()) continue
+    if (!line.startsWith(' ')) break
+    parts.push(line.trim())
+  }
+  return parts.join(' ')
+}
+
 export function parseMarkdown(text: string): { name: string; description: string; instructions: string } {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text)
   const name = m ? /^name:\s*(.+)$/m.exec(m[1])?.[1].trim() ?? '' : ''
-  const description = m ? unquote(/^description:\s*(.+)$/m.exec(m[1])?.[1].trim() ?? '') : ''
+  const description = m ? markdownDescription(m[1]) : ''
   return { name, description, instructions: (m ? m[2] : text).trim() }
 }
 

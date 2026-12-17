@@ -127,7 +127,7 @@ async function main() {
     const selectedRoot = 'collection/typography/'
     const file = zipFile({
       ...GOOD,
-      [`${selectedRoot}SKILL.md`]: '---\nname: Typography\n---\nSet the type scale.',
+      [`${selectedRoot}SKILL.md`]: '---\nname: Typography\ndescription: |\n  Poster typography\n  with a quiet palette.\ntriggers:\n  - poster\n---\nSet the type scale.',
       [`${selectedRoot}styles/guide.md`]: 'Keep one type family.',
       [`${selectedRoot}styles/SKILL.md`]: 'Style notes for this skill.',
       [`${selectedRoot}tool.exe`]: 'Unsupported tool',
@@ -150,7 +150,7 @@ async function main() {
       const saved = (await S.loadSkills()).find((item) => item.id === skill.id)
       return {
         roots: [...error.roots].sort(), writesBeforeSelection, invalidRejected, writesAfterInvalid,
-        id: skill.id, name: skill.name, skipped, attachments: saved?.files,
+        id: skill.id, name: skill.name, description: saved?.description, skipped, attachments: saved?.files,
         wroteOnlySelected: writes.every((path) => path.startsWith(`comfyart/skills/${skill.id}/`)),
       }
     }
@@ -193,7 +193,8 @@ async function main() {
     const parsed = S.parseMarkdown(files['comfyart/skills/desc/SKILL.md'])
     const kept = await S.skillTool({ action: 'save', id: 'desc', instructions: 'Body 2' })
     const read3 = await S.skillTool({ action: 'read', id: 'desc' }) as { description: string; instructions: string }
-    return { created, md1, list1: list1?.description, changed, read2, parsed, kept, read3 }
+    const folded = S.parseMarkdown('---\r\nname: Book\r\ndescription: >-\r\n  Set a title:\r\n  keep “白”\r\nversion: 2\r\n---\r\nRead the brief.')
+    return { folded, created, md1, list1: list1?.description, changed, read2, parsed, kept, read3 }
   })
   // m2 target: two custom skills share a name; save by id (with that shared name) must update exactly that id.
   out.saveByIdShared = await safe(async () => {
