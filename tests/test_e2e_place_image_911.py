@@ -244,3 +244,44 @@ async def test_dock_keeps_large_png_in_mixed_drop(app_url, mock_ws, ws_forward, 
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()
+
+
+async def test_dock_honors_host_video_limit_in_both_upload_checks(app_url, mock_ws, ws_forward, tmp_path):
+    limit = 22 * 2**20  # Above the separate raster limit as well as tldraw's default.
+    source = (ROOT / "tests/fixtures/skill_media/poster-motion.mp4").read_bytes()
+    # A legal MP4 free-space box reaches the boundary without another media fixture.
+    movie = tmp_path / "boundary.mp4"
+    with movie.open("wb") as f:
+        f.write(source + (limit - len(source)).to_bytes(4, "big") + b"free")
+        f.truncate(limit)
+    oversized = tmp_path / "oversized.mp4"
+    with oversized.open("wb") as f:
+        f.truncate(limit + 1)
+
+    async with pw.async_playwright() as playwright:
+        browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        try:
+            page = await browser.new_page(locale="en-US")
+            await page.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
+            await page.route("**/api/features", lambda route: route.fulfill(json={"max_upload_size": limit}))
+            await page.route("**/api/features", lambda route: route.fulfill(status=503), times=1)
+            await page.goto(app_url + "?project=video-limit&new=1")
+            await page.locator(".ca-composer__mode").wait_for()
+            await page.locator(".lm-loader").wait_for(state="hidden")
+            await page.keyboard.press("Escape")
+            picker = page.locator('.ca-dock input[type=file][accept*=video]')
+            await picker.set_input_files(movie)
+            await page.get_by_text("10 MB", exact=False).first.wait_for(timeout=5000)
+            await picker.set_input_files([movie, oversized])
+            await page.get_by_text(f"{limit // 2**20} MB", exact=False).first.wait_for(timeout=5000)
+            uploaded = await page.wait_for_function("""() => {
+                const e = window.__caEditor
+                const clips = e.getCurrentPageShapes().filter(s => s.type === 'video')
+                const src = clips.length === 1 && e.getAsset(clips[0].props.assetId)?.props.src
+                return src && src.includes('/view?') && src
+            }""", timeout=10000)
+            response = await page.request.get(urljoin(page.url, await uploaded.json_value()))
+            assert response.ok and await response.body() == movie.read_bytes()
+            assert not mock_ws["submits"] and not mock_ws["quotes"]
+        finally:
+            await browser.close()

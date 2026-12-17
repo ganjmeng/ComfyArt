@@ -1,17 +1,36 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import {
   DEFAULT_MAX_ASSET_SIZE, defaultHandleExternalFileAsset, defaultHandleExternalFileContent,
   notifyIfFileNotAllowed, useEditor, useToasts, useTranslation, type Editor, type TLShape,
 } from 'tldraw'
 
+import { api } from '../comfy'
 import { placeEmbed } from '../embeds'
 import { errorText } from '../jobs'
 import { isPdf, placePdf } from '../pdf'
 
 const GAP = 20
 const RASTER_LIMIT = 20 * 1024 * 1024
-const fileLimit = (file: File) =>
-  ['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ? RASTER_LIMIT : DEFAULT_MAX_ASSET_SIZE
+const isVideo = (file: File) => file.type.startsWith('video/')
+
+async function loadVideoLimit(): Promise<number | undefined> {
+  // ComfyUI advertises --max-upload-size in bytes. Older hosts may omit /features.
+  try {
+    const response = await api('/features', { signal: AbortSignal.timeout(2500) })
+    if (response.status === 404) return DEFAULT_MAX_ASSET_SIZE
+    if (response.ok) {
+      const bytes = (await response.json())?.max_upload_size
+      if (typeof bytes === 'number' && bytes >= 1 && bytes <= Number.MAX_SAFE_INTEGER) return Math.floor(bytes)
+    }
+  } catch {
+    // A failed capability request must not prevent ordinary imports.
+  }
+}
+
+function fileLimit(file: File, videoLimit: number) {
+  if (isVideo(file)) return videoLimit
+  return ['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ? RASTER_LIMIT : DEFAULT_MAX_ASSET_SIZE
+}
 
 export function importFiles(editor: Editor, accept: string) {
   const input = document.createElement('input')
@@ -41,12 +60,19 @@ export function DropHandlers({ onError }: { onError: (msg: string) => void }) {
   const editor = useEditor()
   const toasts = useToasts()
   const msg = useTranslation()
+  const hostLimit = useRef<Promise<number> | null>(null)
 
   useEffect(() => {
     // tldraw checks the whole drop and then checks each file again during upload.
-    const options = (file: File) => ({ toasts, msg, maxAssetSize: fileLimit(file) })
-    editor.registerExternalAssetHandler('file', (asset) =>
-      defaultHandleExternalFileAsset(editor, asset, options(asset.file)))
+    const videoLimit = () => hostLimit.current ??= loadVideoLimit().then((limit) => {
+      // Share a single lookup, but don't pin a temporary failure for the whole session.
+      if (limit === undefined) hostLimit.current = null
+      return limit ?? DEFAULT_MAX_ASSET_SIZE
+    })
+    editor.registerExternalAssetHandler('file', async (asset) => {
+      const limit = isVideo(asset.file) ? await videoLimit() : DEFAULT_MAX_ASSET_SIZE
+      return defaultHandleExternalFileAsset(editor, asset, { toasts, msg, maxAssetSize: fileLimit(asset.file, limit) })
+    })
     editor.registerExternalContentHandler('files', async ({ point, files }) => {
       const rest: File[] = []
       for (const file of files) {
@@ -59,11 +85,17 @@ export function DropHandlers({ onError }: { onError: (msg: string) => void }) {
       }
       // Keep the original file count for tldraw's batch limit. For mixed drops,
       // reject oversized files with their own limit before passing one ordered batch.
-      const accepted = rest.length > editor.options.maxFilesAtOnce ? rest
-        : rest.filter((file) => file.size <= DEFAULT_MAX_ASSET_SIZE || notifyIfFileNotAllowed(editor, file, options(file)))
+      const tooMany = rest.length > editor.options.maxFilesAtOnce
+      const limit = !tooMany && rest.some(isVideo) ? await videoLimit() : DEFAULT_MAX_ASSET_SIZE
+      const accepted = tooMany ? rest : rest.filter((file) => {
+        const maxAssetSize = fileLimit(file, limit)
+        return file.size <= maxAssetSize || notifyIfFileNotAllowed(editor, file, { toasts, msg, maxAssetSize })
+      })
       if (!accepted.length) return
       const before = new Set(editor.getCurrentPageShapeIds())
-      await defaultHandleExternalFileContent(editor, { point, files: accepted }, { toasts, msg, maxAssetSize: RASTER_LIMIT })
+      await defaultHandleExternalFileContent(editor, { point, files: accepted }, {
+        toasts, msg, maxAssetSize: Math.max(RASTER_LIMIT, limit),
+      })
       const added = editor.getCurrentPageShapes().filter((s) => !before.has(s.id) && s.parentId === editor.getCurrentPageId())
       if (added.length > 1) lineUp(editor, added)
     })
