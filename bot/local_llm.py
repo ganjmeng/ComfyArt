@@ -424,7 +424,7 @@ def _view_canvas_key(name: str, args: dict) -> str:
     return f"view:{size}:" + json.dumps(targets, separators=(",", ":"))
 
 
-def _crop_readback(args: dict, reply: dict, image: str):
+def _crop_readback(args: dict, reply: dict, image: str, *, review: bool):
     """Validate source geometry at any preview size. Fingerprint only full-resolution pixels."""
     from PIL import Image
 
@@ -450,8 +450,13 @@ def _crop_readback(args: dict, reply: dict, image: str):
             if png.size != size:
                 return None
             png.load()
-            digest = hashlib.sha256(png.convert("RGBA").tobytes()).digest() if size == (w, h) else None
-            return (target, sw, sh, x, y, w, h), digest
+            key = (target, sw, sh, x, y, w, h)
+            if size != (w, h):
+                return key, None, None
+            from ..api.bot_media import similar_marks
+
+            rgba = png.convert("RGBA")
+            return key, hashlib.sha256(rgba.tobytes()).digest(), similar_marks(rgba, x, y) if review else None
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return None
 
@@ -2245,6 +2250,13 @@ KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM e
 _TOOL_IMAGES_PREFIX = "Images returned by "
 
 
+def _view_call_label(call_id: str, position: int) -> str:
+    """After grouping and pruning, not every tool reply has a matching image."""
+    if isinstance(call_id, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", call_id):
+        return f"tool_call_id={call_id}"
+    return f"Tool call #{position} in this batch."
+
+
 def _paired_review_preview(items: list[dict]) -> dict | None:
     """Bind each crop to its shape and source origin, even for two reads of one shape."""
     from ..api.bot_media import planner_crop_pair
@@ -2263,7 +2275,8 @@ def _paired_review_preview(items: list[dict]) -> dict | None:
     if pair is None:
         return None
     order, url = pair
-    caption = f"{_TOOL_IMAGES_PREFIX}view_canvas, {order} by source (x,y): " + ", ".join(labels)
+    calls = ", ".join(_view_call_label(item["id"], i) for i, item in enumerate(items, 1))
+    caption = f"{_TOOL_IMAGES_PREFIX}view_canvas, {order} ({calls}) by source (x,y): " + ", ".join(labels)
     return {"role": "user", "content": [
         {"type": "text", "text": caption},
         {"type": "image_url", "image_url": {"url": url}},
@@ -3335,11 +3348,14 @@ class LocalLlmProvider(AgentProvider):
             _remember_review_inputs(review_inputs, args, result_text)
         if (crop_baselines is not None and successful_tool and view_key.startswith("crop:")
                 and len(images) == 1 and (reply := _json_obj(result_text))):
-            sample = await asyncio.to_thread(_crop_readback, args, reply, images[0])
+            review = turn.user_text.startswith("[Review: ON]\n\n")
+            sample = await asyncio.to_thread(_crop_readback, args, reply, images[0], review=review)
             if sample is not None:
-                key, digest = sample
-                if turn.user_text.startswith("[Review: ON]\n\n"):
+                key, digest, marks = sample
+                if review:
                     item["review_crop"] = (key, images[0])
+                    if marks:
+                        reply["similar_marks"] = marks
                 from ..api.mcp_tools.canvas import crop_measurements
                 reply.update(crop_measurements(*key[1:]))
                 # A canvas edit invalidates preview deduplication, but keep the first sample this turn.

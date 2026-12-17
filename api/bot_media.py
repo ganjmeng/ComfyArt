@@ -4,6 +4,7 @@ import math
 import threading
 import warnings
 from collections import deque
+from itertools import groupby, pairwise
 
 import av
 from PIL import Image, ImageChops, ImageDraw, ImageStat
@@ -141,6 +142,44 @@ def _encode_planner(im: Image.Image) -> dict:
     raw = buf.getvalue()
     return {"data": base64.b64encode(raw).decode("ascii"), "media_type": "image/jpeg",
             "width": width, "height": height, "jpeg_bytes": len(raw)}
+
+
+def similar_marks(rgba: Image.Image, x: int, y: int) -> dict | None:
+    """Locate one adjacent high-contrast shape repeat for inspection, without inferring text."""
+    def spans(projection):
+        start = 0
+        for ink, run in groupby(projection):
+            end = start + sum(1 for _ in run)
+            if ink:
+                yield start, end
+            start = end
+
+    # Only small 1x detail reads. Blank rows/columns separate bands and marks.
+    if rgba.width > 1024 or rgba.height > 512:
+        return None
+    gray = Image.new("L", rgba.size, 128)
+    gray.paste(rgba.convert("L"), mask=rgba.getchannel("A"))
+    # Test light and dark ink. A second pass includes antialiased strokes at small sizes.
+    inverse = ImageChops.invert(gray)
+    for layer, cutoff in ((gray, 230), (inverse, 230), (gray, 160), (inverse, 160)):
+        mask = layer.point(lambda p: 255 * (p >= cutoff))
+        for top, bottom in spans(mask.getprojection()[1]):
+            h = bottom - top
+            if not 12 <= h <= 128:
+                continue
+            row = mask.crop((0, top, mask.width, bottom))
+            for (left, end), (right, last) in pairwise(spans(row.getprojection()[0])):
+                w = end - left
+                if not h / 2 <= w <= h * 1.5 or right - end > h / 2 or abs(last - right - w) > 1:
+                    continue
+                a = row.crop((left, 0, end, h))
+                b = row.crop((right, 0, last, h)).resize(a.size, Image.Resampling.NEAREST)
+                # Ignore specks and solid blocks. Compare stroke intersection over union.
+                union = ImageChops.lighter(a, b).histogram()[255]
+                if (0.1 * w * h <= union <= 0.75 * w * h
+                        and ImageChops.darker(a, b).histogram()[255] >= 0.75 * union):
+                    return dict(x=x + left, y=y + top, next_x=x + right, width=w, height=h)
+    return None
 
 
 def planner_crop_pair(first: bytes, second: bytes) -> tuple[str, str] | None:

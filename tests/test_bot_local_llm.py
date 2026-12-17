@@ -162,7 +162,7 @@ class TestAgentLoop:
     async def test_paired_crops_keep_previous_details_at_preview_scale(self, monkeypatch, review):
         import base64
         import io
-        from PIL import Image
+        from PIL import Image, ImageDraw
 
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
         requests, reads = [], []
@@ -176,7 +176,8 @@ class TestAgentLoop:
             for key in ("ab", "ab", "a", "")[len(requests) - 1]:
                 y = 0 if len(requests) == 2 else 96
                 args = dict(ids=["shape:" + key], crop=dict(x=0, y=y, width=160, height=64))
-                calls.append(dict(id=f"{key}{len(requests)}", type="function",
+                call_id = "bad\nlabel" if key == "b" else f"{key}{len(requests)}"
+                calls.append(dict(id=call_id, type="function",
                                   function=dict(name="view_canvas", arguments=json.dumps(args))))
             return {"choices": [{"message": dict(content="" if calls else "done", tool_calls=calls)}]}
 
@@ -184,7 +185,14 @@ class TestAgentLoop:
             target = args["ids"][0]
             reads.append(target)
             data = io.BytesIO()
-            Image.new("RGB", (160, 64), "red" if target.endswith("a") else "blue").save(data, "PNG")
+            im = Image.new("RGB", (160, 64), "red" if target.endswith("a") else "blue")
+            # A legitimate repeat is evidence of a shape, never a spelling verdict.
+            draw = ImageDraw.Draw(im)
+            for x in (8, 36):
+                draw.rectangle((x, 16, x + 19, 35), outline="white", width=3)
+            if target.endswith("b"):
+                draw.rectangle((41, 21, 50, 30), fill="white")
+            im.save(data, "PNG")
             reply = dict(id=target, source_width=160, source_height=160, width=160, height=64, crop=args["crop"])
             return json.dumps(reply), ["data:image/png;base64," + base64.b64encode(data.getvalue()).decode()]
 
@@ -197,8 +205,14 @@ class TestAgentLoop:
         rows = [m["content"] for m in requests[2]["messages"][2:] if m["role"] == "user"
                 and m["content"][1]["type"] == "image_url"]
         assert len(rows) == 2
+        replies = [json.loads(m["content"]) for m in requests[2]["messages"] if m["role"] == "tool"]
+        assert len(replies) == 4
+        assert [r["similar_marks"] for r in replies if "similar_marks" in r] == (
+            [dict(x=8, y=y, next_x=36, width=20, height=20) for y in (112, 16)] if review else [])
         if review:
-            for (caption, part), y in zip(rows, [96, 0]):
+            for index, ((caption, part), y) in enumerate(zip(rows, [96, 0]), 1):
+                assert f"tool_call_id=a{index}" in caption["text"] and "Tool call #2" in caption["text"]
+                assert "bad" not in caption["text"]
                 assert caption["text"].endswith(f"shape:a (0,{y}) 160x64, shape:b (0,{y}) 160x64")
                 panel = Image.open(io.BytesIO(base64.b64decode(part["image_url"]["url"].split(",")[1])))
                 assert panel.size == (160, 136)
