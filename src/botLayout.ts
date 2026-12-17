@@ -157,7 +157,7 @@ function describe(editor: Editor, shape: TLShape) {
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
-    ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
+    ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color, text_stroke: text.stroke } : {}),
     ...(crop ? { crop: {
       left: image.flipX ? 1 - crop.bottomRight.x : crop.topLeft.x,
       top: image.flipY ? 1 - crop.bottomRight.y : crop.topLeft.y,
@@ -372,7 +372,10 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
 }
 
-function textStyleProps({ font, font_weight: weight, line_height: line, letter_spacing: letter }: Args): Partial<TextShape['props']> {
+function textStyleProps({ font, font_weight: weight, line_height: line, letter_spacing: letter, text_stroke: stroke }: Args): Partial<TextShape['props']> {
+  if (stroke !== undefined && (typeof stroke !== 'string' || (stroke !== '' && !/^#[0-9a-f]{6}$/i.test(stroke)))) {
+    throw new CanvasInputError('text_stroke must be #RRGGBB or an empty string')
+  }
   if (font !== undefined && (typeof font !== 'string' || !cssFamily(font))) {
     throw new CanvasInputError('font must be a non-empty family name')
   }
@@ -386,6 +389,7 @@ function textStyleProps({ font, font_weight: weight, line_height: line, letter_s
     throw new Error('letter_spacing must be a finite number of at least -20 px')
   }
   return {
+    ...(stroke === undefined ? {} : { stroke }),
     ...(font === undefined ? {} : { font: font.trim() }),
     ...(weight === undefined ? {} : { weight }),
     ...(line === undefined ? {} : { line }),
@@ -734,7 +738,12 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         ...(u.font_size !== undefined ? { size: u.font_size } : {}),
         ...textStyleProps(u),
       }
-      const restyle = Object.keys(textStyle).length > 0
+      if (u.text_stroke !== undefined && (shape.type !== TEXT || editor.getIsReadonly() ||
+          editor.isShapeOrAncestorLocked(shape) || editor.getAncestorPageId(shape) !== editor.getCurrentPageId())) {
+        throw new CanvasInputError('text_stroke updates require an editable text shape on this page')
+      }
+      // An outline changes paint, not text metrics.
+      const restyle = Object.keys(textStyle).some(key => key !== 'stroke')
       if (shape.type !== TEXT) {
         if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
         if (restyle) throw new Error('font, font_size, font_weight, line_height and letter_spacing require an editable text shape')

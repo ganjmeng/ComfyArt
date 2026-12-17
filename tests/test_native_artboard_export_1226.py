@@ -113,7 +113,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             overlay = (await call("add_gradient_shape", fade))["id"]
             label = (await call("add_text", {
                 "frame": frame, "x": 10, "y": 100, "width": 180, "font_size": 20, "line_height": 1.0,
-                "letter_spacing": -0.5, "text": "Title",
+                "letter_spacing": -0.5, "text": "Title", "text_stroke": "#123ABC",
             }))["id"]
             page_shape_ids = "() => window.__caEditor.getCurrentPageShapes().map(shape => shape.id)"
             before_arrow = set(await page.evaluate(page_shape_ids))
@@ -149,19 +149,25 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await call("update_shapes", {"updates": [{"id": label, "line_height": 0.4}]}, error="line_height")
             await call("style_text", {"id": label}, error="requires id and at least one text style")
             await call("style_text", {"id": label, "font": " , "}, error="font must")
-            await call("style_text", {"id": label, "font": "serif"})
-            assert (await call("get_canvas", {"ids": [label]}))["shapes"][0]["font"] == "serif"
+            initial = (await call("get_canvas", {"ids": [label]}))["shapes"][0]
+            assert initial["text_stroke"] == "#123ABC"
+            await call("style_text", {"id": label, "font": "serif", "text_stroke": "#ABC123"})
+            restyled = (await call("get_canvas", {"ids": [label]}))["shapes"][0]
+            assert restyled["font"] == "serif"
+            assert restyled["text_stroke"] == "#ABC123"
             await call("style_text", {"id": label, "font_size": 0}, error="finite positive")
             for invalid, hint in [({"font": "mono"}, "require an editable text shape"),
                                   ({"font_weight": 700}, "require an editable text shape"),
                                   ({"line_height": 1}, "require an editable text shape"),
                                   ({"letter_spacing": 1}, "require an editable text shape"),
+                                  ({"text_stroke": "#456DEF"}, "require an editable text shape"),
                                   ({"text": "Wrong layer"}, "get_canvas")]:
-                await call("update_shapes", {"updates": [{"id": label, "text": "Unexpected"},
+                await call("update_shapes", {"updates": [{"id": label, "text": "Unexpected", "text_stroke": "#FFFFFF"},
                                                           {"id": child, **invalid}]}, error=hint)
+            assert (await call("get_canvas", {"ids": [label]}))["shapes"][0]["text_stroke"] == "#ABC123"
             await call("style_text", {"id": label, "font_size": 24, "font_weight": 650,
                                       "line_height": 1.5, "letter_spacing": 1.5})
-            await call("update_shapes", {"updates": [{"id": label, "font": " sans-serif "}]})
+            await call("update_shapes", {"updates": [{"id": label, "font": " sans-serif ", "text_stroke": ""}]})
             styled = await measured_height(spaced)
             scene = await call("get_canvas", {})
             layers = {s["id"]: s for s in scene["shapes"]}
@@ -172,6 +178,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert not (await call("get_canvas", {"ids": []}))["shapes"]
             text = layers[label]
             assert text["font"] == "sans-serif"
+            assert text["text_stroke"] == ""
             assert 71 <= styled <= 73 and text["line_height"] == 1.5 and text["letter_spacing"] == 1.5
             assert (text["font_size"], text["font_weight"], text["name"]) == (24, 650, "Title\nCaption")
 
@@ -227,7 +234,8 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             query = {"export_revisions_for": [frame]}
             live = (await call("get_canvas", query))["export_revisions"][frame]
             assert live["content_revision"] == result["content_revision"]
-            await call("add_text", {"frame": frame, "text": "Revised title", "x": 10, "y": 10})
+            new_label = (await call("add_text", {"frame": frame, "text": "Revised title", "x": 10, "y": 10}))["id"]
+            assert (await call("get_canvas", {"ids": [new_label]}))["shapes"][0]["text_stroke"] == ""
             revised = (await call("get_canvas", query))["export_revisions"][frame]
             assert revised["content_revision"] != live["content_revision"]
             updated = await call("export_artboard", args)
