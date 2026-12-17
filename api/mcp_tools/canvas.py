@@ -1508,6 +1508,8 @@ SPECS: dict[str, dict] = {
         "For a portable ZIP, use visible, uncropped static image URLs from get_canvas in img src. "
         "Responsive img and picture source srcset may list those URLs with width or density descriptors. "
         "Keep sizes and media rules in the markup. CSS URLs and links stay unchanged. "
+        "Frame photos with object-fit and object-position on img elements. Keep the subject "
+        "and primary action clear of each other on narrow and wide screens. "
         'For scripted same-page navigation, keep href="#section" for fallback. Preview can rewrite it '
         'to about:srcdoc#section. Mark these links with data-nav, bind via a[data-nav] and read link.hash '
         'instead of matching raw href. Keep focus and aria-current in sync with the destination.',
