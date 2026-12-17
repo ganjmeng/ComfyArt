@@ -268,6 +268,38 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 assert sum(histogram[1:255]) > 0
                 assert projection["projected_pixels"] == sum(histogram[1:])
 
+            cylinder = {"sweep_deg": 120, "bow": 0.2, "shade": 0.6}
+            wrap = {"quad": [0, 0, 1, 0, 1, 1, 0, 1], "feather_px": 1, "cylinder": cylinder}
+            before_wrap = await page.evaluate(children, frame_id)
+            for invalid in (
+                {"sweep_deg": 120, "bow": 0.2},
+                {**cylinder, "sweep_deg": 181},
+                {**cylinder, "bow": -0.26},
+                {**cylinder, "shade": 1.01},
+            ):
+                rejected = await call("place_image", {**perspective, "perspective": {**wrap, "cylinder": invalid}})
+                assert rejected["isError"]
+            assert await page.evaluate(children, frame_id) == before_wrap
+
+            wrapped = await call("place_image", {**perspective, "perspective": wrap})
+            assert not wrapped["isError"], wrapped["content"]
+            wrapped_id = json.loads(wrapped["content"][0]["text"])["id"]
+            wrapped_src = await page.evaluate("""id => {
+              const editor = window.__caEditor;
+              return editor.getAsset(editor.getShape(id).props.assetId).props.src;
+            }""", wrapped_id)
+            wrapped_file = await page.request.get(urljoin(page.url, wrapped_src))
+            assert wrapped_file.ok
+            with Image.open(BytesIO(await wrapped_file.body())) as png:
+                assert (png.mode, png.size) == ("RGBA", (112, 72))
+                assert png.getpixel((56, 5))[3] == png.getpixel((5, 66))[3] == 0
+                assert png.getpixel((5, 5))[3] == png.getpixel((56, 66))[3] == 255
+                center, edge = (png.getpixel((x, 36)) for x in (56, 5))
+                assert center == (80, 130, 200, 255)
+                # Arc length, not linear x, maps this shaded point to the white source mark.
+                assert png.getpixel((98, 57)) == (180, 180, 180, 255)
+                assert edge[3] == 255 and all(e < c for e, c in zip(edge[:3], center[:3]))
+
             source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
             assert source.ok and await source.body() == SOURCE
             assert not mock_ws["submits"] and not mock_ws["quotes"]

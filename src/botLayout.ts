@@ -787,6 +787,10 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   },
   place_keyed_image: (editor, args) => placeRasterCopy(editor, args, false),
   place_projected_image: (editor, args) => placeRasterCopy(editor, args, true),
+  place_cylindrical_image: (editor, args) => {
+    if (!args.perspective?.cylinder) throw new CanvasInputError('Missing cylinder')
+    return placeRasterCopy(editor, args, true)
+  },
   place_image: (editor, args) => {
     if ('edge_key' in args || 'perspective' in args) throw new CanvasInputError('Raster copies require the updated server')
     if (args.skill_image !== undefined || args._attached_image !== undefined) return placeSourceImage(editor, args)

@@ -305,11 +305,21 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             spec = args["perspective"]
             if ("edge_key" in args or "skill_image" in args or not isinstance(args.get("id"), str)
                     or not args["id"].startswith("shape:") or not isinstance(spec, dict)
-                    or spec.keys() != {"quad", "feather_px"} or not isinstance(spec["quad"], list)
+                    or spec.keys() - {"cylinder"} != {"quad", "feather_px"} or not isinstance(spec["quad"], list)
                     or len(spec["quad"]) != 8 or any(type(n) not in (int, float) or not 0 <= n <= 1 for n in spec["quad"])
                     or type(spec["feather_px"]) not in (int, float) or not 0 <= spec["feather_px"] <= 32):
                 raise ValueError("perspective requires a canvas id, eight normalized coordinates and feather_px 0-32, without edge_key")
-            return await submit_command("place_projected_image", args, PROJECT.get(), SLOW_S, chat=BOT_CHAT_ID.get())
+            command = "place_projected_image"
+            if "cylinder" in spec:
+                wrap = spec["cylinder"]
+                bounds = {"sweep_deg": (1, 180), "bow": (-0.25, 0.25), "shade": (0, 1)}
+                if (not isinstance(wrap, dict) or wrap.keys() != bounds.keys()
+                        or any(type(wrap[k]) not in (int, float) or not lo <= wrap[k] <= hi
+                               for k, (lo, hi) in bounds.items())):
+                    raise ValueError("cylinder needs sweep_deg 1–180, bow -0.25–0.25 and shade 0–1")
+                # A page with only planar projection must never flatten a curved placement.
+                command = "place_cylindrical_image"
+            return await submit_command(command, args, PROJECT.get(), SLOW_S, chat=BOT_CHAT_ID.get())
         if action == "place_image" and "edge_key" in args:
             key = args["edge_key"]
             if ("skill_image" in args or not isinstance(args.get("id"), str)
@@ -1591,9 +1601,18 @@ SPECS: dict[str, dict] = {
              "quad": {"type": "array", "minItems": 8, "maxItems": 8,
                       "items": {"type": "number", "minimum": 0, "maximum": 1}},
              "feather_px": {"type": "number", "minimum": 0, "maximum": 32},
+             "cylinder": {**_schema({
+                 "sweep_deg": {"type": "number", "minimum": 1, "maximum": 180},
+                 "bow": {"type": "number", "minimum": -0.25, "maximum": 0.25},
+                 "shade": {"type": "number", "minimum": 0, "maximum": 1},
+             }, ["sweep_deg", "bow", "shade"]),
+                 "description": "Optional upright cylinder inside the quad. Crop only the visible arc of flat artwork "
+                 "(180 degrees shows half a full wrap). Bow shifts the center down (+) or up (-) as a fraction of "
+                 "quad height. Shade darkens sides by this fraction. Use zero for unchanged color. "
+                 "Check both rims, endpoints and lettering against the source before reuse."},
          }, ["quad", "feather_px"]),
-             "description": "Project an opaque project PNG/JPEG shape crop onto a flat surface in a separate PNG layer. "
-             "Use integer width and height. Map crop corners TL TR BR BL to a convex clockwise quad of xy pairs "
+             "description": "Project an opaque project PNG/JPEG shape crop onto a flat or cylindrical surface in a separate PNG layer. "
+             "Use integer width and height. Enclose the surface with a convex clockwise quad TL TR BR BL of xy pairs "
              "flattened to 8 numbers normalized within this destination rectangle. Feather inward in output pixels. "
              "Excludes edge_key. Returns projected_pixels instead of scales. Check seams, folds and resolution."},
          "edge_key": {**_schema({

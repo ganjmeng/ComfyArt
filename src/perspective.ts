@@ -1,6 +1,31 @@
 // Map an opaque source rectangle to a convex quad in a transparent local layer.
 type Crop = { left: number; top: number; right: number; bottom: number }
-type Perspective = { quad: number[]; feather_px: number }
+type Cylinder = { sweep_deg: number; bow: number; shade: number }
+type Perspective = { quad: number[]; feather_px: number; cylinder?: Cylinder }
+
+// The quad encloses the entire curved patch. Inverse orthographic projection
+// recovers the arc length to sample, and the surface depth at that position.
+function cylindricalMap({ sweep_deg, bow, shade }: Cylinder) {
+  if (!Number.isFinite(sweep_deg) || sweep_deg < 1 || sweep_deg > 180 ||
+      !Number.isFinite(bow) || Math.abs(bow) > 0.25 ||
+      !Number.isFinite(shade) || shade < 0 || shade > 1) {
+    throw new Error('Invalid cylinder sweep_deg, bow or shade')
+  }
+  const halfAngle = sweep_deg * Math.PI / 360
+  const radius = Math.sin(halfAngle)
+  const depth = 1 - Math.cos(halfAngle)
+  return (x: number, y: number) => {
+    const offset = Math.max(-1, Math.min(1, (2 * x - 1) * radius))
+    const falloff = (1 - Math.sqrt(1 - offset * offset)) / depth
+    const top = Math.max(0, bow) - bow * falloff
+    return {
+      u: 0.5 + Math.asin(offset) / (2 * halfAngle),
+      v: (y - top) / (1 - Math.abs(bow)),
+      gain: 1 - shade * falloff,
+      height: 1 - Math.abs(bow),
+    }
+  }
+}
 
 export function projection(width: number, height: number, spec: Perspective) {
   const { quad, feather_px: feather } = spec ?? {}
@@ -9,6 +34,7 @@ export function projection(width: number, height: number, spec: Perspective) {
       !Number.isFinite(feather) || feather < 0 || feather > 32) {
     throw new Error('Perspective needs integer dimensions, four normalized xy pairs and feather_px from 0 to 32')
   }
+  const wrap = spec.cylinder === undefined ? undefined : cylindricalMap(spec.cylinder)
   const points = [0, 2, 4, 6].map(i => ({ x: quad[i] * width, y: quad[i + 1] * height }))
   const edges = points.map((p, i) => {
     const q = points[(i + 1) % 4]
@@ -60,15 +86,27 @@ export function projection(width: number, height: number, spec: Perspective) {
       for (let x = 0.5; x < width; x++) {
         const l = left(x, y)
         const t = top(x, y)
-        const distance = Math.min(l, t, right(x, y), bottom(x, y))
+        let distance = Math.min(l, t, right(x, y), bottom(x, y))
         if (distance < 0) continue
-        const alpha = Math.round(255 * Math.min(1, (distance + 0.5) / (1 + feather)))
-        if (!alpha) continue
         const X = l / sx
         const Y = t / sy
         const factor = d / (1 - (1 - d / a) * X - (1 - d / b) * Y)
-        const u = Math.max(minX, Math.min(maxX, ox + w * X * factor / a - 0.5))
-        const v = Math.max(minY, Math.min(maxY, oy + h * Y * factor / b - 0.5))
+        let tx = X * factor / a
+        let ty = Y * factor / b
+        let gain = 1
+        if (wrap) {
+          const mapped = wrap(tx, ty)
+          if (mapped.v < 0 || mapped.v > 1) continue
+          tx = mapped.u
+          ty = mapped.v
+          gain = mapped.gain
+          const span = (t + bottom(x, y)) * mapped.height
+          distance = Math.min(distance, span * Math.min(ty, 1 - ty))
+        }
+        const alpha = Math.round(255 * Math.min(1, (distance + 0.5) / (1 + feather)))
+        if (!alpha) continue
+        const u = Math.max(minX, Math.min(maxX, ox + w * tx - 0.5))
+        const v = Math.max(minY, Math.min(maxY, oy + h * ty - 0.5))
         const i = Math.floor(u)
         const j = Math.floor(v)
         const du = u - i
@@ -81,7 +119,7 @@ export function projection(width: number, height: number, spec: Perspective) {
           const k = start + c
           const row1 = src.data[k] * (1 - du) + src.data[k + dx] * du
           const row2 = src.data[k + dy] * (1 - du) + src.data[k + dy + dx] * du
-          out.data[index + c] = row1 * (1 - dv) + row2 * dv
+          out.data[index + c] = (row1 * (1 - dv) + row2 * dv) * gain
         }
         out.data[index + 3] = alpha
         count++
