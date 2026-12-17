@@ -2,8 +2,9 @@
 import { FrameToolbar } from '../../../src/ui/FrameToolbar'
 import { getAssetUrlsByImport } from '@tldraw/assets/imports.vite'
 import { createRoot } from 'react-dom/client'
-import { AssetRecordType, Tldraw, createShapeId, type Editor, type TLComponents } from 'tldraw'
+import { AssetRecordType, Tldraw, createShapeId, type Editor, type TLComponents, type TLShapeId } from 'tldraw'
 import { ImageToolbar } from '../../../src/ui/ImageToolbar'
+import { MultiToolbar } from '../../../src/ui/MultiToolbar'
 import { GENERATOR, GENERATOR_DEFAULTS, GeneratorShapeUtil } from '../../../src/shapes/GeneratorShape'
 import { ComfyImageShapeUtil } from '../../../src/shapes/SvgImageShape'
 import { resultsAtom } from '../../../src/jobs'
@@ -27,7 +28,7 @@ const components: TLComponents = {
 
 function place(editor: Editor) {
   const file = new URL(state === 'failed' ? 'fail.png' : 'path.png', location.href).href
-  const original = q.has('frame') ? '/comfyart/svg_download?url=fixture' : new URL(state === 'failed' ? 'text_only.svg' : 'path.svg', location.href).href
+  const original = q.has('frame') || q.has('multi') ? '/comfyart/svg_download?url=fixture' : new URL(state === 'failed' ? 'text_only.svg' : 'path.svg', location.href).href
   const originalName = state === 'failed' ? 'text_only.svg' : 'path.svg'
   if (state === 'rejected') {
     const id = createShapeId()
@@ -66,24 +67,29 @@ function place(editor: Editor) {
   }])
   const id = createShapeId()
   editor.createShape({ id, type: 'image', x: 120, y: 96, props: { assetId, w: 280, h: 280 } })
+  const png = (name: string, parentId?: TLShapeId) => {
+    const key = AssetRecordType.createId()
+    editor.createAssets([{ ...editor.getAsset(assetId)!, id: key, meta: {},
+      props: { name, src: file, w: 32, h: 32, mimeType: 'image/png', isAnimated: false } }])
+    const image = createShapeId()
+    editor.createShape({
+      id: image, type: 'image', parentId, x: parentId ? 0 : 120, y: parentId ? 0 : 400,
+      props: { assetId: key, w: 32, h: 32 },
+    })
+    return image
+  }
   if (q.has('frame')) {
     const frame = createShapeId()
     editor.createShape({ id: frame, type: 'frame', x: 100, y: 76, props: { w: 320, h: 320, name: 'Artwork' } })
     editor.reparentShapes([id], frame)
     if (q.has('groups')) {
-      const png = (name: string) => {
-        const key = AssetRecordType.createId()
-        editor.createAssets([{ ...editor.getAsset(assetId)!, id: key, meta: {},
-          props: { name, src: file, w: 32, h: 32, mimeType: 'image/png', isAnimated: false } }])
-        const image = createShapeId()
-        editor.createShape({ id: image, type: 'image', parentId: frame, props: { assetId: key, w: 32, h: 32 } })
-        return image
-      }
       const groupId = createShapeId()
-      editor.groupShapes([id, png('Mark.png')], { groupId })
-      editor.groupShapes([groupId, png('mark.PNG')])
+      editor.groupShapes([id, png('Mark.png', frame)], { groupId })
+      editor.groupShapes([groupId, png('mark.PNG', frame)])
     }
     editor.select(frame)
+  } else if (q.has('multi')) {
+    editor.select(id, png('Mark.png'))
   } else editor.select(id)
   editor.zoomToBounds({ x: 80, y: 40, w: 360, h: 420 }, { inset: 32 })
   ;(globalThis as { __svg826Ready?: boolean }).__svg826Ready = true
@@ -106,6 +112,7 @@ export async function mount() {
     <Tldraw assetUrls={assetUrls} shapeUtils={[ComfyImageShapeUtil, GeneratorShapeUtil]} components={components} onMount={place}>
       <ImageToolbar onError={() => {}} />
       <FrameToolbar onError={console.error} />
+      {q.has('multi') && <MultiToolbar onError={console.error} />}
     </Tldraw>,
   )
 }

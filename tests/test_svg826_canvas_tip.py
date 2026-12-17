@@ -191,3 +191,24 @@ def test_frame_downloads_original_svg(browser, fixture_page):
     with page.expect_console_message(predicate=lambda msg: "请求失败（path.svg）" in msg.text):
         page.get_by_title("打包下载", exact=True).click()
     page.close()
+
+
+def test_multi_selection_downloads_original_svg_and_png(browser, fixture_page):
+    original = (ROOT / "tests/fixtures/svg826/path.svg").read_bytes()
+    page = browser.new_page(viewport={"width": 1200, "height": 760})
+    try:
+        page.route("**/comfyart/svg_download?*", lambda route: route.fulfill(body=original, content_type="image/svg+xml"))
+        page.goto(f"{fixture_page}/?multi")
+        png = page.request.get(f"{fixture_page}/path.png").body()
+        page.locator(".ca-toolbar").get_by_title("下载", exact=True).click()
+        downloads = []
+        page.on("download", lambda download: downloads.append(download))
+        with page.expect_event("download", predicate=lambda _: len(downloads) == 2):
+            page.locator(".ca-menu--bar").get_by_role("button", name="下载", exact=True).click()
+        assert sorted(download.suggested_filename for download in downloads) == ["Mark.png", "path.svg"]
+        assert {download.suggested_filename: download.path().read_bytes() for download in downloads} == {
+            "path.svg": original,
+            "Mark.png": png,
+        }
+    finally:
+        page.close()
