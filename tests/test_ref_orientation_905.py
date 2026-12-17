@@ -137,18 +137,22 @@ def test_planner_uses_display_pixels_once(orientation, red_at):
             assert im.getpixel(red_at)[0] > 230
 
 
-def test_exif_rotation_survives_alpha_compositing_and_reduction():
+@pytest.mark.parametrize("indexed", [False, True], ids=["rgba", "palette-key"])
+def test_exif_rotation_survives_alpha_compositing_and_reduction(indexed):
     from ComfyArt.api.bot_media import planner_jpeg
 
-    source = Image.new("RGBA", (6272, 64))
+    source = Image.new("RGBA", (6272, 64), (255, 0, 0, 0))
     source.paste("white", (0, 0, 3136, 64))
+    if indexed:
+        source = source.convert("P", palette=Image.Palette.ADAPTIVE, colors=2)
     buf = io.BytesIO()
     exif = source.getexif()
     exif[274] = 8
+    exif[315] = "source author"
     source.save(buf, "PNG", exif=exif)
     preview = planner_jpeg(buf.getvalue())
     with Image.open(io.BytesIO(base64.b64decode(preview["data"]))) as im:
-        assert im.size == (16, 1568)
+        assert im.size == (16, 1568) and not im.getexif()
         assert im.getpixel((8, 32)) == (229, 229, 229)
         assert im.getpixel((8, 1200)) == (255, 255, 255)
 

@@ -6,7 +6,7 @@ import warnings
 from collections import deque
 
 import av
-from PIL import Image, ImageChops, ImageDraw, ImageOps, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 from ._common import view_path
 
@@ -132,14 +132,13 @@ class ImageUnreadable(Exception):
     """The chat attachment is not a local image file, or its pixels do not decode."""
 
 
-def _encode_planner(im: Image.Image, orientation: int) -> dict:
+def _encode_planner(im: Image.Image) -> dict:
     frame = im.convert("RGB")
     frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
-    # Reduction and alpha compositing can drop EXIF. Rotate only the bounded
-    # thumbnail, then send upright pixels without tagging them a second time.
-    if orientation != 1:
-        frame.getexif()[274] = orientation
-        frame = ImageOps.exif_transpose(frame)
+    # Keep provider imports lazy and rotate only the bounded preview.
+    from ..bot.ref_orientation import display_pixels
+
+    frame = display_pixels(frame)
     width, height = frame.size
     buf = io.BytesIO()
     frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY)
@@ -159,8 +158,6 @@ def planner_jpeg(data: bytes) -> dict:
     the sent pixels. Corrupt bytes still raise the decoder's own error.
     Image.MAX_IMAGE_PIXELS is restored before this function returns.
     """
-    from ..bot.ref_orientation import exif_orientation
-
     with _planner_pixels_lock:
         previous = Image.MAX_IMAGE_PIXELS
         try:
@@ -179,7 +176,7 @@ def planner_jpeg(data: bytes) -> dict:
                             scale = PLANNER_LONG_EDGE / long_edge
                             im.draft("RGB", (max(1, round(width * scale)), max(1, round(height * scale))))
                         im.load()
-                        return _encode_planner(im, exif_orientation(im))
+                        return _encode_planner(im)
                     im.load()
                     # Match view_canvas contact sheets. Resolve color keys before
                     # reduction so hidden RGB cannot bleed into visible edges.
@@ -188,11 +185,15 @@ def planner_jpeg(data: bytes) -> dict:
                         rgba = im if im.mode == "RGBA" else im.convert("RGBA")
                         frame = Image.new("RGB", im.size, "#e5e5e5")
                         frame.paste(rgba, mask=rgba)
+                        # The new matte has no source orientation. As with opaque
+                        # inputs, keep EXIF through reduction for display_pixels.
+                        if "exif" in im.info:
+                            frame.info["exif"] = im.info["exif"]
                     long_edge = max(im.size)
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))
                         frame = frame.reduce(factor)
-                    return _encode_planner(frame, exif_orientation(im))
+                    return _encode_planner(frame)
         except Image.DecompressionBombError:
             raise PlannerPixelOverflow from None
         except MemoryError:
