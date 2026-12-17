@@ -30,7 +30,7 @@ export function projection(width: number, height: number, spec: Perspective) {
   const a = left(br.x, br.y) / sx
   const b = top(br.x, br.y) / sy
   const d = a + b - 1
-  return (src: ImageData, crop: Crop) => {
+  return async (src: ImageData, crop: Crop, checkPlacement: () => void) => {
     const out = new ImageData(width, height)
     const ox = crop.left * src.width
     const oy = crop.top * src.height
@@ -43,7 +43,20 @@ export function projection(width: number, height: number, spec: Perspective) {
     const maxY = Math.ceil(oy + h - 0.5) - 1
     if (minX > maxX || minY > maxY) throw new Error('Perspective crop must contain a pixel center')
     let count = 0
+    // Yield between row groups on large layers. A user may edit the frame
+    // while we're working, so recheck the source and destination on resume.
+    let startTime = performance.now()
+    let pending = 0
     for (let y = 0.5; y < height; y++) {
+      if (pending >= 65536) {
+        pending = 0
+        if (performance.now() - startTime >= 10) {
+          await new Promise(resolve => setTimeout(resolve, 0))
+          checkPlacement()
+          startTime = performance.now()
+        }
+      }
+      pending += width
       for (let x = 0.5; x < width; x++) {
         const l = left(x, y)
         const t = top(x, y)

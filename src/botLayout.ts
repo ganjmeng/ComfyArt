@@ -191,7 +191,7 @@ async function placeRasterCopy(editor: Editor, args: Args, project: boolean) {
   }
   let receipt
   if (warp) {
-    const result = warp(pixels, args.crop)
+    const result = await warp(pixels, args.crop, checkPlacement)
     canvas.width = props.w
     canvas.height = props.h
     ctx.putImageData(result.pixels, 0, 0)
