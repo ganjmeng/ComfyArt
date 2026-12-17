@@ -80,27 +80,55 @@ function displayText(text: string) {
 
 // Approximate glyph edges, not the advance width. Use the same face and tracking
 // as the hidden layout box. Tabs and display transformations need DOM layout.
-function inkX(ctx: CanvasRenderingContext2D, p: TextShape['props']) {
-  if (p.stroke || p.transform !== 'none' || !p.text.trim() || /[\t\n\r]/.test(p.text)) return
-  if (p.letter && !('letterSpacing' in ctx)) return
+function canMeasureInk(p: TextShape['props']) {
+  return !p.stroke && p.transform === 'none' && p.text.trim().length > 0 && !/[\t\n\r]/.test(p.text)
+}
+
+// The 16px line-count strut doesn't have the label's real leading. A zero-height
+// inline block sits on the alphabetic baseline of the actual font and line height.
+function baselineMarker(host: HTMLElement, box: HTMLElement, p: TextShape['props']) {
+  const probe = box.cloneNode(true) as HTMLDivElement
+  Object.assign(probe.style, { width: 'max-content', whiteSpace: 'pre', lineHeight: String(p.line) })
+  const marker = document.createElement('span')
+  marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'
+  probe.prepend(marker)
+  host.appendChild(probe)
+  return marker
+}
+
+function inkBounds(ctx: CanvasRenderingContext2D, p: TextShape['props'], marker?: HTMLElement) {
+  if (!canMeasureInk(p) || (p.letter && !('letterSpacing' in ctx))) return
   ctx.font = `${p.weight} ${p.size}px ${cssFamily(p.font)}`
   ctx.letterSpacing = `${p.letter}px`
   ctx.direction = 'ltr'
   ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
   const m = ctx.measureText(p.text)
   const slack = p.autoSize ? 0 : p.w - m.width
   const x = p.align === 'right' ? slack : p.align === 'center' ? slack / 2 : 0
   const left = Math.round(x - m.actualBoundingBoxLeft)
   const right = Math.round(x + m.actualBoundingBoxRight)
-  return left < right ? [left, right] : undefined
+  if (!(left < right)) return
+  const ink_x = [left, right]
+  if (!marker) return { ink_x }
+  const baseline = marker.offsetTop
+  const top = Math.round(baseline - m.actualBoundingBoxAscent)
+  const bottom = Math.round(baseline + m.actualBoundingBoxDescent)
+  if (!Number.isFinite(top) || !Number.isFinite(bottom) || top >= bottom) return { ink_x }
+  return { ink_x, ink_y: [top, bottom] }
 }
 
 // Targeted reads and edited labels only. Culled layers have no DOM box, and page bounds may be
 // rotated or still awaiting layout. Measure the same plain text in one batch.
-export function measureTextLayout(editor: Editor, shapes: TLShape[]) {
+export function measureTextLayout(editor: Editor, shapes: TLShape[], { ink = true } = {}) {
   const host = document.createElement('div')
   host.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;contain:strict'
-  const boxes = new Map<TextShape['id'], { box: HTMLDivElement; intrinsic?: HTMLDivElement; props: TextShape['props'] }>()
+  const boxes = new Map<TextShape['id'], {
+    box: HTMLDivElement
+    intrinsic?: HTMLDivElement
+    marker?: HTMLElement
+    props: TextShape['props']
+  }>()
   for (const shape of shapes) {
     if (shape.type !== TEXT || shape.props.rich) continue
     const box = document.createElement('div')
@@ -117,17 +145,24 @@ export function measureTextLayout(editor: Editor, shapes: TLShape[]) {
       intrinsic.style.whiteSpace = 'pre'
       host.appendChild(intrinsic)
     }
-    boxes.set(shape.id, { box, intrinsic, props: shape.props })
+    const marker = ink && canMeasureInk(shape.props) && shape.props.decoration === 'none'
+      ? baselineMarker(host, box, shape.props) : undefined
+    boxes.set(shape.id, { box, intrinsic, marker, props: shape.props })
   }
-  const layout = new Map<TextShape['id'], { line_count: number; ink_x?: number[]; unwrapped_width?: number }>()
+  const layout = new Map<TextShape['id'], {
+    line_count: number
+    ink_x?: number[]
+    ink_y?: number[]
+    unwrapped_width?: number
+  }>()
   if (boxes.size) {
     editor.getContainer().appendChild(host)
     try {
-      const ctx = document.createElement('canvas').getContext('2d')
-      for (const [id, { box, intrinsic, props }] of boxes) {
+      const ctx = ink && document.createElement('canvas').getContext('2d')
+      for (const [id, { box, intrinsic, marker, props }] of boxes) {
         const lines = box.offsetHeight / 16
         if (lines > 0 && Number.isInteger(lines)) {
-          const row = { line_count: lines, ink_x: lines === 1 && ctx ? inkX(ctx, props) : undefined }
+          const row = { line_count: lines, ...(lines === 1 && ctx ? inkBounds(ctx, props, marker) : undefined) }
           if (intrinsic && box.offsetHeight > intrinsic.offsetHeight) {
             // Computed width is independent of zoom and retains fractional pixels.
             const width = Math.ceil(parseFloat(getComputedStyle(intrinsic).width))

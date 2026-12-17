@@ -1234,13 +1234,15 @@ SPECS: dict[str, dict] = {
         "brand kit and running generations. page selects another page by id or name. "
         "ids restricts shapes to matching IDs on that page and measures plain text line_count "
         "(including wraps and explicit breaks). On soft wraps, unwrapped_width estimates the width "
-        "in px that preserves only explicit breaks. For a plain single line, optional ink_x estimates the "
-        "left and right glyph edges in pixels from the unrotated text box's left edge. "
-        "Recheck with ids after restyling and confirm alignment visually. "
+        "in px that preserves only explicit breaks. For a plain single line, optional ink_x [left,right] "
+        "and ink_y [top,bottom] estimate glyph edges in pixels from the unrotated box's top left. "
+        "For unrotated lines, add y to ink_y to compare vertical spacing. Allow for font and pixel rounding. "
+        "Recheck with ids after restyling. "
         "If next_offset is present, repeat with the "
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
-        "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
+        "same frame in this batch. Boxes may overlap even when glyphs are clear. "
+        "Check with view_canvas before adjusting. Overlap can be intentional. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
          "export_revisions_for": _IDS}),

@@ -152,6 +152,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 shapes = (await call("get_canvas", {}))["shapes"]
                 layer = next(s for s in shapes if s["id"] == label)
                 assert "ink_x" not in layer
+                assert "ink_y" not in layer
                 if spacing is not None:
                     assert layer["letter_spacing"] == spacing
                 return layer["height"]
@@ -166,13 +167,25 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 assert layer["line_count"] == count
                 if count == 1:
                     left, right = layer["ink_x"]
+                    top, bottom = layer["ink_y"]
                     # The frame is far from the page origin. These offsets are local to the text box.
                     assert -layer["font_size"] < left < right < layer["width"]
+                    assert -layer["font_size"] < top < bottom < 2 * layer["font_size"]
                 else:
                     assert "ink_x" not in layer
+                    assert "ink_y" not in layer
+                return layer
 
             single = await measured_height(1, -0.5)
-            await assert_lines(1)
+            top, bottom = (await assert_lines(1))["ink_y"]
+            await call("update_shapes", {"updates": [{"id": label, "line_height": 1.5}]})
+            taller = await measured_height(single)
+            taller_top, taller_bottom = (await assert_lines(1))["ink_y"]
+            assert taller_top - top == pytest.approx((taller - single) / 2, abs=1)
+            assert taller_bottom - taller_top == pytest.approx(bottom - top, abs=1)
+            await call("update_shapes", {"updates": [{"id": label, "line_height": 1.0}]})
+            await page.wait_for_function("([id,h]) => window.__caEditor.getShape(id).props.h < h",
+                                         arg=[label, taller], timeout=3000)
             for tracking, count in [(6, 2), (0, 1)]:
                 updated = await call("update_shapes", {"updates": [
                     {"id": label, "text": "2026.12.20 ABC", "font": "monospace", "letter_spacing": tracking},
