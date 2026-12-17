@@ -304,6 +304,49 @@ async def _contact_sheet(args, timeout):
     return result
 
 
+def _image_reuse(shapes: list) -> list[dict]:
+    """Closest pair per frame and source, using original (already unmirrored) crop bounds."""
+    groups = {}
+    for shape in shapes[:300]:
+        if not isinstance(shape, dict) or shape.get("type") != "image":
+            continue
+        sid, frame, url, pixels = (shape.get(key) for key in ("id", "frame", "url", "pixels"))
+        if not all(isinstance(v, str) and v.strip() for v in (sid, frame, url, pixels)):
+            continue
+        if not re.fullmatch(r"[1-9][0-9]*x[1-9][0-9]*", pixels):
+            continue
+        bounds = (0, 0, 1, 1)
+        if "crop" in shape:
+            crop = shape["crop"]
+            if not isinstance(crop, dict):
+                continue
+            bounds = tuple(crop.get(k) for k in ("left", "top", "right", "bottom"))
+            if not all(type(v) in (int, float) and 0 <= v <= 1 for v in bounds):
+                continue
+        left, top, right, bottom = bounds
+        if left < right and top < bottom:
+            groups.setdefault((frame, url, pixels), {})[sid] = bounds
+
+    matches = []
+    for group in groups.values():
+        best = 0
+        for (first, a), (second, b) in combinations(group.items(), 2):
+            x1, y1, x2, y2 = a
+            left, top, right, bottom = b
+            width = min(x2, right) - max(x1, left)
+            height = min(y2, bottom) - max(y1, top)
+            if width <= 0 or height <= 0:
+                continue
+            shared = width * height
+            union = (x2 - x1) * (y2 - y1) + (right - left) * (bottom - top) - shared
+            if union > 0 and (iou := shared / union) > best:
+                best, pair = iou, [first, second]
+        # Ignore floating-point slivers at mirrored crop boundaries.
+        if percent := round(best * 100, 4):
+            matches.append({"ids": pair, "iou_percent": percent})
+    return sorted(matches, key=lambda m: -m["iou_percent"])[:8]
+
+
 def _text_box_overlaps(shapes: list) -> list[list[str]]:
     """Compare page bounds within this browser batch, not glyphs or line spacing."""
     frames = {}
@@ -442,9 +485,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
-            overlaps = _text_box_overlaps(result["shapes"])
-            if overlaps:
-                return {**result, "text_box_overlaps": overlaps}
+            if overlaps := _text_box_overlaps(result["shapes"]):
+                result = {**result, "text_box_overlaps": overlaps}
+            if reuse := _image_reuse(result["shapes"]):
+                result = {**result, "image_reuse": reuse}
         if action == "skill":
             from ...bot.skill_output import apply_agent_visible_skill_read
             return apply_agent_visible_skill_read(result, args)
@@ -1261,6 +1305,9 @@ SPECS: dict[str, dict] = {
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
         "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
+        "Optional image_reuse reports up to 8 overlapping image pairs in this batch, the closest "
+        "per frame and matching source URL and pixel size. iou_percent is source crop intersection "
+        "over union. For large boards narrow ids to image layers. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
          "export_revisions_for": _IDS}),
