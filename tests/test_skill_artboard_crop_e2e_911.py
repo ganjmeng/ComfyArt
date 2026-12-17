@@ -1,6 +1,6 @@
 """Check that a read-only preview crop matches the original artboard render."""
 
-from base64 import b64decode
+from base64 import b64decode, b64encode
 from io import BytesIO
 import json
 import re
@@ -37,6 +37,7 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                     details = result["content"][0]["text"]
                     if error:
                         assert result["isError"] and error in details
+                        assert all(item["type"] != "image" for item in result["content"])
                         return
                     assert not result.get("isError"), result
                     images = [b64decode(item["data"]) for item in result["content"] if item["type"] == "image"]
@@ -83,6 +84,26 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                                                  closeup.convert("RGB")).getbbox() is None
                 await call("update_shapes", {"updates": [{"id": fid, "rotation": 90}]})
                 await call("view_canvas", params, error="upright artboard")
+                await call("update_shapes", {"updates": [{"id": fid, "rotation": 0}]})
+                missing = "/api/view?filename=missing-review-crop.png&type=input"
+                await page.route(re.compile(r"/api/view\?filename=missing-review-crop\.png&type=input$"),
+                                 lambda route: route.fulfill(status=404))
+                healthy = "data:image/png;base64," + b64encode(full_size_crop).decode("ascii")
+                broken_id, healthy_id = await page.evaluate(
+                    """([frame, ...sources]) => sources.map((src, i) => {
+                      const editor = window.__caEditor
+                      const assetId = 'asset:review-raster-' + i
+                      const id = 'shape:review-raster-' + i
+                      editor.createAssets([{ id: assetId, typeName: 'asset', type: 'image', meta: {},
+                        props: { name: 'review.png', src, w: 150, h: 80, mimeType: 'image/png', isAnimated: false } }])
+                      editor.createShape({ id, type: 'image', parentId: frame, x: 30 + i * 80, y: 35,
+                        props: { assetId, w: 75, h: 40 } })
+                      return id
+                    })""", [fid, missing, healthy])
+                _, [healthy_preview] = await call("view_canvas", {"ids": [healthy_id]})
+                assert healthy_preview
+                for args in ({"ids": [broken_id]}, {"ids": [healthy_id, broken_id], "contact_sheet": True}, params):
+                    await call("view_canvas", args, error="Image unavailable for preview")
                 assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()

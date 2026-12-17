@@ -335,6 +335,36 @@ async function viewSourceImage(args: Args) {
   }
 }
 
+async function decodePreviewSource(src: string, id: TLShapeId) {
+  const image = new Image()
+  image.src = src
+  try {
+    await image.decode()
+  } catch {
+    throw new CanvasInputError(`Image unavailable for preview: ${id}`)
+  }
+  return image
+}
+
+// A valid exported PNG can contain a broken-image icon. Check local raster sources
+// before rendering, including images inside frames. Keep SVG on its isolated path.
+async function checkPreviewSources(editor: Editor, ids: TLShapeId[]) {
+  const sources = new Map<string, TLShapeId>()
+  for (const id of editor.getShapeAndDescendantIds(ids)) {
+    const shape = editor.getShape(id)
+    if (shape?.type !== 'image' || editor.isShapeHidden(shape)) continue
+    const asset = mediaAsset(editor, shape)
+    if (asset?.type !== 'image') throw new CanvasInputError(`Image unavailable for preview: ${id}`)
+    const { src, mimeType } = asset.props
+    if (isViewUrl(src) && mimeType !== 'image/svg+xml') sources.set(src, id)
+  }
+  // Bound simultaneous full-size decodes on large boards.
+  const entries = [...sources]
+  for (let i = 0; i < entries.length; i += 4) {
+    await Promise.all(entries.slice(i, i + 4).map(([src, id]) => decodePreviewSource(src, id)))
+  }
+}
+
 async function viewCanvasCrop(editor: Editor, args: Args) {
   const { ids } = args
   const { target, asset, w, h, e, f } = cropSource(editor,
@@ -346,12 +376,11 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   const limit = previewLimit(args)
   let image: ImageBitmap
   if (asset) {
-    const source = new Image()
-    source.src = asset.props.src
-    await source.decode()
+    const source = await decodePreviewSource(asset.props.src, target.id)
     if (source.naturalWidth !== w || source.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
     image = await createImageBitmap(source)
   } else {
+    await checkPreviewSources(editor, [target.id])
     const { blob } = await exportImage(editor, [target.id], {
       format: 'png', scale: 1, pixelRatio: 1, background: false,
     })
@@ -612,6 +641,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     const maxPx = Math.max(1, Math.min(2048, Math.floor(Number(args.max_px) || VIEW_MAX_PX)))
     // Retain up to 2x detail on small placements when the requested budget allows it.
     const scale = Math.min(2, maxPx / Math.max(bounds.w, bounds.h))
+    await checkPreviewSources(editor, ids)
     const { blob } = await exportImage(editor, ids, { format: 'png', background: true, scale, pixelRatio: 1 })
     // Export can trim whitespace or include strokes. Measure the actual PNG before reporting its size.
     const image = await createImageBitmap(blob)
