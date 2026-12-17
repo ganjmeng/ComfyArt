@@ -187,19 +187,10 @@ def size_notice(requested: tuple[int, int] | None, provider: tuple[int, int] | N
 
 
 def file_pixels(data: bytes) -> tuple[int, int] | None:
-    """Pixel size of a downloaded provider file, or None when the bytes are not an image."""
-    import io
+    """Measure provider files in the same display coordinates as canvas references."""
+    from ..bot.skill_output import image_size
 
-    from PIL import Image
-
-    try:
-        with Image.open(io.BytesIO(data)) as img:
-            w, h = img.size
-        if int(w) < 1 or int(h) < 1:
-            return None
-        return int(w), int(h)
-    except Exception:  # noqa: BLE001 - unreadable bytes are a failed size check, not a delivery
-        return None
+    return image_size(data)
 
 
 def size_reject(requested: tuple[int, int], provider: tuple[int, int] | None) -> str:

@@ -46,6 +46,27 @@ def _png(w: int, h: int, rgb=(12, 34, 56)) -> bytes:
     return buf.getvalue()
 
 
+@pytest.mark.parametrize("orientation, size, red_at", [(6, (60, 80), (15, 5)), (2, (80, 60), (35, 15))])
+def test_delivery_audits_and_fits_displayed_pixels(orientation, size, red_at):
+    from ComfyArt.api.image_delivery import audit_cover_file, flatten_opaque
+
+    source = Image.new("RGBA", (80, 60))
+    source.paste("red", (0, 0, 40, 60))
+    exif = source.getexif()
+    exif[274] = orientation
+    buf = io.BytesIO()
+    source.save(buf, "PNG", exif=exif)
+    data = buf.getvalue()
+    assert audit_file(data, size)["match"]
+    assert "fitted" not in audit_cover_file(data, size)
+    half = tuple(n // 2 for n in size)
+    fitted = audit_cover_file(data, half)["fitted"]
+    for raw, expected, scale in [(fitted, half, 1), (flatten_opaque(data), size, 2)]:
+        with Image.open(io.BytesIO(raw)) as image:
+            assert image.size == expected and 274 not in image.getexif()
+            assert image.getpixel(tuple(n * scale for n in red_at))[:3] == (255, 0, 0)
+
+
 @pytest.fixture
 def sunburst_catalog():
     added = [FIXTURE[m] for m in (SB_EDIT, SB_T2I, QWEN) if not any(x.get("model_id") == m for x in MODELS)]

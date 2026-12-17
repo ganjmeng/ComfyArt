@@ -91,6 +91,7 @@ def flatten_opaque(data: bytes) -> bytes:
     if not data:
         return data
     from PIL import Image
+    from ..bot.ref_orientation import display_pixels
 
     try:
         with Image.open(io.BytesIO(data)) as img:
@@ -100,7 +101,7 @@ def flatten_opaque(data: bytes) -> bytes:
                 return data
             if img.mode == "P" and "transparency" not in img.info:
                 return data
-            rgba = img.convert("RGBA")
+            rgba = display_pixels(img).convert("RGBA")
             base = Image.new("RGB", rgba.size, (255, 255, 255))
             base.paste(rgba, mask=rgba.getchannel("A"))
     except Exception:
@@ -116,6 +117,7 @@ RATIO_COVER = "ratio_cover"
 def audit_cover_file(data: bytes, requested: tuple[int, int], *, save_format: str = "PNG") -> dict:
     """Fit an opted-in image after the shared ratio and minimum-size checks."""
     from PIL import Image
+    from ..bot.ref_orientation import display_pixels
     from .skill_size import RATIO_MODE, audit_file, size_notice
 
     result = audit_file(data, requested, RATIO_MODE)
@@ -149,6 +151,7 @@ def audit_cover_file(data: bytes, requested: tuple[int, int], *, save_format: st
                     "en": "Size fitting is available for still images. The animation was delivered as generated.",
                 }
                 return {**result, "match": False, "notice": notice, "error": f"{notice['zh']} / {notice['en']}"}
+            image = display_pixels(image)
             scaled = image if (scaled_w, scaled_h) == image.size else image.resize(
                 (scaled_w, scaled_h), Image.Resampling.LANCZOS
             )

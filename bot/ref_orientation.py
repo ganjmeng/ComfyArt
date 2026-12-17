@@ -62,16 +62,22 @@ def exif_orientation(image) -> int:
     return value if isinstance(value, int) and 1 <= value <= 8 else 1
 
 
+def display_pixels(image):
+    """Apply the same declared orientation as the canvas before a pixel operation."""
+    from PIL import ImageOps
+
+    return ImageOps.exif_transpose(image) if exif_orientation(image) != 1 else image
+
+
 def reference_orientation(data: bytes) -> str | None:
     """portrait / landscape / square for an image file's bytes; None when it cannot be decoded."""
-    from PIL import Image, ImageOps
+    from PIL import Image
 
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
         # Trim the card using the displayed rows, not the camera's stored rows.
-        if exif_orientation(img) != 1:
-            img = ImageOps.exif_transpose(img)
+        img = display_pixels(img)
     except Exception:
         return None
     box = content_box(img)
