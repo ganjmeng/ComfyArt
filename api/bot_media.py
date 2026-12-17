@@ -182,30 +182,37 @@ def similar_marks(rgba: Image.Image, x: int, y: int) -> dict | None:
     return None
 
 
-def planner_crop_pair(first: bytes, second: bytes) -> tuple[str, str] | None:
-    """Pack two validated canvas PNGs only if both keep their individual planner scale."""
+def planner_crop_sheet(*crops: bytes) -> tuple[str, str] | None:
+    """Combine two or three validated previews without reducing their planner scale."""
+    if not 2 <= len(crops) <= 3:
+        return None
     frames = []
-    for raw in (first, second):
+    for raw in crops:
         with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
             rgba = image.convert("RGBA")
             frame = Image.new("RGB", image.size, "#e5e5e5")
             frame.paste(rgba, mask=rgba)
             frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
             frames.append(frame)
-    a, b = frames
     gap = 8
-    if a.height + gap + b.height <= PLANNER_LONG_EDGE:
-        offset = (0, a.height + gap)
-        order = "top to bottom"
-    elif a.width + gap + b.width <= PLANNER_LONG_EDGE:
-        offset = (a.width + gap, 0)
-        order = "left to right"
+    height = sum(f.height for f in frames) + gap * (len(frames) - 1)
+    width = sum(f.width for f in frames) + gap * (len(frames) - 1)
+    # Keep existing pair layout. For three tall views, align subjects side by side.
+    stack = height <= PLANNER_LONG_EDGE and (len(frames) == 2 or height <= width)
+    if stack:
+        size, order = (max(f.width for f in frames), height), "top to bottom"
+    elif width <= PLANNER_LONG_EDGE:
+        size, order = (width, max(f.height for f in frames)), "left to right"
     else:
         return None
-    size = (max(a.width, offset[0] + b.width), max(a.height, offset[1] + b.height))
     sheet = Image.new("RGB", size, "#303030")
-    sheet.paste(a)
-    sheet.paste(b, offset)
+    x = y = 0
+    for frame in frames:
+        sheet.paste(frame, (x, y))
+        if stack:
+            y += frame.height + gap
+        else:
+            x += frame.width + gap
     return order, "data:image/jpeg;base64," + _encode_planner(sheet)["data"]
 
 

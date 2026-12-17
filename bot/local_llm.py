@@ -2248,18 +2248,19 @@ def _user_content(text: str, attachments: Optional[list[dict]]):
 
 KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM each round
 _TOOL_IMAGES_PREFIX = "Images returned by "
+_VIEW_CALL_ID = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
 
 
 def _view_call_label(call_id: str, position: int) -> str:
     """After grouping and pruning, not every tool reply has a matching image."""
-    if isinstance(call_id, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", call_id):
+    if isinstance(call_id, str) and _VIEW_CALL_ID.fullmatch(call_id):
         return f"tool_call_id={call_id}"
     return f"Tool call #{position} in this batch."
 
 
-def _paired_review_preview(items: list[dict]) -> dict | None:
+def _review_sheet(items: list[dict]) -> dict | None:
     """Bind each crop to its shape and source origin, even for two reads of one shape."""
-    from ..api.bot_media import planner_crop_pair
+    from ..api.bot_media import planner_crop_sheet
 
     labels, pixels = [], []
     for item in items:
@@ -2269,12 +2270,12 @@ def _paired_review_preview(items: list[dict]) -> dict | None:
         labels.append(f"{target} ({x},{y}) {w}x{h}")
         pixels.append(base64.b64decode(image.split(",", 1)[1]))
     try:
-        pair = planner_crop_pair(*pixels)
+        sheet = planner_crop_sheet(*pixels)
     except (OSError, MemoryError):
-        return None  # Both individual previews are already available.
-    if pair is None:
+        return None  # Individual previews remain available.
+    if sheet is None:
         return None
-    order, url = pair
+    order, url = sheet
     calls = ", ".join(_view_call_label(item["id"], i) for i, item in enumerate(items, 1))
     caption = f"{_TOOL_IMAGES_PREFIX}view_canvas, {order} ({calls}) by source (x,y): " + ", ".join(labels)
     return {"role": "user", "content": [
@@ -2289,6 +2290,24 @@ def _tool_image_parts(message: dict) -> list[dict] | None:
             and str(content[0].get("text", "")).startswith(_TOOL_IMAGES_PREFIX)):
         return content
     return None
+
+
+def _prior_crops(pending, messages, previews, viewed, current):
+    """Extend only the last visible 1:1 sheet. An edit, refit or intervening tool breaks the chain."""
+    if not pending or not previews or len(messages) < 2:
+        return []
+    part, prior = pending
+    keys, latest = previews[-1]
+    previous = _tool_image_parts(messages[-2])  # Immediately before this assistant's tool call.
+    if (latest is not part or not viewed.issuperset(keys)
+            or not previous or len(previous) != 2 or previous[1] is not part):
+        return []
+    key = current["review_crop"][0]
+    for entry in prior:
+        other = entry["review_crop"][0]
+        if other[:3] != key[:3] or other == key or entry["id"] == current["id"]:
+            return []
+    return prior
 
 
 def _group_tool_replies(messages: list[dict]) -> list[dict]:
@@ -3354,6 +3373,8 @@ class LocalLlmProvider(AgentProvider):
                 key, digest, marks = sample
                 if review:
                     item["review_crop"] = (key, images[0])
+                    from ..api.bot_media import PLANNER_LONG_EDGE
+                    item["native_crop"] = digest is not None and max(key[-2:]) <= PLANNER_LONG_EDGE
                     if marks:
                         reply["similar_marks"] = marks
                 from ..api.mcp_tools.canvas import crop_measurements
@@ -3911,15 +3932,29 @@ class LocalLlmProvider(AgentProvider):
 
         # All tools and batches share one screenshot cap. Only intersect:
         # a retained screenshot must never restore a view invalidated by a write.
-        pair = None
-        if len(parsed) == 2 and all("review_crop" in item for item in parsed):
-            pair = await asyncio.to_thread(_paired_review_preview, parsed)
-        if pair:
-            # Keep each tool receipt intact. The two keys share one eviction lifetime.
+        pending = loop.pop("serial_crops", None)
+        series, prior_keys, sheet = [], (), None
+        if (len(parsed) == 1 and parsed[0].get("native_crop")
+                and isinstance(parsed[0]["id"], str) and _VIEW_CALL_ID.fullmatch(parsed[0]["id"])):
+            current = {"id": parsed[0]["id"], "review_crop": parsed[0]["review_crop"]}
+            prior = _prior_crops(pending, messages, previews, viewed_canvas, current)
+            series = [current]
+            if prior:
+                # Rebuild from the validated PNGs, never from a re-encoded sheet.
+                sheet = await asyncio.to_thread(_review_sheet, prior + series)
+                if sheet:
+                    series = prior + series
+                    prior_keys, _ = previews.pop()
+                    # Keep all tool receipts and indices intact. Do not mutate a sent message.
+                    note = f"{_TOOL_IMAGES_PREFIX}view_canvas: included in the next crop sheet."
+                    messages[-2] = {"role": "user", "content": [{"type": "text", "text": note}]}
+        elif len(parsed) == 2 and all("review_crop" in item for item in parsed):
+            sheet = await asyncio.to_thread(_review_sheet, parsed)
+        if sheet:
             messages.extend(ch[0] for ch in chunks)
-            messages.append(pair)
-            keys = tuple(_view_canvas_key(item["name"], item["args"]) for item in parsed)
-            previews.append((keys, pair["content"][1]))
+            messages.append(sheet)
+            batch = tuple(_view_canvas_key(item["name"], item["args"]) for item in parsed)
+            previews.append((prior_keys + batch, sheet["content"][1]))
         else:
             for item, ch in zip(parsed, chunks):
                 if ch:
@@ -3933,6 +3968,8 @@ class LocalLlmProvider(AgentProvider):
         if len(previews) > keep:
             del previews[:len(previews) - keep]
             viewed_canvas.intersection_update(key for keys, _ in previews for key in keys)
+        if previews and 0 < len(series) < 3:
+            loop["serial_crops"] = (previews[-1][1], series)
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"
