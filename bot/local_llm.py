@@ -2151,11 +2151,18 @@ def _prune_screenshots(messages: list[dict], keep: int = KEEP_SCREENSHOTS) -> li
 
 def _prepare_image_args(args: dict, turn, run) -> dict:
     """Size both quotes and calls from the brief, retaining reference and template metadata."""
+    from .agent_loop import current_skill_from_messages
     from .ref_orientation import ref_image_bytes
     from .skill_output import apply_generate, own_user_text, preset_from_text
 
     provider_text = getattr(turn, "user_text", "") or ""
     goal = getattr(turn, "goal_text", None)
+    skill = getattr(run, "current_skill", "")
+    preset = getattr(run, "current_preset", "")
+    # Follow-ups have no new skill header. Their examples must not replace the
+    # selection restored by the loop. Keep direct callers and fresh starts.
+    if goal is None or not skill or current_skill_from_messages([{"role": "user", "content": provider_text}]):
+        preset = preset_from_text(provider_text) or preset
     if goal is None:
         goal = provider_text  # Direct provider callers may supply only plain user_text.
     # A Continue has no new brief. Use the goal loaded by this run's checkpoint.
@@ -2164,11 +2171,11 @@ def _prepare_image_args(args: dict, turn, run) -> dict:
         goal = getattr(run, "goal", "") or ""
     return apply_generate(
         # A pasted output lock in the brief is an example, not a second template selection.
-        args, getattr(run, "current_skill", ""), user_text=own_user_text(goal),
+        args, skill, user_text=own_user_text(goal),
         ref_image=ref_image_bytes(
             args.get("refs"), provider_text, getattr(turn, "attachments", None),
             current_refs=getattr(turn, "current_refs", None), history=getattr(turn, "history", None)),
-        current_preset=preset_from_text(provider_text) or getattr(run, "current_preset", ""),
+        current_preset=preset,
         confirmed_images=confirmed_quote_budget(run)[1])
 
 
