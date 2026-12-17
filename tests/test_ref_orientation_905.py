@@ -278,3 +278,31 @@ def test_unreadable_shape_and_no_attachment_defaults_to_16_9():
     assert (out["width"], out["height"], out["ratio"]) == (1920, 1080, "16:9")
     data_none = ref_image_bytes(["shape:gone"], text, attachments=None)
     assert data_none is None
+
+
+async def test_prior_canvas_subject_sets_size_instead_of_new_attachment(bot_client, fake_provider):
+    from conftest import wait_bot_done
+    from test_bot_send import _chat
+    from ComfyArt.bot.local_llm import _prepare_image_args
+    from ComfyArt.bot.ref_orientation import ref_image_bytes
+
+    chat = (await _chat(bot_client))["id"]
+    for name, size in [("subject", (360, 640)), ("detail", (400, 400))]:
+        src = _put_input(f"{name}-905.png", _png(*size))
+        response = await bot_client.post(f"/comfyart/bot/chats/{chat}/send", json={
+            "text": "Use the same framing.", "refs": [{"id": f"shape:{name}", "src": src}]})
+        assert response.status == 200
+        await wait_bot_done(bot_client, chat)
+
+    turn = fake_provider.last_turn
+    assert len(turn.attachments) == 1
+    refs = ["shape:subject", "shape:detail"]
+    for ordered, expected in [(refs, "9:16"), (refs[::-1], "1:1")]:
+        image = _prepare_image_args({"skill": "person-swap", "refs": ordered}, turn, None)
+        assert image["ratio"] == expected
+
+    # Neither an unrelated upload nor a stale record can stand in for the requested image.
+    current = [*turn.current_refs, {"id": "shape:subject", "kind": "video", "src": src}]
+    for rid in ("shape:unavailable", "shape:subject"):
+        assert ref_image_bytes([rid], attachments=turn.attachments, current_refs=current,
+                               history=turn.history) is None

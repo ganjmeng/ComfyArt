@@ -118,7 +118,7 @@ def _shape_src(shape_id: str, text: str, current_refs, history) -> str | None:
         for item in reversed(current_refs):
             if isinstance(item, dict) and item.get("id") == shape_id:
                 return item.get("src") if item.get("kind") == "image" else None
-    if not re.fullmatch(r"loose:\d+", shape_id):
+    if not re.fullmatch(r"(?:loose:\d+|shape:\S+)", shape_id):
         return None
     for message in reversed(history or []):
         if not isinstance(message, dict) or message.get("role") != "user":
@@ -132,12 +132,10 @@ def _shape_src(shape_id: str, text: str, current_refs, history) -> str | None:
 def ref_image_bytes(refs, user_text: str = "", attachments=None, *, current_refs=None, history=None) -> bytes | None:
     """Bytes of the reference a generate_image call will use.
 
-    Precedence (tech, #905): (1) the first image in `refs` — a URL/file is read directly; a canvas
-    shape id uses the current media records or, for a loose upload, the replay alias in history.
-    Legacy calls without current records can still use the turn's Attached-line.
-    (2) Only if that cannot be read, the first image attached to the chat turn.
-    (3) If neither is available, return None (apply_generate then defaults to 16:9). Never raise,
-    never use a later `refs` entry, and never use some other image.
+    Read the first explicit file or resolve its ID in current then previous user
+    references. A missing structured reference must not inherit the size of an
+    unrelated attachment. Unspecified refs and legacy text-only callers keep
+    the first-attachment fallback (#905).
     """
     first = refs[0] if isinstance(refs, list) and refs else refs
     if isinstance(first, dict):
@@ -150,4 +148,6 @@ def ref_image_bytes(refs, user_text: str = "", attachments=None, *, current_refs
             data = _src_bytes(src) if src else None
         if data:
             return data
+    if refs and current_refs is not None:
+        return None
     return first_image_bytes(attachments)
