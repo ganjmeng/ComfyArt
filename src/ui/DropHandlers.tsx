@@ -1,11 +1,17 @@
 import { useEffect } from 'react'
-import { defaultHandleExternalFileContent, useEditor, useToasts, useTranslation, type Editor, type TLShape } from 'tldraw'
+import {
+  DEFAULT_MAX_ASSET_SIZE, defaultHandleExternalFileAsset, defaultHandleExternalFileContent,
+  notifyIfFileNotAllowed, useEditor, useToasts, useTranslation, type Editor, type TLShape,
+} from 'tldraw'
 
 import { placeEmbed } from '../embeds'
 import { errorText } from '../jobs'
 import { isPdf, placePdf } from '../pdf'
 
 const GAP = 20
+const RASTER_LIMIT = 20 * 1024 * 1024
+const fileLimit = (file: File) =>
+  ['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ? RASTER_LIMIT : DEFAULT_MAX_ASSET_SIZE
 
 export function importFiles(editor: Editor, accept: string) {
   const input = document.createElement('input')
@@ -37,6 +43,10 @@ export function DropHandlers({ onError }: { onError: (msg: string) => void }) {
   const msg = useTranslation()
 
   useEffect(() => {
+    // tldraw checks the whole drop and then checks each file again during upload.
+    const options = (file: File) => ({ toasts, msg, maxAssetSize: fileLimit(file) })
+    editor.registerExternalAssetHandler('file', (asset) =>
+      defaultHandleExternalFileAsset(editor, asset, options(asset.file)))
     editor.registerExternalContentHandler('files', async ({ point, files }) => {
       const rest: File[] = []
       for (const file of files) {
@@ -47,9 +57,13 @@ export function DropHandlers({ onError }: { onError: (msg: string) => void }) {
           onError(errorText(e))
         }
       }
-      if (!rest.length) return
+      // Keep the original file count for tldraw's batch limit. For mixed drops,
+      // reject oversized files with their own limit before passing one ordered batch.
+      const accepted = rest.length > editor.options.maxFilesAtOnce ? rest
+        : rest.filter((file) => file.size <= DEFAULT_MAX_ASSET_SIZE || notifyIfFileNotAllowed(editor, file, options(file)))
+      if (!accepted.length) return
       const before = new Set(editor.getCurrentPageShapeIds())
-      await defaultHandleExternalFileContent(editor, { point, files: rest }, { toasts, msg })
+      await defaultHandleExternalFileContent(editor, { point, files: accepted }, { toasts, msg, maxAssetSize: RASTER_LIMIT })
       const added = editor.getCurrentPageShapes().filter((s) => !before.has(s.id) && s.parentId === editor.getCurrentPageId())
       if (added.length > 1) lineUp(editor, added)
     })

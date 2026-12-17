@@ -178,3 +178,51 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()
+
+
+async def test_dock_keeps_large_png_in_mixed_drop(app_url, mock_ws, ws_forward, tmp_path):
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            context = await browser.new_context(locale="en-US")
+            await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
+            page = await context.new_page()
+            await page.goto(app_url + "?project=large-image-1605&new=1")
+            await page.locator(".ca-composer__mode").wait_for()
+            await page.locator(".lm-loader").wait_for(state="hidden")
+            await page.keyboard.press("Escape")
+            # Exercise both tldraw checks. A local preview can appear before upload fails.
+            big = tmp_path / "large.png"
+            Image.new("RGB", (2048, 1800), "#436a91").save(big, compress_level=0)
+            assert 10 * 2**20 < big.stat().st_size < 20 * 2**20
+            small = tmp_path / "small.png"
+            small.write_bytes(SOURCE)
+            oversized = tmp_path / "too-big.png"
+            with oversized.open("wb") as f:
+                f.truncate(20 * 2**20 + 1)
+            video = tmp_path / "large.mp4"
+            with video.open("wb") as f:
+                f.truncate(10 * 2**20 + 1)
+            await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files(
+                [str(big), str(video), str(oversized), str(small)])
+            for limit in ("10 MB", "20 MB"):
+                await page.get_by_text(limit, exact=False).first.wait_for(timeout=5000)
+            await page.wait_for_function("""() => {
+                const e = window.__caEditor
+                return e.getCurrentPageShapes().filter(s => s.type === 'image'
+                    && e.getAsset(s.props.assetId)?.props.src?.includes('/view?')).length === 2
+            }""", timeout=10000)
+            urls = await page.evaluate("""() => {
+                const e = window.__caEditor
+                return e.getCurrentPageShapes().filter(s => s.type === 'image')
+                    .sort((a, b) => a.x - b.x).map(s => e.getAsset(s.props.assetId).props.src)
+            }""")
+            for url, src in zip(urls, [big, small], strict=True):
+                response = await page.request.get(urljoin(page.url, url))
+                assert response.ok and await response.body() == src.read_bytes()
+            assert not mock_ws["submits"] and not mock_ws["quotes"]
+        finally:
+            await browser.close()
