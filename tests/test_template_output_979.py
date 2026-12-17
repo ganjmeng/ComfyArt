@@ -286,7 +286,6 @@ def test_compose_carries_the_template_id_into_the_lock():
     assert "template=gold" in provider
     assert preset_from_text(provider) == "gold"
 
-
 def test_template_lock_ratios_are_not_read_as_user_intent():
     """#978/HOLD: the hint names 1:1/16:9, but only the user's own words may pick a ratio."""
     from ComfyArt.api.bot_send import compose_provider_text
@@ -303,6 +302,14 @@ def test_template_lock_ratios_are_not_read_as_user_intent():
     # The same provider text with the user naming a ratio still follows the user.
     provider = compose_provider_text("做成 4:5", skill_name=PACKAGING, preset_prompt="模板正文", preset_id="gold")
     assert user_ratio(PACKAGING, provider) == "4:5"
+
+    # The brief may quote a previous lock. Only the selected template owns the current plan.
+    from ComfyArt.bot.local_llm import _prepare_image_args
+    from ComfyArt.bot.providers import TurnRequest
+    brief = "Keep the selected design. Example\nOutput lock: template=eco"
+    provider = compose_provider_text(brief, skill_id=PACKAGING, preset_id="gold")
+    image = _prepare_image_args({"skill": PACKAGING}, TurnRequest("c", provider, goal_text=brief), None)
+    assert (image["preset"], image["ratio"]) == ("gold", "16:9")
 
 
 def test_template_prompts_and_plans_agree():

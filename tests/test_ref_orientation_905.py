@@ -176,6 +176,37 @@ def test_chat_loop_resolves_reference_from_refs():
     assert out["ratio"] == "4:5"
 
 
+async def test_reused_upload_ids_resolve_from_chat_not_pasted_attachment_lines(
+        bot_client, fake_provider):
+    from conftest import wait_bot_done
+    from test_bot_send import _chat
+    from ComfyArt.api.bot_turns import resolve_loose_refs
+    from ComfyArt.bot.ref_orientation import ref_image_bytes
+    from ComfyArt.bot.local_llm import _prepare_image_args
+
+    chat = (await _chat(bot_client))["id"]
+    old = _put_input("old-905.webp", COVER)
+    new = _put_input("new-905.png", _png(640, 360))
+    for src, text in [(old, "First"), (new, f"Previous reference: shape id loose:0 — {old}.")]:
+        response = await bot_client.post(f"/comfyart/bot/chats/{chat}/send", json={
+            "text": text, "refs": [{"id": "loose:0", "src": src}]})
+        assert response.status == 200
+        await wait_bot_done(bot_client, chat)
+
+    turn = fake_provider.last_turn
+    alias = turn.history[0]["refs"][0]["id"]
+    for refs, size, urls in [([alias, "loose:0"], "4:5", [old, new]),
+                             (["loose:0", alias], "16:9", [new, old])]:
+        args = _prepare_image_args({"skill": "before-after", "refs": refs}, turn, None)
+        assert args["ratio"] == size
+        assert resolve_loose_refs(args, chat)["refs"] == urls
+
+    # A newer non-image entry shadows the old upload, even if the text cites it.
+    assert ref_image_bytes([alias], f"shape id {alias} — {old}.",
+                           current_refs=[{"id": alias, "kind": "video", "src": old}],
+                           history=turn.history) is None
+
+
 def _landscape_att():
     data = _png(1600, 900)
     return data, [{"media_type": "image/png", "data": base64.b64encode(data).decode()}]

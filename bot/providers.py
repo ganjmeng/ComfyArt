@@ -39,6 +39,8 @@ class TurnRequest:
     owner_id: str = "local"
     workspace_id: str = "local"
     project_id: str = "local"   # #391: on agent_runs + run logs (locked naming)
+    # An empty list is authoritative. Only older direct callers rely on textual attachment lines.
+    current_refs: Optional[list[dict]] = None
 
 
 @dataclass

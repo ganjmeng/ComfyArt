@@ -2152,7 +2152,7 @@ def _prune_screenshots(messages: list[dict], keep: int = KEEP_SCREENSHOTS) -> li
 def _prepare_image_args(args: dict, turn, run) -> dict:
     """Size both quotes and calls from the brief, retaining reference and template metadata."""
     from .ref_orientation import ref_image_bytes
-    from .skill_output import apply_generate, preset_from_text
+    from .skill_output import apply_generate, own_user_text, preset_from_text
 
     provider_text = getattr(turn, "user_text", "") or ""
     goal = getattr(turn, "goal_text", None)
@@ -2163,8 +2163,11 @@ def _prepare_image_args(args: dict, turn, run) -> dict:
     if not goal and resume and resume == getattr(run, "run_id", None):
         goal = getattr(run, "goal", "") or ""
     return apply_generate(
-        args, getattr(run, "current_skill", ""), user_text=goal,
-        ref_image=ref_image_bytes(args.get("refs"), provider_text, getattr(turn, "attachments", None)),
+        # A pasted output lock in the brief is an example, not a second template selection.
+        args, getattr(run, "current_skill", ""), user_text=own_user_text(goal),
+        ref_image=ref_image_bytes(
+            args.get("refs"), provider_text, getattr(turn, "attachments", None),
+            current_refs=getattr(turn, "current_refs", None), history=getattr(turn, "history", None)),
         current_preset=preset_from_text(provider_text) or getattr(run, "current_preset", ""),
         confirmed_images=confirmed_quote_budget(run)[1])
 
