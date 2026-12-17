@@ -13,6 +13,7 @@ import socket
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from urllib.parse import urlencode
 
 import pytest
 from PIL import Image
@@ -451,7 +452,7 @@ def test_plan_quote_prices_one_svg_and_blocks_edit():
     assert blocked[0]["svg_blocked"]["kind"] == "svgEdit"
 
 
-def test_download_saves_svg_and_png_and_rejects_script(fresh_user_dir):
+async def test_download_saves_svg_and_png_and_rejects_script(bot_client, fresh_user_dir, monkeypatch):
     import folder_paths
     root = Path(folder_paths.get_output_directory()) / "wavespeed"
     root.mkdir(parents=True, exist_ok=True)
@@ -474,15 +475,32 @@ def test_download_saves_svg_and_png_and_rejects_script(fresh_user_dir):
         def get(self, _url):
             return Resp(self.body)
 
-    wavespeed._jobs["task-normal"] = {"svg": True}
-    saved = asyncio.run(wavespeed._download(Session(_load("normal.svg")), "task-normal", 0, "https://cdn.example/out"))
-    assert saved["filename"].endswith(".svg") and saved["svg_state"] == "normal"
-    assert (root / saved["filename"]).read_bytes() == _load("normal.svg")
-    preview = (root / saved["svg_preview"]).read_bytes()
-    assert preview.startswith(PNG) and b"<svg" not in preview
-    wavespeed._jobs["task-bad"] = {"svg": True}
+    # Same task prefix and output index, different source bytes, identical rendered pixels.
+    original = _load("normal.svg")
+    refs = []
+    for task, data in (("abcdef012345-a", original), ("abcdef012345-b", original + b"\n")):
+        monkeypatch.setitem(wavespeed._jobs, task, {"svg": True})
+        ref = await wavespeed._download(Session(data), task, 0, "https://cdn.example/out")
+        assert ref["filename"].endswith(".svg") and ref["svg_state"] == "normal"
+        refs.append((ref, data))
+
+    # wait_generation identifies shapes by preview URL. Check both after the second write.
+    assert refs[0][0]["svg_preview"] != refs[1][0]["svg_preview"]
+    previews = []
+    for ref, data in refs:
+        assert (root / ref["filename"]).read_bytes() == data
+        preview = (root / ref["svg_preview"]).read_bytes()
+        assert preview.startswith(PNG) and b"<svg" not in preview
+        previews.append(preview)
+        view = "/api/view?" + urlencode({k: ref[k] for k in ("filename", "subfolder", "type")})
+        response = await bot_client.get("/comfyart/svg_download", params={"url": view})
+        assert response.status == 200 and await response.read() == data
+        assert response.content_disposition.filename == ref["filename"]
+    assert previews[0] == previews[1]
+
+    monkeypatch.setitem(wavespeed._jobs, "task-bad", {"svg": True})
     with pytest.raises(WaveSpeedError) as caught:
-        asyncio.run(wavespeed._download(Session(_load("script.svg")), "task-bad", 0, "https://cdn.example/bad"))
+        await wavespeed._download(Session(_load("script.svg")), "task-bad", 0, "https://cdn.example/bad")
     assert caught.value.kind == "svgRejected"
     assert not list(root.glob("*script*")) and not any(p.name.startswith("ws_task-bad") for p in root.iterdir())
 
