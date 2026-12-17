@@ -377,14 +377,17 @@ _REFERENCE_INPUT = re.compile(
 )
 # Ignore the inspected object, not a request like 在画布上画三张图 or 生成画布上的三张图.
 _CANVAS_INSPECTION_INPUT = re.compile(
-    r"((?:查看|[检檢]查|核[对對]|[对對]照)\s*(?:当前|當前)?[画畫]布[上中里內内裡]的?)"
+    r"(?:查看|[检檢]查|核[对對]|[对對]照)\s*(?:当前|當前)?[画畫]布[上中里內内裡]的?"
     rf"\s*(?:[这這那]?{_ZH_COUNT}\s*[张張幅]\s*)?"
     r"(?:[参參]考)?(?:[图圖][片像]?|照片|海[报報]|插[画畫]|封面[图圖]?)"
 )
-_REVIEW_TASK = re.compile(
-    r"查看\s*(?:当前|當前)?[画畫]布|[检檢]查|核[对對]|[审審][图圖]|比[对對]|对照|對照|\b(?:check|review|compare)\b",
-    re.I,
+# A bare remake refers back to the inspected images. An explicit new
+# object ("重新生成一张海报") supplies its own count instead.
+_REMAKE_INSPECTED = re.compile(
+    r"\s*[，,。；;]?\s*(?:然后)?请?再?[把将]?(?:它们?|这些图片?)?(?:都|全部)?"
+    r"(?:重新生成|重画|重做)(?:它们?)?\s*(?=[，,。！？.!?；;]|$)"
 )
+_REVIEW_TASK = re.compile(r"[检檢]查|核[对對]|[审審][图圖]|比[对對]|对照|對照|\b(?:check|review|compare)\b", re.I)
 
 
 # An explicit, standalone HTML deliverable takes precedence over incidental
@@ -423,7 +426,7 @@ def _delivery_scope(text: str) -> str:
 
 def _requests_generation(text: str) -> bool:
     if not _REVIEW_ONLY.search(text):
-        if not _REVIEW_TASK.search(text):
+        if not _REVIEW_TASK.search(text) and not _CANVAS_INSPECTION_INPUT.search(text):
             return bool(_GEN_VERB.search(text))
         # A review may still ask for copy, e.g. "检查后写两条文案".
         if any(not _NO_GENERATION.search(text[:m.start()]) for m in re.finditer(
@@ -437,8 +440,10 @@ def parse_goal(text: str) -> Optional[Goal]:
     # Keep surrounding count words and nouns separate when removing geometry.
     t = _GEN_GEOMETRY.sub(" ", _delivery_scope(text or ""))
     t = _MISSING_VISUAL_INPUT.sub(" ", t)
-    t = _CANVAS_INSPECTION_INPUT.sub(r"\1 ", t)
     requested = _requests_generation(t)
+    t = _CANVAS_INSPECTION_INPUT.sub(
+        lambda m: m.group() if _REMAKE_INSPECTED.match(m.string, m.end()) else " ", t,
+    )
     t = _REFERENCE_INPUT.sub(" ", t)
     html_only = _HTML_ONLY.search(t)
     if not requested and not html_only:
