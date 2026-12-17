@@ -181,6 +181,7 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
 
 
 async def test_dock_keeps_large_png_in_mixed_drop(app_url, mock_ws, ws_forward, tmp_path):
+    write_settings(**{"enable-mcp": True})
     async with pw.async_playwright() as playwright:
         try:
             browser = await playwright.chromium.launch(executable_path=which("chromium"))
@@ -196,7 +197,9 @@ async def test_dock_keeps_large_png_in_mixed_drop(app_url, mock_ws, ws_forward, 
             await page.keyboard.press("Escape")
             # Exercise both tldraw checks. A local preview can appear before upload fails.
             big = tmp_path / "large.png"
-            Image.new("RGB", (2048, 1800), "#436a91").save(big, compress_level=0)
+            source = Image.new("L", (3584, 4800), 92)
+            source.putpixel((3583, 4799), 241)
+            source.save(big, compress_level=0)
             assert 10 * 2**20 < big.stat().st_size < 20 * 2**20
             small = tmp_path / "small.png"
             small.write_bytes(SOURCE)
@@ -215,14 +218,29 @@ async def test_dock_keeps_large_png_in_mixed_drop(app_url, mock_ws, ws_forward, 
                 return e.getCurrentPageShapes().filter(s => s.type === 'image'
                     && e.getAsset(s.props.assetId)?.props.src?.includes('/view?')).length === 2
             }""", timeout=10000)
-            urls = await page.evaluate("""() => {
+            images = await page.evaluate("""() => {
                 const e = window.__caEditor
                 return e.getCurrentPageShapes().filter(s => s.type === 'image')
-                    .sort((a, b) => a.x - b.x).map(s => e.getAsset(s.props.assetId).props.src)
+                    .sort((a, b) => a.x - b.x).map(s => [s.id, e.getAsset(s.props.assetId).props.src])
             }""")
-            for url, src in zip(urls, [big, small], strict=True):
+            for (_, url), src in zip(images, [big, small], strict=True):
                 response = await page.request.get(urljoin(page.url, url))
                 assert response.ok and await response.body() == src.read_bytes()
+            project, _ = await _bind_open_project(page)
+
+            async def inspect(crop):
+                reply = await page.request.post(urljoin(page.url, f"/api/comfyart/mcp?project={project}"), data={
+                    "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                    "params": {"name": "view_canvas", "arguments": {"ids": [images[0][0]], "crop": crop}},
+                })
+                return (await reply.json())["result"]
+
+            corner = await inspect({"x": 3582, "y": 4798, "width": 2, "height": 2})
+            assert not corner["isError"]
+            with Image.open(BytesIO(b64decode(corner["content"][1]["data"]))) as patch:
+                assert patch.convert("L").tobytes() == bytes([92, 92, 92, 241])
+            whole = await inspect({"x": 0, "y": 0, "width": 3584, "height": 4800})
+            assert whole["isError"] and "16777216" in whole["content"][0]["text"]
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()

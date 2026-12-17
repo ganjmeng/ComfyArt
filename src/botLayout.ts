@@ -125,7 +125,10 @@ async function placeSourceImage(editor: Editor, args: Args) {
 
 const MAX_SHAPES = 300
 const VIEW_MAX_PX = 1024
-const CROP_SOURCE_MAX_PIXELS = 4096 * 4096
+// Static images draw directly into a bounded preview. Rendering a frame still
+// materializes all of its pixels, so retain the smaller frame and region budget.
+const CROP_MAX_PIXELS = 4096 * 4096
+const RASTER_SOURCE_MAX_PIXELS = 24_000_000
 const PAGE_TEXT_CAP = 3000
 
 export function shapeOf(editor: Editor, id: unknown): TLShape {
@@ -240,13 +243,14 @@ function cropSource(editor: Editor, target: TLShape | undefined) {
       !Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {
     throw new CanvasInputError('crop requires an upright artboard or image with integer pixel dimensions')
   }
-  checkCropSize(w, h)
+  checkCropSize(w, h, !!asset)
   return { target, asset, w, h, e, f }
 }
 
-function checkCropSize(w: number, h: number) {
-  if (w * h > CROP_SOURCE_MAX_PIXELS || Math.max(w, h) > 8192) {
-    throw new CanvasInputError('1x crop source exceeds the preview limit of 16 megapixels or 8192 pixels on one side')
+function checkCropSize(w: number, h: number, rasterSource = false) {
+  const pixels = rasterSource ? RASTER_SOURCE_MAX_PIXELS : CROP_MAX_PIXELS
+  if (w * h > pixels || Math.max(w, h) > 8192) {
+    throw new CanvasInputError(`preview exceeds the limit of ${pixels} pixels or 8192 pixels on one side`)
   }
 }
 
@@ -273,6 +277,7 @@ function previewCrop(args: Args, w: number, h: number) {
       height <= 0 || x + width > w || y + height > h) {
     throw new CanvasInputError('crop must be an integer-pixel rectangle inside the artboard or image')
   }
+  checkCropSize(width, height)
   const paper = args.crop.contrast_against
   if (paper !== undefined && (typeof paper !== 'string' || !/^#[0-9a-f]{6}$/i.test(paper))) {
     throw new CanvasInputError('crop.contrast_against must be a #RRGGBB color')
@@ -327,7 +332,7 @@ async function viewSourceImage(args: Args) {
     throw new CanvasInputError('could not decode the requested image')
   }
   const { naturalWidth: w, naturalHeight: h } = image
-  if (args.crop !== undefined) checkCropSize(w, h)
+  if (args.crop !== undefined) checkCropSize(w, h, true)
   return {
     ...(attached !== undefined ? { id: args.ids[0] } : { skill_image: { id, path } }),
     source_width: w, source_height: h,
@@ -344,21 +349,7 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   const crop = previewCrop(args, w, h)
   const { x, y, width, height } = crop
   const limit = previewLimit(args)
-  let image: ImageBitmap
-  if (asset) {
-    const source = new Image()
-    source.src = asset.props.src
-    await source.decode()
-    if (source.naturalWidth !== w || source.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
-    image = await createImageBitmap(source)
-  } else {
-    const { blob } = await exportImage(editor, [target.id], {
-      format: 'png', scale: 1, pixelRatio: 1, background: false,
-    })
-    image = await createImageBitmap(blob)
-  }
-  try {
-    if (image.width !== w || image.height !== h) throw new CanvasInputError('crop source does not match its pixel dimensions')
+  const preview = async (image: HTMLImageElement | ImageBitmap) => {
     const sx = target.props.w / w, sy = target.props.h / h
     return {
       id: target.id, source_width: w, source_height: h,
@@ -367,6 +358,21 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
         ? { x: e + x * sx, y: f + y * sy, width: width * sx, height: height * sy }
         : { x: Math.round(e + x), y: Math.round(f + y), width, height },
     }
+  }
+  if (asset) {
+    const source = new Image()
+    source.src = asset.props.src
+    await source.decode()
+    if (source.naturalWidth !== w || source.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
+    return preview(source)
+  }
+  const { blob } = await exportImage(editor, [target.id], {
+    format: 'png', scale: 1, pixelRatio: 1, background: false,
+  })
+  const image = await createImageBitmap(blob)
+  try {
+    if (image.width !== w || image.height !== h) throw new CanvasInputError('crop source does not match its pixel dimensions')
+    return await preview(image)
   } finally {
     image.close()
   }
