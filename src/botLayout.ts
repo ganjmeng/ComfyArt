@@ -764,6 +764,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   },
   place_keyed_image: placeKeyedImage,
   place_image: (editor, args) => {
+    if ('edge_key' in args) throw new CanvasInputError('edge_key requires the updated server')
     if (args.skill_image !== undefined || args._attached_image !== undefined) return placeSourceImage(editor, args)
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
     const asset = source?.type === 'image' && source.props.assetId ? editor.getAsset(source.props.assetId) : undefined
