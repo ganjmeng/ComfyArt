@@ -13,9 +13,10 @@ import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
+import { isSolidHex } from './palette'
 import { plainOf } from './richText'
 import { buildSlides } from './slides'
-import { exportImage } from './shapes/ArtboardShape'
+import { artboardStyle, exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
 import { HTML, type HtmlShape } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -147,6 +148,7 @@ function describe(editor: Editor, shape: TLShape) {
   const job = jobOf(shape)
   const media = mediaAsset(editor, shape)
   const text = shape.type === TEXT ? (shape as TextShape).props : null
+  const fill = shape.type === 'frame' ? artboardStyle(shape as TLFrameShape).fill : undefined
   const image = shape.type === 'image' ? shape.props : null
   // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
   const crop = image?.crop
@@ -156,6 +158,7 @@ function describe(editor: Editor, shape: TLShape) {
     name: nameOf(editor, shape) || undefined,
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
+    ...(isSolidHex(fill) ? { fill } : {}),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
     ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
     ...(crop ? { crop: {
@@ -274,7 +277,7 @@ function previewCrop(args: Args, w: number, h: number) {
     throw new CanvasInputError('crop must be an integer-pixel rectangle inside the artboard or image')
   }
   const paper = args.crop.contrast_against
-  if (paper !== undefined && (typeof paper !== 'string' || !/^#[0-9a-f]{6}$/i.test(paper))) {
+  if (paper !== undefined && !isSolidHex(paper)) {
     throw new CanvasInputError('crop.contrast_against must be a #RRGGBB color')
   }
   return { x, y, width, height, paper }
@@ -608,11 +611,15 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (!ids.length) throw new Error('the page is empty')
     const shapes = toPageShapes(editor, ids)
     const bounds = Box.Common(shapes.map((s) => editor.getShapePageBounds(s)!))
-    const source = args.ids?.length === 1 && shapes.length === 1 ? previewSource(editor, shapes[0]) : {}
+    const target = Array.isArray(args.ids) && args.ids.length === 1 && shapes.length === 1 ? shapes[0] : undefined
+    const source = target ? previewSource(editor, target) : {}
     const maxPx = Math.max(1, Math.min(2048, Math.floor(Number(args.max_px) || VIEW_MAX_PX)))
     // Retain up to 2x detail on small placements when the requested budget allows it.
     const scale = Math.min(2, maxPx / Math.max(bounds.w, bounds.h))
-    const { blob } = await exportImage(editor, ids, { format: 'png', background: true, scale, pixelRatio: 1 })
+    // Match crop and default PNG alpha for one requested artboard. Page previews keep the editor backdrop.
+    const { blob } = await exportImage(editor, ids, {
+      format: 'png', background: target?.type !== 'frame', scale, pixelRatio: 1,
+    })
     // Export can trim whitespace or include strokes. Measure the actual PNG before reporting its size.
     const image = await createImageBitmap(blob)
     try {
@@ -686,11 +693,19 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     return addVectorShape(editor, args, frame)
   },
   create_frame: (editor, args) => {
+    const { fill } = args
+    if (fill !== undefined && !isSolidHex(fill)) {
+      throw new CanvasInputError('fill must be a #RRGGBB color')
+    }
     const id = createShapeId()
     const w = Number(args.width) || 1080
     const h = Number(args.height) || 1080
     const center = editor.getViewportPageBounds().center
-    editor.createShape<TLFrameShape>({ id, type: 'frame', x: Number(args.x ?? center.x - w / 2), y: Number(args.y ?? center.y - h / 2), props: { w, h, name: String(args.name ?? t('common.artboard')) } })
+    editor.createShape<TLFrameShape>({
+      id, type: 'frame', x: Number(args.x ?? center.x - w / 2), y: Number(args.y ?? center.y - h / 2),
+      props: { w, h, name: String(args.name ?? t('common.artboard')) },
+      ...(fill ? { meta: { style: { fill } } } : {}),
+    })
     if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
     return { id }
   },

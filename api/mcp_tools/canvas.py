@@ -63,6 +63,7 @@ _ARROW_FIELDS = {
     "stroke_width": {"type": "number", "minimum": 1, "maximum": 64, "description": "Arrow stroke in px. Default 4."},
 }
 _GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
+_SOLID_HEX = r"^#[0-9a-fA-F]{6}$"
 _GRADIENT_HEX = r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
 _MAX_GRADIENT_STOPS = 16
 _GRADIENT = _schema({
@@ -307,6 +308,9 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             raise ValueError("tile_crops and tile_width require contact_sheet=true")
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
+        if action == "create_frame" and "fill" in args:
+            if not isinstance(args["fill"], str) or not re.fullmatch(_SOLID_HEX, args["fill"]):
+                raise ValueError("fill must be a #RRGGBB color")
         if action == "add_text":
             _validate_text_style(args)
         if action == "update_shapes" and isinstance(args.get("updates"), list):
@@ -1220,7 +1224,7 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
 SPECS: dict[str, dict] = {
     "get_canvas": _tool(
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
-        "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and original pixel size, "
+        "page x/y, width/height, parent, explicit frame fill, ca-shape kind (arrows are paths), editable text font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and original pixel size, "
         "image crop (normalized left/top/right/bottom on the original as in place_image, omitted for an untrimmed default), "
         "flip_x/flip_y when mirrored, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
@@ -1237,7 +1241,8 @@ SPECS: dict[str, dict] = {
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
         "pixel dimensions from that preview. Do not mix uploads and canvas shapes. "
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
-        "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
+        "see layout and results. Request one artboard by id to keep its fill and transparency in the PNG. "
+        "Page previews include the editor backdrop. max_px caps the long side (default 1024). For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
         "With crop, pass one upright "
         "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
@@ -1264,7 +1269,7 @@ SPECS: dict[str, dict] = {
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it."},
          "crop": _schema({
-             "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+             "contrast_against": {"type": "string", "pattern": _SOLID_HEX},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
     "list_models": _tool(
@@ -1551,9 +1556,11 @@ SPECS: dict[str, dict] = {
          "sides": {"type": "integer"}, "stroke": {"type": "string"}},
         _GRADIENT_SHAPE_FIELDS),
     "create_frame": _tool(
-        "Create an artboard frame (name, width, height). children: shape ids to move inside it.",
+        "Create an artboard frame (name, width, height). children: shape ids to move inside it. "
+        "For opaque designs set fill (#RRGGBB) to the intended editable background. "
+        "It persists across themes and exports. Omit for transparency.",
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
-         "children": _IDS},
+         "fill": {"type": "string", "pattern": _SOLID_HEX}, "children": _IDS},
         ["width", "height"]),
     "place_image": _tool(
         "Place a new editable copy of an image inside a frame without changing its source. "
@@ -1575,7 +1582,8 @@ SPECS: dict[str, dict] = {
     "export_artboard": _tool(
         "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
         "The required integer width and height must match the existing artboard and the physical PNG pixels. "
-        "Optional background=true includes the canvas background. For a protected artboard review, pass "
+        "An explicit frame fill is always included. On unstyled frames background=true adds the "
+        "theme background, which can be dark. For a protected artboard review, pass "
         "its reviewed_artboard binding. Returns the PNG URL, SHA-256, content revision and editable artboard id.",
         {"id": _ID, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
          "background": {"type": "boolean"},

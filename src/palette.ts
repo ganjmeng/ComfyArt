@@ -1,5 +1,7 @@
 import { canvasBlob } from './canvasBlob'
 
+export const isSolidHex = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
+
 const NAMES: [string, number, number, number][] = [
   ['black', 0, 0, 0], ['charcoal', 54, 69, 79], ['dark gray', 80, 80, 80], ['gray', 128, 128, 128], ['silver', 192, 192, 192],
   ['light gray', 224, 224, 224], ['off-white', 245, 245, 240], ['white', 255, 255, 255], ['cream', 255, 253, 208], ['beige', 232, 220, 190],

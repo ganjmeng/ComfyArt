@@ -165,6 +165,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             styled = await measured_height(spaced)
             scene = await call("get_canvas", {})
             layers = {s["id"]: s for s in scene["shapes"]}
+            assert "fill" not in layers[frame]
             assert [layers[key]["kind"] for key in (child, *tiles, arrow)] == ["rect", "rect", "rect", "path"]
             wanted = [s for s in scene["shapes"] if s["id"] in (child, label, arrow)]
             subset = await call("get_canvas", {"ids": [arrow, label, child, "shape:missing"], "offset": 1})
@@ -198,6 +199,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 for region in ((165, 55, 185, 90), (198, 69, 211, 88)):
                     assert sum(n for n, rgb in image.crop(region).convert("RGB").getcolors(1000) if rgb == (197, 36, 104)) > 10
                 alpha = image.getchannel("A")
+                assert alpha.getpixel((215, 195)) == 0
                 assert alpha.getpixel((9, 185)) >= 240 and alpha.getpixel((124, 185)) <= 16
                 assert 80 < alpha.getpixel((67, 185)) < 170
             assert result["sha256"] == sha256(data).hexdigest()

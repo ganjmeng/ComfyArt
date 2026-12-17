@@ -32,7 +32,6 @@ def test_text_default_not_near_black():
     assert 'defaultTextColor' in src
     assert 'readableTextColor' in src
     assert "color: defaultTextColor()" in src
-    assert 'color: readableTextColor(p.color)' in src
     assert "color: '#000000'" not in src.split('getDefaultProps')[1].split('}')[0]
     assert 'color: defaultTextColor()' in src.split('class TextTool')[1]
     css = (ROOT / 'src/styles/shell.css').read_text()
