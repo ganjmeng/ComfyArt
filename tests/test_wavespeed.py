@@ -279,10 +279,13 @@ def test_download_rechecks_another_workers_publication(tmp_path, monkeypatch):
     assert not list(tmp_path.glob("*.part"))
 
 
-async def test_same_prefix_svg_keeps_both_downloads_and_previews(ws, monkeypatch):
+@pytest.mark.parametrize("shared_preview", [False, True])
+async def test_same_prefix_svg_keeps_both_downloads_and_previews(ws, monkeypatch, shared_preview):
     from types import SimpleNamespace
 
     def admit(data):
+        if shared_preview:
+            return SimpleNamespace(status="preview_failed", message="", download=data, preview_png=b"placeholder")
         return SimpleNamespace(status="accepted", message="", download=data, preview_png=b"preview-" + data)
 
     monkeypatch.setattr(wavespeed.svg_image, "isolated_admit", admit)
@@ -292,10 +295,14 @@ async def test_same_prefix_svg_keeps_both_downloads_and_previews(ws, monkeypatch
         for color in ("red", "blue"):
             ws["cdn"] = f'<svg fill="{color}"/>'.encode()
             refs.append((await wavespeed._download(session, "abcdef012345" + color, 0, url), ws["cdn"]))
+        assert await wavespeed._download(session, "abcdef012345blue", 0, url) == refs[1][0]
+    assert refs[0][0]["svg_preview"] == "ws_abcdef012345_0.preview.png"
+    assert refs[0][0]["svg_preview"] != refs[1][0]["svg_preview"]
     for ref, body in refs:
         assert wavespeed._read(wavespeed._ref_path(ref)) == body
         preview = {**ref, "filename": ref["svg_preview"]}
-        assert wavespeed._read(wavespeed._ref_path(preview)) == b"preview-" + body
+        expected = b"placeholder" if shared_preview else b"preview-" + body
+        assert wavespeed._read(wavespeed._ref_path(preview)) == expected
 
 
 async def test_shared_original_keeps_both_cover_sizes(ws, monkeypatch):

@@ -2673,7 +2673,10 @@ async def _download(session: aiohttp.ClientSession, task: str, index: int, url: 
         directory = os.path.join(root, SUBFOLDER)
         stem = f"ws_{task[:12]}_{index}"
         filename = _save_download(directory, f"{stem}.svg", verdict.download)
-        preview = _save_download(directory, f"{stem}.preview.png", verdict.preview_png)
+        # wait_generation matches shapes by preview URL. Different SVGs can
+        # render identical pixels or share the transparent failure placeholder.
+        preview_stem = os.path.splitext(filename)[0]
+        preview = _save_download(directory, f"{preview_stem}.preview.png", verdict.preview_png)
         return {"filename": filename, "subfolder": SUBFOLDER, "type": "output",
                 "svg_preview": preview, "svg_state": verdict.status, "svg_message": verdict.message}
     if (_jobs.get(task) or {}).get("opaque_output"):
