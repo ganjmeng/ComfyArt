@@ -611,11 +611,15 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (!ids.length) throw new Error('the page is empty')
     const shapes = toPageShapes(editor, ids)
     const bounds = Box.Common(shapes.map((s) => editor.getShapePageBounds(s)!))
-    const source = args.ids?.length === 1 && shapes.length === 1 ? previewSource(editor, shapes[0]) : {}
+    const target = Array.isArray(args.ids) && args.ids.length === 1 && shapes.length === 1 ? shapes[0] : undefined
+    const source = target ? previewSource(editor, target) : {}
     const maxPx = Math.max(1, Math.min(2048, Math.floor(Number(args.max_px) || VIEW_MAX_PX)))
     // Retain up to 2x detail on small placements when the requested budget allows it.
     const scale = Math.min(2, maxPx / Math.max(bounds.w, bounds.h))
-    const { blob } = await exportImage(editor, ids, { format: 'png', background: true, scale, pixelRatio: 1 })
+    // Match crop and default PNG alpha for one requested artboard. Page previews keep the editor backdrop.
+    const { blob } = await exportImage(editor, ids, {
+      format: 'png', background: target?.type !== 'frame', scale, pixelRatio: 1,
+    })
     // Export can trim whitespace or include strokes. Measure the actual PNG before reporting its size.
     const image = await createImageBitmap(blob)
     try {

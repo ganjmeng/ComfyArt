@@ -51,6 +51,22 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                     await call("create_frame", {**frame_args, "fill": fill}, error="fill")
                 assert await page.evaluate(frame_count) == before
 
+                # A single frame on the page still needs an explicit id to opt out of the editor backdrop.
+                clear, _ = await call("create_frame", {**frame_args, "x": 500})
+                clear_id = clear["id"]
+                patch, _ = await call("add_shape", {"kind": "rect", "frame": clear_id, "x": 30, "y": 35,
+                                                    "width": 60, "height": 40, "fill": "#274f8e"})
+                await call("update_shapes", {"updates": [{"id": patch["id"], "opacity": 0.5}]})
+                preview = {"ids": [clear_id], "max_px": 260}
+                _, [dark] = await call("view_canvas", preview)
+                _, [whole_page] = await call("view_canvas", {"max_px": 260})
+                with Image.open(BytesIO(dark)) as image:
+                    alpha = image.convert("RGBA").getchannel("A")
+                    assert alpha.getpixel((10, 10)) == 0
+                    assert alpha.getpixel((50, 55)) in (127, 128)
+                with Image.open(BytesIO(whole_page)) as image:
+                    assert image.convert("RGBA").getchannel("A").getextrema() == (255, 255)
+
                 fill = "#f4ece0"
                 frame, _ = await call("create_frame", {**frame_args, "fill": fill})
                 fid = frame["id"]
@@ -112,6 +128,8 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                     document.documentElement.dataset.theme = 'light'
                     window.__caEditor.user.updateUserPreferences({ colorScheme: 'light' })
                 }""")
+                _, [light] = await call("view_canvas", preview)
+                assert dark == light
                 receipt, _ = await call("export_artboard", {**export_args, "background": False})
                 saved = await page.request.get(urljoin(page.url, receipt["url"]))
                 assert saved.ok
