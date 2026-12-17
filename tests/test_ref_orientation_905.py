@@ -107,6 +107,26 @@ def _gen(user_text, ref, refs=("shape:r",), skill="before-after", **extra):
     return apply_generate(args, skill, user_text=user_text, ref_image=ref)
 
 
+@pytest.mark.parametrize("mode", ["RGBA", "P"])
+def test_card_framing_ignores_rgb_under_transparent_pixels(mode):
+    for hidden in (0, 229, 255):
+        if mode == "P":
+            card = Image.new("P", (160, 120), 0)
+            card.putpalette([hidden] * 3 + [0] * 3)
+            card.info["transparency"] = 0
+            card.paste(1, (55, 0, 105, 120))
+        else:
+            card = Image.new("RGBA", (160, 120), (hidden, hidden, hidden, 0))
+            # Same as the planner matte: only alpha reveals the edge.
+            card.paste((229, 229, 229, 255), (55, 0, 105, 120))
+        stream = io.BytesIO()
+        card.save(stream, "PNG")
+        data = stream.getvalue()
+        assert "width=1024 height=1280 ratio=4:5" in run_hint("before-after", "make a card", data)
+        assert _gen("make a card", data)["ratio"] == "4:5"
+        assert _gen("比例 1:1", data)["ratio"] == "1:1"
+
+
 def test_priority_user_ratio_then_reference_then_default():
     out = _gen("make a before-after card", COVER)
     assert (out["width"], out["height"], out["ratio"]) == (1024, 1280, "4:5")
