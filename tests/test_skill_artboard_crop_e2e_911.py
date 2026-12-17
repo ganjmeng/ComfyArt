@@ -114,6 +114,12 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                 await call("update_shapes", {"updates": [{"id": label["id"], "x": 120 + 236}]})
                 touching, [_] = await call("view_canvas", preview)
                 assert {"text_box_overlaps", "text_overlap_crop"}.isdisjoint(touching)
+                details = {row["id"]: row["crop"] for row in touching["text_detail_crops"]}
+                assert set(details) == {title["id"], label["id"]}
+                rect = details[label["id"]]
+                assert rect["x"] == 236 - 64 and rect["x"] + rect["width"] == 260
+                detail, [_] = await call("view_canvas", {"ids": [fid], "crop": rect})
+                assert detail["crop"] == rect and "text_detail_crops" not in detail
 
                 await call("update_shapes", {"updates": [{"id": fid, "rotation": 90}]})
                 await call("view_canvas", params, error="upright artboard")

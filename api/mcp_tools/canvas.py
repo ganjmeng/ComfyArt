@@ -274,8 +274,8 @@ async def _contact_sheet(args, timeout):
     return result
 
 
-def _overlap_crop(preview: dict, left: int, top: int, right: int, bottom: int) -> dict | None:
-    """Convert a page intersection to one full-resolution detail, with room for nearby glyphs."""
+def _text_review_crop(preview: dict, left: int, top: int, right: int, bottom: int) -> dict | None:
+    """Convert a page rectangle to one full-resolution detail, with room for nearby glyphs."""
     bounds = preview.get("bounds")
     if not isinstance(bounds, dict):
         return None
@@ -284,7 +284,7 @@ def _overlap_crop(preview: dict, left: int, top: int, right: int, bottom: int) -
     if (not all(type(v) is int and abs(v) < 2**53 for v in (x, y, w, h, sw, sh))
             or (w, h) != (sw, sh) or not (x <= left < right <= x + w and y <= top < bottom <= y + h)):
         return None
-    # Preserve the entire intersection at 1x with the default 1024 px view_canvas limit.
+    # Preserve the entire rectangle at 1x with the default 1024 px view_canvas limit.
     if max(right - left, bottom - top) > 1024:
         return None
     pad_x, pad_y = min(64, (1024 - (right - left)) // 2), min(64, (1024 - (bottom - top)) // 2)
@@ -293,10 +293,31 @@ def _overlap_crop(preview: dict, left: int, top: int, right: int, bottom: int) -
     return {"x": cx, "y": cy, "width": width, "height": height}
 
 
+def _text_details(preview: dict, boxes: list) -> list[dict]:
+    """Locate small visible text boxes on a reduced overview. Never send their copy."""
+    width, height = preview.get("width"), preview.get("height")
+    sw, sh = preview.get("source_width"), preview.get("source_height")
+    if (not all(type(v) is int and v > 0 for v in (width, height, sw, sh))
+            or width > sw or height > sh or (width, height) == (sw, sh)):
+        return []
+    details = []
+    for sid, x, y, w, h in sorted(boxes, key=lambda b: b[3] * b[4]):
+        crop = _text_review_crop(preview, x, y, x + w, y + h)
+        if not crop or (crop["width"], crop["height"]) == (sw, sh):
+            continue
+        if any(d["id"] == sid or d["crop"] == crop for d in details):
+            continue
+        details.append({"id": sid, "crop": crop})
+        if len(details) == 2:
+            break
+    return details
+
+
 def _text_box_hints(shapes: list, *, preview: dict | None = None) -> dict:
     """Compare page bounds within this browser batch, not glyphs or line spacing."""
     frames = {}
     pairs = []
+    boxes = []
     hints = {}
     for shape in shapes[:300]:  # shared browser batch limit
         if not isinstance(shape, dict):
@@ -317,18 +338,24 @@ def _text_box_hints(shapes: list, *, preview: dict | None = None) -> dict:
         # describe() rounds to integer pixels. Height 1 is the initial layout placeholder.
         if not all(type(v) is int for v in (x, y, w, h)) or w <= 0 or h <= 1:
             continue
+        if preview is not None:
+            boxes.append((sid, x, y, w, h))
+        if len(pairs) == 8:
+            continue
         siblings = frames.setdefault(frame, [])
         for other, left, top, right, bottom in siblings:
             if other != sid and x < right and left < x + w and y < bottom and top < y + h:
                 pairs.append([other, sid])
                 hints["text_box_overlaps"] = pairs
                 if preview is not None and len(pairs) == 1:
-                    crop = _overlap_crop(preview, max(left, x), max(top, y), min(right, x + w), min(bottom, y + h))
+                    crop = _text_review_crop(preview, max(left, x), max(top, y), min(right, x + w), min(bottom, y + h))
                     if crop:
                         hints["text_overlap_crop"] = crop
                 if len(pairs) == 8:
-                    return hints
+                    break
         siblings.append((sid, x, y, x + w, y + h))
+    if preview is not None and (details := _text_details(preview, boxes)):
+        hints["text_detail_crops"] = details
     return hints
 
 
@@ -1281,6 +1308,8 @@ SPECS: dict[str, dict] = {
         "among the first 300 direct children. For the first pair, pass text_overlap_crop if present as "
         "crop with the same frame id and default max_px. Inspect the pixels and check those IDs with "
         "get_canvas before adjusting. Intersecting boxes do not prove glyph collisions. "
+        "On a reduced frame preview, text_detail_crops may suggest up to two small visible text boxes. "
+        "Use each crop with the same frame id and default max_px to read the whole label in context. "
         "With crop, pass one upright "
         "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
         "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "

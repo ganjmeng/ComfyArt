@@ -138,6 +138,30 @@ async def test_frame_preview_text_overlap_crop_uses_first_pair_in_source_pixels(
         assert result["text_overlap_crop"] == crop
 
 
+def test_reduced_frame_locates_two_small_text_boxes_without_returning_copy():
+    preview = dict(id="shape:f", width=768, height=1024, source_width=1536, source_height=2048,
+                   bounds=dict(x=-700, y=50, width=1536, height=2048))
+    boxes = [
+        dict(id="shape:title", x=-641, y=176, width=658, height=400),
+        dict(id="shape:caption", x=-635, y=1938, width=350, height=53),
+        dict(id="shape:vertical", x=38, y=208, width=60, height=318, text="Private"),
+        dict(id="shape:hidden", x=-705, y=55, width=10, height=10),
+        dict(id="shape:wide", x=-690, y=805, width=1100, height=4),
+    ]
+    hints = canvas._text_box_hints(boxes, preview=preview)
+    assert hints == {"text_detail_crops": [
+        {"id": "shape:caption", "crop": dict(x=1, y=1824, width=478, height=181)},
+        {"id": "shape:vertical", "crop": dict(x=674, y=94, width=188, height=446)},
+    ]}
+    assert not canvas._text_box_hints(boxes, preview={**preview, "width": 1536, "height": 2048})
+    assert not canvas._text_box_hints(boxes, preview={**preview, "height": True})
+    # Even if the overlap list fills early, inspect later labels in this batch.
+    stacked = [{**boxes[0], "id": f"shape:{i}"} for i in range(6)]
+    crowded = canvas._text_box_hints(stacked + boxes[1:], preview=preview)
+    assert len(crowded["text_box_overlaps"]) == 8
+    assert crowded["text_detail_crops"] == hints["text_detail_crops"]
+
+
 def test_canvas_pagination_drops_cross_page_overlap_hints():
     from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
 
