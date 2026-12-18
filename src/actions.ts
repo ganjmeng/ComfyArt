@@ -119,7 +119,7 @@ export const styleTransfer = (e: Editor, s: TLImageShape, style: string, ref: st
 
 export const splitLayers = (e: Editor, s: TLImageShape, layers: number, prompt: string, err: ErrorSink, model?: string, resolution?: string) =>
   run(e, s, t('common.splitLayers'), err, (src) => layersGraph(src.image, layers, prompt, model, resolution),
-    { placer: 'layers', extra: (src) => ({ source: src.image, base: src.name }) })
+    { placer: model === 'google/nano-banana-3/layer-decomposition' ? 'nativeLayers' : 'layers', extra: (src) => ({ source: src.image, base: src.name }) })
 
 export function drawStrokes(ctx: CanvasRenderingContext2D, strokes: Stroke[], w: number, h: number) {
   ctx.lineCap = 'round'

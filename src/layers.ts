@@ -110,6 +110,36 @@ registerPlacer('replace', async (editor, holder, [m], job) => {
   editor.updateShape<TLImageShape>({ id: shape.id, type: 'image', props: { assetId }, meta: { ...shape.meta, job: null } })
 })
 
+// Native decomposition already includes a filled background. Keep all returned files
+// at their original offsets and never start a second, unquoted background erase.
+registerPlacer('nativeLayers', async (editor, holder, media, job) => {
+  const base = String(job.extra?.base ?? t('common.image'))
+  const fw = (holder.props as { w: number }).w
+  const frameId = createShapeId()
+  // A response may contain both a flattened preview and an opaque paper layer.
+  // Put the closest opaque match above the paper, below the transparent objects.
+  // Only sample thumbnails for ordering, even for a six-layer 4K response.
+  const source = viewUrl(parseAnnotated(String(job.extra?.source ?? '')))
+  const orig = await loadImage(source).then((img) => pixels(img, 128, 128)).catch(() => null)
+  const layers = await Promise.all(media.map(async (m) => {
+    const data = pixels(await loadImage(m.src), 128, 128)
+    const { cover, diff } = measure(m, data, orig ?? data)
+    return { media: m, opaque: cover === 1, diff }
+  }))
+  layers.sort((a, b) => Number(b.opaque) - Number(a.opaque) || (a.opaque ? b.diff - a.diff : 0))
+  if (!editor.getShape(holder.id)) return
+  editor.run(() => {
+    editor.deleteShape(holder.id)
+    editor.createShape({ id: frameId, type: 'frame', parentId: holder.parentId, x: holder.x, y: holder.y,
+      props: { w: fw, h: fw * media[0].h / media[0].w, name: t('layers.splitLayers', base) } })
+    layers.forEach(({ media: m, opaque }, i) => {
+      const name = !i && opaque ? t('layers.background', base) : t('layers.layer', base, i + (layers[0].opaque ? 0 : 1))
+      placeMedia(editor, m, name, 0, 0, fw, frameId)
+    })
+  }, { history: 'ignore' })
+  selectResults(editor, holder, [frameId])
+})
+
 registerPlacer('layers', async (editor, holder, media, job, onError) => {
   const imgs = await Promise.all(media.map((m) => loadImage(m.src)))
   const [w, h] = [imgs[0].naturalWidth, imgs[0].naturalHeight]
