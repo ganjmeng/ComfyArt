@@ -721,21 +721,22 @@ def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
     assert "未返回成品像素" in receipt["review_hint"]
 
 
-async def test_contrast_preview_matches_paper_without_changing_crop_fingerprint(monkeypatch):
+@pytest.mark.parametrize("target, width", [("shape:a", 64), ("loose:0", 64), ("loose:1234", 128)])
+async def test_contrast_preview_matches_paper_without_changing_crop_fingerprint(monkeypatch, target, width):
     import base64
     import io
     from PIL import Image
 
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
     turn = SimpleNamespace(chat_id="c", user_text="test", mcp_endpoint="unused")
-    rect = dict(x=0, y=0, width=64, height=32)
+    rect = dict(x=0, y=0, width=width, height=width // 2)
     png = io.BytesIO()
     Image.new("RGBA", (64, 32), (255, 0, 0, 0)).save(png, "PNG")
     url = "data:image/png;base64," + base64.b64encode(png.getvalue()).decode()
     baselines, viewed = {}, set()
 
     async def render(session, endpoint, name, options):
-        meta = dict(id="shape:a", crop=rect, width=64, height=32, source_width=64, source_height=32,
+        meta = dict(id=target, crop=rect, width=64, height=32, source_width=width, source_height=width // 2,
                     contrast_margins_px=None)
         return json.dumps(meta), [url]
 
@@ -744,7 +745,7 @@ async def test_contrast_preview_matches_paper_without_changing_crop_fingerprint(
 
     monkeypatch.setattr(provider, "_mcp_call_tool", render)
     for paper, expected, status in [("#161616", 22, "baseline"), ("#FFFFFF", 255, "unchanged")]:
-        args = dict(ids=["shape:a"], crop=dict(rect, contrast_against=paper))
+        args = dict(ids=[target], max_px=64, crop=dict(rect, contrast_against=paper))
         item = dict(name="view_canvas", args=args, id="tc", skill_key="", cached=False)
         result, preview = await provider._emit_mcp(
             item, session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",
@@ -752,8 +753,14 @@ async def test_contrast_preview_matches_paper_without_changing_crop_fingerprint(
         data = preview["content"][1]["image_url"]["url"].split(",", 1)[1]
         with Image.open(io.BytesIO(base64.b64decode(data))) as image:
             assert image.getpixel((32, 16)) == (expected,) * 3
-        assert json.loads(result["content"])["crop_pixels"] == status
-        assert json.loads(result["content"])["preview_background"] == paper
+        reply = json.loads(result["content"])
+        assert reply["preview_background"] == paper
+        if target.startswith("shape:"):
+            assert reply["crop_pixels"] == status
+        else:
+            assert not baselines and "crop_pixels" not in reply
+            assert local_llm._crop_readback({**args, "ids": ["loose:7"]}, reply, url) is None
+            assert local_llm._crop_readback({**args, "crop": rect}, reply, url) is None
 
 
 @pytest.mark.parametrize("edge, max_px, noisy", [

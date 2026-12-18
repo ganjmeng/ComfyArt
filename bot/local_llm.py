@@ -425,13 +425,17 @@ def _view_canvas_key(name: str, args: dict) -> str:
 
 
 def _crop_readback(args: dict, reply: dict, image: str):
-    """Validate source geometry at any preview size. Fingerprint only full-resolution pixels."""
+    """Validate canvas and chat crops. Only full-resolution canvas pixels track edits."""
     from PIL import Image
 
     crop = args.get("crop")
     target = reply.get("id")
-    if (not isinstance(crop, dict) or not isinstance(target, str) or not target.startswith("shape:")
+    if (not isinstance(crop, dict) or not isinstance(target, str)
             or args.get("ids") != [target] or not image.startswith("data:image/png;base64,")):
+        return None
+    canvas = target.startswith("shape:")
+    # Chat attachments can request a matte before placement, but are not editable shapes.
+    if not canvas and ("contrast_against" not in crop or not re.fullmatch(r"loose:[0-9]+", target)):
         return None
     rect = {k: crop.get(k) for k in ("x", "y", "width", "height")}
     x, y, w, h = rect.values()
@@ -450,7 +454,9 @@ def _crop_readback(args: dict, reply: dict, image: str):
             if png.size != size:
                 return None
             png.load()
-            digest = hashlib.sha256(png.convert("RGBA").tobytes()).digest() if size == (w, h) else None
+            digest = None
+            if canvas and size == (w, h):
+                digest = hashlib.sha256(png.convert("RGBA").tobytes()).digest()
             return (target, sw, sh, x, y, w, h), digest
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return None
