@@ -23,10 +23,22 @@ ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not (ROOT / "dist/index.html").is_file(), reason="needs built dist/")
 
 
+async def _call(page, project, name, arguments):
+    reply = await page.request.post(urljoin(page.url, f"/api/comfyart/mcp?project={project}"), data={
+        "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        "params": {"name": name, "arguments": arguments},
+    })
+    assert reply.ok
+    return (await reply.json())["result"]
+
+
 async def test_large_raster_import_preserves_original_after_reopen(app_url, mock_ws, ws_forward, tmp_path):
     source = tmp_path / "large.png"
-    size = (5400, 768)
-    Image.new("RGB", size, "#346464").save(source, compress_level=0)
+    write_settings(**{"enable-mcp": True})
+    size = (8600, 480)
+    image = Image.new("RGB", size, "#346464")
+    image.putpixel((8599, 479), (255, 0, 0))
+    image.save(source, compress_level=0)
     assert 10 * 1024**2 < source.stat().st_size < 20 * 1024**2
     project = "large-image-1632"
     async with pw.async_playwright() as playwright:
@@ -60,6 +72,32 @@ async def test_large_raster_import_preserves_original_after_reopen(app_url, mock
                 assert props["mimeType"] == "image/png"
                 response = await page.request.get(urljoin(page.url, props["src"]))
                 assert response.ok and await response.body() == source.read_bytes()
+
+            # Inspect the original corner even when the placement is scaled down.
+            project, _ = await _bind_open_project(page)
+            shape = await page.evaluate("""() => {
+              const editor = window.__caEditor
+              const image = editor.getCurrentPageShapes().find(s => s.type === 'image')
+              editor.updateShape({id: image.id, type: 'image', props: {w: 860, h: 48}})
+              return image.id
+            }""")
+
+            async def view(**options):
+                return await _call(page, project, "view_canvas", {"ids": [shape], **options})
+
+            detail = await view(crop=dict(x=8598, y=478, width=2, height=2))
+            assert not detail["isError"], detail["content"][0]
+            info = json.loads(detail["content"][0]["text"])
+            assert info["bounds"]["width"] == pytest.approx(0.2)
+            with Image.open(BytesIO(b64decode(detail["content"][1]["data"]))) as patch:
+                assert patch.size == (2, 2)
+                assert patch.convert("RGB").getpixel((1, 1)) == (255, 0, 0)
+                assert patch.convert("RGB").getpixel((0, 0)) == (52, 100, 100)
+            overview = await view(max_px=320)
+            info = json.loads(overview["content"][0]["text"])
+            assert (info["source_width"], info["source_height"]) == size
+            assert (await view(crop=dict(x=0, y=0, width=8600, height=480)))["isError"]
+            assert (await view(crop=dict(x=8599, y=479, width=2, height=2)))["isError"]
         finally:
             await browser.close()
 
@@ -81,12 +119,7 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             await page.keyboard.press("Escape")
             project, _ = await _bind_open_project(page)
             async def call(name, arguments):
-                reply = await page.request.post(urljoin(page.url, f"/api/comfyart/mcp?project={project}"), data={
-                    "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                    "params": {"name": name, "arguments": arguments},
-                })
-                assert reply.ok
-                return (await reply.json())["result"]
+                return await _call(page, project, name, arguments)
 
             await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files([
                 {"name": "crop-source.png", "mimeType": "image/png", "buffer": SOURCE},

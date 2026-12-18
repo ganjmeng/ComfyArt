@@ -206,8 +206,10 @@ def _tile_layout(crops, width, columns, limit):
 
 def crop_measurements(sw, sh, x, y, width, height):
     """Measure a validated crop in source pixels, independent of preview scaling."""
+    percent = 100 * width * height / (sw * sh)
     return {
-        "crop_area_percent": round(100 * width * height / (sw * sh), 4),
+        # A valid single-pixel sample on an 8K source must not report zero area.
+        "crop_area_percent": round(percent, 4) or percent,
         "crop_margins_px": {"left": x, "top": y, "right": sw - x - width, "bottom": sh - y - height},
     }
 
@@ -1325,6 +1327,7 @@ SPECS: dict[str, dict] = {
         "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "
         "An uncropped, unflipped image shows source detail alone. Use its artboard for the layout. "
         "Crop happens before scaling to max_px and saves no export. "
+        "For large project JPEG/PNG details, keep each crop within 8192 px per side and 16777216 pixels total. "
         "To check callout alignment, compare matching crops of the "
         "unmarked source and the artboard at the target detail. For a mark on plain paper, crop tightly to its placed rectangle and set crop.contrast_against to "
         "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "

@@ -240,7 +240,14 @@ function cropSource(editor: Editor, target: TLShape | undefined) {
       !Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {
     throw new CanvasInputError('crop requires an upright artboard or image with integer pixel dimensions')
   }
-  checkCropSize(w, h)
+  // A frame requires a full 1x render. A static raster can be sampled directly.
+  if (asset?.props.mimeType === 'image/jpeg' || asset?.props.mimeType === 'image/png') {
+    if (w * h > 8192 * 8192 || Math.max(w, h) > 16384) {
+      throw new CanvasInputError('image exceeds the crop source limit of 8192² pixels or 16384 pixels on one side')
+    }
+  } else {
+    checkCropSize(w, h)
+  }
   return { target, asset, w, h, e, f }
 }
 
@@ -344,13 +351,16 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   const crop = previewCrop(args, w, h)
   const { x, y, width, height } = crop
   const limit = previewLimit(args)
-  let image: ImageBitmap
+  // Keep the original per-read budget even when the raster itself is larger.
+  checkCropSize(width, height)
+  let image: HTMLImageElement | ImageBitmap
   if (asset) {
     const source = new Image()
     source.src = asset.props.src
     await source.decode()
     if (source.naturalWidth !== w || source.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
-    image = await createImageBitmap(source)
+    // drawImage reads the requested source rectangle without a second full-size bitmap.
+    image = source
   } else {
     const { blob } = await exportImage(editor, [target.id], {
       format: 'png', scale: 1, pixelRatio: 1, background: false,
@@ -358,7 +368,7 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
     image = await createImageBitmap(blob)
   }
   try {
-    if (image.width !== w || image.height !== h) throw new CanvasInputError('crop source does not match its pixel dimensions')
+    if (!asset && (image.width !== w || image.height !== h)) throw new CanvasInputError('crop source does not match its pixel dimensions')
     const sx = target.props.w / w, sy = target.props.h / h
     return {
       id: target.id, source_width: w, source_height: h,
@@ -368,7 +378,7 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
         : { x: Math.round(e + x), y: Math.round(f + y), width, height },
     }
   } finally {
-    image.close()
+    if ('close' in image) image.close()
   }
 }
 
