@@ -274,7 +274,16 @@ def _tile_contrast(shape_id, reply, rect, paper):
             or margins["left"] + margins["right"] >= rect["width"]
             or margins["top"] + margins["bottom"] >= rect["height"])):
         raise ValueError(f"Unconfirmed contrast margins for {shape_id}")
-    return {"contrast_against": paper, "contrast_margins_px": margins}
+    # Use pixel edges in the original source, independent of sheet padding and zoom.
+    box = None
+    if margins is not None:
+        left = rect["x"] + margins["left"]
+        top = rect["y"] + margins["top"]
+        right = rect["x"] + rect["width"] - margins["right"]
+        bottom = rect["y"] + rect["height"] - margins["bottom"]
+        box = dict(left=left, top=top, right=right, bottom=bottom,
+                   center_x=(left + right) / 2, center_y=(top + bottom) / 2)
+    return {"contrast_against": paper, "contrast_margins_px": margins, "source_contrast_box_px": box}
 
 
 async def _contact_sheet(args, timeout):
@@ -1340,6 +1349,8 @@ SPECS: dict[str, dict] = {
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original. Optional contrast_against per rectangle returns "
              "contrast_margins_px inside it at 1x, using the same threshold as crop. "
+             "source_contrast_box_px gives the contrasting pixels' bounds in original source coordinates "
+             "(right and bottom exclusive) and box center, or null if none. "
              "Scaled tiles also report preview_contrast_margins_px in tile pixels on that color. "
              "The sheet background stays unchanged."},
          "crop": _CROP_SCHEMA}, timeout=SLOW_S),

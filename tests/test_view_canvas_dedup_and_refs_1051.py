@@ -610,12 +610,14 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
             await view(invalid)
     assert requested_crops == []
 
-    margins = dict(left=1, top=2, right=3, bottom=4)
-    for measurement in (margins, None):
+    margins = dict(left=2, top=2, right=3, bottom=4)
+    bounds = dict(left=12, top=22, right=103, bottom=64, center_x=57.5, center_y=43)
+    for measurement, box in ((margins, bounds), (None, None)):
         preview_metadata["contrast_margins_px"] = measurement
         measured, unmeasured = (await view(measured_args))["tiles"]
         assert requested_crops[-2:] == [(ids[0], measured_crop), (ids[1], crops[1])]
-        assert measured == {**first, "contrast_against": paper, "contrast_margins_px": measurement}
+        assert measured == {**first, "contrast_against": paper, "contrast_margins_px": measurement,
+                            "source_contrast_box_px": box}
         assert unmeasured == second
     del preview_metadata["contrast_margins_px"]
     with pytest.raises(ValueError):
@@ -672,6 +674,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     assert scaled == {
         **result["tiles"][1], "contrast_against": "#ffffff",
         "contrast_margins_px": dict(left=20, top=31, right=74, bottom=175),
+        "source_contrast_box_px": dict(left=50, top=71, right=52, bottom=73, center_x=51, center_y=72),
         "preview_contrast_margins_px": dict(left=13, top=21, right=50, bottom=117),
     }
     for bad_size in ((63, 139), (64, 138)):
