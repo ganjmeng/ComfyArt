@@ -15,6 +15,10 @@ from typing import Awaitable, Callable, Optional
 from .guide import PAID_TOOLS
 
 
+class ReplanRequired(ValueError):
+    """A correctable plan error. No part of this group may be approved or submitted."""
+
+
 def _gif():
     # Lazy: importing api at module load cycles through bot (api/__init__ -> bot -> plan_quote).
     from ..api import gif_image
@@ -569,8 +573,11 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
     stage_width = stage_height = None
     stage_ratio = ""
     if routed and isinstance(routed, tuple) and (routed[1] or {}).get("param_blocked"):
+        blocked = routed[1]["param_blocked"]
+        if blocked.get("kind") == "singleOutput":
+            raise ReplanRequired(blocked["error"])
         # #956 / #957: do not price a silent text-to-image fallback when required params are missing.
-        return _StepPrice(None, True, "", None, routed[1]["param_blocked"], 0, SOURCE_UNPRICED, "param_blocked")
+        return _StepPrice(None, True, "", None, blocked, 0, SOURCE_UNPRICED, "param_blocked")
     if routed and routed[0]:
         model = routed[0]
         payload = dict(routed[1] or {})

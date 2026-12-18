@@ -41,6 +41,7 @@ _PLACE = {
 
 _NANO_T2I = "google/nano-banana-3/text-to-image"
 _NANO_EDIT = "google/nano-banana-3/edit"
+_SINGLE_IMAGE_MODELS = frozenset({_NANO_T2I, _NANO_EDIT})
 _IMAGE_RESOLUTION = {"type": "string", "enum": ["1k", "2k", "4k", "8k"],
                      "description": "Optional image resolution tier. Use a tier supported by the chosen model."}
 _MODEL_AUTO = {"type": "string", "description": "Only when the user named a model; otherwise omit it and Auto picks "
@@ -1026,9 +1027,9 @@ def select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict
         return choice
     # Apply the limit after routing. A skill pin or Auto can change the endpoint.
     model = choice.get("edit_model") or choice.get("model")
+    inputs = choice.get("_exact_args") or args
     if model in (_NANO_EDIT, NANO_VECTOR):
         from .. import wavespeed
-        inputs = choice.get("_exact_args") or args
         count = int(bool(inputs.get("base"))) + sum(bool(ref) for ref in inputs.get("refs") or [])
         schema = wavespeed._schema((catalog or wavespeed.cached_models()).get(model))
         images = (schema.get("properties") or {}).get("images") or {}
@@ -1041,6 +1042,22 @@ def select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict
                        "Remove images or switch models.")
             return {"category": "reference_limit", "auto": False, "block": {
                 "status": "failed", "kind": "tooManyReferences", "submitted": False,
+                "generation_succeeded": False, "error": message, "user_message": message}}
+    if model in _SINGLE_IMAGE_MODELS:
+        try:
+            outputs = int(inputs.get("count") or 1)
+        except (TypeError, ValueError, OverflowError):
+            outputs = 1
+        if outputs > 1:
+            message = (
+                "该模型每次只出一张图，本次未提交。请按用户要求的张数重排计划，每张一个 count=1 步骤。"
+                "保持参考图和视觉风格一致，分别写明主体、视角或构图。先确认新计划。 / "
+                "This model returns one image per call. Nothing was submitted. Replan the requested images "
+                "as separate count=1 steps. Keep shared refs and art direction. Describe the subject, "
+                "viewpoint or layout of each composition separately. Confirm the revised plan first."
+            )
+            return {"category": "single_output", "auto": False, "block": {
+                "status": "failed", "kind": "singleOutput", "submitted": False,
                 "generation_succeeded": False, "error": message, "user_message": message}}
     return choice
 
@@ -1177,7 +1194,7 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
             clean.setdefault("layers", 4)
     else:
         choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
-    if choice.get("category") in ("unsupported_control", "reference_limit"):
+    if choice.get("category") in ("unsupported_control", "reference_limit", "single_output"):
         return "", {"param_blocked": choice["block"]}
     if choice.get("block") or choice.get("svg_error"):
         return None

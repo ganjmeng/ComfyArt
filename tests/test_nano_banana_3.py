@@ -182,3 +182,14 @@ async def test_overflow_skips_only_the_affected_plan_step():
     assert priced == [(PREFIX + "edit", 14)]
     assert quote.lines[0].reason == "param_blocked" and quote.lines[0].units == 0
     assert quote.lines[1].amount == 0.05 and quote.units == 1
+
+
+@pytest.mark.parametrize("refs", [[], ["shape:photo"]])
+def test_single_output_requires_independent_compositions(refs):
+    from ComfyArt.api.mcp_tools import canvas
+
+    args = {"prompt": "Three posters", "model": PREFIX + "text-to-image", "refs": refs, "count": 3}
+    block = canvas.select_model("generate_image", args, catalog=CATALOG)["block"]
+    assert block["kind"] == "singleOutput" and block["submitted"] is False
+    assert "count=1" in block["error"] and args["count"] == 3
+    assert canvas.quote_route("generate_image", args, catalog=CATALOG) == ("", {"param_blocked": block})
