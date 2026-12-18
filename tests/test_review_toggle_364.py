@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ComfyArt.bot.guide import AGENT_GUIDE as GUIDE
+from ComfyArt.bot.guide import AGENT_GUIDE as GUIDE, VISUAL_REVIEW_RULES
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = (ROOT / "api/settings.py").read_text()
@@ -44,6 +44,9 @@ def test_guide_review_on_off_paths() -> None:
     assert "实质审图" in GUIDE
     assert "Review is read-only" in GUIDE
     on, _ = GUIDE.split("When Review is ON:", 1)[1].split("When Review is OFF:", 1)
+    # Hermes receives only this shared review block, including on resumed turns.
+    assert GUIDE.count(VISUAL_REVIEW_RULES) == 1 and VISUAL_REVIEW_RULES in on
+    assert "different tile_crops" in VISUAL_REVIEW_RULES and "camera angle" in VISUAL_REVIEW_RULES
     assert "depicted views" in on and "proposed in captions" in on
     assert "opening claims" in on and "supporting evidence" in on and "repeated navigation" in on
     assert "repeated crops" in on and "physical performance" in on
