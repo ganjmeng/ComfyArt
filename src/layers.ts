@@ -110,6 +110,61 @@ registerPlacer('replace', async (editor, holder, [m], job) => {
   editor.updateShape<TLImageShape>({ id: shape.id, type: 'image', props: { assetId }, meta: { ...shape.meta, job: null } })
 })
 
+interface NativeLayer { media: Media; img: HTMLImageElement; opaque: boolean; diff: number }
+
+// Some providers include both a flattened preview and the paper. The preview
+// can contain artwork missing from every cutout. Only remove pixels reproduced
+// by the paper and cutouts together, allowing for canvas alpha rounding.
+async function separatePreview(layers: NativeLayer[]): Promise<{ artwork?: Media } | null> {
+  const [paper, preview, ...objects] = layers
+  if (!objects.length || !preview.opaque || preview.diff >= paper.diff || objects.some(o => o.opaque)) return null
+  const { w, h } = preview.media
+  if (w * h > 4096 ** 2 || layers.some(({ img }) => img.naturalWidth !== w || img.naturalHeight !== h)) return null
+
+  const result = document.createElement('canvas')
+  result.width = w
+  result.height = h
+  const out = result.getContext('2d')!
+  // Read only a strip at a time. No per-layer 4K pixel buffers.
+  const strip = document.createElement('canvas')
+  strip.width = w
+  strip.height = Math.min(h, 128)
+  const ctx = strip.getContext('2d', { willReadFrequently: true })!
+  let changed = 0
+  let matched = 0
+  let hasArtwork = false
+  for (let y = 0; y < h; y += strip.height) {
+    const rows = Math.min(strip.height, h - y)
+    ctx.clearRect(0, 0, w, rows)
+    ctx.drawImage(preview.img, 0, -y)
+    const tile = ctx.getImageData(0, 0, w, rows)
+    ctx.clearRect(0, 0, w, rows)
+    ctx.drawImage(paper.img, 0, -y)
+    const base = ctx.getImageData(0, 0, w, rows).data
+    for (const obj of objects) ctx.drawImage(obj.img, 0, -y)
+    const stack = ctx.getImageData(0, 0, w, rows).data
+    const pixels = tile.data
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] !== 255 || base[i + 3] !== 255) return null
+      const differs = stack[i] !== base[i] || stack[i + 1] !== base[i + 1] || stack[i + 2] !== base[i + 2]
+      if (differs) changed++
+      if (Math.abs(stack[i] - pixels[i]) <= 3 && Math.abs(stack[i + 1] - pixels[i + 1]) <= 3
+          && Math.abs(stack[i + 2] - pixels[i + 2]) <= 3) {
+        pixels[i + 3] = 0
+        if (differs) matched++
+      } else {
+        hasArtwork = true
+      }
+    }
+    out.putImageData(tile, 0, y)
+  }
+  // Ambiguous stacks retain the original order and visibility.
+  if (!changed || matched < changed * 0.95) return null
+  if (!hasArtwork) return {}
+  const ref = await uploadImage(await canvasBlob(result), `layer-${Date.now()}.png`)
+  return { artwork: { ref, src: viewUrl(ref), w, h, kind: 'image' } }
+}
+
 // Native decomposition already includes a filled background. Keep all returned files
 // at their original offsets and never start a second, unquoted background erase.
 registerPlacer('nativeLayers', async (editor, holder, media, job) => {
@@ -118,15 +173,19 @@ registerPlacer('nativeLayers', async (editor, holder, media, job) => {
   const frameId = createShapeId()
   // A response may contain both a flattened preview and an opaque paper layer.
   // Put the closest opaque match above the paper, below the transparent objects.
-  // Only sample thumbnails for ordering, even for a six-layer 4K response.
+  // Use thumbnails for ordering before checking full-resolution pixels.
   const source = viewUrl(parseAnnotated(String(job.extra?.source ?? '')))
   const orig = await loadImage(source).then((img) => pixels(img, 128, 128)).catch(() => null)
   const layers = await Promise.all(media.map(async (m) => {
-    const data = pixels(await loadImage(m.src), 128, 128)
+    const img = await loadImage(m.src)
+    const data = pixels(img, 128, 128)
     const { cover, diff } = measure(m, data, orig ?? data)
-    return { media: m, opaque: cover === 1, diff }
+    return { media: m, img, opaque: cover === 1, diff }
   }))
   layers.sort((a, b) => Number(b.opaque) - Number(a.opaque) || (a.opaque ? b.diff - a.diff : 0))
+  if (!editor.getShape(holder.id)) return
+  // Local project storage only. A failed save must not lose a paid result.
+  const split = orig && await separatePreview(layers).catch(() => null)
   if (!editor.getShape(holder.id)) return
   editor.run(() => {
     editor.deleteShape(holder.id)
@@ -134,7 +193,11 @@ registerPlacer('nativeLayers', async (editor, holder, media, job) => {
       props: { w: fw, h: fw * media[0].h / media[0].w, name: t('layers.splitLayers', base) } })
     layers.forEach(({ media: m, opaque }, i) => {
       const name = !i && opaque ? t('layers.background', base) : t('layers.layer', base, i + (layers[0].opaque ? 0 : 1))
-      placeMedia(editor, m, name, 0, 0, fw, frameId)
+      const id = placeMedia(editor, m, name, 0, 0, fw, frameId)
+      if (split && i === 1) {
+        editor.updateShape({ id, type: 'image', meta: { hidden: true } })
+        if (split.artwork) placeMedia(editor, split.artwork, t('layers.layer', base, layers.length), 0, 0, fw, frameId)
+      }
     })
   }, { history: 'ignore' })
   selectResults(editor, holder, [frameId])
