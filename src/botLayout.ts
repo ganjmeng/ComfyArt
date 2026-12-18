@@ -526,6 +526,45 @@ async function layerAlpha(editor: Editor, id: TLShapeId, bounds: Box) {
   }
 }
 
+// For disjoint layers, measure the smallest square clearance between nonzero
+// pixels. Each pass sees sources in the current row and all rows on one side.
+// Retain just two rows even on a 16 MP frame. Dimensions are capped at 8192.
+function imageGap(below: Uint8Array, above: Uint8Array, w: number, h: number) {
+  const far = Math.max(w, h) + 1
+  let best = far, px = 0, py = 0
+  let prev = new Uint16Array(w + 2), row = new Uint16Array(w + 2)
+  row.fill(far)
+  for (const step of [1, -1]) {
+    prev.fill(far)
+    for (let y = step > 0 ? 0 : h - 1; y >= 0 && y < h; y += step) {
+      const offset = y * w - 1
+      for (let x = 1; x <= w; x++) {
+        row[x] = below[offset + x] ? 0 : 1 + Math.min(row[x - 1], prev[x - 1], prev[x], prev[x + 1])
+      }
+      for (let x = w; x >= 1; x--) {
+        row[x] = Math.min(row[x], row[x + 1] + 1)
+        if (above[offset + x] && row[x] < best) {
+          best = row[x]
+          px = x - 1
+          py = y
+        }
+      }
+      const swap = prev
+      prev = row
+      row = swap
+    }
+  }
+  // A radius of best around the upper pixel includes a nearest lower pixel.
+  // Give close pairs some context. For distant pairs inspect the whole frame.
+  const gap_px = best - 1
+  const size = Math.max(160, 2 * best + 65)
+  if (size > 512) return { gap_px }
+  const width = Math.min(w, size), height = Math.min(h, size)
+  const x = Math.max(0, Math.min(px - Math.floor(width / 2), w - width))
+  const y = Math.max(0, Math.min(py - Math.floor(height / 2), h - height))
+  return { gap_px, gap_crop: { x, y, width, height } }
+}
+
 async function imageOverlap(editor: Editor, ids: TLShapeId[]) {
   if (!Array.isArray(ids) || ids.length !== 2 || ids[0] === ids[1]) {
     throw new CanvasInputError('Provide two distinct image ids')
@@ -567,6 +606,7 @@ async function imageOverlap(editor: Editor, ids: TLShapeId[]) {
       bottom = Math.max(bottom, y)
     }
     return { image_overlap: {
+      ...(shared ? {} : imageGap(below, above, w, h)),
       frame: frame.id, lower, upper, shared_pixels: shared, opaque_lower_pixels: opaque,
       bounds: shared ? { x: left, y: top, width: right - left + 1, height: bottom - top + 1 } : null,
     } }

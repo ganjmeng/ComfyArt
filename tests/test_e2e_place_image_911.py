@@ -242,20 +242,43 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             shared = await overlap(keyed_id, new_id)
             assert (shared["frame"], shared["lower"], shared["upper"]) == (frame_id, new_id, keyed_id)
             assert 0 < shared["shared_pixels"] == shared["opaque_lower_pixels"] < 160 * 180
+            assert "gap_px" not in shared
             bounds = shared["bounds"]
             assert bounds["x"] > 0 and bounds["y"] > 0
             assert bounds["x"] + bounds["width"] < 160 and bounds["y"] + bounds["height"] < 180
 
-            corner = await call("place_image", {
+            solid = {
                 **exact, "x": 144, "width": 16, "height": 16,
                 "crop": {"left": 0, "top": 0, "right": 1, "bottom": 1},
-            })
+            }
+            corner = await call("place_image", solid)
             assert not corner["isError"]
             corner_id = json.loads(corner["content"][0]["text"])["id"]
-            assert await overlap(corner_id, keyed_id) == {
+            clearance = await overlap(corner_id, keyed_id)
+            expected = {
                 "frame": frame_id, "lower": keyed_id, "upper": corner_id,
                 "shared_pixels": 0, "opaque_lower_pixels": 0, "bounds": None,
             }
+            assert {key: clearance[key] for key in expected} == expected
+
+            nearby = await call("place_image", {**solid, "x": 124, "y": 20})
+            assert not nearby["isError"]
+            nearby_id = json.loads(nearby["content"][0]["text"])["id"]
+            gap = await overlap(corner_id, nearby_id)
+            assert gap["shared_pixels"] == 0
+            assert gap["gap_px"] == 4  # Closest nonzero alpha pixels are (139, 20) and (144, 15).
+            crop = gap["gap_crop"]
+            assert 0 <= crop["x"] <= 139 < 144 < crop["x"] + crop["width"] <= 320
+            assert 0 <= crop["y"] <= 15 < 20 < crop["y"] + crop["height"] <= 180
+            assert not (await call("view_canvas", {"ids": [frame_id], "crop": crop}))["isError"]
+            await page.evaluate("""id => {
+              const editor = window.__caEditor;
+              const shape = editor.getShape(id);
+              editor.updateShape({id, type: 'image', x: shape.x + 4, y: shape.y - 4});
+            }""", nearby_id)
+            touching = await overlap(corner_id, nearby_id)
+            assert touching["shared_pixels"] == touching["gap_px"] == 0
+            await page.evaluate("id => { window.__caEditor.deleteShapes([id]) }", nearby_id)
             # Suppressing a layer must not be reported as successful clearance.
             await page.evaluate("id => { window.__caEditor.updateShape({id, type:'image', opacity:0}) }", corner_id)
             hidden = await call("get_canvas", {"image_overlap": [corner_id, keyed_id]})
