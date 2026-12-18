@@ -454,9 +454,22 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
     return pairs
 
 
+def _review_inputs(args: dict) -> tuple:
+    """Snapshot ordered inputs before any reference resolution or locking."""
+    return tuple(tuple(v) if isinstance(v, list) else v
+                 for v in (args.get("base"), args.get("refs", []), args.get("ref_modes", [])))
+
+
+def _unbound_review(result: dict) -> dict:
+    # A replay or a rewritten request cannot vouch for the caller's reference list.
+    # Never echo resolved uploads or private URLs into the tool transcript.
+    return {**result, "review_inputs_unverified": True} if result.get("ids") else result
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        requested_inputs = _review_inputs(args) if action == "generate_image" else None
         thumbnail_width = None
         fit = "thumbnail_max_width" in args
         if action == "view_canvas" and (fit or "thumbnail_width" in args):
@@ -555,7 +568,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             from .. import multi_angle
             args, blocked_multi = multi_angle.prepare(args)
             if blocked_multi is not None:
-                return blocked_multi
+                return _unbound_review(blocked_multi)
             # #956 / #957: required skill params (portrait skill/shot, packaging refs)
             # are inferred from the current skill and answered cards, then checked
             # against the agent args. Missing params are refused here: no submit, no charge.
@@ -585,7 +598,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if blocked is not None:
                 return blocked
         try:
-            result = await _relay_run(action, args, fallback_for, timeout)
+            result = await _relay_run(action, args, fallback_for, timeout, requested_inputs=requested_inputs)
         except UnregisteredModel as e:
             # #712: an unregistered table model is an explicit error, never a silent swap to another model
             log.error("%s", e)
@@ -632,14 +645,15 @@ def _unregistered_copy() -> str:
     return " / ".join(_json.loads((loc / f"{l}.json").read_text(encoding="utf-8"))["wsErr.unregisteredModel"] for l in ("zh", "en"))
 
 
-async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float) -> dict:
+async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
+                     *, requested_inputs: tuple | None = None) -> dict:
     from .. import product_packaging
     from .. import multi_angle
     multi_meta = None
     if action == "generate_image":
         args, blocked_multi = multi_angle.prepare(args)
         if blocked_multi is not None:
-            return blocked_multi
+            return _unbound_review(blocked_multi)
         multi_meta = args.pop("_multi_angle", None)
         args.pop("multi_angle_stage", None)
         args.pop("composition_id", None)
@@ -811,7 +825,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             return blocked_quote
         replay = multi_angle.reserve(multi_meta)
         if replay is not None:
-            return replay
+            return _unbound_review(replay)
+    changed_inputs = requested_inputs is not None and _review_inputs(args) != requested_inputs
     try:
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
     except BrowserReplyUncertain as exc:
@@ -880,7 +895,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
                 "One canvas layout. Overlapping layers may hide entire images. To inspect independent "
                 "designs, use contact_sheet=true with 2–6 distinct shape IDs per sheet."
             )
-    return result
+    return _unbound_review(result) if changed_inputs else result
 
 
 async def _wait_generation(args: dict) -> dict:

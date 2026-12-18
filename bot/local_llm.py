@@ -560,7 +560,8 @@ def _remember_review_inputs(index: _ReviewInputs, args: dict, raw: str) -> None:
     # Never reassign a recycled job ID, even when the second call had no refs.
     duplicate = job in index
     index[job] = None
-    if (duplicate or data.get("error") or data.get("cancelled") or data.get("submitted") is False
+    if (duplicate or data.get("review_inputs_unverified") or data.get("error") or data.get("cancelled")
+            or data.get("submitted") is False
             or data.get("started") is False or data.get("generation_succeeded") is False
             or data.get("status") not in (None, "submitted", "running", "done")):
         return
@@ -2561,8 +2562,8 @@ def _prior_crops(pending, messages, previews, viewed, current):
 
 
 def _retain_comparison_crop(parsed, chunks, messages, previews, keep, lang):
-    """A fresh crop would evict its requested partner. Move the original preview as a unit."""
-    if len(previews) != keep or keep < 2 or not any("review_crop" in item for item in parsed):
+    """A fresh preview would evict its requested partner. Move the original preview as a unit."""
+    if len(previews) != keep or keep < 2 or not any("cached_crop" in item for item in parsed):
         return
     # Interleaved context must neither edit the canvas nor consume an image slot.
     views = []
@@ -2572,7 +2573,9 @@ def _retain_comparison_crop(parsed, chunks, messages, previews, keep, lang):
             views.append((item, chunk))
         elif name not in _NON_CANVAS_WRITE_TOOLS or not chunk or len(chunk) != 1:
             return
-    if len(views) != 2:
+    # A whole view or contact sheet can displace a packed crop just like another crop.
+    # Skip pairs that already carry both images and calls with no new pixels.
+    if len(views) != 2 or sum(1 for _, chunk in views for _ in _tool_images(chunk)) != 1:
         return
     cached = next(((item["cached_crop"], ch) for item, ch in views if "cached_crop" in item), None)
     if not cached:

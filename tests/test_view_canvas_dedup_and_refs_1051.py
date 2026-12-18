@@ -358,6 +358,51 @@ async def test_sheet_sizes_survive_reattachment(monkeypatch, store, fresh_first)
             assert "猫" not in label and "tile!?" not in label
 
 
+@pytest.mark.parametrize("fresh_first", [True, False])
+@pytest.mark.parametrize("sheet", [False, True])
+async def test_mixed_comparison_keeps_packed_crop(monkeypatch, fresh_first, sheet):
+    import base64
+    from io import BytesIO
+
+    from PIL import Image
+
+    left, right = [("view_canvas", dict(ids=["shape:a"], crop=dict(x=x, y=0, width=32, height=32)))
+                   for x in (0, 32)]
+    other = ("view_canvas", dict(ids=["shape:other"]))
+    partner = ("view_canvas", dict(ids=["shape:ref", "shape:out"], contact_sheet=True, max_px=128)
+               if sheet else dict(ids=["shape:out"]))
+    edit = ("update_shapes", {"updates": [{"id": "shape:a", "x": 20}]})
+
+    def render(name, args, n):
+        if name == "update_shapes":
+            return "{}"
+        buf = BytesIO()
+        color = ("red" if args == left[1] else "blue") if "crop" in args else ("yellow" if args == other[1] else "green")
+        Image.new("RGB", (32, 32), color).save(buf, "PNG")
+        png = base64.b64encode(buf.getvalue()).decode()
+        if args.get("contact_sheet"):
+            data = canvas._compose_sheet([(sid, png, {}) for sid in args["ids"]], columns=2, side=64)
+            png = data.pop("_images")[0]["data"]
+        else:
+            data = dict(id=args["ids"][0], source_width=64, source_height=32, width=32, height=32,
+                        crop=args.get("crop"))
+        return json.dumps(data), ["data:image/png;base64," + png]
+
+    compare = calls(partner, right) if fresh_first else calls(right, partner)
+    rig = Rig(monkeypatch, [calls(left, right), calls(other), compare, calls(edit), calls(right), reply("done")],
+              mcp=render)
+    result, _ = await rig.send("[Review: ON]\n\nCompare the right detail to the output.")
+    assert not result.error
+    assert rig.mcp == [left, right, other, partner, edit, right]
+    packed, fresh = [parts for m in rig.requests[3] if (parts := local_llm._tool_image_parts(m))
+                     and parts[1]["type"] == "image_url"]
+    assert packed == rig.requests[1][-1]["content"]
+    assert any("2/2" in m["content"] for m in rig.requests[3] if m["role"] == "tool")
+    assert ("Sheet tiles" in fresh[0]["text"]) == sheet
+    with Image.open(BytesIO(base64.b64decode(fresh[1]["image_url"]["url"].split(",")[1]))) as jpeg:
+        assert jpeg.getpixel((24, 24)) == pytest.approx((0, 128, 0), abs=5)
+
+
 async def test_only_bind_exact_current_view_ids(monkeypatch, store):
     view = {"ids": ["a-B_2", "a", "shape:known", "loose:0", "other", "clip", "photo", "last"]}
     edit = {"updates": [{"id": "a-B_2", "text": "New"}]}

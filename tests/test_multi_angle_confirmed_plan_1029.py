@@ -116,6 +116,7 @@ async def test_resume_queries_the_same_holders_without_new_generates(monkeypatch
     finally:
         BOT_CHAT_ID.reset(token)
     assert replay.get("multi_angle_replay") is True
+    assert replay["review_inputs_unverified"] is True
     assert len(_generates(out["sent"])) == before
 
 
