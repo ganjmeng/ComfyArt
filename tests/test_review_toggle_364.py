@@ -49,6 +49,7 @@ def test_guide_review_on_off_paths() -> None:
     assert "without zooming" in on and "small-screen issues separately" in on
     assert "relative size and position" in on and "unintended carryover" in on
     assert "repeated poses" in on and "requested applications" in on
+    assert "beyond color" in on and "board layout" in on
     assert "unequal coverage" in on and "visible tradeoffs" in on
     assert "at thumbnail size" in on and "option labels" in on and "deliberately matched" in on
     assert "excess detail" in on and "lost identifying features" in on
