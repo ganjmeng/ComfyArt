@@ -1616,7 +1616,7 @@ SPECS: dict[str, dict] = {
         ["action"]),
     "skill": _tool(
         "Installed skills (instruction packs). List returns one page of ids, names and description previews; "
-        "use query to filter by id or name. Continue with the same query and offset=next_offset while has_more. "
+        "query matches id or name first, then descriptions. Continue with the same query and offset=next_offset while has_more. "
         "Read with id or name "
         "(and optional path for a bundled file); resources with the same id or name lists paths and types, "
         "using offset=next_offset for more entries. Read the installed image path for skill_image and source_width/source_height before sizing place_image. Inspect it first with view_canvas(skill_image=...). "
@@ -1629,7 +1629,7 @@ SPECS: dict[str, dict] = {
         "whole skill. "
         "When a task matches a skill, read it first and follow it.",
         {"action": {"type": "string", "enum": ["list", "read", "resources", "save"]}, "id": {"type": "string"}, "name": {"type": "string"},
-         "path": {"type": "string"}, "query": {"type": "string", "description": "Case-insensitive list filter for id or display name."},
+         "path": {"type": "string"}, "query": {"type": "string", "description": "Case-insensitive substring of id, display name or description. Use a short phrase from the brief."},
          "offset": {"type": "integer", "description": "Use next_offset from the previous page. List/resources count entries; read uses a UTF-16 text offset."},
          "limit": {"type": "integer", "description": "Maximum entries for list/resources (20) or UTF-16 text units for read (3000)."},
          "instructions": {"type": "string"}, "description": {"type": "string"}},

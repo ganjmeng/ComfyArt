@@ -39,6 +39,10 @@ def report() -> dict:
     ("notZip", "unreadable"),
     ("slipDots", "unreadable"),
     ("slipAbs", "unreadable"),
+    ("normalizedZipCollision", "unreadable"),
+    ("normalizedMissingBasename", "unreadable"),
+    ("normalizedDrivePath", "unreadable"),
+    ("normalizedResourceDrivePath", "unreadable"),
     ("tooLarge", "tooLarge"),
     ("tooLargeUnzipped", "tooLarge"),
 ])
@@ -96,6 +100,25 @@ def test_zip_reports_expanded_size_limit_before_materializing_entries() -> None:
 def test_zip_can_import_with_exactly_twenty_mebibytes_of_members() -> None:
     result = report()["zipAtLimit"]
     assert result == {"id": "poster", "skipped": ["first.bin", "second.bin"]}
+
+
+def test_zip_with_multiple_skills_imports_only_the_selected_directory() -> None:
+    assert report()["zipChoice"] == {
+        "roots": ["collection/typography/", "poster/"],
+        "writesBeforeSelection": 0,
+        "invalidRejected": True,
+        "writesAfterInvalid": 0,
+        "id": "typography",
+        "name": "Typography",
+        "description": "Poster typography with a quiet palette.",
+        "skipped": ["tool.exe"],
+        "attachments": {
+            "references/type.md": "Keep one type family.",
+            "styles/SKILL.md": "Style notes for this skill.",
+        },
+        "referenceContent": "Keep one type family.",
+        "wroteOnlySelected": True,
+    }
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])

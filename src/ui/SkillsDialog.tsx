@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { atom, useValue } from 'tldraw'
 
 import { errorText } from '../jobs'
-import { createSkill, deleteSkill, importFolder, listVersions, loadSkills, saveSkill, skillAtom, uploadSkillImage, type Skill, type SkillVersion } from '../skills'
+import { SkillImportChoice, createSkill, deleteSkill, importFolder, listVersions, loadSkills, saveSkill, skillAtom, uploadSkillImage, type Skill, type SkillVersion } from '../skills'
 import { confirmAtom } from './Confirm'
 import { Icons } from './icons'
 import { t } from '../i18n'
 import { uuid } from '../id'
 import { editSkillInChat } from '../skillEdit'
 import { Markdown } from './Markdown'
+import { SkillPackagePicker } from './SkillPackagePicker'
 import { Modal } from './Modal'
 
 export const skillsOpenAtom = atom('skills open', false)
@@ -121,10 +122,12 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
   const [skills, setSkills] = useState<Skill[]>([])
   const [view, setView] = useState<View>({ kind: 'list' })
   const [note, setNote] = useState('')
+  const [choice, setChoice] = useState<SkillImportChoice | null>(null)
   const folder = useRef<HTMLInputElement>(null)
   const refresh = () => loadSkills().then((all) => setSkills(all.filter((s) => s.custom))).catch((e) => onError(String(e)))
 
   useEffect(() => {
+    setChoice(null)
     if (!open) return
     setView({ kind: 'list' })
     void refresh()
@@ -148,6 +151,20 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
   if (!open) return null
   const close = () => skillsOpenAtom.set(false)
   const act = (fn: () => Promise<unknown>) => void fn().then(refresh).catch((e) => onError(errorText(e)))
+
+  const importPackage = (read: () => ReturnType<typeof importFolder>) => {
+    setChoice(null)
+    setNote('')
+    act(async () => {
+      try {
+        const { skipped } = await read()
+        setNote(skipped.length ? t('skillsDialog.importedSkipped', skipped.join(t('common.listSep'))) : t('skillsDialog.imported'))
+      } catch (e) {
+        if (!(e instanceof SkillImportChoice)) throw e
+        setChoice(e)
+      }
+    })
+  }
 
   return (
     <Modal title={view.kind === 'list' ? t('skillsDialog.mySkills') : view.kind === 'edit' ? t('skillsDialog.editSkill') : t('skillsDialog.versionHistoryOf', view.skill.name)} className="ca-rename ca-memory ca-skills-dialog" onClose={close}>
@@ -176,7 +193,8 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
           <div className="ca-panel__foot"><button type="button" className="ca-panel__secondary" onClick={() => setView({ kind: 'list' })}>{t('skillsDialog.back')}</button></div>
         </div>
       )}
-      {view.kind === 'list' && (
+      {choice && <SkillPackagePicker choice={choice} onSelect={root => importPackage(() => choice.select(root))} onBack={() => setChoice(null)} />}
+      {view.kind === 'list' && !choice && (
         <div className="ca-rename__body">
           <div className="ca-chat__hint">{t('skillsDialog.eachSkillIsAFolder')}</div>
           <div className="ca-style__row">
@@ -184,7 +202,11 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
               <span className="ca-icon">{Icons.plus}</span>{t('skillsDialog.newSkill')}
             </button>
             <button type="button" className="ca-lib__new" onClick={() => folder.current?.click()}><span className="ca-icon">{Icons.upload}</span>{t('skillsDialog.importFolder')}</button>
-            <input ref={folder} type="file" multiple hidden onChange={(e) => { const list = e.target.files; if (list) act(async () => { const { skipped } = await importFolder(list); setNote(skipped.length ? t('skillsDialog.importedSkipped', skipped.join(t('common.listSep'))) : t('skillsDialog.imported')) }); e.target.value = '' }} />
+            <input ref={folder} type="file" multiple hidden onChange={e => {
+              const files = Array.from(e.target.files ?? [])
+              e.target.value = ''
+              if (files.length) importPackage(() => importFolder(files))
+            }} />
           </div>
           {note && <div className="ca-chat__hint">{note}</div>}
           {skills.length === 0 && <div className="ca-side__empty">{t('skillsDialog.noPersonalSkillsYet')}</div>}
