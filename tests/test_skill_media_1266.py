@@ -29,7 +29,7 @@ def test_installed_zip_media_reuses_the_exact_bytes_and_canvas_crop(tmp_path):
 
     fixture = json.loads(report.read_text(encoding="utf-8"))
     page_lengths = {}
-    for key in ("escaped", "unicode", "instructions"):
+    for key in ("escaped", "unicode", "instructions", "description"):
         pages = fixture[key]["pages"]
         original = fixture[key]["original"]
         offset = 0
@@ -56,6 +56,7 @@ def test_installed_zip_media_reuses_the_exact_bytes_and_canvas_crop(tmp_path):
     assert fixture["one"]["content"] == "🖌"
     assert fixture["one"]["next_offset"] == 3001
     assert 'action="resources"' in fixture["instructions"]["pages"][0]["resources_note"]
+    assert 'section="description"' in fixture["instructions"]["pages"][0]["description_note"]
     print("Serialized skill page lengths", page_lengths)
 
     catalog = fixture["catalog"]

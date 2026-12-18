@@ -145,8 +145,8 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
         payload = await _handler_inner(spec)(arguments)
         if chat_id:
             paid_guard.after_call(chat_id, name, arguments, payload, True)
-        # Keep more layer records within the planner's tool-result budget.
-        content = _payload_to_content(payload, compact=name == "get_canvas")
+        # Skill page boundaries in src/skills.ts use compact JSON, including directory replies.
+        content = _payload_to_content(payload, compact=name in ("get_canvas", "skill"))
         if external and chat_id:
             content = paid_guard.clip_external_screenshots(chat_id, content)
         return {"content": content, "isError": False}

@@ -3,14 +3,14 @@ isListedSkill, attach/block guards). Real src/skills.ts through a node harness (
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
-import subprocess
 from functools import lru_cache
 from pathlib import Path
 
 import pytest
+
+from tests.skill_js import run_skill_report
 
 ROOT = Path(__file__).resolve().parents[1]
 needs_node = pytest.mark.skipif(not (ROOT / "node_modules/.bin/rolldown").exists() or not shutil.which("node"),
@@ -36,10 +36,7 @@ MAIN_ORDER_40 = MAIN_ORDER_45
 
 @lru_cache(maxsize=1)
 def report() -> dict:
-    out = Path(os.environ.get("TMPDIR", "/tmp")) / f"hide673-{os.getpid()}.mjs"
-    subprocess.run([str(ROOT / "node_modules/.bin/rolldown"), "-c", "tests/js/hide673/rolldown.config.mjs"], cwd=ROOT,
-                   check=True, capture_output=True, env={**os.environ, "OUT": str(out)})
-    return json.loads(subprocess.run(["node", str(out)], check=True, capture_output=True, text=True, timeout=60).stdout)
+    return run_skill_report("hide673")
 
 
 @needs_node

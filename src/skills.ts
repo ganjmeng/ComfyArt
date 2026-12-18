@@ -1237,13 +1237,29 @@ export function skillEditToolHint(skill: Pick<Skill, 'id' | 'name'>): string {
 /** #705: marker the agent loop treats as a hard stop (bot/agent_loop.py NON_RETRYABLE_MARK). */
 export const SKILL_NON_RETRYABLE = '[non-retryable]'
 
+// Only these fixed diagnostics may cross the command bus. Names, paths and storage
+// errors can contain arbitrary text, including the agent loop's stop marker.
+const SKILL_READ_ERRORS = {
+  empty: `${SKILL_NON_RETRYABLE} skill read needs a non-empty id or name; do not retry this call — use action="list" for ids`,
+  unknown: 'unknown skill — use skill action="list" with query to find an installed id',
+  missing: 'Skill resource unavailable. Use skill action="resources" with the installed id to check the exact path.',
+  metadata: 'Skill read metadata exceeds the tool result limit. Use the installed id and a shorter resource path.',
+  directory: `${SKILL_NON_RETRYABLE} Skill directory entry exceeds the tool result limit.`,
+}
+
+export class SkillReadError extends Error {
+  constructor(reason: keyof typeof SKILL_READ_ERRORS) {
+    super(SKILL_READ_ERRORS[reason])
+  }
+}
+
 /** #960: offsets refer to the original UTF-16 text, including for bundled files. */
 export const SKILL_READ_PAGE = 3000
 export const SKILL_READ_MAX_PAGE = 3000
 // The MCP result has a 4000-character cap. Keep room for the cached-read prefix.
 const SKILL_READ_WIRE_LIMIT = 3650
 const SKILL_READ_PAGE_NOTE = 'This is one page of the real skill text, not a summary. When has_more is true, '
-  + 'call skill action="read" again with the same id/name (and the same path for a bundled file) plus '
+  + 'call skill action="read" again with the same id/name (keep the same section or resource path) plus '
   + 'offset=next_offset to read the rest. One page is never the whole skill; read until has_more is false.'
 const SKILL_READ_PAST_END = 'offset is at or past the end of the text; total_chars is its full length.'
 
@@ -1259,8 +1275,8 @@ function skillReadRange(args: Record<string, unknown>) {
 }
 
 function skillReadFits(result: Record<string, unknown>) {
-  // Indented JSON is a conservative bound on the MCP serializer's whitespace.
-  return JSON.stringify(result, null, 1).length <= SKILL_READ_WIRE_LIMIT
+  // Match compact skill replies in api/mcp.py. UTF-16 length also counts both halves of astral characters.
+  return JSON.stringify(result).length <= SKILL_READ_WIRE_LIMIT
 }
 
 function skillReadBoundary(text: string, offset: number) {
@@ -1286,7 +1302,7 @@ function skillReadPage(text: string, range: ReturnType<typeof skillReadRange>, f
   const fullPage = at(largestEnd)
   if (skillReadFits(fullPage)) return fullPage
   if (!skillReadFits(at(smallestEnd))) {
-    throw new Error('Skill read metadata exceeds the tool result limit. Use the installed id and a shorter resource path.')
+    throw new SkillReadError('metadata')
   }
   let low = smallestEnd
   let high = largestEnd - 1
@@ -1357,7 +1373,7 @@ function skillDirectoryPage<T>(
   }
   const page = response(items)
   if (!skillReadFits(page) || (page.has_more && !items.length)) {
-    throw new Error(`${SKILL_NON_RETRYABLE} Skill directory entry exceeds the tool result limit.`)
+    throw new SkillReadError('directory')
   }
   return page
 }
@@ -1406,8 +1422,8 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   }
   if (args.action !== 'read' && args.action !== 'resources') throw new Error('action must be list, read, resources or save')
   // #705: an empty read used to fall through to `unknown skill undefined` and the agent retried it in a loop.
-  if (!id && !(typeof args.name === 'string' && args.name.trim())) {
-    throw new Error(`${SKILL_NON_RETRYABLE} skill read needs a non-empty id or name (e.g. id="linkedin-banner"); do not retry this call — use action="list" for ids`)
+  if (!id.trim() && !(typeof args.name === 'string' && args.name.trim())) {
+    throw new SkillReadError('empty')
   }
   // #733: a read resolves by id OR display name (either field); hiding (#673) only affects entry points / pick-lists,
   // never the agent's own read by id or name.
@@ -1420,7 +1436,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     const match = skills.find((s) => keys.includes(s.name))
       ?? skills.find((s) => keys.some((k) => norm(k) === norm(s.id) || norm(k) === norm(s.name)))
     if (!match) {
-      throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — use skill action="list" with query to find an installed id`)
+      throw new SkillReadError('unknown')
     }
     skill = match
   }
@@ -1430,6 +1446,10 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   if (args.action === 'resources') return skillResourcePage(skill, files, await images(), args)
   const range = skillReadRange(args)
   const identity = { id: skill.id, name: skill.name }
+  if (args.section !== undefined) {
+    if (args.section !== 'description' || args.path !== undefined) throw new SkillReadError('missing')
+    return skillReadPage(skill.description ?? '', range, { ...identity, section: args.section })
+  }
   if (args.path) {
     const path = String(args.path)
     const image = bundledImage(await images(), path)
@@ -1440,8 +1460,10 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
       const { w, h } = await mediaMeta(viewUrl(ref), 'image')
       return { ...result, source_width: w, source_height: h }
     }
-    if (!files.includes(path)) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${files.join(', ') || '(none)'}`)
-    const content = skill.custom ? (await read(`${skill.id}/files/${path}`)) ?? '' : skill.files![path]
+    if (!files.includes(path)) throw new SkillReadError('missing')
+    const content = skill.custom ? await read(`${skill.id}/files/${path}`) : skill.files![path]
+    // The listing may be stale. A missing file (204) is not a successful empty read.
+    if (content == null) throw new SkillReadError('missing')
     const fields = { ...identity, path: args.path }
     const whole = { ...fields, content }
     if (!range.explicit && content.length <= SKILL_READ_PAGE && skillReadFits(whole)) return whole
@@ -1451,9 +1473,16 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   const output = agentVisibleSkillOutput(SKILL_OUTPUT[skill.id], preset)
   const base = { ...identity, ...(output ? { output } : {}) }
   const metadata = { ...base, description: skill.description ?? '', files }
-  const fields = !skill.custom || skillReadFits({ ...metadata, content: ' '.repeat(1000) })
-    ? metadata
-    : { ...base, resources_note: 'Use skill action="resources" with this installed id to list bundle paths.' }
+  // Budget the directory separately so a long list of paths cannot erase design constraints.
+  let fields: Record<string, unknown> = metadata
+  const reserve = ' '.repeat(1000)
+  if (skill.custom && !skillReadFits({ ...metadata, content: reserve })) {
+    const compact = { ...base, resources_note: 'Use skill action="resources" with this installed id to list bundle paths.' }
+    const described = { ...compact, description: metadata.description }
+    fields = skillReadFits({ ...described, content: reserve }) ? described : {
+      ...compact, description_note: 'For the full description use action="read" with this id and section="description" on each page.',
+    }
+  }
   if (!range.explicit && skill.instructions.length <= SKILL_READ_PAGE) {
     const whole = { ...fields, instructions: skill.instructions, images: Object.values(await images()) }
     if (skillReadFits(whole)) return whole

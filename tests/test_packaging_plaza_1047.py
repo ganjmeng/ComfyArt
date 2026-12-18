@@ -12,12 +12,12 @@ for the collection entry. No WaveSpeed or LLM call.
 from __future__ import annotations
 
 import json
-import os
-import subprocess
 from functools import lru_cache
 from pathlib import Path
 
 import pytest
+
+from tests.skill_js import run_skill_report
 
 from ComfyArt.bot.agent_loop import autofill_skill_read
 from ComfyArt.bot.skill_output import (
@@ -39,14 +39,7 @@ def _json(path: Path):
 
 @lru_cache(maxsize=2)
 def js_report(lang: str = "en") -> dict:
-    out = Path(os.environ.get("TMPDIR", "/tmp")) / f"packaging1047-{lang}-{os.getpid()}.mjs"
-    subprocess.run(
-        [str(ROOT / "node_modules/.bin/rolldown"), "-c", "tests/js/preset978/rolldown.config.mjs"],
-        cwd=ROOT, check=True, capture_output=True,
-        env={**os.environ, "OUT": str(out), "ENTRY": "../packaging1047/main.ts", "PRESET_LANG": lang},
-    )
-    return json.loads(subprocess.run(["node", str(out)], check=True, capture_output=True,
-                                    text=True, timeout=60).stdout)
+    return run_skill_report("preset978", ENTRY="../packaging1047/main.ts", PRESET_LANG=lang)
 
 
 # --- name and subtitle ---------------------------------------------------------------------------

@@ -7,16 +7,16 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import shutil
-import subprocess
 from functools import lru_cache
 from pathlib import Path
 
 import pytest
 
+from tests.skill_js import run_skill_report
+
 from ComfyArt.bot._cli_common import TOOL_RESULT_CAP
-from ComfyArt.bot.local_llm import _skill_read_key, cap_tool_result
+from ComfyArt.bot.local_llm import _CACHED_SKILL_NOTE, _skill_read_key, cap_tool_result
 
 ROOT = Path(__file__).resolve().parents[1]
 needs_node = pytest.mark.skipif(
@@ -26,10 +26,7 @@ needs_node = pytest.mark.skipif(
 
 @lru_cache(maxsize=1)
 def report() -> dict:
-    out = Path(os.environ.get("TMPDIR", "/tmp")) / f"skillpage960-{os.getpid()}.mjs"
-    subprocess.run([str(ROOT / "node_modules/.bin/rolldown"), "-c", "tests/js/skillpage960/rolldown.config.mjs"],
-                   cwd=ROOT, check=True, capture_output=True, env={**os.environ, "OUT": str(out)})
-    return json.loads(subprocess.run(["node", str(out)], check=True, capture_output=True, text=True, timeout=60).stdout)
+    return run_skill_report("skillpage960")
 
 
 # --- real src/skills.ts: long skill text has a complete, usable read path ----------------
@@ -85,7 +82,38 @@ def test_long_bundled_file_is_paged_and_short_read_keeps_the_old_shape() -> None
     assert sr["jsonLen"] < TOOL_RESULT_CAP
     assert r["past"]["content"] == "" and r["past"]["hasMore"] is False
     assert "past the end" in r["past"]["note"]
-    assert "notes.md" in r["missingPath"]["error"]  # no silent empty read
+    error = r["missingPath"]["error"]
+    assert 'action="resources"' in error
+    assert all(value not in error for value in ("notes.md", "reference.md", "Paged B"))
+    assert r["emptyFile"]["content"] == ""
+    assert r["staleFile"]["error"] == error
+    assert r["available"]["resources"] == [{"path": "notes.md", "kind": "text"}]
+
+
+@needs_node
+async def test_brand_skill_read_fits_with_instructions_and_output(monkeypatch) -> None:
+    from ComfyArt.api import mcp
+
+    brand = report()["brandRead"]
+    args = brand["args"]
+
+    async def relay(arguments):
+        assert arguments == args
+        return brand["result"]
+
+    monkeypatch.setitem(mcp.TOOLS["skill"], "handler", relay)
+    monkeypatch.setattr(mcp.paid_guard, "resolve_guard_chat_id", lambda: "")
+    response = await mcp._tools_call({"name": "skill", "arguments": args})
+    assert response and not response["isError"]
+    wire = response["content"][0]["text"]
+    payload = json.loads(wire)
+    assert payload["instructions"] == brand["instructions"]
+    assert payload["output"] == brand["output"]
+    assert {"content", "offset", "next_offset", "has_more"}.isdisjoint(payload)
+    for lang, note in _CACHED_SKILL_NOTE.items():
+        cached = note + wire
+        assert len(cached) <= TOOL_RESULT_CAP
+        assert cap_tool_result(cached, "skill", args, lang) == cached
 
 
 # --- the tool-result cap now says the tail is missing and how to fetch it -----------------
@@ -384,6 +412,8 @@ def test_short_bundle_discovery_advances_without_claiming_canvas_outputs():
     steps = [
         ({"action": "list"}, {**last, "skills": [skill]}),
         ({"action": "read", **skill}, {**skill, "instructions": "Follow plan.json"}),
+        ({"action": "read", **skill, "section": "description"},
+         {**last, **skill, "section": "description", "offset": 0, "content": "Ink", "total_chars": 3}),
         ({"action": "resources", **skill}, {**last, **skill, "resources": [plan, image]}),
         ({"action": "read", **skill, **plan}, {**skill, **plan, "content": "Use poster.png"}),
         ({"action": "read", **skill, **image}, {**skill, **image, "skill_image": {**skill, **image}}),
@@ -392,8 +422,30 @@ def test_short_bundle_discovery_advances_without_claiming_canvas_outputs():
         obs = StepObservation("skill", "skill\x00" + json.dumps(args), json.dumps(result))
         assert tracker.observe(step, [obs]) is None
         assert tracker.same_tool_run == 0 and not tracker.seen_artifacts
-    tracker.observe(6, [StepObservation("skill", 'skill\x00{"action":"save"}', '{"saved":"Proof"}')])
+    tracker.observe(len(steps) + 1, [StepObservation("skill", 'skill\x00{"action":"save"}', '{"saved":"Proof"}')])
     assert not tracker.skill_read_cursors
+
+
+@pytest.mark.parametrize("repeat_page", [False, True], ids=["continuous", "repeated-page"])
+def test_parallel_bundle_reads_require_both_resources_to_advance(repeat_page):
+    from ComfyArt.bot.run_budget import ProgressTracker, StepObservation
+
+    tracker = ProgressTracker()
+    resources = [("page.html", "abc", 18), ("style.css", "xy", 12)]
+    for step in range(1, 6):
+        batch = []
+        for index, (path, content, total) in enumerate(resources):
+            size = len(content)
+            offset = 0 if repeat_page and index == 1 else (step - 1) * size
+            args = {"action": "read", "id": "website-pack", "path": path, "offset": offset}
+            page = {"id": args["id"], "path": path, "offset": offset, "content": content,
+                    "total_chars": total, "has_more": True, "next_offset": offset + size}
+            batch.append(StepObservation("skill", "skill\x00" + json.dumps(args), json.dumps(page)))
+
+        # A stale first result must not prevent recording the valid second one.
+        assert tracker.observe(step, batch[::-1]) == ("same_tool" if repeat_page and step == 5 else None)
+        css_end = 2 if repeat_page else step * 2
+        assert sorted(tracker.skill_read_cursors.values()) == [[css_end, 12], [step * 3, 18]]
 
 
 def test_long_wait_preserves_batch_receipts_and_goal_counts():

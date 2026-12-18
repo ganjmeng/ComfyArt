@@ -301,6 +301,9 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "skill" and "section" in args and (
+                args.get("action") != "read" or args["section"] != "description" or "path" in args):
+            raise ValueError("Use section=description only for skill read without a resource path")
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
@@ -416,6 +419,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if overlaps:
                 return {**result, "text_box_overlaps": overlaps}
         if action == "skill":
+            if "section" in args and result.get("section") != args["section"]:
+                raise ValueError("Reload the canvas to read the skill description separately")
             from ...bot.skill_output import apply_agent_visible_skill_read
             return apply_agent_visible_skill_read(result, args)
         return result
@@ -1624,12 +1629,14 @@ SPECS: dict[str, dict] = {
         "user wants to keep, plus an optional one-line description. To edit an existing skill, save with its id "
         "(several skills can share a name); instructions and description you leave out are kept. "
         "A long read is paged: it returns content plus offset, total_chars, next_offset and has_more. When "
-        "has_more is true, call action='read' again with the same id/name and offset=next_offset (same path for "
-        "a bundled file) to read the rest; a page is the real text, never a summary, and one page is never the "
+        "has_more is true, call action='read' again with the same id/name and offset=next_offset (keep any section or "
+        "resource path) to read the rest; a page is the real text, never a summary, and one page is never the "
         "whole skill. "
         "When a task matches a skill, read it first and follow it.",
         {"action": {"type": "string", "enum": ["list", "read", "resources", "save"]}, "id": {"type": "string"}, "name": {"type": "string"},
          "path": {"type": "string"}, "query": {"type": "string", "description": "Case-insensitive list filter for id or display name."},
+         "section": {"type": "string", "enum": ["description"],
+                     "description": "Read only the full description, without path. Repeat section on every page."},
          "offset": {"type": "integer", "description": "Use next_offset from the previous page. List/resources count entries; read uses a UTF-16 text offset."},
          "limit": {"type": "integer", "description": "Maximum entries for list/resources (20) or UTF-16 text units for read (3000)."},
          "instructions": {"type": "string"}, "description": {"type": "string"}},

@@ -205,8 +205,8 @@ if (process.env.SKILL_PAGE_REPORT) {
   const { skill } = await importZip(new File([new Uint8Array(zipped)], 'wire-proof.zip'))
   const query = { action: 'read', id: skill.id }
   type Page = { content?: string; instructions?: string; next_offset?: number | null }
-  async function readAll(path?: string) {
-    const args = { ...query, ...(path ? { path } : {}) }
+  async function readAll(selector: { path?: string; section?: string } = {}) {
+    const args = { ...query, ...selector }
     const first = await skillTool(args) as Page
     const pages = [first]
     let offset = first.next_offset
@@ -229,10 +229,18 @@ if (process.env.SKILL_PAGE_REPORT) {
       past: await skillTool({ action: 'list', offset: 1000 }),
       resources_past: await skillTool({ action: 'resources', id: skill.id, offset: 1000 }),
     },
-    escaped: { original: escaped, pages: await readAll('recipe.json') },
-    unicode: { original: unicode, pages: await readAll('reference.md') },
+    escaped: { original: escaped, pages: await readAll({ path: 'recipe.json' }) },
+    unicode: { original: unicode, pages: await readAll({ path: 'reference.md' }) },
     instructions: { original: instructions, pages: await readAll() },
+    description: { original: description, pages: await readAll({ section: 'description' }) },
     one: await skillTool({ ...query, path: 'reference.md', offset: 2999, limit: 1 }),
   }))
+
+  // A large directory alone must not hide a short design constraint beyond the list preview.
+  const direction = 'Keep the texture. '.repeat(12) + 'No gradients.'
+  skillFiles.set(`${folder(skill.id)}/SKILL.md`, `---\nname: Wire proof\ndescription: ${direction}\n---\n\nKeep the image.`)
+  const short = await skillTool(query) as { description: string; instructions: string }
+  assert.equal(short.description, direction)
+  assert.equal(short.instructions, 'Keep the image.')
 }
 process.exit(0)
