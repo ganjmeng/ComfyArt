@@ -197,12 +197,12 @@ async def test_dock_keeps_large_png_in_mixed_drop(app_url, mock_ws, ws_forward, 
             await page.keyboard.press("Escape")
             # Exercise both tldraw checks. A local preview can appear before upload fails.
             big = tmp_path / "large.png"
-            source = Image.new("L", (3584, 4800), 92)
-            source.putpixel((3583, 4799), 241)
+            source = Image.new("L", (3000, 6000), 92)
+            source.putpixel((2999, 5999), 241)
             source.save(big, compress_level=0)
             assert 10 * 2**20 < big.stat().st_size < 20 * 2**20
             small = tmp_path / "small.png"
-            small.write_bytes(SOURCE)
+            Image.new("RGB", (401, 303)).save(small, dpi=(192, 192))
             oversized = tmp_path / "too-big.png"
             with oversized.open("wb") as f:
                 f.truncate(20 * 2**20 + 1)
@@ -223,6 +223,12 @@ async def test_dock_keeps_large_png_in_mixed_drop(app_url, mock_ws, ws_forward, 
                 return e.getCurrentPageShapes().filter(s => s.type === 'image')
                     .sort((a, b) => a.x - b.x).map(s => [s.id, e.getAsset(s.props.assetId).props.src])
             }""")
+            # Preserve the source pixel grid without enlarging the initial canvas placement.
+            assert await page.evaluate("""ids => ids.map(id => {
+                const e = window.__caEditor, shape = e.getShape(id)
+                const {w, h} = e.getAsset(shape.props.assetId).props
+                return [w, h, shape.props.w, shape.props.h]
+            })""", [row[0] for row in images]) == [[3000, 6000, 2500, 5000], [401, 303, 201, 152]]
             for (_, url), src in zip(images, [big, small], strict=True):
                 response = await page.request.get(urljoin(page.url, url))
                 assert response.ok and await response.body() == src.read_bytes()
@@ -235,11 +241,11 @@ async def test_dock_keeps_large_png_in_mixed_drop(app_url, mock_ws, ws_forward, 
                 })
                 return (await reply.json())["result"]
 
-            corner = await inspect({"x": 3582, "y": 4798, "width": 2, "height": 2})
+            corner = await inspect({"x": 2998, "y": 5998, "width": 2, "height": 2})
             assert not corner["isError"]
             with Image.open(BytesIO(b64decode(corner["content"][1]["data"]))) as patch:
                 assert patch.convert("L").tobytes() == bytes([92, 92, 92, 241])
-            whole = await inspect({"x": 0, "y": 0, "width": 3584, "height": 4800})
+            whole = await inspect({"x": 0, "y": 0, "width": 3000, "height": 6000})
             assert whole["isError"] and "16777216" in whole["content"][0]["text"]
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import {
-  DEFAULT_MAX_ASSET_SIZE, defaultHandleExternalFileAsset, defaultHandleExternalFileContent,
+  DEFAULT_MAX_ASSET_SIZE, DEFAULT_MAX_IMAGE_DIMENSION, MediaHelpers, defaultHandleExternalFileAsset, defaultHandleExternalFileContent,
   notifyIfFileNotAllowed, useEditor, useToasts, useTranslation, type Editor, type TLShape,
 } from 'tldraw'
 
@@ -11,6 +11,7 @@ import { isPdf, placePdf } from '../pdf'
 
 const GAP = 20
 const RASTER_LIMIT = 20 * 1024 * 1024
+const isRaster = (file: File) => ['image/png', 'image/jpeg', 'image/webp'].includes(file.type)
 const isVideo = (file: File) => file.type.startsWith('video/')
 
 async function loadVideoLimit(): Promise<number | undefined> {
@@ -29,7 +30,7 @@ async function loadVideoLimit(): Promise<number | undefined> {
 
 function fileLimit(file: File, videoLimit: number) {
   if (isVideo(file)) return videoLimit
-  return ['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ? RASTER_LIMIT : DEFAULT_MAX_ASSET_SIZE
+  return isRaster(file) ? RASTER_LIMIT : DEFAULT_MAX_ASSET_SIZE
 }
 
 export function importFiles(editor: Editor, accept: string) {
@@ -71,7 +72,15 @@ export function DropHandlers({ onError }: { onError: (msg: string) => void }) {
     })
     editor.registerExternalAssetHandler('file', async (asset) => {
       const limit = isVideo(asset.file) ? await videoLimit() : DEFAULT_MAX_ASSET_SIZE
-      return defaultHandleExternalFileAsset(editor, asset, { toasts, msg, maxAssetSize: fileLimit(asset.file, limit) })
+      const stored = await defaultHandleExternalFileAsset(editor, asset, { toasts, msg, maxAssetSize: fileLimit(asset.file, limit) })
+      if (stored.type !== 'image' || stored.props.isAnimated || !isRaster(asset.file)) return stored
+      // tldraw fits the placement to 5000 and honors PNG density. ComfyArt uploads the
+      // original file, so the persisted asset used by crop tools needs physical pixels.
+      const { w, h, pixelRatio } = stored.props
+      if (!pixelRatio && Math.round(Math.max(w, h)) < DEFAULT_MAX_IMAGE_DIMENSION) return stored
+      const size = await MediaHelpers.usingObjectURL(asset.file, (src) =>
+        MediaHelpers.getImageAndDimensions(src, editor.getContainer().ownerDocument))
+      return { ...stored, props: { ...stored.props, w: size.w, h: size.h, pixelRatio: 1 } }
     })
     editor.registerExternalContentHandler('files', async ({ point, files }) => {
       const rest: File[] = []
