@@ -184,6 +184,9 @@ def test_pptx_editable_text_keeps_text_runs(exported):
     assert [r.find(f"{a}rPr").get("spc") for r in runs] == [
         str(round(px * 13.333 / 800 * 72 * 100)) for px in (6, 6, 6, 6, -2.5, -2.5)
     ]
+    # The editor multiplies the layer and group opacity (both 50%) with each paint.
+    assert slide.find(f".//{{*}}spPr/{a}solidFill/{a}srgbClr[@val='FF0000']/{a}alpha[@val='25000']") is not None
+    assert slide.find(f".//{a}ln/{a}solidFill/{a}srgbClr[@val='112233']/{a}alpha[@val='13000']") is not None
     # the solid rect stays a native shape, not a picture
     assert [g.get("prst") for g in slide.findall(f".//{a}prstGeom")] == ["rect", "rect", "rect"]
     assert slide.find(".//{http://schemas.openxmlformats.org/presentationml/2006/main}pic") is None

@@ -45,7 +45,7 @@ const props: Record<string, Record<string, unknown>> = {
       { type: 'paragraph', content: [{ type: 'text', text: '第二段', marks: [{ type: 'textStyle', attrs: { color: '#00AA00' } }] }] },
     ] } },
   'shape:t2': { text: 'AI 设计 · 排版\nNext', font: "'Noto Sans CJK SC', sans-serif", size: 24, weight: 400, line: 1.6, letter: -2.5, color: '#112233', align: 'left' },
-  'shape:r1': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#FF0000', stroke: '', strokeWidth: 0, radius: 0, w: 200, h: 100 },
+  'shape:r1': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#FF0000', stroke: '#11223380', strokeWidth: 2, radius: 0, w: 200, h: 100 },
 }
 Object.assign(props, {
   'shape:horizontal': { ...gradient, angle: 0, stops: opaqueStops },
@@ -66,10 +66,11 @@ const fills: Record<string, string> = { 'shape:f3': '#172a46', 'shape:f4': '#def
 const toImageCalls: unknown[] = []
 const editor = {
   getShape: (id: string) => shapes[id] && { id, type: shapes[id].type, meta: fills[id] ? { style: { fill: fills[id] } } : {},
-    rotation: 0, opacity: id === 'shape:translucent' ? 0.5 : 1, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
+    rotation: 0, opacity: id === 'shape:translucent' || id === 'shape:r1' ? 0.5 : 1, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
   getShapePageBounds: (ref: string | { id: string }) => { const s = shapes[typeof ref === 'string' ? ref : ref.id]; return { x: s.x, y: s.y, w: s.w, h: s.h, maxX: s.x + s.w, maxY: s.y + s.h } },
   getShapeAncestors: (ref: string | { id: string }) => {
     const id = typeof ref === 'string' ? ref : ref.id
+    if (id === 'shape:r1') return [{ rotation: 0, opacity: 0.5 }]
     return id === 'shape:rotated-parent' ? [{ rotation: Math.PI / 4, opacity: 1 }] : []
   },
   getSelectedShapeIds: () => [],
