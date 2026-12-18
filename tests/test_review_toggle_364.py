@@ -51,6 +51,7 @@ def test_guide_review_on_off_paths() -> None:
     assert "opening claims" in on and "supporting evidence" in on and "repeated navigation" in on
     assert "repeated crops" in on and "physical performance" in on
     assert "whole image" in on and "accent count and placement" in on
+    assert "letterforms and spacing" in VISUAL_REVIEW_RULES and "swatch alone" in VISUAL_REVIEW_RULES
     assert "count the visible units" in on and "labels" in on
     assert "tight clearance from clipping" in on and "requested surface alone" in on
     assert "physical evidence" in on and "1:1 view_canvas crop" in on
