@@ -298,13 +298,53 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
     return pairs
 
 
+_ADJUST_KEYS = ("exposure", "contrast", "highlights", "shadows", "saturation", "clarity")
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "place_image" and "adjust" in args:
+            adjust = args["adjust"]
+            if ({"skill_image", "edge_key", "clip_polygons", "_attached_image"} & args.keys()
+                    or not isinstance(args.get("id"), str) or not re.fullmatch(r"shape:\S+", args["id"])
+                    or not isinstance(adjust, dict) or not adjust
+                    or any(k not in _ADJUST_KEYS or type(v) is not int or not -100 <= v <= 100
+                           for k, v in adjust.items())):
+                raise ValueError("adjust requires one canvas image without masking and integer sliders from -100 to 100")
+            return await submit_command("place_adjusted_image", args, PROJECT.get(), SLOW_S, chat=BOT_CHAT_ID.get())
+        if action == "place_image" and "clip_polygons" in args:
+            rings = args["clip_polygons"]
+            if ("skill_image" in args or "edge_key" in args or not isinstance(args.get("id"), str)
+                    or not args["id"].startswith("shape:") or not isinstance(rings, list)
+                    or not 1 <= len(rings) <= 16
+                    or any(not isinstance(r, list) or not 3 <= len(r) <= 128 for r in rings)
+                    or any(not isinstance(pt, list) or len(pt) != 2 or
+                           any(type(v) not in (int, float) or not 0 <= v < float("inf") for v in pt)
+                           for r in rings for pt in r)):
+                raise ValueError("clip_polygons requires a canvas shape, 1-16 rings of 3-128 [x,y] points and no edge_key")
+            return await submit_command("place_clipped_image", args, PROJECT.get(), SLOW_S, chat=BOT_CHAT_ID.get())
+        if action == "place_image" and "edge_key" in args:
+            key = args["edge_key"]
+            if ("skill_image" in args or not isinstance(args.get("id"), str)
+                    or not args["id"].startswith("shape:") or not isinstance(key, dict)
+                    or key.keys() != {"color", "tolerance", "softness"}
+                    or not isinstance(key["color"], str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", key["color"])
+                    or type(key["tolerance"]) is not int or not 0 <= key["tolerance"] <= 100
+                    or type(key["softness"]) is not int or not 0 <= key["softness"] <= 128):
+                raise ValueError("edge_key requires a canvas shape id, #RRGGBB color, tolerance 0-100 and softness 0-128")
+            # A distinct browser command prevents older pages silently placing an opaque copy.
+            return await submit_command("place_keyed_image", args, PROJECT.get(), SLOW_S, chat=BOT_CHAT_ID.get())
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
             raise ValueError("tile_crops and tile_width require contact_sheet=true")
+        if action == "get_canvas" and "image_overlap" in args:
+            ids = args["image_overlap"]
+            if (len(args) != 1 or not isinstance(ids, list) or len(ids) != 2 or ids[0] == ids[1]
+                    or not all(isinstance(s, str) and re.fullmatch(r"shape:\S+", s) for s in ids)):
+                raise ValueError("Use image_overlap alone with two distinct image shape IDs")
+            return await submit_command("image_overlap", args, PROJECT.get(), SLOW_S, chat=BOT_CHAT_ID.get())
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
@@ -1229,8 +1269,18 @@ SPECS: dict[str, dict] = {
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
         "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
+        "Use image_overlap=[id1,id2] alone before export to check two static project PNG/JPEG layers "
+        "in one upright top-level rectangular artboard. Returns stacking order, shared_pixels where both "
+        "layers have nonzero alpha, opaque_lower_pixels among those, and shared 1x frame bounds for view_canvas "
+        "crop (null if disjoint). Disjoint pairs include gap_px, the minimum 1x square-grid distance "
+        "between nonzero pixels minus one (0 for edge or corner contact). For close pairs gap_crop frames "
+        "a nearest pair for view_canvas. Overlaps may include separate_upper: axis shifts (dx,dy) and "
+        "corresponding page x,y for update_shapes, shortest listed shift first. Based on visible alpha "
+        "of this pair only, not color changes. No edits made. Positions can touch or hit other layers. "
+        "Remeasure after any canvas change. Check intent and margins before moving anything. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
+         "image_overlap": {**_IDS, "minItems": 2, "maxItems": 2, "uniqueItems": True},
          "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
@@ -1560,13 +1610,43 @@ SPECS: dict[str, dict] = {
         "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
-        "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id. "
+        "Match the destination aspect ratio to the cropped image. No generation. Returns the new shape id. "
         "When available, crop_width_px and crop_height_px estimate the crop from recorded asset dimensions "
         "(SVG preview only). scale_x and scale_y are canvas units per source pixel. Above 1, inspect detail "
         "at 1:1 before delivery. Enlarging adds no source detail.",
         {"id": {"type": "string", "description": "Canvas image shape id or attached image id such as loose:0. Never a URL."},
          "skill_image": _SKILL_IMAGE,
          "frame": _PLACE["frame"], **_REGION,
+         "adjust": {
+             "type": "object", "minProperties": 1, "additionalProperties": False,
+             "properties": {k: {"type": "integer", "minimum": -100, "maximum": 100} for k in _ADJUST_KEYS},
+             "description": "Optional editor sliders for a static project PNG/JPEG shape on this page. "
+             "Apply before crop to a new PNG, preserving alpha. Omitted sliders stay at zero. "
+             "Clarity changes local contrast. Use separately from masking. Up to 16 MP and 8192 px per side. "
+             "tone_review samples nontransparent source pixel centers in the crop before layout. "
+             "new_low_px/new_high_px count pixels with any RGB channel newly at 0/255. "
+             "new_black_px/new_white_px count newly pure black/white pixels. "
+             "Optional crop and frame_crop locate a concentration in source and artboard pixels respectively."},
+         "clip_polygons": {
+             "type": "array", "minItems": 1, "maxItems": 16,
+             "items": {"type": "array", "minItems": 3, "maxItems": 128,
+                       "items": {"type": "array", "minItems": 2, "maxItems": 2,
+                                 "items": {"type": "number", "minimum": 0}}},
+             "description": "Optional precise cutout for a project PNG/JPEG canvas shape instead of edge_key. "
+             "Trace closed outlines with [x,y] points in original source pixels before crop, origin top left. "
+             "Rings close automatically. Even-odd fill keeps separate parts and cuts nested holes. "
+             "Saves a transparent copy. Inspect edges and openings at 1x."},
+         "edge_key": {**_schema({
+             "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+             "tolerance": {"type": "integer", "minimum": 0, "maximum": 100},
+             "softness": {"type": "integer", "minimum": 0, "maximum": 128},
+         }, ["color", "tolerance", "softness"]),
+             "description": "Optional for opaque project PNG/JPEG canvas shapes on a solid background. "
+             "Saves a local transparent PNG copy before cropping. Clears matching pixels connected to the "
+             "original edges within tolerance (max RGB channel difference), fading over the next softness levels. "
+             "Optional edge_review_crop locates a cluster of softened source pixels on the destination "
+             "frame for view_canvas. It does not establish visibility or quality. "
+             "Inspect the outline and print. Avoid similar subject colors or complex backgrounds."},
          "crop": _schema(
              {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
              ["left", "top", "right", "bottom"],

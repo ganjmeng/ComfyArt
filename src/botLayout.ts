@@ -2,11 +2,13 @@ import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
+import { adjustedCanvas, NO_ADJUST } from './adjust'
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { chatIdAtom, settingsAtom } from './bot'
 import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
 import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
+import { clearEdgeColor } from './edgeKey'
 import { placeHtml } from './embeds'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
@@ -15,13 +17,14 @@ import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
 import { plainOf } from './richText'
 import { buildSlides } from './slides'
-import { exportImage } from './shapes/ArtboardShape'
+import { artboardStyle, exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
 import { HTML, type HtmlShape } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 import { skillImageSource, skillTool } from './skills'
+import { toneReview } from './toneReview'
 import { loadPaper, normalized } from './vectorPath'
 import { t } from './i18n'
 
@@ -121,6 +124,150 @@ async function placeSourceImage(editor: Editor, args: Args) {
     editor.updateShape<TLImageShape>({ id: shapeId, type: 'image', props: placed.props })
   })
   return { id: shapeId, ...placed.metrics }
+}
+
+function projectRaster(editor: Editor, shape: TLShape | undefined) {
+  const asset = mediaAsset(editor, shape)
+  if (asset?.type !== 'image' || asset.props.isAnimated || !isViewUrl(asset.props.src) ||
+      asset.meta.svgDownload || !['image/png', 'image/jpeg'].includes(asset.props.mimeType ?? '')) return null
+  return asset
+}
+
+// Choose a small area of the assembled frame for visual review, not a quality score.
+// Count transition pixels by projected 64px tile. Keep the surrounding backdrop in view.
+function edgeReviewCrop(pixels: ImageData, frame: TLFrameShape, args: Args) {
+  const { width: w, height: h, data } = pixels
+  const { left, top, right, bottom } = args.crop
+  const scaleX = args.width / ((right - left) * w)
+  const scaleY = args.height / ((bottom - top) * h)
+  const cols = Math.ceil(frame.props.w / 64)
+  const counts = new Uint32Array(cols * Math.ceil(frame.props.h / 64))
+  let peak = -1
+  for (let row = Math.ceil(top * h - 0.5); row + 0.5 < bottom * h; row++) {
+    const y = args.y + (row + 0.5 - top * h) * scaleY
+    for (let col = Math.ceil(left * w - 0.5); col + 0.5 < right * w; col++) {
+      const alpha = data[(row * w + col) * 4 + 3]
+      if (!alpha || alpha === 255) continue
+      const x = args.x + (col + 0.5 - left * w) * scaleX
+      const tile = Math.floor(y / 64) * cols + Math.floor(x / 64)
+      counts[tile]++
+      if (peak < 0 || counts[tile] > counts[peak]) peak = tile
+    }
+  }
+  if (peak < 0) return {}
+  const width = Math.min(160, frame.props.w)
+  const height = Math.min(160, frame.props.h)
+  const x = Math.max(0, Math.min(peak % cols * 64 + 32 - 80, frame.props.w - width))
+  const y = Math.max(0, Math.min(Math.floor(peak / cols) * 64 + 32 - 80, frame.props.h - height))
+  return { edge_review_crop: { x, y, width, height } }
+}
+
+function sourceClip(rings: unknown, width: number, height: number) {
+  if (!Array.isArray(rings) || !rings.length || rings.length > 16) throw new CanvasInputError('Invalid clip_polygons')
+  const path = new Path2D()
+  for (const ring of rings) {
+    if (!Array.isArray(ring) || ring.length < 3 || ring.length > 128) throw new CanvasInputError('Invalid polygon')
+    for (const [i, point] of ring.entries()) {
+      if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite) ||
+          point[0] < 0 || point[0] > width || point[1] < 0 || point[1] > height) {
+        throw new CanvasInputError('Polygon vertices must be inside the original image')
+      }
+      if (i === 0) path.moveTo(point[0], point[1])
+      else path.lineTo(point[0], point[1])
+    }
+    path.closePath()
+  }
+  return path
+}
+
+const ADJUST_KEYS = ['exposure', 'contrast', 'highlights', 'shadows', 'saturation', 'clarity']
+
+async function placeRasterCopy(editor: Editor, args: Args, mode: 'clip' | 'key' | 'adjust') {
+  const adjust = mode === 'adjust'
+  const clip = mode === 'clip'
+  if (adjust) {
+    const sliders = args.adjust
+    if ('edge_key' in args || 'clip_polygons' in args || 'skill_image' in args || '_attached_image' in args ||
+        !sliders || typeof sliders !== 'object' || Array.isArray(sliders) || !Object.keys(sliders).length ||
+        Object.entries(sliders).some(([k, v]) => !ADJUST_KEYS.includes(k) || typeof v !== 'number' ||
+          !Number.isInteger(v) || Math.abs(v) > 100)) throw new CanvasInputError('Invalid image adjustment')
+  } else if ('adjust' in args) throw new CanvasInputError('Use adjust separately from masking')
+  const source = shapeOf(editor, args.id)
+  const asset = projectRaster(editor, source)
+  const key = args.edge_key
+  if (clip && 'edge_key' in args) throw new CanvasInputError('Use clip_polygons or edge_key separately')
+  if (mode === 'key' && (!key || typeof key.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(key.color) ||
+      !Number.isInteger(key.tolerance) || key.tolerance < 0 || key.tolerance > 100 ||
+      !Number.isInteger(key.softness) || key.softness < 0 || key.softness > 128)) {
+    throw new CanvasInputError('Invalid edge_key color, tolerance or softness')
+  }
+  if (source.type !== 'image' || !asset || editor.getAncestorPageId(source) !== editor.getCurrentPageId()) {
+    throw new CanvasInputError('Image processing needs a static project PNG or JPEG on this page')
+  }
+  const { frame, x, y, props, metrics } = imagePlacement(editor, args, asset.props)
+  const revision = artboardContentRevision(editor, frame)
+  const checkPlacement = () => {
+    if (!editor.canCreateShape({ type: 'image' })) throw new CanvasInputError('Shape limit reached')
+    if (editor.getIsReadonly() || editor.getShape(source.id) !== source || editor.getAsset(asset.id) !== asset ||
+        editor.getShape(frame.id) !== frame || editor.getAncestorPageId(frame) !== editor.getCurrentPageId() ||
+        editor.isShapeOrAncestorLocked(frame) || artboardContentRevision(editor, frame) !== revision) {
+      throw new CanvasInputError('Source or destination changed or cannot be edited')
+    }
+  }
+  checkPlacement()
+  const { w, h, src } = asset.props
+  checkCropSize(w, h)
+  const path = clip ? sourceClip(args.clip_polygons, w, h) : null
+  const image = new Image()
+  image.src = src
+  await image.decode()
+  if (image.naturalWidth !== w || image.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
+  const canvas = adjust
+    ? adjustedCanvas(image, { ...NO_ADJUST, ...args.adjust })
+    : Object.assign(document.createElement('canvas'), { width: w, height: h })
+  const ctx = canvas.getContext('2d')!
+  if (!adjust) {
+    if (path) ctx.clip(path, 'evenodd')
+    ctx.drawImage(image, 0, 0)
+  }
+  const pixels = ctx.getImageData(0, 0, w, h)
+  let counts = null
+  if (mode === 'key') {
+    for (let i = 3; i < pixels.data.length; i += 4) {
+      if (pixels.data[i] !== 255) throw new CanvasInputError('edge_key requires an opaque source')
+    }
+    counts = clearEdgeColor(pixels, key)
+    if (!counts.cleared_pixels || counts.cleared_pixels + counts.softened_pixels === w * h) {
+      throw new CanvasInputError('No distinct foreground and edge color. Check the source and tolerance.')
+    }
+    ctx.putImageData(pixels, 0, 0)
+  }
+  const { left, top, right, bottom } = args.crop
+  let visible = false
+  for (let row = Math.floor(top * h); !visible && row < bottom * h; row++) {
+    for (let col = Math.floor(left * w); col < right * w; col++) {
+      if (pixels.data[4 * (row * w + col) + 3]) { visible = true; break }
+    }
+  }
+  if (!visible) throw new CanvasInputError('The selected crop would be transparent')
+  const reviewFrame = (adjust || path || counts?.softened_pixels) && previewSource(editor, frame).id
+  const hint = adjust
+    ? { adjust: args.adjust, tone_review: toneReview(image, pixels, {
+        x, y, width: props.w, height: props.h, crop: args.crop,
+      }, reviewFrame ? frame.props : undefined) }
+    : reviewFrame ? edgeReviewCrop(pixels, frame, args) : {}
+  const png = await canvasBlob(canvas)
+  checkPlacement()
+  const ref = await uploadImage(png, adjust ? 'adjusted.png' : path ? 'clipped.png' : 'edge-key.png')
+  const media = await toMedia(ref, 'image')
+  checkPlacement()
+  let id!: TLShapeId
+  editor.run(() => {
+    id = placeMedia(editor, media, ref.filename, x, y, props.w, frame.id)
+    editor.updateShape<TLImageShape>({ id, type: 'image', props: { ...props, altText: source.props.altText } })
+  })
+  if (editor.getShape(id)?.parentId !== frame.id) throw new CanvasInputError('Could not place the image')
+  return { id, ...metrics, ...counts, ...hint }
 }
 
 const MAX_SHAPES = 300
@@ -372,6 +519,169 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
 }
 
+// Render each placement in isolation at the same 1x frame origin. The source
+// asset alone cannot account for a crop, mirror, rotation or placement scale.
+async function layerAlpha(editor: Editor, id: TLShapeId, bounds: Box) {
+  const { blob } = await exportImage(editor, [id], {
+    format: 'png', bounds, background: false, padding: 0, scale: 1, pixelRatio: 1,
+  })
+  const bitmap = await createImageBitmap(blob)
+  try {
+    const { width, height } = bitmap
+    if (width !== bounds.w || height !== bounds.h) throw new CanvasInputError('Unexpected overlap raster size')
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(bitmap, 0, 0)
+    const rgba = ctx.getImageData(0, 0, width, height).data
+    const alpha = new Uint8Array(width * height)
+    for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[4 * i + 3]
+    // A missing image can also produce a transparent export.
+    if (!alpha.some(Boolean)) throw new CanvasInputError('Cannot verify overlap: a layer rendered empty')
+    return alpha
+  } finally {
+    bitmap.close()
+  }
+}
+
+// For disjoint layers, measure the smallest square clearance between nonzero
+// pixels. Each pass sees sources in the current row and all rows on one side.
+// Retain just two rows even on a 16 MP frame. Dimensions are capped at 8192.
+function imageGap(below: Uint8Array, above: Uint8Array, w: number, h: number) {
+  const far = Math.max(w, h) + 1
+  let best = far, px = 0, py = 0
+  let prev = new Uint16Array(w + 2), row = new Uint16Array(w + 2)
+  row.fill(far)
+  for (const step of [1, -1]) {
+    prev.fill(far)
+    for (let y = step > 0 ? 0 : h - 1; y >= 0 && y < h; y += step) {
+      const offset = y * w - 1
+      for (let x = 1; x <= w; x++) {
+        row[x] = below[offset + x] ? 0 : 1 + Math.min(row[x - 1], prev[x - 1], prev[x], prev[x + 1])
+      }
+      for (let x = w; x >= 1; x--) {
+        row[x] = Math.min(row[x], row[x + 1] + 1)
+        if (above[offset + x] && row[x] < best) {
+          best = row[x]
+          px = x - 1
+          py = y
+        }
+      }
+      const swap = prev
+      prev = row
+      row = swap
+    }
+  }
+  // A radius of best around the upper pixel includes a nearest lower pixel.
+  // Give close pairs some context. For distant pairs inspect the whole frame.
+  const gap_px = best - 1
+  const size = Math.max(160, 2 * best + 65)
+  if (size > 512) return { gap_px }
+  const width = Math.min(w, size), height = Math.min(h, size)
+  const x = Math.max(0, Math.min(px - Math.floor(width / 2), w - width))
+  const y = Math.max(0, Math.min(py - Math.floor(height / 2), h - height))
+  return { gap_px, gap_crop: { x, y, width, height } }
+}
+
+// Keep the lower layer fixed. Moving the upper ink past the other run's
+// far edge on every shared scanline is sufficient, even for disconnected
+// silhouettes. This deliberately does not search for holes in the lower art.
+function separationMoves(below: Uint8Array, above: Uint8Array, frame: Box, layer: TLImageShape) {
+  const { w, h } = frame
+  const { x, y, props } = layer
+  const fits = (dx: number, dy: number) => x + dx >= 0 && y + dy >= 0 &&
+    x + props.w + dx <= w && y + props.h + dy <= h
+  // Clipped pixels are unknown and could appear after translating a layer.
+  if (layer.rotation || !fits(0, 0)) return []
+
+  const lowerTop = new Int32Array(w).fill(h)
+  const upperTop = new Int32Array(w).fill(h)
+  let left = 0, right = 0, up = 0, down = 0
+  for (let row = 0; row < h; row++) {
+    // The right/bottom edge sentinel contributes at most zero until the
+    // opposite layer appears in this row/column.
+    let lowerLeft = w, upperLeft = w
+    for (let col = 0; col < w; col++) {
+      const i = row * w + col
+      if (below[i]) {
+        lowerLeft = Math.min(lowerLeft, col)
+        lowerTop[col] = Math.min(lowerTop[col], row)
+      }
+      if (above[i]) {
+        upperLeft = Math.min(upperLeft, col)
+        upperTop[col] = Math.min(upperTop[col], row)
+      }
+      if (below[i]) {
+        right = Math.max(right, col - upperLeft + 1)
+        down = Math.max(down, row - upperTop[col] + 1)
+      }
+      if (above[i]) {
+        left = Math.max(left, col - lowerLeft + 1)
+        up = Math.max(up, row - lowerTop[col] + 1)
+      }
+    }
+  }
+  return [[-left, 0], [right, 0], [0, -up], [0, down]]
+    .filter(([dx, dy]) => (dx || dy) && fits(dx, dy))
+    .sort(([a, b], [c, d]) => Math.hypot(a, b) - Math.hypot(c, d))
+    .map(([dx, dy]) => ({ dx, dy, x: frame.x + x + dx, y: frame.y + y + dy }))
+}
+
+async function imageOverlap(editor: Editor, ids: TLShapeId[]) {
+  if (!Array.isArray(ids) || ids.length !== 2 || ids[0] === ids[1]) {
+    throw new CanvasInputError('Provide two distinct image ids')
+  }
+  const [a, b] = ids.map(id => {
+    const shape = editor.getShape(id)
+    const asset = projectRaster(editor, shape)
+    if (shape?.type !== 'image' || !asset || editor.isShapeHidden(shape) || !shape.opacity) {
+      throw new CanvasInputError('Use visible static project PNG or JPEG layers')
+    }
+    checkCropSize(asset.props.w, asset.props.h)
+    return shape
+  })
+  const frame = editor.getShape(a.parentId as TLShapeId)
+  if (frame?.type !== 'frame' || b.parentId !== frame.id || frame.parentId !== editor.getCurrentPageId() ||
+      !frame.opacity || editor.isShapeHidden(frame) || artboardStyle(frame).radius) {
+    throw new CanvasInputError('Use two children of one rectangular top-level artboard on this page')
+  }
+  const { w, h, e, f } = cropSource(editor, frame)
+  const bounds = new Box(e, f, w, h)
+  const [lower, upper] = editor.getSortedChildIdsForParent(frame.id).filter(id => id === a.id || id === b.id)
+  const watch = watchArtboardExport(editor, frame)
+  try {
+    const below = await layerAlpha(editor, lower, bounds)
+    const above = await layerAlpha(editor, upper, bounds)
+    if (watch.hasChanged() || editor.getCurrentPageId() !== frame.parentId ||
+        artboardContentRevision(editor, frame) !== watch.revision) {
+      throw new CanvasInputError('Artboard changed during overlap check')
+    }
+    let shared = 0, opaque = 0, left = w, top = h, right = 0, bottom = 0
+    for (let i = 0; i < below.length; i++) {
+      if (!below[i] || !above[i]) continue
+      shared++
+      if (below[i] === 255) opaque++
+      const x = i % w, y = Math.floor(i / w)
+      left = Math.min(left, x)
+      top = Math.min(top, y)
+      right = Math.max(right, x)
+      bottom = Math.max(bottom, y)
+    }
+    const movable = a.id === upper ? a : b
+    const moves = shared && !editor.getIsReadonly() && !editor.isShapeOrAncestorLocked(movable)
+      ? separationMoves(below, above, bounds, movable) : []
+    return { image_overlap: {
+      ...(moves.length ? { separate_upper: moves } : {}),
+      ...(shared ? {} : imageGap(below, above, w, h)),
+      frame: frame.id, lower, upper, shared_pixels: shared, opaque_lower_pixels: opaque,
+      bounds: shared ? { x: left, y: top, width: right - left + 1, height: bottom - top + 1 } : null,
+    } }
+  } finally {
+    watch.dispose()
+  }
+}
+
 function textStyleProps({ font, font_weight: weight, line_height: line, letter_spacing: letter }: Args): Partial<TextShape['props']> {
   if (font !== undefined && (typeof font !== 'string' || !cssFamily(font))) {
     throw new CanvasInputError('font must be a non-empty family name')
@@ -554,7 +864,9 @@ function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
 }
 
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
+  image_overlap: (editor, args) => imageOverlap(editor, args.image_overlap),
   get_canvas: (editor, args) => {
+    if ('image_overlap' in args) throw new CanvasInputError('image_overlap requires the updated server')
     const exportIds = Array.isArray(args.export_revisions_for) ? args.export_revisions_for : null
     const verifyTexts = Array.isArray(args._verify_texts) ? args._verify_texts : null
     if (exportIds || verifyTexts) {
@@ -694,7 +1006,12 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
     return { id }
   },
+  place_keyed_image: (editor, args) => placeRasterCopy(editor, args, 'key'),
+  place_clipped_image: (editor, args) => placeRasterCopy(editor, args, 'clip'),
+  place_adjusted_image: (editor, args) => placeRasterCopy(editor, args, 'adjust'),
   place_image: (editor, args) => {
+    if ('adjust' in args) throw new CanvasInputError('Image adjustment requires the updated server')
+    if ('edge_key' in args || 'clip_polygons' in args) throw new CanvasInputError('Image masking requires the updated server')
     if (args.skill_image !== undefined || args._attached_image !== undefined) return placeSourceImage(editor, args)
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
     const asset = source?.type === 'image' && source.props.assetId ? editor.getAsset(source.props.assetId) : undefined
