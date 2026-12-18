@@ -178,22 +178,35 @@ def test_wait_suggests_pair_for_one_large_raster_only(monkeypatch):
         return result
 
     standard = {"ids": ["shape:room"]}
+    paired = dict(standard, thumbnail_max_width=384, max_px=1280)
     pair = receipt(row, lang="zh")
-    assert pair["review_next"] == {"name": "view_canvas", "arguments": dict(
-        standard, thumbnail_max_width=384, max_px=1280)}
+    assert pair["review_next"] == {"name": "view_canvas", "arguments": paired}
     assert "review_more" not in pair
     portrait = receipt(dict(row, delivered_size=dict(width=1080, height=1920)))
     assert portrait["review_next"]["arguments"]["thumbnail_max_width"] == 360
     for changes in (dict(delivered_size=dict(width=800, height=600)),
-                    dict(delivered_size=dict(width=300, height=2000)), dict(delivered=2)):
+                    dict(delivered_size=dict(width=300, height=2000)), dict(delivered=2), dict(error="failed")):
         assert receipt(dict(row, **changes))["review_next"]["arguments"] == standard
-    compared = receipt(row, review_inputs={"shape:job": (["shape:base"], ["base"])})
-    assert compared["review_compare"]["arguments"]["ids"] == ["shape:base", "shape:room"]
-    assert compared["review_next"]["arguments"] == standard
+    assert "review_next" not in receipt({k: v for k, v in row.items() if k != "delivered_size"})
+    assert receipt(dict(row, delivered=2, shapes=["shape:room", "shape:other"]))["review_next"]["arguments"] == {
+        "ids": ["shape:room", "shape:other"], "contact_sheet": True}
 
-    # Extra guidance must never displace a valid delivery receipt or its original action.
-    monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", len(json.dumps(pair, ensure_ascii=False)) - 1)
-    assert receipt(row, lang="zh")["review_next"]["arguments"] == standard
+    with monkeypatch.context() as limited:
+        limited.setattr(local_llm, "TOOL_RESULT_CAP", len(json.dumps(pair, ensure_ascii=False, separators=(",", ":"))) - 1)
+        assert receipt(row, lang="zh")["review_next"]["arguments"] == standard
+
+    inputs = {"shape:job": (["shape:base"], ["base"])}
+    original = receipt(dict(row, delivered_size=dict(width=800, height=600)), review_inputs=inputs)
+    original["results"] = [row]
+    with monkeypatch.context() as limited:
+        limited.setattr(local_llm, "TOOL_RESULT_CAP", len(json.dumps(original, ensure_ascii=False, separators=(",", ":"))))
+        assert receipt(row, review_inputs=inputs) == original
+
+    compared = receipt(row, review_inputs=inputs)
+    assert compared["review_compare"] == {"name": "view_canvas", "arguments": {
+        "ids": ["shape:base", "shape:room"], "contact_sheet": True}}
+    assert compared["review_roles"] == ["base", "output"]
+    assert compared["review_next"] == {"name": "view_canvas", "arguments": paired}
 
 
 async def test_wait_pair_fits_actual_render_without_relaxing_exact_width(monkeypatch):

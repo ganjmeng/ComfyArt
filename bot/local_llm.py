@@ -622,6 +622,10 @@ def _review_comparison(data: dict, index: _ReviewInputs, outputs: list[str], lan
     )
     compared = dict(data, review_hint=data["review_hint"] + hint, review_roles=roles + ["output"] * len(outputs),
                     review_compare={"name": "view_canvas", "arguments": args})
+    # The source sheet and the standalone output are alternative reads. Upgrade only
+    # the latter, keeping the original comparison intact if both hints do not fit.
+    if len(outputs) == 1 and (paired := _paired_review(compared, rows[0], outputs[0], lang)):
+        return paired
     packed = json.dumps(compared, ensure_ascii=False, separators=(",", ":"))
     return packed if len(packed) <= TOOL_RESULT_CAP else None
 
@@ -642,14 +646,16 @@ def _paired_review(data: dict, row: dict, output: str, lang: str) -> str | None:
         return None
     args = dict(ids=[output], thumbnail_max_width=min(384, rendered_width // 2), max_px=limit)
     hint = (
-        " 单独调用一次，按用户指定尺寸优先。按实际返回尺寸审图。有缩略图时先定位简报重点，再查整图。分开说明小图看不清的细节。"
+        " 单看成品时，单独调用一次 review_next，用户指定尺寸优先。按实际返回尺寸审图。先看缩略图能辨出什么，"
+        "再查整图。涉及物理效果时，核对来源、形态与周围反应。分开说明小图看不清的细节。"
         if lang == "zh" else
-        " Use one call in its own round. Prefer user-specified sizes. Check actual sizes. Locate the brief’s key features "
-        "in the thumbnail if present, then check the overview. Flag details visible only at larger size."
+        " For the output alone, use review_next in its own round. Prefer user-specified sizes. Check actual sizes. "
+        "Identify what reads in the thumbnail if present, then check the overview. For physical effects, "
+        "check the source, visible form and impact on surroundings. Flag details visible only at larger size."
     )
     paired = dict(data, review_next={"name": "view_canvas", "arguments": args},
                   review_hint=data["review_hint"] + hint)
-    packed = json.dumps(paired, ensure_ascii=False)
+    packed = json.dumps(paired, ensure_ascii=False, separators=(",", ":"))
     return packed if len(packed) <= TOOL_RESULT_CAP else None
 
 
