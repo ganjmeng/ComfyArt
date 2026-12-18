@@ -671,6 +671,150 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     assert json.loads(await call(**args))["crop_pixels"] == "unchanged"
 
 
+async def test_view_canvas_measures_bands_only_when_requested(monkeypatch):
+    import base64
+    import io
+    from PIL import Image, ImageDraw
+
+    rect = dict(x=9, y=7, width=41, height=45)
+    args = dict(ids=["shape:a"], crop={**rect, "contrast_against": "#ffffff"})
+    measured = {**args, "crop": {**args["crop"], "measure_bands": True}}
+    assert _view_canvas_key("view_canvas", measured) != _view_canvas_key("view_canvas", args)
+    image = Image.new("RGBA", (41, 45), "white")
+    draw = ImageDraw.Draw(image)
+    colors = [
+        ["#AA1020", "#0BBB30", "#1122CC"],
+        ["#DDAA00", "#FFFFFF", "#4A2B3C"],
+        ["#010ACB", "#1700AB", "#9912FF"],
+    ]
+    for y, row in zip((7, 21, 35), colors):
+        for x, color in zip((7, 19, 31), row):
+            if color != "#FFFFFF":
+                draw.rectangle((x - 3, y - 3, x + 3, y + 3), fill="black")
+                image.putpixel((x, y), (*bytes.fromhex(color[1:]), 255))
+
+    async def render(action, options, *_, **kwargs):
+        assert action == "view_canvas"
+        png = io.BytesIO()
+        image.save(png, "PNG")
+        return dict(id=options["ids"][0], crop=rect, width=image.width, height=image.height,
+                    source_width=250, source_height=100, contrast_bands={"center_rgb": [["#BADBAD"]]},
+                    png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    assert "contrast_bands" not in await view(args)
+    assert (await view(measured))["contrast_bands"] == {
+        "columns": {"count": 3, "centers_px": [7, 19, 31]},
+        "rows": {"count": 3, "centers_px": [7, 21, 35]},
+        "center_rgb": colors,
+    }
+    # A cropped fourth mark must not silently disappear as a narrow separator.
+    draw.line((0, 0, 0, 44), fill="black")
+    assert (await view(measured))["contrast_bands"] == {
+        "columns": None,
+        "rows": {"count": 3, "centers_px": [7, 21, 35]},
+    }
+    draw.line((0, 0, 0, 44), fill="white")
+    image.putpixel((0, 0), (255, 255, 255, 0))
+    assert (await view(measured))["contrast_bands"] == {"columns": None, "rows": None}
+    image.paste("white", (0, 0, 41, 45))
+    assert (await view(measured))["contrast_bands"] == {"columns": None, "rows": None}
+
+    for columns in (16, 17):
+        image = Image.new("RGB", (columns * 10, 80), "white")
+        draw = ImageDraw.Draw(image)
+        for x in range(4, image.width, 10):
+            for y in range(4, image.height, 10):
+                draw.rectangle((x - 2, y - 2, x + 2, y + 2), fill="#123ABC")
+        rect.update(width=image.width, height=image.height)
+        crop = {**measured["crop"], **rect}
+        bands = (await view({**measured, "crop": crop}))["contrast_bands"]
+        assert bands["columns"] == {"count": columns, "centers_px": list(range(4, image.width, 10))}
+        assert bands["rows"] == {"count": 8, "centers_px": list(range(4, image.height, 10))}
+        if columns == 16:
+            assert bands["center_rgb"] == [["#123ABC"] * 16 for _ in range(8)]
+        else:
+            assert "center_rgb" not in bands
+
+
+def test_repeated_band_groups_require_complete_consistent_spacing():
+    import numpy as np
+
+    def measure(centers):
+        profile = np.zeros(120)
+        for center in centers:
+            profile[center - 2:center + 3] = 1
+        return canvas._band_axis(profile)
+
+    centers = [5, 15, 25, 44, 54, 64, 82, 92, 102]
+    assert measure(centers) == {"count": 9, "centers_px": centers}
+    assert measure(centers[:-1]) is None  # Incomplete last group.
+    assert measure(centers[:6]) is None  # One wide gap alone is ambiguous.
+    assert measure(centers[:6] + [93, 103, 113]) is None  # Unequal gutters.
+    assert measure(centers[:3] + [44, 58, 68, 87, 97, 107]) is None  # Irregular within a group.
+
+
+def test_band_axis_accepts_tight_regular_gaps():
+    import numpy as np
+
+    centers = list(range(24, 300, 50))
+    profile = np.zeros(300)
+    for center in centers:
+        profile[center - 22:center + 24] = 1
+    assert canvas._band_axis(profile) == {"count": 6, "centers_px": centers}
+
+    profile.fill(0)
+    profile[12:-12] = 1
+    assert canvas._band_axis(profile) is None
+
+
+async def test_view_canvas_band_measurement_rejects_invalid_requests(monkeypatch):
+    async def unexpected_submit(*args, **kwargs):
+        pytest.fail("Invalid measurement should be rejected before rendering")
+
+    monkeypatch.setattr(canvas, "submit_command", unexpected_submit)
+    view = canvas._relay("view_canvas")
+    crop = dict(x=9, y=7, width=41, height=31, contrast_against="#ffffff", measure_bands=True)
+    for options in (
+        {"crop": {**crop, "measure_bands": 1}},
+        {"crop": {**crop, "width": 2049}},
+        {"max_px": 40},
+        {"ids": ["shape:a", "shape:b"]},
+        {"crop": {**crop, "width": 1025, "height": 1024}, "max_px": 2048},
+    ):
+        with pytest.raises(ValueError):
+            await view({"ids": ["shape:a"], "crop": crop, **options})
+
+
+async def test_view_canvas_band_measurement_rejects_unverified_png(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    rect = dict(x=9, y=7, width=41, height=31)
+    args = dict(ids=["shape:a"], crop={**rect, "contrast_against": "#ffffff", "measure_bands": True})
+    png = io.BytesIO()
+    Image.new("RGB", (20, 15), "white").save(png, "PNG")
+    reply = dict(id="shape:a", crop=rect, width=41, height=31, source_width=80, source_height=60)
+
+    async def render(*_, **kwargs):
+        return dict(reply)
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    with pytest.raises(ValueError):
+        await view(args)
+    reply["png"] = base64.b64encode(png.getvalue()).decode()
+    with pytest.raises(ValueError):
+        await view(args)
+    png = io.BytesIO()
+    Image.new("RGB", (41, 31), "white").save(png, "PNG")
+    reply.update(id="shape:other", png=base64.b64encode(png.getvalue()).decode())
+    with pytest.raises(ValueError):
+        await view(args)
+
+
 @pytest.mark.parametrize("flag,count", [("ON", 1), ("ON", 8), ("OFF", 2), ("", 2)])
 async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, flag, count):
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
