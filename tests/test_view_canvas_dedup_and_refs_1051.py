@@ -742,6 +742,8 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     color, level, size = "red", 0, 2
 
     async def render(session, endpoint, name, options):
+        if name == "update_shapes" and options.get("lost_receipt"):
+            raise TimeoutError("edit may already be applied")
         if name != "view_canvas":
             return "{}", []
         png = io.BytesIO()
@@ -778,7 +780,7 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     size = 2
     assert json.loads(await call(**args))["crop_pixels"] == "changed"
     assert json.loads(await call(ids=["shape:b"], crop=crop))["crop_pixels"] == "baseline"
-    await call("update_shapes")
+    await call("update_shapes", lost_receipt=True)
     color, level = "red", 9
     assert json.loads(await call(**args))["crop_pixels"] == "unchanged"
 

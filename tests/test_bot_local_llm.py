@@ -160,8 +160,8 @@ class TestAgentLoop:
         assert planner_crop_sheet(*[png(517)] * 3)[0] == "left to right"
         assert planner_crop_sheet(*[png(518)] * 3) is None
 
-    @pytest.mark.parametrize("review", [False, True])
-    async def test_paired_crops_keep_previous_details_at_preview_scale(self, monkeypatch, review):
+    @pytest.mark.parametrize("review,comparison", [(False, "ac"), (True, "ac"), (True, "ca")])
+    async def test_paired_crops_keep_previous_details_at_preview_scale(self, monkeypatch, review, comparison):
         import base64
         import io
         from PIL import Image, ImageDraw
@@ -171,19 +171,23 @@ class TestAgentLoop:
 
         async def request(session, method, url, *, headers, json_body=None, timeout=120):
             if not url.endswith("/chat/completions"):
-                return {"result": {"tools": [{"name": "view_canvas"}]}}
+                return {"result": {"tools": [{"name": "view_canvas"}, {"name": "get_canvas"}]}}
             requests.append(json_body)
-            # Bottom labels, then headings. Recheck one label before finalizing.
+            # Labels, then headings. Compare an older label with a new one, then revisit its partner.
             calls = []
-            for key in ("ab", "ab", "a", "")[len(requests) - 1]:
+            for key in ("ab", "ab", comparison, "b", "")[len(requests) - 1]:
                 y = 0 if len(requests) == 2 else 96
                 args = dict(ids=["shape:" + key], crop=dict(x=0, y=y, width=160, height=64))
                 call_id = "bad\nlabel" if key == "b" else f"{key}{len(requests)}"
                 calls.append(dict(id=call_id, type="function",
                                   function=dict(name="view_canvas", arguments=json.dumps(args))))
+            if len(requests) == 3 and comparison == "ca":
+                calls.insert(1, dict(id="context", type="function", function=dict(name="get_canvas", arguments="{}")))
             return {"choices": [{"message": dict(content="" if calls else "done", tool_calls=calls)}]}
 
         async def crop(session, endpoint, name, args):
+            if name == "get_canvas":
+                return "{}", []
             target = args["ids"][0]
             reads.append(target)
             data = io.BytesIO()
@@ -219,7 +223,16 @@ class TestAgentLoop:
                 panel = Image.open(io.BytesIO(base64.b64decode(part["image_url"]["url"].split(",")[1])))
                 assert panel.size == (160, 136)
                 assert panel.getpixel((80, 32))[0] > 240 and panel.getpixel((80, 104))[2] > 240
-        assert len(reads) == (4 if review else 5)
+            batch = requests[3]["messages"]
+            visible = [m["content"] for m in batch[2:] if m["role"] == "user"
+                       and m["content"][1]["type"] == "image_url"]
+            assert len(visible) == 2 and visible[0] == rows[0]
+            assert "shape:c (0,96)" in visible[1][0]["text"]
+            ids = ["a3", "c3"] if comparison == "ac" else ["c3", "context", "a3"]
+            replies = batch[-(len(ids) + 2):-2]
+            assert [m["tool_call_id"] for m in replies] == ids
+            assert "1/2" in replies[ids.index("a3")]["content"]
+        assert reads == ["shape:" + key for key in ("ababc" if review else "ababacb")]
 
     @pytest.mark.parametrize("review", [False, True], ids=["review-off", "review-on"])
     @pytest.mark.parametrize(("targets", "widths", "sheets"), [

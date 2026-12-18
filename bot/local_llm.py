@@ -2342,6 +2342,42 @@ def _prior_crops(pending, messages, previews, viewed, current):
     return prior
 
 
+def _retain_comparison_crop(parsed, chunks, messages, previews, keep, lang):
+    """A fresh crop would evict its requested partner. Move the original preview as a unit."""
+    if len(previews) != keep or keep < 2 or not any("review_crop" in item for item in parsed):
+        return
+    # Interleaved context must neither edit the canvas nor consume an image slot.
+    views = []
+    for item, chunk in zip(parsed, chunks):
+        name = _tool_base(item["name"])
+        if name == "view_canvas":
+            views.append((item, chunk))
+        elif name not in _NON_CANVAS_WRITE_TOOLS or not chunk or len(chunk) != 1:
+            return
+    if len(views) != 2:
+        return
+    cached = next(((item["cached_crop"], ch) for item, ch in views if "cached_crop" in item), None)
+    if not cached:
+        return
+    key, replies = cached
+    keys, part = previews[0]
+    if key not in keys or any(key in newer for newer, _ in previews[1:]):
+        return
+    # Reuse the exact caption and pixels, including the other members of a crop sheet.
+    # The screenshot cap omits the old occurrence without changing earlier requests.
+    for message in reversed(messages):
+        parts = _tool_image_parts(message)
+        if parts and len(parts) == 2 and parts[1] is part:
+            position = f"{keys.index(key) + 1}/{len(keys)}"
+            replies[0]["content"] = (
+                f"[unchanged] 已复用下方第一张预览中的第 {position} 个局部。" if lang == "zh"
+                else f"[unchanged] Reused crop {position} in the first preview below."
+            )
+            messages.append(message)
+            previews.append(previews.pop(0))
+            return
+
+
 def _group_tool_replies(messages: list[dict]) -> list[dict]:
     """On the wire, complete each tool-call batch before its image follow-ups."""
     ordered = []
@@ -3358,6 +3394,9 @@ class LocalLlmProvider(AgentProvider):
         if name == "skill" and args.get("action") == "save":
             # A save can change a name alias or update storage before its reply arrives.
             skill_cache.clear()
+        if viewed_canvas is not None and _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
+            # A write may land even if its receipt times out. Keep the pixel baseline for comparison.
+            viewed_canvas.clear()
         try:
             async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
                 if cached:
@@ -3368,7 +3407,8 @@ class LocalLlmProvider(AgentProvider):
                     note = _CACHED_SKILL_NOTE["zh" if lang == "zh" else "en"]
                     result_text = note + skill_cache[skill_key]
                 elif view_unchanged:
-                    # Skip repeat views at a scale already inspected.
+                    if view_key.startswith("crop:"):
+                        item["cached_crop"] = view_key
                     _log.info("[ComfyArt/agent] view_canvas unchanged, skipping image attach: %s", view_key)
                     result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
                 elif name == "wait_generation":
@@ -3421,11 +3461,8 @@ class LocalLlmProvider(AgentProvider):
                 result_text = json.dumps(reply, ensure_ascii=False)
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
-        if viewed_canvas is not None and successful_tool and not view_unchanged:
-            if view_key and images:
-                viewed_canvas.add(view_key)
-            elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
-                viewed_canvas.clear()
+        if viewed_canvas is not None and successful_tool and view_key and images:
+            viewed_canvas.add(view_key)
         if not cached:
             done.append(_step_label(name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)
@@ -3986,12 +4023,14 @@ class LocalLlmProvider(AgentProvider):
                     messages[-2] = {"role": "user", "content": [{"type": "text", "text": note}]}
         elif len(parsed) == 2 and all("review_crop" in item for item in parsed):
             sheet = await asyncio.to_thread(_review_sheet, parsed)
+        keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
         if sheet:
             messages.extend(ch[0] for ch in chunks)
             messages.append(sheet)
             batch = tuple(_view_canvas_key(item["name"], item["args"]) for item in parsed)
             previews.append((prior_keys + batch, sheet["content"][1]))
         else:
+            _retain_comparison_crop(parsed, chunks, messages, previews, keep, lang)
             for item, ch in zip(parsed, chunks):
                 if ch:
                     messages.extend(ch)
@@ -4000,7 +4039,6 @@ class LocalLlmProvider(AgentProvider):
                         if parts:
                             key = _view_canvas_key(item["name"], item["args"])
                             previews.extend(((key,), part) for part in parts if part.get("type") == "image_url")
-        keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
         if len(previews) > keep:
             del previews[:len(previews) - keep]
             viewed_canvas.intersection_update(key for keys, _ in previews for key in keys)
