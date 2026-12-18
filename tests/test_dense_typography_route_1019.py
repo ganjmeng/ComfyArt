@@ -267,8 +267,15 @@ def test_image_instructions_do_not_invent_color_dates_or_the_title_language():
         assert "Do not invent hex or other color values when none were provided." in text
         assert "标志 / LOGO" in text
         assert "Do not invent dates or other facts that were not provided." in text
+        assert "missing contact details or QR artwork" in text and "requested sample data" in text
+        assert "distinct views" in text and "action fully visible" in text
+        assert "silhouette or overlap" in text and "confirmed viewpoints" in text
         assert "With no refs or base" in text
         assert "in reference order" in text and "assigned role" in text
+        assert "requested colors and materials" in text and "surface texture" in text
+        assert "scene continuity" in text and "subject or style alone" in text
+        assert "style-only reference" in text and "negative space" in text and "source motifs" in text
+        assert "count and placement where visible" in text and "guess hidden details" in text
         assert "keep key details clear of crop edges" in text
         assert "recognize at a glance" in text and "supporting copy" in text
         assert "place each accent" in text

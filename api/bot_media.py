@@ -4,6 +4,7 @@ import math
 import threading
 import warnings
 from collections import deque
+from itertools import groupby, pairwise
 
 import av
 from PIL import Image, ImageChops, ImageDraw, ImageStat
@@ -132,7 +133,7 @@ class ImageUnreadable(Exception):
     """The chat attachment is not a local image file, or its pixels do not decode."""
 
 
-def _encode_planner(im: Image.Image) -> dict:
+def _encode_planner(im: Image.Image, source_size: tuple[int, int]) -> dict:
     frame = im.convert("RGB")
     frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
     width, height = frame.size
@@ -140,7 +141,79 @@ def _encode_planner(im: Image.Image) -> dict:
     frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY)
     raw = buf.getvalue()
     return {"data": base64.b64encode(raw).decode("ascii"), "media_type": "image/jpeg",
-            "width": width, "height": height, "jpeg_bytes": len(raw)}
+            "width": width, "height": height, "source_size": source_size, "jpeg_bytes": len(raw)}
+
+
+def similar_marks(rgba: Image.Image, x: int, y: int) -> dict | None:
+    """Locate one adjacent high-contrast shape repeat for inspection, without inferring text."""
+    def spans(projection):
+        start = 0
+        for ink, run in groupby(projection):
+            end = start + sum(1 for _ in run)
+            if ink:
+                yield start, end
+            start = end
+
+    # Only small 1x detail reads. Blank rows/columns separate bands and marks.
+    if rgba.width > 1024 or rgba.height > 512:
+        return None
+    gray = Image.new("L", rgba.size, 128)
+    gray.paste(rgba.convert("L"), mask=rgba.getchannel("A"))
+    # Test light and dark ink. A second pass includes antialiased strokes at small sizes.
+    inverse = ImageChops.invert(gray)
+    for layer, cutoff in ((gray, 230), (inverse, 230), (gray, 160), (inverse, 160)):
+        mask = layer.point(lambda p: 255 * (p >= cutoff))
+        for top, bottom in spans(mask.getprojection()[1]):
+            h = bottom - top
+            if not 12 <= h <= 128:
+                continue
+            row = mask.crop((0, top, mask.width, bottom))
+            for (left, end), (right, last) in pairwise(spans(row.getprojection()[0])):
+                w = end - left
+                if not h / 2 <= w <= h * 1.5 or right - end > h / 2 or abs(last - right - w) > 1:
+                    continue
+                a = row.crop((left, 0, end, h))
+                b = row.crop((right, 0, last, h)).resize(a.size, Image.Resampling.NEAREST)
+                # Ignore specks and solid blocks. Compare stroke intersection over union.
+                union = ImageChops.lighter(a, b).histogram()[255]
+                if (0.1 * w * h <= union <= 0.75 * w * h
+                        and ImageChops.darker(a, b).histogram()[255] >= 0.75 * union):
+                    return dict(x=x + left, y=y + top, next_x=x + right, width=w, height=h)
+    return None
+
+
+def planner_crop_sheet(*crops: bytes) -> tuple[str, str, list[tuple[int, int]]] | None:
+    """Combine two or three validated previews without reducing their planner scale."""
+    if not 2 <= len(crops) <= 3:
+        return None
+    frames = []
+    for raw in crops:
+        with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
+            rgba = image.convert("RGBA")
+            frame = Image.new("RGB", image.size, "#e5e5e5")
+            frame.paste(rgba, mask=rgba)
+            frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
+            frames.append(frame)
+    gap = 8
+    height = sum(f.height for f in frames) + gap * (len(frames) - 1)
+    width = sum(f.width for f in frames) + gap * (len(frames) - 1)
+    # Keep existing pair layout. For three tall views, align subjects side by side.
+    stack = height <= PLANNER_LONG_EDGE and (len(frames) == 2 or height <= width)
+    if stack:
+        size, order = (max(f.width for f in frames), height), "top to bottom"
+    elif width <= PLANNER_LONG_EDGE:
+        size, order = (width, max(f.height for f in frames)), "left to right"
+    else:
+        return None
+    sheet = Image.new("RGB", size, "#303030")
+    x = y = 0
+    for frame in frames:
+        sheet.paste(frame, (x, y))
+        if stack:
+            y += frame.height + gap
+        else:
+            x += frame.width + gap
+    return order, "data:image/jpeg;base64," + _encode_planner(sheet, sheet.size)["data"], [f.size for f in frames]
 
 
 def planner_jpeg(data: bytes) -> dict:
@@ -172,7 +245,7 @@ def planner_jpeg(data: bytes) -> dict:
                             scale = PLANNER_LONG_EDGE / long_edge
                             im.draft("RGB", (max(1, round(width * scale)), max(1, round(height * scale))))
                         im.load()
-                        return _encode_planner(im)
+                        return _encode_planner(im, (width, height))
                     im.load()
                     # Match view_canvas contact sheets. Resolve color keys before
                     # reduction so hidden RGB cannot bleed into visible edges.
@@ -185,7 +258,7 @@ def planner_jpeg(data: bytes) -> dict:
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))
                         frame = frame.reduce(factor)
-                    return _encode_planner(frame)
+                    return _encode_planner(frame, (width, height))
         except Image.DecompressionBombError:
             raise PlannerPixelOverflow from None
         except MemoryError:
