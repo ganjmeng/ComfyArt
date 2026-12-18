@@ -183,16 +183,28 @@ def similar_marks(rgba: Image.Image, x: int, y: int) -> dict | None:
     return None
 
 
-def planner_crop_sheet(*crops: bytes) -> tuple[str, str, list[tuple[int, int]]] | None:
+def _flatten_transparency(image: Image.Image, paper: str | None) -> Image.Image:
+    # Resolve alpha and color keys before reducing so hidden RGB cannot bleed into visible edges.
+    if "A" not in image.getbands() and "transparency" not in image.info:
+        return image
+    rgba = image if image.mode == "RGBA" else image.convert("RGBA")
+    frame = Image.new("RGB", image.size, paper or "#e5e5e5")
+    frame.paste(rgba, mask=rgba)
+    return frame
+
+
+def planner_crop_sheet(
+    *crops: bytes, papers: list[str | None] | None = None,
+) -> tuple[str, str, list[tuple[int, int]]] | None:
     """Combine two or three validated previews without reducing their planner scale."""
-    if not 2 <= len(crops) <= 3:
+    if not 2 <= len(crops) <= 3 or (papers is not None and len(papers) != len(crops)):
         return None
     frames = []
-    for raw in crops:
+    for i, raw in enumerate(crops):
         with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
-            rgba = image.convert("RGBA")
-            frame = Image.new("RGB", image.size, "#e5e5e5")
-            frame.paste(rgba, mask=rgba)
+            frame = _flatten_transparency(image, papers[i] if papers else None)
+            if frame is image:
+                frame = image.convert("RGB")
             frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
             frames.append(frame)
     gap = 8
@@ -217,7 +229,7 @@ def planner_crop_sheet(*crops: bytes) -> tuple[str, str, list[tuple[int, int]]] 
     return order, "data:image/jpeg;base64," + _encode_planner(sheet, sheet.size, review_detail=True)["data"], [f.size for f in frames]
 
 
-def planner_jpeg(data: bytes, *, review_detail: bool = False) -> dict:
+def planner_jpeg(data: bytes, *, review_detail: bool = False, paper: str | None = None) -> dict:
     """Downscale a reference for the planning LLM. Does not touch the caller's bytes.
 
     Every format may be up to PLANNER_MAX_PIXELS (250MP). A larger declared size,
@@ -248,13 +260,7 @@ def planner_jpeg(data: bytes, *, review_detail: bool = False) -> dict:
                         im.load()
                         return _encode_planner(im, (width, height), review_detail=review_detail)
                     im.load()
-                    # Match view_canvas contact sheets. Resolve color keys before
-                    # reduction so hidden RGB cannot bleed into visible edges.
-                    frame = im
-                    if "A" in im.getbands() or "transparency" in im.info:
-                        rgba = im if im.mode == "RGBA" else im.convert("RGBA")
-                        frame = Image.new("RGB", im.size, "#e5e5e5")
-                        frame.paste(rgba, mask=rgba)
+                    frame = _flatten_transparency(im, paper)
                     long_edge = max(im.size)
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))

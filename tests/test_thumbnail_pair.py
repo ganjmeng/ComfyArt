@@ -266,3 +266,72 @@ async def test_review_keeps_adjacent_colored_lines(monkeypatch, mode):
             return
         assert image.getpixel((8, 8))[0] > 230
         assert image.getpixel((9, 8))[0] < 25
+
+
+@pytest.mark.parametrize("mode", ["default", "crop", "packed", "serial", "tiles"])
+async def test_transparent_review_crop_preserves_requested_paper(monkeypatch, mode):
+    from test_agent_budget_391 import Rig, calls, reply
+    from ComfyArt.bot.local_llm import _tool_images
+
+    buf = io.BytesIO()
+    proof = Image.new("RGBA", (32, 32), (17, 31, 47, 0))
+    proof.paste((0, 0, 0, 128), (0, 0, 32, 8))
+    proof.save(buf, "PNG")
+    png = base64.b64encode(buf.getvalue()).decode()
+    sid = "shape:transparent"
+    rects = [dict(x=x, y=0, width=32, height=32) for x in (0, 32)]
+    crops = [
+        dict(rects[0], contrast_against="#203040"),
+        dict(rects[1], contrast_against="#f0c080"),
+    ]
+    if mode == "tiles":
+        views = [("view_canvas", dict(ids=[sid, sid], contact_sheet=True,
+                                     tile_crops=[crops[0], rects[1]], max_px=128))]
+    else:
+        selected = rects[:1] if mode == "default" else crops[:1] if mode == "crop" else crops
+        views = [("view_canvas", dict(ids=[sid], crop=crop)) for crop in selected]
+
+    async def submit(action, options, *args, **kwargs):
+        rect = {key: options["crop"][key] for key in rects[0]}
+        return dict(id=sid, source_width=64, source_height=32, width=32, height=32,
+                    crop=rect, png=png, contrast_margins_px=None)
+
+    wire = []
+
+    async def render(session, endpoint, name, arguments):
+        payload = await canvas._relay(name)(arguments)
+        images = payload.pop("_images")
+        wire.extend(images)
+        return json.dumps(payload), [f"data:{image['mime']};base64,{image['data']}" for image in images]
+
+    steps = [calls(*views)]
+    if mode == "serial":
+        steps = [calls(view) for view in views]
+        steps[1]["choices"][0]["message"]["tool_calls"][0]["id"] = "call-second-crop"
+    rig = Rig(monkeypatch, [*steps, reply("done")])
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    monkeypatch.setattr(rig.p, "_mcp_call_tool", render)
+
+    result, _ = await rig.send("[Review: ON]\n\nInspect the transparent proof.")
+    assert not result.error
+    gray = (229, 229, 229)
+    dark = (32, 48, 64)
+    if mode == "tiles":
+        (block,) = wire
+        with Image.open(io.BytesIO(base64.b64decode(block["data"]))) as sheet:
+            assert sheet.format == "PNG" and sheet.size == (72, 36)
+            assert [sheet.getpixel(point) for point in [(16, 16), (52, 16), (36, 16)]] == [dark, gray, gray]
+            assert sheet.getpixel((16, 6)) == (16, 24, 32)
+        samples = [((16, 16), dark), ((52, 16), gray)]
+    else:
+        assert wire == [{"mime": "image/png", "data": png}] * len(views)
+        paper = gray if mode == "default" else dark
+        samples = [((16, 16), paper), ((16, 4), tuple(channel // 2 for channel in paper))]
+        if mode in ("packed", "serial"):
+            samples.extend([((16, 56), (240, 192, 128)), ((16, 44), (120, 96, 64))])
+
+    (part,) = _tool_images(rig.requests[-1])
+    with Image.open(io.BytesIO(base64.b64decode(part["image_url"]["url"].split(",")[1]))) as image:
+        assert image.format == "JPEG"
+        for point, expected in samples:
+            assert image.getpixel(point) == pytest.approx(expected, abs=3)

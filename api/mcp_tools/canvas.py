@@ -152,7 +152,7 @@ def _validate_text_style(args: dict) -> None:
 
 
 def _preview_margins(image, paper):
-    # Match contrastMargins on the scaled RGBA tile, before the sheet's gray matte.
+    # Match contrastMargins on the scaled RGBA tile against its own paper.
     background = Image.new("RGB", image.size, paper)
     composite = background.copy()
     composite.paste(image, mask=image)
@@ -213,6 +213,8 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False):
     for i, ((shape_id, _, info), image) in enumerate(zip(previews, images)):
         x = (i % columns) * cell_w + (cell_w - image.width) // 2
         y = (i // columns) * cell_h + (cell_h - image.height) // 2
+        if "contrast_against" in info:
+            sheet.paste(info["contrast_against"], (x, y, x + image.width, y + image.height))
         sheet.paste(image, (x, y), image)
         tile = dict(info, id=shape_id, x=x, y=y, width=image.width, height=image.height)
         if "contrast_against" in info:
@@ -1482,7 +1484,8 @@ SPECS: dict[str, dict] = {
         "With contrast_against, preview_gaps_px gives up to four widest internal clear strips per axis "
         "at returned PNG size, using the same threshold. x spans full-height columns, y full-width rows. "
         "Intervals [start,end) are relative to the preview, in position order. "
-        "With contrast_against, preview_paper counts returned PNG pixels by largest absolute RGB "
+        "With contrast_against, the planner sees transparency over that color. The source PNG is unchanged. "
+        "preview_paper counts returned PNG pixels by largest absolute RGB "
         "channel difference from the flat background after compositing: near_px for 0-10, contrast_px "
         "for 64 or more, total_px for all. Inspect the crop to distinguish texture from obstructions.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
@@ -1510,7 +1513,7 @@ SPECS: dict[str, dict] = {
              "source_contrast_box_px gives the contrasting pixels' bounds in original source coordinates "
              "(right and bottom exclusive) and box center, or null if none. "
              "Scaled tiles also report preview_contrast_margins_px in tile pixels on that color. "
-             "The sheet background stays unchanged."},
+             "Transparent areas use each specified paper color. Gutters and unspecified tiles keep the gray background."},
          "crop": _schema({
              "preview_width": {"type": "integer", "minimum": 1, "maximum": 2048, "description":
                  "Exact output width for this crop. Omit max_px. Keep aspect ratio, no enlargement, "

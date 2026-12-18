@@ -2351,7 +2351,7 @@ def _sheet_sizes(ids, receipt, width, height):
 
 
 def planner_image_url(url: str, *, size_labels: Optional[list[str]] = None, sheet=None,
-                      review_detail: bool = False) -> str:
+                      review_detail: bool = False, paper: str | None = None) -> str:
     """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
@@ -2369,7 +2369,7 @@ def planner_image_url(url: str, *, size_labels: Optional[list[str]] = None, shee
     _header, payload = url.split(",", 1)
     try:
         raw = base64.b64decode(payload, validate=True)
-        planned = planner_jpeg(raw, review_detail=review_detail)
+        planned = planner_jpeg(raw, review_detail=review_detail, paper=paper)
     except PlannerPixelOverflow:
         from .llm_usd_gate import LlmBudgetBlocked
         raise LlmBudgetBlocked("image_too_large", "declared pixel count exceeds the planner decode limit")
@@ -2432,7 +2432,7 @@ def _review_sheet(items: list[dict]) -> dict | None:
         labels.append(label)
         pixels.append(base64.b64decode(image.split(",", 1)[1]))
     try:
-        sheet = planner_crop_sheet(*pixels)
+        sheet = planner_crop_sheet(*pixels, papers=[item.get("review_paper") for item in items])
     except (OSError, MemoryError):
         return None  # Individual previews remain available.
     if sheet is None:
@@ -3674,6 +3674,10 @@ class LocalLlmProvider(AgentProvider):
             sample = await asyncio.to_thread(_crop_readback, args, reply, images[0], review=review)
             if sample is not None:
                 key, digest, marks = sample
+                # The digest describes raw source pixels. Apply the requested paper only to planner copies.
+                paper = args["crop"].get("contrast_against")
+                if isinstance(paper, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", paper):
+                    item["review_paper"] = paper
                 if review:
                     item["review_crop"] = (key, images[0])
                     from ..api.bot_media import PLANNER_LONG_EDGE
@@ -3724,7 +3728,8 @@ class LocalLlmProvider(AgentProvider):
             detail = "review_crop" in item or (
                 sheet is not None and "tile_crops" in args and turn.user_text.startswith("[Review: ON]\n\n"))
             parts = [{"type": "image_url", "image_url": {"url": planner_image_url(
-                u, size_labels=size_labels, sheet=sheet, review_detail=detail)}} for u in images]
+                u, size_labels=size_labels, sheet=sheet, review_detail=detail,
+                paper=item.get("review_paper"))}} for u in images]
             if _tool_base(name) == "view_canvas":
                 caption += " " + _view_call_label(tc_id, batch_position)
                 if view_key.startswith("pair:") and len(parts) == 2:
@@ -4305,7 +4310,8 @@ class LocalLlmProvider(AgentProvider):
         series, prior_keys, sheet = [], (), None
         if (len(parsed) == 1 and parsed[0].get("native_crop")
                 and isinstance(parsed[0]["id"], str) and _VIEW_CALL_ID.fullmatch(parsed[0]["id"])):
-            current = {"id": parsed[0]["id"], "review_crop": parsed[0]["review_crop"]}
+            current = {"id": parsed[0]["id"], "review_crop": parsed[0]["review_crop"],
+                       "review_paper": parsed[0].get("review_paper")}
             prior = _prior_crops(pending, messages, previews, viewed_canvas, current)
             series = [current]
             if prior:
