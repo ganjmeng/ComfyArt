@@ -7,7 +7,8 @@ import logging
 import os
 import re
 import time
-from itertools import groupby
+from collections import deque
+from itertools import groupby, islice
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -392,6 +393,17 @@ _NON_CANVAS_WRITE_TOOLS = frozenset({
 })
 
 
+def _restore_view_shape_ids(args: dict, text: str) -> dict:
+    """Recover only an omitted shape: prefix explicitly present in this turn."""
+    ids = args.get("ids")
+    if not isinstance(ids, list) or not ids or "skill_image" in args:
+        return args
+    mentioned = {m[1]: m[0] for m in re.finditer(
+        r"(?<![A-Za-z0-9_:./-])shape:([A-Za-z0-9_-]+)(?=$|[\s,;!?，。；！？、)\]}\x22\x27`]|\.(?=\s|$))", text,
+    )}
+    return {**args, "ids": [mentioned.get(i, i) if isinstance(i, str) else i for i in ids]}
+
+
 def _view_canvas_key(name: str, args: dict) -> str:
     """Track whole-view zoom and exact regions for pixel crops."""
     if _tool_base(name) != "view_canvas":
@@ -414,13 +426,24 @@ def _view_canvas_key(name: str, args: dict) -> str:
             key.append({"tile_width": args["tile_width"]})
         return "sheet:" + json.dumps(key, sort_keys=True, separators=(",", ":"))
     if isinstance(args, dict) and "crop" in args:
+        if isinstance(args["crop"], dict) and "preview_width" in args["crop"] and "max_px" in args:
+            return ""  # A conflicting explicit default must reach validation.
         return "crop:" + json.dumps(
             [ids, args["crop"], args.get("max_px", 1024)], sort_keys=True, separators=(",", ":"),
         )
     # Whole-page and grouped exports use the same long-side limit as a single shape.
-    targets = sorted({str(i).strip() for i in ids if str(i).strip()}) if isinstance(ids, list) else []
-    limit = args.get("max_px") if isinstance(args, dict) else None
-    size = max(1, min(2048, limit)) if type(limit) is int and limit else 1024
+    # The renderer looks up each ID verbatim. A bad ID must reach validation
+    # instead of aliasing a valid group or the full-page preview.
+    if ids is not None and (not isinstance(ids, list) or any(
+            not isinstance(i, str) or not i or i != i.strip() for i in ids)):
+        return ""
+    targets = sorted(set(ids or []))
+    limit = args.get("max_px", 1024) if isinstance(args, dict) else 1024
+    if type(limit) is float and limit.is_integer():
+        limit = int(limit)
+    if type(limit) is not int:
+        return ""
+    size = max(1, min(2048, limit or 1024))
     return f"view:{size}:" + json.dumps(targets, separators=(",", ":"))
 
 
@@ -440,6 +463,12 @@ def _crop_readback(args: dict, reply: dict, image: str):
     if (not all(type(n) is int and 0 <= n < 2**53 for n in (x, y, w, h, sw, sh, limit))
             or min(w, h, limit) < 1 or x + w > sw or y + h > sh or reply.get("crop") != rect):
         return None
+    if "preview_width" in crop:
+        from ..api.mcp_tools.canvas import crop_preview_size
+        try:
+            limit = max(crop_preview_size(crop, crop["preview_width"]))
+        except ValueError:
+            return None
     # Match previewPixels in the browser, including Math.round on half pixels.
     scale = min(1, min(limit, 2048) / max(w, h))
     size = tuple(max(1, int(n * scale + 0.5)) for n in (w, h))
@@ -456,13 +485,13 @@ def _crop_readback(args: dict, reply: dict, image: str):
         return None
 
 
-def _already_viewed(key: str, viewed: Optional[set]) -> bool:
+def _already_viewed(key: str, viewed: Optional[set], *, exact_scale: bool = False) -> bool:
     """Allow half and full size checks without resending pixels for small zoom changes."""
     if not key or not viewed:
         return False
     if key in viewed:
         return True
-    if not key.startswith("view:"):
+    if exact_scale or not key.startswith("view:"):
         return False
     _, size, target = key.split(":", 2)
     for previous in viewed:
@@ -548,13 +577,20 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
 
 
 _VIEW_CANVAS_UNCHANGED_NOTE = {
-    "zh": ("[unchanged] 这些画布元素自上次查看以来未发生任何变化，不再重复附图。"
-           "如果要求的成品均已落到画布，请停止继续调用 view_canvas，直接向用户输出最终总结；"
-           "若需修改画布，请直接执行编辑或生成工具。"),
-    "en": ("[unchanged] These canvas shapes have not changed since you last inspected them, so no image "
-           "is re-attached. If all requested deliverables are already on the canvas, stop calling "
-           "view_canvas and write the final summary for the user; otherwise proceed directly to the "
-           "next edit or generation tool."),
+    "zh": "[unchanged] 相同预览请求已跳过。没有重新读取像素。请勿重复请求，看不清的细节标为未核实。",
+    "en": ("[unchanged] Duplicate preview skipped. No pixels were read again. "
+           "Do not repeat this request. Leave unclear details unverified."),
+}
+_VIEW_CANVAS_SIMILAR_NOTE = {
+    "zh": "[unchanged] 已有相近尺寸的预览，本次未重新取图。只按已有画面和实际尺寸判断，勿微调 max_px 重试。",
+    "en": ("[unchanged] A similar preview is available. This request returned no new pixels. "
+           "Use only the pixels and dimensions already shown. Do not retry by tweaking max_px."),
+}
+_VIEW_CANVAS_DETAIL_HINT = {
+    "zh": (" 如仍允许审图且关键细节不清，可只读查看一次局部。用 crop 看一处，或用 contact_sheet=true "
+           "和按 ids 排列的 tile_crops 比较多处。"),
+    "en": (" If further review is permitted and a key detail is unclear, inspect it once with a read-only crop. "
+           "For comparison use contact_sheet=true with tile_crops in ids order."),
 }
 
 
@@ -2053,7 +2089,25 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 
 
-def planner_image_url(url: str) -> str:
+def _sheet_sizes(ids, receipt, width, height):
+    """Keep numeric tile sizes with their pixels even if the tool receipt is pruned."""
+    tiles = receipt.get("tiles")
+    if (not isinstance(ids, list) or not 2 <= len(ids) <= 6
+            or not isinstance(tiles, list) or len(tiles) != len(ids)
+            or (receipt.get("width"), receipt.get("height")) != (width, height)):
+        return ""
+    sizes = []
+    for sid, tile in zip(ids, tiles):
+        if not isinstance(sid, str) or not isinstance(tile, dict) or tile.get("id") != sid:
+            return ""
+        w, h = tile.get("width"), tile.get("height")
+        if type(w) is not int or type(h) is not int or not (0 < w <= width and 0 < h <= height):
+            return ""
+        sizes.append(f"{w}x{h}")
+    return " Sheet tiles in request order (render px): " + ", ".join(sizes) + "."
+
+
+def planner_image_url(url: str, *, size_labels: Optional[list[str]] = None, sheet=None) -> str:
     """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
@@ -2080,6 +2134,12 @@ def planner_image_url(url: str) -> str:
         raise LlmBudgetBlocked("image_too_large", "image decode ran out of memory")
     except (binascii.Error, ValueError, OSError, SyntaxError):
         return url
+    if size_labels is not None:
+        w, h = planned["source_size"]
+        label = f" Render: {w}x{h} px. Planner JPEG: {planned['width']}x{planned['height']} px."
+        if sheet:
+            label += _sheet_sizes(*sheet, w, h)
+        size_labels.append(label)
     return f"data:{planned['media_type']};base64,{planned['data']}"
 
 
@@ -2107,6 +2167,91 @@ def _tool_image_parts(message: dict) -> list[dict] | None:
             and str(content[0].get("text", "")).startswith(_TOOL_IMAGES_PREFIX)):
         return content
     return None
+
+
+def _tool_images(messages, *, newest_first=False):
+    for message in reversed(messages) if newest_first else messages:
+        parts = _tool_image_parts(message) or ()
+        for part in reversed(parts) if newest_first else parts:
+            if part.get("type") == "image_url":
+                yield part
+
+
+def _visible_previews(messages, previous, keep):
+    """Reconcile with the actual transcript after compression or extra tool images."""
+    # Equal bytes need not represent the same view. Untracked images (e.g. fallback)
+    # still occupy slots, but must never authorize deduplication of a canvas view.
+    keys = {id(part): key for key, part in previous}
+    previews = deque(maxlen=keep)
+    if keys:
+        for part in islice(_tool_images(messages, newest_first=True), keep):
+            previews.appendleft((keys.get(id(part), ""), part))
+    return previews
+
+
+def _is_view_comparison(calls: list[dict], keep: int) -> bool:
+    """Only count views. Interleaved context must leave the canvas and image slots alone."""
+    views = 0
+    for call in calls:
+        name = _tool_base(call["name"])
+        if name == "view_canvas":
+            views += 1
+        elif name == "skill" and call["args"].get("action") in ("read", "list", "resources"):
+            # Skill reads return text or metadata. Viewing a bundled image takes its own view_canvas.
+            continue
+        elif name not in ("get_canvas", "update_plan"):
+            return False
+    return 1 < views <= keep
+
+
+def _is_scale_pair(calls: list[dict]) -> bool:
+    """Compare two scales of the same view or the same ordered sheet."""
+    keys = {_view_canvas_key(call["name"], call["args"]) for call in calls}
+    keys.discard("")  # Interleaved context reads.
+    if len(keys) == 2 and all(key.startswith("crop:") for key in keys):
+        targets = []
+        for call in calls:
+            if _tool_base(call["name"]) != "view_canvas":
+                continue
+            args = call["args"]
+            crop = args.get("crop")
+            if not isinstance(crop, dict):
+                return False
+            targets.append((args.get("ids"), {k: v for k, v in crop.items() if k != "preview_width"}))
+        return len(targets) == 2 and targets[0] == targets[1]
+    if len(keys) == 2 and all(key.startswith("sheet:") for key in keys):
+        # Pin exact keys only. Changes to tile order or regions are not zooms.
+        targets = [(c["args"].get("ids"), c["args"].get("tile_crops"))
+                   for c in calls if _tool_base(c["name"]) == "view_canvas"]
+        return len(targets) == 2 and targets[0] == targets[1]
+    return (len(keys) == 2 and all(key.startswith("view:") for key in keys)
+            and len({key.split(":", 2)[2] for key in keys}) == 1)
+
+
+def _cached_preview(key, viewed, previews):
+    """Match the newest live pixels, preferring the exact size over a nearby zoom."""
+    # A write followed by a fresh read can leave two versions of one key in history.
+    for prior, image in reversed(previews):
+        if prior in viewed and (prior == key or (key not in viewed and _already_viewed(key, {prior}))):
+            return image
+    return None
+
+
+def _view_call_label(call_id: str, position: int) -> str:
+    """After grouping and pruning, not every tool reply has a matching image."""
+    if isinstance(call_id, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", call_id):
+        return f"tool_call_id={call_id}"
+    return f"Tool call #{position} in this batch."
+
+
+def _cached_view_caption(source_key: str, call_id: str, position: int) -> str:
+    """Link reused pixels to the current reply, even after the original turn is dropped."""
+    label = f"{_TOOL_IMAGES_PREFIX}view_canvas (cached): {_view_call_label(call_id, position)}"
+    # Only whole views permit nearby zoom hits. The limit is not the JPEG size.
+    if source_key.startswith("view:"):
+        limit = source_key.split(":", 2)[1]
+        label += f" Source preview limit max_px={limit}."
+    return label
 
 
 def _group_tool_replies(messages: list[dict]) -> list[dict]:
@@ -3078,14 +3223,16 @@ class LocalLlmProvider(AgentProvider):
 
     async def _emit_mcp(self, item: dict, *, session, turn, emit, handle,
                         done: list, lang: str, skill_cache: dict, llm_model: str,
-                        run=None, cache_hits: int = 0,
-                        viewed_canvas: Optional[set] = None, crop_baselines: Optional[dict] = None) -> list[dict]:
+                        run=None, cache_hits: int = 0, batch_position: int = 1,
+                        viewed_canvas: Optional[set] = None, crop_baselines: Optional[dict] = None,
+                        exact_scale: bool = False,
+                        preview_sizes: Optional[dict[int, str]] = None) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
         skill_key = item["skill_key"]
         cached = item["cached"] = item["cached"] and skill_key in skill_cache
         view_key = _view_canvas_key(name, args)
-        view_unchanged = _already_viewed(view_key, viewed_canvas)
+        view_unchanged = _already_viewed(view_key, viewed_canvas, exact_scale=exact_scale)
         price = 0.0
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
@@ -3124,6 +3271,10 @@ class LocalLlmProvider(AgentProvider):
         if name == "skill" and args.get("action") == "save":
             # A save can change a name alias or update storage before its reply arrives.
             skill_cache.clear()
+        # A browser edit can land even if its reply times out or reports an error.
+        # Invalidate before dispatch, keeping crop baselines for the next readback.
+        if viewed_canvas and _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
+            viewed_canvas.clear()
         try:
             async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
                 if cached:
@@ -3134,9 +3285,15 @@ class LocalLlmProvider(AgentProvider):
                     note = _CACHED_SKILL_NOTE["zh" if lang == "zh" else "en"]
                     result_text = note + skill_cache[skill_key]
                 elif view_unchanged:
-                    # Skip repeat views at a scale already inspected.
+                    # A near match skips rendering too, but does not verify the requested size.
                     _log.info("[ComfyArt/agent] view_canvas unchanged, skipping image attach: %s", view_key)
-                    result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
+                    locale = "zh" if lang == "zh" else "en"
+                    exact = viewed_canvas is not None and view_key in viewed_canvas
+                    note = _VIEW_CANVAS_UNCHANGED_NOTE if exact else _VIEW_CANVAS_SIMILAR_NOTE
+                    result_text = note[locale]
+                    if ("crop" not in args and "tile_crops" not in args
+                            and turn.user_text.startswith("[Review: ON]\n\n")):
+                        result_text += _VIEW_CANVAS_DETAIL_HINT[locale]
                 elif name == "wait_generation":
                     result_text = await self._wait_stage_done(
                         session, turn.mcp_endpoint, args, llm_model, handle)
@@ -3176,13 +3333,14 @@ class LocalLlmProvider(AgentProvider):
                 result_text = json.dumps(reply, ensure_ascii=False)
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
-        if viewed_canvas is not None and successful_tool and not view_unchanged:
-            if view_key and images:
-                viewed_canvas.add(view_key)
-            elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
-                viewed_canvas.clear()
+        if viewed_canvas is not None and successful_tool and view_key and images:
+            viewed_canvas.add(view_key)
         if not cached:
             done.append(_step_label(name, args, lang))
+        # Long receipts can lose the tile table when capped for chat history.
+        sheet = None
+        if successful_tool and view_key.startswith("sheet:") and len(images) == 1:
+            sheet = (args.get("ids"), _json_obj(result_text) or {})
         result_text = cap_tool_result(result_text, name, args, lang)
         model_failed = bool(model_call_failed(name, args, result_text))
         rejected = result_text.lstrip().startswith(("[tool error]", "[error]"))
@@ -3201,10 +3359,19 @@ class LocalLlmProvider(AgentProvider):
             await emit(BotEvent(t="notify", text=user_notice))
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if images:
-            out.append({"role": "user", "content": [
-                {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
-            ]})
+            caption = f"{_TOOL_IMAGES_PREFIX}{name}:"
+            size_labels: list[str] = []
+            parts = [{"type": "image_url", "image_url": {"url": planner_image_url(u, size_labels=size_labels, sheet=sheet)}}
+                     for u in images]
+            if _tool_base(name) == "view_canvas":
+                caption += " " + _view_call_label(tc_id, batch_position)
+                # A canvas view (including a contact sheet) returns one image.
+                # The tool's width/height describe the render before JPEG resizing.
+                if len(parts) == 1 and size_labels:
+                    caption += size_labels[0]
+                    if preview_sizes is not None:
+                        preview_sizes[id(parts[0])] = size_labels[0]
+            out.append({"role": "user", "content": [{"type": "text", "text": caption}, *parts]})
         return out
 
     async def _emit_result(self, item: dict, text: str, *, emit, done: list, lang: str,
@@ -3248,6 +3415,9 @@ class LocalLlmProvider(AgentProvider):
             if not isinstance(args, dict):
                 args = {}
             model_args = dict(args)  # what the model sent, before the skill fills sizes and models
+            if name == "view_canvas":
+                # Bind before comparison and cache keys. Never repair mutation or generation targets.
+                args = _restore_view_shape_ids(args, getattr(turn, "user_text", "") or "")
             run = run_for_plan
             current_skill = getattr(run, "current_skill", "") if run is not None else ""
             if run is not None:  # #705: empty skill read in a skill run -> the run's skill
@@ -3344,14 +3514,19 @@ class LocalLlmProvider(AgentProvider):
         ran: list[int] = []
 
         viewed_canvas = loop.setdefault("viewed_canvas", set())
-        # Compression can remove a preview even before the screenshot cap does.
-        # Match the retained parts by identity, never by equal image bytes.
-        previews = loop.setdefault("canvas_previews", [])
-        if previews:
-            retained = {id(part) for message in messages for part in _tool_image_parts(message) or ()
-                        if part.get("type") == "image_url"}
-            previews[:] = [(key, part) for key, part in previews if id(part) in retained]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+        previews = _visible_previews(messages, loop.get("canvas_previews", ()),
+                                     loop.get("keep_screenshots", KEEP_SCREENSHOTS))
+        loop["canvas_previews"] = previews
+        # Keep dimensions beside live image parts, never as extra API fields.
+        previous_sizes = loop.get("preview_sizes", {})
+        preview_sizes = {id(part): previous_sizes[id(part)] for _, part in previews if id(part) in previous_sizes}
+        loop["preview_sizes"] = preview_sizes
+        viewed_canvas.intersection_update(key for key, _ in previews)
+        comparison = _is_view_comparison(parsed, previews.maxlen)
+        exact_scale = comparison and _is_scale_pair(parsed)
+        # The first fresh scale can evict the other requested scale before its call.
+        pinned = {k: part for k, part in previews if k in viewed_canvas} if exact_scale else {}
+        skipped = {}
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
@@ -3359,13 +3534,44 @@ class LocalLlmProvider(AgentProvider):
             and _confirmed_submit_failure(run_for_plan) is None
             and _has_implicit_frame_history(run_for_plan))
 
+        def reattach(slot, source_key, image):
+            label = _cached_view_caption(source_key, parsed[slot]["id"], slot + 1)
+            label += preview_sizes.get(id(image), "")
+            chunks[slot].append({"role": "user", "content": [
+                {"type": "text", "text": label}, image,
+            ]})
+
         async def run_mcp(i: int) -> None:
             ran.append(i)
+            key = _view_canvas_key(parsed[i]["name"], parsed[i]["args"])
+            restore = key in pinned and key not in viewed_canvas
+            if restore:
+                viewed_canvas.add(key)
+            elif (comparison and (not exact_scale or key in viewed_canvas)
+                  and (hit := _cached_preview(key, viewed_canvas, previews)) is not None):
+                skipped.setdefault(id(hit), i)
             chunks[i] = await self._emit_mcp(
-                parsed[i], session=session, turn=turn, emit=emit, handle=handle,
+                parsed[i], session=session, turn=turn, emit=emit, handle=handle, batch_position=i + 1,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
-                viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
+                viewed_canvas=viewed_canvas, exact_scale=exact_scale, preview_sizes=preview_sizes,
+                crop_baselines=loop.setdefault("crop_baselines", {}))
+
+            if restore:
+                reattach(i, key, pinned[key])
+
+            # A tool can evict a comparison image before the next call in this
+            # same batch. Intersect only: a write invalidates even retained images.
+            for part in _tool_images(chunks[i]):
+                # A,B visible + requests A,C: the cache hit on A has no new
+                # image. Reuse its existing pixels only if C would evict it.
+                while skipped and len(previews) == previews.maxlen and id(previews[0][1]) in skipped:
+                    source_key, image = previews[0]
+                    slot = skipped.pop(id(image))
+                    reattach(slot, source_key, image)
+                    previews.rotate(-1)
+                previews.append((key, part))
+            viewed_canvas.intersection_update(k for k, _ in previews)
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
@@ -3716,20 +3922,9 @@ class LocalLlmProvider(AgentProvider):
                     line_key = next((ln.key for p_it, ln in zip(paid, quote.lines) if p_it is it), None)
                 loop.setdefault("submitted", set()).add(line_key or plan_key)
 
-        # All tools and batches share one screenshot cap. Only intersect:
-        # a retained screenshot must never restore a view invalidated by a write.
-        for item, ch in zip(parsed, chunks):
+        for ch in chunks:
             if ch:
                 messages.extend(ch)
-                for message in ch:
-                    parts = _tool_image_parts(message)
-                    if parts:
-                        key = _view_canvas_key(item["name"], item["args"])
-                        previews.extend((key, part) for part in parts if part.get("type") == "image_url")
-        keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
-        if len(previews) > keep:
-            del previews[:len(previews) - keep]
-            viewed_canvas.intersection_update(key for key, _ in previews)
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"

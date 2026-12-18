@@ -519,17 +519,41 @@ async function addArrow(editor: Editor, args: Args) {
   return { id }
 }
 
-function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
-  if (!frame && args.kind === 'arrow') return addArrow(editor, args)
+// An explicit destination is a constraint. Check it before creating anything:
+// a failed reparent can otherwise leave an extra layer behind on every retry.
+function layerPosition(editor: Editor, args: Args, requireFrame = false) {
+  if (args.frame === undefined && !requireFrame) {
+    const center = editor.getViewportPageBounds().center
+    return { x: Number(args.x ?? center.x), y: Number(args.y ?? center.y) }
+  }
+  const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
+  if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== editor.getCurrentPageId() ||
+      editor.isShapeOrAncestorLocked(frame) || editor.getIsReadonly()) {
+    throw new CanvasInputError('destination must be a frame editable on this page')
+  }
+  return { parentId: frame.id, x: Number(args.x ?? GAP), y: Number(args.y ?? GAP) }
+}
+
+function placedLayer(editor: Editor, id: TLShapeId, parentId?: TLShapeId) {
+  const layer = editor.getShape(id)
+  if (!layer || (parentId && layer.parentId !== parentId)) {
+    if (layer) editor.deleteShapes([id])
+    throw new CanvasInputError('could not place layer at destination')
+  }
+  return { id }
+}
+
+function addVectorShape(editor: Editor, args: Args, requireFrame = false) {
+  if (!requireFrame && args.kind === 'arrow') return addArrow(editor, args)
   if (['end_x', 'end_y', 'bend', 'stroke_width'].some(k => k in args)) throw new CanvasInputError('arrow fields require kind arrow')
   const kinds = ['rect', 'ellipse', 'polygon', 'star']
   if (!kinds.includes(args.kind)) throw new Error(`kind must be one of ${kinds.join(', ')}`)
   if (args.items !== undefined) return addVectorBatch(editor, args)
   const id = createShapeId()
-  const center = editor.getViewportPageBounds().center
+  const position = layerPosition(editor, args, requireFrame)
   const { gradient } = args
   editor.createShape<VectorShape>({
-    id, type: VECTOR, ...(frame ? { parentId: frame.id } : {}), x: Number(args.x ?? center.x), y: Number(args.y ?? center.y),
+    id, type: VECTOR, ...position,
     props: {
       kind: args.kind, w: Number(args.width) || 200, h: Number(args.height) || 200,
       ...(args.fill ? { fill: String(args.fill) } : {}),
@@ -541,16 +565,7 @@ function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
       ...(args.sides ? { sides: Number(args.sides) } : {}),
     },
   })
-  if (frame) {
-    if (editor.getShape(id)?.parentId !== frame.id) {
-      editor.deleteShapes([id])
-      throw new CanvasInputError('could not place gradient in frame')
-    }
-  } else if (args.frame) {
-    editor.reparentShapes([id], shapeOf(editor, args.frame).id)
-    editor.updateShape({ id, type: VECTOR, x: Number(args.x ?? GAP), y: Number(args.y ?? GAP) })
-  }
-  return { id }
+  return placedLayer(editor, id, position.parentId)
 }
 
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
@@ -667,24 +682,12 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   },
   add_text: (editor, args) => {
     const id = createShapeId()
-    const center = editor.getViewportPageBounds().center
-    editor.createShape<TextShape>({ id, type: TEXT, x: Number(args.x ?? center.x), y: Number(args.y ?? center.y), props: textProps(args) })
-    if (args.frame) {
-      const frame = shapeOf(editor, args.frame)
-      editor.reparentShapes([id], frame.id)
-      editor.updateShape({ id, type: TEXT, x: Number(args.x ?? GAP), y: Number(args.y ?? GAP) })
-    }
-    return { id }
+    const position = layerPosition(editor, args)
+    editor.createShape<TextShape>({ id, type: TEXT, ...position, props: textProps(args) })
+    return placedLayer(editor, id, position.parentId)
   },
   add_shape: (editor, args) => addVectorShape(editor, args),
-  add_gradient_shape: (editor, args) => {
-    const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
-    if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== editor.getCurrentPageId() ||
-        editor.isShapeOrAncestorLocked(frame) || editor.getIsReadonly()) {
-      throw new CanvasInputError('destination must be a frame editable on this page')
-    }
-    return addVectorShape(editor, args, frame)
-  },
+  add_gradient_shape: (editor, args) => addVectorShape(editor, args, true),
   create_frame: (editor, args) => {
     const id = createShapeId()
     const w = Number(args.width) || 1080

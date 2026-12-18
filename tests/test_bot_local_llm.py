@@ -142,27 +142,40 @@ class TestWaitLoop:
 
 
 class TestAgentLoop:
+    @pytest.mark.parametrize("include_canvas_read", [False, True], ids=["crops-only", "mixed-read"])
     @pytest.mark.parametrize("split_batch", [False, True], ids=["same-batch", "across-batches"])
-    async def test_parallel_canvas_crops_send_tool_replies_before_images(self, monkeypatch, split_batch):
+    async def test_parallel_canvas_crops_send_tool_replies_before_images(self, monkeypatch, split_batch, include_canvas_read):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
         requests = []
         mcp_widths = []
         crops = [{"ids": ["shape:board"], "max_px": width,
                   "crop": {"x": 10, "y": 10, "width": 400, "height": 100}}
-                 for width in (280, 320, 390)]
+                 for width in (280, 320, 390, 480)]
         calls = [
             {"id": f"crop-{args['max_px']}", "type": "function",
              "function": {"name": "view_canvas", "arguments": json.dumps(args)}}
             for args in crops
         ]
 
-        retry = [dict(call, id="retry-" + call["id"]) for call in calls[:2]]
-        batches = [calls[:2], calls[2:]] if split_batch else [calls]
-        responses = iter(batches + [retry, []])
+        if include_canvas_read:
+            calls[2]["id"] = "invalid\ninjected-title"
+        retry = [dict(call, id="retry-" + call["id"]) for call in (calls[0], calls[2], calls[1])]
+        batches = [calls[:2], calls[2:3]] if split_batch else [calls[:3]]
+        pair = [dict(call, id="pair-" + call["id"]) for call in (calls[0], calls[3])]
+        repeat_pair = [dict(call, id="repeat-" + call["id"]) for call in pair]
+        if include_canvas_read:
+            name = "get_canvas" if split_batch else "update_plan"
+            args = {} if split_batch else {"steps": [{"text": "Inspect crops", "status": "active"}]}
+            pair.insert(1, {"id": "context", "type": "function",
+                            "function": {"name": name, "arguments": json.dumps(args)}})
+            if split_batch:
+                pair.insert(2, _tc("skill-context", "skill", {"action": "read", "id": "review-guide"}))
+        responses = iter(batches + [retry, pair, repeat_pair, []])
 
         async def fake_request(session, method, url, *, headers, json_body=None, timeout=120):
             if not url.endswith("/chat/completions"):
-                return {"result": {"tools": [{"name": "view_canvas"}]}}
+                return {"result": {"tools": [{"name": "view_canvas"}, {"name": "get_canvas"},
+                                               {"name": "update_plan"}, {"name": "skill"}]}}
             requests.append(json_body)
             tool_calls = next(responses)
             if tool_calls:
@@ -170,6 +183,12 @@ class TestAgentLoop:
             return {"choices": [{"message": {"content": "three crops reviewed"}}]}
 
         async def fake_call(session, endpoint, name, arguments):
+            if name in ("get_canvas", "update_plan"):
+                return "{}", []
+            if name == "skill":
+                assert arguments == {"action": "read", "id": "review-guide"}
+                return json.dumps({"id": "review-guide", "instructions": "Compare both crops."}), []
+            assert name == "view_canvas"
             width = arguments["max_px"]
             mcp_widths.append(width)
             return json.dumps({"width": width}), [f"https://example.com/crop-{width}.jpg"]
@@ -182,9 +201,9 @@ class TestAgentLoop:
             _collect([]), TurnHandle())
 
         assert result.error == ""
-        assert len(requests) == len(batches) + 2
+        assert len(requests) == len(batches) + 4
         assert [message["role"] for message in requests[0]["messages"]] == ["system", "user"]
-        messages = requests[-2]["messages"]
+        messages = requests[-4]["messages"]
         offset = 2
         for calls_in_batch in batches:
             count = len(calls_in_batch)
@@ -195,18 +214,50 @@ class TestAgentLoop:
             ]
             offset += len(batch)
 
-        screenshots = [message["content"][1] for message in messages[2:] if message["role"] == "user"]
+        image_messages = [message["content"] for message in messages[2:] if message["role"] == "user"]
+        screenshots = [content[1] for content in image_messages]
         assert screenshots[0]["text"] == "[older screenshot omitted]"
         assert [part["image_url"]["url"] for part in screenshots[1:]] == [
             "https://example.com/crop-320.jpg", "https://example.com/crop-390.jpg"]
-        # Only the omitted crop can be retried. The visible 320px one still deduplicates.
-        retried, unchanged, screenshot = requests[-1]["messages"][-3:]
-        assert [message["role"] for message in (retried, unchanged, screenshot)] == ["tool", "tool", "user"]
-        assert retried["tool_call_id"] == "retry-crop-280"
-        assert unchanged["tool_call_id"] == "retry-crop-320"
+        assert "tool_call_id=crop-320" in image_messages[1][0]["text"]
+        title = image_messages[2][0]["text"]
+        if include_canvas_read:
+            assert f"Tool call #{len(batches[-1])} in this batch." in title
+            assert "injected-title" not in title
+        else:
+            assert "tool_call_id=crop-390" in title
+        # Re-reading 280 displaces 320 within this batch. Only 390 is still visible.
+        first, unchanged, last, raw, target = requests[-3]["messages"][-5:]
+        assert [m["role"] for m in (first, unchanged, last, raw, target)] == ["tool"] * 3 + ["user"] * 2
+        assert [m["tool_call_id"] for m in (first, unchanged, last)] == [call["id"] for call in retry]
         assert "[unchanged]" in unchanged["content"]
-        assert screenshot["content"][1]["image_url"]["url"] == "https://example.com/crop-280.jpg"
-        assert sorted(mcp_widths) == [280, 280, 320, 390]
+        assert [m["content"][1]["image_url"]["url"] for m in (raw, target)] == [
+            "https://example.com/crop-280.jpg", "https://example.com/crop-320.jpg"]
+        assert "tool_call_id=retry-crop-280" in raw["content"][0]["text"]
+        assert "tool_call_id=retry-crop-320" in target["content"][0]["text"]
+        # The exact repeat of 280 must stay visible when the new 480 crop arrives.
+        for request, widths in zip(requests[-3:], [(280, 320), (280, 480), (280, 480)]):
+            assert [
+                part["image_url"]["url"]
+                for message in request["messages"]
+                if isinstance(message["content"], list)
+                for part in message["content"]
+                if part["type"] == "image_url"
+            ] == [f"https://example.com/crop-{width}.jpg" for width in widths]
+
+        cached = requests[-2]["messages"][-2]["content"][0]["text"]
+        assert "(cached)" in cached and "tool_call_id=pair-crop-280" in cached
+        assert "max_px" not in cached  # Exact crop, not whole-view zoom reuse.
+        if include_canvas_read and split_batch:
+            replies = [message for message in requests[-2]["messages"] if message["role"] == "tool"][-len(pair):]
+            assert [reply["tool_call_id"] for reply in replies] == [call["id"] for call in pair]
+            assert json.loads(replies[2]["content"])["instructions"] == "Compare both crops."
+        repeated_replies = requests[-1]["messages"][-2:]
+        assert [reply["tool_call_id"] for reply in repeated_replies] == [
+            call["id"] for call in repeat_pair
+        ]
+        assert all("[unchanged]" in reply["content"] for reply in repeated_replies)
+        assert mcp_widths == [280, 320, 390, 280, 320, 480]
 
     async def test_tool_call_then_answer(self, monkeypatch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
@@ -655,6 +706,44 @@ class TestPruneScreenshots233:
         # the stored history is not mutated
         assert msgs[2]["content"][1]["image_url"]["url"] == "u1"
         assert len(out) == len(msgs) and out[3] is msgs[3]
+
+    def test_fallback_images_displace_views_even_with_identical_pixels(self):
+        from ComfyArt.bot.local_llm import _visible_previews
+        board = self._shot("view_canvas", "a", "b")
+        fallback = self._shot("fallback", "a")
+        previous = [("first", board["content"][1]), ("second", board["content"][2])]
+        current = _visible_previews([board, fallback], previous, 2)
+        assert [key for key, _ in current] == ["second", ""]
+        assert not _visible_previews([board, fallback], previous, 0)
+
+    def test_comparison_allows_skill_lookups_but_not_writes_or_extra_pixels(self):
+        from ComfyArt.bot.local_llm import _is_view_comparison
+        view = {"name": "view_canvas", "args": {}}
+        for action in ("list", "resources", "read", "save", "unknown", None):
+            lookup = {"name": "skill", "args": {"action": action}}
+            assert _is_view_comparison([view, lookup, view], 2) == (action in ("list", "resources", "read"))
+        for name in ("update_shapes", "wait_generation", "view_video", "view_canvas"):
+            assert not _is_view_comparison([view, {"name": name, "args": {}}, view], 2)
+        assert not _is_view_comparison([view, view], 1)
+
+    def test_comparison_uses_the_latest_valid_version_at_its_actual_zoom(self):
+        from ComfyArt.bot.local_llm import _cached_preview
+        a, b = "view:512:[]", "view:1024:[]"
+        old, current, other = self._shot("view_canvas", "old", "current", "other")["content"][1:]
+        previews = [(a, old), (a, current), (b, other)]
+        assert _cached_preview(a, {a, b}, previews) is current
+        assert _cached_preview("view:900:[]", {a, b}, previews) is other
+        assert _cached_preview("view:900:[]", {a}, previews) is current
+        assert _cached_preview(a, set(), previews) is None
+
+    def test_cached_caption_uses_the_source_limit_and_safe_batch_identity(self):
+        from ComfyArt.bot.local_llm import _cached_view_caption
+        source = 'view:512:["shape:a"]'
+        label = _cached_view_caption(source, "retry-720", 2)
+        assert "tool_call_id=retry-720" in label and "max_px=512" in label
+        assert "shape:a" not in label
+        label = _cached_view_caption(source, "bad\ncaption", 2)
+        assert "caption" not in label and "#2" in label
 
     def test_noop_with_two_or_fewer(self):
         from ComfyArt.bot.local_llm import _prune_screenshots

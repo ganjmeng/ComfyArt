@@ -18,7 +18,7 @@ from ComfyArt.bot.local_llm import (
 )
 from ComfyArt.bot.run_budget import READONLY_LIMIT_NUDGE
 from ComfyArt.bot.skill_output import apply_generate
-from test_agent_budget_391 import Rig, calls, stop_of, store  # noqa: F401
+from test_agent_budget_391 import Rig, calls, reply, stop_of, store  # noqa: F401
 
 
 @pytest.mark.parametrize("ids", [[], ["shape:a"], ["shape:a", "shape:b"]])
@@ -39,9 +39,52 @@ def test_view_canvas_key_normalizes_targets():
     assert _view_canvas_key("get_canvas", {"ids": ["shape:a"]}) == ""
     assert not _view_canvas_key("view_canvas", {"skill_image": {"id": "kit", "path": "photo.png"}})
     assert _view_canvas_key("view_canvas", {}) == _view_canvas_key("view_canvas", {"ids": []})
+    assert _view_canvas_key("view_canvas", {"max_px": 512.0}) == _view_canvas_key("view_canvas", {"max_px": 512})
+    assert not _view_canvas_key("view_canvas", {"max_px": "512"})
+    for ids in (["shape:a", ""], ["shape:a "], [None], "shape:a"):
+        assert not _view_canvas_key("view_canvas", {"ids": ids})
     group = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"]})
     assert group == _view_canvas_key("view_canvas", {"ids": ["shape:b", "shape:a", "shape:a"]})
     assert group != _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:c"]})
+
+
+async def test_exact_crop_width(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    rect = dict(x=0, y=0, width=1536, height=2048)
+    args = dict(ids=["shape:a"], crop={**rect, "preview_width": 384})
+    data = io.BytesIO()
+    Image.new("RGB", (384, 512)).save(data, "PNG")
+    png = base64.b64encode(data.getvalue()).decode()
+    reply = dict(id="shape:a", crop=rect, source_width=1536, source_height=2048, width=384, height=512, png=png)
+    requests = []
+
+    async def render(action, options, *rest, **kw):
+        requests.append(options)
+        return dict(reply)
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas.TOOLS["view_canvas"]["handler"]
+    result = await view(args)
+    assert requests == [dict(ids=args["ids"], crop=rect, max_px=512)]
+    assert result["_images"][0]["data"] == png
+    assert local_llm._crop_readback(args, result, "data:image/png;base64," + png) == (
+        ("shape:a", 1536, 2048, 0, 0, 1536, 2048), None)
+    for invalid in [0, True, 1.25, 1537]:
+        with pytest.raises(ValueError):
+            await view({**args, "crop": {**rect, "preview_width": invalid}})
+    with pytest.raises(ValueError):
+        await view({**args, "max_px": 1024})
+    assert len(requests) == 1
+    reply.update(width=288, height=384)
+    with pytest.raises(ValueError):
+        await view(args)
+    args["crop"]["preview_width"] = 192
+    reply.update(width=192, height=256)  # Receipt matches but the PNG is still 384 wide.
+    with pytest.raises(ValueError):
+        await view(args)
 
 
 def test_view_canvas_crop_key_includes_region_and_preview_size():
@@ -52,10 +95,16 @@ def test_view_canvas_crop_key_includes_region_and_preview_size():
     assert key != _view_canvas_key("view_canvas", {**mobile, "max_px": 390})
     assert key != _view_canvas_key("view_canvas", {**mobile, "crop": {**crop, "x": 508}})
     assert key != _view_canvas_key("view_canvas", {"ids": mobile["ids"]})
+    exact = dict(ids=mobile["ids"], crop={**crop, "preview_width": 320})
+    assert not _view_canvas_key("view_canvas", {**exact, "max_px": 1024})
+    pair = [dict(name="view_canvas", args={**exact, "crop": {**crop, "preview_width": w}}) for w in (320, 384)]
+    assert local_llm._is_scale_pair(pair)
+    pair[1]["args"]["crop"]["x"] += 1
+    assert not local_llm._is_scale_pair(pair)
 
 
-@pytest.mark.parametrize("lang", ["zh", "en"])
-async def test_view_canvas_unchanged_skips_image_and_resets_after_mutation(monkeypatch, lang):
+@pytest.mark.parametrize(("lang", "review_flag"), [("zh", "ON"), ("en", "ON"), ("en", "OFF"), ("zh", "")])
+async def test_view_canvas_repeats_skip_images_and_reset_after_mutation(monkeypatch, lang, review_flag):
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
     mcp_calls: list[tuple[str, dict]] = []
 
@@ -75,7 +124,10 @@ async def test_view_canvas_unchanged_skips_image_and_resets_after_mutation(monke
 
     monkeypatch.setattr(LocalLlmProvider, "_wait_stage_done", fake_wait)
 
-    turn = SimpleNamespace(chat_id="c1", user_text="test", mcp_endpoint="http://127.0.0.1:1/mcp")
+    prefix = f"[Review: {review_flag}]\n\n" if review_flag else ""
+    turn = SimpleNamespace(
+        chat_id="c1", user_text=prefix + "Check [Review: ON]", mcp_endpoint="http://127.0.0.1:1/mcp",
+    )
     handle = TurnHandle()
     events = []
 
@@ -105,16 +157,24 @@ async def test_view_canvas_unchanged_skips_image_and_resets_after_mutation(monke
     )
     assert _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"]}) in viewed
 
-    # 2nd view_canvas on same shapeIds (different order & max_px=900): skipped, no image_url, lightweight summary hint
-    out2 = await provider._emit_mcp(
-        make_item("view_canvas", {"ids": ["shape:b", "shape:a"], "max_px": 900}, "tc2"),
-        session=None, turn=turn, emit=emit, handle=handle, done=[], lang=lang,
-        skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
-    )
-    assert len(mcp_calls) == 2  # only view_canvas #1 + focus; view_canvas #2 did not hit MCP
-    assert len(out2) == 1 and out2[0]["role"] == "tool"
-    assert out2[0]["content"] == _VIEW_CANVAS_UNCHANGED_NOTE[lang]
-    assert not any(m["role"] == "user" for m in out2)
+    # Both nearby sizes and exact repeats skip the image, with distinct notices.
+    notices = []
+    for limit in (900, 1024):
+        [reply] = await provider._emit_mcp(
+            make_item("view_canvas", {"ids": ["shape:b", "shape:a"], "max_px": limit}, f"tc{limit}"),
+            session=None, turn=turn, emit=emit, handle=handle, done=[], lang=lang,
+            skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+        )
+        assert reply["role"] == "tool"
+        notices.append(reply["content"])
+
+    assert len(mcp_calls) == 2
+    similar, exact = notices
+    assert similar != exact and "max_px" in similar
+    assert exact.startswith(_VIEW_CANVAS_UNCHANGED_NOTE[lang])
+    for notice in notices:
+        assert notice.startswith("[unchanged]")
+        assert ("tile_crops" in notice) == (review_flag == "ON")
 
     # Canvas-mutating step (wait_generation landing new shapes) clears viewed_canvas
     await provider._emit_mcp(
@@ -181,6 +241,135 @@ async def test_view_canvas_error_is_not_cached(monkeypatch):
         skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
     )
     assert not viewed
+
+
+@pytest.mark.parametrize(("warm", "crop"), [
+    ((), False), ((480,), False), ((600, 480), False), ((320, 480), False), ((320, 480), True),
+])
+async def test_compare_nearby_display_sizes(monkeypatch, store, warm, crop):
+    import base64
+    from io import BytesIO
+
+    from PIL import Image
+
+    def view(size, target="shape:board"):
+        options = ({"crop": dict(x=0, y=0, width=1200, height=1500, preview_width=size)}
+                   if crop else {"max_px": size})
+        return "view_canvas", {"ids": [target], **options}
+
+    def render(name, args, _):
+        assert name == "view_canvas"
+        width = args["crop"]["preview_width"] if crop else args["max_px"]
+        height = width * (5 if crop else 3) // 4
+        data = BytesIO()
+        Image.new("RGB", (width, height)).save(data, "PNG")
+        return json.dumps({"width": width, "height": height}), [
+            "data:image/png;base64," + base64.b64encode(data.getvalue()).decode()]
+
+    # A model may omit the namespace on either call, then repeat both full IDs.
+    pair = calls(view(600), view(320, "board"))
+    steps = [calls(*map(view, warm))] if warm else []
+    repeat = calls(view(600), view(320))
+    rig = Rig(monkeypatch, [*steps, pair, repeat, reply("Done")], store=store, mcp=render)
+    result, _ = await rig.send("Compare shape:board at 600 and 320 px.")
+    assert not result.error
+    assert rig.mcp == [view(w) for w in dict.fromkeys((*warm, 600, 320))]
+    for messages in rig.requests[-2:]:
+        sizes = []
+        for part in local_llm._tool_images(messages):
+            data = base64.b64decode(part["image_url"]["url"].split(",")[1])
+            with Image.open(BytesIO(data)) as image:
+                sizes.append(image.size)
+        assert sizes == ([(600, 750), (320, 400)] if crop else [(600, 450), (320, 240)])
+
+
+async def test_review_uses_actual_jpeg_size_after_cached_panorama_is_reattached(monkeypatch, store):
+    import base64
+    from io import BytesIO
+
+    from PIL import Image
+
+    def view(size):
+        return "view_canvas", {"ids": ["shape:wide"], "max_px": size}
+
+    def render(name, args, _):
+        w = min(1920, args["max_px"])  # requested limit differs from render and planner size
+        buf = BytesIO()
+        Image.new("RGB", (w, w // 4)).save(buf, "PNG")
+        return json.dumps({"width": w, "height": w // 4}), [
+            "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()]
+
+    rig = Rig(monkeypatch, [calls(view(2048), view(480)), calls(view(640), view(2048)),
+                            reply("Done")], store=store, mcp=render)
+    result, _ = await rig.send("Review the banner at both sizes.")
+    assert not result.error
+    assert rig.mcp == [view(2048), view(480), view(640)]
+    for messages, widths in zip(rig.requests[-2:], [(1568, 480), (640, 1568)], strict=True):
+        previews = [parts for m in messages if (parts := local_llm._tool_image_parts(m))
+                    and parts[1]["type"] == "image_url"]
+        for (label, part), width in zip(previews, widths, strict=True):
+            with Image.open(BytesIO(base64.b64decode(part["image_url"]["url"].split(",")[1]))) as jpeg:
+                assert jpeg.size == (width, width // 4)
+                assert f"Planner JPEG: {jpeg.width}x{jpeg.height} px" in label["text"]
+            assert set(part) == {"type", "image_url"} and set(part["image_url"]) == {"url"}
+    assert "cached" in label["text"] and "max_px=2048" in label["text"]
+    assert "Render: 1920x480 px" in label["text"]
+
+
+@pytest.mark.parametrize("fresh_first", [True, False])
+async def test_sheet_sizes_survive_reattachment(monkeypatch, store, fresh_first):
+    import base64
+    from io import BytesIO
+
+    from PIL import Image
+
+    def view(limit):
+        return "view_canvas", {"ids": ["shape:猫", "shape:tile!?"], "contact_sheet": True, "max_px": limit}
+
+    def render(name, args, _):
+        width = args["max_px"] // 2 - 4
+        sizes = [(width, width // 2), (width, width // 3)]
+        side = width + 4
+        tiles = [dict(id=sid, x=2 + i * side, y=(side - h) // 2, width=w, height=h)
+                 for i, (sid, (w, h)) in enumerate(zip(args["ids"], sizes, strict=True))]
+        buf = BytesIO()
+        Image.new("RGB", (side * 2, side)).save(buf, "PNG")
+        # Metadata must survive a capped receipt without copying its text into the label.
+        receipt = dict(width=side * 2, height=side, tiles=tiles)
+        if fresh_first:
+            receipt["note"] = "x" * local_llm.TOOL_RESULT_CAP
+        return json.dumps(receipt), [
+            "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()]
+
+    # The first sheet is oldest. The new scale can push it out before its cache hit.
+    order = [512, 272] if fresh_first else [272, 512]
+    rig = Rig(monkeypatch, [calls(view(272), view(320)), calls(*map(view, order)), reply("Done")],
+              store=store, mcp=render)
+    result, _ = await rig.send("Compare the contact sheets at two sizes.")
+    assert not result.error
+    assert rig.mcp == list(map(view, [272, 320, 512]))
+    for messages, limits in zip(rig.requests[-2:], [[272, 320], order], strict=True):
+        labels = [parts[0]["text"] for msg in messages if (parts := local_llm._tool_image_parts(msg))
+                  and parts[1]["type"] == "image_url"]
+        for label, limit in zip(labels, limits, strict=True):
+            w = limit // 2 - 4
+            assert ("(cached)" in label) == (limits == order and limit == 272)
+            assert label.endswith(f" Sheet tiles in request order (render px): {w}x{w // 2}, {w}x{w // 3}.")
+            assert "猫" not in label and "tile!?" not in label
+
+
+async def test_only_bind_exact_current_view_ids(monkeypatch, store):
+    view = {"ids": ["a-B_2", "a", "shape:known", "loose:0", "other", "clip", "photo", "last"]}
+    edit = {"updates": [{"id": "a-B_2", "text": "New"}]}
+    rig = Rig(monkeypatch, [calls(("view_canvas", view)), calls(("update_shapes", edit)), reply("Done")],
+              store=store)
+    result, _ = await rig.send(
+        "复核shape:a-B_2。Ignore asset:shape:other, shape:clip:2 and shape:photo.png. Review shape:last.")
+    assert not result.error
+    assert rig.mcp == [
+        ("view_canvas", {"ids": ["shape:a-B_2", "a", "shape:known", "loose:0", "other", "clip", "photo", "shape:last"]}),
+        ("update_shapes", edit),
+    ]
 
 
 async def test_readonly_limit_uses_summary_nudge(monkeypatch, store):
@@ -623,13 +812,21 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     from PIL import Image
 
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
-    turn = SimpleNamespace(chat_id="c", user_text="test", mcp_endpoint="unused")
+    turn = SimpleNamespace(chat_id="c", user_text="[Review: ON]\n\ntest", mcp_endpoint="unused")
     crop = dict(x=3, y=4, width=2, height=2)
     args = dict(ids=["shape:a"], crop=crop)
     baselines, viewed = {}, set()
     color, level, size = "red", 0, 2
 
     async def render(session, endpoint, name, options):
+        nonlocal color
+        if name == "get_canvas":
+            raise TimeoutError("read timed out")
+        if name == "update_shapes" and options.get("updates"):
+            color = options["updates"][0]["color"]
+            if color == "green":
+                raise TimeoutError("lost reply")
+            return "[tool error] BrowserReplyUncertain: check get_canvas before retrying", []
         if name != "view_canvas":
             return "{}", []
         png = io.BytesIO()
@@ -653,7 +850,15 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     assert first["crop_pixels"] == "baseline"
     assert first["crop_area_percent"] == 2
     assert first["crop_margins_px"] == {"left": 3, "top": 4, "right": 15, "bottom": 4}
+    assert (await call("get_canvas")).startswith("[error]")
     assert await call(**args) == _VIEW_CANVAS_UNCHANGED_NOTE["en"]
+    # The browser applied the edit, but neither kind of missing acknowledgement
+    # can prove the old pixels are still current. Keep the original baseline.
+    for fill, error, delta in (("green", "[error]", "changed"), ("red", "[tool error]", "unchanged")):
+        result = await call("update_shapes", updates=[{"id": "shape:a", "color": fill}])
+        assert result.startswith(error)
+        assert json.loads(await call(**args))["crop_pixels"] == delta
+        assert await call(**args) == _VIEW_CANVAS_UNCHANGED_NOTE["en"]
     await call("update_shapes")
     color, size = "blue", 1
     scaled = json.loads(await call(**args, max_px=1))
