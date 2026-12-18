@@ -178,3 +178,75 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()
+
+
+async def test_dock_keeps_large_png_in_mixed_drop(app_url, mock_ws, ws_forward, tmp_path):
+    write_settings(**{"enable-mcp": True})
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            context = await browser.new_context(locale="en-US")
+            await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
+            page = await context.new_page()
+            await page.goto(app_url + "?project=large-image-1605&new=1")
+            await page.locator(".ca-composer__mode").wait_for()
+            await page.locator(".lm-loader").wait_for(state="hidden")
+            await page.keyboard.press("Escape")
+            # Exercise both tldraw checks. A local preview can appear before upload fails.
+            big = tmp_path / "large.png"
+            source = Image.new("L", (3000, 6000), 92)
+            source.putpixel((2999, 5999), 241)
+            source.save(big, compress_level=0)
+            assert 10 * 2**20 < big.stat().st_size < 20 * 2**20
+            small = tmp_path / "small.png"
+            Image.new("RGB", (401, 303)).save(small, dpi=(192, 192))
+            oversized = tmp_path / "too-big.png"
+            with oversized.open("wb") as f:
+                f.truncate(20 * 2**20 + 1)
+            video = tmp_path / "large.mp4"
+            with video.open("wb") as f:
+                f.truncate(10 * 2**20 + 1)
+            await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files(
+                [str(big), str(video), str(oversized), str(small)])
+            for limit in ("10 MB", "20 MB"):
+                await page.get_by_text(limit, exact=False).first.wait_for(timeout=5000)
+            await page.wait_for_function("""() => {
+                const e = window.__caEditor
+                return e.getCurrentPageShapes().filter(s => s.type === 'image'
+                    && e.getAsset(s.props.assetId)?.props.src?.includes('/view?')).length === 2
+            }""", timeout=10000)
+            images = await page.evaluate("""() => {
+                const e = window.__caEditor
+                return e.getCurrentPageShapes().filter(s => s.type === 'image')
+                    .sort((a, b) => a.x - b.x).map(s => [s.id, e.getAsset(s.props.assetId).props.src])
+            }""")
+            # Preserve the source pixel grid without enlarging the initial canvas placement.
+            assert await page.evaluate("""ids => ids.map(id => {
+                const e = window.__caEditor, shape = e.getShape(id)
+                const {w, h} = e.getAsset(shape.props.assetId).props
+                return [w, h, shape.props.w, shape.props.h]
+            })""", [row[0] for row in images]) == [[3000, 6000, 2500, 5000], [401, 303, 201, 152]]
+            for (_, url), src in zip(images, [big, small], strict=True):
+                response = await page.request.get(urljoin(page.url, url))
+                assert response.ok and await response.body() == src.read_bytes()
+            project, _ = await _bind_open_project(page)
+
+            async def inspect(crop):
+                reply = await page.request.post(urljoin(page.url, f"/api/comfyart/mcp?project={project}"), data={
+                    "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                    "params": {"name": "view_canvas", "arguments": {"ids": [images[0][0]], "crop": crop}},
+                })
+                return (await reply.json())["result"]
+
+            corner = await inspect({"x": 2998, "y": 5998, "width": 2, "height": 2})
+            assert not corner["isError"]
+            with Image.open(BytesIO(b64decode(corner["content"][1]["data"]))) as patch:
+                assert patch.convert("L").tobytes() == bytes([92, 92, 92, 241])
+            whole = await inspect({"x": 0, "y": 0, "width": 3000, "height": 6000})
+            assert whole["isError"] and "16777216" in whole["content"][0]["text"]
+            assert not mock_ws["submits"] and not mock_ws["quotes"]
+        finally:
+            await browser.close()
