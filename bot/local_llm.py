@@ -2081,7 +2081,25 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 
 
-def planner_image_url(url: str, *, size_labels: Optional[list[str]] = None) -> str:
+def _sheet_sizes(ids, receipt, width, height):
+    """Keep numeric tile sizes with their pixels even if the tool receipt is pruned."""
+    tiles = receipt.get("tiles")
+    if (not isinstance(ids, list) or not 2 <= len(ids) <= 6
+            or not isinstance(tiles, list) or len(tiles) != len(ids)
+            or (receipt.get("width"), receipt.get("height")) != (width, height)):
+        return ""
+    sizes = []
+    for sid, tile in zip(ids, tiles):
+        if not isinstance(sid, str) or not isinstance(tile, dict) or tile.get("id") != sid:
+            return ""
+        w, h = tile.get("width"), tile.get("height")
+        if type(w) is not int or type(h) is not int or not (0 < w <= width and 0 < h <= height):
+            return ""
+        sizes.append(f"{w}x{h}")
+    return " Sheet tiles in request order (render px): " + ", ".join(sizes) + "."
+
+
+def planner_image_url(url: str, *, size_labels: Optional[list[str]] = None, sheet=None) -> str:
     """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
@@ -2110,7 +2128,10 @@ def planner_image_url(url: str, *, size_labels: Optional[list[str]] = None) -> s
         return url
     if size_labels is not None:
         w, h = planned["source_size"]
-        size_labels.append(f" Render: {w}x{h} px. Planner JPEG: {planned['width']}x{planned['height']} px.")
+        label = f" Render: {w}x{h} px. Planner JPEG: {planned['width']}x{planned['height']} px."
+        if sheet:
+            label += _sheet_sizes(*sheet, w, h)
+        size_labels.append(label)
     return f"data:{planned['media_type']};base64,{planned['data']}"
 
 
@@ -2176,9 +2197,14 @@ def _is_view_comparison(calls: list[dict], keep: int) -> bool:
 
 
 def _is_scale_pair(calls: list[dict]) -> bool:
-    """Two limits on the same whole view are a request to compare those sizes."""
+    """Compare two scales of the same view or the same ordered sheet."""
     keys = {_view_canvas_key(call["name"], call["args"]) for call in calls}
     keys.discard("")  # Interleaved context reads.
+    if len(keys) == 2 and all(key.startswith("sheet:") for key in keys):
+        # Pin exact keys only. Changes to tile order or regions are not zooms.
+        targets = [(c["args"].get("ids"), c["args"].get("tile_crops"))
+                   for c in calls if _tool_base(c["name"]) == "view_canvas"]
+        return len(targets) == 2 and targets[0] == targets[1]
     return (len(keys) == 2 and all(key.startswith("view:") for key in keys)
             and len({key.split(":", 2)[2] for key in keys}) == 1)
 
@@ -3292,6 +3318,10 @@ class LocalLlmProvider(AgentProvider):
             viewed_canvas.add(view_key)
         if not cached:
             done.append(_step_label(name, args, lang))
+        # Long receipts can lose the tile table when capped for chat history.
+        sheet = None
+        if successful_tool and view_key.startswith("sheet:") and len(images) == 1:
+            sheet = (args.get("ids"), _json_obj(result_text) or {})
         result_text = cap_tool_result(result_text, name, args, lang)
         model_failed = bool(model_call_failed(name, args, result_text))
         rejected = result_text.lstrip().startswith(("[tool error]", "[error]"))
@@ -3312,7 +3342,7 @@ class LocalLlmProvider(AgentProvider):
         if images:
             caption = f"{_TOOL_IMAGES_PREFIX}{name}:"
             size_labels: list[str] = []
-            parts = [{"type": "image_url", "image_url": {"url": planner_image_url(u, size_labels=size_labels)}}
+            parts = [{"type": "image_url", "image_url": {"url": planner_image_url(u, size_labels=size_labels, sheet=sheet)}}
                      for u in images]
             if _tool_base(name) == "view_canvas":
                 caption += " " + _view_call_label(tc_id, batch_position)

@@ -267,6 +267,48 @@ async def test_review_uses_actual_jpeg_size_after_cached_panorama_is_reattached(
     assert "Render: 1920x480 px" in label["text"]
 
 
+@pytest.mark.parametrize("fresh_first", [True, False])
+async def test_sheet_sizes_survive_reattachment(monkeypatch, store, fresh_first):
+    import base64
+    from io import BytesIO
+
+    from PIL import Image
+
+    def view(limit):
+        return "view_canvas", {"ids": ["shape:猫", "shape:tile!?"], "contact_sheet": True, "max_px": limit}
+
+    def render(name, args, _):
+        width = args["max_px"] // 2 - 4
+        sizes = [(width, width // 2), (width, width // 3)]
+        side = width + 4
+        tiles = [dict(id=sid, x=2 + i * side, y=(side - h) // 2, width=w, height=h)
+                 for i, (sid, (w, h)) in enumerate(zip(args["ids"], sizes, strict=True))]
+        buf = BytesIO()
+        Image.new("RGB", (side * 2, side)).save(buf, "PNG")
+        # Metadata must survive a capped receipt without copying its text into the label.
+        receipt = dict(width=side * 2, height=side, tiles=tiles)
+        if fresh_first:
+            receipt["note"] = "x" * local_llm.TOOL_RESULT_CAP
+        return json.dumps(receipt), [
+            "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()]
+
+    # The first sheet is oldest. The new scale can push it out before its cache hit.
+    order = [512, 272] if fresh_first else [272, 512]
+    rig = Rig(monkeypatch, [calls(view(272), view(320)), calls(*map(view, order)), reply("Done")],
+              store=store, mcp=render)
+    result, _ = await rig.send("Compare the contact sheets at two sizes.")
+    assert not result.error
+    assert rig.mcp == list(map(view, [272, 320, 512]))
+    for messages, limits in zip(rig.requests[-2:], [[272, 320], order], strict=True):
+        labels = [parts[0]["text"] for msg in messages if (parts := local_llm._tool_image_parts(msg))
+                  and parts[1]["type"] == "image_url"]
+        for label, limit in zip(labels, limits, strict=True):
+            w = limit // 2 - 4
+            assert ("(cached)" in label) == (limits == order and limit == 272)
+            assert label.endswith(f" Sheet tiles in request order (render px): {w}x{w // 2}, {w}x{w // 3}.")
+            assert "猫" not in label and "tile!?" not in label
+
+
 async def test_only_bind_exact_current_view_ids(monkeypatch, store):
     view = {"ids": ["a-B_2", "a", "shape:known", "loose:0", "other", "clip", "photo", "last"]}
     edit = {"updates": [{"id": "a-B_2", "text": "New"}]}
