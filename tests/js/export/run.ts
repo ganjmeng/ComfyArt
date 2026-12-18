@@ -26,6 +26,7 @@ const shapes: Record<string, { type: string; x: number; y: number; w: number; h:
   'shape:t1': { type: 'ca-text', x: 100, y: 1200, w: 400, h: 100 },
   'shape:t2': { type: 'ca-text', x: 100, y: 1500, w: 400, h: 100 },
   'shape:r1': { type: 'ca-vector', x: 100, y: 1400, w: 200, h: 100 },
+  'shape:bleed': { type: 'ca-vector', x: -30, y: 2000, w: 660, h: 100 },
   'shape:g1': { type: 'frame', x: 0, y: 2600, w: 400, h: 300 },
   'shape:g2': { type: 'frame', x: 0, y: 3000, w: 400, h: 300 },
   'shape:horizontal': { type: 'ca-vector', x: 20, y: 2620, w: 200, h: 150 },
@@ -45,6 +46,7 @@ const props: Record<string, Record<string, unknown>> = {
       { type: 'paragraph', content: [{ type: 'text', text: '第二段', marks: [{ type: 'textStyle', attrs: { color: '#00AA00' } }] }] },
     ] } },
   'shape:t2': { text: 'AI 设计 · 排版\nNext', font: "'Noto Sans CJK SC', sans-serif", size: 24, weight: 400, line: 1.6, letter: -2.5, color: '#112233', align: 'left' },
+  'shape:bleed': { kind: 'ellipse', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#234567' },
   'shape:r1': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#FF0000', stroke: '#11223380', strokeWidth: 2, radius: 0, w: 200, h: 100 },
 }
 Object.assign(props, {
@@ -59,6 +61,7 @@ Object.assign(props, {
 })
 const children: Record<string, string[]> = {
   'shape:f3': ['shape:t1', 'shape:r1', 'shape:t2'],
+  'shape:f4': ['shape:bleed'],
   'shape:g1': ['shape:horizontal', 'shape:radial', 'shape:rotated-parent'],
   'shape:g2': ['shape:vertical', 'shape:diagonal', 'shape:translucent'],
 }

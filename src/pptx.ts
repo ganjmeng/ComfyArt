@@ -255,7 +255,30 @@ export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boo
         slide.background = { color }
       }
     }
-    for (const s of leaves(editor, group)) await addObject(editor, pptx, slide, s, place(editor.getShapePageBounds(s)!), k, scale, ctx, ramps)
+    // PowerPoint clips at the slide, not the fitted frame. Keep the native
+    // objects intact and cover only margins reached by overhanging artwork.
+    const margins = frame?.type === 'frame' && (ox > 1e-6 || oy > 1e-6)
+    let left = false, right = false, top = false, bottom = false
+    for (const s of leaves(editor, group)) {
+      const at = place(editor.getShapePageBounds(s)!)
+      await addObject(editor, pptx, slide, s, at, k, scale, ctx, ramps)
+      if (!margins) continue
+      const paint = s.type === VECTOR ? (s as VectorShape).props : null
+      const edge = paint?.stroke ? paint.strokeWidth * k / 2 : 0
+      left ||= at.x - edge < ox - 1e-6
+      right ||= at.x + at.w + edge > SLIDE_W - ox + 1e-6
+      top ||= at.y - edge < oy - 1e-6
+      bottom ||= at.y + at.h + edge > slideH - oy + 1e-6
+    }
+    const cover = (side: string, x: number, y: number, w: number, h: number) => {
+      slide.addShape(pptx.ShapeType.rect, {
+        objectName: `Artboard margin (${side})`, x, y, w, h, fill: { color: 'FFFFFF' }, line: { type: 'none' },
+      })
+    }
+    if (ox > 1e-6 && left) cover('left', 0, 0, ox, slideH)
+    if (ox > 1e-6 && right) cover('right', SLIDE_W - ox, 0, ox, slideH)
+    if (oy > 1e-6 && top) cover('top', 0, 0, SLIDE_W, oy)
+    if (oy > 1e-6 && bottom) cover('bottom', 0, slideH - oy, SLIDE_W, oy)
   }
   const data = (await pptx.write({ outputType: 'uint8array' })) as Uint8Array
   download(new Blob([finishSlides(data, ramps) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${name}.pptx`)

@@ -164,12 +164,26 @@ def test_pptx_editable_text_keeps_text_runs(exported):
         slide = ET.fromstring(z.read("ppt/slides/slide1.xml"))
         square = ET.fromstring(z.read("ppt/slides/slide2.xml"))
     assert slide.find(".//{*}bg//{*}srgbClr").get("val") == "172A46"
-    # The second board fits the slide height, with unpainted space on both sides.
-    rect = square.find(".//{*}sp/{*}spPr")
+    # The solid frame background stays behind the editable artwork.
+    rect, artwork, *guards = square.findall(".//{*}sp/{*}spPr")
     assert rect.find(f"{a}solidFill/{a}srgbClr").get("val") == "DEFABC"
     pos, size = rect.find(f"{a}xfrm/{a}off"), rect.find(f"{a}xfrm/{a}ext")
     assert abs(int(pos.get("x")) / EMU - 13.333 / 8) < 0.001 and int(pos.get("y")) == 0
     assert int(size.get("cx")) == int(size.get("cy")) == round(13.333 * 0.75 * EMU)
+    assert artwork.find(f"{a}prstGeom").get("prst") == "ellipse"
+    left = int(pos.get("x"))
+    right = left + int(size.get("cx"))
+    slide_width = round(13.333 * EMU)
+    assert len(guards) == 2
+    for guard, (x, width) in zip(guards, [(0, left), (right, slide_width - right)]):
+        assert guard.find(f"{a}prstGeom").get("prst") == "rect"
+        fill = guard.find(f"{a}solidFill/{a}srgbClr")
+        assert fill.get("val") == "FFFFFF" and fill.find(f"{a}alpha") is None
+        assert guard.find(f"{a}ln/{a}solidFill") is None
+        offset = guard.find(f"{a}xfrm/{a}off")
+        extent = guard.find(f"{a}xfrm/{a}ext")
+        assert abs(int(offset.get("x")) - x) <= 1 and int(offset.get("y")) == 0
+        assert abs(int(extent.get("cx")) - width) <= 1 and extent.get("cy") == size.get("cy")
     runs = slide.findall(f".//{a}r")
     assert [r.find(f"{a}t").text for r in runs] == ["Hello ", "可编辑文字", " mixed", "第二段", "AI 设计 · 排版", "Next"]
     rpr = runs[0].find(f"{a}rPr")
