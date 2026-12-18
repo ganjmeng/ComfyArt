@@ -625,6 +625,33 @@ def _review_comparison(data: dict, index: _ReviewInputs, outputs: list[str], lan
     return packed if len(packed) <= TOOL_RESULT_CAP else None
 
 
+def _paired_review(data: dict, row: dict, output: str, lang: str) -> str | None:
+    """Suggest two views only for a single confirmed raster with room for both scales."""
+    if (row.get("shapes") != [output] or not _canvas_handle(output)
+            or row.get("generation_succeeded") is not True or row.get("cancelled") or row.get("error")
+            or type(row.get("delivered")) is not int or row["delivered"] != 1):
+        return None
+    # The caller has validated delivered_size. max_px limits the long side, even in portrait.
+    size = row["delivered_size"]
+    width, height = size["width"], size["height"]
+    edge = max(width, height)
+    limit = 1280
+    rendered_width = width * min(limit, edge) // edge
+    if edge < 1024 or rendered_width < 640:
+        return None
+    args = dict(ids=[output], thumbnail_width=min(384, rendered_width // 2), max_px=limit)
+    hint = (
+        " 单独调用一次，按用户指定尺寸优先。先在缩略图定位简报重点，再查整图。分开说明小图看不清的细节。"
+        if lang == "zh" else
+        " Use one call in its own round. Prefer user-specified sizes. Locate the brief’s key features "
+        "in the thumbnail first, then check the overview. Flag details visible only at larger size."
+    )
+    paired = dict(data, review_next={"name": "view_canvas", "arguments": args},
+                  review_hint=data["review_hint"] + hint)
+    packed = json.dumps(paired, ensure_ascii=False)
+    return packed if len(packed) <= TOOL_RESULT_CAP else None
+
+
 def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False,
                            review_inputs: Optional[_ReviewInputs] = None) -> str:
     """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
@@ -705,6 +732,8 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False,
         if suggested:
             if review_inputs and (comparison := _review_comparison(data, review_inputs, images, lang)):
                 return comparison
+            if len(results) == 1 and len(images) == 1:
+                return _paired_review(data, results[0], images[0], lang) or suggested
             return suggested
         if len(images) > 1:
             # The action and the actual job bindings matter more than the long examples.

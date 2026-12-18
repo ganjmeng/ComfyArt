@@ -162,3 +162,35 @@ async def test_revisit_pair_after_review_crops(monkeypatch, same_batch):
         with Image.open(io.BytesIO(base64.b64decode(sheet["image_url"]["url"].split(",")[1]))) as im:
             assert im.size == (160, 32 + 8 + 64)  # Two actual sizes with the sheet gutter.
             assert im.getpixel((40, 16))[2] > 230 and im.getpixel((80, 72))[0] > 230
+
+
+def test_wait_suggests_pair_for_one_large_raster_only(monkeypatch):
+    from ComfyArt.bot import local_llm
+
+    row = dict(status="done", id="shape:job", placed=True, generation_succeeded=True,
+               delivered=1, shapes=["shape:room"], delivered_size=dict(width=2720, height=1530))
+
+    def receipt(*rows, lang="en", **options):
+        raw = json.dumps(dict(status="done", results=list(rows)))
+        text = local_llm._append_wait_refs_hint(raw, lang, review=True, **options)
+        result = json.loads(text)
+        assert result["results"] == list(rows)
+        return result
+
+    standard = {"ids": ["shape:room"]}
+    pair = receipt(row, lang="zh")
+    assert pair["review_next"] == {"name": "view_canvas", "arguments": dict(
+        standard, thumbnail_width=384, max_px=1280)}
+    assert "review_more" not in pair
+    portrait = receipt(dict(row, delivered_size=dict(width=1080, height=1920)))
+    assert portrait["review_next"]["arguments"]["thumbnail_width"] == 360
+    for changes in (dict(delivered_size=dict(width=800, height=600)),
+                    dict(delivered_size=dict(width=300, height=2000)), dict(delivered=2)):
+        assert receipt(dict(row, **changes))["review_next"]["arguments"] == standard
+    compared = receipt(row, review_inputs={"shape:job": (["shape:base"], ["base"])})
+    assert compared["review_compare"]["arguments"]["ids"] == ["shape:base", "shape:room"]
+    assert compared["review_next"]["arguments"] == standard
+
+    # Extra guidance must never displace a valid delivery receipt or its original action.
+    monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", len(json.dumps(pair, ensure_ascii=False)) - 1)
+    assert receipt(row, lang="zh")["review_next"]["arguments"] == standard
