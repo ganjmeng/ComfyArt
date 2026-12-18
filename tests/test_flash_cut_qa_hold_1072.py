@@ -320,6 +320,63 @@ def test_wait_generation_results_carry_job_shape_prompt_label_by_id_not_order():
     assert "cyberpunk neon" in annotated["results"][1]["prompt"]
 
 
+def _wait_for_quoted_images(steps, inputs):
+    blocks = [
+        {"type": "tool_use", "name": "quote_plan", "id": "q1", "input": {"steps": steps}},
+        {"type": "tool_result", "name": "quote_plan", "id": "q1", "status": "success",
+         "text": '{"ok":true,"start":true}'},
+    ]
+    blocks += [
+        {"type": "tool_use", "name": "generate_image", "id": f"g{i}", "input": inputs[i]}
+        for i in reversed(range(len(inputs)))
+    ]
+    blocks += [
+        {"type": "tool_result", "name": "generate_image", "id": f"g{i}", "status": "success",
+         "text": json.dumps({"ids": [f"shape:job-{i}"]})}
+        for i in range(len(inputs))
+    ]
+    payload = {"status": "done", "results": [
+        {"id": f"shape:job-{i}", "status": "done", "shapes": [f"shape:placed-{i}"]}
+        for i in reversed(range(len(inputs)))
+    ]}
+    return annotate_wait_generation_results(payload, blocks)["results"]
+
+
+def test_same_prompt_wait_results_keep_labels_for_their_quoted_references():
+    prompt = "Restyle the still using the reference."
+    steps = _quote_steps()[:3]
+    for i, step in enumerate(steps):
+        step["arguments"].update(prompt=prompt, refs=[f"shape:ref-{i}"])
+    results = _wait_for_quoted_images(steps, [step["arguments"] for step in steps])
+    assert [(row["job_id"], row["shape_id"], row["prompt"], row["label"]) for row in results] == [
+        (f"shape:job-{i}", f"shape:placed-{i}", prompt, steps[i]["text"])
+        for i in (2, 1, 0)
+    ]
+
+
+def test_same_prompt_wait_results_omit_conflicting_labels_for_identical_inputs():
+    steps = _quote_steps()[:2]
+    steps[1]["arguments"] = dict(steps[0]["arguments"])
+    results = _wait_for_quoted_images(steps, [step["arguments"] for step in steps])
+    assert [row["prompt"] for row in results] == [NEON_PROMPT, NEON_PROMPT]
+    assert all("label" not in row for row in results)
+
+
+def test_legacy_quote_step_without_tool_keeps_exact_prompt_label():
+    step = _quote_steps()[0]
+    legacy_step = {"text": step["text"], "arguments": {"prompt": NEON_PROMPT}}
+    result, = _wait_for_quoted_images([legacy_step], [step["arguments"]])
+    assert result["prompt"] == NEON_PROMPT
+    assert result["label"] == step["text"]
+
+
+def test_job_labels_cannot_come_from_a_later_or_declined_plan():
+    plan, approval, call, result = _stage1_blocks()[:4]
+    declined = {**approval, "text": '{"ok":true,"start":false}'}
+    for blocks in ([call, plan, approval, result], [plan, declined, call, result]):
+        assert job_descriptors_from_blocks(blocks)[JOBS[0]["job"]]["label"] == ""
+
+
 def test_instructions_require_shape_id_style_binding_on_the_pick_card():
     instr = _instructions().lower()
     assert "shape_id" in instr
