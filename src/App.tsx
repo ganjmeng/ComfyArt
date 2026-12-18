@@ -293,6 +293,7 @@ export function App({ id, onCanvasReady }: { id: string; onCanvasReady?: () => v
           {editor && <SidePanel editor={editor} left onError={setError} />}
           <div className="ca-canvas">
             <Tldraw
+              maxImageDimension={16384}
               assets={assets}
               assetUrls={assetUrls}
               shapeUtils={shapeUtils}

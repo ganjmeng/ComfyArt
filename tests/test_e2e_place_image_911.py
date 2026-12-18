@@ -1,4 +1,4 @@
-"""An MCP crop creates one new editable placement of an existing canvas asset."""
+"""Canvas image import and editable placement of existing assets via MCP."""
 
 import json
 from base64 import b64decode
@@ -21,6 +21,47 @@ SOURCE = _png(lambda d: d.rectangle((96, 96, 223, 255), fill=(80, 130, 200)))
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not (ROOT / "dist/index.html").is_file(), reason="needs built dist/")
+
+
+async def test_large_raster_import_preserves_original_after_reopen(app_url, mock_ws, ws_forward, tmp_path):
+    source = tmp_path / "large.png"
+    size = (5400, 768)
+    Image.new("RGB", size, "#346464").save(source, compress_level=0)
+    assert 10 * 1024**2 < source.stat().st_size < 20 * 1024**2
+    project = "large-image-1632"
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            context = await browser.new_context()
+            await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
+            page = await context.new_page()
+            for fresh in (True, False):
+                await page.goto(f"{app_url}?project={project}" + ("&new=1" if fresh else ""))
+                await page.locator(".lm-loader").wait_for(state="hidden")
+                await page.locator(".ca-composer__mode").wait_for()
+                if fresh:
+                    async with page.expect_response(lambda response: (
+                        response.request.method == "PUT" and f"/projects/{project}" in response.url
+                        and "/view?" in (response.request.post_data or "")
+                    )) as save:
+                        await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files(source)
+                    assert (await save.value).ok
+                asset = await page.wait_for_function("""() => {
+                  const editor = window.__caEditor
+                  const shape = editor?.getCurrentPageShapes().find(s => s.type === 'image')
+                  const asset = shape && editor.getAsset(shape.props.assetId)
+                  return asset?.props.src?.includes('/view?') && asset.props
+                }""")
+                props = await asset.json_value()
+                assert (props["w"], props["h"]) == size
+                assert props["mimeType"] == "image/png"
+                response = await page.request.get(urljoin(page.url, props["src"]))
+                assert response.ok and await response.body() == source.read_bytes()
+        finally:
+            await browser.close()
 
 
 async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(app_url, mock_ws, ws_forward):
