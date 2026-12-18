@@ -157,6 +157,8 @@ class TestAgentLoop:
         ]
 
         retry = [dict(call, id="retry-" + call["id"]) for call in calls[:2]]
+        calls[1]["id"] = "crop/320"
+        calls[2]["id"] = "crop/390"
         batches = [calls[:2], calls[2:]] if split_batch else [calls]
         responses = iter(batches + [retry, []])
 
@@ -193,6 +195,12 @@ class TestAgentLoop:
             assert [message["tool_call_id"] for message in batch[1:1 + count]] == [
                 call["id"] for call in calls_in_batch
             ]
+            for position, preview in enumerate(batch[1 + count:], start=1):
+                caption = preview["content"][0]["text"]
+                if calls_in_batch[position - 1] is calls[0]:
+                    assert "tool_call_id=crop-280" in caption
+                else:
+                    assert "crop/" not in caption and f"Tool call #{position} in this batch" in caption
             offset += len(batch)
 
         screenshots = [message["content"][1] for message in messages[2:] if message["role"] == "user"]
@@ -205,6 +213,7 @@ class TestAgentLoop:
         assert retried["tool_call_id"] == "retry-crop-280"
         assert unchanged["tool_call_id"] == "retry-crop-320"
         assert "[unchanged]" in unchanged["content"]
+        assert "tool_call_id=retry-crop-280" in screenshot["content"][0]["text"]
         assert screenshot["content"][1]["image_url"]["url"] == "https://example.com/crop-280.jpg"
         assert sorted(mcp_widths) == [280, 280, 320, 390]
 

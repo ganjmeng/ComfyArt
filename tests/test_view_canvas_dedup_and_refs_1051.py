@@ -719,3 +719,58 @@ def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
     receipt = json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh"))
     assert receipt == json.loads(normal)
     assert "未返回成品像素" in receipt["review_hint"]
+
+
+@pytest.mark.parametrize("case", ["same", "next_batch", "other_pixels", "other_target", "after_edit"])
+async def test_canvas_preview_dedup_preserves_reference_pixels(monkeypatch, case):
+    import base64
+    import io
+    from PIL import Image
+    from test_agent_budget_391 import calls
+
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    turn = SimpleNamespace(chat_id="c", user_text="Inspect both images", mcp_endpoint="unused")
+    previews = []
+
+    async def render(session, endpoint, name, args):
+        if name == "update_shapes":
+            return "{}", []
+        color = "red" if not previews else "blue" if case == "other_pixels" and len(previews) == 2 else "green"
+        buffer = io.BytesIO()
+        Image.new("RGB", (320, 160), color).save(buffer, "PNG")
+        previews.append("data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode())
+        return '{"width":320,"height":160}', [previews[-1]]
+
+    async def emit(event):
+        pass
+
+    monkeypatch.setattr(provider, "_mcp_call_tool", render)
+    target = "shape:b" if case == "other_target" else "shape:a"
+    steps = [("view_canvas", {"ids": ["shape:ref"]}), ("view_canvas", {"ids": ["shape:a"], "max_px": 360})]
+    if case == "after_edit":
+        steps.append(("update_shapes", {"updates": [{"id": target, "x": 1}]}))
+    steps.append(("view_canvas", {"ids": [target], "max_px": 1200}))
+    messages = []
+    loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": {}}
+    async def dispatch(batch):
+        await provider._dispatch_tools(
+            calls(*batch)["choices"][0]["message"]["tool_calls"],
+            session=None, turn=turn, emit=emit, handle=TurnHandle(), messages=messages, done=[],
+            lang="en", skill_cache={}, loop=loop, gate=local_llm._PlanGate(), usage=None, llm_model="test")
+
+    for batch in ([steps[:2], steps[2:]] if case == "next_batch" else [steps]):
+        await dispatch(batch)
+    retained = [part["image_url"]["url"] for message in local_llm._prune_screenshots(messages)
+                for part in local_llm._tool_image_parts(message) or () if part["type"] == "image_url"]
+    identical = case in ("same", "next_batch")
+    assert len(previews) == 3
+    assert retained == [local_llm.planner_image_url(url) for url in (previews[:2] if identical else previews[1:])]
+    assert ("identical" in messages[-1]["content"][0]["text"]) is identical
+
+    if identical:
+        await dispatch(steps[-1:])
+        assert len(previews) == 3
+        # Once compressed out, neither zoom can be reused.
+        messages.clear()
+        await dispatch([("view_canvas", {"ids": [target], "max_px": 1201})])
+        assert len(previews) == 4

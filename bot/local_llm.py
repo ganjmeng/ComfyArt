@@ -2053,7 +2053,7 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 
 
-def planner_image_url(url: str) -> str:
+def _planner_image_copy(url: str) -> tuple[str, tuple[int, int] | None]:
     """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
@@ -2067,7 +2067,7 @@ def planner_image_url(url: str) -> str:
     from ..api.bot_media import PlannerPixelOverflow, planner_jpeg
 
     if type(url) is not str or not url.startswith("data:") or "," not in url:
-        return url
+        return url, None
     _header, payload = url.split(",", 1)
     try:
         raw = base64.b64decode(payload, validate=True)
@@ -2079,8 +2079,12 @@ def planner_image_url(url: str) -> str:
         from .llm_usd_gate import LlmBudgetBlocked
         raise LlmBudgetBlocked("image_too_large", "image decode ran out of memory")
     except (binascii.Error, ValueError, OSError, SyntaxError):
-        return url
-    return f"data:{planned['media_type']};base64,{planned['data']}"
+        return url, None
+    return f"data:{planned['media_type']};base64,{planned['data']}", (planned["width"], planned["height"])
+
+
+def planner_image_url(url: str) -> str:
+    return _planner_image_copy(url)[0]
 
 
 def _planner_image_part(attachment: dict) -> dict:
@@ -2099,6 +2103,79 @@ def _user_content(text: str, attachments: Optional[list[dict]]):
 
 KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM each round
 _TOOL_IMAGES_PREFIX = "Images returned by "
+
+
+def _tile_source_bounds(tile: dict) -> tuple[int, int, int, int] | None:
+    """Use the confirmed source region, including offsets of repeated crops."""
+    sw, sh = tile.get("source_width"), tile.get("source_height")
+    if not all(type(n) is int and 0 < n < 2**53 for n in (sw, sh)):
+        return None
+    if "crop" not in tile:
+        return 0, 0, sw, sh
+    crop = tile["crop"]
+    if not isinstance(crop, dict):
+        return None
+    x, y, w, h = (crop.get(k) for k in ("x", "y", "width", "height"))
+    if not all(type(n) is int for n in (x, y, w, h)):
+        return None
+    if min(x, y) < 0 or min(w, h) < 1 or x + w > sw or y + h > sh:
+        return None
+    return x, y, x + w, y + h
+
+
+def _preview_tile_hint(tiles: object, w: int, h: int, size: tuple[int, int]) -> str:
+    """Estimate each tile's footprint after the whole sheet was resized for vision."""
+    if size[0] > w or size[1] > h or not isinstance(tiles, list) or not 2 <= len(tiles) <= 6:
+        return ""
+    sizes, regions = [], []
+    for index, tile in enumerate(tiles, 1):
+        if not isinstance(tile, dict):
+            return ""
+        x, y, tw, th = (tile.get(k) for k in ("x", "y", "width", "height"))
+        if not all(type(n) is int for n in (x, y, tw, th)):
+            return ""
+        if min(x, y) < 0 or min(tw, th) < 1 or x + tw > w or y + th > h:
+            return ""
+        # JPEG rounding can make the two scale factors slightly different.
+        width, height = round(tw * size[0] / w), round(th * size[1] / h)
+        sizes.append(f"{width or '<1'}x{height or '<1'}")
+        sid = tile.get("id")
+        if (width and height and isinstance(sid, str) and re.fullmatch(r"shape:[A-Za-z0-9_.:-]{1,128}", sid)
+                and (bounds := _tile_source_bounds(tile))):
+            # Project both edges, not a rounded width added to a rounded origin.
+            preview = (f"{x * size[0] / w:.1f},{y * size[1] / h:.1f},"
+                       f"{(x + tw) * size[0] / w:.1f},{(y + th) * size[1] / h:.1f}")
+            regions.append(f"#{index} {sid} {preview} -> {','.join(map(str, bounds))}")
+    label = (f"Each tile is approximately {sizes[0]}" if len(set(sizes)) == 1 else
+             "Approximate tile sizes in preview order: " + ", ".join(sizes))
+    hint = f" {label} px. For closer inspection, view one source crop separately."
+    if regions:
+        hint += " Approximate preview -> source edges (left,top,right,bottom): " + "; ".join(regions)
+    return hint
+
+
+def _tool_image_message(name: str, result_text: str, images: list[str], *,
+                        call_id: str, position: int = 1) -> dict:
+    copies = [_planner_image_copy(url) for url in images]
+    caption = f"{_TOOL_IMAGES_PREFIX}{name}:"
+    # Batch replies precede all previews. A cache hit or an omitted preview can
+    # break positional matching, so link each copy to the original tool reply.
+    if re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", call_id):
+        caption += f" tool_call_id={call_id}"
+    else:
+        caption += f" Tool call #{position} in this batch."
+    # Keep the MCP coordinate system intact. Only the model sees the resized copy.
+    if _tool_base(name) == "view_canvas" and len(copies) == 1 and (size := copies[0][1]):
+        meta = _json_obj(result_text) or {}
+        w, h = meta.get("width"), meta.get("height")
+        if type(w) is int and type(h) is int and w > 0 and h > 0 and (w, h) != size:
+            caption += (f" Preview encoded at {size[0]}x{size[1]} from a {w}x{h} render."
+                        " Tile positions refer to the render. Use source pixels for crop requests.")
+            caption += _preview_tile_hint(meta.get("tiles"), w, h, size)
+    return {"role": "user", "content": [
+        {"type": "text", "text": caption},
+        *({"type": "image_url", "image_url": {"url": url}} for url, _ in copies),
+    ]}
 
 
 def _tool_image_parts(message: dict) -> list[dict] | None:
@@ -3201,10 +3278,8 @@ class LocalLlmProvider(AgentProvider):
             await emit(BotEvent(t="notify", text=user_notice))
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if images:
-            out.append({"role": "user", "content": [
-                {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
-            ]})
+            out.append(_tool_image_message(name, result_text, images, call_id=tc_id,
+                                           position=item.get("call_position", 1)))
         return out
 
     async def _emit_result(self, item: dict, text: str, *, emit, done: list, lang: str,
@@ -3234,7 +3309,7 @@ class LocalLlmProvider(AgentProvider):
         chat_id = getattr(turn, "chat_id", "") or ""
         has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
-        for tool_call in tool_calls:
+        for position, tool_call in enumerate(tool_calls, start=1):
             if handle.stop_requested:
                 return TurnResult(aborted=True, usage=usage)
             fn = tool_call.get("function") or {}
@@ -3322,6 +3397,7 @@ class LocalLlmProvider(AgentProvider):
                 previous = run.paid.get(paid_key(run, name, args, tc_id)) or {}
                 replay = previous.get("status") in ("done", "pending", "unknown")
             parsed.append({"name": name, "args": args, "model_args": model_args, "id": tc_id,
+                           "call_position": position,
                            "skill_key": skill_key, "cached": cached, "reject": reject, "replay": replay,
                            **({"skip": skip} if skip else {})})
 
@@ -3347,11 +3423,22 @@ class LocalLlmProvider(AgentProvider):
         # Compression can remove a preview even before the screenshot cap does.
         # Match the retained parts by identity, never by equal image bytes.
         previews = loop.setdefault("canvas_previews", [])
+        aliases = loop.setdefault("canvas_preview_aliases", {})
+
+        def retain_visible_views():
+            visible = {key for key, _ in previews}
+            for key, image in list(aliases.items()):
+                if key in viewed_canvas and any(part is image for _, part in previews):
+                    visible.add(key)
+                else:
+                    del aliases[key]
+            viewed_canvas.intersection_update(visible)
+
         if previews:
             retained = {id(part) for message in messages for part in _tool_image_parts(message) or ()
                         if part.get("type") == "image_url"}
             previews[:] = [(key, part) for key, part in previews if id(part) in retained]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            retain_visible_views()
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
@@ -3359,13 +3446,38 @@ class LocalLlmProvider(AgentProvider):
             and _confirmed_submit_failure(run_for_plan) is None
             and _has_implicit_frame_history(run_for_plan))
 
+        # A small placement may render at the same size even after a large zoom
+        # request. Compare the actual planner copies, never just their dimensions.
+        previous = previews[-1] if previews else ("", None)
+
         async def run_mcp(i: int) -> None:
+            nonlocal previous
             ran.append(i)
+            prior_key, prior_part = previous
+            if prior_key not in viewed_canvas:
+                prior_part = None
             chunks[i] = await self._emit_mcp(
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
                 viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
+            parts = _tool_image_parts(chunks[i][-1]) if chunks[i] else None
+            if not parts:
+                return
+            key = _view_canvas_key(parsed[i]["name"], parsed[i]["args"])
+            if (key.startswith("view:") and prior_key.startswith("view:") and prior_part is not None
+                    and key.split(":", 2)[2] == prior_key.split(":", 2)[2]
+                    and len(parts) == 2 and parts[1] == prior_part):
+                # Reuse only a still-visible whole view of the same targets. A
+                # crop or a different asset with matching pixels is distinct evidence.
+                parts.pop()
+                parts[0]["text"] += (
+                    " Preview identical to the preceding view. No extra detail. "
+                    "If needed, inspect a source-pixel crop on a crop-ready id.")
+                aliases[key] = prior_part
+            else:
+                aliases.pop(key, None)
+                previous = (key, parts[-1])
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
@@ -3729,7 +3841,7 @@ class LocalLlmProvider(AgentProvider):
         keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
         if len(previews) > keep:
             del previews[:len(previews) - keep]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            retain_visible_views()
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"
@@ -3797,10 +3909,7 @@ class LocalLlmProvider(AgentProvider):
                             detail=detail))
         done.append(_step_label(base, args, lang))
         if images:
-            messages.append({"role": "user", "content": [
-                {"type": "text", "text": f"Images returned by {base}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
-            ]})
+            messages.append(_tool_image_message(base, result_text, images, call_id=tc_id))
         return result_text
 
     async def _confirm_fallback(self, session: aiohttp.ClientSession, endpoint: str,
