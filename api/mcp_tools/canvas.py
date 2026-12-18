@@ -1597,6 +1597,8 @@ SPECS: dict[str, dict] = {
              "description": "Optional for opaque project PNG/JPEG canvas shapes on a solid background. "
              "Saves a local transparent PNG copy before cropping. Clears matching pixels connected to the "
              "original edges within tolerance (max RGB channel difference), fading over the next softness levels. "
+             "Optional edge_review_crop locates a cluster of softened source pixels on the destination "
+             "frame for view_canvas. It does not establish visibility or quality. "
              "Inspect the outline and print. Avoid similar subject colors or complex backgrounds."},
          "crop": _schema(
              {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},

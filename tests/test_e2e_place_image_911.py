@@ -23,6 +23,8 @@ def _draw_source(draw):
     draw.rectangle((96, 96, 223, 255), fill=(80, 130, 200))
     draw.rectangle((190, 220, 196, 226), fill="white")
     draw.point((32, 32), fill=(230, 230, 230))
+    draw.line((400, 400, 401, 400), fill=(230, 230, 230))
+    draw.line((500, 500, 503, 500), fill=(230, 230, 230))  # outside the placement crop
 
 
 SOURCE = _png(_draw_source)
@@ -199,8 +201,14 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert not keyed["isError"]
             keyed_receipt = json.loads(keyed["content"][0]["text"])
             keyed_id = keyed_receipt.pop("id")
-            assert keyed_receipt.pop("cleared_pixels") == 512 * 512 - 128 * 160 - 1
-            assert keyed_receipt.pop("softened_pixels") == 1
+            assert keyed_receipt.pop("cleared_pixels") == 512 * 512 - 128 * 160 - 7
+            assert keyed_receipt.pop("softened_pixels") == 7
+            hint = keyed_receipt.pop("edge_review_crop")
+            assert hint == {"x": 80, "y": 20, "width": 160, "height": 160}
+            edge = await call("view_canvas", {"ids": [frame_id], "crop": hint})
+            assert not edge["isError"]
+            with Image.open(BytesIO(b64decode(edge["content"][1]["data"]))) as patch:
+                assert patch.size == (160, 160)
             assert keyed_receipt == pytest.approx(receipt)
             keyed_state = await page.evaluate("""([sourceId, keyedId]) => {
               const editor = window.__caEditor;

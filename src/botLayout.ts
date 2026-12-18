@@ -131,6 +131,35 @@ function projectRaster(editor: Editor, shape: TLShape | undefined) {
   return asset
 }
 
+// Choose a small area of the assembled frame for visual review, not a quality score.
+// Count transition pixels by projected 64px tile. Keep the surrounding backdrop in view.
+function edgeReviewCrop(pixels: ImageData, frame: TLFrameShape, args: Args) {
+  const { width: w, height: h, data } = pixels
+  const { left, top, right, bottom } = args.crop
+  const scaleX = args.width / ((right - left) * w)
+  const scaleY = args.height / ((bottom - top) * h)
+  const cols = Math.ceil(frame.props.w / 64)
+  const counts = new Uint32Array(cols * Math.ceil(frame.props.h / 64))
+  let peak = -1
+  for (let row = Math.ceil(top * h - 0.5); row + 0.5 < bottom * h; row++) {
+    const y = args.y + (row + 0.5 - top * h) * scaleY
+    for (let col = Math.ceil(left * w - 0.5); col + 0.5 < right * w; col++) {
+      const alpha = data[(row * w + col) * 4 + 3]
+      if (!alpha || alpha === 255) continue
+      const x = args.x + (col + 0.5 - left * w) * scaleX
+      const tile = Math.floor(y / 64) * cols + Math.floor(x / 64)
+      counts[tile]++
+      if (peak < 0 || counts[tile] > counts[peak]) peak = tile
+    }
+  }
+  if (peak < 0) return {}
+  const width = Math.min(160, frame.props.w)
+  const height = Math.min(160, frame.props.h)
+  const x = Math.max(0, Math.min(peak % cols * 64 + 32 - 80, frame.props.w - width))
+  const y = Math.max(0, Math.min(Math.floor(peak / cols) * 64 + 32 - 80, frame.props.h - height))
+  return { edge_review_crop: { x, y, width, height } }
+}
+
 async function placeKeyedImage(editor: Editor, args: Args) {
   const source = shapeOf(editor, args.id)
   const asset = projectRaster(editor, source)
@@ -181,6 +210,8 @@ async function placeKeyedImage(editor: Editor, args: Args) {
     }
   }
   if (!visible) throw new CanvasInputError('The selected crop would be transparent')
+  const hint = counts.softened_pixels && previewSource(editor, frame).id
+    ? edgeReviewCrop(pixels, frame, args) : {}
   ctx.putImageData(pixels, 0, 0)
   const png = await canvasBlob(canvas)
   checkPlacement()
@@ -193,7 +224,7 @@ async function placeKeyedImage(editor: Editor, args: Args) {
     editor.updateShape<TLImageShape>({ id, type: 'image', props: { ...props, altText: source.props.altText } })
   })
   if (editor.getShape(id)?.parentId !== frame.id) throw new CanvasInputError('Could not place the image')
-  return { id, ...metrics, ...counts }
+  return { id, ...metrics, ...counts, ...hint }
 }
 
 const MAX_SHAPES = 300
