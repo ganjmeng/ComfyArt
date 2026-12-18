@@ -245,6 +245,38 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 label: frame, child: frame, overlay: frame,
             }
             assert next(s for s in grouped["shapes"] if s["id"] == label) == text
+            # A preview is not the source for a full rewrite. Cross both UTF-16 boundaries.
+            original = "甲" * 199 + "🌊" + "乙" * 310 + "🎨" + '\n"終場" 19:00 \\'
+            await call("update_shapes", {"updates": [{"id": label, "text": original}]})
+            preview, = (await call("get_canvas", {"ids": [label]}))["shapes"]
+            assert preview["name"] == "甲" * 199 and preview["text_truncated"]
+            read = {"ids": [label], "text_offset": 0}
+            first = await call("get_canvas", read)
+            assert first["next_text_offset"] == 511
+            rest = {**read, "text_offset": first["next_text_offset"]}
+            last = await call("get_canvas", rest)
+            assert first["text"] + last["text"] == original and "next_text_offset" not in last
+            await call("get_canvas", {**read, "text_offset": 200}, error="text_offset")
+            await call("get_canvas", {**read, "ids": [label, child]}, error="text_offset")
+
+            def patch(find):
+                return {"id": label, "text_patch": {"find": find, "replacement": "$& 20:00"}}
+
+            for bad in ("甲甲", "18:00"):
+                await call("update_shapes", {"updates": [{"id": frame, "name": "Unwanted"}, patch(bad)]},
+                           error="exactly once")
+            assert (await call("get_canvas", {"ids": [frame]}))["shapes"][0]["name"] != "Unwanted"
+            await call("update_shapes", {"updates": [patch("19:00"), patch("19:00")]}, error="duplicate")
+            await call("update_shapes", {"updates": [patch("19:00")]})
+            assert first["text"] + (await call("get_canvas", rest))["text"] == original.replace("19:00", "$& 20:00")
+            await page.evaluate("""id => {
+                const span = {type: 'text', text: '19:00', marks: [{type: 'bold'}]}
+                const rich = {type: 'doc', content: [{type: 'paragraph', content: [span]}]}
+                window.__caEditor.updateShape({id, type: 'ca-text', props: {text: span.text, rich}})
+            }""", label)
+            await call("update_shapes", {"updates": [patch("19:00")]}, error="plain text")
+            rich = await call("get_canvas", read)
+            assert rich["rich_text"] and rich["text"] == "19:00"
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()

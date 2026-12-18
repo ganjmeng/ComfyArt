@@ -346,11 +346,16 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             args.pop("_verify_texts", None)
         if action == "add_text":
             _validate_text_style(args)
+        patches = []
+        if action == "update_shapes":
+            args.pop("_patch_updates", None)
         if action == "update_shapes" and isinstance(args.get("updates"), list):
             for update in args["updates"]:
                 if not isinstance(update, dict):
                     continue
                 _validate_text_style(update)
+                if "text_patch" in update:
+                    patches.append(update.get("id"))
                 if "font_size" in update:
                     size = update["font_size"]
                     if type(size) not in (int, float) or not 0 < size < float("inf"):
@@ -441,6 +446,9 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
             if blocked is not None:
                 return blocked
+        if patches:
+            # Old tabs require an updates array. Fail before applying any siblings there.
+            args["_patch_updates"] = args.pop("updates")
         try:
             result = await _relay_run(action, args, fallback_for, timeout)
         except UnregisteredModel as e:
@@ -448,6 +456,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if action == "get_canvas" and "text_offset" in args and "text_offset" not in result:
+            raise ValueError("Reopen the updated canvas before reading text pages")
+        if patches and result.get("patched") != patches:
+            raise ValueError("Text patch unconfirmed. Reopen the updated canvas and check the layer before retrying")
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             return {**result, **_text_box_hints(result["shapes"])}
         if action == "skill":
@@ -1263,6 +1275,8 @@ SPECS: dict[str, dict] = {
         "brand kit and running generations. page selects another page by id or name. "
         "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
+        "A ca-text name with text_truncated is only a preview. Read the copy with ids=[one text ID] and "
+        "text_offset=0 alone, then use next_text_offset until absent. Concatenate text chunks verbatim. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
         "same frame in this batch. Include frame and text IDs together for text_box_overflows: up to 8 "
         "[text_id, frame_id] pairs where a text box extends beyond its frame's page bounds. "
@@ -1277,7 +1291,7 @@ SPECS: dict[str, dict] = {
         "These are box hints only. Check the frame with view_canvas for actual clipping or collisions before editing. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
-         "export_revisions_for": _IDS}),
+         "text_offset": {"type": "integer", "minimum": 0}, "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
@@ -1633,10 +1647,15 @@ SPECS: dict[str, dict] = {
         "(degrees), name (frames), text, font (family), font_size (px), letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
         "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
         "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "
-        "text IDs. A text or font update on another shape type rejects the full batch.",
+        "text IDs. For a local plain-text edit use text_patch {find,replacement} with a unique literal match "
+        "and only one update for that ID. Read back to verify. Never send text with text_patch. "
+        "text replaces the entire layer and removes rich formatting. Never rewrite from a truncated name. "
+        "A text or font update on another shape type rejects the full batch.",
         {"updates": {"type": "array", "items": _schema({
             "id": _ID, "x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT, "rotation": _POINT,
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
+            "text_patch": _schema({"find": {"type": "string", "minLength": 1}, "replacement": {"type": "string"}},
+                                  ["find", "replacement"]),
             "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
             "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
             "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},

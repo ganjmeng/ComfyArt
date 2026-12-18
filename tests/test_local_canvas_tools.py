@@ -546,6 +546,15 @@ async def test_update_shapes_happy(bot_client):
     assert _payload(data) == {"updated": ["shape:t1"]}
 
 
+async def test_patch_batch_requires_an_updated_tab(bot_client):
+    await _open(bot_client)
+    rows = [{"id": "shape:a", "text": "New"}, {"id": "shape:b", "text_patch": {"find": "a", "replacement": "b"}}]
+    call = await _call(bot_client, "update_shapes", {"updates": rows})
+    commands = await _answer_commands(bot_client, lambda c: {"ok": True, "result": {"updated": []}})
+    assert commands[0]["args"] == {"_patch_updates": rows}
+    assert "unconfirmed" in _text(await (await call).json())
+
+
 async def test_update_shapes_error_not_array(bot_client):
     await _open(bot_client)
     call = await _call(bot_client, "update_shapes", {"updates": "bad"})
