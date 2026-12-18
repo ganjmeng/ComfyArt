@@ -1622,7 +1622,11 @@ SPECS: dict[str, dict] = {
              "properties": {k: {"type": "integer", "minimum": -100, "maximum": 100} for k in _ADJUST_KEYS},
              "description": "Optional editor sliders for a static project PNG/JPEG shape on this page. "
              "Apply before crop to a new PNG, preserving alpha. Omitted sliders stay at zero. "
-             "Clarity changes local contrast. Use separately from masking. Up to 16 MP and 8192 px per side."},
+             "Clarity changes local contrast. Use separately from masking. Up to 16 MP and 8192 px per side. "
+             "tone_review samples nontransparent source pixel centers in the crop before layout. "
+             "new_low_px/new_high_px count pixels with any RGB channel newly at 0/255. "
+             "new_black_px/new_white_px count newly pure black/white pixels. "
+             "Optional crop and frame_crop locate a concentration in source and artboard pixels respectively."},
          "clip_polygons": {
              "type": "array", "minItems": 1, "maxItems": 16,
              "items": {"type": "array", "minItems": 3, "maxItems": 128,

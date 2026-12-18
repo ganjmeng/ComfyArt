@@ -197,6 +197,8 @@ AGENT_GUIDE = (
     "edits. Check where contact shadows meet the subject. Compare soft details "
     "with the source at matching scale before attributing blur to an edit. "
     "If tone edits are requested or allowed, try place_image with adjust on a separate copy. "
+    "Review tone_review changes as clues, not proof of lost detail. When provided, use view_canvas with "
+    "frame_crop on the frame and crop on the upright uncropped source to check the same area. "
     "Compare at the intended size and at 1:1. Check for clipped highlights, halos and lost texture. "
     "Keep the original if the change harms a required detail or alters protected colors. "
     "For a clearly traceable outline on a varying background, place_image can use clip_polygons "

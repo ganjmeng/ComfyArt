@@ -3,6 +3,8 @@
 import json
 from base64 import b64decode
 from io import BytesIO
+from math import ceil
+from struct import iter_unpack
 import re
 from asyncio import sleep
 from pathlib import Path
@@ -326,7 +328,7 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 assert png.getpixel((193, 223))[3] == png.getpixel((0, 0))[3] == 0
                 assert png.getpixel((302, 22))[3] == 255
 
-            adjust = {"contrast": 60}
+            adjust = {"contrast": 100}
             adjusted = {**exact, "id": keyed_id, "x": 160, "adjust": adjust}
             before = await page.evaluate(children, frame_id)
             for invalid in (
@@ -341,6 +343,7 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             result = json.loads(placed["content"][0]["text"])
             adjusted_id = result.pop("id")
             assert result.pop("adjust") == adjust
+            tone = result.pop("tone_review")
             assert result == pytest.approx(receipt)
             edited = await page.evaluate("""([sourceId, editedId]) => {
               const editor = window.__caEditor;
@@ -363,7 +366,41 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 assert png.format == "PNG" and png.mode == "RGBA" and png.size == before_png.size
                 assert png.getchannel("A").tobytes() == before_png.getchannel("A").tobytes()
                 red, _, blue, _ = png.getpixel((100, 100))
-                assert red < 80 and blue > 200
+                assert red < 80 and blue == 255
+
+                crop = exact["crop"]
+                sample_box = (
+                    ceil(crop["left"] * png.width - 0.5), ceil(crop["top"] * png.height - 0.5),
+                    ceil(crop["right"] * png.width - 0.5), ceil(crop["bottom"] * png.height - 0.5),
+                )
+                expected = dict.fromkeys(("sampled_px", "new_low_px", "new_high_px", "new_black_px", "new_white_px"), 0)
+                old_pixels = iter_unpack("4B", before_png.crop(sample_box).tobytes())
+                new_pixels = iter_unpack("4B", png.crop(sample_box).tobytes())
+                for old, new in zip(old_pixels, new_pixels, strict=True):
+                    if not old[3]:
+                        continue
+                    expected["sampled_px"] += 1
+                    expected["new_low_px"] += any(a != 0 and b == 0 for a, b in zip(old[:3], new[:3]))
+                    expected["new_high_px"] += any(a != 255 and b == 255 for a, b in zip(old[:3], new[:3]))
+                    expected["new_black_px"] += old[:3] != (0, 0, 0) and new[:3] == (0, 0, 0)
+                    expected["new_white_px"] += old[:3] != (255, 255, 255) and new[:3] == (255, 255, 255)
+
+                assert 0 < expected["new_white_px"] < expected["new_high_px"] < expected["sampled_px"]
+                hotspot = tone.pop("crop")
+                region = tone.pop("frame_crop")
+                assert tone == expected
+                # The largest changed region is the colored rectangle, in the right-hand placement.
+                assert 0 <= region["x"] <= 192 < region["x"] + region["width"] <= 320
+                assert 0 <= region["y"] <= 60 < region["y"] + region["height"] <= 180
+                assert set(hotspot) == {"x", "y", "width", "height"}
+                assert all(type(value) is int for value in hotspot.values())
+                left, top, right, bottom = sample_box
+                assert left <= hotspot["x"] < hotspot["x"] + hotspot["width"] <= right
+                assert top <= hotspot["y"] < hotspot["y"] + hotspot["height"] <= bottom
+
+            neutral = await call("place_image", {**adjusted, "adjust": {"contrast": 0}})
+            unchanged_tone = json.loads(neutral["content"][0]["text"])["tone_review"]
+            assert unchanged_tone == {**dict.fromkeys(expected, 0), "sampled_px": expected["sampled_px"]}
 
             source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
             assert source.ok and await source.body() == SOURCE

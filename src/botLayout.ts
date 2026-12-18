@@ -24,6 +24,7 @@ import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 import { skillImageSource, skillTool } from './skills'
+import { toneReview } from './toneReview'
 import { loadPaper, normalized } from './vectorPath'
 import { t } from './i18n'
 
@@ -249,8 +250,12 @@ async function placeRasterCopy(editor: Editor, args: Args, mode: 'clip' | 'key' 
     }
   }
   if (!visible) throw new CanvasInputError('The selected crop would be transparent')
-  const hint = (path || counts?.softened_pixels) && previewSource(editor, frame).id
-    ? edgeReviewCrop(pixels, frame, args) : {}
+  const reviewFrame = (adjust || path || counts?.softened_pixels) && previewSource(editor, frame).id
+  const hint = adjust
+    ? { adjust: args.adjust, tone_review: toneReview(image, pixels, {
+        x, y, width: props.w, height: props.h, crop: args.crop,
+      }, reviewFrame ? frame.props : undefined) }
+    : reviewFrame ? edgeReviewCrop(pixels, frame, args) : {}
   const png = await canvasBlob(canvas)
   checkPlacement()
   const ref = await uploadImage(png, adjust ? 'adjusted.png' : path ? 'clipped.png' : 'edge-key.png')
@@ -262,7 +267,7 @@ async function placeRasterCopy(editor: Editor, args: Args, mode: 'clip' | 'key' 
     editor.updateShape<TLImageShape>({ id, type: 'image', props: { ...props, altText: source.props.altText } })
   })
   if (editor.getShape(id)?.parentId !== frame.id) throw new CanvasInputError('Could not place the image')
-  return { id, ...metrics, ...counts, ...hint, ...(adjust ? { adjust: args.adjust } : {}) }
+  return { id, ...metrics, ...counts, ...hint }
 }
 
 const MAX_SHAPES = 300
