@@ -3193,6 +3193,10 @@ class LocalLlmProvider(AgentProvider):
         if name == "skill" and args.get("action") == "save":
             # A save can change a name alias or update storage before its reply arrives.
             skill_cache.clear()
+        # A browser edit can land even if its reply times out or reports an error.
+        # Invalidate before dispatch, keeping crop baselines for the next readback.
+        if viewed_canvas and _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
+            viewed_canvas.clear()
         try:
             async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
                 if cached:
@@ -3251,11 +3255,8 @@ class LocalLlmProvider(AgentProvider):
                 result_text = json.dumps(reply, ensure_ascii=False)
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
-        if viewed_canvas is not None and successful_tool and not view_unchanged:
-            if view_key and images:
-                viewed_canvas.add(view_key)
-            elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
-                viewed_canvas.clear()
+        if viewed_canvas is not None and successful_tool and view_key and images:
+            viewed_canvas.add(view_key)
         if not cached:
             done.append(_step_label(name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)

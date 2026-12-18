@@ -641,6 +641,14 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     color, level, size = "red", 0, 2
 
     async def render(session, endpoint, name, options):
+        nonlocal color
+        if name == "get_canvas":
+            raise TimeoutError("read timed out")
+        if name == "update_shapes" and options.get("updates"):
+            color = options["updates"][0]["color"]
+            if color == "green":
+                raise TimeoutError("lost reply")
+            return "[tool error] BrowserReplyUncertain: check get_canvas before retrying", []
         if name != "view_canvas":
             return "{}", []
         png = io.BytesIO()
@@ -664,7 +672,15 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     assert first["crop_pixels"] == "baseline"
     assert first["crop_area_percent"] == 2
     assert first["crop_margins_px"] == {"left": 3, "top": 4, "right": 15, "bottom": 4}
+    assert (await call("get_canvas")).startswith("[error]")
     assert await call(**args) == _VIEW_CANVAS_UNCHANGED_NOTE["en"]
+    # The browser applied the edit, but neither kind of missing acknowledgement
+    # can prove the old pixels are still current. Keep the original baseline.
+    for fill, error, delta in (("green", "[error]", "changed"), ("red", "[tool error]", "unchanged")):
+        result = await call("update_shapes", updates=[{"id": "shape:a", "color": fill}])
+        assert result.startswith(error)
+        assert json.loads(await call(**args))["crop_pixels"] == delta
+        assert await call(**args) == _VIEW_CANVAS_UNCHANGED_NOTE["en"]
     await call("update_shapes")
     color, size = "blue", 1
     scaled = json.loads(await call(**args, max_px=1))
