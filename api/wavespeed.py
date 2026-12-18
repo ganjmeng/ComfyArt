@@ -1215,10 +1215,66 @@ def validate_user_ratio(schema: dict, inputs: dict, model: str = "", payload: di
             refuse("final payload would override user ratio")
 
 
+def _banana_inputs(model: str, props: dict, inputs: dict) -> dict:
+    """Normalize Nano Banana 3 once per quote or submit, before uploading any media."""
+    if not (model or "").startswith("google/nano-banana-3/"):
+        return inputs
+    if model == svg_image.NANO_VECTOR:
+        inputs = svg_image.route({**inputs, "model": model})
+        if err := inputs.get("svg_error"):
+            raise WaveSpeedError(err["message"], 400, kind=err["kind"])
+    params = dict(inputs.get("params") or {})
+    data = {**inputs, "params": params}
+    for key in ("images", "image", "mask_image", "resolution", "aspect_ratio"):
+        if params.get(key) is not None:
+            data[key] = params.pop(key)
+    if "resolution" in props and data.get("resolution"):
+        options = props["resolution"].get("enum") or []
+        tier = str(data["resolution"]).lower()
+        if options and tier not in options:
+            raise WaveSpeedError(f"{model}: resolution must be one of {', '.join(options)}", 400)
+        data["resolution"] = tier
+    if "num_layers" in props:
+        spec = props["num_layers"]
+        count = data.get("layers")
+        if count is None:
+            count = params.pop("num_layers", data.get("num_layers", spec.get("default", 4)))
+        if type(count) is not int or not spec.get("minimum", 3) <= count <= spec.get("maximum", 6):
+            raise WaveSpeedError(f"{model}: num_layers must be an integer from 3 to 6", 400)
+        data["layers"] = count
+    for key in ("background", "output_format", "enable_web_search", "enable_image_search"):
+        if key in props and data.get(key) is not None:
+            params.setdefault(key, data[key])
+    if data.get("png") and "output_format" in props:
+        params["output_format"] = "png"
+    for key in ("background", "output_format"):
+        options = (props.get(key) or {}).get("enum")
+        if options and params.get(key) is not None and params[key] not in options:
+            raise WaveSpeedError(f"{model}: {key} must be one of {', '.join(options)}", 400)
+    if params.get("background") == "transparent" and params.get("output_format") == "jpeg":
+        raise WaveSpeedError("Transparent background requires PNG, not JPEG", 400)
+    masked = bool(data.get("mask") or data.get("mask_image"))
+    if masked:
+        if "mask_image" not in props:
+            raise WaveSpeedError(f"{model} does not support a mask", 400)
+        if data.get("user_ratio"):
+            raise WaveSpeedError("A mask locks the aspect ratio to the first image", 400, kind="userRatioUnsupported")
+        if data.get("mask") and data.get("mask_image"):
+            raise WaveSpeedError("Specify only one mask", 400)
+    limit = (props.get("images") or {}).get("maxItems")
+    refs = int(bool(data.get("image"))) + sum(bool(v) for v in data.get("images") or [])
+    if limit and refs + int(masked) > limit:
+        raise WaveSpeedError(f"{model}: at most {limit} images including the mask", 400)
+    if data.get("aspect_ratio") and "aspect_ratio" in props and not masked:
+        params["aspect_ratio"] = data["aspect_ratio"]
+    return data
+
+
 async def build_payload(session: aiohttp.ClientSession, schema: dict, inputs: dict, model: str = "") -> dict:
     """Map ComfyArt's logical inputs onto whatever fields this model's schema accepts."""
     validate_user_ratio(schema, inputs, model)
     props = schema.get("properties") or {}
+    inputs = _banana_inputs(model, props, inputs)
     _validate_last_image(props, inputs)
     payload: dict = {}
     images = [v for v in ([inputs.get("image")] if inputs.get("image") else []) + list(inputs.get("images") or []) if v]
@@ -1285,7 +1341,13 @@ async def build_payload(session: aiohttp.ClientSession, schema: dict, inputs: di
     if inputs.get("png") and not gif and not svg_image.requests_svg(inputs) and "png" in (props.get("output_format", {}).get("enum") or []):
         payload["output_format"] = "png"
     _finalize_gif(props, payload)
-    _finalize_svg(props, payload, inputs)
+    if model != svg_image.NANO_VECTOR:
+        _finalize_svg(props, payload, inputs)
+    if model == "google/nano-banana-3/edit":
+        if inputs.get("mask_image"):
+            payload["mask_image"] = await _media(session, inputs["mask_image"])
+        if payload.get("mask_image"):
+            payload.pop("aspect_ratio", None)
     missing = [k for k in schema.get("required") or [] if k not in payload]
     if missing:
         raise WaveSpeedError(f"this model needs {', '.join(missing)}", 400)
@@ -1510,6 +1572,8 @@ def _gif_confirm(inputs: dict) -> dict | None:
 def tier_label(priced: dict) -> str:
     """Short tier for the confirm dialog, e.g. '480p · 5s' or '1k · GIF · 9f · 200ms'."""
     parts = [str(priced["resolution"])] if priced.get("resolution") else []
+    if priced.get("num_layers"):
+        parts.append(f"{priced['num_layers']} layers")
     if priced.get("duration"):
         parts.append(f"{priced['duration']}s")
     fmt = str(priced.get("output_format") or "").lower()
@@ -1551,12 +1615,22 @@ def ref_count(props: dict, inputs: dict) -> int:
 
 async def priced_inputs(model: str, inputs: dict) -> dict:
     """The price-relevant fields as they will be submitted (#128 duration, #159 resolution/aspect_ratio)."""
-    priced = _price_inputs(inputs, model)
     try:
         props = _schema((await catalog()).get(model)).get("properties") or {}
     except (WaveSpeedError, aiohttp.ClientError, asyncio.TimeoutError, AttributeError):
         props = {}
-    out = _submitted_tier(props, inputs, priced)
+    inputs = _banana_inputs(model, props, inputs)
+    out = _submitted_tier(props, inputs, _price_inputs(inputs, model))
+    if (model or "").startswith("google/nano-banana-3/"):
+        if "num_layers" in props:
+            out["num_layers"] = inputs["layers"]
+        params = inputs["params"]
+        for key in ("background", "output_format", "aspect_ratio", "enable_image_search", "enable_web_search"):
+            if key in props and params.get(key) is not None:
+                out[key] = params[key]
+        if "mask_image" in props and (inputs.get("mask") or inputs.get("mask_image")):
+            out.pop("aspect_ratio", None)
+            out["mask_image"] = "mask-1"
     if (n := ref_count(props, inputs)) and "images" in props:
         # #192: WaveSpeed prices image edits by the number of reference images (sunburst +$0.015 per extra image; the
         # free price API only counts them, verified with placeholder strings), so quote the count build_payload submits
@@ -1644,7 +1718,7 @@ async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
     undiscounted published table, which is only an upper bound of the (usually discounted) charge and must not be
     shown as an exact price."""
     priced = await priced_inputs(model, inputs)
-    if svg_image.requests_svg(inputs) or str(priced.get("output_format") or "").lower() == "svg":
+    if model != svg_image.NANO_VECTOR and (svg_image.requests_svg(inputs) or str(priced.get("output_format") or "").lower() == "svg"):
         # Local still cell + $0.02. Do not call the price API and do not submit.
         quality = str(priced.get("quality") or "medium")
         resolution = str(priced.get("resolution") or "1k")
@@ -1699,6 +1773,9 @@ async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
                 break
             log.warning("WaveSpeed price API %s for %s (attempt %d); retrying once", type(e).__name__, model, attempt + 1)
             await asyncio.sleep(QUOTE_RETRY_BACKOFF_S)
+    if model == "google/nano-banana-3/layer-decomposition":
+        # Billed per layer. A catalog base price is not a quote for this split.
+        return _Quoted(None, "unpriced")
     # Published GPT Image 2.6 / 2.5 table when the price API is down. GIF uses the still cell; frames are
     # not a multiplier. Unset quality/resolution are the schema defaults (medium / 1k), which #189 also
     # leaves unpinned. #910: an edit adds $0.015 per input image (images + mask_image), not the catalog's
@@ -1723,6 +1800,8 @@ async def _quote(model: str, inputs: dict) -> tuple[float | None, str]:
 
 async def route_gif_live(inputs: dict) -> dict:
     """#825: pure text GIF uses the catalog schema. A still is refused before catalog, quote, or POST."""
+    if inputs.get("model") == svg_image.NANO_VECTOR:
+        return inputs
     if gif_image.requests_gif(inputs) and gif_image.has_still(inputs):
         raise WaveSpeedError(gif_image.refusal_text(), 400, kind="gifStillUnsupported")
     if inputs.get("custom") or not gif_image.requests_gif(inputs):
@@ -1795,6 +1874,10 @@ async def estimate(inputs: dict) -> dict:
         out["svg_route"] = inputs["svg_route"]
         out["svg_note"] = inputs.get("svg_note") or ""
         out["tier"] = tier_label({**priced, "output_format": "svg"})
+        if model == svg_image.NANO_VECTOR:
+            out["svg"] = {"output_format": "svg", "n": 1, "model": model, "feature": "text_to_image",
+                          "addon_usd": 0, "priced_as": "vector"}
+            return out
         out["svg"] = {
             "output_format": "svg", "n": 1, "model": model, "feature": "text_to_image",
             "addon_usd": svg_image.SVG_ADDON_USD, "priced_as": "still_plus_0.02",

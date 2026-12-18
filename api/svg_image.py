@@ -1,6 +1,6 @@
-"""#826: GPT Image 2.6 text-to-image SVG. One image. Edit is not supported.
+"""#826: GPT Image 2.6 SVG by default, or an explicitly selected native vector model. One image. Edit is not supported.
 
-The quote is the existing still cell plus SVG_ADDON_USD ($0.02).
+The GPT quote is the existing still cell plus SVG_ADDON_USD ($0.02).
 Medium 1k is 0.05 + 0.02 = 0.07. That sum is the published still table, not a new vendor price.
 This module never opens a socket, reads a local path from the SVG, or calls WaveSpeed.
 
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 
-from .gif_image import FLARE_T2I, SUNBURST_T2I, documented_usd
+from .gif_image import FLARE_T2I, NANO_VECTOR, SUNBURST_T2I, documented_usd
 from .svg_raster import (
     LIMITS, PREVIEW_FAILED, REJECTED, admit, isolated_admit, looks_like_svg, raster_audit, read_limited,
 )
@@ -20,6 +20,10 @@ from .svg_raster import (
 FLARE = FLARE_T2I
 SUNBURST = SUNBURST_T2I
 SVG_ADDON_USD = 0.02
+_VECTOR_NOTE = {
+    "zh": "Nano Banana 3 原生 SVG，一次一张，可使用参考图。",
+    "en": "Nano Banana 3 generates one native SVG with optional reference images.",
+}
 
 _SVG_RE = re.compile(r"(?<![A-Za-z0-9])svgs?(?![A-Za-z0-9])", re.I)
 _VIDEO = {"text_to_video", "image_to_video", "reference_to_video", "motion_control", "lip_sync", "animate_image"}
@@ -70,6 +74,8 @@ def requests_svg(inputs: dict) -> bool:
     """Explicit svg wins. Otherwise the prompt, unless a GIF format or GIF wording already owns it."""
     if not isinstance(inputs, dict):
         return False
+    if inputs.get("model") == NANO_VECTOR:
+        return True
     fmt = _fmt(inputs)
     if fmt:
         return fmt == "svg"
@@ -110,12 +116,14 @@ def _block(code: str) -> dict:
 
 
 def block_reason(inputs: dict) -> dict | None:
-    """Edit, references, video, and n≠1 never become a text-to-image SVG job."""
+    """Only native vector generation accepts reference images. Edit, video and n≠1 stay blocked."""
     if not requests_svg(inputs):
         return None
     feature = str(inputs.get("feature") or "")
     model = str(inputs.get("model") or "")
-    refs = inputs.get("refs") or inputs.get("images") or inputs.get("image") or inputs.get("base") or inputs.get("mask")
+    refs = inputs.get("base") or inputs.get("mask")
+    if model != NANO_VECTOR:
+        refs = refs or inputs.get("refs") or inputs.get("images") or inputs.get("image")
     if feature in _VIDEO or "video" in feature or feature == "image_edit" or model.endswith("/edit") or refs:
         return _block("edit")
     if not _count_ok(inputs):
@@ -124,56 +132,58 @@ def block_reason(inputs: dict) -> dict | None:
 
 
 def pick_t2i(model: str | None) -> str:
-    """2.6-sunburst text-to-image only when that family was named. Otherwise 2.6-flare text-to-image. Never an edit id."""
+    """Keep explicit native vector and Sunburst choices. Default to Flare."""
     m = str(model or "")
+    if m == NANO_VECTOR:
+        return m
     if "2.6-sunburst" in m and not m.endswith("/edit"):
         return SUNBURST
     return FLARE
 
 
 def ensure_args(args: dict) -> dict:
-    """Fill output_format=svg and n=1. Does not set quality or complexity. No-op when blocked."""
+    """Normalize a single SVG request. The native vector endpoint has no format selector."""
     if not isinstance(args, dict) or not requests_svg(args) or block_reason(args):
         return args
     out = dict(args)
     params = dict(out.get("params") or {}) if isinstance(out.get("params"), dict) else {}
-    params["output_format"] = "svg"
-    params.pop("frame_count", None)
-    params.pop("frame_duration_ms", None)
     out["params"] = params
-    out["output_format"] = "svg"
+    if out.get("model") == NANO_VECTOR:
+        for key in ("output_format", "quality", "resolution", "frame_count", "frame_duration_ms"):
+            params.pop(key, None)
+            out.pop(key, None)
+    else:
+        params.pop("frame_count", None)
+        params.pop("frame_duration_ms", None)
+        params["output_format"] = "svg"
+        out["output_format"] = "svg"
     out["count"] = 1
     out["n"] = 1
     return out
 
 
 def route(inputs: dict) -> dict:
-    """Text-to-image on 2.6, output_format=svg, n=1. A blocked job returns svg_error and is not rewritten."""
+    """Route one SVG to the selected generator. A blocked job returns svg_error and is not rewritten."""
     if not isinstance(inputs, dict) or not requests_svg(inputs):
         return inputs
     blocked = block_reason(inputs)
     if blocked:
         return {**inputs, "svg_error": blocked}
-    out = dict(inputs)
+    out = ensure_args(inputs)
     out["feature"] = "text_to_image"
     out["model"] = pick_t2i(out.get("model"))
-    params = dict(out.get("params") or {}) if isinstance(out.get("params"), dict) else {}
-    params["output_format"] = "svg"
-    params.pop("frame_count", None)
-    params.pop("frame_duration_ms", None)
-    out["params"] = params
-    out["output_format"] = "svg"
-    out["count"] = 1
-    out["n"] = 1
+    native = out["model"] == NANO_VECTOR
+    if native and out.get("refs") and not out.get("images"):
+        out["images"] = out.pop("refs")
     out["svg_route"] = "text_to_image"
-    out["svg_note"] = _line(NOTE)
+    out["svg_note"] = _line(_VECTOR_NOTE if native else NOTE)
     return out
 
 
 def choice(model: str | None) -> dict:
     picked = pick_t2i(model)
     named = bool(model) and str(model) == picked
-    reason = dict(NOTE)
+    reason = dict(_VECTOR_NOTE if picked == NANO_VECTOR else NOTE)
     if model and str(model) != picked:
         reason = {
             "zh": f"{model} 不能出 SVG，已改用 {picked}。{NOTE['zh']}",
@@ -184,6 +194,8 @@ def choice(model: str | None) -> dict:
 
 def local_usd(model: str, quality: str = "medium", resolution: str = "1k") -> float | None:
     """Still cell + $0.02. None when that cell is not in the existing table. No network."""
+    if model == NANO_VECTOR:
+        return None  # Native vector pricing comes from the price API or catalog.
     still = documented_usd(model, quality, resolution)
     if still is None:
         return None

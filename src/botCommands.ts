@@ -12,7 +12,7 @@ import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate, nearestRatio } from './generate'
 import { durationNote, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModelId } from './gifFile'
-import { svgModelId } from './svgFile'
+import { NANO_VECTOR, svgModelId } from './svgFile'
 import { t, tl } from './i18n'
 import { VIDEO_TARGETS } from './videoGraphs'
 import { type ErrorSink, errorText, fileSrc, GAP, mediaAsset, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
@@ -171,9 +171,9 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     if (!video && args.size_lock && model) lockId = model.id
   }
   const gif = !video && String(args.output_format || '').toLowerCase() === 'gif'
-  const svg = !video && !gif && String(args.output_format || '').toLowerCase() === 'svg'
+  const svg = !video && !gif && (args.model === NANO_VECTOR || String(args.output_format || '').toLowerCase() === 'svg')
   if (svg) {
-    if (wantsRefs || args.base) throw new Error(t('wsErr.svgEdit'))
+    if ((wantsRefs && args.model !== NANO_VECTOR) || args.base) throw new Error(t('wsErr.svgEdit'))
     if (Number(args.count || 1) !== 1) throw new Error(t('wsErr.svgCount'))
     const id = svgModelId(String(args.model || model?.id || ''))
     model = models.find((m) => m.id === id) ?? { id, label: id, desc: '', files: [], cloud: true, lora: null, refs: 'qwen', control: 'wavespeed' }
@@ -203,9 +203,10 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   // #128: round the asked seconds up to the model's next allowed duration (capped at its longest) and say so
   const { duration, lengths } = videoSeconds(args.duration, model)
   const notes = video ? { zh: durationNote(args.duration, duration, lengths, (k, ...a) => tl('zh', k, ...a)), en: durationNote(args.duration, duration, lengths, (k, ...a) => tl('en', k, ...a)) } : null
+  const imageResolution = args.edit_resolution ?? args.resolution
   const props = video
     ? { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? ratios[0], duration, resolution: videoResolution(args.resolution == null ? '' : String(args.resolution), model.resolutions, model.defaults?.resolution) }
-    : { prompt: String(args.prompt), workflow: model.id, ratio: imageRatio, count: svg ? 1 : Math.min(4, Math.max(1, Number(args.count) || 1)), ...(exactW && exactH ? { resolution: 'custom' as const, cw: exactW, ch: exactH } : {}) }
+    : { prompt: String(args.prompt), workflow: model.id, ratio: imageRatio, ...(typeof imageResolution === 'string' && model.id.startsWith('google/nano-banana-3/') ? { resolution: imageResolution.toUpperCase() } : {}), count: svg ? 1 : Math.min(4, Math.max(1, Number(args.count) || 1)), ...(exactW && exactH ? { resolution: 'custom' as const, cw: exactW, ch: exactH } : {}) }
   const media = video ? [...refUrls(editor, args.reference_images), ...refUrls(editor, args.reference_videos), ...refUrls(editor, args.reference_audios)] : []
   const motion = video && args.motion_video ? refUrls(editor, [args.motion_video])[0] : null
   const speech = video && args.speech_audio ? refUrls(editor, [args.speech_audio])[0] : null
@@ -232,7 +233,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     // A skill row that declares opaque output: the server flattens alpha and voids full-frame noise.
     ...(!video && args.opaque_output ? { opaqueOutput: true } : {}),
     // #708: a skill-pinned edit model's tier (e.g. pose-fission → nano-banana-pro/edit at 2k)
-    ...(!video && typeof args.edit_resolution === 'string' ? { editResolution: args.edit_resolution } : {}),
+    ...(!video && typeof imageResolution === 'string' ? { editResolution: imageResolution } : {}),
     ...(!video && args.base ? { base: refUrls(editor, [args.base])[0], strength: Number(args.base_strength) || 60 } : {}),
     ...(video && !mode && args.last_frame ? { lastFrame: refUrls(editor, [args.last_frame])[0] } : {}),
     ...(video && typeof args.generate_audio === 'boolean' ? { generateAudio: args.generate_audio } : {}),
@@ -335,6 +336,9 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
   })
 }
 
+// Explicit cloud choices bypass the user's custom workflow. Auto keeps the existing tool default.
+const toolModel = (args: Args) => typeof args.model === 'string' && args.model.includes('/') ? args.model.trim() : undefined
+
 const HANDLERS: Record<string, Handler> = {
   ...LAYOUT_HANDLERS,
   // list_models is answered by the backend (api/mcp_tools/canvas.py _list_models: paged, under the 4000-char cap);
@@ -345,17 +349,20 @@ const HANDLERS: Record<string, Handler> = {
     const edit = editOf(editor, args)
     return started(editor, actions.editVideo(editor, videoOf(editor, args.clips[0].id), edit, onError))
   },
-  edit_image: (editor, args, onError) => started(editor, actions.quickEdit(editor, imageOf(editor, args.id), String(args.prompt), onError)),
+  edit_image: (editor, args, onError) => started(editor, actions.quickEdit(editor, imageOf(editor, args.id), String(args.prompt), onError, toolModel(args), args.resolution)),
   animate_image: (editor, args, onError) => started(editor, actions.animate(editor, imageOf(editor, args.id), String(args.prompt), onError, args.loop !== false)),
   upscale_image: (editor, args, onError) => {
     const factor = args.factor === 4 ? 4 : 2
     const shape = imageOf(editor, args.id)
-    return started(editor, args.creative ? actions.creativeUpscale(editor, shape, factor, String(args.style ?? ''), 0.3, onError) : actions.upscale(editor, shape, factor, onError))
+    const model = toolModel(args)
+    return started(editor, args.creative
+      ? actions.creativeUpscale(editor, shape, factor, String(args.style ?? ''), 0.3, onError, args.resolution, model)
+      : actions.upscale(editor, shape, factor, onError, args.resolution, model))
   },
   remove_background: (editor, args, onError) => started(editor, actions.cutout(editor, imageOf(editor, args.id), onError)),
   expand_image: (editor, args, onError) => started(editor, actions.expand(editor, imageOf(editor, args.id),
     { l: Number(args.left) || 0, t: Number(args.top) || 0, r: Number(args.right) || 0, b: Number(args.bottom) || 0 }, String(args.prompt ?? ''), onError)),
-  split_layers: (editor, args, onError) => started(editor, actions.splitLayers(editor, imageOf(editor, args.id), Number(args.layers) || 4, String(args.prompt ?? ''), onError)),
+  split_layers: (editor, args, onError) => started(editor, actions.splitLayers(editor, imageOf(editor, args.id), Number(args.layers) || 4, String(args.prompt ?? ''), onError, toolModel(args), args.resolution)),
   change_angle: (editor, args, onError) => started(editor, actions.angles(editor, imageOf(editor, args.id), Number(args.horizontal) || 0, Number(args.vertical) || 0, Number(args.zoom ?? 5), onError)),
   replace_text: (editor, args, onError) => started(editor, actions.editText(editor, imageOf(editor, args.id), [[String(args.from), String(args.to)]], onError)),
   edit_region: (editor, args, onError) => started(editor, actions.editRegion(editor, imageOf(editor, args.id), regionOf(args), String(args.prompt), onError)),

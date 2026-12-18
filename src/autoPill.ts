@@ -19,6 +19,7 @@ const SHORT: Record<string, string> = {
   'openai/gpt-image-2.5-sunburst/edit': 'GPT Image 2.5 Sunburst',
   'openai/gpt-image-2.5-flare/text-to-image': 'GPT Image 2.5 Flare',
   'openai/gpt-image-2.5-flare/edit': 'GPT Image 2.5 Flare',
+  'google/nano-banana-3/text-to-vector': 'Nano Banana 3 SVG',
   'google/nano-banana-2.1/text-to-image': 'Nano Banana 2.1',
   'google/nano-banana-2.1/edit': 'Nano Banana 2.1',
   'google/nano-banana-pro/edit': 'Nano Banana Pro',

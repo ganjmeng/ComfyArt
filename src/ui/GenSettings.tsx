@@ -12,6 +12,11 @@ import { Popover } from './Popover'
 import { Tip } from './Tip'
 
 const COUNTS = [1, 2, 3, 4]
+const imageResolutions = (model?: ModelDef) => {
+  const tiers = model?.resolutions?.map((tier) => tier.toUpperCase())
+  return tiers?.includes('8K') ? [...tiers.filter((t) => /^[1248]K$/.test(t)), 'custom'] : RESOLUTIONS
+}
+
 const RES_LABELS: Record<string, string> = { '1K': '1K', '2K': '2K', custom: t('common.custom') }
 
 function Dim({ label, value, onCommit }: { label: string; value: number; onCommit: (v: number) => void }) {
@@ -147,7 +152,7 @@ export function GenSettings({ p, video, quality, tiers, caps, update, complexiti
       {!video && (
         <>
           <div className="ca-gen__label">{t('genSettings.resolution')}</div>
-          <Chips value={p.resolution} options={RESOLUTIONS.map((r) => [r, RES_LABELS[r]] as [string, string])} onPick={(r) => update({ resolution: r })} gen />
+          <Chips value={p.resolution} options={imageResolutions(caps).map((r) => [r, RES_LABELS[r] ?? r] as [string, string])} onPick={(r) => update({ resolution: r })} gen />
           {p.resolution === 'custom' && (
             <div className="ca-style__row">
               <Dim label="W" value={p.cw} onCommit={(cw) => update({ cw })} />

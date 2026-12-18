@@ -1,0 +1,119 @@
+"""Offline WaveSpeed contracts for manual Nano Banana 3 picks."""
+import json
+from pathlib import Path
+
+import pytest
+
+from ComfyArt.api import wavespeed
+
+
+PREFIX = "google/nano-banana-3/"
+CATALOG = json.loads((Path(__file__).parent / "fixtures/wavespeed_catalog_subset.json").read_text())
+IMAGE = "https://example.com/source.png"
+
+
+@pytest.fixture(autouse=True)
+def local_catalog(monkeypatch):
+    async def catalog(refresh=False):
+        return CATALOG
+
+    monkeypatch.setattr(wavespeed, "catalog", catalog)
+
+
+def schema(endpoint):
+    return CATALOG[PREFIX + endpoint]["api_schema"]["api_schemas"][0]["request_schema"]
+
+
+@pytest.mark.parametrize(("feature", "endpoint", "tiers"), [
+    ("text_to_image", "text-to-image", ["1k", "2k", "4k", "8k"]),
+    ("image_edit", "edit", ["1k", "2k", "4k", "8k"]),
+    ("upscale_image", "upscale", ["2k", "4k", "8k"]),
+    ("split_layers", "layer-decomposition", ["1k", "2k", "4k"]),
+])
+async def test_manual_picker(feature, endpoint, tiers):
+    model = PREFIX + endpoint
+    group = (await wavespeed.grouped_models())[feature]
+    row = next(row for row in group["models"] if row["id"] == model)
+    assert group["default"] != model
+    assert wavespeed.resolve_model(feature, model) == model
+    assert [tier.lower() for tier in row["resolutions"]] == tiers
+    if endpoint == "edit":
+        assert row["max_images"] == 14
+
+
+async def test_edit_payload_and_quote_use_same_8k_reference_count():
+    model = PREFIX + "edit"
+    refs = [f"https://example.com/ref-{i}.png" for i in range(14)]
+    inputs = {"images": refs, "prompt": "Keep the subject", "resolution": "8k", "ratio": "3:4"}
+    payload = await wavespeed.build_payload(None, schema("edit"), inputs, model)
+    priced = await wavespeed.priced_inputs(model, inputs)
+    assert payload["resolution"] == priced["resolution"] == "8k"
+    assert payload["aspect_ratio"] == priced["aspect_ratio"] == "3:4"
+    assert payload["images"] == refs
+    assert len(priced["images"]) == len(payload["images"])
+
+
+async def test_edit_rejects_more_than_14_references():
+    model = PREFIX + "edit"
+    refs = [f"https://example.com/ref-{i}.png" for i in range(15)]
+    inputs = {"images": refs, "prompt": "Keep the subject", "resolution": "8k"}
+    with pytest.raises(wavespeed.WaveSpeedError):
+        await wavespeed.build_payload(None, schema("edit"), inputs, model)
+    with pytest.raises(wavespeed.WaveSpeedError):
+        await wavespeed.priced_inputs(model, inputs)
+
+
+@pytest.mark.parametrize("count", [3, 6])
+async def test_layer_count_reaches_provider(count):
+    endpoint = "layer-decomposition"
+    model = PREFIX + endpoint
+    inputs = {"image": IMAGE, "layers": count, "resolution": "4k"}
+    payload = await wavespeed.build_payload(None, schema(endpoint), inputs, model)
+    assert payload["num_layers"] == count
+    assert payload["resolution"] == "4k"
+
+
+@pytest.mark.parametrize("count", [2, 7])
+async def test_layer_count_outside_provider_range_is_rejected(count):
+    endpoint = "layer-decomposition"
+    with pytest.raises(wavespeed.WaveSpeedError):
+        await wavespeed.build_payload(None, schema(endpoint), {"image": IMAGE, "layers": count}, PREFIX + endpoint)
+
+
+@pytest.mark.parametrize(("tool", "endpoint", "args", "actual", "tier"), [
+    ("generate_image", "text-to-image", {"resolution": "8k"}, "text-to-image", "8k"),
+    ("generate_image", "text-to-image", {"refs": ["shape:photo"], "resolution": "4k"}, "edit", "4k"),
+    ("generate_image", "text-to-vector", {"refs": ["shape:photo"], "output_format": "svg"}, "text-to-vector", None),
+    ("edit_image", "edit", {"id": "shape:photo"}, "edit", "1k"),
+    ("split_layers", "layer-decomposition", {"id": "shape:photo", "layers": 5}, "layer-decomposition", None),
+    ("upscale_image", "upscale", {"id": "shape:photo", "factor": 4}, "upscale", "4k"),
+])
+def test_manual_plan_preserves_explicit_model(tool, endpoint, args, actual, tier):
+    from ComfyArt.api.mcp_tools import canvas
+    from ComfyArt.bot.plan_quote import normalize_steps
+
+    raw = {"tool": tool, "model": PREFIX + endpoint, "arguments": {"prompt": "poster", **args}}
+    [step] = normalize_steps([raw])
+    assert "model" not in raw["arguments"] and "svg_blocked" not in step
+    model, inputs = canvas.quote_route(tool, step["arguments"], catalog=CATALOG)
+    assert model == PREFIX + actual
+    assert inputs.get("resolution") == tier
+    if actual in ("edit", "text-to-vector"):
+        assert inputs["images"] == ["ref-1"]
+    if tool == "split_layers":
+        assert inputs["layers"] == 5
+
+
+async def test_mask_locks_ratio_and_uses_one_reference_slot():
+    model = PREFIX + "edit"
+    args = dict(prompt="redraw", images=[IMAGE] * 13, mask_image=IMAGE, width=1200, height=900,
+                background="transparent", output_format="png")
+    body = await wavespeed.build_payload(None, schema("edit"), args, model)
+    price = await wavespeed.priced_inputs(model, args)
+    assert body["mask_image"] == IMAGE and price["mask_image"] == "mask-1"
+    for fields in (body, price):
+        assert "aspect_ratio" not in fields
+        assert fields["background"] == "transparent" and fields["output_format"] == "png"
+    for change in ({"images": [IMAGE] * 14}, {"output_format": "jpeg"}, {"resolution": "16k"}):
+        with pytest.raises(wavespeed.WaveSpeedError):
+            await wavespeed.priced_inputs(model, {**args, **change})

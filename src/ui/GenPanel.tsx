@@ -94,7 +94,9 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
       const [w, h] = targetSize(next)
       Object.assign(next, { w, h })
     }
-    editor.updateShape<GeneratorShape>({ id: shape.id, type: shape.type, props: next })
+    editor.updateShape<GeneratorShape>({ id: shape.id, type: shape.type, props: next,
+      ...(patch.resolution && shape.meta.editResolution ? { meta: { ...shape.meta, editResolution: null } } : {}),
+    })
   }
   // #953: the source follows the user's action, not the model id. A model-menu pick or Auto
   // off is a manual pick even when the id equals the earlier Auto pick; Auto on drops the

@@ -109,7 +109,7 @@ _PROMPT_UNPRICED_ONE = {
     "zh": "这次生成的价格暂未确定，需要你确认后按实际价格执行。确定开始吗？",
     "en": "This generation has no price available. Confirm to run at the actual price. Start?",
 }
-_PRICE_KEYS = ("duration", "resolution", "aspect_ratio", "ratio", "size", "quality", "output_format", "frame_count", "frame_duration_ms")
+_PRICE_KEYS = ("layers", "duration", "resolution", "aspect_ratio", "ratio", "size", "quality", "output_format", "frame_count", "frame_duration_ms")
 _DROP_ARG = ("fallback", "fallback_model", "model")
 _GENERIC = {"text-to-image", "image-to-image", "edit", "image-edit", "text-to-video", "image-to-video"}
 _VIDEO_REF_KEYS = ("first_frame", "reference_images", "reference_videos", "motion_video", "speech_audio")
@@ -435,6 +435,8 @@ def normalize_steps(raw: object) -> list[dict]:
         args = step.get("arguments") if isinstance(step.get("arguments"), dict) else {}
         args = {k: v for k, v in args.items() if k not in ("fallback", "fallback_model")}
         model = str(step.get("model") or args.get("model") or "")
+        if model:
+            args["model"] = model  # A top-level pick must reach format checks and the quote router.
         blob = f"{args.get('prompt') or ''} {step.get('text') or ''}"
         merged = {**args, "prompt": blob}
         if tool == "generate_image" and _svg().requests_svg(merged):
@@ -480,7 +482,9 @@ def _quote_choice(step: dict, router: Optional[Router]) -> Optional[dict]:
     if not tool:
         return None
     try:
-        from ..api.mcp_tools.canvas import select_model
+        from ..api.mcp_tools.canvas import select_model, unregistered_model
+        if unregistered_model(tool, args):
+            return None  # Keep the supplied label for models absent from the local catalog.
         return select_model(tool, dict(args))
     except Exception:
         return None

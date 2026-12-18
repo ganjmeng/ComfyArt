@@ -14,7 +14,7 @@ import { annotated, randomSeed, type Built } from './workflows'
 import { MAX_VIDEO_REF_KINDS, VIDEO_AREAS, videoSize, type Scene } from './videoGraphs'
 import { durationNote, videoSeconds, SHOTS, STYLES, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, gifHasStill, gifModelId, gifSpec, type GifSpec } from './gifFile'
-import { svgModelId, svgSpec, type SvgSpec } from './svgFile'
+import { NANO_VECTOR, svgModelId, svgSpec, type SvgSpec } from './svgFile'
 
 export function scenesOf(shape: GeneratorShape): Scene[] {
   return (shape.meta.scenes as Scene[] | undefined) ?? []
@@ -31,7 +31,7 @@ export const videoModeOf = (shape: GeneratorShape): VideoMode => (VIDEO_MODES.in
 export const motionOf = (shape: GeneratorShape) => (shape.meta.motion as string | undefined) ?? null
 export const speechOf = (shape: GeneratorShape) => (shape.meta.speech as string | undefined) ?? null
 
-const SHORT_SIDE: Record<string, number> = { '1K': 1024, '2K': 2048 }
+const SHORT_SIDE: Record<string, number> = { '1K': 1024, '2K': 2048, '4K': 4096, '8K': 8192 }
 
 function ratioOf(ratio: string): number {
   const [a, b] = ratio.split(':').map(Number)
@@ -116,10 +116,25 @@ export function colorsOf(shape: GeneratorShape): string[] {
 /** User picks for the secondary tabs of the model menu (image_edit, image_to_video); empty while Auto is on. */
 // Auto on: never reuse an earlier manual pick (#95 product ruling) -- the agent's pick or the feature default
 export const featureModelsOf = (shape: GeneratorShape) => featurePicks(shape.props.workflow, shape.meta.featureModels)
+const NANO_IMAGE = 'google/nano-banana-3/text-to-image'
+const NANO_EDIT = 'google/nano-banana-3/edit'
+const requestedEdit = (shape: GeneratorShape) =>
+  featureModelsOf(shape).image_edit ?? (shape.props.workflow === NANO_IMAGE ? NANO_EDIT : undefined)
+
+// A preset is a provider tier, not the long edge of the canvas. A portrait
+// at the 1K preset must not become a 2K charge on either the quote or the job.
+function imageTier(shape: GeneratorShape, id?: string) {
+  const pinned = shape.meta?.editResolution
+  if (typeof pinned === 'string') return { resolution: pinned }
+  const tier = shape.props.resolution
+  return (id === NANO_IMAGE || id === NANO_EDIT) && tier in SHORT_SIDE && !shape.meta?.pixelSize
+    ? { resolution: tier.toLowerCase() } : {}
+}
+
 /** The image-edit model reference images go to: the user's pick on that tab, else the feature default (#134: backend `default`). */
 export const editModelOf = (shape: GeneratorShape) => {
   const list = FEATURE_MODELS.image_edit ?? []
-  return list.find((m) => m.id === featureModelsOf(shape).image_edit) ?? defaultOf('image_edit', list)
+  return list.find((m) => m.id === requestedEdit(shape)) ?? defaultOf('image_edit', list)
 }
 /** Input images beyond what the edit model accepts (#95): null when all fit, else how many are sent. */
 export const refOverflow = (shape: GeneratorShape) => refCap(editModelOf(shape), (baseOf(shape) ? 1 : 0) + refsOf(shape).length)
@@ -171,7 +186,7 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     ? viewUrl(await uploadImage(await paletteImage(colors), `palette-mosaic-${colors.join('').replace(/#/g, '')}.png`))
     : null
   const used = palette ? [...picked, { src: palette, mode: PALETTE_MODE }] : picked
-  const head = [shape.props.prompt, suffix, transparent && 'isolated subject on a plain white background'].filter(Boolean).join(', ')
+  const head = [shape.props.prompt, suffix, transparent && (model?.id === NANO_IMAGE ? 'isolated subject on a transparent background' : 'isolated subject on a plain white background')].filter(Boolean).join(', ')
   const hints = refHints(used).filter((hint) => hint && !head.includes(hint))
   const brandLead = head.startsWith('Use only the visual style') || head.startsWith('Use image 1 as the content reference')
   const prompt = [
@@ -238,6 +253,14 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     const opaque = shape.meta?.opaqueOutput ? { opaque_output: true as const } : {}
     const gif = gifSpec(shape.meta)
     const svg = svgSpec(shape.meta)
+    if (model.id === NANO_VECTOR) {
+      if (base) throw new Error(t('wsErr.svgEdit'))
+      if (shape.props.count !== 1) throw new Error(t('wsErr.svgCount'))
+      return wsBuilt({
+        feature: 'text_to_image', model: NANO_VECTOR, prompt, width, height,
+        images: refs.length ? refs.map(annotated) : undefined, ...sizeLock,
+      })
+    }
     if (svg) {
       // #826: SVG stays on 2.6 text-to-image, n=1. References and edit are refused.
       if (images.length || shape.props.count !== 1) throw new Error(images.length ? t('wsErr.svgEdit') : t('wsErr.svgCount'))
@@ -262,13 +285,13 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     const refPrep = [...(base ? [null] : []), ...refs.map((r) => prepOf.get(r) ?? null)].slice(0, cap)
     images.splice(cap)
     // reference images go to the image-edit feature; its default model is used unless the agent picked one
-    const askedEdit = featureModelsOf(shape).image_edit
+    const askedEdit = requestedEdit(shape)
     const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
     // Skill-pinned tier (edit_resolution) must be sent on both edit and t2i.
     // Sunburst has no size/width/height; the submitted fields are resolution + aspect_ratio.
-    const pinnedRes = typeof shape.meta.editResolution === 'string' ? { resolution: shape.meta.editResolution } : {}
+    const pinnedRes = imageTier(shape, images.length ? editModel : model.id)
     return images.length
-      ? wsBuilt({ feature: 'image_edit', model: editModel, prompt, images, width, height, ...pinnedRes, seed, negative_prompt, png: transparent, prep: refPrep.some(Boolean) ? refPrep : undefined, ...sizeLock, ...opaque })
+      ? wsBuilt({ feature: 'image_edit', model: editModel, prompt, images, width, height, ...pinnedRes, seed, negative_prompt, png: transparent, ...(transparent && editModel === NANO_EDIT ? { params: { background: 'transparent' } } : {}), prep: refPrep.some(Boolean) ? refPrep : undefined, ...sizeLock, ...opaque })
       : wsBuilt({ feature: 'text_to_image', model: model.auto ? undefined : model.id, prompt, params: imageParams(shape, model, null, svgSpec(shape.meta)), width, height, ...pinnedRes, seed: seedOf(shape) ?? undefined, negative_prompt, png: transparent, ...sizeLock, ...opaque })
   }
   // local diffusion models are gone: cloud image models are handled above
@@ -364,6 +387,10 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
   const [width, height] = pixelSizeOf(shape)
   const gif = gifSpec(shape.meta)
   const svg = svgSpec(shape.meta)
+  if (model.id === NANO_VECTOR) {
+    if (baseOf(shape) || shape.props.count !== 1) return null
+    return { feature: 'text_to_image', model: NANO_VECTOR, width, height, images: refs.map(() => 'ref') }
+  }
   if (svg) {
     if (refs.length || baseOf(shape) || shape.props.count !== 1) return null
     return { feature: 'text_to_image', model: svgModelId(model.auto ? undefined : model.id), width, height, params: imageParams(shape, model, null, svg) }
@@ -373,15 +400,16 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
     if (gifHasStill({ base: base?.src, refs })) return null
     return { feature: 'text_to_image', model: gifModelId(model.auto ? undefined : model.id), width, height, params: imageParams(shape, model, gif) }
   }
-  const askedEdit = featureModelsOf(shape).image_edit
+  const askedEdit = requestedEdit(shape)
   const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
   const useRefs = !!(model.refs || model.control)
-  const pinnedRes = typeof shape.meta?.editResolution === 'string' ? { resolution: shape.meta.editResolution } : {}
-  return (useRefs && refs.length) || baseOf(shape) ? { feature: 'image_edit', model: editModel, width, height, ...pinnedRes } : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
+  const pinnedRes = imageTier(shape, (useRefs && refs.length) || baseOf(shape) ? editModel : model.id)
+  return (useRefs && refs.length) || baseOf(shape) ? { feature: 'image_edit', model: editModel, width, height, ...pinnedRes, ...(editModel === NANO_EDIT ? { images: [...(baseOf(shape) ? ['base'] : []), ...refs.map(() => 'ref')] } : {}) } : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
 }
 
 function imageParams(shape: GeneratorShape, model: { qualities?: string[]; complexities?: string[] } | null | undefined, gif: GifSpec | null, svg: SvgSpec | null = null): Record<string, unknown> | undefined {
   const params: Record<string, unknown> = {}
+  if (shape.props.transparent && shape.props.workflow === NANO_IMAGE) params.background = 'transparent'
   // #189: quality is sent only when the user picked a tier the schema lists. 'standard' (the card default) is not a tier.
   if (model?.qualities?.includes(shape.props.quality)) params.quality = shape.props.quality
   const complexity = shape.meta.complexity
