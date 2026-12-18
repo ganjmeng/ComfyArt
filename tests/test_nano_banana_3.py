@@ -143,3 +143,42 @@ def test_native_model_cannot_silently_become_structure_control(endpoint, mode):
     model, inputs = canvas.quote_route("generate_image", args, catalog=CATALOG)
     assert model == "" and inputs["param_blocked"] == choice["block"]
     assert choice["block"]["submitted"] is False and mode in choice["block"]["error"]
+
+
+@pytest.mark.parametrize("vector", [False, True])
+def test_native_reference_limit_before_pricing_and_dispatch(vector):
+    from ComfyArt.api.mcp_tools import canvas
+
+    args = {"model": PREFIX + ("text-to-vector" if vector else "text-to-image"), "prompt": "poster",
+            "refs": ["shape:sample"] * (15 if vector else 14)}
+    if vector:
+        args["output_format"] = "svg"
+    else:
+        args["base"] = "shape:base"
+    choice = canvas.select_model("generate_image", args)
+    model, inputs = canvas.quote_route("generate_image", args, catalog=CATALOG)
+    assert model == "" and inputs["param_blocked"] == choice["block"]
+    assert choice["block"]["submitted"] is False and "14" in choice["block"]["error"]
+    args["refs"].pop()
+    model, inputs = canvas.quote_route("generate_image", args, catalog=CATALOG)
+    assert model == PREFIX + ("text-to-vector" if vector else "edit")
+    assert len(inputs["images"]) == 14
+
+
+async def test_overflow_skips_only_the_affected_plan_step():
+    from ComfyArt.api.mcp_tools.canvas import quote_route
+    from ComfyArt.bot.plan_quote import build_quote
+
+    priced = []
+
+    async def price(model, inputs):
+        priced.append((model, len(inputs["images"])))
+        return 0.05
+
+    steps = [{"tool": "generate_image", "arguments": {
+        "model": PREFIX + "text-to-image", "prompt": "collage", "refs": ["shape:item"] * n,
+    }} for n in (15, 14)]
+    quote = await build_quote(steps, "en", threshold=0, pricer=price, router=quote_route, models_for=lambda _: [])
+    assert priced == [(PREFIX + "edit", 14)]
+    assert quote.lines[0].reason == "param_blocked" and quote.lines[0].units == 0
+    assert quote.lines[1].amount == 0.05 and quote.units == 1

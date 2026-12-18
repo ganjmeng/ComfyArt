@@ -718,6 +718,7 @@
   "genPanel.referenceImage": "Reference image",
   "genPanel.referenceStrength": "Reference strength",
   "genPanel.referenceToVideo": "References",
+  "genPanel.nanoLimit": "Nano Banana 3 accepts {0} images including the base. You have {1}. Remove an image or switch models.",
   "genPanel.refsCapped": "This model takes up to {0} reference images; only the first {0} will be sent",
   "genPanel.speechAudio": "Speech",
   "genPanel.storyboard": "Storyboard",

@@ -649,6 +649,10 @@ LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
            "genPanel.editSize": EDIT_SIZE_LOCALE[lang],
+           "genPanel.nanoLimit": {
+               "en": "Nano Banana 3 accepts {0} images including the base. You have {1}. Remove an image or switch models.",
+               "zh": "Nano Banana 3 含底图最多支持 {0} 张，当前 {1} 张。请减少图片或切换模型。",
+           }[lang],
            "wsErr.nanoStructure": NANO_STRUCTURE_LOCALE[lang],
            "wsErr.userRatioUnsupported": RATIO_REFUSAL_LOCALE_994[lang],
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],

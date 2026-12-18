@@ -312,6 +312,57 @@ async def test_studio_native_image_ratios(app_url, mock_ws):
             await browser.close()
 
 
+async def test_studio_native_reference_limit(app_url, mock_ws):
+    import folder_paths
+
+    model = "google/nano-banana-3/text-to-image"
+    files = [f"tile-{i}.png" for i in range(15)]
+    for i, name in enumerate(files):
+        Image.new("RGB", (64, 64), (28 + i * 13, 96, 191 - 8 * i)).save(folder_paths.STATE["base"] / "input" / name)
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page(viewport={"width": 1440, "height": 960})
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en')")
+            await page.goto(app_url + "?project=native-limit&new=1")
+            await page.locator(".tl-canvas").wait_for()
+            await page.keyboard.press("Escape")
+            await page.locator(".ca-dock .ca-split .ca-bar__btn").first.click()
+            prompt = page.locator(".ca-gen__prompt")
+            await prompt.fill("Compose a textile collection from all the supplied samples")
+            await page.evaluate("""([workflow, files]) => {
+                const e = window.__caEditor
+                const s = e.getOnlySelectedShape()
+                const [base, ...refs] = files.map(filename => '/api/view?filename=' + filename + '&type=input')
+                e.updateShape({id:s.id, type:s.type, props:{workflow},
+                    meta:{...s.meta, base, refs, colors:['#002266'], refModes:{[refs.at(-1)]:'style'}}})
+            }""", [model, files])
+            refs = page.locator(".ca-gen__ref").filter(has=page.locator(".ca-gen__refnum"))
+            send = page.locator(".ca-gen__send")
+            await pw.expect(refs).to_have_count(14)
+            await pw.expect(page.get_by_test_id("gen-notice")).to_contain_text("14")
+            if os.getenv("CA_953_SHOTS"):
+                await page.locator(".ca-gen").screenshot(path=SHOT / "reference-limit.png", animations="disabled")
+            await pw.expect(send).to_be_disabled(timeout=1500)
+            assert await page.locator(".ca-gen__refs").evaluate("""row => {
+                const cards = [...row.querySelectorAll('.ca-gen__ref')]
+                return cards.length === 15 && cards.every(el => el.offsetWidth >= 56)
+                    && row.scrollWidth <= row.clientWidth
+            }""")
+            await prompt.press("Enter")
+            await pw.expect(refs).to_have_count(14)
+            await refs.first.hover()
+            await refs.first.get_by_role("button", name="Remove", exact=True).click()
+            await pw.expect(send).to_be_enabled()
+            async with page.expect_request("**/comfyart/wavespeed/run") as pending:
+                await send.click()
+            inputs = (await pending.value).post_data_json["inputs"]
+            assert inputs["images"] == [f"{name} [input]" for name in [files[0], *files[2:]]]
+            assert "rendering of image 14" in inputs["prompt"] and "#002266" in inputs["prompt"]
+        finally:
+            await browser.close()
+
+
 async def test_canvas_explicit_nano_banana_3_reference_routes(app_url, mock_ws):
     import folder_paths
 
@@ -350,6 +401,9 @@ async def test_canvas_explicit_nano_banana_3_reference_routes(app_url, mock_ws):
             assert not rejected["ok"], rejected
             assert "Nano Banana 3" in rejected["error"], rejected
             assert "canny" in rejected["error"].lower(), rejected
+            rejected = await page.evaluate(command, {**args, "base": base, "refs": [ref] * 14})
+            assert not rejected["ok"] and "14" in rejected["error"], rejected
+            assert mock_ws["uploads"] == 2
             panorama = {"prompt": "Vertical ink scroll", "model": model, "resolution": "8k", "output_format": "png"}
             rejected = await page.evaluate(command, {**panorama, "ratio": "1:13"})
             assert not rejected["ok"], rejected

@@ -122,6 +122,23 @@ export const nanoReferenceModel = (id?: string) => id === NANO_IMAGE || id === N
 const requestedEdit = (shape: GeneratorShape) =>
   featureModelsOf(shape).image_edit ?? (shape.props.workflow === NANO_IMAGE ? NANO_EDIT : undefined)
 
+// The base occupies the first provider slot. Palette colors only enter the prompt.
+// Prefer the installed catalog, including when the editor is set on a separate tab.
+export function nanoRefConflict(workflow: string, edit: string | undefined, count: number): string {
+  const vector = workflow === NANO_VECTOR
+  if (!vector && ![NANO_IMAGE, NANO_EDIT].includes(edit ?? workflow)) return ''
+  const model = vector ? modelOf(NANO_VECTOR) : FEATURE_MODELS.image_edit?.find(m => m.id === NANO_EDIT)
+  const limit = model?.maxImages || 14
+  return count > limit ? t('genPanel.nanoLimit', limit, count) : ''
+}
+
+export function cardRefConflict(shape: GeneratorShape) {
+  if (isVideo(shape.props.workflow)) return ''
+  const model = sizeLockModel(shape) ?? modelOf(shape.props.workflow)
+  if (!model?.refs && !model?.control) return ''
+  return nanoRefConflict(model.id, requestedEdit(shape), refsOf(shape).length + Number(!!baseOf(shape)))
+}
+
 // A preset is a provider tier, not the long edge of the canvas. A portrait
 // at the 1K preset must not become a 2K charge on either the quote or the job.
 function imageTier(shape: GeneratorShape, id?: string) {
@@ -146,7 +163,8 @@ export const editModelOf = (shape: GeneratorShape) => {
   return list.find((m) => m.id === requestedEdit(shape)) ?? defaultOf('image_edit', list)
 }
 /** Input images beyond what the edit model accepts (#95): null when all fit, else how many are sent. */
-export const refOverflow = (shape: GeneratorShape) => refCap(editModelOf(shape), (baseOf(shape) ? 1 : 0) + refsOf(shape).length)
+export const refOverflow = (shape: GeneratorShape) => shape.props.workflow === NANO_VECTOR
+  ? null : refCap(editModelOf(shape), Number(!!baseOf(shape)) + refsOf(shape).length)
 export const negativeOf = (shape: GeneratorShape) => (shape.meta.negative as string | undefined) ?? ''
 /** #201: the negative prompt for this model, or undefined when its schema has no negative_prompt. */
 export const negativeFor = (shape: GeneratorShape, model: ModelDef | null | undefined) => (hasNegative(model) && negativeOf(shape).trim()) || undefined
@@ -190,6 +208,8 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   const refs = refsOf(shape)
   const model = isVideo(workflow) ? null : sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
   const colors = isVideo(workflow) ? [] : colorsOf(shape)
+  const conflict = cardRefConflict(shape)
+  if (conflict) throw new Error(conflict)
   const picked = model ? usableRefs(model, refs, refModesOf(shape)).slice(0, refLimit(model)) : []
   const base = model && model.id !== CUSTOM_GENERATE ? baseOf(shape) : null
   // Number hints by the actual provider slots, including the base and any
@@ -315,6 +335,7 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
 
 /** The price-relevant part of a generator's cloud job, without uploading any media (for the cost estimate). */
 export function estimateInputsOf(shape: GeneratorShape): Record<string, unknown> | null {
+  if (cardRefConflict(shape)) return null
   const inputs = estimateBase(shape)
   const loras = lorasOf(shape)
   // #202: quoted with the LoRAs it is submitted with, so the quote is the charge

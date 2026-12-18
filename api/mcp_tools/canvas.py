@@ -1021,7 +1021,28 @@ def select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict
     refusal is also a ``block``. Helpers (``_skill_choice``, ``linkedin_decision``,
     the Auto table) are only reached from here.
     """
-    return _select_model(action, args, catalog=catalog, cfg=cfg, user_text=user_text)
+    choice = _select_model(action, args, catalog=catalog, cfg=cfg, user_text=user_text)
+    if action != "generate_image" or not choice or choice.get("block") or choice.get("svg_error"):
+        return choice
+    # Apply the limit after routing. A skill pin or Auto can change the endpoint.
+    model = choice.get("edit_model") or choice.get("model")
+    if model in (_NANO_EDIT, NANO_VECTOR):
+        from .. import wavespeed
+        inputs = choice.get("_exact_args") or args
+        count = int(bool(inputs.get("base"))) + sum(bool(ref) for ref in inputs.get("refs") or [])
+        schema = wavespeed._schema((catalog or wavespeed.cached_models()).get(model))
+        images = (schema.get("properties") or {}).get("images") or {}
+        limit = images.get("maxItems")
+        if not isinstance(limit, int) or limit < 1:
+            limit = 14
+        if count > limit:
+            message = (f"Nano Banana 3 含底图最多支持 {limit} 张，当前 {count} 张。请减少图片或切换模型。"
+                       f" / Nano Banana 3 accepts {limit} images including the base. Got {count}. "
+                       "Remove images or switch models.")
+            return {"category": "reference_limit", "auto": False, "block": {
+                "status": "failed", "kind": "tooManyReferences", "submitted": False,
+                "generation_succeeded": False, "error": message, "user_message": message}}
+    return choice
 
 
 def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict | None = None,
@@ -1156,7 +1177,7 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
             clean.setdefault("layers", 4)
     else:
         choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
-    if choice.get("category") == "unsupported_control":
+    if choice.get("category") in ("unsupported_control", "reference_limit"):
         return "", {"param_blocked": choice["block"]}
     if choice.get("block") or choice.get("svg_error"):
         return None

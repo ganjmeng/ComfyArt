@@ -9,7 +9,7 @@ import { bakeToImage, createMockup } from './mockup'
 import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
 import { CanvasInputError, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
-import { capRefs, createGenerator, generate, nanoReferenceModel, nearestRatio } from './generate'
+import { capRefs, createGenerator, generate, nanoRefConflict, nanoReferenceModel, nearestRatio } from './generate'
 import { durationNote, extraImageRatios, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModelId } from './gifFile'
 import { NANO_VECTOR, svgModelId } from './svgFile'
@@ -200,6 +200,10 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   // Accept the requested ratio on this route only. Keep pixel-size inference unchanged.
   const edit = !video && (wantsRefs || args.base) && args.edit_model
     ? FEATURE_MODELS.image_edit?.find((m) => m.id === args.edit_model) : undefined
+  if (!video && wantsRefs) {
+    const conflict = nanoRefConflict(model.id, lockId || edit?.id, args.refs.length + Number(!!args.base))
+    if (conflict) throw new CanvasInputError(conflict)
+  }
   const nativeRatio = !video && typeof args.ratio === 'string' && extraImageRatios(edit ?? model).includes(args.ratio)
   const ratios = video ? VIDEO_RATIOS : nativeRatio ? [...RATIOS, args.ratio] : RATIOS
   const userRatio = !video && typeof args._strict_user_ratio_994 === 'string' ? args._strict_user_ratio_994 : ''
