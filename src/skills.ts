@@ -917,12 +917,13 @@ const remove = (path: string) => deleteUserFile(`${ROOT}/${path}`)
 // quotes survive the round trip and a newline can never end the frontmatter early.
 export function toMarkdown(skill: Skill): string {
   const desc = skill.description?.replace(/\s+/g, ' ').trim()
-  return `---\nname: ${skill.name}\n${desc ? `description: ${JSON.stringify(desc)}\n` : ''}---\n\n${skill.instructions}\n`
+  const name = /^["'>|]|[\r\n]|:\s|\s#/.test(skill.name) ? JSON.stringify(skill.name) : skill.name
+  return `---\nname: ${name}\n${desc ? `description: ${JSON.stringify(desc)}\n` : ''}---\n\n${skill.instructions}\n`
 }
 
 function unquote(v: string): string {
   if (v.startsWith('"')) { try { return String(JSON.parse(v)) } catch { /* fall through */ } }
-  return v.replace(/^'(.*)'$/, '$1')
+  return v.startsWith("'") && v.endsWith("'") ? v.slice(1, -1).replace(/''/g, "'") : v
 }
 
 // Catalog descriptions are single-line even when a package uses a literal
@@ -944,7 +945,7 @@ function markdownDescription(header: string): string {
 
 export function parseMarkdown(text: string): { name: string; description: string; instructions: string } {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text)
-  const name = m ? /^name:\s*(.+)$/m.exec(m[1])?.[1].trim() ?? '' : ''
+  const name = m ? unquote(/^name:([^\r\n]*)/m.exec(m[1])?.[1].trim() ?? '') : ''
   const description = m ? markdownDescription(m[1]) : ''
   return { name, description, instructions: (m ? m[2] : text).trim() }
 }
@@ -1431,18 +1432,30 @@ function skillResourcePage(skill: Skill, files: string[], images: Record<string,
   return skillDirectoryPage('resources', [...text, ...media], args, { id: skill.id, name: skill.name })
 }
 
+// Keep the matching phrase visible even when it falls beyond the first 180 characters.
+function directoryPreview(text: string, match: number) {
+  if (text.length <= 180) return text
+  const start = skillReadBoundary(text, Math.max(0, Math.min(match - 40, text.length - 180)))
+  const end = skillReadBoundary(text, start + (start && start + 180 < text.length ? 179 : 180))
+  return (start ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '')
+}
+
 export async function skillTool(args: Record<string, unknown>): Promise<unknown> {
   if (args.action === 'list') {
     const listed = listedSkills(await loadSkillDefinitions(await installedSkillFolders()))
     const query = typeof args.query === 'string' ? args.query.trim().toLowerCase() : ''
-    const results = listed
-      .filter((s) => !query || s.id.toLowerCase().includes(query) || s.name.toLowerCase().includes(query))
-      .map((s) => {
-        const description = s.description ?? ''
-        const preview = description.length > 180 ? description.slice(0, skillReadBoundary(description, 180)) + '…' : description
-        return { id: s.id, name: s.name, description: preview, custom: !!s.custom }
-      })
-    return skillDirectoryPage('skills', results, args)
+    const direct = []
+    const related = []
+    for (const s of listed) {
+      const named = !query || s.id.toLowerCase().includes(query) || s.name.toLowerCase().includes(query)
+      const description = s.description ?? ''
+      const match = named ? 0 : description.toLowerCase().indexOf(query)
+      if (match < 0) continue
+      const item = { id: s.id, name: s.name, description: directoryPreview(description, match), custom: !!s.custom }
+      if (named) direct.push(item)
+      else related.push(item)
+    }
+    return skillDirectoryPage('skills', [...direct, ...related], args)
   }
   const id = args.id ? String(args.id) : ''
   if (args.action === 'save') {
