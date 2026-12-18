@@ -153,12 +153,71 @@ class TestAgentLoop:
             Image.new("RGB", (width, 800)).save(data, "PNG")
             return data.getvalue()
 
-        order, url = planner_crop_sheet(png(780), png(780))
+        order, url, sizes = planner_crop_sheet(png(780), png(780))
+        assert sizes == [(780, 800)] * 2
         assert order == "left to right"
         assert Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))).size == (1568, 800)
         assert planner_crop_sheet(png(781), png(780)) is None
         assert planner_crop_sheet(*[png(517)] * 3)[0] == "left to right"
         assert planner_crop_sheet(*[png(518)] * 3) is None
+
+    def test_crop_labels_use_planner_pixels_and_reject_a_changed_grid(self):
+        import base64
+        import io
+        from PIL import Image
+        from ComfyArt.bot.local_llm import _review_sheet
+
+        def crop(i, width, source=2048):
+            buf = io.BytesIO()
+            Image.new("RGB", (width, 256)).save(buf, "PNG")
+            key = ("shape:art", source, 256, 0, 0, width, 256)
+            url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+            return dict(id=str(i), review_crop=(key, url))
+
+        pair = [crop(0, 2048), crop(1, 128)]
+        assert "2048x256 at 1568x196" in _review_sheet(pair)["content"][0]["text"]
+        assert _review_sheet([*pair, crop(2, 64, source=1024)]) is None
+
+    async def test_parallel_review_keeps_thumbnail_with_medium_and_native_detail(self, monkeypatch):
+        import base64
+        import io
+        from PIL import Image
+
+        provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
+        calls = [_tc(i, "view_canvas", dict(ids=["shape:print"], max_px=limit,
+                                           crop=dict(x=0, y=0, width=w, height=2 * w)))
+                 for i, (limit, w) in enumerate([(32, 128), (96, 128), (256, 40)])]
+        requests = []
+
+        async def request(session, method, url, *, headers, json_body=None, timeout=120):
+            if not url.endswith("/chat/completions"):
+                return {"result": {"tools": [{"name": "view_canvas"}]}}
+            requests.append(json_body["messages"])
+            batch = calls if len(requests) == 1 else []
+            return {"choices": [{"message": {"content": "" if batch else "done", "tool_calls": batch}}]}
+
+        async def crop(session, endpoint, name, args):
+            h = min(args["max_px"], args["crop"]["height"])
+            buf = io.BytesIO()
+            Image.new("RGB", (h // 2, h), {32: "red", 96: "lime", 80: "blue"}[h]).save(buf, "PNG")
+            data = dict(id="shape:print", source_width=128, source_height=256,
+                        width=h // 2, height=h, crop=args["crop"])
+            return json.dumps(data), ["data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()]
+
+        monkeypatch.setattr(provider, "_request_json", request)
+        monkeypatch.setattr(provider, "_mcp_call_tool", crop)
+        turn = TurnRequest(chat_id="proof", user_text="[Review: ON]\n\nCheck the printed material.",
+                           mcp_endpoint="http://x/mcp", model="m1")
+        result = await provider.send(turn, _collect([]), TurnHandle())
+        assert not result.error and len(requests) == 2
+        assert [m["tool_call_id"] for m in requests[-1] if m["role"] == "tool"] == [c["id"] for c in calls]
+        [parts] = [m["content"] for m in requests[-1] if m["role"] == "user" and isinstance(m["content"], list)]
+        caption = parts[0]["text"]
+        assert "128x256 at 16x32" in caption and "128x256 at 48x96" in caption and "40x80" in caption
+        with Image.open(io.BytesIO(base64.b64decode(parts[1]["image_url"]["url"].split(",")[1]))) as im:
+            assert im.size == (120, 96)
+            for i, x in enumerate((8, 48, 100)):
+                assert im.getpixel((x, 16))[i] > 230
 
     @pytest.mark.parametrize("review,comparison", [(False, "ac"), (True, "ac"), (True, "ca")])
     async def test_paired_crops_keep_previous_details_at_preview_scale(self, monkeypatch, review, comparison):

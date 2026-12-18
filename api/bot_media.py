@@ -182,7 +182,7 @@ def similar_marks(rgba: Image.Image, x: int, y: int) -> dict | None:
     return None
 
 
-def planner_crop_sheet(*crops: bytes) -> tuple[str, str] | None:
+def planner_crop_sheet(*crops: bytes) -> tuple[str, str, list[tuple[int, int]]] | None:
     """Combine two or three validated previews without reducing their planner scale."""
     if not 2 <= len(crops) <= 3:
         return None
@@ -213,7 +213,7 @@ def planner_crop_sheet(*crops: bytes) -> tuple[str, str] | None:
             y += frame.height + gap
         else:
             x += frame.width + gap
-    return order, "data:image/jpeg;base64," + _encode_planner(sheet)["data"]
+    return order, "data:image/jpeg;base64," + _encode_planner(sheet)["data"], [f.size for f in frames]
 
 
 def planner_jpeg(data: bytes) -> dict:

@@ -2323,10 +2323,11 @@ def _review_sheet(items: list[dict]) -> dict | None:
     from ..api.bot_media import planner_crop_sheet
 
     labels, pixels = [], []
+    grids = {}
     for item in items:
         key, image = item["review_crop"]
         label = _crop_label(key)
-        if not label:
+        if not label or grids.setdefault(key[0], key[1:3]) != key[1:3]:
             return None
         labels.append(label)
         pixels.append(base64.b64decode(image.split(",", 1)[1]))
@@ -2336,7 +2337,12 @@ def _review_sheet(items: list[dict]) -> dict | None:
         return None  # Individual previews remain available.
     if sheet is None:
         return None
-    order, url = sheet
+    order, url, sizes = sheet
+    # The same region may be requested at different scales. Label the pixels
+    # reaching the model, including any planner-side reduction.
+    for i, (width, height) in enumerate(sizes):
+        if (width, height) != items[i]["review_crop"][0][-2:]:
+            labels[i] += f" at {width}x{height}"
     calls = ", ".join(_view_call_label(item["id"], i) for i, item in enumerate(items, 1))
     caption = f"{_TOOL_IMAGES_PREFIX}view_canvas, {order} ({calls}) by source (x,y): " + ", ".join(labels)
     return {"role": "user", "content": [
@@ -4053,7 +4059,7 @@ class LocalLlmProvider(AgentProvider):
                     # Keep all tool receipts and indices intact. Do not mutate a sent message.
                     note = f"{_TOOL_IMAGES_PREFIX}view_canvas: included in the next crop sheet."
                     messages[-2] = {"role": "user", "content": [{"type": "text", "text": note}]}
-        elif len(parsed) == 2 and all("review_crop" in item for item in parsed):
+        elif len(parsed) in (2, 3) and all("review_crop" in item for item in parsed):
             sheet = await asyncio.to_thread(_review_sheet, parsed)
         keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
         if sheet:

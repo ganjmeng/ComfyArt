@@ -254,6 +254,8 @@ AGENT_GUIDE = (
     "Can viewers identify the subject and read the main message without zooming, including essential conditions? "
     "For thumbnail review, frame the whole design. In view_canvas, max_px caps the long side. "
     "Check the returned width and height before claiming readability at a requested size. "
+    "For texture or fine lettering, compare the same region at delivery size and 1:1. "
+    "Up to three view_canvas crops in one batch may appear together. Read the displayed sizes. "
     "Report small-screen issues separately even if details are clear when enlarged. "
     "Respect explicit margins. Do not assume extra copy when none was requested. "
     "For layered delivery, check the assembled design for occlusion at the intended size. "
