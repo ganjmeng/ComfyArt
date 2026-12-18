@@ -298,9 +298,21 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
     return pairs
 
 
+_ADJUST_KEYS = ("exposure", "contrast", "highlights", "shadows", "saturation", "clarity")
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "place_image" and "adjust" in args:
+            adjust = args["adjust"]
+            if ({"skill_image", "edge_key", "clip_polygons", "_attached_image"} & args.keys()
+                    or not isinstance(args.get("id"), str) or not re.fullmatch(r"shape:\S+", args["id"])
+                    or not isinstance(adjust, dict) or not adjust
+                    or any(k not in _ADJUST_KEYS or type(v) is not int or not -100 <= v <= 100
+                           for k, v in adjust.items())):
+                raise ValueError("adjust requires one canvas image without masking and integer sliders from -100 to 100")
+            return await submit_command("place_adjusted_image", args, PROJECT.get(), SLOW_S, chat=BOT_CHAT_ID.get())
         if action == "place_image" and "clip_polygons" in args:
             rings = args["clip_polygons"]
             if ("skill_image" in args or "edge_key" in args or not isinstance(args.get("id"), str)
@@ -1605,6 +1617,12 @@ SPECS: dict[str, dict] = {
         {"id": {"type": "string", "description": "Canvas image shape id or attached image id such as loose:0. Never a URL."},
          "skill_image": _SKILL_IMAGE,
          "frame": _PLACE["frame"], **_REGION,
+         "adjust": {
+             "type": "object", "minProperties": 1, "additionalProperties": False,
+             "properties": {k: {"type": "integer", "minimum": -100, "maximum": 100} for k in _ADJUST_KEYS},
+             "description": "Optional editor sliders for a static project PNG/JPEG shape on this page. "
+             "Apply before crop to a new PNG, preserving alpha. Omitted sliders stay at zero. "
+             "Clarity changes local contrast. Use separately from masking. Up to 16 MP and 8192 px per side."},
          "clip_polygons": {
              "type": "array", "minItems": 1, "maxItems": 16,
              "items": {"type": "array", "minItems": 3, "maxItems": 128,

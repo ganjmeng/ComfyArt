@@ -1,4 +1,4 @@
-"""MCP crops and edge keys create new editable placements without altering the source."""
+"""MCP image edits create new editable placements without altering the source."""
 
 import json
 from base64 import b64decode
@@ -325,6 +325,45 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 assert png.getpixel((100, 100)) == (80, 130, 200, 255)
                 assert png.getpixel((193, 223))[3] == png.getpixel((0, 0))[3] == 0
                 assert png.getpixel((302, 22))[3] == 255
+
+            adjust = {"contrast": 60}
+            adjusted = {**exact, "id": keyed_id, "x": 160, "adjust": adjust}
+            before = await page.evaluate(children, frame_id)
+            for invalid in (
+                {"adjust": {}}, {"adjust": {"contrast": True}}, {"adjust": {"contrast": 1.5}},
+                {"adjust": {"contrast": 101}}, {"adjust": {"unknown": 0}},
+                {"edge_key": edge_key}, {"clip_polygons": [outer]},
+            ):
+                assert (await call("place_image", {**adjusted, **invalid}))["isError"]
+            assert await page.evaluate(children, frame_id) == before
+            placed = await call("place_image", adjusted)
+            assert not placed["isError"]
+            result = json.loads(placed["content"][0]["text"])
+            adjusted_id = result.pop("id")
+            assert result.pop("adjust") == adjust
+            assert result == pytest.approx(receipt)
+            edited = await page.evaluate("""([sourceId, editedId]) => {
+              const editor = window.__caEditor;
+              const source = editor.getShape(sourceId);
+              const edited = editor.getShape(editedId);
+              return {source, edited, asset: editor.getAsset(edited.props.assetId)};
+            }""", [keyed_id, adjusted_id])
+            assert edited["source"] == keyed_state["keyed"]
+            assert edited["edited"]["parentId"] == frame_id
+            assert edited["edited"]["x"] == 160
+            assert edited["edited"]["props"]["crop"] == clone["props"]["crop"]
+            adjusted_src = edited["asset"]["props"]["src"]
+            assert edited["asset"]["id"] != keyed_state["keyedAsset"]["id"] and adjusted_src != keyed_src
+            adjusted_file = await page.request.get(urljoin(page.url, adjusted_src))
+            unchanged = await page.request.get(urljoin(page.url, keyed_src))
+            assert adjusted_file.ok and unchanged.ok
+            keyed_bytes = await keyed_file.body()
+            assert await unchanged.body() == keyed_bytes
+            with Image.open(BytesIO(keyed_bytes)) as before_png, Image.open(BytesIO(await adjusted_file.body())) as png:
+                assert png.format == "PNG" and png.mode == "RGBA" and png.size == before_png.size
+                assert png.getchannel("A").tobytes() == before_png.getchannel("A").tobytes()
+                red, _, blue, _ = png.getpixel((100, 100))
+                assert red < 80 and blue > 200
 
             source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
             assert source.ok and await source.body() == SOURCE

@@ -2,6 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
+import { adjustedCanvas, NO_ADJUST } from './adjust'
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { chatIdAtom, settingsAtom } from './bot'
 import { canvasBlob } from './canvasBlob'
@@ -178,18 +179,29 @@ function sourceClip(rings: unknown, width: number, height: number) {
   return path
 }
 
-async function placeMaskedImage(editor: Editor, args: Args, clip: boolean) {
+const ADJUST_KEYS = ['exposure', 'contrast', 'highlights', 'shadows', 'saturation', 'clarity']
+
+async function placeRasterCopy(editor: Editor, args: Args, mode: 'clip' | 'key' | 'adjust') {
+  const adjust = mode === 'adjust'
+  const clip = mode === 'clip'
+  if (adjust) {
+    const sliders = args.adjust
+    if ('edge_key' in args || 'clip_polygons' in args || 'skill_image' in args || '_attached_image' in args ||
+        !sliders || typeof sliders !== 'object' || Array.isArray(sliders) || !Object.keys(sliders).length ||
+        Object.entries(sliders).some(([k, v]) => !ADJUST_KEYS.includes(k) || typeof v !== 'number' ||
+          !Number.isInteger(v) || Math.abs(v) > 100)) throw new CanvasInputError('Invalid image adjustment')
+  } else if ('adjust' in args) throw new CanvasInputError('Use adjust separately from masking')
   const source = shapeOf(editor, args.id)
   const asset = projectRaster(editor, source)
   const key = args.edge_key
   if (clip && 'edge_key' in args) throw new CanvasInputError('Use clip_polygons or edge_key separately')
-  if (!clip && (!key || typeof key.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(key.color) ||
+  if (mode === 'key' && (!key || typeof key.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(key.color) ||
       !Number.isInteger(key.tolerance) || key.tolerance < 0 || key.tolerance > 100 ||
       !Number.isInteger(key.softness) || key.softness < 0 || key.softness > 128)) {
     throw new CanvasInputError('Invalid edge_key color, tolerance or softness')
   }
   if (source.type !== 'image' || !asset || editor.getAncestorPageId(source) !== editor.getCurrentPageId()) {
-    throw new CanvasInputError('Image masking needs a static project PNG or JPEG on this page')
+    throw new CanvasInputError('Image processing needs a static project PNG or JPEG on this page')
   }
   const { frame, x, y, props, metrics } = imagePlacement(editor, args, asset.props)
   const revision = artboardContentRevision(editor, frame)
@@ -209,15 +221,17 @@ async function placeMaskedImage(editor: Editor, args: Args, clip: boolean) {
   image.src = src
   await image.decode()
   if (image.naturalWidth !== w || image.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
-  const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
+  const canvas = adjust
+    ? adjustedCanvas(image, { ...NO_ADJUST, ...args.adjust })
+    : Object.assign(document.createElement('canvas'), { width: w, height: h })
   const ctx = canvas.getContext('2d')!
-  if (path) ctx.clip(path, 'evenodd')
-  ctx.drawImage(image, 0, 0)
+  if (!adjust) {
+    if (path) ctx.clip(path, 'evenodd')
+    ctx.drawImage(image, 0, 0)
+  }
   const pixels = ctx.getImageData(0, 0, w, h)
   let counts = null
-  if (!path) {
+  if (mode === 'key') {
     for (let i = 3; i < pixels.data.length; i += 4) {
       if (pixels.data[i] !== 255) throw new CanvasInputError('edge_key requires an opaque source')
     }
@@ -239,7 +253,7 @@ async function placeMaskedImage(editor: Editor, args: Args, clip: boolean) {
     ? edgeReviewCrop(pixels, frame, args) : {}
   const png = await canvasBlob(canvas)
   checkPlacement()
-  const ref = await uploadImage(png, path ? 'clipped.png' : 'edge-key.png')
+  const ref = await uploadImage(png, adjust ? 'adjusted.png' : path ? 'clipped.png' : 'edge-key.png')
   const media = await toMedia(ref, 'image')
   checkPlacement()
   let id!: TLShapeId
@@ -248,7 +262,7 @@ async function placeMaskedImage(editor: Editor, args: Args, clip: boolean) {
     editor.updateShape<TLImageShape>({ id, type: 'image', props: { ...props, altText: source.props.altText } })
   })
   if (editor.getShape(id)?.parentId !== frame.id) throw new CanvasInputError('Could not place the image')
-  return { id, ...metrics, ...counts, ...hint }
+  return { id, ...metrics, ...counts, ...hint, ...(adjust ? { adjust: args.adjust } : {}) }
 }
 
 const MAX_SHAPES = 300
@@ -987,9 +1001,11 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
     return { id }
   },
-  place_keyed_image: (editor, args) => placeMaskedImage(editor, args, false),
-  place_clipped_image: (editor, args) => placeMaskedImage(editor, args, true),
+  place_keyed_image: (editor, args) => placeRasterCopy(editor, args, 'key'),
+  place_clipped_image: (editor, args) => placeRasterCopy(editor, args, 'clip'),
+  place_adjusted_image: (editor, args) => placeRasterCopy(editor, args, 'adjust'),
   place_image: (editor, args) => {
+    if ('adjust' in args) throw new CanvasInputError('Image adjustment requires the updated server')
     if ('edge_key' in args || 'clip_polygons' in args) throw new CanvasInputError('Image masking requires the updated server')
     if (args.skill_image !== undefined || args._attached_image !== undefined) return placeSourceImage(editor, args)
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
