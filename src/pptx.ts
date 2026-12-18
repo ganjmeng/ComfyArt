@@ -1,11 +1,12 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import PptxGenJS from 'pptxgenjs'
-import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
+import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLFrameShape, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { cssFamily } from './fontName'
 import { alphaOf } from './palette'
 import { download } from './psd'
 import type { RichDoc } from './richText'
+import { artboardStyle } from './shapes/ArtboardShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 
@@ -189,7 +190,18 @@ export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boo
       continue
     }
     const frame = group.length === 1 ? editor.getShape(group[0]) : null
-    if (frame?.type === 'frame') slide.background = { color: 'FFFFFF' }
+    if (frame?.type === 'frame') {
+      const { fill } = artboardStyle(frame as TLFrameShape)
+      const color = fill && /^#[0-9a-f]{6}$/i.test(fill) ? hex(fill) : 'FFFFFF'
+      // The first frame defines the deck. Keep other aspect ratios inside their fitted bounds.
+      if (color !== 'FFFFFF' && (ox > 1e-6 || oy > 1e-6)) {
+        slide.addShape(pptx.ShapeType.rect, {
+          x: ox, y: oy, w: w * k, h: h * k, fill: { color }, line: { type: 'none' },
+        })
+      } else {
+        slide.background = { color }
+      }
+    }
     for (const s of leaves(editor, group)) await addObject(editor, pptx, slide, s, place(editor.getShapePageBounds(s)!), k, scale, ctx)
   }
   const data = (await pptx.write({ outputType: 'uint8array' })) as Uint8Array

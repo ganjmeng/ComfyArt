@@ -22,6 +22,7 @@ const shapes: Record<string, { type: string; x: number; y: number; w: number; h:
   'shape:f2': { type: 'frame', x: 0, y: 700, w: 400, h: 300 },
   // #169: a frame holding text boxes and a solid rect, for the editable-text PPT
   'shape:f3': { type: 'frame', x: 0, y: 1100, w: 800, h: 600 },
+  'shape:f4': { type: 'frame', x: 0, y: 1900, w: 600, h: 600 },
   'shape:t1': { type: 'ca-text', x: 100, y: 1200, w: 400, h: 100 },
   'shape:t2': { type: 'ca-text', x: 100, y: 1500, w: 400, h: 100 },
   'shape:r1': { type: 'ca-vector', x: 100, y: 1400, w: 200, h: 100 },
@@ -36,9 +37,11 @@ const props: Record<string, Record<string, unknown>> = {
   'shape:t2': { text: '紧排文字\nNext', font: 'Inter', size: 24, weight: 400, line: 1.6, letter: -2.5, color: '#112233', align: 'left' },
   'shape:r1': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#FF0000', stroke: '', strokeWidth: 0, radius: 0, w: 200, h: 100 },
 }
+const fills: Record<string, string> = { 'shape:f3': '#172a46', 'shape:f4': '#defabc' }
 const toImageCalls: unknown[] = []
 const editor = {
-  getShape: (id: string) => shapes[id] && { id, type: shapes[id].type, meta: {}, rotation: 0, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
+  getShape: (id: string) => shapes[id] && { id, type: shapes[id].type, meta: fills[id] ? { style: { fill: fills[id] } } : {},
+    rotation: 0, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
   getShapePageBounds: (ref: string | { id: string }) => { const s = shapes[typeof ref === 'string' ? ref : ref.id]; return { x: s.x, y: s.y, w: s.w, h: s.h, maxX: s.x + s.w, maxY: s.y + s.h } },
   getSelectedShapeIds: () => [],
   getDocumentSettings: () => ({ name: 'Export: test/1' }),
@@ -122,7 +125,7 @@ g.document = { createElement: () => ({ getContext: () => ({
   save() {}, restore() {}, measureText: () => ({ fontBoundingBoxAscent: 22, fontBoundingBoxDescent: 5 }),
 }) }) }
 // #176: pptx now goes through download() too (written, then each paragraph's duplicate <a:pPr> stripped).
-for (const [fmt, ids, scale] of [['pptx', ['shape:f1', 'shape:f2'], 1], ['pptx-text', ['shape:f3'], 2]] as const) {
+for (const [fmt, ids, scale] of [['pptx', ['shape:f1', 'shape:f2'], 1], ['pptx-text', ['shape:f3', 'shape:f4'], 2]] as const) {
   result[fmt] = await recordExport(fmt, fmt, [...ids], scale)
 }
 // #169: clicking Export with untouched defaults uses 2x

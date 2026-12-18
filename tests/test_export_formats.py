@@ -159,9 +159,17 @@ def test_pptx_editable_text_keeps_text_runs(exported):
     with zipfile.ZipFile(out / "pptx-text-Export_ test_1.pptx") as z:
         assert z.testzip() is None
         names = z.namelist()
-        assert [n for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)] == ["ppt/slides/slide1.xml"]
+        assert [n for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)] == ["ppt/slides/slide1.xml", "ppt/slides/slide2.xml"]
         assert [n for n in names if n.startswith("ppt/media/") and not n.endswith("/")] == []  # nothing rasterized
         slide = ET.fromstring(z.read("ppt/slides/slide1.xml"))
+        square = ET.fromstring(z.read("ppt/slides/slide2.xml"))
+    assert slide.find(".//{*}bg//{*}srgbClr").get("val") == "172A46"
+    # The second board fits the slide height, with unpainted space on both sides.
+    rect = square.find(".//{*}sp/{*}spPr")
+    assert rect.find(f"{a}solidFill/{a}srgbClr").get("val") == "DEFABC"
+    pos, size = rect.find(f"{a}xfrm/{a}off"), rect.find(f"{a}xfrm/{a}ext")
+    assert abs(int(pos.get("x")) / EMU - 13.333 / 8) < 0.001 and int(pos.get("y")) == 0
+    assert int(size.get("cx")) == int(size.get("cy")) == round(13.333 * 0.75 * EMU)
     runs = slide.findall(f".//{a}r")
     assert [r.find(f"{a}t").text for r in runs] == ["Hello ", "可编辑文字", " mixed", "第二段", "紧排文字", "Next"]
     rpr = runs[0].find(f"{a}rPr")
