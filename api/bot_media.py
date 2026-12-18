@@ -132,7 +132,7 @@ class ImageUnreadable(Exception):
     """The chat attachment is not a local image file, or its pixels do not decode."""
 
 
-def _encode_planner(im: Image.Image) -> dict:
+def _encode_planner(im: Image.Image, source_size: tuple[int, int]) -> dict:
     frame = im.convert("RGB")
     frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
     width, height = frame.size
@@ -140,7 +140,7 @@ def _encode_planner(im: Image.Image) -> dict:
     frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY)
     raw = buf.getvalue()
     return {"data": base64.b64encode(raw).decode("ascii"), "media_type": "image/jpeg",
-            "width": width, "height": height, "jpeg_bytes": len(raw)}
+            "width": width, "height": height, "source_size": source_size, "jpeg_bytes": len(raw)}
 
 
 def planner_jpeg(data: bytes) -> dict:
@@ -172,7 +172,7 @@ def planner_jpeg(data: bytes) -> dict:
                             scale = PLANNER_LONG_EDGE / long_edge
                             im.draft("RGB", (max(1, round(width * scale)), max(1, round(height * scale))))
                         im.load()
-                        return _encode_planner(im)
+                        return _encode_planner(im, (width, height))
                     im.load()
                     # Match view_canvas contact sheets. Resolve color keys before
                     # reduction so hidden RGB cannot bleed into visible edges.
@@ -185,7 +185,7 @@ def planner_jpeg(data: bytes) -> dict:
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))
                         frame = frame.reduce(factor)
-                    return _encode_planner(frame)
+                    return _encode_planner(frame, (width, height))
         except Image.DecompressionBombError:
             raise PlannerPixelOverflow from None
         except MemoryError:

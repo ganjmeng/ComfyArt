@@ -39,6 +39,10 @@ def test_view_canvas_key_normalizes_targets():
     assert _view_canvas_key("get_canvas", {"ids": ["shape:a"]}) == ""
     assert not _view_canvas_key("view_canvas", {"skill_image": {"id": "kit", "path": "photo.png"}})
     assert _view_canvas_key("view_canvas", {}) == _view_canvas_key("view_canvas", {"ids": []})
+    assert _view_canvas_key("view_canvas", {"max_px": 512.0}) == _view_canvas_key("view_canvas", {"max_px": 512})
+    assert not _view_canvas_key("view_canvas", {"max_px": "512"})
+    for ids in (["shape:a", ""], ["shape:a "], [None], "shape:a"):
+        assert not _view_canvas_key("view_canvas", {"ids": ids})
     group = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"]})
     assert group == _view_canvas_key("view_canvas", {"ids": ["shape:b", "shape:a", "shape:a"]})
     assert group != _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:c"]})
@@ -228,6 +232,39 @@ async def test_compare_nearby_display_sizes(monkeypatch, store, warm):
             with Image.open(BytesIO(data)) as image:
                 sizes.append(image.size)
         assert sizes == [(600, 450), (320, 240)]
+
+
+async def test_review_uses_actual_jpeg_size_after_cached_panorama_is_reattached(monkeypatch, store):
+    import base64
+    from io import BytesIO
+
+    from PIL import Image
+
+    def view(size):
+        return "view_canvas", {"ids": ["shape:wide"], "max_px": size}
+
+    def render(name, args, _):
+        w = min(1920, args["max_px"])  # requested limit differs from render and planner size
+        buf = BytesIO()
+        Image.new("RGB", (w, w // 4)).save(buf, "PNG")
+        return json.dumps({"width": w, "height": w // 4}), [
+            "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()]
+
+    rig = Rig(monkeypatch, [calls(view(2048), view(480)), calls(view(640), view(2048)),
+                            reply("Done")], store=store, mcp=render)
+    result, _ = await rig.send("Review the banner at both sizes.")
+    assert not result.error
+    assert rig.mcp == [view(2048), view(480), view(640)]
+    for messages, widths in zip(rig.requests[-2:], [(1568, 480), (640, 1568)], strict=True):
+        previews = [parts for m in messages if (parts := local_llm._tool_image_parts(m))
+                    and parts[1]["type"] == "image_url"]
+        for (label, part), width in zip(previews, widths, strict=True):
+            with Image.open(BytesIO(base64.b64decode(part["image_url"]["url"].split(",")[1]))) as jpeg:
+                assert jpeg.size == (width, width // 4)
+                assert f"Planner JPEG: {jpeg.width}x{jpeg.height} px" in label["text"]
+            assert set(part) == {"type", "image_url"} and set(part["image_url"]) == {"url"}
+    assert "cached" in label["text"] and "max_px=2048" in label["text"]
+    assert "Render: 1920x480 px" in label["text"]
 
 
 async def test_only_bind_exact_current_view_ids(monkeypatch, store):

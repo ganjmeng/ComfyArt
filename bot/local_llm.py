@@ -430,9 +430,18 @@ def _view_canvas_key(name: str, args: dict) -> str:
             [ids, args["crop"], args.get("max_px", 1024)], sort_keys=True, separators=(",", ":"),
         )
     # Whole-page and grouped exports use the same long-side limit as a single shape.
-    targets = sorted({str(i).strip() for i in ids if str(i).strip()}) if isinstance(ids, list) else []
-    limit = args.get("max_px") if isinstance(args, dict) else None
-    size = max(1, min(2048, limit)) if type(limit) is int and limit else 1024
+    # The renderer looks up each ID verbatim. A bad ID must reach validation
+    # instead of aliasing a valid group or the full-page preview.
+    if ids is not None and (not isinstance(ids, list) or any(
+            not isinstance(i, str) or not i or i != i.strip() for i in ids)):
+        return ""
+    targets = sorted(set(ids or []))
+    limit = args.get("max_px", 1024) if isinstance(args, dict) else 1024
+    if type(limit) is float and limit.is_integer():
+        limit = int(limit)
+    if type(limit) is not int:
+        return ""
+    size = max(1, min(2048, limit or 1024))
     return f"view:{size}:" + json.dumps(targets, separators=(",", ":"))
 
 
@@ -2072,7 +2081,7 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 
 
-def planner_image_url(url: str) -> str:
+def planner_image_url(url: str, *, size_labels: Optional[list[str]] = None) -> str:
     """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
@@ -2099,6 +2108,9 @@ def planner_image_url(url: str) -> str:
         raise LlmBudgetBlocked("image_too_large", "image decode ran out of memory")
     except (binascii.Error, ValueError, OSError, SyntaxError):
         return url
+    if size_labels is not None:
+        w, h = planned["source_size"]
+        size_labels.append(f" Render: {w}x{h} px. Planner JPEG: {planned['width']}x{planned['height']} px.")
     return f"data:{planned['media_type']};base64,{planned['data']}"
 
 
@@ -3168,7 +3180,8 @@ class LocalLlmProvider(AgentProvider):
                         done: list, lang: str, skill_cache: dict, llm_model: str,
                         run=None, cache_hits: int = 0, batch_position: int = 1,
                         viewed_canvas: Optional[set] = None, crop_baselines: Optional[dict] = None,
-                        exact_scale: bool = False) -> list[dict]:
+                        exact_scale: bool = False,
+                        preview_sizes: Optional[dict[int, str]] = None) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
         skill_key = item["skill_key"]
@@ -3298,12 +3311,18 @@ class LocalLlmProvider(AgentProvider):
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if images:
             caption = f"{_TOOL_IMAGES_PREFIX}{name}:"
+            size_labels: list[str] = []
+            parts = [{"type": "image_url", "image_url": {"url": planner_image_url(u, size_labels=size_labels)}}
+                     for u in images]
             if _tool_base(name) == "view_canvas":
                 caption += " " + _view_call_label(tc_id, batch_position)
-            out.append({"role": "user", "content": [
-                {"type": "text", "text": caption},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
-            ]})
+                # A canvas view (including a contact sheet) returns one image.
+                # The tool's width/height describe the render before JPEG resizing.
+                if len(parts) == 1 and size_labels:
+                    caption += size_labels[0]
+                    if preview_sizes is not None:
+                        preview_sizes[id(parts[0])] = size_labels[0]
+            out.append({"role": "user", "content": [{"type": "text", "text": caption}, *parts]})
         return out
 
     async def _emit_result(self, item: dict, text: str, *, emit, done: list, lang: str,
@@ -3449,6 +3468,10 @@ class LocalLlmProvider(AgentProvider):
         previews = _visible_previews(messages, loop.get("canvas_previews", ()),
                                      loop.get("keep_screenshots", KEEP_SCREENSHOTS))
         loop["canvas_previews"] = previews
+        # Keep dimensions beside live image parts, never as extra API fields.
+        previous_sizes = loop.get("preview_sizes", {})
+        preview_sizes = {id(part): previous_sizes[id(part)] for _, part in previews if id(part) in previous_sizes}
+        loop["preview_sizes"] = preview_sizes
         viewed_canvas.intersection_update(key for key, _ in previews)
         comparison = _is_view_comparison(parsed, previews.maxlen)
         exact_scale = comparison and _is_scale_pair(parsed)
@@ -3464,6 +3487,7 @@ class LocalLlmProvider(AgentProvider):
 
         def reattach(slot, source_key, image):
             label = _cached_view_caption(source_key, parsed[slot]["id"], slot + 1)
+            label += preview_sizes.get(id(image), "")
             chunks[slot].append({"role": "user", "content": [
                 {"type": "text", "text": label}, image,
             ]})
@@ -3481,7 +3505,7 @@ class LocalLlmProvider(AgentProvider):
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle, batch_position=i + 1,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
-                viewed_canvas=viewed_canvas, exact_scale=exact_scale,
+                viewed_canvas=viewed_canvas, exact_scale=exact_scale, preview_sizes=preview_sizes,
                 crop_baselines=loop.setdefault("crop_baselines", {}))
 
             if restore:
