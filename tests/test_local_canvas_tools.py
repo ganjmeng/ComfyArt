@@ -54,6 +54,40 @@ def _payload(data: dict) -> dict:
     return json.loads(_text(data))
 
 
+async def test_preview_gaps_use_returned_png_not_source_margins(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    image = Image.new("RGBA", (10, 8), (0, 0, 0, 0))
+    image.paste("#bfffff", (1, 1, 3, 3))  # exactly 64 below white on one channel
+    image.paste("#000000", (7, 5, 9, 7))
+    image.putpixel((5, 4), (0, 0, 0, 63))  # below threshold after compositing
+    buf = io.BytesIO()
+    image.save(buf, "PNG")
+    png = base64.b64encode(buf.getvalue()).decode()
+    rect = {"x": 5, "y": 6, "width": 20, "height": 16}
+    reply = {"id": "shape:f", "source_width": 30, "source_height": 30, "crop": rect,
+             "width": 10, "height": 8, "png": png}
+
+    async def submit(*args, **kwargs):
+        return dict(reply)
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    view = canvas.TOOLS["view_canvas"]["handler"]
+    args = {"ids": ["shape:f"], "max_px": 10, "crop": rect}
+    plain = await view(args)
+    assert "preview_gaps_px" not in plain
+    args["crop"] = {**rect, "contrast_against": "#ffffff"}
+    reply["contrast_margins_px"] = {"left": 2, "top": 2, "right": 2, "bottom": 2}
+    result = await view(args)
+    assert result["preview_gaps_px"] == {"x": [[3, 7]], "y": [[3, 5]]}
+    assert result["_images"] == plain["_images"] == [{"data": png, "mime": "image/png"}]
+    assert result["contrast_margins_px"] == reply["contrast_margins_px"]
+    reply["width"] = 20
+    assert "preview_gaps_px" not in await view(args)
+
+
 async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch):
     first = {"id": "shape:a", "type": "ca-text", "name": "Title", "frame": "shape:f",
              "x": 10, "y": 20, "width": 100, "height": 40}

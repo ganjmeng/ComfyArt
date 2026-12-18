@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 from .._common import view_path
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
@@ -205,6 +205,34 @@ def crop_measurements(sw, sh, x, y, width, height):
         "crop_area_percent": round(100 * width * height / (sw * sh), 4),
         "crop_margins_px": {"left": x, "top": y, "right": sw - x - width, "bottom": sh - y - height},
     }
+
+
+def _interior_gaps(occupied):
+    """Up to four widest internal runs, half-open and ordered along the axis."""
+    marks = [i for i, present in enumerate(occupied) if present]
+    gaps = [[a + 1, b] for a, b in zip(marks, marks[1:]) if b > a + 1]
+    return sorted(sorted(gaps, key=lambda gap: gap[1] - gap[0], reverse=True)[:4])
+
+
+def _preview_gaps(data, paper, width, height):
+    """Use the rendered crop, not the editor's text boxes or the original 1x margins."""
+    if (not isinstance(paper, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", paper)
+            or not all(type(n) is int and 1 <= n <= 2048 for n in (width, height))
+            or not isinstance(data, str) or len(data) > 24 * 1024 * 1024):
+        return None
+    try:
+        with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
+            if image.size != (width, height):
+                return None
+            bg = Image.new("RGBA", image.size, paper)
+            shown = Image.alpha_composite(bg, image.convert("RGBA"))
+            r, g, b, _ = ImageChops.difference(shown, bg).split()
+            # Use the same per-channel threshold as contrastMargins in botLayout.ts.
+            mask = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda n: 255 if n >= 64 else 0)
+            columns, rows = mask.getprojection()
+            return {"x": _interior_gaps(columns), "y": _interior_gaps(rows)}
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return None
 
 
 def _tile_source(shape_id, reply, crop):
@@ -636,7 +664,6 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             return {**multi_angle.mark_unknown(multi_meta, type(exc).__name__), **unresolved}
         return unresolved
     except Exception as exc:
-        import asyncio
         import aiohttp
         if multi_meta is not None and isinstance(exc, (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, OSError)):
             # The reservation stays. A timeout is not a free slot and is not a new submit.
@@ -679,6 +706,14 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
+        crop = args.get("crop")
+        if (action == "view_canvas" and isinstance(crop, dict) and "contrast_against" in crop
+                and result.get("id") and args.get("ids") == [result["id"]]
+                and result.get("crop") == {k: crop.get(k) for k in ("x", "y", "width", "height")}):
+            gaps = await asyncio.to_thread(_preview_gaps, image, crop["contrast_against"],
+                                           result.get("width"), result.get("height"))
+            if gaps is not None:
+                result["preview_gaps_px"] = gaps
     return result
 
 
@@ -1248,7 +1283,10 @@ SPECS: dict[str, dict] = {
         "unmarked source and the artboard at the target detail. For a mark on plain paper, crop tightly to its placed rectangle and set crop.contrast_against to "
         "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
-        "against the original for cut strokes; intentional bleed is fine.",
+        "against the original for cut strokes; intentional bleed is fine. "
+        "With contrast_against, preview_gaps_px gives up to four widest internal clear strips per axis "
+        "at returned PNG size, using the same threshold. x spans full-height columns, y full-width rows. "
+        "Intervals [start,end) are relative to the preview, in position order.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
