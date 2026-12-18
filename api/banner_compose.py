@@ -35,6 +35,8 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .ink_layout import align_left_ink
+
 SKILL = "youtube-channel-banner"
 PURPOSE_USER_FINAL = "user_final"
 
@@ -587,6 +589,11 @@ def layout(channel: str, tagline: str = "", schedule: str = "", *, colors: dict 
             ok = True
             for ln in lines:
                 ln.ink = _render_layer(ln).getbbox()
+                if ln.ink is not None:
+                    dx = align_left_ink(ln.ink, (tx0, tx1), ln.px)
+                    if dx:
+                        ln.x += dx
+                        ln.ink = _render_layer(ln).getbbox()
                 if ln.ink is None or not _inside(ln.ink, STRICT_CORE) or not _inside(ln.ink, HARD_BOUNDARY):
                     ok = False
                     break
