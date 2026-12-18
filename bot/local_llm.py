@@ -10,7 +10,7 @@ import time
 from collections import deque
 from itertools import groupby, islice
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Callable, NamedTuple, Optional
 
 import aiohttp
 
@@ -2588,6 +2588,65 @@ def _comparison_preview(args: dict, receipt: dict, images: list[str]) -> tuple[s
         return None
 
 
+class _ReviewView(NamedTuple):
+    parts: list[dict]
+    key: str
+    # Original two-scale rendering only. A standalone reference needs no copied pixels.
+    pair: tuple[dict, dict, list[str], str] | None
+
+
+def _prior_review_view(pending, messages, previews, viewed):
+    """Only a complete, still-visible view immediately before this assistant step can be paired."""
+    if not pending or len(messages) < 2:
+        return None
+    parts = pending.parts
+    previous = _tool_image_parts(messages[-2])
+    if not previous or len(parts) != len(previous) or any(a is not b for a, b in zip(parts, previous)):
+        return None
+    if pending.key and pending.key not in viewed:
+        return None
+    images = parts[1:]
+    visible = list(previews)[-len(images):]
+    if len(visible) != len(images) or any(p is not v for p, (_, v) in zip(images, visible)):
+        return None
+    return pending
+
+
+async def _join_review_views(prior, item, chunk, messages, previews, viewed, sizes):
+    """Keep one reference and two scales across adjacent reads, without changing a sent request."""
+    if "serial_view" not in item or not chunk or len(chunk) != 2:
+        return None
+    current = _ReviewView(chunk[1]["content"], _preview_key(item), item["serial_view"])
+    if not prior or bool(prior.pair) == bool(current.pair):
+        return current
+    # Only keep the original PNGs until the next step. Never rebuild from a planner JPEG.
+    reverse = prior.pair is not None
+    _, key, pair = prior if reverse else current
+    args, receipt, images, caption = pair
+    packed = await asyncio.to_thread(_comparison_preview, args, receipt, images)
+    if not packed or not packed[2]:
+        return current
+    url, label, _ = packed
+    part = {"type": "image_url", "image_url": {"url": url}}
+    replacement = {"role": "user", "content": [{"type": "text", "text": caption + label}, part]}
+    packed_key = "packed:" + key
+    if reverse:
+        messages[-2] = replacement
+        previews.clear()  # Both slots were the previous pair.
+        previews.append(((packed_key,), part))
+    else:
+        # Dispatch temporarily counted both sizes separately and evicted the loose
+        # reference. Its original pixels are still here. Skill images stay uncached.
+        if prior.key:
+            viewed.add(prior.key)
+        chunk[1] = replacement
+        item["packed_key"] = packed_key
+    sizes[id(part)] = label
+    viewed.discard(key)
+    viewed.add(packed_key)
+    return None
+
+
 def _is_scale_pair(calls: list[dict]) -> bool:
     """Compare two scales of the same view or the same ordered sheet."""
     keys = {_view_canvas_key(call["name"], call["args"]) for call in calls}
@@ -3836,6 +3895,14 @@ class LocalLlmProvider(AgentProvider):
                     paper=item.get("review_paper"))}} for u in images]
             if _tool_base(name) == "view_canvas":
                 caption += " " + _view_call_label(tc_id, batch_position)
+                if item.get("serial_candidate") and successful_tool:
+                    ids = args.get("ids")
+                    if (view_key.startswith("pair:") and len(parts) == 2
+                            and isinstance(ids, list) and len(ids) == 1 and _canvas_handle(ids[0])):
+                        item["serial_view"] = (args, _json_obj(result_text) or {}, images, caption)
+                    elif (len(parts) == 1 and _single_review_reference(args)
+                          and ("skill_image" in args or ids[0].startswith("loose:"))):
+                        item["serial_view"] = None
                 if view_key.startswith("pair:") and len(parts) == 2:
                     caption += " First thumbnail, then overview. Treat omitted sizes as unverified."
                     if "thumbnail_max_width" in args:
@@ -4000,8 +4067,15 @@ class LocalLlmProvider(AgentProvider):
         loop["preview_sizes"] = preview_sizes
         viewed_canvas.intersection_update(_retained_views(previews))
         comparison = _is_view_comparison(parsed, previews.maxlen)
-        if comparison and previews.maxlen == 2 and turn.user_text.startswith("[Review: ON]\n\n"):
-            _pack_comparison_views(parsed)
+        pending_view = loop.pop("serial_review", None)
+        prior_view = None
+        if previews.maxlen == 2 and turn.user_text.startswith("[Review: ON]\n\n"):
+            if comparison:
+                _pack_comparison_views(parsed)
+            elif len(parsed) == 1 and _tool_base(parsed[0]["name"]) == "view_canvas":
+                # A new image can evict the prior pair during dispatch. Validate it first.
+                prior_view = _prior_review_view(pending_view, messages, previews, viewed_canvas)
+                parsed[0]["serial_candidate"] = True
         exact_scale = comparison and _is_scale_pair(parsed)
         # The first fresh scale can evict the other requested scale before its call.
         pinned = {k: part for keys, part in previews if len(keys) == 1 for k in keys if k in viewed_canvas} if exact_scale else {}
@@ -4441,6 +4515,9 @@ class LocalLlmProvider(AgentProvider):
             batch = tuple(_view_canvas_key(item["name"], item["args"]) for item in parsed)
             previews.append((prior_keys + batch, sheet["content"][1]))
         else:
+            if len(parsed) == 1 and parsed[0].get("serial_candidate"):
+                loop["serial_review"] = await _join_review_views(
+                    prior_view, parsed[0], chunks[0], messages, previews, viewed_canvas, preview_sizes)
             _retain_comparison_crop(parsed, chunks, messages, previews, keep, lang)
             for item, ch in zip(parsed, chunks):
                 if ch:
