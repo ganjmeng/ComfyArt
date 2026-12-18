@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import {
-  DEFAULT_MAX_ASSET_SIZE, defaultHandleExternalFileAsset, defaultHandleExternalFileContent,
+  DEFAULT_MAX_ASSET_SIZE, DEFAULT_MAX_IMAGE_DIMENSION, MediaHelpers, defaultHandleExternalFileAsset, defaultHandleExternalFileContent,
   notifyIfFileNotAllowed, useEditor, useToasts, useTranslation, type Editor, type TLShape,
 } from 'tldraw'
 
@@ -10,8 +10,8 @@ import { isPdf, placePdf } from '../pdf'
 
 const GAP = 20
 const RASTER_LIMIT = 20 * 1024 * 1024
-const fileLimit = (file: File) =>
-  ['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ? RASTER_LIMIT : DEFAULT_MAX_ASSET_SIZE
+const isRaster = (file: File) => ['image/png', 'image/jpeg', 'image/webp'].includes(file.type)
+const fileLimit = (file: File) => isRaster(file) ? RASTER_LIMIT : DEFAULT_MAX_ASSET_SIZE
 
 export function importFiles(editor: Editor, accept: string) {
   const input = document.createElement('input')
@@ -45,8 +45,17 @@ export function DropHandlers({ onError }: { onError: (msg: string) => void }) {
   useEffect(() => {
     // tldraw checks the whole drop and then checks each file again during upload.
     const options = (file: File) => ({ toasts, msg, maxAssetSize: fileLimit(file) })
-    editor.registerExternalAssetHandler('file', (asset) =>
-      defaultHandleExternalFileAsset(editor, asset, options(asset.file)))
+    editor.registerExternalAssetHandler('file', async (asset) => {
+      const stored = await defaultHandleExternalFileAsset(editor, asset, options(asset.file))
+      if (stored.type !== 'image' || stored.props.isAnimated || !isRaster(asset.file)) return stored
+      // tldraw fits the placement to 5000 and honors PNG density. ComfyArt uploads the
+      // original file, so the persisted asset used by crop tools needs physical pixels.
+      const { w, h, pixelRatio } = stored.props
+      if (!pixelRatio && Math.round(Math.max(w, h)) < DEFAULT_MAX_IMAGE_DIMENSION) return stored
+      const size = await MediaHelpers.usingObjectURL(asset.file, (src) =>
+        MediaHelpers.getImageAndDimensions(src, editor.getContainer().ownerDocument))
+      return { ...stored, props: { ...stored.props, w: size.w, h: size.h, pixelRatio: 1 } }
+    })
     editor.registerExternalContentHandler('files', async ({ point, files }) => {
       const rest: File[] = []
       for (const file of files) {
