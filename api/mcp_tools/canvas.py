@@ -1262,7 +1262,10 @@ SPECS: dict[str, dict] = {
         "layers have nonzero alpha, opaque_lower_pixels among those, and shared 1x frame bounds for view_canvas "
         "crop (null if disjoint). Disjoint pairs include gap_px, the minimum 1x square-grid distance "
         "between nonzero pixels minus one (0 for edge or corner contact). For close pairs gap_crop frames "
-        "a nearest pair for view_canvas. Measures this pair only, not color changes. Check intent before moving anything. "
+        "a nearest pair for view_canvas. Overlaps may include separate_upper: axis shifts (dx,dy) and "
+        "corresponding page x,y for update_shapes, shortest listed shift first. Based on visible alpha "
+        "of this pair only, not color changes. No edits made. Positions can touch or hit other layers. "
+        "Remeasure after any canvas change. Check intent and margins before moving anything. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
          "image_overlap": {**_IDS, "minItems": 2, "maxItems": 2, "uniqueItems": True},

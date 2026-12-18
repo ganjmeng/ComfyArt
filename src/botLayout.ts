@@ -565,6 +565,50 @@ function imageGap(below: Uint8Array, above: Uint8Array, w: number, h: number) {
   return { gap_px, gap_crop: { x, y, width, height } }
 }
 
+// Keep the lower layer fixed. Moving the upper ink past the other run's
+// far edge on every shared scanline is sufficient, even for disconnected
+// silhouettes. This deliberately does not search for holes in the lower art.
+function separationMoves(below: Uint8Array, above: Uint8Array, frame: Box, layer: TLImageShape) {
+  const { w, h } = frame
+  const { x, y, props } = layer
+  const fits = (dx: number, dy: number) => x + dx >= 0 && y + dy >= 0 &&
+    x + props.w + dx <= w && y + props.h + dy <= h
+  // Clipped pixels are unknown and could appear after translating a layer.
+  if (layer.rotation || !fits(0, 0)) return []
+
+  const lowerTop = new Int32Array(w).fill(h)
+  const upperTop = new Int32Array(w).fill(h)
+  let left = 0, right = 0, up = 0, down = 0
+  for (let row = 0; row < h; row++) {
+    // The right/bottom edge sentinel contributes at most zero until the
+    // opposite layer appears in this row/column.
+    let lowerLeft = w, upperLeft = w
+    for (let col = 0; col < w; col++) {
+      const i = row * w + col
+      if (below[i]) {
+        lowerLeft = Math.min(lowerLeft, col)
+        lowerTop[col] = Math.min(lowerTop[col], row)
+      }
+      if (above[i]) {
+        upperLeft = Math.min(upperLeft, col)
+        upperTop[col] = Math.min(upperTop[col], row)
+      }
+      if (below[i]) {
+        right = Math.max(right, col - upperLeft + 1)
+        down = Math.max(down, row - upperTop[col] + 1)
+      }
+      if (above[i]) {
+        left = Math.max(left, col - lowerLeft + 1)
+        up = Math.max(up, row - lowerTop[col] + 1)
+      }
+    }
+  }
+  return [[-left, 0], [right, 0], [0, -up], [0, down]]
+    .filter(([dx, dy]) => (dx || dy) && fits(dx, dy))
+    .sort(([a, b], [c, d]) => Math.hypot(a, b) - Math.hypot(c, d))
+    .map(([dx, dy]) => ({ dx, dy, x: frame.x + x + dx, y: frame.y + y + dy }))
+}
+
 async function imageOverlap(editor: Editor, ids: TLShapeId[]) {
   if (!Array.isArray(ids) || ids.length !== 2 || ids[0] === ids[1]) {
     throw new CanvasInputError('Provide two distinct image ids')
@@ -605,7 +649,11 @@ async function imageOverlap(editor: Editor, ids: TLShapeId[]) {
       right = Math.max(right, x)
       bottom = Math.max(bottom, y)
     }
+    const movable = a.id === upper ? a : b
+    const moves = shared && !editor.getIsReadonly() && !editor.isShapeOrAncestorLocked(movable)
+      ? separationMoves(below, above, bounds, movable) : []
     return { image_overlap: {
+      ...(moves.length ? { separate_upper: moves } : {}),
       ...(shared ? {} : imageGap(below, above, w, h)),
       frame: frame.id, lower, upper, shared_pixels: shared, opaque_lower_pixels: opaque,
       bounds: shared ? { x: left, y: top, width: right - left + 1, height: bottom - top + 1 } : null,

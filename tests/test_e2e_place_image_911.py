@@ -278,6 +278,24 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             }""", nearby_id)
             touching = await overlap(corner_id, nearby_id)
             assert touching["shared_pixels"] == touching["gap_px"] == 0
+            position = {"id": nearby_id, "type": "image", "x": 140, "y": 12}
+            update = "shape => window.__caEditor.updateShape(shape) && true"
+            await page.evaluate(update, position)
+            overlapping = await overlap(corner_id, nearby_id)
+            assert overlapping["upper"] == nearby_id and overlapping["shared_pixels"] == 48
+            suggestions = overlapping["separate_upper"]
+            assert {(move["dx"], move["dy"]) for move in suggestions} == {(-12, 0), (20, 0), (0, 4)}
+            move = suggestions[0]
+            assert (move["dx"], move["dy"]) == (0, 4)
+            moved = await call("update_shapes", {"updates": [{
+                "id": nearby_id, "x": move["x"], "y": move["y"],
+            }]})
+            assert not moved["isError"]
+            assert (await overlap(corner_id, nearby_id))["shared_pixels"] == 0
+            await page.evaluate(update, {**position, "isLocked": True})
+            locked = await overlap(corner_id, nearby_id)
+            assert locked["shared_pixels"] == 48 and "separate_upper" not in locked
+            await page.evaluate(update, {"id": nearby_id, "type": "image", "isLocked": False})
             await page.evaluate("id => { window.__caEditor.deleteShapes([id]) }", nearby_id)
             # Suppressing a layer must not be reported as successful clearance.
             await page.evaluate("id => { window.__caEditor.updateShape({id, type:'image', opacity:0}) }", corner_id)
