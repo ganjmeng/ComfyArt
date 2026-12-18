@@ -574,9 +574,13 @@ def _canvas_page(text: str, offset: int) -> str | None:
     def encode(data):
         return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
-    # On oversized replies prioritize complete shape records over cross-record hints.
-    # Pagination can remove one side of a pair.
-    scene.pop("text_box_overlaps", None)
+    # Fit complete records first. A hint must never change the page boundary.
+    row_keys = {
+        "text_box_overlaps": "text_box_overlap_rows",
+        "text_box_overflows": "text_box_overflow_rows",
+        "text_box_dividers": "text_box_divider_rows",
+    }
+    hints = {key: scene.pop(key, None) for key in row_keys}
     shapes = scene.pop("shapes")
     # Large selections or page lists must not crowd out the first layer.
     first_page = {**scene, "shapes": shapes[:1]}
@@ -600,7 +604,74 @@ def _canvas_page(text: str, offset: int) -> str | None:
         batch.append(shape)
     if len(batch) < len(shapes):
         scene.update(truncated=True, next_offset=offset + len(batch))
-    out = encode({**scene, "shapes": batch})
+    page = {**scene, "shapes": batch}
+    out = encode(page)
+    visible = {s["id"]: i for i, s in enumerate(batch) if isinstance(s, dict) and isinstance(s.get("id"), str)}
+    # Offer one visible pair of each kind before spending the remaining
+    # characters on repeated overlaps. Never displace a complete record.
+    later = {s["id"] for s in shapes[len(batch):] if isinstance(s, dict) and isinstance(s.get("id"), str)}
+    queues, recheck = {}, []
+    for key, pairs in hints.items():
+        if not isinstance(pairs, list):
+            continue
+        queues[key] = []
+        for pair in pairs[:8]:
+            if not (isinstance(pair, list) and len(pair) == 2 and all(isinstance(s, str) for s in pair)):
+                continue
+            if all(s in visible for s in pair):
+                queues[key].append(pair)
+            elif any(s in later for s in pair):
+                recheck.extend(s for s in pair if s in visible and s not in recheck)
+    # Keep established overlap/overflow diagnostics ahead of inferred rules.
+    dividers = queues.pop("text_box_dividers", [])
+    records = page
+    for index in range(8):
+        for key, pairs in queues.items():
+            if index >= len(pairs):
+                continue
+            pair = pairs[index]
+            candidate = {**page, key: [*page.get(key, []), pair]}
+            packed = encode(candidate)
+            if len(packed) <= TOOL_RESULT_CAP:
+                page, out = candidate, packed
+    # Two long IDs can cost more than the remaining page budget. Prefer IDs,
+    # but if some pairs were lost, try all visible pairs as local row indices.
+    # Never take space from a pending cross-page recheck.
+    missing = any(len(page.get(key, [])) < len(pairs) for key, pairs in queues.items())
+    if missing and len(visible) == len(batch):
+        compact = dict(records)
+        for key, rows_key in row_keys.items():
+            if queues.get(key):
+                compact[rows_key] = [[visible[a], visible[b]] for a, b in queues[key]]
+        packed = encode(compact)
+        if len(packed) <= (len(out) if recheck else TOOL_RESULT_CAP):
+            page, out, missing = compact, packed, False
+    # The next read starts after these layers. Only name the visible endpoint.
+    for count in range(min(8, len(recheck)), 0, -1):
+        candidate = {**page, "text_box_recheck": recheck[:count]}
+        packed = encode(candidate)
+        if len(packed) <= TOOL_RESULT_CAP:
+            page, out = candidate, packed
+            break
+    if dividers:
+        formats = {"text_box_dividers": dividers}
+        if len(visible) == len(batch):
+            formats[row_keys["text_box_dividers"]] = [[visible[a], visible[b]] for a, b in dividers]
+        for key, pairs in formats.items():
+            candidate = {**page, key: pairs}
+            packed = encode(candidate)
+            if len(packed) <= TOOL_RESULT_CAP:
+                page, out = candidate, packed
+                break
+        else:
+            missing = True
+    if "text_box_recheck" in page:
+        return out
+    if recheck or missing:
+        # A short flag may still fit when even one full shape ID cannot.
+        packed = encode({**page, "text_box_partial": True})
+        if len(packed) <= TOOL_RESULT_CAP:
+            return packed
     return out if len(out) <= TOOL_RESULT_CAP else None
 
 

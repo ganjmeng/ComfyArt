@@ -134,29 +134,67 @@ export function shapeOf(editor: Editor, id: unknown): TLShape {
   return shape
 }
 
+// Offsets are UTF-16 code units. Never cut a surrogate pair at a preview or page edge.
+function textEnd(value: string, end: number) {
+  if (end >= value.length) return value.length
+  return /[\uDC00-\uDFFF]/.test(value[end]) && /[\uD800-\uDBFF]/.test(value[end - 1]) ? end - 1 : end
+}
+
+function textPage(shape: TLShape | undefined, offset: number) {
+  if (shape?.type !== TEXT) throw new CanvasInputError('text_offset requires one editable text ID on this page')
+  const { text, rich } = shape.props
+  const copy = rich ? plainOf(rich) : text
+  if (!Number.isSafeInteger(offset) || offset < 0 || textEnd(copy, offset) !== offset) {
+    throw new CanvasInputError('invalid text_offset; use 0 or next_text_offset')
+  }
+  // Even 512 JSON-escaped control characters fit the planner's 4000-character budget.
+  const end = textEnd(copy, offset + 512)
+  return {
+    id: shape.id, text: copy.slice(offset, end), text_offset: offset, rich_text: !!rich,
+    ...(end < copy.length ? { next_text_offset: end } : {}),
+  }
+}
+
+function patchText(shape: TLShape, patch: Args) {
+  if (shape.type !== TEXT || shape.props.rich) throw new CanvasInputError('text_patch requires a plain text layer')
+  const { find, replacement } = patch ?? {}
+  if (typeof find !== 'string' || !find || typeof replacement !== 'string' ||
+      /[\uD800-\uDFFF]/u.test(find) || /[\uD800-\uDFFF]/u.test(replacement)) {
+    throw new CanvasInputError('text_patch requires a nonempty find and a replacement string')
+  }
+  const text = shape.props.text
+  const start = text.indexOf(find)
+  if (start < 0 || start !== text.lastIndexOf(find)) {
+    throw new CanvasInputError('text_patch must match exactly once; read the current text and include more context')
+  }
+  return text.slice(0, start) + replacement + text.slice(start + find.length)
+}
+
 function nameOf(editor: Editor, shape: TLShape): string {
   if (shape.type === 'frame') return (shape as TLFrameShape).props.name
-  if (shape.type === TEXT) return (shape as TextShape).props.text.slice(0, 200)
   return mediaAsset(editor, shape)?.props.name || (shape.props as { name?: string }).name || ''
 }
 
 function describe(editor: Editor, shape: TLShape) {
   const b = editor.getShapePageBounds(shape)!
-  const parent = editor.getShape(shape.parentId as TLShapeId)
+  const frame = editor.findShapeAncestor(shape, ancestor => ancestor.type === 'frame')
   const gen = genInfoOf(shape)
   const job = jobOf(shape)
   const media = mediaAsset(editor, shape)
   const text = shape.type === TEXT ? (shape as TextShape).props : null
+  const copy = text?.rich ? plainOf(text.rich) : text?.text
   const image = shape.type === 'image' ? shape.props : null
   // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
   const crop = image?.crop
   return {
     id: shape.id,
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
-    name: nameOf(editor, shape) || undefined,
+    name: (copy === undefined ? nameOf(editor, shape) : copy.slice(0, textEnd(copy, 200))) || undefined,
+    ...(copy && copy.length > 200 ? { text_truncated: true } : {}),
+    ...(text?.rich ? { rich_text: true } : {}),
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
-    ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
+    ...(frame ? { frame: frame.id } : {}),
     ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
     ...(crop ? { crop: {
       left: image.flipX ? 1 - crop.bottomRight.x : crop.topLeft.x,
@@ -557,6 +595,14 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
     const exportIds = Array.isArray(args.export_revisions_for) ? args.export_revisions_for : null
     const verifyTexts = Array.isArray(args._verify_texts) ? args._verify_texts : null
+    if (args.text_offset !== undefined) {
+      if (exportIds || verifyTexts || args.offset !== undefined || !Array.isArray(args.ids) || args.ids.length !== 1) {
+        throw new CanvasInputError('use text_offset with one text ID and no other offsets or revision queries')
+      }
+      const page = pageOf(editor, args.page)
+      const shape = shapeOf(editor, args.ids[0])
+      return textPage(editor.getAncestorPageId(shape) === page.id ? shape : undefined, args.text_offset)
+    }
     if (exportIds || verifyTexts) {
       const frames = [...new Set(exportIds ?? [])].slice(0, MAX_SHAPES).flatMap((id) => {
         const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
@@ -724,9 +770,21 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     return exportArtboard(editor, args, chat, review)
   },
   update_shapes: (editor, args) => {
-    if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
-    const updates = (args.updates as Args[]).map((u) => {
+    const rows = args._patch_updates ?? args.updates
+    if (!Array.isArray(rows)) throw new Error('updates must be an array')
+    const patched = new Set<string>()
+    const seen = new Set<string>()
+    const updates = (rows as Args[]).map((u) => {
       const shape = shapeOf(editor, u.id)
+      if (patched.has(shape.id) || (u.text_patch !== undefined && seen.has(shape.id))) {
+        throw new CanvasInputError('duplicate layer ID in a text_patch batch')
+      }
+      seen.add(shape.id)
+      if (u.text_patch !== undefined) {
+        if (u.text !== undefined) throw new CanvasInputError('use either text_patch or text')
+        u = { ...u, text: patchText(shape, u.text_patch) }
+        patched.add(shape.id)
+      }
       if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
         throw new Error('font_size must be a finite positive number')
       }
@@ -769,7 +827,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         updated.push(id)
       }
     })
-    return { updated }
+    return { updated, ...(patched.size ? { patched: [...patched] } : {}) }
   },
   delete_shapes: (editor, args) => {
     const ids = (args.ids ?? []).map((id: string) => shapeOf(editor, id).id)

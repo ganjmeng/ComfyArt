@@ -274,28 +274,65 @@ async def _contact_sheet(args, timeout):
     return result
 
 
-def _text_box_overlaps(shapes: list) -> list[list[str]]:
-    """Compare page bounds within this browser batch, not glyphs or line spacing."""
-    frames = {}
-    pairs = []
-    for shape in shapes[:300]:  # get_canvas browser batch limit
-        if not isinstance(shape, dict) or shape.get("type") != "ca-text":
+def _text_box_hints(shapes: list) -> dict:
+    """Compare rounded page bounds in this batch. Glyphs may have different edges."""
+    parents = {}
+    dividers = {}
+    texts = []
+    for index, shape in enumerate(shapes[:300]):  # get_canvas browser batch limit
+        if not isinstance(shape, dict) or shape.get("type") not in ("ca-text", "frame", "ca-shape"):
             continue
-        frame, sid, name = shape.get("frame"), shape.get("id"), shape.get("name")
-        if not all(isinstance(v, str) and v.strip() for v in (frame, sid, name)):
+        sid = shape.get("id")
+        if not isinstance(sid, str) or not sid.strip():
             continue
         x, y, w, h = (shape.get(key) for key in ("x", "y", "width", "height"))
-        # describe() rounds to integer pixels. Height 1 is the initial layout placeholder.
-        if not all(type(v) is int for v in (x, y, w, h)) or w <= 0 or h <= 1:
+        if not all(type(v) is int for v in (x, y, w, h)) or min(w, h) <= 0:
             continue
-        siblings = frames.setdefault(frame, [])
-        for other, left, top, right, bottom in siblings:
-            if other != sid and x < right and left < x + w and y < bottom and top < y + h:
-                pairs.append([other, sid])
-                if len(pairs) == 8:
-                    return pairs
-        siblings.append((sid, x, y, x + w, y + h))
-    return pairs
+        bounds = (x, y, x + w, y + h)
+        if shape["type"] == "frame":
+            parents[sid] = index, bounds
+        elif shape["type"] == "ca-shape":
+            # Only thin rules, not panels or regular background fills.
+            frame = shape.get("frame")
+            if (shape.get("kind") == "rect" and isinstance(frame, str) and
+                    min(w, h) <= 4 and max(w, h) >= 8 * min(w, h)):
+                dividers.setdefault(frame, []).append((index, sid, bounds))
+        else:
+            frame, name = shape.get("frame"), shape.get("name")
+            # Height 1 is the initial text layout placeholder.
+            if h > 1 and all(isinstance(v, str) and v.strip() for v in (frame, name)):
+                texts.append((index, frame, sid, bounds))
+
+    frames = {}
+    overlaps, overflows, crossings = [], [], []
+    for index, frame, sid, bounds in texts:
+        x, y, right, bottom = bounds
+        if frame in parents:
+            parent_index, (left, top, far_x, far_y) = parents[frame]
+            if x < left or y < top or right > far_x or bottom > far_y:
+                # The planner may only see a prefix. Rank by when both records
+                # become available, even if the parent comes after its text.
+                overflows.append((max(index, parent_index), [sid, frame]))
+        for rule_index, rule, (left, top, far_x, far_y) in dividers.get(frame, ()):
+            # Span the whole text box on one axis, strictly inside on the other.
+            horizontal = left <= x and right <= far_x and y < top and far_y < bottom
+            vertical = top <= y and bottom <= far_y and x < left and far_x < right
+            if sid != rule and (horizontal if far_x - left > far_y - top else vertical):
+                crossings.append((max(index, rule_index), [sid, rule]))
+        if len(overlaps) < 8:
+            siblings = frames.setdefault(frame, [])
+            for other, (ox, oy, oright, obottom) in siblings:
+                if other != sid and x < oright and ox < right and y < obottom and oy < bottom:
+                    overlaps.append([other, sid])
+                    if len(overlaps) == 8:
+                        break
+            siblings.append((sid, bounds))
+    overflows.sort(key=lambda item: item[0])
+    crossings.sort(key=lambda item: item[0])
+    return {key: pairs for key, pairs in (
+        ("text_box_overlaps", overlaps), ("text_box_overflows", [pair for _, pair in overflows[:8]]),
+        ("text_box_dividers", [pair for _, pair in crossings[:8]]),
+    ) if pairs}
 
 
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
@@ -309,11 +346,16 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             args.pop("_verify_texts", None)
         if action == "add_text":
             _validate_text_style(args)
+        patches = []
+        if action == "update_shapes":
+            args.pop("_patch_updates", None)
         if action == "update_shapes" and isinstance(args.get("updates"), list):
             for update in args["updates"]:
                 if not isinstance(update, dict):
                     continue
                 _validate_text_style(update)
+                if "text_patch" in update:
+                    patches.append(update.get("id"))
                 if "font_size" in update:
                     size = update["font_size"]
                     if type(size) not in (int, float) or not 0 < size < float("inf"):
@@ -404,6 +446,9 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
             if blocked is not None:
                 return blocked
+        if patches:
+            # Old tabs require an updates array. Fail before applying any siblings there.
+            args["_patch_updates"] = args.pop("updates")
         try:
             result = await _relay_run(action, args, fallback_for, timeout)
         except UnregisteredModel as e:
@@ -411,10 +456,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if action == "get_canvas" and "text_offset" in args and "text_offset" not in result:
+            raise ValueError("Reopen the updated canvas before reading text pages")
+        if patches and result.get("patched") != patches:
+            raise ValueError("Text patch unconfirmed. Reopen the updated canvas and check the layer before retrying")
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
-            overlaps = _text_box_overlaps(result["shapes"])
-            if overlaps:
-                return {**result, "text_box_overlaps": overlaps}
+            return {**result, **_text_box_hints(result["shapes"])}
         if action == "skill":
             from ...bot.skill_output import apply_agent_visible_skill_read
             return apply_agent_visible_skill_read(result, args)
@@ -1220,18 +1267,31 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
 SPECS: dict[str, dict] = {
     "get_canvas": _tool(
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
-        "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and original pixel size, "
+        "x/y/width/height in page coordinates, frame (nearest artboard ID, including through groups), "
+        "ca-shape kind (arrows are paths), editable text font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and original pixel size, "
         "image crop (normalized left/top/right/bottom on the original as in place_image, omitted for an untrimmed default), "
         "flip_x/flip_y when mirrored, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
         "brand kit and running generations. page selects another page by id or name. "
         "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
+        "A ca-text name with text_truncated is only a preview. Read the copy with ids=[one text ID] and "
+        "text_offset=0 alone, then use next_text_offset until absent. Concatenate text chunks verbatim. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
-        "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
+        "same frame in this batch. Include frame and text IDs together for text_box_overflows: up to 8 "
+        "[text_id, frame_id] pairs where a text box extends beyond its frame's page bounds. "
+        "text_box_dividers gives up to 8 [text_id, rect_id] pairs for thin rectangles spanning a text box "
+        "inside its frame. Include nearby rules and text together. Check the actual pixels with view_canvas "
+        "before adjusting long copy or moving a rule, which may be decorative or hidden. "
+        "On tight pages text_box_overlap_rows, text_box_overflow_rows and text_box_divider_rows give equivalent pairs "
+        "as zero-based indices into this reply's shapes array. Use the records' IDs for tools. "
+        "text_box_recheck lists visible IDs of split pairs. text_box_partial flags omitted hints. "
+        "For either, finish paging, "
+        "then use get_canvas with the frame and small groups of related text IDs together. "
+        "These are box hints only. Check the frame with view_canvas for actual clipping or collisions before editing. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
-         "export_revisions_for": _IDS}),
+         "text_offset": {"type": "integer", "minimum": 0}, "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
@@ -1587,10 +1647,15 @@ SPECS: dict[str, dict] = {
         "(degrees), name (frames), text, font (family), font_size (px), letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
         "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
         "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "
-        "text IDs. A text or font update on another shape type rejects the full batch.",
+        "text IDs. For a local plain-text edit use text_patch {find,replacement} with a unique literal match "
+        "and only one update for that ID. Read back to verify. Never send text with text_patch. "
+        "text replaces the entire layer and removes rich formatting. Never rewrite from a truncated name. "
+        "A text or font update on another shape type rejects the full batch.",
         {"updates": {"type": "array", "items": _schema({
             "id": _ID, "x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT, "rotation": _POINT,
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
+            "text_patch": _schema({"find": {"type": "string", "minLength": 1}, "replacement": {"type": "string"}},
+                                  ["find", "replacement"]),
             "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
             "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
             "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
