@@ -260,6 +260,10 @@ def _band_axis(profile):
     import numpy as np
 
     low, high = np.percentile(profile, [10, 90])
+    # Narrow gutters can occupy less than a tenth of an otherwise solid grid.
+    # Retain the same edge, spacing and threshold stability checks below.
+    if high - low < 0.15:
+        low = np.percentile(profile, 5)
     # Check the border before filtering thin dividers: an edge fragment
     # may belong to another mark just outside the requested crop.
     if high - low < 0.15 or max(profile[0], profile[-1]) >= 0.4:
@@ -313,7 +317,17 @@ def _contrast_bands(shape_id, rect, reply, image):
     if peak < 24:
         return unknown
     contrast = np.minimum(1, distance / max(24, typical))
-    return {"columns": _band_axis(contrast.mean(axis=0)), "rows": _band_axis(contrast.mean(axis=1))}
+    columns = _band_axis(contrast.mean(axis=0))
+    rows = _band_axis(contrast.mean(axis=1))
+    result = {"columns": columns, "rows": rows}
+    # Projections alone cannot distinguish a gap from a differently colored mark.
+    # Keep the tool reply small and report raw samples, never inferred occupancy.
+    if rows and columns and rows["count"] * columns["count"] <= 128:
+        result["center_rgb"] = [
+            ["#" + pixels[y, x, :3].tobytes().hex().upper() for x in columns["centers_px"]]
+            for y in rows["centers_px"]
+        ]
+    return result
 
 
 async def _contact_sheet(args, timeout):
@@ -1369,7 +1383,8 @@ SPECS: dict[str, dict] = {
                  "One shape at 1x only (max_px >= crop long side, <=2048 per side and <=1048576 pixels). "
                  "For regular separated marks on an opaque plain field, leave a small clear border, exclude labels. "
                  "contrast_bands gives candidate rows/columns and center offsets in crop pixels. "
-                 "Null means uncertain. Verify visually, not an object or occupied-cell count."},
+                 "Null axes are uncertain. Only for two known axes with up to 128 intersections, center_rgb samples each center as #RRGGBB "
+                 "in rows top to bottom, left to right. Verify visually. This is not an object or occupied-cell count."},
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),

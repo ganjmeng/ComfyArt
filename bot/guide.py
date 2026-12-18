@@ -197,6 +197,8 @@ AGENT_GUIDE = (
     "use a targeted view_canvas crop to check the actual pose or detail against the request. "
     "For exact grid counts, check visible positions, not numbering. On a plain field try a label-free "
     "1x view_canvas crop with crop.measure_bands=true. Check the candidate centers against the pixels. "
+    "For an ordered pattern, compare center_rgb row by row with the requested sequence. "
+    "A center pixel alone cannot prove a mark is present or missing. Inspect discrepancies before editing. "
     "If unclear, report uncertainty. After a correction recheck the same crop. "
     "For edits that must preserve a detail, inspect the same small artboard crop before and after editing "
     "when review is enabled. Keep max_px at least as large as the crop. crop_pixels compares actual 1x "
