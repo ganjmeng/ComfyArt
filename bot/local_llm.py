@@ -455,7 +455,8 @@ def _crop_readback(args: dict, reply: dict, image: str, *, review: bool):
 
     crop = args.get("crop")
     target = reply.get("id")
-    if (not isinstance(crop, dict) or not isinstance(target, str) or not target.startswith("shape:")
+    if (not isinstance(crop, dict) or not isinstance(target, str)
+            or not (target.startswith("shape:") or (review and _review_source(target)))
             or args.get("ids") != [target] or not image.startswith("data:image/png;base64,")):
         return None
     rect = {k: crop.get(k) for k in ("x", "y", "width", "height")}
@@ -2422,7 +2423,7 @@ def _view_call_label(call_id: str, position: int) -> str:
 
 def _crop_label(key: tuple) -> str | None:
     target, _, _, x, y, w, h = key
-    return f"{target} ({x},{y}) {w}x{h}" if _canvas_handle(target) else None
+    return f"{target} ({x},{y}) {w}x{h}" if _review_source(target) else None
 
 
 def _review_sheet(items: list[dict]) -> dict | None:
@@ -2501,6 +2502,30 @@ def _is_view_comparison(calls: list[dict], keep: int) -> bool:
     return 1 < views <= keep
 
 
+def _review_source(target: object) -> bool:
+    return _canvas_handle(target) or (isinstance(target, str) and bool(re.fullmatch(r"loose:[0-9]+", target)))
+
+
+def _native_detail_request(args: dict) -> bool:
+    """Reserve a slot for a 1:1 crop, even on the same asset as the two-scale capture."""
+    from ..api.bot_media import PLANNER_LONG_EDGE
+
+    ids, crop, limit = args.get("ids"), args.get("crop"), args.get("max_px", 1024)
+    if (args.keys() - {"ids", "crop", "max_px"} or not isinstance(ids, list) or len(ids) != 1
+            or not _review_source(ids[0]) or not isinstance(crop, dict) or type(limit) is not int):
+        return False
+    if crop.keys() - {"x", "y", "width", "height", "preview_width", "contrast_against"}:
+        return False
+    if not all(type(crop.get(k)) is int and 0 <= crop[k] < 2**53 for k in ("x", "y")):
+        return False
+    w, h = crop.get("width"), crop.get("height")
+    if not all(type(n) is int and 0 < n <= PLANNER_LONG_EDGE for n in (w, h)):
+        return False
+    if "preview_width" in crop:
+        return "max_px" not in args and type(crop["preview_width"]) is int and crop["preview_width"] == w
+    return max(w, h) <= limit
+
+
 def _pack_comparison_views(calls: list[dict]) -> None:
     """Reserve one slot per design. Never reuse a loose thumbnail as a complete sheet."""
     views = [c for c in calls if _tool_base(c["name"]) == "view_canvas"]
@@ -2508,14 +2533,16 @@ def _pack_comparison_views(calls: list[dict]) -> None:
         return
     keys = [_view_canvas_key(c["name"], c["args"]) for c in views]
     targets = [c["args"].get("ids") for c in views]
-    if targets[0] == targets[1]:
+    if not any(key.startswith("pair:") for key in keys):
         return
-    for view, ids, key in zip(views, targets, keys):
-        args = view["args"]
+    details = [_native_detail_request(view["args"]) for view in views]
+    if targets[0] == targets[1] and not any(details):
+        return
+    for view, ids, key, detail in zip(views, targets, keys, details):
         if key.startswith("pair:"):
             if not (isinstance(ids, list) and len(ids) == 1 and _canvas_handle(ids[0])):
                 return
-        elif not _single_review_reference(args):
+        elif not (detail or _single_review_reference(view["args"])):
             return
     # Only the two-size view changes representation. A bundled reference must
     # still be fetched on every read, even when its path hasn't changed.
@@ -2536,7 +2563,7 @@ def _single_review_reference(args: dict) -> bool:
                 and all(isinstance(ref.get(k), str) and ref[k] for k in ("id", "path")))
     ids = args.get("ids")
     return (not args.keys() - {"ids", "max_px"} and isinstance(ids, list) and len(ids) == 1
-            and isinstance(ids[0], str) and (_canvas_handle(ids[0]) or bool(re.fullmatch(r"loose:[0-9]+", ids[0]))))
+            and _review_source(ids[0]))
 
 
 def _preview_key(item: dict) -> str:
@@ -3900,20 +3927,23 @@ class LocalLlmProvider(AgentProvider):
                     if (view_key.startswith("pair:") and len(parts) == 2
                             and isinstance(ids, list) and len(ids) == 1 and _canvas_handle(ids[0])):
                         item["serial_view"] = (args, _json_obj(result_text) or {}, images, caption)
-                    elif (len(parts) == 1 and _single_review_reference(args)
-                          and ("skill_image" in args or ids[0].startswith("loose:"))):
+                    elif len(parts) == 1 and (
+                        (item.get("native_crop") and _native_detail_request(args))
+                        or (_single_review_reference(args) and ("skill_image" in args or ids[0].startswith("loose:")))
+                    ):
                         item["serial_view"] = None
                 if view_key.startswith("pair:") and len(parts) == 2:
                     caption += " First thumbnail, then overview. Treat omitted sizes as unverified."
                     if "thumbnail_max_width" in args:
                         caption += "".join(size_labels)
-                if item.get("native_crop") and (label := _crop_label(item["review_crop"][0])):
-                    caption += f", source (x,y) {label}"
-                # The tool's width/height describe the render before JPEG resizing.
+                # Keep the source origin with the size when reattaching cached pixels.
                 if len(parts) == 1 and size_labels:
-                    caption += size_labels[0]
+                    dimensions = size_labels[0]
+                    if item.get("native_crop") and (label := _crop_label(item["review_crop"][0])):
+                        dimensions = f", source (x,y) {label}" + dimensions
+                    caption += dimensions
                     if preview_sizes is not None:
-                        preview_sizes[id(parts[0])] = size_labels[0]
+                        preview_sizes[id(parts[0])] = dimensions
             out.append({"role": "user", "content": [{"type": "text", "text": caption}, *parts]})
         return out
 

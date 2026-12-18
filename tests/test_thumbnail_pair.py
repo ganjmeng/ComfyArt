@@ -438,6 +438,8 @@ async def test_review_keeps_both_thumbnail_pairs_in_one_batch(monkeypatch, case)
 @pytest.mark.parametrize("reference_args", [
     {"skill_image": {"id": "poster", "path": "reference.png"}},
     {"ids": ["loose:1"]},
+    *[dict(ids=[target], crop=dict(x=12, y=16, width=80, height=40))
+      for target in ("shape:poster", "loose:1")],
 ])
 async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_first, reference_args, serial):
     from ComfyArt.bot.local_llm import _tool_image_parts, _tool_images, planner_image_url
@@ -447,6 +449,10 @@ async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_
     pair = ("view_canvas", dict(ids=["shape:poster"], thumbnail_width=96, max_px=320))
     views = [reference, pair] if reference_first else [pair, reference]
     reference_receipt = dict(reference[1], width=80, height=40)
+    is_crop = "crop" in reference_args
+    if is_crop:
+        reference_receipt.pop("ids")
+        reference_receipt.update(id=reference_args["ids"][0], source_width=640, source_height=320)
     pair_receipt = dict(id="shape:poster", width=320, height=160, thumbnail=dict(width=96, height=48),
                         image_order=["thumbnail", "overview"])
 
@@ -480,11 +486,16 @@ async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_
             assert "First thumbnail, then overview." in parts[0]["text"]
             expected_images = [png((96, 48), "red"), png((320, 160), "blue")]
         assert [part["image_url"]["url"] for part in parts[1:]] == [
-            planner_image_url(url) for url in expected_images
+            planner_image_url(url, review_detail=is_crop and reference_first) for url in expected_images
         ]
 
     combined = rig.requests[-2]
     receipts = {msg["tool_call_id"]: json.loads(msg["content"]) for msg in combined if msg["role"] == "tool"}
+    if is_crop:
+        detail = receipts[f"t{views.index(reference)}"]
+        assert reference_receipt.items() <= detail.items()
+        assert detail["crop_pixels"] == "baseline"
+        reference_receipt = detail
     assert receipts == {f"t{i}": reference_receipt if view == reference else pair_receipt
                         for i, view in enumerate(views)}
     assert len(list(_tool_images(combined))) == 2
@@ -494,6 +505,8 @@ async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_
     (reference_parts,) = [parts for msg in combined if (parts := _tool_image_parts(msg))
                           and f"tool_call_id=t{1 - pair_index}" in parts[0]["text"]]
     assert len(pair_parts) == len(reference_parts) == 2
+    if is_crop:
+        assert f"{reference_args['ids'][0]} (12,16) 80x40" in reference_parts[0]["text"]
     assert "thumbnail 96x48" in pair_parts[0]["text"] and "overview 320x160" in pair_parts[0]["text"]
 
     def pixels(request, reference_color):
@@ -511,10 +524,28 @@ async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_
         assert sorted(sizes) == [(80, 40), (320, 216)]
 
     pixels(combined, (0, 255, 0))
-    assert reference_parts[1]["image_url"]["url"] == planner_image_url(png((80, 40), "lime"))
+    assert reference_parts[1]["image_url"]["url"] == planner_image_url(
+        png((80, 40), "lime"), review_detail=is_crop
+    )
     skill_preview = "skill_image" in reference_args
     assert rig.mcp == ([*views, reference] if skill_preview else views)
     pixels(rig.requests[-1], (255, 255, 0) if skill_preview else (0, 255, 0))
+
+
+def test_same_design_pair_only_combines_with_a_native_detail():
+    from ComfyArt.bot.local_llm import _pack_comparison_views
+
+    ids = ["shape:detail"]
+    rect = dict(x=0, y=4, width=200, height=120)
+    for extra, packed in [
+        ({}, False), (dict(thumbnail_width=160), False),
+        (dict(crop=rect, max_px=128), False), (dict(crop=dict(rect, x=-1)), False),
+        (dict(crop=dict(rect, preview_width=180)), False),
+        (dict(crop=dict(rect, preview_width=200)), True),
+    ]:
+        pair = dict(name="view_canvas", args=dict(ids=ids, thumbnail_width=96))
+        _pack_comparison_views([pair, dict(name="view_canvas", args=dict(ids=ids, **extra))])
+        assert ("packed_key" in pair) == packed
 
 
 def test_serial_review_rejects_displaced_or_invalidated_pixels():
