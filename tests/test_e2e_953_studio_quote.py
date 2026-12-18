@@ -251,6 +251,56 @@ class ChoiceProvider(FakeProvider):
         return self.result
 
 
+async def test_studio_native_image_ratios(app_url, mock_ws):
+    model = "google/nano-banana-3/text-to-image"
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page(viewport={"width": 1440, "height": 960})
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en')")
+            await page.goto(app_url + "?project=native-ratios&new=1")
+            await page.locator(".tl-canvas").wait_for()
+            await page.keyboard.press("Escape")
+            await page.locator(".ca-dock .ca-split .ca-bar__btn").first.click()
+            await page.locator(".ca-gen__foot [data-pill=model]").click()
+            menu = page.get_by_test_id("model-menu")
+            switch = menu.get_by_role("switch")
+            if await switch.get_attribute("aria-checked") == "true":
+                await switch.click()
+            await menu.locator(f'button[title="{model}"]').click()
+            settings = page.locator(".ca-gen__foot [data-pill=settings]")
+            await settings.click()
+            panel = page.locator(".ca-gen__settings")
+            await panel.get_by_text("8K", exact=True).click()
+            ratios = await panel.locator(".ca-gen__ratio").all_text_contents()
+            if os.getenv("CA_953_SHOTS"):
+                await panel.screenshot(path=SHOT / "native-ratios.png", animations="disabled")
+            assert {"1:4", "4:1", "1:8", "8:1"} <= set(ratios)
+            assert "9:21" not in ratios and len(ratios) == len(set(ratios))
+            # Reference edits have a separate catalog row. The same card must
+            # switch to the edit options and back without changing its main model.
+            await settings.click()
+            await page.locator(".ca-gen__foot [data-pill=model]").click()
+            await menu.locator(".ca-panel__chip").nth(1).click()
+            await menu.locator('button[title="openai/gpt-image-2/edit"]').click()
+            await page.keyboard.press("Escape")
+            await page.locator(".ca-gen input[type=file]").set_input_files(str(SHOT / "mock-result.png"))
+            ref = page.locator(".ca-gen__ref")
+            await pw.expect(ref).to_be_visible()
+            await settings.click()
+            await pw.expect(panel.get_by_text("1:3", exact=True)).to_be_visible()
+            await pw.expect(panel.get_by_text("1:8", exact=True)).to_have_count(0)
+            await settings.click()
+            await ref.hover()
+            await ref.get_by_role("button", name="Remove", exact=True).click()
+            await settings.click()
+            await panel.get_by_text("1:8", exact=True).click()
+            await pw.expect(settings).to_contain_text("8K · 1:8")
+            assert not mock_ws["submits"]
+        finally:
+            await browser.close()
+
+
 async def test_canvas_explicit_nano_banana_3_reference_routes(app_url, mock_ws):
     import folder_paths
 

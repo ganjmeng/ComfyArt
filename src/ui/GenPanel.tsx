@@ -1,5 +1,5 @@
 import { usd } from '../usd'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useEditor, useValue } from 'tldraw'
 
 import { refKind, thumbUrl, uploadImage, viewUrl, type RefKind } from '../comfy'
@@ -11,7 +11,7 @@ import { DEFAULT_STRENGTH, modeOf, modesFor, refControlsOf, refModeFor, refModes
 import { RefControls } from './RefControls'
 import { errorText, jobOf } from '../jobs'
 import type { GeneratorShape } from '../shapes/GeneratorShape'
-import { adjustForModel, agentModels, AUTO_IMAGE, AUTO_VIDEO, isVideo, modelOf } from '../models'
+import { adjustForModel, agentModels, AUTO_IMAGE, AUTO_VIDEO, FEATURE_MODELS, isVideo, modelOf } from '../models'
 import { AssetGrid } from './AssetPicker'
 import { ColorPicker } from './ColorPicker'
 import { AdvancedPill } from './GenAdvanced'
@@ -64,16 +64,17 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
     const inputs = s ? estimateInputsOf(s) : null
     return inputs ? JSON.stringify(inputs) : ''
   }, [editor, shape?.id])
+  const inputs = useMemo(() => estKey ? JSON.parse(estKey) : null, [estKey])
   const [estimate, setEstimate] = useState<number | null>(null)
   const [estimated, setEstimated] = useState(false)
   const [estDetail, setEstDetail] = useState<Estimate | null>(null)
   const [unpriced, setUnpriced] = useState(false)  // #159: no price for this tier: no $ number at all
   useEffect(() => {
     setEstimate(null); setUnpriced(false); setEstDetail(null)
-    if (!estKey) return
+    if (!inputs) return
     let live = true
     // debounced; the backend caches each WaveSpeed quote for 5 minutes
-    const timer = setTimeout(() => { estimateCost(JSON.parse(estKey)).then((e) => {
+    const timer = setTimeout(() => { estimateCost(inputs).then((e) => {
       if (!live) return
       setEstDetail(e); setEstimate(e?.price ?? null); setEstimated(e?.source === 'estimate'); setUnpriced(e?.source === 'unpriced')
       // #825: same model_choice estimate quotes → confirm → card
@@ -85,7 +86,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
       }
     }).catch(() => {}) }, 300)
     return () => { live = false; clearTimeout(timer) }
-  }, [estKey, editor, shape?.id])
+  }, [inputs, editor, shape?.id])
   if (!shape || !rect || running || canvasPick) return null
   const p = shape.props
   const update = (patch: Partial<GeneratorShape['props']>) => {
@@ -226,6 +227,8 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   const floor = dockTop - GAP - size.h
   const top = Math.max(EDGE, Math.min(rect.b + GAP, floor))
   const model = modelOf(p.workflow) ?? modelOf(video ? AUTO_VIDEO : AUTO_IMAGE)!
+  // Use the routed edit model for size options only while references are active.
+  const sizeModel = inputs?.feature === 'image_edit' ? FEATURE_MODELS.image_edit?.find((m) => m.id === inputs.model) : undefined
   const overflow = video ? null : refOverflow(shape)
   const available = modesFor(model)
   const modeFor = (src: string) => refModeFor(model, modes[src])?.id
@@ -332,7 +335,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
         </div>
       )}
       <div className="ca-gen__foot">
-        <SettingsPill p={p} video={video} quality={!!model.steps} tiers={model.qualities} caps={model} update={update} complexities={model.complexities} complexity={typeof shape.meta.complexity === 'string' ? shape.meta.complexity : ''} onComplexity={(c) => setMeta({ complexity: c || null })} gif={gifSpec(shape.meta)} onGif={(g) => setMeta({ gif: g, ...(g ? { svg: null } : {}) })} svg={svgSpec(shape.meta)} onSvg={(s) => { setMeta({ svg: s, ...(s ? { gif: null } : {}) }); if (s) update({ count: 1 }) }} />
+        <SettingsPill p={p} video={video} quality={!!model.steps} tiers={model.qualities} caps={sizeModel ?? model} update={update} complexities={model.complexities} complexity={typeof shape.meta.complexity === 'string' ? shape.meta.complexity : ''} onComplexity={(c) => setMeta({ complexity: c || null })} gif={gifSpec(shape.meta)} onGif={(g) => setMeta({ gif: g, ...(g ? { svg: null } : {}) })} svg={svgSpec(shape.meta)} onSvg={(s) => { setMeta({ svg: s, ...(s ? { gif: null } : {}) }); if (s) update({ count: 1 }) }} />
         <AdvancedPill shape={shape} model={model} setMeta={setMeta} />
         <div className="ca-gen__spacer" />
         <ModelPill video={video} model={model} picks={featureModelsOf(shape)}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { DURATIONS, QUALITIES, RATIOS, RESOLUTIONS, SHOTS, STYLES, VIDEO_RATIOS, VIDEO_RESOLUTIONS, videoResolution } from '../genOptions'
+import { DURATIONS, extraImageRatios, QUALITIES, RATIOS, RESOLUTIONS, SHOTS, STYLES, VIDEO_RATIOS, VIDEO_RESOLUTIONS, videoResolution } from '../genOptions'
 import { clampFrameCount, clampFrameMs, type GifSpec } from '../gifFile'
 import type { SvgSpec } from '../svgFile'
 import { FEATURE_MODELS, IMAGE_FEATURES, type ModelDef, VIDEO_FEATURES } from '../models'
@@ -143,7 +143,7 @@ function GifFrames({ gif, onGif }: { gif: GifSpec; onGif: (next: GifSpec | null)
 export function GenSettings({ p, video, quality, tiers, caps, update, complexities, complexity = '', onComplexity, gif, onGif, svg, onSvg }: { p: GeneratorShape['props']; video: boolean; quality: boolean; tiers?: string[]; caps?: ModelDef; update: Update; complexities?: string[]; complexity?: string; onComplexity?: (v: string) => void; gif?: GifSpec | null; onGif?: (next: GifSpec | null) => void; svg?: SvgSpec | null; onSvg?: (next: SvgSpec | null) => void }) {
   // only what the selected model's schema accepts (#95); no enum in the schema means the full list
   const only = <T,>(all: T[], ok?: T[]) => (ok?.length ? all.filter((v) => ok.map(String).includes(String(v))) : all)
-  const ratios = only(video ? VIDEO_RATIOS : RATIOS, caps?.ratios)
+  const ratios = only(video ? VIDEO_RATIOS : [...RATIOS, ...extraImageRatios(caps)], caps?.ratios)
   const shownRatios = ratios.length ? ratios : (video ? VIDEO_RATIOS : RATIOS)
   const durations = only(DURATIONS, caps?.durations)
   return (

@@ -17,6 +17,12 @@ export const STYLES: [string, string, string][] = [
   ['minimal', t('generate.minimal'), 'minimalist design, generous negative space'], ['retro', t('generate.retro'), 'retro vintage print, muted colors, halftone texture'],
 ]
 export const RATIOS = ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16', '9:21', '4:5', '5:4', '21:9']
+/** Keep common presets in their original order. Provider enums can also include
+ * non-ratios such as "auto", which cannot be used for canvas geometry. */
+export function extraImageRatios(model?: ModelDef) {
+  return [...new Set(model?.ratios?.filter((r) => /^[1-9]\d*:[1-9]\d*$/.test(r) && !RATIOS.includes(r)))]
+}
+
 export const VIDEO_RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9']
 export const DURATIONS = [5, 10, 15]
 
