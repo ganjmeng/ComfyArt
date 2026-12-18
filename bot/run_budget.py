@@ -748,7 +748,13 @@ class ProgressTracker:
             path, total, content = page.get("path", ""), page.get("total_chars"), page.get("content")
             if not isinstance(path, str) or path != args.get("path", ""):
                 return False
+            section = args.get("section")
+            if (page.get("section") != section or section not in (None, "description")
+                    or (section and ("path" in args or "offset" not in page))):
+                return False
             key = _h(action, skill_id, path, str(args.get("preset") or ""))
+            if section:
+                key = _h(action, skill_id, section)
             if "offset" not in page and not offset:
                 text = content if path else page.get("instructions")
                 image = bool(path) and page.get("skill_image") == {"id": skill_id, "path": path}

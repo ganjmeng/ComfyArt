@@ -412,6 +412,8 @@ def test_short_bundle_discovery_advances_without_claiming_canvas_outputs():
     steps = [
         ({"action": "list"}, {**last, "skills": [skill]}),
         ({"action": "read", **skill}, {**skill, "instructions": "Follow plan.json"}),
+        ({"action": "read", **skill, "section": "description"},
+         {**last, **skill, "section": "description", "offset": 0, "content": "Ink", "total_chars": 3}),
         ({"action": "resources", **skill}, {**last, **skill, "resources": [plan, image]}),
         ({"action": "read", **skill, **plan}, {**skill, **plan, "content": "Use poster.png"}),
         ({"action": "read", **skill, **image}, {**skill, **image, "skill_image": {**skill, **image}}),
@@ -420,7 +422,7 @@ def test_short_bundle_discovery_advances_without_claiming_canvas_outputs():
         obs = StepObservation("skill", "skill\x00" + json.dumps(args), json.dumps(result))
         assert tracker.observe(step, [obs]) is None
         assert tracker.same_tool_run == 0 and not tracker.seen_artifacts
-    tracker.observe(6, [StepObservation("skill", 'skill\x00{"action":"save"}', '{"saved":"Proof"}')])
+    tracker.observe(len(steps) + 1, [StepObservation("skill", 'skill\x00{"action":"save"}', '{"saved":"Proof"}')])
     assert not tracker.skill_read_cursors
 
 

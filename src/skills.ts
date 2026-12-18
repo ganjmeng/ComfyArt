@@ -1259,7 +1259,7 @@ export const SKILL_READ_MAX_PAGE = 3000
 // The MCP result has a 4000-character cap. Keep room for the cached-read prefix.
 const SKILL_READ_WIRE_LIMIT = 3650
 const SKILL_READ_PAGE_NOTE = 'This is one page of the real skill text, not a summary. When has_more is true, '
-  + 'call skill action="read" again with the same id/name (and the same path for a bundled file) plus '
+  + 'call skill action="read" again with the same id/name (keep the same section or resource path) plus '
   + 'offset=next_offset to read the rest. One page is never the whole skill; read until has_more is false.'
 const SKILL_READ_PAST_END = 'offset is at or past the end of the text; total_chars is its full length.'
 
@@ -1446,6 +1446,10 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   if (args.action === 'resources') return skillResourcePage(skill, files, await images(), args)
   const range = skillReadRange(args)
   const identity = { id: skill.id, name: skill.name }
+  if (args.section !== undefined) {
+    if (args.section !== 'description' || args.path !== undefined) throw new SkillReadError('missing')
+    return skillReadPage(skill.description ?? '', range, { ...identity, section: args.section })
+  }
   if (args.path) {
     const path = String(args.path)
     const image = bundledImage(await images(), path)
@@ -1469,9 +1473,16 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   const output = agentVisibleSkillOutput(SKILL_OUTPUT[skill.id], preset)
   const base = { ...identity, ...(output ? { output } : {}) }
   const metadata = { ...base, description: skill.description ?? '', files }
-  const fields = !skill.custom || skillReadFits({ ...metadata, content: ' '.repeat(1000) })
-    ? metadata
-    : { ...base, resources_note: 'Use skill action="resources" with this installed id to list bundle paths.' }
+  // Budget the directory separately so a long list of paths cannot erase design constraints.
+  let fields: Record<string, unknown> = metadata
+  const reserve = ' '.repeat(1000)
+  if (skill.custom && !skillReadFits({ ...metadata, content: reserve })) {
+    const compact = { ...base, resources_note: 'Use skill action="resources" with this installed id to list bundle paths.' }
+    const described = { ...compact, description: metadata.description }
+    fields = skillReadFits({ ...described, content: reserve }) ? described : {
+      ...compact, description_note: 'For the full description use action="read" with this id and section="description" on each page.',
+    }
+  }
   if (!range.explicit && skill.instructions.length <= SKILL_READ_PAGE) {
     const whole = { ...fields, instructions: skill.instructions, images: Object.values(await images()) }
     if (skillReadFits(whole)) return whole
