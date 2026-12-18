@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { atom, useEditor, useValue, type TLShape } from 'tldraw'
 
 import { uploadImage } from '../comfy'
@@ -6,7 +6,9 @@ import { errorText, placeMedia, toMedia } from '../jobs'
 import { download, downloadUrl } from '../psd'
 import { AUDIO, HTML, LOTTIE, MODEL, snapshots, type HtmlShape, type ModelShape } from '../shapes/EmbedShapes'
 import { ColorPicker } from './ColorPicker'
+import { useEscape } from './escape'
 import { htmlDownload, HtmlEmbedFrame } from './HtmlEmbedFrame'
+import { HtmlPackageButton } from './HtmlPackageButton'
 import { Icons } from './icons'
 import { selectionToolbarPosition } from './panelPlace'
 import { useElementSize, useSelectionRect } from './selection'
@@ -18,13 +20,27 @@ export const htmlPreviewAtom = atom<string | null>('html preview', null)
 
 export function HtmlPreview() {
   const html = useValue(htmlPreviewAtom)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const close = () => dialog.current?.close()
+  useEscape(html !== null, close)
+  useLayoutEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal()
+  }, [html])
   if (html === null) return null
   return (
-    <div className="ca-modal ca-htmlpreview" onPointerDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) htmlPreviewAtom.set(null) }}>
+    <dialog ref={dialog} className="ca-modal ca-htmlpreview" aria-label={t('embedToolbar.preview')}
+      onClose={() => htmlPreviewAtom.set(null)}
+      onPointerDown={(e) => {
+        e.stopPropagation()
+        if (e.target !== e.currentTarget) return
+        e.preventDefault() // Keep pointer focus from overriding the dialog's return focus.
+        close()
+      }}>
       <span className="ca-htmlpreview__title">{t('embedToolbar.preview')}</span>
+      <button type="button" className="ca-panel__icon ca-htmlpreview__close"
+        title={t('embedToolbar.closePreview')} aria-label={t('embedToolbar.closePreview')} onClick={close}>{Icons.close}</button>
       <HtmlEmbedFrame title={t('embedToolbar.preview')} source={html} />
-      <button type="button" className="ca-panel__icon ca-htmlpreview__close" title={t('embedToolbar.closePreview')} onClick={() => htmlPreviewAtom.set(null)}>{Icons.close}</button>
-    </div>
+    </dialog>
   )
 }
 
@@ -73,9 +89,11 @@ export function EmbedToolbar({ onError }: { onError: (msg: string) => void }) {
         </button>
       )}
       <div className="ca-bar__sep" />
+      {shape.type === HTML && <HtmlPackageButton key={shape.id} shape={shape as HtmlShape} onError={onError} />}
       <button
         type="button"
         className="ca-bar__btn ca-bar__btn--icon"
+        aria-label={t('common.download')}
         title={t('common.download')}
         onClick={() => (shape.type === HTML
           ? download(htmlDownload((shape as HtmlShape).props.html), p.name.endsWith('.html') ? p.name : `${p.name}.html`)

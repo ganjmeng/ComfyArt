@@ -637,6 +637,26 @@ REVIEW_LOCALE = {
         "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
     },
 }
+HTML_PACKAGE_LOCALE = {
+    "zh": {
+        "embedToolbar.package": "下载网页和图片 (.zip)",
+        "embedToolbar.packageTitle": "打包网页和图片",
+        "embedToolbar.packageNote": "压缩包将包含网页和以下 {0} 张完整原图，包括图片元数据。",
+        "embedToolbar.packageTrust": "解压后打开 index.html。网页保留原有脚本，请仅打开可信内容。",
+        "embedToolbar.packageSave": "下载 ZIP",
+        "embedToolbar.missingImage": "请使用当前页可见、未裁剪的图片打包网页。",
+        "embedToolbar.zipSize": "图片总大小超过 64 MB，请减少图片后重试。",
+    },
+    "en": {
+        "embedToolbar.package": "Download HTML with images (.zip)",
+        "embedToolbar.packageTitle": "Package HTML and images",
+        "embedToolbar.packageNote": "The ZIP includes the page and the original files below ({0}), with image metadata.",
+        "embedToolbar.packageTrust": "Extract the ZIP and open index.html. The page retains its scripts. Only open trusted content.",
+        "embedToolbar.packageSave": "Download ZIP",
+        "embedToolbar.missingImage": "Use visible, uncropped images from this page to download a ZIP.",
+        "embedToolbar.zipSize": "Images exceed 64 MB. Use fewer or smaller images.",
+    },
+}
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
@@ -646,7 +666,7 @@ LOCALE_EXTRAS = {
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
            "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
-           **REVIEW_LOCALE[lang]}
+           **REVIEW_LOCALE[lang], **HTML_PACKAGE_LOCALE[lang]}
     for lang in ("zh", "en")
 }
 # Canonical locale JSON minus the extras above, including the two standalone import labels pinned in #463.
