@@ -221,3 +221,59 @@ async def test_send_counts_tokens_against_the_model_window(monkeypatch):
 
 async def _noop(_ev):
     return None
+
+
+def test_replay_keeps_only_receipted_text_edits_in_recent_and_compressed_history():
+    from ComfyArt.api.bot_turns import _replay_history, chat_store
+    chat = chat_store.create_chat(user="default", project="replay", provider="local-llm")
+
+    def message(role, blocks):
+        chat_store.create_message(chat_id=chat["id"], role=role, blocks=blocks)
+
+    def edit(call_id, text):
+        return {"type": "tool_use", "name": "mcp__comfyart__update_shapes", "id": call_id,
+                "input": {"updates": [{"id": "shape:title", "text": text},
+                                      {"id": "shape:other", "text": "not confirmed"}]}}
+
+    def receipt(call_id, status="success"):
+        return {"type": "tool_result", "name": "update_shapes", "id": call_id, "status": status,
+                "text": '{"updated":["shape:title"]}'}
+
+    message("user", [{"type": "text", "text": "Make a poster"}])
+    message("assistant", [
+        {"type": "tool_use", "name": "add_text", "input": {"text": "Drfat"}},
+        {"type": "tool_result", "name": "add_text", "status": "success", "text": '{"id":"shape:title"}'},
+        edit("a", "Draft"), receipt("a"),
+    ])
+    first = _replay_history(chat["id"], "")
+    assert first[-1]["result"]["shapes"][0]["prompt"] == "Draft"
+    message("user", [{"type": "text", "text": "Apply final copy"}])
+    final = "19.99 USD.\nEnds Friday"
+    changes = [edit("b", final), edit("c", "rejected"), receipt("b"), receipt("c", "error"),
+               edit("d", "missing"), receipt("unmatched"),
+               edit("e", "discard"), {**receipt("e"), "text": '{"ok":false,"updated":["shape:title"]}'},
+               {**edit("f", ""), "input": {"updates": [{"id": "shape:title", "color": "#fff"}]}}, receipt("f")]
+    message("assistant", changes)
+    assert turn_result_from_blocks([changes[0], changes[2]]) is None  # no new placement
+    assert not turn_result_from_blocks(changes)["shapes"]
+    base = _replay_history(chat["id"], "")
+    assert len(base) == 3  # no empty assistant result for superseded text
+    for pad in (0, 5, 9):
+        # Keep both turns, split across the summary boundary, then compress both.
+        history = [dict(m) for m in base] + _turns(pad, "ok")
+        if pad:
+            history[0]["text"] += " x" * 6000
+        messages = LocalLlmProvider._history_messages(history, context_window=3000)
+        text = "\n".join(m["content"] for m in messages)
+        assert text.startswith("Earlier conversation summary:") == bool(pad)
+        assert text.count("shape:title") == 1 and json.dumps(final) in text
+        assert all(s not in text for s in ("Drfat", "Draft", "not confirmed", "missing", "rejected", "discard"))
+
+
+def test_parallel_text_placements_match_call_ids():
+    calls = [{"type": "tool_use", "id": key, "name": "add_text", "input": {"text": key}}
+             for key in ("headline", "caption")]
+    results = [{"type": "tool_result", "id": key, "name": "add_text", "status": "success",
+                "text": json.dumps({"id": "shape:" + key})} for key in ("headline", "caption")]
+    shapes = turn_result_from_blocks(calls + results)["shapes"]
+    assert [(s["id"], s["prompt"]) for s in shapes] == [("shape:headline", "headline"), ("shape:caption", "caption")]
