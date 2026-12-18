@@ -327,7 +327,10 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
     if current and current.get("parent_id"):
         skip.add(current["parent_id"])
     history = []
-    for row in rows:
+    # Resolve layer receipts before splitting history into summary and verbatim
+    # turns. The original chat blocks and user-visible messages stay intact.
+    newer_text: set[str] = set()
+    for row in reversed(rows):
         if row["id"] in skip or row["role"] not in ("user", "assistant") or row["status"] == "queued":
             continue
         text = blocks_text(row["blocks"])
@@ -338,11 +341,15 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
         # #234: each assistant turn records the shapes it placed and the failures,
         # so later context can keep id / type / model / prompt without the raw tool output.
         if row["role"] == "assistant":
-            recorded = turn_result_from_blocks(row["blocks"])
+            recorded = turn_result_from_blocks(row["blocks"], include_text_edits=True)
             if recorded:
-                item["result"] = recorded
+                shapes = [s for s in recorded["shapes"] if s["type"] != "text" or s["id"] not in newer_text]
+                newer_text.update(s["id"] for s in shapes if s["type"] == "text")
+                if shapes or recorded["failures"]:
+                    item["result"] = {**recorded, "shapes": shapes}
         if text or item.get("result") or refs:
             history.append(item)
+    history.reverse()
     return history
 
 
