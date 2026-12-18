@@ -263,6 +263,28 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             for invalid in ([keyed_id, keyed_id], [keyed_id, original["image"]["id"]]):
                 rejected = await call("get_canvas", {"image_overlap": invalid})
                 assert rejected["isError"]
+            # Rings use full source pixels, independent of frame scale and normalized crop.
+            outer = [[95, 95], [224, 95], [224, 256], [95, 256]]
+            hole = [[190, 220], [197, 220], [197, 227], [190, 227]]
+            before = await page.evaluate(children, frame_id)
+            for bad in ([], [outer[:2]], [outer, outer], [outer + [[513, 9]]], [[[1, 1], [2, 2], [3, 3]]]):
+                assert (await call("place_image", {**exact, "clip_polygons": bad}))["isError"]
+            clipped = {**exact, "clip_polygons": [outer, hole, [[300, 20], [320, 20], [300, 40]]]}
+            assert (await call("place_image", {**clipped, "edge_key": edge_key}))["isError"]
+            assert await page.evaluate(children, frame_id) == before
+            placed = await call("place_image", clipped)
+            assert not placed["isError"]
+            sid = json.loads(placed["content"][0]["text"])["id"]
+            url = await page.evaluate("""id => {
+              const e = window.__caEditor
+              return e.getAsset(e.getShape(id).props.assetId).props.src
+            }""", sid)
+            with Image.open(BytesIO(await (await page.request.get(urljoin(page.url, url))).body())) as png:
+                assert png.size == (512, 512) and png.mode == "RGBA"
+                assert png.getpixel((100, 100)) == (80, 130, 200, 255)
+                assert png.getpixel((193, 223))[3] == png.getpixel((0, 0))[3] == 0
+                assert png.getpixel((302, 22))[3] == 255
+
             source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
             assert source.ok and await source.body() == SOURCE
             assert not mock_ws["submits"] and not mock_ws["quotes"]

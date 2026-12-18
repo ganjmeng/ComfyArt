@@ -301,6 +301,17 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "place_image" and "clip_polygons" in args:
+            rings = args["clip_polygons"]
+            if ("skill_image" in args or "edge_key" in args or not isinstance(args.get("id"), str)
+                    or not args["id"].startswith("shape:") or not isinstance(rings, list)
+                    or not 1 <= len(rings) <= 16
+                    or any(not isinstance(r, list) or not 3 <= len(r) <= 128 for r in rings)
+                    or any(not isinstance(pt, list) or len(pt) != 2 or
+                           any(type(v) not in (int, float) or not 0 <= v < float("inf") for v in pt)
+                           for r in rings for pt in r)):
+                raise ValueError("clip_polygons requires a canvas shape, 1-16 rings of 3-128 [x,y] points and no edge_key")
+            return await submit_command("place_clipped_image", args, PROJECT.get(), SLOW_S, chat=BOT_CHAT_ID.get())
         if action == "place_image" and "edge_key" in args:
             key = args["edge_key"]
             if ("skill_image" in args or not isinstance(args.get("id"), str)
@@ -1589,6 +1600,15 @@ SPECS: dict[str, dict] = {
         {"id": {"type": "string", "description": "Canvas image shape id or attached image id such as loose:0. Never a URL."},
          "skill_image": _SKILL_IMAGE,
          "frame": _PLACE["frame"], **_REGION,
+         "clip_polygons": {
+             "type": "array", "minItems": 1, "maxItems": 16,
+             "items": {"type": "array", "minItems": 3, "maxItems": 128,
+                       "items": {"type": "array", "minItems": 2, "maxItems": 2,
+                                 "items": {"type": "number", "minimum": 0}}},
+             "description": "Optional precise cutout for a project PNG/JPEG canvas shape instead of edge_key. "
+             "Trace closed outlines with [x,y] points in original source pixels before crop, origin top left. "
+             "Rings close automatically. Even-odd fill keeps separate parts and cuts nested holes. "
+             "Saves a transparent copy. Inspect edges and openings at 1x."},
          "edge_key": {**_schema({
              "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
              "tolerance": {"type": "integer", "minimum": 0, "maximum": 100},

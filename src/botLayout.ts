@@ -160,17 +160,36 @@ function edgeReviewCrop(pixels: ImageData, frame: TLFrameShape, args: Args) {
   return { edge_review_crop: { x, y, width, height } }
 }
 
-async function placeKeyedImage(editor: Editor, args: Args) {
+function sourceClip(rings: unknown, width: number, height: number) {
+  if (!Array.isArray(rings) || !rings.length || rings.length > 16) throw new CanvasInputError('Invalid clip_polygons')
+  const path = new Path2D()
+  for (const ring of rings) {
+    if (!Array.isArray(ring) || ring.length < 3 || ring.length > 128) throw new CanvasInputError('Invalid polygon')
+    for (const [i, point] of ring.entries()) {
+      if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite) ||
+          point[0] < 0 || point[0] > width || point[1] < 0 || point[1] > height) {
+        throw new CanvasInputError('Polygon vertices must be inside the original image')
+      }
+      if (i === 0) path.moveTo(point[0], point[1])
+      else path.lineTo(point[0], point[1])
+    }
+    path.closePath()
+  }
+  return path
+}
+
+async function placeMaskedImage(editor: Editor, args: Args, clip: boolean) {
   const source = shapeOf(editor, args.id)
   const asset = projectRaster(editor, source)
   const key = args.edge_key
-  if (!key || typeof key.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(key.color) ||
+  if (clip && 'edge_key' in args) throw new CanvasInputError('Use clip_polygons or edge_key separately')
+  if (!clip && (!key || typeof key.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(key.color) ||
       !Number.isInteger(key.tolerance) || key.tolerance < 0 || key.tolerance > 100 ||
-      !Number.isInteger(key.softness) || key.softness < 0 || key.softness > 128) {
+      !Number.isInteger(key.softness) || key.softness < 0 || key.softness > 128)) {
     throw new CanvasInputError('Invalid edge_key color, tolerance or softness')
   }
   if (source.type !== 'image' || !asset || editor.getAncestorPageId(source) !== editor.getCurrentPageId()) {
-    throw new CanvasInputError('edge_key needs a static project PNG or JPEG on this page')
+    throw new CanvasInputError('Image masking needs a static project PNG or JPEG on this page')
   }
   const { frame, x, y, props, metrics } = imagePlacement(editor, args, asset.props)
   const revision = artboardContentRevision(editor, frame)
@@ -185,6 +204,7 @@ async function placeKeyedImage(editor: Editor, args: Args) {
   checkPlacement()
   const { w, h, src } = asset.props
   checkCropSize(w, h)
+  const path = clip ? sourceClip(args.clip_polygons, w, h) : null
   const image = new Image()
   image.src = src
   await image.decode()
@@ -193,14 +213,19 @@ async function placeKeyedImage(editor: Editor, args: Args) {
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')!
+  if (path) ctx.clip(path, 'evenodd')
   ctx.drawImage(image, 0, 0)
   const pixels = ctx.getImageData(0, 0, w, h)
-  for (let i = 3; i < pixels.data.length; i += 4) {
-    if (pixels.data[i] !== 255) throw new CanvasInputError('edge_key requires an opaque source')
-  }
-  const counts = clearEdgeColor(pixels, key)
-  if (!counts.cleared_pixels || counts.cleared_pixels + counts.softened_pixels === w * h) {
-    throw new CanvasInputError('No distinct foreground and edge color. Check the source and tolerance.')
+  let counts = null
+  if (!path) {
+    for (let i = 3; i < pixels.data.length; i += 4) {
+      if (pixels.data[i] !== 255) throw new CanvasInputError('edge_key requires an opaque source')
+    }
+    counts = clearEdgeColor(pixels, key)
+    if (!counts.cleared_pixels || counts.cleared_pixels + counts.softened_pixels === w * h) {
+      throw new CanvasInputError('No distinct foreground and edge color. Check the source and tolerance.')
+    }
+    ctx.putImageData(pixels, 0, 0)
   }
   const { left, top, right, bottom } = args.crop
   let visible = false
@@ -210,12 +235,11 @@ async function placeKeyedImage(editor: Editor, args: Args) {
     }
   }
   if (!visible) throw new CanvasInputError('The selected crop would be transparent')
-  const hint = counts.softened_pixels && previewSource(editor, frame).id
+  const hint = (path || counts?.softened_pixels) && previewSource(editor, frame).id
     ? edgeReviewCrop(pixels, frame, args) : {}
-  ctx.putImageData(pixels, 0, 0)
   const png = await canvasBlob(canvas)
   checkPlacement()
-  const ref = await uploadImage(png, 'edge-key.png')
+  const ref = await uploadImage(png, path ? 'clipped.png' : 'edge-key.png')
   const media = await toMedia(ref, 'image')
   checkPlacement()
   let id!: TLShapeId
@@ -875,9 +899,10 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
     return { id }
   },
-  place_keyed_image: placeKeyedImage,
+  place_keyed_image: (editor, args) => placeMaskedImage(editor, args, false),
+  place_clipped_image: (editor, args) => placeMaskedImage(editor, args, true),
   place_image: (editor, args) => {
-    if ('edge_key' in args) throw new CanvasInputError('edge_key requires the updated server')
+    if ('edge_key' in args || 'clip_polygons' in args) throw new CanvasInputError('Image masking requires the updated server')
     if (args.skill_image !== undefined || args._attached_image !== undefined) return placeSourceImage(editor, args)
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
     const asset = source?.type === 'image' && source.props.assetId ? editor.getAsset(source.props.assetId) : undefined
