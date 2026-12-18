@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from PIL import Image, ImageChops
 
 from .._common import view_path
+from ..bot_media import PLANNER_LONG_EDGE
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
@@ -191,7 +192,7 @@ def _with_thumbnail(result: dict, width: int, limit: int, *, fit: bool = False) 
             "image_order": ["thumbnail", "overview"], "_images": [thumb, blocks[0]]}
 
 
-def _compose_sheet(previews, columns, side, sizes=None, compact=False):
+def _compose_sheet(previews, columns, side, sizes=None, compact=False, row_heights=None):
     images = []
     for i, (shape_id, data, _) in enumerate(previews):
         with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
@@ -207,12 +208,14 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False):
     if sizes or compact:
         cell_w = max(image.width for image in images) + 4
         cell_h = max(image.height for image in images) + 4
-    rows = math.ceil(len(images) / columns)
-    sheet = Image.new("RGB", (columns * cell_w, rows * cell_h), "#e5e5e5")
+    if row_heights is None:
+        row_heights = [cell_h] * math.ceil(len(images) / columns)
+    sheet = Image.new("RGB", (columns * cell_w, sum(row_heights)), "#e5e5e5")
     tiles = []
     for i, ((shape_id, _, info), image) in enumerate(zip(previews, images)):
         x = (i % columns) * cell_w + (cell_w - image.width) // 2
-        y = (i // columns) * cell_h + (cell_h - image.height) // 2
+        row = i // columns
+        y = sum(row_heights[:row]) + (row_heights[row] - image.height) // 2
         if "contrast_against" in info:
             sheet.paste(info["contrast_against"], (x, y, x + image.width, y + image.height))
         sheet.paste(image, (x, y), image)
@@ -253,30 +256,52 @@ def _check_preview_size(data, size):
         raise ValueError("Unreadable PNG for preview_width") from exc
 
 
+_SHEET_LIMIT = 2048
+
+
+def _fit_rows(sizes, column_counts, limit):
+    cell_width = max(w for w, _ in sizes) + 4
+    needed = _SHEET_LIMIT + 1
+    for count in column_counts:
+        heights = [max(h for _, h in sizes[i:i + count]) + 4
+                   for i in range(0, len(sizes), count)]
+        span = max(count * cell_width, sum(heights))
+        if span <= limit:
+            return (sizes, count, heights), span
+        needed = min(needed, span)
+    return None, needed
+
+
 def _tile_layout(crops, width, columns, limit):
     if not crops or type(width) is not int or width < 1:
         raise ValueError("tile_width requires tile_crops and a positive integer width")
     if any(max(c["width"], c["height"]) >= 2**53 for c in crops):
         raise ValueError("Use safe integer crop dimensions")
-    ceiling = min(limit - 4, min(c["width"] for c in crops))
-    if width <= ceiling and (layout := _fit_tiles(crops, width, columns, limit)):
-        return layout
+    source_width = min(c["width"] for c in crops)
+    ceiling = min(limit - 4, source_width)
+    retry = ""
+    if width <= min(_SHEET_LIMIT - 4, source_width):
+        layout, needed = _fit_tiles(crops, width, columns, limit)
+        if layout:
+            return layout
+        if needed <= _SHEET_LIMIT:
+            retry = f" To keep tile_width, use max_px={needed}."
 
     # Both cell dimensions are nondecreasing. Search only on failure and use
     # the renderer's exact rounding and gutter rules for the suggested width.
     low, high = 0, min(width - 1, ceiling)
     while low < high:
         mid = (low + high + 1) // 2
-        if _fit_tiles(crops, mid, columns, limit):
+        if _fit_tiles(crops, mid, columns, limit)[0]:
             low = mid
         else:
             high = mid - 1
     if low:
         raise ValueError(
             "Requested width would enlarge a crop or exceed the sheet. For these rectangles "
-            f"and max_px={limit}, use tile_width={low} or smaller. Keep ids and tile_crops in order."
+            f"at the {limit} px limit, use tile_width={low} or smaller. Keep ids and tile_crops in order.{retry}"
         )
-    raise ValueError("No equal width fits. Omit tile_width or compare fewer crops.")
+    raise ValueError("No equal width fits. Omit tile_width or compare fewer crops." + retry)
 
 
 def _fit_tiles(crops, width, columns, limit):
@@ -290,10 +315,13 @@ def _fit_tiles(crops, width, columns, limit):
     # Keep the usual layout when possible. Tall crops may need more columns,
     # while wide crops may fit only when stacked.
     max_rows = limit // (max(h for _, h in sizes) + 4)
-    if max_rows * max_columns < len(crops):
-        return None
-    min_columns = math.ceil(len(crops) / max_rows)
-    return sizes, min(max(columns, min_columns), max_columns)
+    if max_rows * max_columns >= len(crops):
+        min_columns = math.ceil(len(crops) / max_rows)
+        return (sizes, min(max(columns, min_columns), max_columns), None), None
+
+    # Splitting tall neighbors across rows can make a wider grid taller.
+    # Consider every column count, including wider grids for the retry hint.
+    return _fit_rows(sizes, range(len(sizes), 0, -1), limit)
 
 
 def crop_measurements(sw, sh, x, y, width, height):
@@ -406,10 +434,20 @@ async def _contact_sheet(args, timeout):
     if type(limit) is not int or limit < 128:
         raise ValueError("A contact sheet needs max_px of at least 128")
     columns = 2 if len(ids) <= 4 else 3
-    limit = min(limit, 2048)
-    sizes = None
+    limit = min(limit, _SHEET_LIMIT)
+    sizes = row_heights = None
     if "tile_width" in args:
-        sizes, columns = _tile_layout(crops, args["tile_width"], columns, limit)
+        sizes, columns, row_heights = _tile_layout(crops, args["tile_width"], columns, limit)
+    elif crops:
+        # Prevent both per-tile shrinking and a second resize of the assembled
+        # planner preview. Change the grid only if every crop fits at 1:1.
+        budget = min(limit, PLANNER_LONG_EDGE)
+        native = [(rect["width"], rect["height"]) for rect in crops]
+        if max(max(size) for size in native) + 4 > budget // columns:
+            counts = sorted(range(1, len(native) + 1), key=lambda n: abs(n - columns))
+            layout, _ = _fit_rows(native, counts, budget)
+            if layout:
+                sizes, columns, row_heights = layout
     side = limit // columns
     previews = []
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
@@ -437,7 +475,9 @@ async def _contact_sheet(args, timeout):
                 raise ValueError(f"Unconfirmed source for {shape_id}")
             info.update(_tile_contrast(shape_id, reply, rect, crops[i]["contrast_against"]))
         previews.append((shape_id, reply["png"], info))
-    return await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
+    return await asyncio.to_thread(
+        _compose_sheet, previews, columns, side, sizes, compact=bool(crops), row_heights=row_heights,
+    )
 
 
 def _text_box_overlaps(shapes: list) -> list[list[str]]:
@@ -483,7 +523,6 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         thumbnail_width = None
         fit = "thumbnail_max_width" in args
         if action == "view_canvas" and (fit or "thumbnail_width" in args):
-            from ..bot_media import PLANNER_LONG_EDGE
             key = "thumbnail_max_width" if fit else "thumbnail_width"
             ids, width, limit = args.get("ids"), args.pop(key), args.get("max_px", 1024)
             if (not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str)
