@@ -60,9 +60,11 @@ async def test_preview_gaps_use_returned_png_not_source_margins(monkeypatch):
     from PIL import Image
 
     image = Image.new("RGBA", (10, 8), (0, 0, 0, 0))
-    image.paste("#bfffff", (1, 1, 3, 3))  # exactly 64 below white on one channel
+    image.paste("#808040", (1, 1, 3, 3))  # 64 below paper on one channel
     image.paste("#000000", (7, 5, 9, 7))
-    image.putpixel((5, 4), (0, 0, 0, 63))  # below threshold after compositing
+    image.putpixel((4, 4), (182, 118, 54, 255))  # 10 below paper on every channel
+    image.putpixel((5, 4), (0, 0, 0, 84))  # max delta 63 after compositing
+    image.putpixel((6, 4), (192, 128, 75, 255))  # 11 above paper on one channel
     buf = io.BytesIO()
     image.save(buf, "PNG")
     png = base64.b64encode(buf.getvalue()).decode()
@@ -78,14 +80,21 @@ async def test_preview_gaps_use_returned_png_not_source_margins(monkeypatch):
     args = {"ids": ["shape:f"], "max_px": 10, "crop": rect}
     plain = await view(args)
     assert "preview_gaps_px" not in plain
-    args["crop"] = {**rect, "contrast_against": "#ffffff"}
+    assert "preview_paper" not in plain
+    args["crop"] = {**rect, "contrast_against": "#c08040"}
     reply["contrast_margins_px"] = {"left": 2, "top": 2, "right": 2, "bottom": 2}
     result = await view(args)
     assert result["preview_gaps_px"] == {"x": [[3, 7]], "y": [[3, 5]]}
+    assert result["preview_paper"] == {"near_px": 70, "contrast_px": 8, "total_px": 80}
     assert result["_images"] == plain["_images"] == [{"data": png, "mime": "image/png"}]
     assert result["contrast_margins_px"] == reply["contrast_margins_px"]
-    reply["width"] = 20
-    assert "preview_gaps_px" not in await view(args)
+    reply["preview_paper"] = {"near_px": 80}  # Ignore stale client counts.
+    for change in ({"width": 20}, {"png": "invalid"}, {"id": "shape:other"}):
+        original = reply.copy()
+        reply.update(change)
+        mismatch = await view(args)
+        assert "preview_gaps_px" not in mismatch and "preview_paper" not in mismatch
+        reply.update(original)
 
 
 async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch):
