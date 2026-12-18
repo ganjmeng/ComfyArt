@@ -2105,12 +2105,30 @@ KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM e
 _TOOL_IMAGES_PREFIX = "Images returned by "
 
 
+def _tile_source_bounds(tile: dict) -> tuple[int, int, int, int] | None:
+    """Use the confirmed source region, including offsets of repeated crops."""
+    sw, sh = tile.get("source_width"), tile.get("source_height")
+    if not all(type(n) is int and 0 < n < 2**53 for n in (sw, sh)):
+        return None
+    if "crop" not in tile:
+        return 0, 0, sw, sh
+    crop = tile["crop"]
+    if not isinstance(crop, dict):
+        return None
+    x, y, w, h = (crop.get(k) for k in ("x", "y", "width", "height"))
+    if not all(type(n) is int for n in (x, y, w, h)):
+        return None
+    if min(x, y) < 0 or min(w, h) < 1 or x + w > sw or y + h > sh:
+        return None
+    return x, y, x + w, y + h
+
+
 def _preview_tile_hint(tiles: object, w: int, h: int, size: tuple[int, int]) -> str:
     """Estimate each tile's footprint after the whole sheet was resized for vision."""
     if size[0] > w or size[1] > h or not isinstance(tiles, list) or not 2 <= len(tiles) <= 6:
         return ""
-    sizes = []
-    for tile in tiles:
+    sizes, regions = [], []
+    for index, tile in enumerate(tiles, 1):
         if not isinstance(tile, dict):
             return ""
         x, y, tw, th = (tile.get(k) for k in ("x", "y", "width", "height"))
@@ -2121,9 +2139,19 @@ def _preview_tile_hint(tiles: object, w: int, h: int, size: tuple[int, int]) -> 
         # JPEG rounding can make the two scale factors slightly different.
         width, height = round(tw * size[0] / w), round(th * size[1] / h)
         sizes.append(f"{width or '<1'}x{height or '<1'}")
+        sid = tile.get("id")
+        if (width and height and isinstance(sid, str) and re.fullmatch(r"shape:[A-Za-z0-9_.:-]{1,128}", sid)
+                and (bounds := _tile_source_bounds(tile))):
+            # Project both edges, not a rounded width added to a rounded origin.
+            preview = (f"{x * size[0] / w:.1f},{y * size[1] / h:.1f},"
+                       f"{(x + tw) * size[0] / w:.1f},{(y + th) * size[1] / h:.1f}")
+            regions.append(f"#{index} {sid} {preview} -> {','.join(map(str, bounds))}")
     label = (f"Each tile is approximately {sizes[0]}" if len(set(sizes)) == 1 else
              "Approximate tile sizes in preview order: " + ", ".join(sizes))
-    return f" {label} px. For closer inspection, view one source crop separately."
+    hint = f" {label} px. For closer inspection, view one source crop separately."
+    if regions:
+        hint += " Approximate preview -> source edges (left,top,right,bottom): " + "; ".join(regions)
+    return hint
 
 
 def _tool_image_message(name: str, result_text: str, images: list[str], *,
