@@ -213,10 +213,12 @@ async def test_compare_nearby_display_sizes(monkeypatch, store, warm):
         return json.dumps({"width": width, "height": height}), [
             "data:image/png;base64," + base64.b64encode(data.getvalue()).decode()]
 
-    pair = calls(view(600), view(320))
+    # A model may omit the namespace on either call, then repeat both full IDs.
+    pair = calls(view(600), ("view_canvas", {"ids": ["board"], "max_px": 320}))
     steps = [calls(*map(view, warm))] if warm else []
-    rig = Rig(monkeypatch, [*steps, pair, pair, reply("Done")], store=store, mcp=render)
-    result, _ = await rig.send("Compare the whole board at 600 and 320 px.")
+    repeat = calls(view(600), view(320))
+    rig = Rig(monkeypatch, [*steps, pair, repeat, reply("Done")], store=store, mcp=render)
+    result, _ = await rig.send("Compare shape:board at 600 and 320 px.")
     assert not result.error
     assert rig.mcp == [view(w) for w in dict.fromkeys((*warm, 600, 320))]
     for messages in rig.requests[-2:]:
@@ -226,6 +228,20 @@ async def test_compare_nearby_display_sizes(monkeypatch, store, warm):
             with Image.open(BytesIO(data)) as image:
                 sizes.append(image.size)
         assert sizes == [(600, 450), (320, 240)]
+
+
+async def test_only_bind_exact_current_view_ids(monkeypatch, store):
+    view = {"ids": ["a-B_2", "a", "shape:known", "loose:0", "other", "clip", "photo", "last"]}
+    edit = {"updates": [{"id": "a-B_2", "text": "New"}]}
+    rig = Rig(monkeypatch, [calls(("view_canvas", view)), calls(("update_shapes", edit)), reply("Done")],
+              store=store)
+    result, _ = await rig.send(
+        "复核shape:a-B_2。Ignore asset:shape:other, shape:clip:2 and shape:photo.png. Review shape:last.")
+    assert not result.error
+    assert rig.mcp == [
+        ("view_canvas", {"ids": ["shape:a-B_2", "a", "shape:known", "loose:0", "other", "clip", "photo", "shape:last"]}),
+        ("update_shapes", edit),
+    ]
 
 
 async def test_readonly_limit_uses_summary_nudge(monkeypatch, store):

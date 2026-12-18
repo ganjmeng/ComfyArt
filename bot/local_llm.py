@@ -393,6 +393,17 @@ _NON_CANVAS_WRITE_TOOLS = frozenset({
 })
 
 
+def _restore_view_shape_ids(args: dict, text: str) -> dict:
+    """Recover only an omitted shape: prefix explicitly present in this turn."""
+    ids = args.get("ids")
+    if not isinstance(ids, list) or not ids or "skill_image" in args:
+        return args
+    mentioned = {m[1]: m[0] for m in re.finditer(
+        r"(?<![A-Za-z0-9_:./-])shape:([A-Za-z0-9_-]+)(?=$|[\s,;!?，。；！？、)\]}\x22\x27`]|\.(?=\s|$))", text,
+    )}
+    return {**args, "ids": [mentioned.get(i, i) if isinstance(i, str) else i for i in ids]}
+
+
 def _view_canvas_key(name: str, args: dict) -> str:
     """Track whole-view zoom and exact regions for pixel crops."""
     if _tool_base(name) != "view_canvas":
@@ -3336,6 +3347,9 @@ class LocalLlmProvider(AgentProvider):
             if not isinstance(args, dict):
                 args = {}
             model_args = dict(args)  # what the model sent, before the skill fills sizes and models
+            if name == "view_canvas":
+                # Bind before comparison and cache keys. Never repair mutation or generation targets.
+                args = _restore_view_shape_ids(args, getattr(turn, "user_text", "") or "")
             run = run_for_plan
             current_skill = getattr(run, "current_skill", "") if run is not None else ""
             if run is not None:  # #705: empty skill read in a skill run -> the run's skill
