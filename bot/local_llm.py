@@ -2494,6 +2494,69 @@ def _is_view_comparison(calls: list[dict], keep: int) -> bool:
     return 1 < views <= keep
 
 
+def _pack_comparison_views(calls: list[dict]) -> None:
+    """Reserve one slot per design. Never reuse a loose thumbnail as a complete sheet."""
+    views = [c for c in calls if _tool_base(c["name"]) == "view_canvas"]
+    if len(views) != 2:
+        return
+    keys = [_view_canvas_key(c["name"], c["args"]) for c in views]
+    targets = [c["args"].get("ids") for c in views]
+    if (not all(k.startswith("pair:") for k in keys) or targets[0] == targets[1]
+            or not all(isinstance(ids, list) and len(ids) == 1 and _canvas_handle(ids[0]) for ids in targets)):
+        return
+    for view, key in zip(views, keys):
+        view["packed_key"] = "packed:" + key
+
+
+def _preview_key(item: dict) -> str:
+    return item.get("packed_key") or _view_canvas_key(item["name"], item["args"])
+
+
+def _comparison_preview(args: dict, receipt: dict, images: list[str]) -> tuple[str, str, bool] | None:
+    """Use only verified PNGs. An overview alone never satisfies a later two-size read."""
+    from PIL import Image
+
+    from ..api.bot_media import PLANNER_LONG_EDGE, planner_crop_sheet
+
+    target, = args["ids"]
+    expected = ["thumbnail", "overview"] if len(images) == 2 else ["overview"]
+    if (receipt.get("id", target) != target or len(images) != len(expected)
+            or receipt.get("image_order") != expected):
+        return None
+    width, height = receipt.get("width"), receipt.get("height")
+    limit = args.get("max_px", 1024)
+    if (not all(type(n) is int for n in (width, height, limit))
+            or min(width, height) < 1 or max(width, height) > limit or limit > PLANNER_LONG_EDGE):
+        return None
+
+    def checked_png(url, size):
+        if not isinstance(url, str) or not url.startswith("data:image/png;base64,"):
+            return None
+        data = base64.b64decode(url.split(",", 1)[1], validate=True)
+        with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
+            return data if image.size == size else None
+
+    try:
+        overview = checked_png(images[-1], (width, height))
+        if not overview:
+            return None
+        thumb = receipt.get("thumbnail")
+        if len(images) == 2 and isinstance(thumb, dict):
+            w, h = thumb.get("width"), thumb.get("height")
+            requested = args.get("thumbnail_width", args.get("thumbnail_max_width"))
+            if (type(requested) is int and type(w) is int and type(h) is int and 0 < w < width
+                    and w == (requested if "thumbnail_width" in args else min(requested, width // 2))
+                    and h == max(1, int(height * w / width + 0.5))):
+                small = checked_png(images[0], (w, h))
+                if small and (packed := planner_crop_sheet(small, overview)):
+                    layout, url, _ = packed
+                    return url, f" {target}, {layout}: thumbnail {w}x{h} px, overview {width}x{height} px.", True
+        return (planner_image_url(images[-1]), f" {target}, overview only {width}x{height} px. "
+                "Thumbnail unverified. Request this design separately.", False)
+    except (ValueError, SyntaxError, OSError, MemoryError, Image.DecompressionBombError):
+        return None
+
+
 def _is_scale_pair(calls: list[dict]) -> bool:
     """Compare two scales of the same view or the same ordered sheet."""
     keys = {_view_canvas_key(call["name"], call["args"]) for call in calls}
@@ -3577,7 +3640,7 @@ class LocalLlmProvider(AgentProvider):
         name, args, tc_id = item["name"], item["args"], item["id"]
         skill_key = item["skill_key"]
         cached = item["cached"] = item["cached"] and skill_key in skill_cache
-        view_key = _view_canvas_key(name, args)
+        view_key = _preview_key(item)
         view_unchanged = _already_viewed(view_key, viewed_canvas, exact_scale=exact_scale)
         price = 0.0
         if run is not None and name in PAID_TOOLS:
@@ -3696,7 +3759,15 @@ class LocalLlmProvider(AgentProvider):
                 result_text = json.dumps(reply, ensure_ascii=False)
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
-        if viewed_canvas is not None and successful_tool and view_key and images:
+        packed = None
+        cacheable = True
+        if item.get("packed_key") and successful_tool and images:
+            packed = await asyncio.to_thread(_comparison_preview, args, _json_obj(result_text) or {}, images)
+            cacheable = packed is not None and packed[2]
+            if not packed:
+                images = []
+                result_text += "\nPreview unavailable. Both sizes unverified. Request this design separately."
+        if viewed_canvas is not None and successful_tool and view_key and images and cacheable:
             if not view_key.startswith("pair:") or len(images) == 2:
                 viewed_canvas.add(view_key)
         if not cached:
@@ -3727,9 +3798,14 @@ class LocalLlmProvider(AgentProvider):
             size_labels: list[str] = []
             detail = "review_crop" in item or (
                 sheet is not None and "tile_crops" in args and turn.user_text.startswith("[Review: ON]\n\n"))
-            parts = [{"type": "image_url", "image_url": {"url": planner_image_url(
-                u, size_labels=size_labels, sheet=sheet, review_detail=detail,
-                paper=item.get("review_paper"))}} for u in images]
+            if packed:
+                url, label, _ = packed
+                size_labels.append(label)
+                parts = [{"type": "image_url", "image_url": {"url": url}}]
+            else:
+                parts = [{"type": "image_url", "image_url": {"url": planner_image_url(
+                    u, size_labels=size_labels, sheet=sheet, review_detail=detail,
+                    paper=item.get("review_paper"))}} for u in images]
             if _tool_base(name) == "view_canvas":
                 caption += " " + _view_call_label(tc_id, batch_position)
                 if view_key.startswith("pair:") and len(parts) == 2:
@@ -3896,6 +3972,8 @@ class LocalLlmProvider(AgentProvider):
         loop["preview_sizes"] = preview_sizes
         viewed_canvas.intersection_update(_retained_views(previews))
         comparison = _is_view_comparison(parsed, previews.maxlen)
+        if comparison and previews.maxlen == 2 and turn.user_text.startswith("[Review: ON]\n\n"):
+            _pack_comparison_views(parsed)
         exact_scale = comparison and _is_scale_pair(parsed)
         # The first fresh scale can evict the other requested scale before its call.
         pinned = {k: part for keys, part in previews if len(keys) == 1 for k in keys if k in viewed_canvas} if exact_scale else {}
@@ -3916,7 +3994,7 @@ class LocalLlmProvider(AgentProvider):
 
         async def run_mcp(i: int) -> None:
             ran.append(i)
-            key = _view_canvas_key(parsed[i]["name"], parsed[i]["args"])
+            key = _preview_key(parsed[i])
             # A pending crop may have displaced just the thumbnail before sheet packing.
             if key.startswith("pair:") and key not in _retained_views(live):
                 viewed_canvas.discard(key)
@@ -4339,7 +4417,7 @@ class LocalLlmProvider(AgentProvider):
                     for message in ch:
                         parts = _tool_image_parts(message)
                         if parts:
-                            key = _view_canvas_key(item["name"], item["args"])
+                            key = _preview_key(item)
                             previews.extend(((key,), part) for part in parts if part.get("type") == "image_url")
         viewed_canvas.intersection_update(_retained_views(previews))
         if previews and 0 < len(series) < 3:

@@ -335,3 +335,86 @@ async def test_transparent_review_crop_preserves_requested_paper(monkeypatch, mo
         assert image.format == "JPEG"
         for point, expected in samples:
             assert image.getpixel(point) == pytest.approx(expected, abs=3)
+
+
+@pytest.mark.parametrize("case", ["fit", "oversize", "wrong_thumbnail"])
+async def test_review_keeps_both_thumbnail_pairs_in_one_batch(monkeypatch, case):
+    from PIL import ImageChops
+    from ComfyArt.bot.local_llm import _tool_images
+    from test_agent_budget_391 import Rig, calls, reply
+
+    views = [
+        ("view_canvas", dict(ids=["shape:a"], thumbnail_width=96, max_px=320)),
+        ("view_canvas", dict(ids=["shape:b"], thumbnail_max_width=120, max_px=400)),
+    ]
+    designs = [
+        ((96, 48), (320, 160), ((255, 0, 0), (0, 0, 255))),
+        ((120, 72), (400, 240), ((0, 255, 0), (255, 255, 0))),
+    ]
+
+    if case == "oversize":
+        views[1][1].update(thumbnail_max_width=384, max_px=1280)
+        designs[1] = ((384, 384), (1280, 1280), designs[1][2])
+
+    def render(name, args, n):
+        small, large, colors = designs[0 if args["ids"] == ["shape:a"] else 1]
+        images = []
+        for size, color in zip((small, large), colors):
+            buf = io.BytesIO()
+            Image.new("RGB", size, color).save(buf, "PNG")
+            images.append("data:image/png;base64," + base64.b64encode(buf.getvalue()).decode())
+        data = dict(id=args["ids"][0], width=large[0], height=large[1],
+                    thumbnail=dict(width=small[0], height=small[1]),
+                    image_order=["thumbnail", "overview"])
+        if case == "wrong_thumbnail" and args == views[1][1]:
+            data["thumbnail"]["width"] += 1
+        return json.dumps(data), images
+
+    batch = calls(*views)
+    revisit = calls(*views)
+    for i, call in enumerate(revisit["choices"][0]["message"]["tool_calls"]):
+        call["id"] = f"revisit-{i}"
+    rig = Rig(monkeypatch, [batch, revisit, reply("done")], mcp=render)
+    result, _ = await rig.send("[Review: ON]\n\nInspect both designs at both sizes.")
+    assert not result.error
+    assert rig.mcp[:2] == views
+
+    screenshots = [
+        (msg["content"][0]["text"], part["image_url"]["url"])
+        for msg in rig.requests[1] if isinstance(msg["content"], list)
+        for part in msg["content"] if part["type"] == "image_url"
+    ]
+    assert len(screenshots) == 2
+    for index, (call, (small, large, colors)) in enumerate(
+        zip(batch["choices"][0]["message"]["tool_calls"], designs)
+    ):
+        attached = [item for item in screenshots if f"tool_call_id={call['id']}" in item[0]]
+        assert len(attached) == 1, f"Expected one image for {call['id']}"
+        (caption, url), = attached
+        caption = caption.lower().replace("×", "x")
+        assert views[index][1]["ids"][0] in caption
+        assert "thumbnail" in caption and "overview" in caption
+        assert f"{large[0]}x{large[1]}" in caption
+        fallback = index == 1 and case != "fit"
+        if fallback:
+            assert "unverified" in caption
+        else:
+            assert f"{small[0]}x{small[1]}" in caption
+        with Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))) as image:
+            assert image.format == "JPEG" and max(image.size) <= 1568
+            for (width, height), color in zip((small, large), colors):
+                diff = ImageChops.difference(image, Image.new("RGB", image.size, color))
+                red, green, blue = (band.point(lambda value: 255 if value <= 12 else 0)
+                                    for band in diff.split())
+                box = ImageChops.multiply(ImageChops.multiply(red, green), blue).getbbox()
+                if fallback and color == colors[0]:
+                    assert box is None
+                else:
+                    assert box is not None
+                    left, top, right, bottom = box
+                    assert (right - left, bottom - top) == (width, height)
+
+    assert rig.mcp == (views if case == "fit" else [*views, views[1]])
+    assert sorted(part["image_url"]["url"] for part in _tool_images(rig.requests[2])) == sorted(
+        url for _, url in screenshots
+    )
