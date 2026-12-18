@@ -145,6 +145,27 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
+def _with_thumbnail(result: dict, width: int, limit: int) -> dict:
+    """Both views use the same browser capture, even if the board is being edited."""
+    blocks = result.get("_images") or []
+    if len(blocks) != 1:
+        raise ValueError("Expected a single canvas preview for thumbnail_width")
+    raw = base64.b64decode(blocks[0]["data"], validate=True)
+    with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
+        if image.size != (result.get("width"), result.get("height")) or max(image.size) > limit:
+            raise ValueError("Canvas preview does not match its reported size or exceeds max_px")
+        if image.width <= width:
+            raise ValueError(f"thumbnail_width must be smaller than the rendered width ({image.width}px)")
+        height = max(1, int(image.height * width / image.width + 0.5))
+        # Expand palettes and color keys first so transparent colors cannot bleed into edges.
+        preview = image.convert("RGBA").resize((width, height), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        preview.save(buf, "PNG")
+    thumb = {"data": base64.b64encode(buf.getvalue()).decode("ascii"), "mime": "image/png"}
+    return {**result, "thumbnail": {"width": width, "height": height},
+            "image_order": ["thumbnail", "overview"], "_images": [thumb, blocks[0]]}
+
+
 def _compose_sheet(previews, columns, side, sizes=None, compact=False):
     images = []
     for i, (shape_id, data) in enumerate(previews):
@@ -301,6 +322,16 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        thumbnail_width = None
+        if action == "view_canvas" and "thumbnail_width" in args:
+            from ..bot_media import PLANNER_LONG_EDGE
+            ids, width, limit = args.get("ids"), args.pop("thumbnail_width"), args.get("max_px", 1024)
+            if (not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str)
+                    or not re.fullmatch(r"shape:\S+", ids[0]) or set(args) - {"ids", "max_px"}):
+                raise ValueError("thumbnail_width requires one whole canvas shape or frame and optional max_px")
+            if type(width) is not int or type(limit) is not int or not 1 <= width < limit <= PLANNER_LONG_EDGE:
+                raise ValueError(f"Use integer pixels with 1 <= thumbnail_width < max_px <= {PLANNER_LONG_EDGE}")
+            thumbnail_width = width
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
@@ -411,6 +442,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if thumbnail_width is not None:
+            return await asyncio.to_thread(_with_thumbnail, result, thumbnail_width, limit)
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:
@@ -1250,6 +1283,10 @@ SPECS: dict[str, dict] = {
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
         "against the original for cut strokes; intentional bleed is fine.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
+         "thumbnail_width": {"type": "integer", "minimum": 1, "description":
+             "With one whole canvas shape or frame and optional max_px only. Return two images from one "
+             "capture, thumbnail first at this exact width, then the overview (width and height). "
+             "Use less than the rendered width. max_px caps the overview long side at 1568 in this mode."},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "

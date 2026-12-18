@@ -400,6 +400,8 @@ def _view_canvas_key(name: str, args: dict) -> str:
     # Installed files can change independently of the page, including under the same id and path.
     if isinstance(args, dict) and "skill_image" in args:
         return ""
+    if isinstance(args, dict) and "thumbnail_width" in args:
+        return "pair:" + json.dumps(args, sort_keys=True, separators=(",", ":"))
     if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args)
             and args.get("contact_sheet") is not True):
         return ""
@@ -454,6 +456,13 @@ def _crop_readback(args: dict, reply: dict, image: str):
             return (target, sw, sh, x, y, w, h), digest
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return None
+
+
+def _retained_views(previews: list) -> set[str]:
+    """A paired view is cached only while both screenshots are still in context."""
+    from collections import Counter
+    counts = Counter(key for key, _ in previews)
+    return {key for key, count in counts.items() if not key.startswith("pair:") or count >= 2}
 
 
 def _already_viewed(key: str, viewed: Optional[set]) -> bool:
@@ -3351,7 +3360,7 @@ class LocalLlmProvider(AgentProvider):
             retained = {id(part) for message in messages for part in _tool_image_parts(message) or ()
                         if part.get("type") == "image_url"}
             previews[:] = [(key, part) for key, part in previews if id(part) in retained]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            viewed_canvas.intersection_update(_retained_views(previews))
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
@@ -3729,7 +3738,7 @@ class LocalLlmProvider(AgentProvider):
         keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
         if len(previews) > keep:
             del previews[:len(previews) - keep]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            viewed_canvas.intersection_update(_retained_views(previews))
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"
