@@ -266,6 +266,7 @@ class SelfCheck:
     # between submit and wait. They are in flight, not missing, and must not be re-generated.
     pending: int = 0
     pending_ids: list = field(default_factory=list)
+    counted_delivery: bool = False  # confirmed plan or counted receipt, no automatic purchases
     # None denotes a generation check. Zero denotes an attempted export with no valid receipt.
     exported_artboards: Optional[int] = None
     artboard_exports: dict[str, ArtboardState] = field(default_factory=dict, repr=False)
@@ -946,6 +947,10 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
             generated.by_kind = {sc.goal.kind: sc.to_dict() for sc in checks}
             goal = generated.goal
         else:
+            # A brief like "设计一套移动端界面" may name no media kind. Only
+            # use a confirmed image plan, never infer a purchase from the brief.
+            if not goal and _requests_generation(goal_text) and confirmed_plan_count(blocks, "image"):
+                goal = Goal("image", 1)
             generated = _generation_check(goal, blocks, canvas_ids)
         if not (generated.applies and generated.passed and goal.kind == "image"):
             return generated
@@ -997,13 +1002,14 @@ def _export_check(native_goal, exports, required, canvas_export_revisions, unava
 
 def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Optional[set], *, paired: bool = False) -> SelfCheck:
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
+    planned = 0
     if goal:
         planned = confirmed_plan_count(blocks, goal.kind)
         if planned > goal.count:
             # #1067: a confirmed quote_plan is the turn's deliverable list (agent_plan skills ask
             # "设计一套…" with no number; the plan then fixes 3 boards).
             goal = Goal(goal.kind, planned)
-    sc = SelfCheck(goal)
+    sc = SelfCheck(goal, counted_delivery=planned > 0)
     if not goal:
         return sc
     generated = 0
@@ -1011,7 +1017,10 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
     html_ids: dict[str, None] = {}
     asked_input = attempted = False
     attempt_tools = _attempt_tools()
-    paired_ids: dict[str, None] = {}
+    placed: dict[str, None] = {}
+    wait_shapes: set[str] = set()
+    settled: set[str] = set()
+    known: set[str] = set()
     submitted: list[str] = []   # job/shape ids from paid submits of the goal kind, in order
     for b in blocks or []:
         if not isinstance(b, dict) or b.get("type") != "tool_result":
@@ -1022,35 +1031,54 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
                 and b.get("status") not in ("error", "cancelled") and isinstance(data, dict)
                 and not data.get("cancelled") and data.get("status") not in ("error", "declined", "cancelled")):
             for sid in data.get("ids") or []:
-                if sid and str(sid) not in submitted:
+                if sid and str(sid) not in known:
+                    known.add(str(sid))
                     submitted.append(str(sid))
         if name == "wait_generation":
             results = data.get("results") if isinstance(data, dict) else None
             if not paired and not isinstance(results, list) and b.get("status") in ("error", "cancelled"):
                 submitted.clear()  # the wait itself failed: nothing is known to be in flight
             for r in results if isinstance(results, list) else []:
-                if not isinstance(r, dict) or r.get("status") == "running":
+                if not isinstance(r, dict):
+                    continue
+                shapes = list(dict.fromkeys(_shape_ids(r.get("shapes"))))
+                wait_shapes.update(shapes)
+                if ("delivered" in r or r.get("status") == "unknown id"
+                        or r.get("generation_succeeded") is False or r.get("placed") is False):
+                    sc.counted_delivery = True
+                if r.get("status") == "running":
                     continue
                 rid = str(r.get("id") or "")
-                done_ids = [rid] if rid else []
-                done_ids += [str(x) for x in _shape_ids(r.get("shapes"))]
-                hit = [i for i in dict.fromkeys(done_ids) if i in submitted]
-                if paired and not hit:
+                if (rid and rid in settled) or (not rid and shapes and all(s in placed for s in shapes)):
+                    continue  # a later poll must not settle the next job
+                job = rid if rid in submitted else None
+                if not rid:
+                    job = next((sid for sid in shapes if sid in submitted), None)
+                if not job and (paired or "delivered" in r or (known and rid)):
                     continue  # another kind's receipt cannot settle this job
-                if not r.get("error") and not r.get("cancelled") and r.get("status") not in (
-                        "error", "declined", "cancelled") and b.get("status") not in ("error", "cancelled"):
-                    shapes = _shape_ids(r.get("shapes"))
-                    generated += max(1, len(shapes))
-                    if paired:
-                        paired_ids.update(dict.fromkeys(shapes))
-                if hit:
-                    for i in hit:
-                        submitted.remove(i)
-                elif submitted:
-                    submitted.pop(0)  # a terminal result without a matching id settles the oldest job
+                if rid:
+                    settled.add(rid)
+                if job:
+                    submitted.remove(job)
+                elif submitted and not rid:
+                    submitted.pop(0)  # legacy anonymous result
+                if (r.get("error") or r.get("cancelled") or r.get("generation_succeeded") is False
+                        or r.get("status") not in (None, "done", "success", "ok")
+                        or b.get("status") in ("error", "cancelled")):
+                    continue
+                # shapesWithSrc returns every matching layer, including copies. A
+                # live layer is evidence of placement only up to this job's count.
+                count = r.get("delivered", max(1, len(shapes)))
+                if type(count) is not int or count < 1:
+                    continue
+                generated += count
+                if r.get("placed") is not False:
+                    live = [sid for sid in shapes if sid not in placed and (canvas_ids is None or sid in canvas_ids)]
+                    placed.update(dict.fromkeys(live[:count]))
         if isinstance(data, dict) and name != "wait_generation" and \
                 (data.get("cancelled") is True or data.get("status") == "declined"):
-            sc.cancelled = True
+            if not paired or _SHAPE_TYPE.get(name) in (None, "image", "video"):
+                sc.cancelled = True
         if isinstance(data, dict) and data.get("status") == "needs_input" and data.get("submitted") is False:
             asked_input = True
             continue
@@ -1072,9 +1100,10 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
         ids = list(html_ids)
         generated = len(ids)
     elif paired:
-        ids = list(paired_ids)
+        ids = list(placed)
     else:
-        ids = [s["id"] for s in rec["shapes"] if s.get("type") == goal.kind]
+        ids = [s["id"] for s in rec["shapes"]
+               if s.get("type") == goal.kind and (s["id"] not in wait_shapes or s["id"] in placed)]
     if canvas_ids is not None:
         ids = [i for i in ids if i in canvas_ids]
         sc.canvas_checked = True
