@@ -48,6 +48,10 @@ def test_guide_review_on_off_paths() -> None:
     assert "max_px caps the long side" in on and "returned width and height" in on
     assert "without zooming" in on and "small-screen issues separately" in on
     assert "relative size and position" in on and "unintended carryover" in on
+    assert "repeated poses" in on and "requested applications" in on
+    assert "beyond color" in on and "board layout" in on
+    assert "unequal coverage" in on and "visible tradeoffs" in on
+    assert "at thumbnail size" in on and "option labels" in on and "deliberately matched" in on
     assert "excess detail" in on and "lost identifying features" in on
     assert "trace any visible effect back to its source" in on and "without assuming a defect" in on
     assert "view_canvas" in on and "view_video" in on and "without pixels" in on

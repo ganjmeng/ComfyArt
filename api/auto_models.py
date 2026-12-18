@@ -39,9 +39,12 @@ def named_or_none(model: str | None) -> str | None:
 
 # Filler between a negation and the keyword: "no headline", "don't add a title", "不要太小的文字".
 _NEG_EN = re.compile(r"(?:\bno|without|never|not|don'?t|do not)\b(?:\s+\w+){0,4}\s*$")
-# 无 / 别 are single characters and also start unrelated words (无限), so they only count
-# immediately before the keyword. The longer negations may take a few characters of filler.
-_NEG_ZH = re.compile(r"(?:(?:不要|没有|别加|不加|勿)(?:[\u4e00-\u9fff]{0,4})|(?:无|别)(?:任何)?)$")
+# Bare 无 / 别 must touch the keyword (or 任何). The 别 in 识别, 分别 or 特别
+# is part of the word, even when followed by 加, e.g. 分别加标题.
+_NEG_ZH = re.compile(
+    r"(?:(?:不要|没有|不加|勿)[\u4e00-\u9fff]{0,4}|无(?:任何)?"
+    r"|(?<![识分特])别(?:加[\u4e00-\u9fff]{0,4}|任何)?)$"
+)
 
 
 def load_table() -> dict:
