@@ -158,16 +158,36 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert layers[new_id]["crop"] == exact["crop"] and "flip_x" not in layers[new_id]
             assert layers[recrop_id]["crop"] == {"left": 0, "top": 0.1, "right": 0.8, "bottom": 1}
             assert layers[recrop_id]["flip_x"] and "flip_y" not in layers[recrop_id]
-            await page.locator('.ca-toolbar button[title="Download"], .ca-toolbar button[title="下载"]').click()
-            async with page.expect_download() as pending:
-                await page.get_by_role("button", name=re.compile("PSD")).click()
-            psd = await (await pending.value).path()
-            with Image.open(psd) as image:
-                assert image.format == "PSD" and image.n_frames == 2
-                w, h = image.size
-                rgb = image.convert("RGB")
-                for x in (0.23, 0.86):
-                    assert rgb.getpixel((round(w * x), h // 3)) == (80, 130, 200)
+
+            async def export_layers(ids):
+                await page.evaluate("""ids => {
+                  const ed = window.__caEditor;
+                  ed.select(...ids);
+                  ed.zoomToSelection({animation: {duration: 0}});
+                }""", ids)
+                toolbar = page.locator(".ca-toolbar")
+                await toolbar.get_by_role("button", name=re.compile("^(Download|下载)$")).click()
+                async with page.expect_download() as pending:
+                    await page.get_by_role("button", name=re.compile("PSD")).click()
+                with Image.open(await (await pending.value).path()) as image:
+                    assert image.format == "PSD" and image.n_frames == len(ids)
+                    return image.convert("RGB")
+
+            # A decorative layer extends past two edges. Preserve source density in both exports.
+            bleed = await page.evaluate("""parentId => {
+              const id = 'shape:bleed';
+              window.__caEditor.createShape({id, type: 'ca-shape', parentId, x: -20, y: -10,
+                props: {kind: 'rect', w: 40, h: 30, fill: '#aa3018', stroke: ''}});
+              return id;
+            }""", frame_id)
+            partial = await export_layers([bleed, new_id])
+            assert partial.size == (576, 608)  # 180 × 190 at 512 / 160
+            rgb = await export_layers([bleed, new_id, recrop_id])
+            assert rgb.size == (1024, 576)  # 320 × 180 at the same scale
+            assert rgb.getpixel((12, 12)) == (170, 48, 24)
+            w, h = rgb.size
+            for x in (0.23, 0.86):
+                assert rgb.getpixel((round(w * x), h // 3)) == (80, 130, 200)
             await page.evaluate("""id => window.__caEditor.updateShape({
               id, type: 'image', props: {flipX: false, flipY: true}
             }) && true""", recrop_id)
