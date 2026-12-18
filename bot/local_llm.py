@@ -2508,11 +2508,35 @@ def _pack_comparison_views(calls: list[dict]) -> None:
         return
     keys = [_view_canvas_key(c["name"], c["args"]) for c in views]
     targets = [c["args"].get("ids") for c in views]
-    if (not all(k.startswith("pair:") for k in keys) or targets[0] == targets[1]
-            or not all(isinstance(ids, list) and len(ids) == 1 and _canvas_handle(ids[0]) for ids in targets)):
+    if targets[0] == targets[1]:
         return
+    for view, ids, key in zip(views, targets, keys):
+        args = view["args"]
+        if key.startswith("pair:"):
+            if not (isinstance(ids, list) and len(ids) == 1 and _canvas_handle(ids[0])):
+                return
+        elif not _single_review_reference(args):
+            return
+    # Only the two-size view changes representation. A bundled reference must
+    # still be fetched on every read, even when its path hasn't changed.
     for view, key in zip(views, keys):
-        view["packed_key"] = "packed:" + key
+        if key.startswith("pair:"):
+            view["packed_key"] = "packed:" + key
+
+
+def _single_review_reference(args: dict) -> bool:
+    """One whole reference, without a crop, group or contact sheet."""
+    limit = args.get("max_px", 1024)
+    if type(limit) is not int or limit < 1:
+        return False
+    if "skill_image" in args:
+        ref = args["skill_image"]
+        return (not args.keys() - {"skill_image", "max_px"} and isinstance(ref, dict)
+                and ref.keys() == {"id", "path"}
+                and all(isinstance(ref.get(k), str) and ref[k] for k in ("id", "path")))
+    ids = args.get("ids")
+    return (not args.keys() - {"ids", "max_px"} and isinstance(ids, list) and len(ids) == 1
+            and isinstance(ids[0], str) and (_canvas_handle(ids[0]) or bool(re.fullmatch(r"loose:[0-9]+", ids[0]))))
 
 
 def _preview_key(item: dict) -> str:

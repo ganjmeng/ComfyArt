@@ -431,3 +431,67 @@ async def test_review_keeps_both_thumbnail_pairs_in_one_batch(monkeypatch, case)
     assert sorted(part["image_url"]["url"] for part in _tool_images(rig.requests[2])) == sorted(
         url for _, url in screenshots
     )
+
+
+@pytest.mark.parametrize("reference_first", [True, False])
+@pytest.mark.parametrize("reference_args", [
+    {"skill_image": {"id": "poster", "path": "reference.png"}},
+    {"ids": ["loose:1"]},
+])
+async def test_review_keeps_thumbnail_pair_and_reference_in_one_batch(monkeypatch, reference_first, reference_args):
+    from ComfyArt.bot.local_llm import _tool_image_parts, _tool_images
+    from test_agent_budget_391 import Rig, calls, reply
+
+    reference = ("view_canvas", reference_args)
+    pair = ("view_canvas", dict(ids=["shape:poster"], thumbnail_width=96, max_px=320))
+    views = [reference, pair] if reference_first else [pair, reference]
+    reference_receipt = dict(reference[1], width=80, height=40)
+    pair_receipt = dict(id="shape:poster", width=320, height=160, thumbnail=dict(width=96, height=48),
+                        image_order=["thumbnail", "overview"])
+
+    def png(size, color):
+        buf = io.BytesIO()
+        Image.new("RGB", size, color).save(buf, "PNG")
+        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+    def render(name, args, n):
+        if args == reference_args:
+            return json.dumps(reference_receipt), [png((80, 40), "lime" if n <= 2 else "yellow")]
+        return json.dumps(pair_receipt), [png((96, 48), "red"), png((320, 160), "blue")]
+
+    batch, revisit = calls(*views), calls(*views)
+    for index, call in enumerate(revisit["choices"][0]["message"]["tool_calls"]):
+        call["id"] = f"revisit-{index}"
+    rig = Rig(monkeypatch, [batch, revisit, reply("done")], mcp=render)
+    result, _ = await rig.send("[Review: ON]\n\nCompare the reference with both sizes of the poster.")
+    assert not result.error
+    assert rig.mcp[:2] == views
+
+    first_request = rig.requests[1]
+    receipts = {msg["tool_call_id"]: json.loads(msg["content"]) for msg in first_request if msg["role"] == "tool"}
+    assert receipts == {f"t{i}": reference_receipt if view == reference else pair_receipt
+                        for i, view in enumerate(views)}
+    assert len(list(_tool_images(first_request))) == 2
+    pair_index = views.index(pair)
+    (pair_parts,) = [parts for msg in first_request if (parts := _tool_image_parts(msg))
+                     and f"tool_call_id=t{pair_index}" in parts[0]["text"]]
+    assert "thumbnail 96x48" in pair_parts[0]["text"] and "overview 320x160" in pair_parts[0]["text"]
+
+    def pixels(request, reference_color):
+        sizes = []
+        for part in _tool_images(request):
+            url = part["image_url"]["url"]
+            with Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))) as image:
+                sizes.append(image.size)
+                if image.size == (80, 40):
+                    assert image.getpixel((40, 20)) == pytest.approx(reference_color, abs=3)
+                else:
+                    assert image.size == (320, 216)
+                    assert image.getpixel((48, 24)) == pytest.approx((255, 0, 0), abs=3)
+                    assert image.getpixel((160, 136)) == pytest.approx((0, 0, 255), abs=3)
+        assert sorted(sizes) == [(80, 40), (320, 216)]
+
+    pixels(first_request, (0, 255, 0))
+    skill_preview = "skill_image" in reference_args
+    assert rig.mcp == ([*views, reference] if skill_preview else views)
+    pixels(rig.requests[2], (255, 255, 0) if skill_preview else (0, 255, 0))
