@@ -1219,7 +1219,8 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
 
 _WRAP_FEEDBACK = (
     " Optional soft_wraps lists up to 8 reflowed plain text IDs with line_count and unwrapped_width "
-    "(estimated px preserving hard breaks). For unintended wraps, check available space before "
+    "(estimated px preserving hard breaks). last_line_single flags a lone final character after "
+    "automatic wrapping. Preserve intentional breaks. For unintended wraps, check space before "
     "adjusting width or typography, then verify with get_canvas(ids)."
 )
 
@@ -1234,7 +1235,8 @@ SPECS: dict[str, dict] = {
         "brand kit and running generations. page selects another page by id or name. "
         "ids restricts shapes to matching IDs on that page and measures plain text line_count "
         "(including wraps and explicit breaks). On soft wraps, unwrapped_width estimates the width "
-        "in px that preserves only explicit breaks. For a plain single line, optional ink_x [left,right] "
+        "in px that preserves only explicit breaks. Optional last_line_single flags a single character "
+        "on the last line after automatic wrapping. For a plain single line, optional ink_x [left,right] "
         "and ink_y [top,bottom] estimate glyph edges in pixels from the unrotated box's top left. "
         "For unrotated lines, add y to ink_y to compare vertical spacing. Allow for font and pixel rounding. "
         "Recheck with ids after restyling. "

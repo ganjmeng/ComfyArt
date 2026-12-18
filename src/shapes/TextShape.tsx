@@ -118,6 +118,34 @@ function inkBounds(ctx: CanvasRenderingContext2D, p: TextShape['props'], marker?
   return { ink_x, ink_y: [top, bottom] }
 }
 
+let graphemes: Intl.Segmenter | undefined
+
+// Only check a soft break before the final visible grapheme. Compare the
+// same pair without wrapping to cancel baseline shifts from font fallback.
+function singleOnLastLine(box: HTMLElement, intrinsic: HTMLElement, text: string, lines: number) {
+  if (typeof Intl.Segmenter !== 'function') return false
+  graphemes ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  const start = Math.max(text.lastIndexOf('\n'), text.lastIndexOf('\r')) + 1
+  const tail = text.slice(start).trimEnd()
+  if (!tail) return false
+  const parts = graphemes.segment(tail)
+  const last = parts.containing(tail.length - 1)
+  if (!last || !/[\p{L}\p{N}\p{S}\p{P}]/u.test(last.segment)) return false
+  const prev = parts.containing(tail.slice(0, last.index).trimEnd().length - 1)
+  if (!prev) return false
+
+  const range = document.createRange()
+  function top(el: HTMLElement, part: Intl.SegmentData) {
+    const node = el.firstChild!
+    range.setStart(node, start + part.index)
+    range.setEnd(node, start + part.index + part.segment.length)
+    return range.getBoundingClientRect().top
+  }
+  const step = box.getBoundingClientRect().height / lines
+  const delta = top(box, last) - top(box, prev) - (top(intrinsic, last) - top(intrinsic, prev))
+  return step > 0 && delta > step / 2
+}
+
 // Targeted reads and edited labels only. Culled layers have no DOM box, and page bounds may be
 // rotated or still awaiting layout. Measure the same plain text in one batch.
 export function measureTextLayout(editor: Editor, shapes: TLShape[], { ink = true } = {}) {
@@ -154,6 +182,7 @@ export function measureTextLayout(editor: Editor, shapes: TLShape[], { ink = tru
     ink_x?: number[]
     ink_y?: number[]
     unwrapped_width?: number
+    last_line_single?: boolean
   }>()
   if (boxes.size) {
     editor.getContainer().appendChild(host)
@@ -167,7 +196,8 @@ export function measureTextLayout(editor: Editor, shapes: TLShape[], { ink = tru
             // Computed width is independent of zoom and retains fractional pixels.
             const width = Math.ceil(parseFloat(getComputedStyle(intrinsic).width))
             if (width > props.w) {
-              layout.set(id, { ...row, unwrapped_width: width })
+              const single = props.transform === 'none' && singleOnLastLine(box, intrinsic, props.text, lines)
+              layout.set(id, { ...row, unwrapped_width: width, ...(single && { last_line_single: true }) })
               continue
             }
           }

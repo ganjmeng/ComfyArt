@@ -76,6 +76,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
             page = await context.new_page()
             await page.goto(app_url + "?project=artboard-export-png&new=1")
+            await page.locator(".ca-composer__mode").wait_for()
             await page.locator(".lm-loader").wait_for(state="hidden")
             project, _ = await _bind_open_project(page)
 
@@ -135,6 +136,22 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert "soft_wraps" not in widened
             [layer] = (await call("get_canvas", {"ids": [label]}))["shapes"]
             assert layer["line_count"] == 1
+            # Four monospace cells fit. The last grapheme has two code points.
+            end = "e\u0301"
+            short = await call("update_shapes", {"updates": [
+                {"id": label, "width": 50, "text": "ABCD" + end},
+            ]})
+            [wrap] = short["soft_wraps"]
+            assert wrap["last_line_single"] is True and wrap["line_count"] == 2
+            [layer] = (await call("get_canvas", {"ids": [label]}))["shapes"]
+            assert layer["last_line_single"] is True
+            # The first paragraph still wraps, but the final line is deliberate.
+            explicit = await call("update_shapes", {"updates": [
+                {"id": label, "text": "ABCDEF\n" + end},
+            ]})
+            assert_wrap(explicit, 50, 3)
+            [layer] = (await call("get_canvas", {"ids": [label]}))["shapes"]
+            assert "last_line_single" not in layer
             await call("update_shapes", {"updates": [{"id": label, "width": 180, "text": "Title"}]})
             page_shape_ids = "() => window.__caEditor.getCurrentPageShapes().map(shape => shape.id)"
             before_arrow = set(await page.evaluate(page_shape_ids))

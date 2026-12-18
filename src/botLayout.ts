@@ -412,8 +412,8 @@ function wrapFeedback(editor: Editor, ids: Set<TLShapeId>) {
     const labels = toPageShapes(editor, [...ids].slice(0, MAX_SHAPES))
       .filter(s => s.type === TEXT && !s.props.autoSize)
     const wraps = []
-    for (const [id, { line_count, unwrapped_width }] of measureTextLayout(editor, labels, { ink: false })) {
-      if (unwrapped_width) wraps.push({ id, line_count, unwrapped_width })
+    for (const [id, layout] of measureTextLayout(editor, labels, { ink: false })) {
+      if (layout.unwrapped_width) wraps.push({ id, ...layout })
       if (wraps.length === 8) break
     }
     if (wraps.length) return { soft_wraps: wraps }
