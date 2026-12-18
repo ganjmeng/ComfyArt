@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import time
+from collections import deque
 from itertools import groupby
 from pathlib import Path
 from typing import Callable, Optional
@@ -400,6 +401,8 @@ def _view_canvas_key(name: str, args: dict) -> str:
     # Installed files can change independently of the page, including under the same id and path.
     if isinstance(args, dict) and "skill_image" in args:
         return ""
+    if isinstance(args, dict) and "thumbnail_width" in args:
+        return "pair:" + json.dumps(args, sort_keys=True, separators=(",", ":"))
     if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args)
             and args.get("contact_sheet") is not True):
         return ""
@@ -454,6 +457,13 @@ def _crop_readback(args: dict, reply: dict, image: str):
             return (target, sw, sh, x, y, w, h), digest
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return None
+
+
+def _retained_views(previews: list) -> set[str]:
+    """A paired view is cached only while both screenshots are still in context."""
+    from collections import Counter
+    counts = Counter(key for key, _ in previews)
+    return {key for key, count in counts.items() if not key.startswith("pair:") or count >= 2}
 
 
 def _already_viewed(key: str, viewed: Optional[set]) -> bool:
@@ -3177,7 +3187,7 @@ class LocalLlmProvider(AgentProvider):
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
         if viewed_canvas is not None and successful_tool and not view_unchanged:
-            if view_key and images:
+            if view_key and images and (not view_key.startswith("pair:") or len(images) == 2):
                 viewed_canvas.add(view_key)
             elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
                 viewed_canvas.clear()
@@ -3201,8 +3211,11 @@ class LocalLlmProvider(AgentProvider):
             await emit(BotEvent(t="notify", text=user_notice))
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if images:
+            label = f"{_TOOL_IMAGES_PREFIX}{name}:"
+            if view_key.startswith("pair:") and len(images) == 2:
+                label += " First thumbnail, then overview. Treat omitted sizes as unverified."
             out.append({"role": "user", "content": [
-                {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
+                {"type": "text", "text": label},
                 *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
             ]})
         return out
@@ -3351,7 +3364,7 @@ class LocalLlmProvider(AgentProvider):
             retained = {id(part) for message in messages for part in _tool_image_parts(message) or ()
                         if part.get("type") == "image_url"}
             previews[:] = [(key, part) for key, part in previews if id(part) in retained]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            viewed_canvas.intersection_update(_retained_views(previews))
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
@@ -3359,13 +3372,28 @@ class LocalLlmProvider(AgentProvider):
             and _confirmed_submit_failure(run_for_plan) is None
             and _has_implicit_frame_history(run_for_plan))
 
+        # Deduplicate pairs against what is still visible at the time of each call.
+        # A single intervening screenshot can evict just the thumbnail.
+        keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
+        visible = deque((key for key, _ in previews), maxlen=keep)
+        batch_images = {}
+
         async def run_mcp(i: int) -> None:
             ran.append(i)
+            key = _view_canvas_key(parsed[i]["name"], parsed[i]["args"])
+            if key.startswith("pair:") and visible.count(key) < 2:
+                viewed_canvas.discard(key)
             chunks[i] = await self._emit_mcp(
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
                 viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
+
+            batch_images[i] = [
+                (key, part) for message in chunks[i] for part in _tool_image_parts(message) or ()
+                if part.get("type") == "image_url"
+            ]
+            visible.extend(k for k, _ in batch_images[i])
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
@@ -3718,18 +3746,14 @@ class LocalLlmProvider(AgentProvider):
 
         # All tools and batches share one screenshot cap. Only intersect:
         # a retained screenshot must never restore a view invalidated by a write.
-        for item, ch in zip(parsed, chunks):
+        # Commit in reply order, which can differ from execution order for paid tools.
+        for i, ch in enumerate(chunks):
             if ch:
                 messages.extend(ch)
-                for message in ch:
-                    parts = _tool_image_parts(message)
-                    if parts:
-                        key = _view_canvas_key(item["name"], item["args"])
-                        previews.extend((key, part) for part in parts if part.get("type") == "image_url")
-        keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
+                previews.extend(batch_images.get(i, ()))
         if len(previews) > keep:
             del previews[:len(previews) - keep]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            viewed_canvas.intersection_update(_retained_views(previews))
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"
