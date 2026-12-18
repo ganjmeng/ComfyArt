@@ -171,11 +171,15 @@ def test_pptx_editable_text_keeps_text_runs(exported):
     assert abs(int(pos.get("x")) / EMU - 13.333 / 8) < 0.001 and int(pos.get("y")) == 0
     assert int(size.get("cx")) == int(size.get("cy")) == round(13.333 * 0.75 * EMU)
     runs = slide.findall(f".//{a}r")
-    assert [r.find(f"{a}t").text for r in runs] == ["Hello ", "可编辑文字", " mixed", "第二段", "紧排文字", "Next"]
+    assert [r.find(f"{a}t").text for r in runs] == ["Hello ", "可编辑文字", " mixed", "第二段", "AI 设计 · 排版", "Next"]
     rpr = runs[0].find(f"{a}rPr")
     assert rpr.get("b") == "1" and rpr.find(f"{a}latin").get("typeface") == "Inter"
     assert rpr.find(f"{a}solidFill/{a}srgbClr").get("val") == "112233"
     assert int(rpr.get("sz")) == round(24 * 13.333 / 800 * 72 * 100)  # 24px on an 800px frame -> ~28.8pt
+    # Check the file contract separately from a viewer's automatic spacing between scripts.
+    mixed = runs[-2].find(f"{a}rPr")
+    for script in ("latin", "ea"):
+        assert mixed.find(f"{a}{script}").get("typeface") == "Noto Sans CJK SC"
     # DrawingML stores spacing in hundredths of a point at the slide's scale.
     assert [r.find(f"{a}rPr").get("spc") for r in runs] == [
         str(round(px * 13.333 / 800 * 72 * 100)) for px in (6, 6, 6, 6, -2.5, -2.5)
@@ -205,7 +209,7 @@ def test_pptx_one_ppr_per_paragraph_first_child(exported):
                 slide = ET.fromstring(z.read("ppt/slides/slide1.xml"))
     paras = [p for p in slide.iter(f"{a}p") if p.find(f"{a}r") is not None]
     # Both rich-text paragraphs and the plain-text paragraphs preserve their alignment.
-    assert [[r.find(f"{a}t").text for r in p.findall(f"{a}r")] for p in paras] == [["Hello ", "可编辑文字", " mixed"], ["第二段"], ["紧排文字"], ["Next"]]
+    assert [[r.find(f"{a}t").text for r in p.findall(f"{a}r")] for p in paras] == [["Hello ", "可编辑文字", " mixed"], ["第二段"], ["AI 设计 · 排版"], ["Next"]]
     assert [p.find(f"{a}pPr").get("algn") for p in paras] == ["l", "l", "l", "l"]
     # Preserve the canvas baseline pitch in points without forcing mixed-size rich runs into one fixed line.
     pitches = [p.find(f"{a}pPr/{a}lnSpc/{a}spcPts") for p in paras]

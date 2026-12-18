@@ -34,7 +34,7 @@ const props: Record<string, Record<string, unknown>> = {
         { type: 'text', text: ' mixed', marks: [{ type: 'italic' }, { type: 'underline' }, { type: 'textStyle', attrs: { color: '#AA0000', fontSize: '12px', fontFamily: 'Georgia' } }] }] },
       { type: 'paragraph', content: [{ type: 'text', text: '第二段', marks: [{ type: 'textStyle', attrs: { color: '#00AA00' } }] }] },
     ] } },
-  'shape:t2': { text: '紧排文字\nNext', font: 'Inter', size: 24, weight: 400, line: 1.6, letter: -2.5, color: '#112233', align: 'left' },
+  'shape:t2': { text: 'AI 设计 · 排版\nNext', font: "'Noto Sans CJK SC', sans-serif", size: 24, weight: 400, line: 1.6, letter: -2.5, color: '#112233', align: 'left' },
   'shape:r1': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#FF0000', stroke: '', strokeWidth: 0, radius: 0, w: 200, h: 100 },
 }
 const fills: Record<string, string> = { 'shape:f3': '#172a46', 'shape:f4': '#defabc' }
