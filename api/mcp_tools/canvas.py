@@ -165,7 +165,7 @@ def _preview_margins(image, paper):
     return {"left": left, "top": top, "right": image.width - right, "bottom": image.height - bottom}
 
 
-def _with_thumbnail(result: dict, width: int, limit: int) -> dict:
+def _with_thumbnail(result: dict, width: int, limit: int, *, fit: bool = False) -> dict:
     """Both views use the same browser capture, even if the board is being edited."""
     blocks = result.get("_images") or []
     if len(blocks) != 1:
@@ -174,6 +174,11 @@ def _with_thumbnail(result: dict, width: int, limit: int) -> dict:
     with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
         if image.size != (result.get("width"), result.get("height")) or max(image.size) > limit:
             raise ValueError("Canvas preview does not match its reported size or exceeds max_px")
+        if fit:
+            # A placed image can render much smaller than its delivery receipt suggests.
+            if image.width == 1:
+                return {**result, "image_order": ["overview"]}
+            width = min(width, image.width // 2)
         if image.width <= width:
             raise ValueError(f"thumbnail_width must be smaller than the rendered width ({image.width}px)")
         height = max(1, int(image.height * width / image.width + 0.5))
@@ -453,14 +458,16 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
         thumbnail_width = None
-        if action == "view_canvas" and "thumbnail_width" in args:
+        fit = "thumbnail_max_width" in args
+        if action == "view_canvas" and (fit or "thumbnail_width" in args):
             from ..bot_media import PLANNER_LONG_EDGE
-            ids, width, limit = args.get("ids"), args.pop("thumbnail_width"), args.get("max_px", 1024)
+            key = "thumbnail_max_width" if fit else "thumbnail_width"
+            ids, width, limit = args.get("ids"), args.pop(key), args.get("max_px", 1024)
             if (not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str)
                     or not re.fullmatch(r"shape:\S+", ids[0]) or set(args) - {"ids", "max_px"}):
-                raise ValueError("thumbnail_width requires one whole canvas shape or frame and optional max_px")
+                raise ValueError(f"{key} requires one whole canvas shape or frame and optional max_px only")
             if type(width) is not int or type(limit) is not int or not 1 <= width < limit <= PLANNER_LONG_EDGE:
-                raise ValueError(f"Use integer pixels with 1 <= thumbnail_width < max_px <= {PLANNER_LONG_EDGE}")
+                raise ValueError(f"Use integer pixels with 1 <= {key} < max_px <= {PLANNER_LONG_EDGE}")
             thumbnail_width = width
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
@@ -592,7 +599,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 raise ValueError("Unconfirmed crop or dimensions for preview_width")
             await asyncio.to_thread(_check_preview_size, images[0]["data"], preview_size)
         if thumbnail_width is not None:
-            return await asyncio.to_thread(_with_thumbnail, result, thumbnail_width, limit)
+            return await asyncio.to_thread(_with_thumbnail, result, thumbnail_width, limit, fit=fit)
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:
@@ -1449,6 +1456,9 @@ SPECS: dict[str, dict] = {
         "at returned PNG size, using the same threshold. x spans full-height columns, y full-width rows. "
         "Intervals [start,end) are relative to the preview, in position order.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
+         "thumbnail_max_width": {"type": "integer", "minimum": 1, "description":
+             "Instead of thumbnail_width for flexible review. Same inputs, but use at most half the actual "
+             "render width. A one-pixel-wide render returns only the overview. Check returned sizes."},
          "thumbnail_width": {"type": "integer", "minimum": 1, "description":
              "With one whole canvas shape or frame and optional max_px only. Return two images from one "
              "capture, thumbnail first at this exact width, then the overview (width and height). "

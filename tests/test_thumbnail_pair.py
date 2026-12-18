@@ -74,7 +74,7 @@ async def test_thumbnail_pair_rejects_invalid_size_and_mixed_modes(monkeypatch):
     monkeypatch.setattr(canvas, "submit_command", render)
     view = canvas._relay("view_canvas")
     for change in ({"ids": []}, {"crop": {}}, {"contact_sheet": True}, {"skill_image": {}},
-                   {"thumbnail_width": True}, {"max_px": 2048}, {"thumbnail_width": 1024}):
+                   {"thumbnail_width": True}, {"thumbnail_max_width": 100}, {"max_px": 2048}, {"thumbnail_width": 1024}):
         with pytest.raises(ValueError):
             await view({"ids": ["shape:poster"], "thumbnail_width": 320, **change})
     assert not calls
@@ -180,10 +180,10 @@ def test_wait_suggests_pair_for_one_large_raster_only(monkeypatch):
     standard = {"ids": ["shape:room"]}
     pair = receipt(row, lang="zh")
     assert pair["review_next"] == {"name": "view_canvas", "arguments": dict(
-        standard, thumbnail_width=384, max_px=1280)}
+        standard, thumbnail_max_width=384, max_px=1280)}
     assert "review_more" not in pair
     portrait = receipt(dict(row, delivered_size=dict(width=1080, height=1920)))
-    assert portrait["review_next"]["arguments"]["thumbnail_width"] == 360
+    assert portrait["review_next"]["arguments"]["thumbnail_max_width"] == 360
     for changes in (dict(delivered_size=dict(width=800, height=600)),
                     dict(delivered_size=dict(width=300, height=2000)), dict(delivered=2)):
         assert receipt(dict(row, **changes))["review_next"]["arguments"] == standard
@@ -194,3 +194,75 @@ def test_wait_suggests_pair_for_one_large_raster_only(monkeypatch):
     # Extra guidance must never displace a valid delivery receipt or its original action.
     monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", len(json.dumps(pair, ensure_ascii=False)) - 1)
     assert receipt(row, lang="zh")["review_next"]["arguments"] == standard
+
+
+async def test_wait_pair_fits_actual_render_without_relaxing_exact_width(monkeypatch):
+    from ComfyArt.bot.local_llm import _append_wait_refs_hint
+
+    row = dict(status="done", id="shape:job", placed=True, generation_succeeded=True,
+               delivered=1, shapes=["shape:wide"], delivered_size=dict(width=8192, height=1024))
+    raw = json.dumps(dict(status="done", results=[row]))
+    args = json.loads(_append_wait_refs_hint(raw, review=True))["review_next"]["arguments"]
+    reads = []
+
+    async def render(action, options, *a, **kw):
+        reads.append(options)
+        png = io.BytesIO()
+        Image.new("RGB", size, "red").save(png, "PNG")
+        return dict(width=size[0], height=size[1], png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    for size, expected in [((1280, 160), (384, 48)), ((240, 30), (120, 15)), ((1, 1), None)]:
+        result = await view(args)
+        assert result["image_order"] == (["thumbnail", "overview"] if expected else ["overview"])
+        assert len(result["_images"]) == len(result["image_order"])
+        if expected:
+            assert result["thumbnail"] == dict(zip(("width", "height"), expected))
+        else:
+            assert "thumbnail" not in result
+    assert reads == [dict(ids=["shape:wide"], max_px=1280)] * 3
+    exact = dict(reads[0], thumbnail_width=384)
+    assert len({_view_canvas_key("view_canvas", opts) for opts in (args, exact, reads[0])}) == 3
+    with pytest.raises(ValueError, match="rendered width"):
+        await view(exact)
+
+
+@pytest.mark.parametrize("mode", ["crop", "tiles", "packed", "off"])
+async def test_review_keeps_adjacent_colored_lines(monkeypatch, mode):
+    from test_agent_budget_391 import Rig, calls, reply
+    from ComfyArt.bot.local_llm import _tool_images
+
+    # Equal luminance: chroma subsampling would merge these two columns into one color.
+    buf = io.BytesIO()
+    Image.frombytes("RGB", (32, 32), bytes([255, 0, 0, 0, 130, 0]) * 512).save(buf, "PNG")
+    url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    rects = [dict(x=x, y=0, width=32, height=32) for x in (0, 32)]
+    sid = "shape:detail"
+    views = [("view_canvas", dict(ids=[sid], crop=rect)) for rect in rects]
+    if mode == "tiles":
+        views = [("view_canvas", dict(ids=[sid, sid], contact_sheet=True, tile_crops=rects))]
+    elif mode != "packed":
+        views = views[:1]
+
+    def render(name, args, n):
+        if mode == "tiles":
+            tiles = [(sid, url.split(",")[1], {"crop": rect}) for rect in rects]
+            sheet = canvas._compose_sheet(tiles, columns=2, side=36)
+            encoded = sheet.pop("_images")[0]["data"]
+            return json.dumps(sheet), ["data:image/png;base64," + encoded]
+        data = dict(id=sid, source_width=64, source_height=32, width=32, height=32, crop=args.get("crop"))
+        return json.dumps(data), [url]
+
+    rig = Rig(monkeypatch, [calls(*views), reply("done")], mcp=render)
+    prefix = "" if mode == "off" else "[Review: ON]\n\n"
+    result, _ = await rig.send(prefix + "Inspect thin stripes.")
+    assert not result.error
+    (part,) = _tool_images(rig.requests[-1])
+    with Image.open(io.BytesIO(base64.b64decode(part["image_url"]["url"].split(",")[1]))) as image:
+        if mode == "off":
+            from ComfyArt.bot.local_llm import planner_image_url
+            assert part["image_url"]["url"] == planner_image_url(url)
+            return
+        assert image.getpixel((8, 8))[0] > 230
+        assert image.getpixel((9, 8))[0] < 25

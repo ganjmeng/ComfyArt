@@ -412,7 +412,7 @@ def _view_canvas_key(name: str, args: dict) -> str:
     # Installed files can change independently of the page, including under the same id and path.
     if isinstance(args, dict) and "skill_image" in args:
         return ""
-    if isinstance(args, dict) and "thumbnail_width" in args:
+    if isinstance(args, dict) and ("thumbnail_width" in args or "thumbnail_max_width" in args):
         return "pair:" + json.dumps(args, sort_keys=True, separators=(",", ":"))
     if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args)
             and args.get("contact_sheet") is not True):
@@ -639,12 +639,12 @@ def _paired_review(data: dict, row: dict, output: str, lang: str) -> str | None:
     rendered_width = width * min(limit, edge) // edge
     if edge < 1024 or rendered_width < 640:
         return None
-    args = dict(ids=[output], thumbnail_width=min(384, rendered_width // 2), max_px=limit)
+    args = dict(ids=[output], thumbnail_max_width=min(384, rendered_width // 2), max_px=limit)
     hint = (
-        " 单独调用一次，按用户指定尺寸优先。先在缩略图定位简报重点，再查整图。分开说明小图看不清的细节。"
+        " 单独调用一次，按用户指定尺寸优先。按实际返回尺寸审图。有缩略图时先定位简报重点，再查整图。分开说明小图看不清的细节。"
         if lang == "zh" else
-        " Use one call in its own round. Prefer user-specified sizes. Locate the brief’s key features "
-        "in the thumbnail first, then check the overview. Flag details visible only at larger size."
+        " Use one call in its own round. Prefer user-specified sizes. Check actual sizes. Locate the brief’s key features "
+        "in the thumbnail if present, then check the overview. Flag details visible only at larger size."
     )
     paired = dict(data, review_next={"name": "view_canvas", "arguments": args},
                   review_hint=data["review_hint"] + hint)
@@ -2349,7 +2349,8 @@ def _sheet_sizes(ids, receipt, width, height):
     return " Sheet tiles in request order (render px): " + ", ".join(sizes) + "."
 
 
-def planner_image_url(url: str, *, size_labels: Optional[list[str]] = None, sheet=None) -> str:
+def planner_image_url(url: str, *, size_labels: Optional[list[str]] = None, sheet=None,
+                      review_detail: bool = False) -> str:
     """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
@@ -2367,7 +2368,7 @@ def planner_image_url(url: str, *, size_labels: Optional[list[str]] = None, shee
     _header, payload = url.split(",", 1)
     try:
         raw = base64.b64decode(payload, validate=True)
-        planned = planner_jpeg(raw)
+        planned = planner_jpeg(raw, review_detail=review_detail)
     except PlannerPixelOverflow:
         from .llm_usd_gate import LlmBudgetBlocked
         raise LlmBudgetBlocked("image_too_large", "declared pixel count exceeds the planner decode limit")
@@ -3717,12 +3718,16 @@ class LocalLlmProvider(AgentProvider):
         if images:
             caption = f"{_TOOL_IMAGES_PREFIX}{name}:"
             size_labels: list[str] = []
-            parts = [{"type": "image_url", "image_url": {"url": planner_image_url(u, size_labels=size_labels, sheet=sheet)}}
-                     for u in images]
+            detail = "review_crop" in item or (
+                sheet is not None and "tile_crops" in args and turn.user_text.startswith("[Review: ON]\n\n"))
+            parts = [{"type": "image_url", "image_url": {"url": planner_image_url(
+                u, size_labels=size_labels, sheet=sheet, review_detail=detail)}} for u in images]
             if _tool_base(name) == "view_canvas":
                 caption += " " + _view_call_label(tc_id, batch_position)
                 if view_key.startswith("pair:") and len(parts) == 2:
                     caption += " First thumbnail, then overview. Treat omitted sizes as unverified."
+                    if "thumbnail_max_width" in args:
+                        caption += "".join(size_labels)
                 if item.get("native_crop") and (label := _crop_label(item["review_crop"][0])):
                     caption += f", source (x,y) {label}"
                 # The tool's width/height describe the render before JPEG resizing.

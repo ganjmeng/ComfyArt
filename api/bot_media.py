@@ -133,12 +133,13 @@ class ImageUnreadable(Exception):
     """The chat attachment is not a local image file, or its pixels do not decode."""
 
 
-def _encode_planner(im: Image.Image, source_size: tuple[int, int]) -> dict:
+def _encode_planner(im: Image.Image, source_size: tuple[int, int], *, review_detail: bool = False) -> dict:
     frame = im.convert("RGB")
     frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
     width, height = frame.size
     buf = io.BytesIO()
-    frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY)
+    # Adjacent fine strokes of equal luminance can merge under JPEG chroma subsampling.
+    frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY, subsampling=0 if review_detail else -1)
     raw = buf.getvalue()
     return {"data": base64.b64encode(raw).decode("ascii"), "media_type": "image/jpeg",
             "width": width, "height": height, "source_size": source_size, "jpeg_bytes": len(raw)}
@@ -213,10 +214,10 @@ def planner_crop_sheet(*crops: bytes) -> tuple[str, str, list[tuple[int, int]]] 
             y += frame.height + gap
         else:
             x += frame.width + gap
-    return order, "data:image/jpeg;base64," + _encode_planner(sheet, sheet.size)["data"], [f.size for f in frames]
+    return order, "data:image/jpeg;base64," + _encode_planner(sheet, sheet.size, review_detail=True)["data"], [f.size for f in frames]
 
 
-def planner_jpeg(data: bytes) -> dict:
+def planner_jpeg(data: bytes, *, review_detail: bool = False) -> dict:
     """Downscale a reference for the planning LLM. Does not touch the caller's bytes.
 
     Every format may be up to PLANNER_MAX_PIXELS (250MP). A larger declared size,
@@ -245,7 +246,7 @@ def planner_jpeg(data: bytes) -> dict:
                             scale = PLANNER_LONG_EDGE / long_edge
                             im.draft("RGB", (max(1, round(width * scale)), max(1, round(height * scale))))
                         im.load()
-                        return _encode_planner(im, (width, height))
+                        return _encode_planner(im, (width, height), review_detail=review_detail)
                     im.load()
                     # Match view_canvas contact sheets. Resolve color keys before
                     # reduction so hidden RGB cannot bleed into visible edges.
@@ -258,7 +259,7 @@ def planner_jpeg(data: bytes) -> dict:
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))
                         frame = frame.reduce(factor)
-                    return _encode_planner(frame, (width, height))
+                    return _encode_planner(frame, (width, height), review_detail=review_detail)
         except Image.DecompressionBombError:
             raise PlannerPixelOverflow from None
         except MemoryError:
