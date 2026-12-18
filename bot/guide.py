@@ -186,6 +186,7 @@ AGENT_GUIDE = (
     "Check the returned width and height before claiming readability at a requested size. "
     "When the brief needs both thumbnail and large-size review, use one view_canvas call on the "
     "finished frame or image with thumbnail_width and max_px (e.g. 384 and 1280). "
+    "Inspect the pair in its own round: it uses both screenshot slots. "
     "At each returned size, identify which requested focal cues are visible and where. "
     "Mark a missing size unverified. Report small-screen issues separately even if details are clear when enlarged. "
     "Respect explicit margins. Do not assume extra copy when none was requested. "

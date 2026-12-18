@@ -97,3 +97,23 @@ async def test_pair_will_not_enlarge_a_narrow_render(monkeypatch):
     monkeypatch.setattr(canvas, "submit_command", render)
     with pytest.raises(ValueError, match="rendered width"):
         await canvas._relay("view_canvas")({"ids": ["shape:frame"], "thumbnail_width": 320})
+
+
+async def test_thumbnail_pair_is_refetched_after_eviction_in_same_batch(monkeypatch):
+    from test_agent_budget_391 import Rig, calls, reply
+
+    pair = ("view_canvas", {"ids": ["shape:a"], "thumbnail_width": 320})
+    other = ("view_canvas", {"ids": ["shape:b"]})
+
+    def render(name, args, n):
+        labels = ("small", "large") if "thumbnail_width" in args else ("single",)
+        return "{}", [f"https://example.com/{n}-{label}" for label in labels]
+
+    rig = Rig(monkeypatch, [calls(pair), calls(pair), calls(other, pair), reply("done")], mcp=render)
+    result, _ = await rig.send("Review both sizes.")
+    assert not result.error
+    assert rig.mcp == [pair, other, pair]  # No second read while the pair was intact.
+    for turn, capture in [(1, 1), (2, 1), (3, 3)]:
+        images = [part["image_url"]["url"] for msg in rig.requests[turn]
+                  if isinstance(msg["content"], list) for part in msg["content"] if part["type"] == "image_url"]
+        assert images == render(*pair, capture)[1]
