@@ -142,7 +142,7 @@ function nameOf(editor: Editor, shape: TLShape): string {
 
 function describe(editor: Editor, shape: TLShape) {
   const b = editor.getShapePageBounds(shape)!
-  const parent = editor.getShape(shape.parentId as TLShapeId)
+  const frame = editor.findShapeAncestor(shape, ancestor => ancestor.type === 'frame')
   const gen = genInfoOf(shape)
   const job = jobOf(shape)
   const media = mediaAsset(editor, shape)
@@ -156,7 +156,7 @@ function describe(editor: Editor, shape: TLShape) {
     name: nameOf(editor, shape) || undefined,
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
-    ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
+    ...(frame ? { frame: frame.id } : {}),
     ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
     ...(crop ? { crop: {
       left: image.flipX ? 1 - crop.bottomRight.x : crop.topLeft.x,

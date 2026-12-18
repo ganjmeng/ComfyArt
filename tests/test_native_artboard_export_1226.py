@@ -234,6 +234,17 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert updated["url"] != result["url"]
             assert updated["content_revision"] == revised["content_revision"]
             assert await (await page.request.get(urljoin(page.url, result["url"]))).body() == data
+            # Groups change the immediate parent, not the artboard that owns the copy.
+            await page.evaluate("""([label, child, overlay]) => {
+              const e = window.__caEditor
+              e.groupShapes([label, child])
+              e.groupShapes([e.getShape(label).parentId, overlay])
+            }""", [label, child, overlay])
+            grouped = await call("get_canvas", {"ids": [label, child, overlay]})
+            assert {s["id"]: s.get("frame") for s in grouped["shapes"]} == {
+                label: frame, child: frame, overlay: frame,
+            }
+            assert next(s for s in grouped["shapes"] if s["id"] == label) == text
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()
