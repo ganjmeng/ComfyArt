@@ -9,7 +9,7 @@ import { bakeToImage, createMockup } from './mockup'
 import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
 import { CanvasInputError, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
-import { capRefs, createGenerator, generate, nearestRatio } from './generate'
+import { capRefs, createGenerator, generate, nanoReferenceModel, nearestRatio } from './generate'
 import { durationNote, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModelId } from './gifFile'
 import { NANO_VECTOR, svgModelId } from './svgFile'
@@ -187,7 +187,12 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   if (!models.length && !gif && !svg) throw new Error(`no ${video ? 'video' : 'image'} models loaded yet (WaveSpeed model list unavailable); try again shortly`)
   if (!model) throw new Error(`unknown model ${JSON.stringify(args.model)}; valid ${video ? 'video' : 'image'} ids: ${models.map((m) => m.id).join(', ')} (default ${models[0].id})`)
   const modes = Array.isArray(args.ref_modes) ? args.ref_modes.map(String) : []
-  const allowed = modesFor(model).map((m) => m.id)
+  const available = modesFor(model)
+  if (!video && wantsRefs && nanoReferenceModel(model.id)) {
+    const conflict = available.find((m) => m.control && modes.slice(0, args.refs.length).includes(m.id))
+    if (conflict) throw new CanvasInputError(t('wsErr.nanoStructure', conflict.id))
+  }
+  const allowed = available.map((m) => m.id)
   const bad = modes.find((m: string) => m && !allowed.includes(m))
   if (bad) throw new Error(`${model.label} has no ref mode ${JSON.stringify(bad)}; it supports ${allowed.join(', ') || 'none'}`)
   if (wantsRefs && !model.refs && !(model.control && args.refs.every((_: unknown, i: number) => modes[i]))) throw new Error(`${model.label} does not accept refs; use a model with accepts_refs from list_models, give every ref a structure ref_mode, or drop refs`)

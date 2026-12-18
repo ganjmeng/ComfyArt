@@ -251,6 +251,47 @@ class ChoiceProvider(FakeProvider):
         return self.result
 
 
+async def test_canvas_explicit_nano_banana_3_reference_routes(app_url, mock_ws):
+    import folder_paths
+
+    model = "google/nano-banana-3/text-to-image"
+    inputs = folder_paths.STATE["base"] / "input"
+    for name, color in (("base.png", "red"), ("style.png", "blue")):
+        Image.new("RGB", (64, 64), color).save(inputs / name)
+    base = "/api/view?filename=base.png&type=input"
+    ref = "/api/view?filename=style.png&type=input"
+    args = {"prompt": "Render this subject in the reference style.", "model": model,
+            "resolution": "4k", "refs": [ref]}
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page(viewport={"width": 1600, "height": 1000})
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en'); localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=ref-order&new=1")
+            await page.locator(".tl-canvas").wait_for()
+            await page.wait_for_function("(model) => window.__comfyartE2E?.listed().includes(model)", arg=model)
+
+            command = "(args) => window.__comfyartE2E.command('generate_image', args)"
+            async with page.expect_request("**/comfyart/wavespeed/run") as pending:
+                started = await page.evaluate(command, {**args, "base": base, "ref_modes": ["style"]})
+            assert (await pending.value).post_data_json["inputs"]["images"] == ["base.png [input]", "style.png [input]"]
+            assert started["ok"], started
+            [(submitted_model, payload)] = mock_ws["submits"]
+            assert submitted_model == "google/nano-banana-3/edit"
+            assert payload["resolution"] == "4k"
+            assert [url.rsplit("/", 1)[-1] for url in payload["images"]] == ["up1.png", "up2.png"]
+            assert "rendering of image 2" in payload["prompt"]
+            assert "rendering of image 1" not in payload["prompt"]
+
+            rejected = await page.evaluate(command, {**args, "ref_modes": ["canny"]})
+            assert not rejected["ok"], rejected
+            assert "Nano Banana 3" in rejected["error"], rejected
+            assert "canny" in rejected["error"].lower(), rejected
+            assert mock_ws["submits"] == [(submitted_model, payload)]
+        finally:
+            await browser.close()
+
+
 async def test_studio_manual_gpt_image_2_is_the_submitted_model(app_url, mock_ws):
     """Full App Studio: Auto off, GPT Image 2 checked → that id is the sole submit."""
     SHOT.mkdir(parents=True, exist_ok=True)

@@ -1489,6 +1489,7 @@
   "wsErr.moderation": "The prompt or image was flagged as sensitive content. Nothing was generated. Change it and try again.",
   "wsErr.network": "Could not reach the server. Check your network and try again.",
   "wsErr.svgRejected": "This SVG is unsafe (script, external resource, local file, entity, or over the size, pixel, or time limit). It was rejected and is not available to download.",
+  "wsErr.nanoStructure": "Nano Banana 3 does not support the {0} structure control. Use a content, style or composition reference, or switch to Auto for structure control.",
   "wsErr.svgEdit": "SVG is text-to-image only, one image at a time. Edit and reference images are not supported.",
   "wsErr.svgCount": "SVG can only generate 1 image at a time.",
   "wsErr.svgPreviewFailed": "Preview failed. The original SVG can still be downloaded.",

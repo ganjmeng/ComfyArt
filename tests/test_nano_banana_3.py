@@ -117,3 +117,29 @@ async def test_mask_locks_ratio_and_uses_one_reference_slot():
     for change in ({"images": [IMAGE] * 14}, {"output_format": "jpeg"}, {"resolution": "16k"}):
         with pytest.raises(wavespeed.WaveSpeedError):
             await wavespeed.priced_inputs(model, {**args, **change})
+
+
+def test_named_model_wins_over_dense_typography_only_when_requested():
+    from ComfyArt.api.mcp_tools import canvas
+
+    args = {"model": PREFIX + "text-to-image", "prompt": "brand guideline sheet", "refs": ["shape:mark"]}
+    for words in ("请用香蕉三画规范页", "用 Nano Banana 3 出图", "用香蕉 3 做参考编辑", ""):
+        selected = canvas.select_model("generate_image", args, user_text=words)
+        quoted, _ = canvas.quote_route("generate_image", args, user_text=words, catalog=CATALOG)
+        assert quoted == selected["edit_model"] == PREFIX + "edit"
+        assert not selected["auto"]
+    for words in ("做规范页", "用香蕉 3.1 画图", "不要用香蕉三", "别用香蕉三", "不用香蕉 3",
+                  "不要用 Nano Banana 3", "禁用香蕉三", "Don't use Nano Banana 3"):
+        selected = canvas.select_model("generate_image", args, user_text=words)
+        assert selected["category"] == "dense_typography"
+
+
+@pytest.mark.parametrize("endpoint,mode", [("text-to-image", "canny"), ("edit", "pose"), ("text-to-vector", "depth")])
+def test_native_model_cannot_silently_become_structure_control(endpoint, mode):
+    from ComfyArt.api.mcp_tools import canvas
+
+    args = {"model": PREFIX + endpoint, "prompt": "poster", "refs": ["shape:mark"], "ref_modes": [mode]}
+    choice = canvas.select_model("generate_image", args)
+    model, inputs = canvas.quote_route("generate_image", args, catalog=CATALOG)
+    assert model == "" and inputs["param_blocked"] == choice["block"]
+    assert choice["block"]["submitted"] is False and mode in choice["block"]["error"]

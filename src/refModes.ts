@@ -121,8 +121,8 @@ export function usableRefs(model: ModelDef, refs: string[], picked: Record<strin
   })
 }
 
-export function refHints(used: UsedRef[]): string[] {
-  return used.map(({ mode }, i) => mode.hint.replace('{n}', String(i + 1))).filter(Boolean)
+export function refHints(used: (UsedRef | undefined)[]): string[] {
+  return used.map((ref, i) => ref?.mode.hint.replace('{n}', String(i + 1)) ?? '').filter(Boolean)
 }
 
 

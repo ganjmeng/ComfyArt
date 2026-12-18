@@ -1489,6 +1489,7 @@
   "wsErr.moderation": "提示词或图片被判定含敏感内容，没有生成。请修改后再试。",
   "wsErr.network": "网络连接失败，请检查网络后再试。",
   "wsErr.svgRejected": "这个 SVG 不安全（含脚本、外部资源、本地文件、实体，或超出大小、像素或时长限制），已拒绝，不会提供下载。",
+  "wsErr.nanoStructure": "Nano Banana 3 不支持结构参考「{0}」。请改用内容、风格或构图参考，或切换到自动选择以使用结构控制。",
   "wsErr.svgEdit": "SVG 只支持文生图，一次一张，不能从编辑或参考图生成。",
   "wsErr.svgCount": "SVG 一次只能生成 1 张。",
   "wsErr.svgPreviewFailed": "预览失败，原 SVG 仍可下载。",

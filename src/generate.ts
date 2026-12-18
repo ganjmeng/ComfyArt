@@ -1,6 +1,6 @@
 import { createShapeId, type Editor, type TLShape, type TLShapeId } from 'tldraw'
 
-import { defaultTarget, refKind, uploadImage, validTarget, viewUrl, type PromptGraph, type RefKind } from './comfy'
+import { defaultTarget, refKind, validTarget, type PromptGraph, type RefKind } from './comfy'
 import { supportsLora, type LoraPick } from './loras'
 import { freeSpot, spawnHolder, startJob, type ErrorSink, type GenInfo } from './jobs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -8,8 +8,8 @@ import { agentModels, AUTO_IMAGE, AUTO_VIDEO, defaultOf, FEATURE_MODELS, feature
 import { CUSTOM_GENERATE } from './customWorkflows'
 import { modelIn, WS_NODE, wsBuilt } from './wavespeed'
 import { t } from './i18n'
-import { PALETTE_MODE, applyRefs, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
-import { paletteImage, palettePrompt } from './palette'
+import { applyRefs, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
+import { palettePrompt } from './palette'
 import { annotated, randomSeed, type Built } from './workflows'
 import { MAX_VIDEO_REF_KINDS, VIDEO_AREAS, videoSize, type Scene } from './videoGraphs'
 import { durationNote, videoSeconds, SHOTS, STYLES, VIDEO_RATIOS, videoResolution } from './genOptions'
@@ -118,6 +118,7 @@ export function colorsOf(shape: GeneratorShape): string[] {
 export const featureModelsOf = (shape: GeneratorShape) => featurePicks(shape.props.workflow, shape.meta.featureModels)
 const NANO_IMAGE = 'google/nano-banana-3/text-to-image'
 const NANO_EDIT = 'google/nano-banana-3/edit'
+export const nanoReferenceModel = (id?: string) => id === NANO_IMAGE || id === NANO_EDIT || id === NANO_VECTOR
 const requestedEdit = (shape: GeneratorShape) =>
   featureModelsOf(shape).image_edit ?? (shape.props.workflow === NANO_IMAGE ? NANO_EDIT : undefined)
 
@@ -182,10 +183,19 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   const model = isVideo(workflow) ? null : sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
   const colors = isVideo(workflow) ? [] : colorsOf(shape)
   const picked = model ? usableRefs(model, refs, refModesOf(shape)).slice(0, refLimit(model)) : []
-  const palette = colors.length && model?.refs && model.id !== CUSTOM_GENERATE && picked.length < refLimit(model)
-    ? viewUrl(await uploadImage(await paletteImage(colors), `palette-mosaic-${colors.join('').replace(/#/g, '')}.png`))
-    : null
-  const used = palette ? [...picked, { src: palette, mode: PALETTE_MODE }] : picked
+  const base = model && model.id !== CUSTOM_GENERATE ? baseOf(shape) : null
+  // Number hints by the actual provider slots, including the base and any
+  // unlabelled inputs. Palette colours are prompt text, not an uploaded image.
+  const slots = model?.refs || model?.control ? refs : []
+  const limit = model && model.id !== NANO_VECTOR ? refOverflow(shape) : null
+  const sent = slots.slice(0, limit === null ? undefined : Math.max(0, limit - Number(!!base)))
+  const bySource = new Map(picked.map((ref) => [ref.src, ref]))
+  const control = picked.find((ref) => ref.mode.control)
+  if (control && (model?.id === NANO_VECTOR || requestedEdit(shape) === NANO_EDIT)) {
+    throw new Error(t('wsErr.nanoStructure', control.mode.id))
+  }
+  const used = control && !base ? picked.filter((ref) => ref.mode.control)
+    : [...(base ? [undefined] : []), ...sent.map((src) => bySource.get(src))]
   const head = [shape.props.prompt, suffix, transparent && (model?.id === NANO_IMAGE ? 'isolated subject on a transparent background' : 'isolated subject on a plain white background')].filter(Boolean).join(', ')
   const hints = refHints(used).filter((hint) => hint && !head.includes(hint))
   const brandLead = head.startsWith('Use only the visual style') || head.startsWith('Use image 1 as the content reference')
@@ -236,9 +246,8 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     })
   }
   if (model && (model.cloud || isCloudModel(model.id))) {
-    const base = baseOf(shape)
     // #868: models without refs/control (Krea 2 Turbo) keep leftover chips greyed and stay on t2i
-    const images = [...(base ? [base.src] : []), ...(model.refs || model.control ? refs : [])].map(annotated)
+    const images = [...(base ? [base.src] : []), ...sent].map(annotated)
     const { controls, prep } = applyRefs(picked, refStrengthsOf(shape), refControlsOf(shape))
     const seed = seedOf(shape) ?? undefined
     const negative_prompt = negativeFor(shape, model)
@@ -281,9 +290,7 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
       return wsBuilt({ feature: 'structure_control', prompt, width, height, seed, png: transparent, controls: controls.map(({ src, ...knobs }) => ({ ...knobs, image: annotated(src) })), ...sizeLock })
     }
     const prepOf = new Map(picked.map((r, i) => [r.src, prep[i]]))
-    const cap = refOverflow(shape) ?? images.length
-    const refPrep = [...(base ? [null] : []), ...refs.map((r) => prepOf.get(r) ?? null)].slice(0, cap)
-    images.splice(cap)
+    const refPrep = [...(base ? [null] : []), ...sent.map((r) => prepOf.get(r) ?? null)]
     // reference images go to the image-edit feature; its default model is used unless the agent picked one
     const askedEdit = requestedEdit(shape)
     const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
@@ -384,6 +391,8 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
   }
   const model = sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
   if (!model || !(model.cloud || isCloudModel(model.id))) return null
+  if ((model.id === NANO_VECTOR || requestedEdit(shape) === NANO_EDIT) &&
+      usableRefs(model, refs, refModesOf(shape)).some((ref) => ref.mode.control)) return null
   const [width, height] = pixelSizeOf(shape)
   const gif = gifSpec(shape.meta)
   const svg = svgSpec(shape.meta)

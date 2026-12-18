@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from PIL import Image
 
 from .._common import view_path
-from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
+from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature, user_named_this_model
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
 from ..svg_image import NANO_VECTOR, block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
@@ -1045,6 +1045,16 @@ def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dic
         # #825: GIF / 动图 is text-to-image on GPT Image 2.6. Checked before refs, which otherwise
         # become an image_edit (edit has no gif) or could be read as a video.
         return relabel_agent_filled_choice(gif_choice(named or "", bool(args.get("refs") or args.get("base"))), args, text)
+    if action == "generate_image" and named in (_NANO_T2I, _NANO_EDIT, NANO_VECTOR) and args.get("refs"):
+        from ..refprep import CLOUD_MAP, EXTRACTED, FILTERED
+        modes = args.get("ref_modes") or []
+        for _, mode in zip(args["refs"], modes):
+            if isinstance(mode, str) and (mode in FILTERED or mode in CLOUD_MAP or mode in EXTRACTED):
+                message = (f"Nano Banana 3 不支持结构参考「{mode}」。请改用内容、风格或构图参考，或改用自动选择。"
+                           f" / Nano Banana 3 cannot use {mode}. Choose content, style or composition, or switch to Auto.")
+                return {"category": "unsupported_control", "auto": False, "block": {
+                    "status": "failed", "kind": "unsupportedReferenceMode", "submitted": False,
+                    "generation_succeeded": False, "error": message, "user_message": message}}
     if action == "generate_image" and requests_svg(args):
         # Native vector references stay on text_to_image. GPT SVG still rejects references.
         blocked = svg_block(args)
@@ -1054,7 +1064,10 @@ def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dic
     if action == "generate_image" and not args.get("exact_size_pin"):
         # Before a skill pin and before the 2+ ref shortcut, so every skill follows
         # the same rule. An exact-pixel pin (the user asked for pixels) already returned.
-        dense = dense_typography_choice(args, text)
+        # The typography heuristic is an Auto choice. A user-directed native edit
+        # takes precedence. Keep the heuristic when the agent invented the pick.
+        requested = named in (_NANO_T2I, _NANO_EDIT) and (not text.strip() or user_named_this_model(named, text))
+        dense = None if requested else dense_typography_choice(args, text)
         if dense:
             return relabel_agent_filled_choice(dense, args, text)
     pin = _skill_row(action, args)
@@ -1143,6 +1156,8 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
             clean.setdefault("layers", 4)
     else:
         choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
+    if choice.get("category") == "unsupported_control":
+        return "", {"param_blocked": choice["block"]}
     if choice.get("block") or choice.get("svg_error"):
         return None
     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
@@ -1321,6 +1336,8 @@ SPECS: dict[str, dict] = {
         "product, style); naming a reference in the prompt does not send it, only refs do. ref_modes: one mode per ref, same order, saying how to use it: content, style, "
         "composition, or a structure guide canny, lineart, depth, normal, pose, mlsd, scribble, softedge, seg, "
         "tile (structure guides also work on models with control instead of refs, e.g. Qwen Image 2512). "
+        "When base is set it is image 1 and refs start at image 2. Do not assign a ref_mode to base. "
+        "Nano Banana 3 accepts content, style and composition references but not structure controls. "
         "base: an image shape id to transform (image-to-image) with base_strength 0-100 (higher changes more). "
         "skill: the id of the skill you are running (e.g. pose-fission); a skill with a registered model runs on it. "
         "GIF / 动图: set output_format to gif (frame_count is clamped to 2-16, default 9; frame_duration_ms 20-2000, default 200). "
