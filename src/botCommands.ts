@@ -16,7 +16,7 @@ import { NANO_VECTOR, svgModelId } from './svgFile'
 import { t, tl } from './i18n'
 import { VIDEO_TARGETS } from './videoGraphs'
 import { type ErrorSink, errorText, fileSrc, GAP, mediaAsset, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
-import { agentModels, IMAGE_MODELS, modelPrefsAtom, type ModelDef } from './models'
+import { agentModels, FEATURE_MODELS, IMAGE_MODELS, modelPrefsAtom, type ModelDef } from './models'
 import { pickSizeModel, SIZE_LOCK_REFUSED } from './sizeLockPref'
 import { modesFor } from './refModes'
 import { AUDIO } from './shapes/EmbedShapes'
@@ -196,7 +196,13 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const bad = modes.find((m: string) => m && !allowed.includes(m))
   if (bad) throw new Error(`${model.label} has no ref mode ${JSON.stringify(bad)}; it supports ${allowed.join(', ') || 'none'}`)
   if (wantsRefs && !model.refs && !(model.control && args.refs.every((_: unknown, i: number) => modes[i]))) throw new Error(`${model.label} does not accept refs; use a model with accepts_refs from list_models, give every ref a structure ref_mode, or drop refs`)
-  const ratios = video ? VIDEO_RATIOS : RATIOS
+  // list_models can advertise native panoramas beyond the common canvas presets.
+  // Accept the requested ratio on this route only. Keep pixel-size inference unchanged.
+  const edit = !video && (wantsRefs || args.base) && args.edit_model
+    ? FEATURE_MODELS.image_edit?.find((m) => m.id === args.edit_model) : undefined
+  const nativeRatios = (edit ?? model).ratios
+  const nativeRatio = typeof args.ratio === 'string' && /^[1-9]\d*:[1-9]\d*$/.test(args.ratio) && nativeRatios?.includes(args.ratio)
+  const ratios = video ? VIDEO_RATIOS : nativeRatio ? [...RATIOS, args.ratio] : RATIOS
   const userRatio = !video && typeof args._strict_user_ratio_994 === 'string' ? args._strict_user_ratio_994 : ''
   if (args.ratio && !ratios.includes(args.ratio) && !(userRatio === args.ratio && /^\d+:\d+$/.test(userRatio))) throw new Error(`ratio must be one of ${ratios.join(', ')}`)
   // #707: skill pixels (1584x396 and other non-enum canvases) win over the 1:1 default.
@@ -221,6 +227,8 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const meta = {
     quiet: true,
     ...(userRatio ? { userRatio } : {}),
+    ...(!video && !gif && !svg && nanoReferenceModel(model.id) && (args.output_format === 'png' || args.output_format === 'jpeg')
+      ? { rasterFormat: args.output_format } : {}),
     ...(mode ? { videoMode: mode } : {}),
     ...(motion ? { motion } : {}),
     ...(speech ? { speech } : {}),

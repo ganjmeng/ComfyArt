@@ -132,6 +132,14 @@ function imageTier(shape: GeneratorShape, id?: string) {
     ? { resolution: tier.toLowerCase() } : {}
 }
 
+// Keep the Agent's file choice through estimate, submit and a reopened card.
+// An explicit transparent background always needs PNG.
+function nanoRasterParams(shape: GeneratorShape) {
+  const format = shape.meta.rasterFormat
+  if (shape.props.transparent) return { background: 'transparent', output_format: 'png' }
+  return format === 'png' || format === 'jpeg' ? { output_format: format } : undefined
+}
+
 /** The image-edit model reference images go to: the user's pick on that tab, else the feature default (#134: backend `default`). */
 export const editModelOf = (shape: GeneratorShape) => {
   const list = FEATURE_MODELS.image_edit ?? []
@@ -298,7 +306,7 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     // Sunburst has no size/width/height; the submitted fields are resolution + aspect_ratio.
     const pinnedRes = imageTier(shape, images.length ? editModel : model.id)
     return images.length
-      ? wsBuilt({ feature: 'image_edit', model: editModel, prompt, images, width, height, ...pinnedRes, seed, negative_prompt, png: transparent, ...(transparent && editModel === NANO_EDIT ? { params: { background: 'transparent' } } : {}), prep: refPrep.some(Boolean) ? refPrep : undefined, ...sizeLock, ...opaque })
+      ? wsBuilt({ feature: 'image_edit', model: editModel, prompt, images, width, height, ...pinnedRes, seed, negative_prompt, png: transparent, params: editModel === NANO_EDIT ? nanoRasterParams(shape) : undefined, prep: refPrep.some(Boolean) ? refPrep : undefined, ...sizeLock, ...opaque })
       : wsBuilt({ feature: 'text_to_image', model: model.auto ? undefined : model.id, prompt, params: imageParams(shape, model, null, svgSpec(shape.meta)), width, height, ...pinnedRes, seed: seedOf(shape) ?? undefined, negative_prompt, png: transparent, ...sizeLock, ...opaque })
   }
   // local diffusion models are gone: cloud image models are handled above
@@ -413,12 +421,12 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
   const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
   const useRefs = !!(model.refs || model.control)
   const pinnedRes = imageTier(shape, (useRefs && refs.length) || baseOf(shape) ? editModel : model.id)
-  return (useRefs && refs.length) || baseOf(shape) ? { feature: 'image_edit', model: editModel, width, height, ...pinnedRes, ...(editModel === NANO_EDIT ? { images: [...(baseOf(shape) ? ['base'] : []), ...refs.map(() => 'ref')] } : {}) } : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
+  return (useRefs && refs.length) || baseOf(shape) ? { feature: 'image_edit', model: editModel, width, height, ...pinnedRes, ...(editModel === NANO_EDIT ? { params: nanoRasterParams(shape), images: [...(baseOf(shape) ? ['base'] : []), ...refs.map(() => 'ref')] } : {}) } : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
 }
 
 function imageParams(shape: GeneratorShape, model: { qualities?: string[]; complexities?: string[] } | null | undefined, gif: GifSpec | null, svg: SvgSpec | null = null): Record<string, unknown> | undefined {
   const params: Record<string, unknown> = {}
-  if (shape.props.transparent && shape.props.workflow === NANO_IMAGE) params.background = 'transparent'
+  if (!gif && !svg && shape.props.workflow === NANO_IMAGE) Object.assign(params, nanoRasterParams(shape))
   // #189: quality is sent only when the user picked a tier the schema lists. 'standard' (the card default) is not a tier.
   if (model?.qualities?.includes(shape.props.quality)) params.quality = shape.props.quality
   const complexity = shape.meta.complexity

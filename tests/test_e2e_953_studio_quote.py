@@ -261,7 +261,7 @@ async def test_canvas_explicit_nano_banana_3_reference_routes(app_url, mock_ws):
     base = "/api/view?filename=base.png&type=input"
     ref = "/api/view?filename=style.png&type=input"
     args = {"prompt": "Render this subject in the reference style.", "model": model,
-            "resolution": "4k", "refs": [ref]}
+            "resolution": "4k", "ratio": "8:1", "output_format": "jpeg", "refs": [ref]}
     async with pw.async_playwright() as p:
         browser = await _launch(p)
         try:
@@ -274,11 +274,13 @@ async def test_canvas_explicit_nano_banana_3_reference_routes(app_url, mock_ws):
             command = "(args) => window.__comfyartE2E.command('generate_image', args)"
             async with page.expect_request("**/comfyart/wavespeed/run") as pending:
                 started = await page.evaluate(command, {**args, "base": base, "ref_modes": ["style"]})
+                assert started["ok"], started
             assert (await pending.value).post_data_json["inputs"]["images"] == ["base.png [input]", "style.png [input]"]
-            assert started["ok"], started
             [(submitted_model, payload)] = mock_ws["submits"]
             assert submitted_model == "google/nano-banana-3/edit"
             assert payload["resolution"] == "4k"
+            assert payload["aspect_ratio"] == "8:1"
+            assert payload["output_format"] == "jpeg"
             assert [url.rsplit("/", 1)[-1] for url in payload["images"]] == ["up1.png", "up2.png"]
             assert "rendering of image 2" in payload["prompt"]
             assert "rendering of image 1" not in payload["prompt"]
@@ -287,7 +289,16 @@ async def test_canvas_explicit_nano_banana_3_reference_routes(app_url, mock_ws):
             assert not rejected["ok"], rejected
             assert "Nano Banana 3" in rejected["error"], rejected
             assert "canny" in rejected["error"].lower(), rejected
+            panorama = {"prompt": "Vertical ink scroll", "model": model, "resolution": "8k", "output_format": "png"}
+            rejected = await page.evaluate(command, {**panorama, "ratio": "1:13"})
+            assert not rejected["ok"], rejected
             assert mock_ws["submits"] == [(submitted_model, payload)]
+            started = await page.evaluate(command, {**panorama, "ratio": "1:8"})
+            assert started["ok"], started
+            assert len(mock_ws["submits"]) == 2
+            endpoint, vertical = mock_ws["submits"][-1]
+            assert endpoint == model
+            assert (vertical["aspect_ratio"], vertical["resolution"], vertical["output_format"]) == ("1:8", "8k", "png")
         finally:
             await browser.close()
 

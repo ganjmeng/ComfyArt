@@ -1317,7 +1317,7 @@ SPECS: dict[str, dict] = {
         "feature name or a tool name (e.g. animate_image) for that group's recommended models (without type only an index). all=true with "
         "page (1..pages) lists every model. model_id: one model's params (accepted ratios, durations, "
         "resolutions, max reference images) and quality tiers; call it before using a non-default model so "
-        "its params are valid. Extra reference images beyond its max are dropped, not charged.",
+        "its params are valid. Stay within max_images including the base. Nano Banana 3 edit counts a mask as one input and rejects excess inputs.",
         {"type": {"type": "string"}, "all": {"type": "boolean"}, "page": {"type": "integer"},
          "model_id": {"type": "string"}}),
     "brand_kits": _tool(
