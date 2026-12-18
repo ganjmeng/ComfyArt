@@ -20,7 +20,7 @@ from conftest import node_ready
 ROOT = Path(__file__).resolve().parent.parent
 needs_node = pytest.mark.skipif(not node_ready(), reason="COMFYART_SKIP_NODE_TESTS=1 and no node_modules")
 EMU = 914400
-COLORS = {(3200, 2400): (30, 60, 200), (1600, 1200): (200, 30, 30), (800, 600): (30, 160, 60)}
+COLORS = {(3200, 2400): (30, 60, 200), (1600, 1200): (200, 30, 30), (800, 600): (30, 160, 60), (400, 300): (120, 60, 150)}
 
 
 @pytest.fixture(scope="module")
@@ -50,7 +50,7 @@ def exported(tmp_path_factory):
 def test_export_is_offline(exported):
     data, _ = exported
     assert data["net"] == []
-    for fmt in ("png", "png-1x", "pdf", "pdf-2x", "jpeg", "jpeg-1x", "svg", "pptx", "pptx-text", "default"):
+    for fmt in ("png", "png-1x", "pdf", "pdf-2x", "jpeg", "jpeg-1x", "svg", "pptx", "pptx-text", "pptx-gradient", "default"):
         assert data["result"][fmt]["errors"] == [], fmt
         assert data["result"][fmt]["closed"] is True, fmt
 
@@ -246,4 +246,40 @@ def test_export_dialog_defaults_to_2x(exported):
         assert img.format == "PNG" and img.size == (1600, 1200)
     assert data["result"]["default"]["calls"] == [
         {"ids": ["shape:f1"], "format": "png", "scale": 2, "background": False, "pixelRatio": 1},
+    ]
+
+
+@needs_node
+def test_pptx_editable_axis_gradients_and_raster_fallback(exported):
+    data, out = exported
+    exported_gradient = data["result"]["pptx-gradient"]
+    assert exported_gradient["files"] == ["Export_ test_1.pptx"]
+    ns = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+          "p": "http://schemas.openxmlformats.org/presentationml/2006/main"}
+    expected = [
+        (0, [(0, "112233", 100000), (100000, "AABBCC", 100000)]),
+        (5400000, [(0, "112233", 100000), (25000, "445566", 50196), (100000, "AABBCC", 0)]),
+    ]
+    with zipfile.ZipFile(out / "pptx-gradient-Export_ test_1.pptx") as deck:
+        slides = [name for name in deck.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", name)]
+        assert slides == ["ppt/slides/slide1.xml", "ppt/slides/slide2.xml"]
+        for name, (angle, stops) in zip(slides, expected):
+            slide = ET.fromstring(deck.read(name))
+            shapes = slide.findall(".//p:sp/p:spPr", ns)
+            assert len(shapes) == 1, f"{name} should contain one editable rectangle"
+            shape = shapes[0]
+            assert shape.find("a:prstGeom", ns).get("prst") == "rect"
+            fill = shape.find("a:gradFill", ns)
+            assert fill is not None
+            assert shape.find("a:solidFill", ns) is None
+            assert int(fill.find("a:lin", ns).get("ang")) == angle
+            actual_stops = []
+            for stop in fill.findall("a:gsLst/a:gs", ns):
+                color = stop.find("a:srgbClr", ns)
+                alpha = color.find("a:alpha", ns)
+                actual_stops.append((int(stop.get("pos")), color.get("val"), 100000 if alpha is None else int(alpha.get("val"))))
+            assert actual_stops == stops
+            assert len(slide.findall(".//p:pic", ns)) == 2
+    assert [call["ids"] for call in exported_gradient["calls"]] == [
+        ["shape:radial"], ["shape:rotated-parent"], ["shape:diagonal"], ["shape:translucent"],
     ]

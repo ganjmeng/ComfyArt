@@ -85,9 +85,52 @@ function textRuns(doc: RichDoc, k: number): PptxGenJS.TextProps[] {
 const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 const PART = /^ppt\/(slides|slideLayouts|slideMasters|notesSlides)\/[^/]+\.xml$/
 
-export function dropExtraParagraphProps(xml: string): string | null {
-  const doc = new DOMParser().parseFromString(xml, 'application/xml')
+// SVG objectBoundingBox and DrawingML share the same endpoints on the axes.
+// Other angles, effects and transformed groups keep the existing raster path.
+type Gradients = Map<string, VectorShape['props']>
+
+function nativeRamp(editor: Editor, s: VectorShape) {
+  const p = s.props
+  if (p.kind !== 'rect' || p.fillType !== 'linear' || p.radius || (p.stroke && p.strokeWidth)
+    || p.blend !== 'normal' || p.dash !== 'solid' || p.angle % 90 !== 0 || p.stops.length < 2) return false
+  if ([s, ...editor.getShapeAncestors(s.id)].some(a => a.rotation || a.opacity < 1)) return false
+  return p.stops.every(stop => stop.offset >= 0 && stop.offset <= 1 && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(stop.color))
+}
+
+// pptxgenjs only supports solid fills here. Locate our named shape, preserving
+// the drawing order, transform, outline and text written by the library.
+function applyRamps(doc: Document, ramps: Gradients) {
+  const ns = 'http://schemas.openxmlformats.org/presentationml/2006/main'
+  const node = (tag: string) => doc.createElementNS(A_NS, 'a:' + tag)
   let changed = false
+  for (const sp of Array.from(doc.getElementsByTagNameNS(ns, 'sp'))) {
+    const name = sp.getElementsByTagNameNS(ns, 'cNvPr')[0]?.getAttribute('name')
+    if (!name) continue
+    const ramp = ramps.get(name)
+    if (!ramp) continue
+    const props = sp.getElementsByTagNameNS(ns, 'spPr')[0]
+    const solid = props.getElementsByTagNameNS(A_NS, 'solidFill')[0]
+    const fill = node('gradFill')
+    const list = fill.appendChild(node('gsLst'))
+    for (const { color, offset } of [...ramp.stops].sort((a, b) => a.offset - b.offset)) {
+      const stop = list.appendChild(node('gs'))
+      stop.setAttribute('pos', String(Math.round(offset * 100000)))
+      const rgb = stop.appendChild(node('srgbClr'))
+      rgb.setAttribute('val', hex(color))
+      rgb.appendChild(node('alpha')).setAttribute('val', String(Math.round(alphaOf(color) * 100000)))
+    }
+    const line = fill.appendChild(node('lin'))
+    line.setAttribute('ang', String(((ramp.angle % 360 + 360) % 360) * 60000))
+    line.setAttribute('scaled', '0')
+    props.replaceChild(fill, solid)
+    changed = true
+  }
+  return changed
+}
+
+export function dropExtraParagraphProps(xml: string, ramps?: Gradients): string | null {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml')
+  let changed = ramps?.size ? applyRamps(doc, ramps) : false
   for (const p of Array.from(doc.getElementsByTagNameNS(A_NS, 'p'))) {
     const pprs = Array.from(p.childNodes).filter((c) => c.nodeType === 1 && (c as Element).namespaceURI === A_NS && (c as Element).localName === 'pPr')
     for (const extra of pprs.slice(1)) {
@@ -98,11 +141,11 @@ export function dropExtraParagraphProps(xml: string): string | null {
   return changed ? new XMLSerializer().serializeToString(doc) : null
 }
 
-function fixParagraphs(data: Uint8Array) {
+function finishSlides(data: Uint8Array, ramps: Gradients) {
   const files = unzipSync(data)
   for (const name of Object.keys(files)) {
     if (!PART.test(name)) continue
-    const fixed = dropExtraParagraphProps(strFromU8(files[name]))
+    const fixed = dropExtraParagraphProps(strFromU8(files[name]), ramps)
     if (fixed !== null) files[name] = strToU8(fixed)
   }
   return zipSync(files)
@@ -130,7 +173,7 @@ function lineLayout(p: TextShape['props'], k: number, ctx: CanvasRenderingContex
   return { lineSpacing: pitch * points, margin: [0, 0, 0, top * points] }
 }
 
-async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, ctx: CanvasRenderingContext2D | null) {
+async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, ctx: CanvasRenderingContext2D | null, ramps: Gradients) {
   if (s.rotation) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
     const asset = editor.getAsset((s as TLImageShape).props.assetId!)
@@ -157,6 +200,13 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
   }
   if (s.type === VECTOR) {
     const p = (s as VectorShape).props
+    if (nativeRamp(editor, s as VectorShape)) {
+      const objectName = 'Gradient ' + (ramps.size + 1)
+      ramps.set(objectName, p)
+      return slide.addShape(pptx.ShapeType.rect, {
+        ...at, objectName, fill: { color: hex(p.stops[0].color) }, line: { type: 'none' },
+      })
+    }
     if ((p.kind === 'rect' || p.kind === 'ellipse') && p.fillType === 'solid' && p.dash === 'solid' && p.blend === 'normal') {
       const shape = p.kind === 'ellipse' ? pptx.ShapeType.ellipse : p.radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect
       return slide.addShape(shape, {
@@ -173,6 +223,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
 export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boolean, scale: number, name: string) {
   const ctx = editable && typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
   if (ctx) await document.fonts?.ready
+  const ramps: Gradients = new Map()
   const groups = slidesOf(editor, ids)
   const first = boundsOf(editor, groups[0])
   const slideH = SLIDE_W * first.h / first.w
@@ -202,8 +253,8 @@ export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boo
         slide.background = { color }
       }
     }
-    for (const s of leaves(editor, group)) await addObject(editor, pptx, slide, s, place(editor.getShapePageBounds(s)!), k, scale, ctx)
+    for (const s of leaves(editor, group)) await addObject(editor, pptx, slide, s, place(editor.getShapePageBounds(s)!), k, scale, ctx, ramps)
   }
   const data = (await pptx.write({ outputType: 'uint8array' })) as Uint8Array
-  download(new Blob([fixParagraphs(data) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${name}.pptx`)
+  download(new Blob([finishSlides(data, ramps) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${name}.pptx`)
 }
