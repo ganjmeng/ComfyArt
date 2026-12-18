@@ -212,20 +212,39 @@ def planner_crop_sheet(
     width = sum(f.width for f in frames) + gap * (len(frames) - 1)
     # Keep existing pair layout. For three tall views, align subjects side by side.
     stack = height <= PLANNER_LONG_EDGE and (len(frames) == 2 or height <= width)
-    if stack:
-        size, order = (max(f.width for f in frames), height), "top to bottom"
-    elif width <= PLANNER_LONG_EDGE:
-        size, order = (width, max(f.height for f in frames)), "left to right"
+    if stack or width <= PLANNER_LONG_EDGE:
+        if stack:
+            size, order = (max(f.width for f in frames), height), "top to bottom"
+        else:
+            size, order = (width, max(f.height for f in frames)), "left to right"
+        positions = []
+        offset = 0
+        for frame in frames:
+            positions.append((0, offset) if stack else (offset, 0))
+            offset += (frame.height if stack else frame.width) + gap
+    elif len(frames) == 3:
+        # Keep the call order explicit even when neither straight strip fits.
+        a, b, c = frames
+        layouts = [
+            ("top left, top right, bottom left", (a.width + gap, 0), (0, max(a.height, b.height) + gap)),
+            ("top left, bottom left, top right", (0, a.height + gap), (max(a.width, b.width) + gap, 0)),
+            ("top, bottom left, bottom right", (0, a.height + gap), (b.width + gap, a.height + gap)),
+            ("left, top right, bottom right", (a.width + gap, 0), (a.width + gap, b.height + gap)),
+        ]
+        fits = []
+        for label, (bx, by), (cx, cy) in layouts:
+            w = max(a.width, bx + b.width, cx + c.width)
+            h = max(a.height, by + b.height, cy + c.height)
+            if max(w, h) <= PLANNER_LONG_EDGE:
+                fits.append((w * h, (w, h), label, [(0, 0), (bx, by), (cx, cy)]))
+        if not fits:
+            return None
+        _, size, order, positions = min(fits, key=lambda fit: fit[0])
     else:
         return None
     sheet = Image.new("RGB", size, "#303030")
-    x = y = 0
-    for frame in frames:
-        sheet.paste(frame, (x, y))
-        if stack:
-            y += frame.height + gap
-        else:
-            x += frame.width + gap
+    for frame, position in zip(frames, positions, strict=True):
+        sheet.paste(frame, position)
     return order, "data:image/jpeg;base64," + _encode_planner(sheet, sheet.size, review_detail=True)["data"], [f.size for f in frames]
 
 

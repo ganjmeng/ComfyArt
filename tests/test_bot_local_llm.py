@@ -148,9 +148,9 @@ class TestAgentLoop:
         from PIL import Image
         from ComfyArt.api.bot_media import planner_crop_sheet
 
-        def png(width):
+        def png(width, height=800):
             data = io.BytesIO()
-            Image.new("RGB", (width, 800)).save(data, "PNG")
+            Image.new("RGB", (width, height)).save(data, "PNG")
             return data.getvalue()
 
         order, url, sizes = planner_crop_sheet(png(780), png(780))
@@ -160,6 +160,11 @@ class TestAgentLoop:
         assert planner_crop_sheet(png(781), png(780)) is None
         assert planner_crop_sheet(*[png(517)] * 3)[0] == "left to right"
         assert planner_crop_sheet(*[png(518)] * 3) is None
+        order, url, sizes = planner_crop_sheet(*[png(780, 780)] * 3)
+        assert order == "top left, top right, bottom left"
+        assert sizes == [(780, 780)] * 3
+        assert Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))).size == (1568, 1568)
+        assert planner_crop_sheet(*[png(781, 781)] * 3) is None
 
     def test_crop_labels_use_planner_pixels_and_reject_a_changed_grid(self):
         import base64
@@ -294,19 +299,20 @@ class TestAgentLoop:
         assert reads == ["shape:" + key for key in ("ababc" if review else "ababacb")]
 
     @pytest.mark.parametrize("review", [False, True], ids=["review-off", "review-on"])
-    @pytest.mark.parametrize(("targets", "widths", "sheets"), [
-        ("aaabb", [64] * 5, [(0, 1, 2), (3, 4)]),
-        ("abc", [64, 80, 96], [(0, 1, 2)]),
-        ("aba", [64, 80, 96], [(0, 1), (2,)]),  # A changed size between reads.
+    @pytest.mark.parametrize(("targets", "widths", "sheets", "batches"), [
+        ("aaabb", [64] * 5, [(0, 1, 2), (3, 4)], [1] * 5),
+        ("aaabbb", [64] * 6, [(0, 1, 2), (3, 4, 5)], [2, 1, 1, 2]),
+        ("abc", [64, 80, 96], [(0, 1, 2)], [1] * 3),
+        ("aba", [64, 80, 96], [(0, 1), (2,)], [1] * 3),  # A changed size between reads.
     ])
-    async def test_serial_canvas_crops_keep_two_ordered_review_sheets(self, monkeypatch, review, targets, widths, sheets):
+    async def test_serial_canvas_crops_keep_two_ordered_review_sheets(self, monkeypatch, review, targets, widths, sheets, batches):
         import base64
         import io
         from PIL import Image
 
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
         requests = []
-        colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (255, 0, 255)]
+        colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (255, 0, 255), (0, 255, 255)]
         calls = [_tc(i, "view_canvas", dict(ids=["shape:" + target], crop=dict(x=i, y=0, width=32, height=24)))
                  for i, target in enumerate(targets)]
 
@@ -315,7 +321,8 @@ class TestAgentLoop:
                 return {"result": {"tools": [{"name": "view_canvas"}]}}
             i = len(requests)
             requests.append(json_body["messages"])
-            return {"choices": [{"message": dict(content="done" if i == len(calls) else "", tool_calls=calls[i:i + 1])}]}
+            batch = calls[sum(batches[:i]):sum(batches[:i + 1])]
+            return {"choices": [{"message": dict(content="" if batch else "done", tool_calls=batch)}]}
 
         async def crop(session, endpoint, name, args):
             data = io.BytesIO()
@@ -330,7 +337,7 @@ class TestAgentLoop:
         turn = TurnRequest(chat_id="serial", user_text=f"[Review: {flag}]\n\nRead these crops.",
                            mcp_endpoint="http://x/mcp", model="m1")
         result = await provider.send(turn, _collect([]), TurnHandle())
-        assert not result.error and len(requests) == len(calls) + 1
+        assert not result.error and len(requests) == len(batches) + 1
         assert [m["tool_call_id"] for m in requests[-1] if m["role"] == "tool"] == [c["id"] for c in calls]
         rows = [(m["content"][0]["text"], part["image_url"]["url"]) for m in requests[-1]
                 if m["role"] == "user" and isinstance(m["content"], list)

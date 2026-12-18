@@ -2620,14 +2620,11 @@ def _prior_crops(pending, messages, previews, viewed, current):
     if (latest is not part or not viewed.issuperset(keys)
             or not previous or len(previous) != 2 or previous[1] is not part):
         return []
-    key = current["review_crop"][0]
-    for entry in prior:
-        other = entry["review_crop"][0]
-        # Each shape has its own source grid. Reject a changed grid even on A → B → A.
-        if other[0] == key[0] and other[1:3] != key[1:3]:
-            return []
-        if other == key or entry["id"] == current["id"]:
-            return []
+    combined = prior + current
+    # _review_sheet also checks that repeated targets use the same source grid.
+    if (len(combined) > 3 or len({item["id"] for item in combined}) != len(combined)
+            or len({item["review_crop"][0] for item in combined}) != len(combined)):
+        return []
     return prior
 
 
@@ -4393,12 +4390,13 @@ class LocalLlmProvider(AgentProvider):
         # a retained screenshot must never restore a view invalidated by a write.
         pending = loop.pop("serial_crops", None)
         series, prior_keys, sheet = [], (), None
-        if (len(parsed) == 1 and parsed[0].get("native_crop")
-                and isinstance(parsed[0]["id"], str) and _VIEW_CALL_ID.fullmatch(parsed[0]["id"])):
-            current = {"id": parsed[0]["id"], "review_crop": parsed[0]["review_crop"],
-                       "review_paper": parsed[0].get("review_paper")}
-            prior = _prior_crops(pending, messages, previews, viewed_canvas, current)
-            series = [current]
+        if 1 <= len(parsed) <= 2 and all(
+            item.get("native_crop") and isinstance(item["id"], str) and _VIEW_CALL_ID.fullmatch(item["id"])
+            for item in parsed
+        ):
+            series = [{"id": item["id"], "review_crop": item["review_crop"],
+                       "review_paper": item.get("review_paper")} for item in parsed]
+            prior = _prior_crops(pending, messages, previews, viewed_canvas, series)
             if prior:
                 # Rebuild from the validated PNGs, never from a re-encoded sheet.
                 sheet = await asyncio.to_thread(_review_sheet, prior + series)
@@ -4408,8 +4406,10 @@ class LocalLlmProvider(AgentProvider):
                     # Keep all tool receipts and indices intact. Do not mutate a sent message.
                     note = f"{_TOOL_IMAGES_PREFIX}view_canvas: included in the next crop sheet."
                     messages[-2] = {"role": "user", "content": [{"type": "text", "text": note}]}
-        elif len(parsed) in (2, 3) and all("review_crop" in item for item in parsed):
+        if not sheet and len(parsed) in (2, 3) and all("review_crop" in item for item in parsed):
             sheet = await asyncio.to_thread(_review_sheet, parsed)
+            if not sheet:
+                series = []  # Separate previews have no single anchor to extend.
         keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
         if sheet:
             messages.extend(ch[0] for ch in chunks)
