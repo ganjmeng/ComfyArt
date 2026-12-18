@@ -593,9 +593,20 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
                     return packed
                 # Preserve full coverage and the size notices before overlap.
                 first, *remaining = _review_batches(images, overlap=False)
-                brief.update(review_next=first, review_more=remaining)
-                if packed := _compact_wait_result(json.dumps(brief, ensure_ascii=False)):
+                separate = dict(brief, review_next=first, review_more=remaining)
+                if packed := _compact_wait_result(json.dumps(separate, ensure_ascii=False)):
                     return packed
+                # Before dropping the review plan, express redundant IDs once.
+                if folded := _fold_wait_ids(brief):
+                    if packed := _compact_wait_result(json.dumps(folded, ensure_ascii=False)):
+                        return packed
+                    del folded["review_next"], folded["review_more"]
+                    folded["review_hint"] = (
+                        "如允许，按序用 view_canvas 每批看至多六张，相邻批共用一张。勿重做。" if lang == "zh" else
+                        "If allowed, use view_canvas in order, up to six per batch. Overlap by one. No retries."
+                    )
+                    if packed := _compact_wait_result(json.dumps(folded, ensure_ascii=False)):
+                        return packed
         data.pop("review_more", None)
         del data["review_next"]
         data["review_hint"] = receipt_hint
@@ -664,7 +675,22 @@ def _canvas_page(text: str, offset: int) -> str | None:
     return out if len(out) <= TOOL_RESULT_CAP else None
 
 
-def _compact_wait_result(text: str) -> Optional[str]:
+def _fold_wait_ids(data: dict) -> Optional[dict]:
+    """Replace exact #1072 aliases with one mapping, keeping every canonical binding."""
+    rows = data["results"]
+    if len(rows) < 2 or "id_aliases" in data:
+        return None
+    for row in rows:
+        if not (isinstance(row, dict) and isinstance(row.get("id"), str) and row["id"]
+                and row.get("job_id") == row["id"]
+                and isinstance(row.get("shape_id"), str) and row["shape_id"].startswith("shape:")
+                and row.get("shapes") == [row["shape_id"]]):
+            return None
+    return {**data, "id_aliases": {"job_id": "id", "shape_id": "shapes[0]"},
+            "results": [{k: v for k, v in row.items() if k not in ("job_id", "shape_id")} for row in rows]}
+
+
+def _compact_wait_result(text: str, *, fold_ids: bool = False) -> Optional[str]:
     """Keep the whole batch parseable for model, placement and goal checks."""
     data = _json_obj(text)
     if not data or not isinstance(data.get("results"), list):
@@ -697,6 +723,12 @@ def _compact_wait_result(text: str) -> Optional[str]:
                     "with the image delivered. size_info is a neutral note you may pass on as is.")):
             del item["note"]
     packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    if len(packed) <= TOOL_RESULT_CAP:
+        return packed
+    folded = _fold_wait_ids(data) if fold_ids else None
+    if not folded:
+        return None
+    packed = json.dumps(folded, ensure_ascii=False, separators=(",", ":"))
     return packed if len(packed) <= TOOL_RESULT_CAP else None
 
 
@@ -709,7 +741,7 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     if len(text) <= TOOL_RESULT_CAP:
         return text
     if _tool_base(name) == "wait_generation":
-        packed = _compact_wait_result(text)
+        packed = _compact_wait_result(text, fold_ids=True)
         if packed is not None:
             return packed
     if _tool_base(name) == "get_canvas":
