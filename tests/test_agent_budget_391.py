@@ -670,3 +670,25 @@ def _known_low_price(monkeypatch):
         return [("known-low/model", 0.01)]
     from ComfyArt.bot.local_llm import LocalLlmProvider as _P
     monkeypatch.setattr(_P, "_models_for", _cheap_models)
+
+
+@pytest.mark.parametrize("delivered", [1, 4])
+async def test_counted_delivery_checked_before_closing(monkeypatch, store, delivered):
+    ids = [f"shape:{n}" for n in range(4)]
+
+    def mcp(name, args, n):
+        if name == "generate_image":
+            return '{"ids":["job"]}'
+        if name == "wait_generation":
+            return json.dumps({"results": [dict(id="job", status="done", delivered=delivered, shapes=ids)]})
+        assert name == "get_canvas"
+        return json.dumps({"shapes": [{"id": i} for i in ids]})
+
+    claim = "四张海报已完成"
+    rig = Rig(monkeypatch, [calls(("generate_image", {"prompt": "spring", "count": 4})),
+                            calls(("wait_generation", {"ids": ["job"]})), reply(claim)], store=store, mcp=mcp)
+    res, events = await rig.send("生成四张海报")
+    assert len(rig.paid_mcp()) == 1 and len(rig.requests) == 3
+    assert res.run["self_check"]["missing"] == 4 - delivered
+    assert stop_of(res)["code"] == ("done" if delivered == 4 else "stuck:self_check_failed")
+    assert [e.text for e in events if e.t == "delta" and claim in e.text] == ([claim] if delivered == 4 else [])

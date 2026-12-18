@@ -1232,14 +1232,14 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                             unavailable_export_ids=unavailable, review_frames=review_frames)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
-                     export_reply: str | None = None) -> TurnResult:
+                     closing_reply: str | None = None) -> TurnResult:
         check = await goal_check(final=True)
         if stop.code == "stuck:repeat" and handle.stop_requested:
             stop = Stop(StopReason.USER_STOP, step=stop.step)
-        if stop.reason == StopReason.DONE and (check.from_native_export or export_reply is not None) and not check.passed:
+        if stop.reason == StopReason.DONE and (check.from_native_export or closing_reply is not None) and not check.passed:
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
-        if export_reply and stop.reason == StopReason.DONE and check.from_native_export and check.passed:
-            await rec_emit(BotEvent(t="delta", text=export_reply))
+        if closing_reply and stop.reason == StopReason.DONE and check.passed:
+            await rec_emit(BotEvent(t="delta", text=closing_reply))
         # Every stop except done can be continued / retried from its checkpoint.
         status = "done" if stop.reason == StopReason.DONE else "paused"
         detail = stop.sub or stop.reason.value
@@ -1427,19 +1427,19 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                       request_tokens=billed_input)
             if reasoning.strip():
                 await emit(BotEvent(t="thinking", text=reasoning.strip()))
-            export_reply = ""
-            if content:
-                # Publish a native export closing reply only after the final live canvas check.
-                if not tool_calls and sc_mod.check(ctx.goal, ctx.blocks).from_native_export:
-                    export_reply = content
-                else:
-                    await rec_emit(BotEvent(t="delta", text=content))
+            if content and tool_calls:
+                await rec_emit(BotEvent(t="delta", text=content))
             if not tool_calls:
                 check = await goal_check()
+                # Never stream a completion claim before checking counted deliveries.
+                defer = check.from_native_export or (check.applies and (check.counted_delivery or check.by_kind))
+                if content and not defer:
+                    await rec_emit(BotEvent(t="delta", text=content))
                 if check.applies and not check.passed:
-                    # Never request a new paid generation to repair a paired delivery.
+                    # Never request another purchase to repair a paired or counted delivery.
                     # An existing in-flight job can still be awaited.
-                    if (not ctx.selfcheck_nudged and (not check.by_kind or check.in_flight)
+                    if (not ctx.selfcheck_nudged
+                            and (check.in_flight or not (check.by_kind or check.counted_delivery))
                             and (not check.from_native_export or check.failed_placement_ids)):
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
@@ -1462,7 +1462,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     return await finish(Stop(StopReason.STUCK, "self_check_failed", step=ctx.budget.used.steps))
                 ctx.budget.end_step()
                 return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps),
-                                    export_reply=export_reply if check.from_native_export else None)
+                                    closing_reply=content if defer else None)
 
             messages.append(_assistant_history_message(message, content, tool_calls))
             n_before = len(messages)
