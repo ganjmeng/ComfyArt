@@ -48,6 +48,7 @@ def test_guide_review_on_off_paths() -> None:
     assert "max_px caps the long side" in on and "returned width and height" in on
     assert "without zooming" in on and "small-screen issues separately" in on
     assert "without relying on the caption" in on and "report the ambiguity" in on
+    assert "smallest intended size" in on and "read from pixels" in on and "safe area" in on
     assert "relative size and position" in on and "unintended carryover" in on
     assert "excess detail" in on and "lost identifying features" in on
     assert "trace any visible effect back to its source" in on and "without assuming a defect" in on
