@@ -176,20 +176,37 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False):
             "_images": [{"data": base64.b64encode(buffer.getvalue()).decode("ascii"), "mime": "image/png"}]}
 
 
+def crop_preview_size(crop, width):
+    """Translate a display width to the native previewPixels long-side limit."""
+    w, h = crop.get("width"), crop.get("height")
+    if not all(type(n) is int and 0 < n < 2**53 for n in (width, w, h)) or width > w:
+        raise ValueError("Use positive integer dimensions and do not enlarge the source crop")
+    # Match Math.round, including half pixels, with one browser resample.
+    height = max(1, int(h * (width / w) + 0.5))
+    if max(width, height) > 2048:
+        raise ValueError("Reduce preview width to keep the long side within 2048 px")
+    return width, height
+
+
+def _check_preview_size(data, size):
+    if not isinstance(data, str) or len(data) > 24 * 1024 * 1024:
+        raise ValueError("Expected a bounded PNG preview")
+    try:
+        with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
+            if image.size != size:
+                raise ValueError("Unexpected PNG size for preview_width")
+            image.load()
+    except (OSError, SyntaxError, Image.DecompressionBombError) as exc:
+        raise ValueError("Unreadable PNG for preview_width") from exc
+
+
 def _tile_layout(crops, width, columns, limit):
     if not crops or type(width) is not int or width < 1:
         raise ValueError("tile_width requires tile_crops and a positive integer width")
     max_columns = min(len(crops), limit // (width + 4))
     if not max_columns:
         raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
-    sizes = []
-    for crop in crops:
-        w, h = crop["width"], crop["height"]
-        if max(w, h) >= 2**53 or width > w:
-            raise ValueError("Use safe integer crop dimensions and do not enlarge the source crop")
-        # Keep the same order of operations as previewPixels for landscape crops.
-        height = max(1, int(h * (width / w) + 0.5))
-        sizes.append((width, height))
+    sizes = [crop_preview_size(crop, width) for crop in crops]
     # Keep the usual layout when possible. Tall crops may need more columns,
     # while wide crops may fit only when stacked.
     max_rows = limit // (max(h for _, h in sizes) + 4)
@@ -333,6 +350,18 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
             raise ValueError("tile_crops and tile_width require contact_sheet=true")
+        preview_size = None
+        crop = args.get("crop")
+        if action == "view_canvas" and isinstance(crop, dict) and "preview_width" in crop:
+            ids = args.get("ids")
+            if ("max_px" in args or "skill_image" in args or not isinstance(ids, list)
+                    or len(ids) != 1 or not isinstance(ids[0], str) or not ids[0]):
+                raise ValueError("Use crop.preview_width with one id and no max_px or skill_image")
+            if any(type(crop.get(k)) is not int or crop[k] < spec["minimum"] for k, spec in _CROP_RECT.items()):
+                raise ValueError("Use an integer-pixel crop rectangle with preview_width")
+            preview_size = crop_preview_size(crop, crop["preview_width"])
+            args["max_px"] = max(preview_size)
+            args["crop"] = {k: v for k, v in crop.items() if k != "preview_width"}
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
@@ -439,6 +468,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if preview_size is not None:
+            images = result.get("_images")
+            rect = {k: crop[k] for k in _CROP_RECT}
+            if (result.get("id") != ids[0] or result.get("crop") != rect
+                    or (result.get("width"), result.get("height")) != preview_size or not images):
+                raise ValueError("Unconfirmed crop or dimensions for preview_width")
+            await asyncio.to_thread(_check_preview_size, images[0]["data"], preview_size)
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:
@@ -1302,6 +1338,9 @@ SPECS: dict[str, dict] = {
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it."},
          "crop": _schema({
+             "preview_width": {"type": "integer", "minimum": 1, "maximum": 2048, "description":
+                 "Exact output width for this crop. Omit max_px. Keep aspect ratio, no enlargement, "
+                 "long side at most 2048. Use the full source rectangle to review a whole design."},
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),

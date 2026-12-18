@@ -48,6 +48,45 @@ def test_view_canvas_key_normalizes_targets():
     assert group != _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:c"]})
 
 
+async def test_exact_crop_width(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    rect = dict(x=0, y=0, width=1536, height=2048)
+    args = dict(ids=["shape:a"], crop={**rect, "preview_width": 384})
+    data = io.BytesIO()
+    Image.new("RGB", (384, 512)).save(data, "PNG")
+    png = base64.b64encode(data.getvalue()).decode()
+    reply = dict(id="shape:a", crop=rect, source_width=1536, source_height=2048, width=384, height=512, png=png)
+    requests = []
+
+    async def render(action, options, *rest, **kw):
+        requests.append(options)
+        return dict(reply)
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas.TOOLS["view_canvas"]["handler"]
+    result = await view(args)
+    assert requests == [dict(ids=args["ids"], crop=rect, max_px=512)]
+    assert result["_images"][0]["data"] == png
+    assert local_llm._crop_readback(args, result, "data:image/png;base64," + png) == (
+        ("shape:a", 1536, 2048, 0, 0, 1536, 2048), None)
+    for invalid in [0, True, 1.25, 1537]:
+        with pytest.raises(ValueError):
+            await view({**args, "crop": {**rect, "preview_width": invalid}})
+    with pytest.raises(ValueError):
+        await view({**args, "max_px": 1024})
+    assert len(requests) == 1
+    reply.update(width=288, height=384)
+    with pytest.raises(ValueError):
+        await view(args)
+    args["crop"]["preview_width"] = 192
+    reply.update(width=192, height=256)  # Receipt matches but the PNG is still 384 wide.
+    with pytest.raises(ValueError):
+        await view(args)
+
+
 def test_view_canvas_crop_key_includes_region_and_preview_size():
     crop = {"x": 507, "y": 508, "width": 1546, "height": 423}
     mobile = {"ids": ["shape:banner"], "crop": crop, "max_px": 320}
@@ -56,6 +95,12 @@ def test_view_canvas_crop_key_includes_region_and_preview_size():
     assert key != _view_canvas_key("view_canvas", {**mobile, "max_px": 390})
     assert key != _view_canvas_key("view_canvas", {**mobile, "crop": {**crop, "x": 508}})
     assert key != _view_canvas_key("view_canvas", {"ids": mobile["ids"]})
+    exact = dict(ids=mobile["ids"], crop={**crop, "preview_width": 320})
+    assert not _view_canvas_key("view_canvas", {**exact, "max_px": 1024})
+    pair = [dict(name="view_canvas", args={**exact, "crop": {**crop, "preview_width": w}}) for w in (320, 384)]
+    assert local_llm._is_scale_pair(pair)
+    pair[1]["args"]["crop"]["x"] += 1
+    assert not local_llm._is_scale_pair(pair)
 
 
 @pytest.mark.parametrize(("lang", "review_flag"), [("zh", "ON"), ("en", "ON"), ("en", "OFF"), ("zh", "")])
@@ -198,27 +243,31 @@ async def test_view_canvas_error_is_not_cached(monkeypatch):
     assert not viewed
 
 
-@pytest.mark.parametrize("warm", [(), (480,), (600, 480), (320, 480)])
-async def test_compare_nearby_display_sizes(monkeypatch, store, warm):
+@pytest.mark.parametrize(("warm", "crop"), [
+    ((), False), ((480,), False), ((600, 480), False), ((320, 480), False), ((320, 480), True),
+])
+async def test_compare_nearby_display_sizes(monkeypatch, store, warm, crop):
     import base64
     from io import BytesIO
 
     from PIL import Image
 
-    def view(size):
-        return "view_canvas", {"ids": ["shape:board"], "max_px": size}
+    def view(size, target="shape:board"):
+        options = ({"crop": dict(x=0, y=0, width=1200, height=1500, preview_width=size)}
+                   if crop else {"max_px": size})
+        return "view_canvas", {"ids": [target], **options}
 
     def render(name, args, _):
         assert name == "view_canvas"
-        width = args["max_px"]
-        height = width * 3 // 4
+        width = args["crop"]["preview_width"] if crop else args["max_px"]
+        height = width * (5 if crop else 3) // 4
         data = BytesIO()
         Image.new("RGB", (width, height)).save(data, "PNG")
         return json.dumps({"width": width, "height": height}), [
             "data:image/png;base64," + base64.b64encode(data.getvalue()).decode()]
 
     # A model may omit the namespace on either call, then repeat both full IDs.
-    pair = calls(view(600), ("view_canvas", {"ids": ["board"], "max_px": 320}))
+    pair = calls(view(600), view(320, "board"))
     steps = [calls(*map(view, warm))] if warm else []
     repeat = calls(view(600), view(320))
     rig = Rig(monkeypatch, [*steps, pair, repeat, reply("Done")], store=store, mcp=render)
@@ -231,7 +280,7 @@ async def test_compare_nearby_display_sizes(monkeypatch, store, warm):
             data = base64.b64decode(part["image_url"]["url"].split(",")[1])
             with Image.open(BytesIO(data)) as image:
                 sizes.append(image.size)
-        assert sizes == [(600, 450), (320, 240)]
+        assert sizes == ([(600, 750), (320, 400)] if crop else [(600, 450), (320, 240)])
 
 
 async def test_review_uses_actual_jpeg_size_after_cached_panorama_is_reattached(monkeypatch, store):

@@ -426,6 +426,8 @@ def _view_canvas_key(name: str, args: dict) -> str:
             key.append({"tile_width": args["tile_width"]})
         return "sheet:" + json.dumps(key, sort_keys=True, separators=(",", ":"))
     if isinstance(args, dict) and "crop" in args:
+        if isinstance(args["crop"], dict) and "preview_width" in args["crop"] and "max_px" in args:
+            return ""  # A conflicting explicit default must reach validation.
         return "crop:" + json.dumps(
             [ids, args["crop"], args.get("max_px", 1024)], sort_keys=True, separators=(",", ":"),
         )
@@ -461,6 +463,12 @@ def _crop_readback(args: dict, reply: dict, image: str):
     if (not all(type(n) is int and 0 <= n < 2**53 for n in (x, y, w, h, sw, sh, limit))
             or min(w, h, limit) < 1 or x + w > sw or y + h > sh or reply.get("crop") != rect):
         return None
+    if "preview_width" in crop:
+        from ..api.mcp_tools.canvas import crop_preview_size
+        try:
+            limit = max(crop_preview_size(crop, crop["preview_width"]))
+        except ValueError:
+            return None
     # Match previewPixels in the browser, including Math.round on half pixels.
     scale = min(1, min(limit, 2048) / max(w, h))
     size = tuple(max(1, int(n * scale + 0.5)) for n in (w, h))
@@ -2200,6 +2208,17 @@ def _is_scale_pair(calls: list[dict]) -> bool:
     """Compare two scales of the same view or the same ordered sheet."""
     keys = {_view_canvas_key(call["name"], call["args"]) for call in calls}
     keys.discard("")  # Interleaved context reads.
+    if len(keys) == 2 and all(key.startswith("crop:") for key in keys):
+        targets = []
+        for call in calls:
+            if _tool_base(call["name"]) != "view_canvas":
+                continue
+            args = call["args"]
+            crop = args.get("crop")
+            if not isinstance(crop, dict):
+                return False
+            targets.append((args.get("ids"), {k: v for k, v in crop.items() if k != "preview_width"}))
+        return len(targets) == 2 and targets[0] == targets[1]
     if len(keys) == 2 and all(key.startswith("sheet:") for key in keys):
         # Pin exact keys only. Changes to tile order or regions are not zooms.
         targets = [(c["args"].get("ids"), c["args"].get("tile_crops"))
