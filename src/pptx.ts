@@ -1,10 +1,12 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import PptxGenJS from 'pptxgenjs'
-import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
+import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLFrameShape, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
 
+import { cssFamily } from './fontName'
 import { alphaOf } from './palette'
 import { download } from './psd'
 import type { RichDoc } from './richText'
+import { artboardStyle } from './shapes/ArtboardShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 
@@ -49,7 +51,7 @@ const dataUrl = (blob: Blob) => new Promise<string>((resolve) => {
 })
 
 const hex = (color: string) => color.replace('#', '').slice(0, 6).toUpperCase()
-const transparency = (color: string) => Math.round((1 - alphaOf(color)) * 100)
+const transparency = (color: string, opacity: number) => Math.round((1 - alphaOf(color) * opacity) * 100)
 
 function textRuns(doc: RichDoc, k: number): PptxGenJS.TextProps[] {
   const paragraphs = doc.content ?? []
@@ -83,9 +85,52 @@ function textRuns(doc: RichDoc, k: number): PptxGenJS.TextProps[] {
 const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 const PART = /^ppt\/(slides|slideLayouts|slideMasters|notesSlides)\/[^/]+\.xml$/
 
-export function dropExtraParagraphProps(xml: string): string | null {
-  const doc = new DOMParser().parseFromString(xml, 'application/xml')
+// SVG objectBoundingBox and DrawingML share the same endpoints on the axes.
+// Other angles, effects and transformed groups keep the existing raster path.
+type Gradients = Map<string, VectorShape['props']>
+
+function nativeRamp(editor: Editor, s: VectorShape) {
+  const p = s.props
+  if (p.kind !== 'rect' || p.fillType !== 'linear' || p.radius || (p.stroke && p.strokeWidth)
+    || p.blend !== 'normal' || p.dash !== 'solid' || p.angle % 90 !== 0 || p.stops.length < 2) return false
+  if ([s, ...editor.getShapeAncestors(s.id)].some(a => a.rotation || a.opacity < 1)) return false
+  return p.stops.every(stop => stop.offset >= 0 && stop.offset <= 1 && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(stop.color))
+}
+
+// pptxgenjs only supports solid fills here. Locate our named shape, preserving
+// the drawing order, transform, outline and text written by the library.
+function applyRamps(doc: Document, ramps: Gradients) {
+  const ns = 'http://schemas.openxmlformats.org/presentationml/2006/main'
+  const node = (tag: string) => doc.createElementNS(A_NS, 'a:' + tag)
   let changed = false
+  for (const sp of Array.from(doc.getElementsByTagNameNS(ns, 'sp'))) {
+    const name = sp.getElementsByTagNameNS(ns, 'cNvPr')[0]?.getAttribute('name')
+    if (!name) continue
+    const ramp = ramps.get(name)
+    if (!ramp) continue
+    const props = sp.getElementsByTagNameNS(ns, 'spPr')[0]
+    const solid = props.getElementsByTagNameNS(A_NS, 'solidFill')[0]
+    const fill = node('gradFill')
+    const list = fill.appendChild(node('gsLst'))
+    for (const { color, offset } of [...ramp.stops].sort((a, b) => a.offset - b.offset)) {
+      const stop = list.appendChild(node('gs'))
+      stop.setAttribute('pos', String(Math.round(offset * 100000)))
+      const rgb = stop.appendChild(node('srgbClr'))
+      rgb.setAttribute('val', hex(color))
+      rgb.appendChild(node('alpha')).setAttribute('val', String(Math.round(alphaOf(color) * 100000)))
+    }
+    const line = fill.appendChild(node('lin'))
+    line.setAttribute('ang', String(((ramp.angle % 360 + 360) % 360) * 60000))
+    line.setAttribute('scaled', '0')
+    props.replaceChild(fill, solid)
+    changed = true
+  }
+  return changed
+}
+
+export function dropExtraParagraphProps(xml: string, ramps?: Gradients): string | null {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml')
+  let changed = ramps?.size ? applyRamps(doc, ramps) : false
   for (const p of Array.from(doc.getElementsByTagNameNS(A_NS, 'p'))) {
     const pprs = Array.from(p.childNodes).filter((c) => c.nodeType === 1 && (c as Element).namespaceURI === A_NS && (c as Element).localName === 'pPr')
     for (const extra of pprs.slice(1)) {
@@ -96,11 +141,11 @@ export function dropExtraParagraphProps(xml: string): string | null {
   return changed ? new XMLSerializer().serializeToString(doc) : null
 }
 
-function fixParagraphs(data: Uint8Array) {
+function finishSlides(data: Uint8Array, ramps: Gradients) {
   const files = unzipSync(data)
   for (const name of Object.keys(files)) {
     if (!PART.test(name)) continue
-    const fixed = dropExtraParagraphProps(strFromU8(files[name]))
+    const fixed = dropExtraParagraphProps(strFromU8(files[name]), ramps)
     if (fixed !== null) files[name] = strToU8(fixed)
   }
   return zipSync(files)
@@ -110,7 +155,25 @@ async function render(editor: Editor, ids: TLShapeId[], scale: number) {
   return dataUrl((await editor.toImage(ids, { format: 'png', scale, background: false })).blob)
 }
 
-async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number) {
+// CSS centres the font metrics in each line. With exact point spacing, Impress places
+// the first baseline one fifth of an em above the end of the line. Keep the original
+// editable box and align its first line using the canvas font, independent of the glyphs.
+function lineLayout(p: TextShape['props'], k: number, ctx: CanvasRenderingContext2D | null): PptxGenJS.TextPropsOptions {
+  if (!ctx || p.rich || !(p.line > 0)) return { margin: 0 }
+  const pitch = p.size * p.line
+  const points = k * PT_PER_IN
+  ctx.save()
+  ctx.font = `${p.weight} ${p.size}px ${cssFamily(p.font)}`
+  const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = ctx.measureText('Mg')
+  ctx.restore()
+  const baseline = (pitch + ascent - descent) / 2
+  if (!Number.isFinite(baseline) || ascent + descent <= 0) return { margin: 0 }
+  const top = baseline - (pitch - p.size / 5)
+  // pptxgenjs 4.0.1 writes the fourth text margin to a:bodyPr/@tIns.
+  return { lineSpacing: pitch * points, margin: [0, 0, 0, top * points] }
+}
+
+async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, ctx: CanvasRenderingContext2D | null, ramps: Gradients) {
   if (s.rotation) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
     const asset = editor.getAsset((s as TLImageShape).props.assetId!)
@@ -123,7 +186,8 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
     const p = (s as TextShape).props
     return slide.addText(p.rich ? textRuns(p.rich, k) : p.text, {
       ...at, fontFace: p.font.split(',')[0].replace(/['"]/g, '').trim(), fontSize: p.size * k * PT_PER_IN,
-      color: hex(p.color), bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', margin: 0, fit: 'none',
+      charSpacing: p.letter * k * PT_PER_IN,
+      color: hex(p.color), bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', fit: 'none', ...lineLayout(p, k, ctx),
     })
   }
   if (s.type === 'note') {
@@ -136,12 +200,21 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
   }
   if (s.type === VECTOR) {
     const p = (s as VectorShape).props
+    if (nativeRamp(editor, s as VectorShape)) {
+      const objectName = 'Gradient ' + (ramps.size + 1)
+      ramps.set(objectName, p)
+      return slide.addShape(pptx.ShapeType.rect, {
+        ...at, objectName, fill: { color: hex(p.stops[0].color) }, line: { type: 'none' },
+      })
+    }
     if ((p.kind === 'rect' || p.kind === 'ellipse') && p.fillType === 'solid' && p.dash === 'solid' && p.blend === 'normal') {
+      // Match the canvas: a group's opacity attenuates every descendant.
+      const opacity = editor.getShapeAncestors(s.id).reduce((value, parent) => value * parent.opacity, s.opacity)
       const shape = p.kind === 'ellipse' ? pptx.ShapeType.ellipse : p.radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect
       return slide.addShape(shape, {
         ...at,
-        ...(p.fill ? { fill: { color: hex(p.fill), transparency: transparency(p.fill) } } : { fill: { type: 'none' } as never }),
-        ...(p.stroke && p.strokeWidth ? { line: { color: hex(p.stroke), transparency: transparency(p.stroke), width: p.strokeWidth * k * PT_PER_IN } } : {}),
+        ...(p.fill ? { fill: { color: hex(p.fill), transparency: transparency(p.fill, opacity) } } : { fill: { type: 'none' } as never }),
+        ...(p.stroke && p.strokeWidth ? { line: { color: hex(p.stroke), transparency: transparency(p.stroke, opacity), width: p.strokeWidth * k * PT_PER_IN } } : {}),
         ...(p.kind === 'rect' && p.radius ? { rectRadius: Math.min(0.5, p.radius / Math.min(p.w, p.h)) } : {}),
       })
     }
@@ -150,6 +223,9 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
 }
 
 export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boolean, scale: number, name: string) {
+  const ctx = editable && typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
+  if (ctx) await document.fonts?.ready
+  const ramps: Gradients = new Map()
   const groups = slidesOf(editor, ids)
   const first = boundsOf(editor, groups[0])
   const slideH = SLIDE_W * first.h / first.w
@@ -167,9 +243,43 @@ export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boo
       continue
     }
     const frame = group.length === 1 ? editor.getShape(group[0]) : null
-    if (frame?.type === 'frame') slide.background = { color: 'FFFFFF' }
-    for (const s of leaves(editor, group)) await addObject(editor, pptx, slide, s, place(editor.getShapePageBounds(s)!), k, scale)
+    if (frame?.type === 'frame') {
+      const { fill } = artboardStyle(frame as TLFrameShape)
+      const color = fill && /^#[0-9a-f]{6}$/i.test(fill) ? hex(fill) : 'FFFFFF'
+      // The first frame defines the deck. Keep other aspect ratios inside their fitted bounds.
+      if (color !== 'FFFFFF' && (ox > 1e-6 || oy > 1e-6)) {
+        slide.addShape(pptx.ShapeType.rect, {
+          x: ox, y: oy, w: w * k, h: h * k, fill: { color }, line: { type: 'none' },
+        })
+      } else {
+        slide.background = { color }
+      }
+    }
+    // PowerPoint clips at the slide, not the fitted frame. Keep the native
+    // objects intact and cover only margins reached by overhanging artwork.
+    const margins = frame?.type === 'frame' && (ox > 1e-6 || oy > 1e-6)
+    let left = false, right = false, top = false, bottom = false
+    for (const s of leaves(editor, group)) {
+      const at = place(editor.getShapePageBounds(s)!)
+      await addObject(editor, pptx, slide, s, at, k, scale, ctx, ramps)
+      if (!margins) continue
+      const paint = s.type === VECTOR ? (s as VectorShape).props : null
+      const edge = paint?.stroke ? paint.strokeWidth * k / 2 : 0
+      left ||= at.x - edge < ox - 1e-6
+      right ||= at.x + at.w + edge > SLIDE_W - ox + 1e-6
+      top ||= at.y - edge < oy - 1e-6
+      bottom ||= at.y + at.h + edge > slideH - oy + 1e-6
+    }
+    const cover = (side: string, x: number, y: number, w: number, h: number) => {
+      slide.addShape(pptx.ShapeType.rect, {
+        objectName: `Artboard margin (${side})`, x, y, w, h, fill: { color: 'FFFFFF' }, line: { type: 'none' },
+      })
+    }
+    if (ox > 1e-6 && left) cover('left', 0, 0, ox, slideH)
+    if (ox > 1e-6 && right) cover('right', SLIDE_W - ox, 0, ox, slideH)
+    if (oy > 1e-6 && top) cover('top', 0, 0, SLIDE_W, oy)
+    if (oy > 1e-6 && bottom) cover('bottom', 0, slideH - oy, SLIDE_W, oy)
   }
   const data = (await pptx.write({ outputType: 'uint8array' })) as Uint8Array
-  download(new Blob([fixParagraphs(data) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${name}.pptx`)
+  download(new Blob([finishSlides(data, ramps) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${name}.pptx`)
 }

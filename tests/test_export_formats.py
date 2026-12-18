@@ -20,7 +20,7 @@ from conftest import node_ready
 ROOT = Path(__file__).resolve().parent.parent
 needs_node = pytest.mark.skipif(not node_ready(), reason="COMFYART_SKIP_NODE_TESTS=1 and no node_modules")
 EMU = 914400
-COLORS = {(3200, 2400): (30, 60, 200), (1600, 1200): (200, 30, 30), (800, 600): (30, 160, 60)}
+COLORS = {(3200, 2400): (30, 60, 200), (1600, 1200): (200, 30, 30), (800, 600): (30, 160, 60), (400, 300): (120, 60, 150)}
 
 
 @pytest.fixture(scope="module")
@@ -50,7 +50,7 @@ def exported(tmp_path_factory):
 def test_export_is_offline(exported):
     data, _ = exported
     assert data["net"] == []
-    for fmt in ("png", "png-1x", "pdf", "pdf-2x", "jpeg", "jpeg-1x", "svg", "pptx", "pptx-text", "default"):
+    for fmt in ("png", "png-1x", "pdf", "pdf-2x", "jpeg", "jpeg-1x", "svg", "pptx", "pptx-text", "pptx-gradient", "default"):
         assert data["result"][fmt]["errors"] == [], fmt
         assert data["result"][fmt]["closed"] is True, fmt
 
@@ -159,19 +159,52 @@ def test_pptx_editable_text_keeps_text_runs(exported):
     with zipfile.ZipFile(out / "pptx-text-Export_ test_1.pptx") as z:
         assert z.testzip() is None
         names = z.namelist()
-        assert [n for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)] == ["ppt/slides/slide1.xml"]
+        assert [n for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)] == ["ppt/slides/slide1.xml", "ppt/slides/slide2.xml"]
         assert [n for n in names if n.startswith("ppt/media/") and not n.endswith("/")] == []  # nothing rasterized
         slide = ET.fromstring(z.read("ppt/slides/slide1.xml"))
+        square = ET.fromstring(z.read("ppt/slides/slide2.xml"))
+    assert slide.find(".//{*}bg//{*}srgbClr").get("val") == "172A46"
+    # The solid frame background stays behind the editable artwork.
+    rect, artwork, *guards = square.findall(".//{*}sp/{*}spPr")
+    assert rect.find(f"{a}solidFill/{a}srgbClr").get("val") == "DEFABC"
+    pos, size = rect.find(f"{a}xfrm/{a}off"), rect.find(f"{a}xfrm/{a}ext")
+    assert abs(int(pos.get("x")) / EMU - 13.333 / 8) < 0.001 and int(pos.get("y")) == 0
+    assert int(size.get("cx")) == int(size.get("cy")) == round(13.333 * 0.75 * EMU)
+    assert artwork.find(f"{a}prstGeom").get("prst") == "ellipse"
+    left = int(pos.get("x"))
+    right = left + int(size.get("cx"))
+    slide_width = round(13.333 * EMU)
+    assert len(guards) == 2
+    for guard, (x, width) in zip(guards, [(0, left), (right, slide_width - right)]):
+        assert guard.find(f"{a}prstGeom").get("prst") == "rect"
+        fill = guard.find(f"{a}solidFill/{a}srgbClr")
+        assert fill.get("val") == "FFFFFF" and fill.find(f"{a}alpha") is None
+        assert guard.find(f"{a}ln/{a}solidFill") is None
+        offset = guard.find(f"{a}xfrm/{a}off")
+        extent = guard.find(f"{a}xfrm/{a}ext")
+        assert abs(int(offset.get("x")) - x) <= 1 and int(offset.get("y")) == 0
+        assert abs(int(extent.get("cx")) - width) <= 1 and extent.get("cy") == size.get("cy")
     runs = slide.findall(f".//{a}r")
-    assert [r.find(f"{a}t").text for r in runs] == ["Hello ", "可编辑文字", " mixed", "第二段"]
+    assert [r.find(f"{a}t").text for r in runs] == ["Hello ", "可编辑文字", " mixed", "第二段", "AI 设计 · 排版", "Next"]
     rpr = runs[0].find(f"{a}rPr")
     assert rpr.get("b") == "1" and rpr.find(f"{a}latin").get("typeface") == "Inter"
     assert rpr.find(f"{a}solidFill/{a}srgbClr").get("val") == "112233"
     assert int(rpr.get("sz")) == round(24 * 13.333 / 800 * 72 * 100)  # 24px on an 800px frame -> ~28.8pt
+    # Check the file contract separately from a viewer's automatic spacing between scripts.
+    mixed = runs[-2].find(f"{a}rPr")
+    for script in ("latin", "ea"):
+        assert mixed.find(f"{a}{script}").get("typeface") == "Noto Sans CJK SC"
+    # DrawingML stores spacing in hundredths of a point at the slide's scale.
+    assert [r.find(f"{a}rPr").get("spc") for r in runs] == [
+        str(round(px * 13.333 / 800 * 72 * 100)) for px in (6, 6, 6, 6, -2.5, -2.5)
+    ]
+    # The editor multiplies the layer and group opacity (both 50%) with each paint.
+    assert slide.find(f".//{{*}}spPr/{a}solidFill/{a}srgbClr[@val='FF0000']/{a}alpha[@val='25000']") is not None
+    assert slide.find(f".//{a}ln/{a}solidFill/{a}srgbClr[@val='112233']/{a}alpha[@val='13000']") is not None
     # the solid rect stays a native shape, not a picture
-    assert [g.get("prst") for g in slide.findall(f".//{a}prstGeom")] == ["rect", "rect"]
+    assert [g.get("prst") for g in slide.findall(f".//{a}prstGeom")] == ["rect", "rect", "rect"]
     assert slide.find(".//{http://schemas.openxmlformats.org/presentationml/2006/main}pic") is None
-    assert not any(c["ids"] in (["shape:t1"], ["shape:r1"], ["shape:f3"]) for c in data["toImageCalls"])
+    assert not any(c["ids"] in (["shape:t1"], ["shape:t2"], ["shape:r1"], ["shape:f3"]) for c in data["toImageCalls"])
 
 
 @needs_node
@@ -192,9 +225,18 @@ def test_pptx_one_ppr_per_paragraph_first_child(exported):
             if fmt == "pptx-text":
                 slide = ET.fromstring(z.read("ppt/slides/slide1.xml"))
     paras = [p for p in slide.iter(f"{a}p") if p.find(f"{a}r") is not None]
-    # two paragraphs survive, each with its single pPr carrying the text box's align
-    assert [[r.find(f"{a}t").text for r in p.findall(f"{a}r")] for p in paras] == [["Hello ", "可编辑文字", " mixed"], ["第二段"]]
-    assert [p.find(f"{a}pPr").get("algn") for p in paras] == ["l", "l"]
+    # Both rich-text paragraphs and the plain-text paragraphs preserve their alignment.
+    assert [[r.find(f"{a}t").text for r in p.findall(f"{a}r")] for p in paras] == [["Hello ", "可编辑文字", " mixed"], ["第二段"], ["AI 设计 · 排版"], ["Next"]]
+    assert [p.find(f"{a}pPr").get("algn") for p in paras] == ["l", "l", "l", "l"]
+    # Preserve the canvas baseline pitch in points without forcing mixed-size rich runs into one fixed line.
+    pitches = [p.find(f"{a}pPr/{a}lnSpc/{a}spcPts") for p in paras]
+    assert pitches[:2] == [None, None]
+    assert [int(n.get("val")) if n is not None else None for n in pitches[2:]] == [round(24 * 1.6 * 13.333 / 800 * 72 * 100)] * 2
+    # CSS baseline (38.4 + 22 - 5)/2 versus exact spacing's 38.4 - 24/5, in slide EMUs.
+    rich, plain = slide.findall(f".//{a}bodyPr")[:2]
+    assert rich.get("tIns") == "0"
+    assert int(plain.get("tIns")) == round(-5.9 * 13.333 / 800 * EMU)
+    assert all(plain.get(edge) == "0" for edge in ("lIns", "rIns", "bIns"))
     # mixed-style runs keep their own styles
     r0, r1, r2 = paras[0].findall(f"{a}r")
     r3 = paras[1].find(f"{a}r")
@@ -221,4 +263,40 @@ def test_export_dialog_defaults_to_2x(exported):
         assert img.format == "PNG" and img.size == (1600, 1200)
     assert data["result"]["default"]["calls"] == [
         {"ids": ["shape:f1"], "format": "png", "scale": 2, "background": False, "pixelRatio": 1},
+    ]
+
+
+@needs_node
+def test_pptx_editable_axis_gradients_and_raster_fallback(exported):
+    data, out = exported
+    exported_gradient = data["result"]["pptx-gradient"]
+    assert exported_gradient["files"] == ["Export_ test_1.pptx"]
+    ns = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+          "p": "http://schemas.openxmlformats.org/presentationml/2006/main"}
+    expected = [
+        (0, [(0, "112233", 100000), (100000, "AABBCC", 100000)]),
+        (5400000, [(0, "112233", 100000), (25000, "445566", 50196), (100000, "AABBCC", 0)]),
+    ]
+    with zipfile.ZipFile(out / "pptx-gradient-Export_ test_1.pptx") as deck:
+        slides = [name for name in deck.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", name)]
+        assert slides == ["ppt/slides/slide1.xml", "ppt/slides/slide2.xml"]
+        for name, (angle, stops) in zip(slides, expected):
+            slide = ET.fromstring(deck.read(name))
+            shapes = slide.findall(".//p:sp/p:spPr", ns)
+            assert len(shapes) == 1, f"{name} should contain one editable rectangle"
+            shape = shapes[0]
+            assert shape.find("a:prstGeom", ns).get("prst") == "rect"
+            fill = shape.find("a:gradFill", ns)
+            assert fill is not None
+            assert shape.find("a:solidFill", ns) is None
+            assert int(fill.find("a:lin", ns).get("ang")) == angle
+            actual_stops = []
+            for stop in fill.findall("a:gsLst/a:gs", ns):
+                color = stop.find("a:srgbClr", ns)
+                alpha = color.find("a:alpha", ns)
+                actual_stops.append((int(stop.get("pos")), color.get("val"), 100000 if alpha is None else int(alpha.get("val"))))
+            assert actual_stops == stops
+            assert len(slide.findall(".//p:pic", ns)) == 2
+    assert [call["ids"] for call in exported_gradient["calls"]] == [
+        ["shape:radial"], ["shape:rotated-parent"], ["shape:diagonal"], ["shape:translucent"],
     ]

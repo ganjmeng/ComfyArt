@@ -20,27 +20,65 @@ g.FileReader = class { result: string | null = null; onload: (() => void) | null
 const shapes: Record<string, { type: string; x: number; y: number; w: number; h: number }> = {
   'shape:f1': { type: 'frame', x: 0, y: 0, w: 800, h: 600 },
   'shape:f2': { type: 'frame', x: 0, y: 700, w: 400, h: 300 },
-  // #169: a frame holding a text box and a solid rect, for the editable-text PPT
+  // #169: a frame holding text boxes and a solid rect, for the editable-text PPT
   'shape:f3': { type: 'frame', x: 0, y: 1100, w: 800, h: 600 },
+  'shape:f4': { type: 'frame', x: 0, y: 1900, w: 600, h: 600 },
   'shape:t1': { type: 'ca-text', x: 100, y: 1200, w: 400, h: 100 },
+  'shape:t2': { type: 'ca-text', x: 100, y: 1500, w: 400, h: 100 },
   'shape:r1': { type: 'ca-vector', x: 100, y: 1400, w: 200, h: 100 },
+  'shape:bleed': { type: 'ca-vector', x: -30, y: 2000, w: 660, h: 100 },
+  'shape:g1': { type: 'frame', x: 0, y: 2600, w: 400, h: 300 },
+  'shape:g2': { type: 'frame', x: 0, y: 3000, w: 400, h: 300 },
+  'shape:horizontal': { type: 'ca-vector', x: 20, y: 2620, w: 200, h: 150 },
+  'shape:radial': { type: 'ca-vector', x: 40, y: 2720, w: 200, h: 150 },
+  'shape:vertical': { type: 'ca-vector', x: 20, y: 3020, w: 200, h: 150 },
+  'shape:diagonal': { type: 'ca-vector', x: 40, y: 3120, w: 200, h: 150 },
+  'shape:rotated-parent': { type: 'ca-vector', x: 60, y: 2640, w: 200, h: 150 },
+  'shape:translucent': { type: 'ca-vector', x: 60, y: 3040, w: 200, h: 150 },
 }
+const gradient = { kind: 'rect', fillType: 'linear', dash: 'solid', blend: 'normal', stroke: '', strokeWidth: 0, radius: 0 }
+const opaqueStops = [{ offset: 0, color: '#112233' }, { offset: 1, color: '#AABBCC' }]
 const props: Record<string, Record<string, unknown>> = {
-  'shape:t1': { text: 'Hello ComfyArt', font: "'Inter', sans-serif", size: 24, color: '#112233', weight: 700, align: 'left',
+  'shape:t1': { text: 'Hello ComfyArt', font: "'Inter', sans-serif", size: 24, line: 1.25, letter: 6, color: '#112233', weight: 700, align: 'left',
     rich: { type: 'doc', content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Hello ' }, { type: 'text', text: '可编辑文字' },
         { type: 'text', text: ' mixed', marks: [{ type: 'italic' }, { type: 'underline' }, { type: 'textStyle', attrs: { color: '#AA0000', fontSize: '12px', fontFamily: 'Georgia' } }] }] },
       { type: 'paragraph', content: [{ type: 'text', text: '第二段', marks: [{ type: 'textStyle', attrs: { color: '#00AA00' } }] }] },
     ] } },
-  'shape:r1': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#FF0000', stroke: '', strokeWidth: 0, radius: 0, w: 200, h: 100 },
+  'shape:t2': { text: 'AI 设计 · 排版\nNext', font: "'Noto Sans CJK SC', sans-serif", size: 24, weight: 400, line: 1.6, letter: -2.5, color: '#112233', align: 'left' },
+  'shape:bleed': { kind: 'ellipse', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#234567' },
+  'shape:r1': { kind: 'rect', fillType: 'solid', dash: 'solid', blend: 'normal', fill: '#FF0000', stroke: '#11223380', strokeWidth: 2, radius: 0, w: 200, h: 100 },
 }
+Object.assign(props, {
+  'shape:horizontal': { ...gradient, angle: 0, stops: opaqueStops },
+  'shape:radial': { ...gradient, angle: 0, fillType: 'radial', stops: opaqueStops },
+  'shape:vertical': { ...gradient, angle: 90, stops: [
+    { offset: 1, color: '#AABBCC00' }, { offset: 0, color: '#112233' }, { offset: 0.25, color: '#44556680' },
+  ] },
+  'shape:diagonal': { ...gradient, angle: 45, stops: opaqueStops },
+  'shape:rotated-parent': { ...gradient, angle: 0, stops: opaqueStops },
+  'shape:translucent': { ...gradient, angle: 90, stops: opaqueStops },
+})
+const children: Record<string, string[]> = {
+  'shape:f3': ['shape:t1', 'shape:r1', 'shape:t2'],
+  'shape:f4': ['shape:bleed'],
+  'shape:g1': ['shape:horizontal', 'shape:radial', 'shape:rotated-parent'],
+  'shape:g2': ['shape:vertical', 'shape:diagonal', 'shape:translucent'],
+}
+const fills: Record<string, string> = { 'shape:f3': '#172a46', 'shape:f4': '#defabc' }
 const toImageCalls: unknown[] = []
 const editor = {
-  getShape: (id: string) => shapes[id] && { id, type: shapes[id].type, meta: {}, rotation: 0, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
+  getShape: (id: string) => shapes[id] && { id, type: shapes[id].type, meta: fills[id] ? { style: { fill: fills[id] } } : {},
+    rotation: 0, opacity: id === 'shape:translucent' || id === 'shape:r1' ? 0.5 : 1, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
   getShapePageBounds: (ref: string | { id: string }) => { const s = shapes[typeof ref === 'string' ? ref : ref.id]; return { x: s.x, y: s.y, w: s.w, h: s.h, maxX: s.x + s.w, maxY: s.y + s.h } },
+  getShapeAncestors: (ref: string | { id: string }) => {
+    const id = typeof ref === 'string' ? ref : ref.id
+    if (id === 'shape:r1') return [{ rotation: 0, opacity: 0.5 }]
+    return id === 'shape:rotated-parent' ? [{ rotation: Math.PI / 4, opacity: 1 }] : []
+  },
   getSelectedShapeIds: () => [],
   getDocumentSettings: () => ({ name: 'Export: test/1' }),
-  getSortedChildIdsForParent: (id: string) => (id === 'shape:f3' ? ['shape:t1', 'shape:r1'] : []),
+  getSortedChildIdsForParent: (id: string) => children[id] ?? [],
   toImage: async (ids: string[], o: { format: string; scale: number; pixelRatio?: number }) => {
     toImageCalls.push({ ids, ...o })
     const s = shapes[ids[0]]
@@ -115,10 +153,15 @@ for (const [name, fmt, scale] of [
 ] as const) {
   result[name] = await recordExport(name, fmt, ['shape:f1'], scale)
 }
+// Stable CSS font metrics for the editable text box. Keep real PptxGenJS serialization.
+g.document = { createElement: () => ({ getContext: () => ({
+  save() {}, restore() {}, measureText: () => ({ fontBoundingBoxAscent: 22, fontBoundingBoxDescent: 5 }),
+}) }) }
 // #176: pptx now goes through download() too (written, then each paragraph's duplicate <a:pPr> stripped).
-for (const [fmt, ids, scale] of [['pptx', ['shape:f1', 'shape:f2'], 1], ['pptx-text', ['shape:f3'], 2]] as const) {
+for (const [fmt, ids, scale] of [['pptx', ['shape:f1', 'shape:f2'], 1], ['pptx-text', ['shape:f3', 'shape:f4'], 2]] as const) {
   result[fmt] = await recordExport(fmt, fmt, [...ids], scale)
 }
+result['pptx-gradient'] = await recordExport('pptx-gradient', 'pptx-text', ['shape:g1', 'shape:g2'], 1)
 // #169: clicking Export with untouched defaults uses 2x
 result.default = await recordExport('default', null, ['shape:f1'], 0)
 console.log(JSON.stringify({ result, defaults, toImageCalls, net }))
