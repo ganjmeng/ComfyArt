@@ -457,13 +457,13 @@ def _crop_readback(args: dict, reply: dict, image: str):
         return None
 
 
-def _already_viewed(key: str, viewed: Optional[set]) -> bool:
+def _already_viewed(key: str, viewed: Optional[set], *, exact_scale: bool = False) -> bool:
     """Allow half and full size checks without resending pixels for small zoom changes."""
     if not key or not viewed:
         return False
     if key in viewed:
         return True
-    if not key.startswith("view:"):
+    if exact_scale or not key.startswith("view:"):
         return False
     _, size, target = key.split(":", 2)
     for previous in viewed:
@@ -2152,6 +2152,14 @@ def _is_view_comparison(calls: list[dict], keep: int) -> bool:
     return 1 < views <= keep
 
 
+def _is_scale_pair(calls: list[dict]) -> bool:
+    """Two limits on the same whole view are a request to compare those sizes."""
+    keys = {_view_canvas_key(call["name"], call["args"]) for call in calls}
+    keys.discard("")  # Interleaved context reads.
+    return (len(keys) == 2 and all(key.startswith("view:") for key in keys)
+            and len({key.split(":", 2)[2] for key in keys}) == 1)
+
+
 def _cached_preview(key, viewed, previews):
     """Match the newest live pixels, preferring the exact size over a nearby zoom."""
     # A write followed by a fresh read can leave two versions of one key in history.
@@ -3148,13 +3156,14 @@ class LocalLlmProvider(AgentProvider):
     async def _emit_mcp(self, item: dict, *, session, turn, emit, handle,
                         done: list, lang: str, skill_cache: dict, llm_model: str,
                         run=None, cache_hits: int = 0, batch_position: int = 1,
-                        viewed_canvas: Optional[set] = None, crop_baselines: Optional[dict] = None) -> list[dict]:
+                        viewed_canvas: Optional[set] = None, crop_baselines: Optional[dict] = None,
+                        exact_scale: bool = False) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
         skill_key = item["skill_key"]
         cached = item["cached"] = item["cached"] and skill_key in skill_cache
         view_key = _view_canvas_key(name, args)
-        view_unchanged = _already_viewed(view_key, viewed_canvas)
+        view_unchanged = _already_viewed(view_key, viewed_canvas, exact_scale=exact_scale)
         price = 0.0
         if run is not None and name in PAID_TOOLS:
             from . import agent_loop
@@ -3428,6 +3437,9 @@ class LocalLlmProvider(AgentProvider):
         loop["canvas_previews"] = previews
         viewed_canvas.intersection_update(key for key, _ in previews)
         comparison = _is_view_comparison(parsed, previews.maxlen)
+        exact_scale = comparison and _is_scale_pair(parsed)
+        # The first fresh scale can evict the other requested scale before its call.
+        pinned = {k: part for k, part in previews if k in viewed_canvas} if exact_scale else {}
         skipped = {}
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
@@ -3436,16 +3448,30 @@ class LocalLlmProvider(AgentProvider):
             and _confirmed_submit_failure(run_for_plan) is None
             and _has_implicit_frame_history(run_for_plan))
 
+        def reattach(slot, source_key, image):
+            label = _cached_view_caption(source_key, parsed[slot]["id"], slot + 1)
+            chunks[slot].append({"role": "user", "content": [
+                {"type": "text", "text": label}, image,
+            ]})
+
         async def run_mcp(i: int) -> None:
             ran.append(i)
             key = _view_canvas_key(parsed[i]["name"], parsed[i]["args"])
-            if comparison and (hit := _cached_preview(key, viewed_canvas, previews)) is not None:
+            restore = key in pinned and key not in viewed_canvas
+            if restore:
+                viewed_canvas.add(key)
+            elif (comparison and (not exact_scale or key in viewed_canvas)
+                  and (hit := _cached_preview(key, viewed_canvas, previews)) is not None):
                 skipped.setdefault(id(hit), i)
             chunks[i] = await self._emit_mcp(
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle, batch_position=i + 1,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
-                viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
+                viewed_canvas=viewed_canvas, exact_scale=exact_scale,
+                crop_baselines=loop.setdefault("crop_baselines", {}))
+
+            if restore:
+                reattach(i, key, pinned[key])
 
             # A tool can evict a comparison image before the next call in this
             # same batch. Intersect only: a write invalidates even retained images.
@@ -3455,11 +3481,7 @@ class LocalLlmProvider(AgentProvider):
                 while skipped and len(previews) == previews.maxlen and id(previews[0][1]) in skipped:
                     source_key, image = previews[0]
                     slot = skipped.pop(id(image))
-                    label = _cached_view_caption(source_key, parsed[slot]["id"], slot + 1)
-                    chunks[slot].append({"role": "user", "content": [
-                        {"type": "text", "text": label},
-                        image,
-                    ]})
+                    reattach(slot, source_key, image)
                     previews.rotate(-1)
                 previews.append((key, part))
             viewed_canvas.intersection_update(k for k, _ in previews)

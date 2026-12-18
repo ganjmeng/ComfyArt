@@ -18,7 +18,7 @@ from ComfyArt.bot.local_llm import (
 )
 from ComfyArt.bot.run_budget import READONLY_LIMIT_NUDGE
 from ComfyArt.bot.skill_output import apply_generate
-from test_agent_budget_391 import Rig, calls, stop_of, store  # noqa: F401
+from test_agent_budget_391 import Rig, calls, reply, stop_of, store  # noqa: F401
 
 
 @pytest.mark.parametrize("ids", [[], ["shape:a"], ["shape:a", "shape:b"]])
@@ -192,6 +192,40 @@ async def test_view_canvas_error_is_not_cached(monkeypatch):
         skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
     )
     assert not viewed
+
+
+@pytest.mark.parametrize("warm", [(), (480,), (600, 480), (320, 480)])
+async def test_compare_nearby_display_sizes(monkeypatch, store, warm):
+    import base64
+    from io import BytesIO
+
+    from PIL import Image
+
+    def view(size):
+        return "view_canvas", {"ids": ["shape:board"], "max_px": size}
+
+    def render(name, args, _):
+        assert name == "view_canvas"
+        width = args["max_px"]
+        height = width * 3 // 4
+        data = BytesIO()
+        Image.new("RGB", (width, height)).save(data, "PNG")
+        return json.dumps({"width": width, "height": height}), [
+            "data:image/png;base64," + base64.b64encode(data.getvalue()).decode()]
+
+    pair = calls(view(600), view(320))
+    steps = [calls(*map(view, warm))] if warm else []
+    rig = Rig(monkeypatch, [*steps, pair, pair, reply("Done")], store=store, mcp=render)
+    result, _ = await rig.send("Compare the whole board at 600 and 320 px.")
+    assert not result.error
+    assert rig.mcp == [view(w) for w in dict.fromkeys((*warm, 600, 320))]
+    for messages in rig.requests[-2:]:
+        sizes = []
+        for part in local_llm._tool_images(messages):
+            data = base64.b64decode(part["image_url"]["url"].split(",")[1])
+            with Image.open(BytesIO(data)) as image:
+                sizes.append(image.size)
+        assert sizes == [(600, 450), (320, 240)]
 
 
 async def test_readonly_limit_uses_summary_nudge(monkeypatch, store):
