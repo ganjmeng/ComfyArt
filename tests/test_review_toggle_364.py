@@ -47,6 +47,7 @@ def test_guide_review_on_off_paths() -> None:
     assert "count the visible units" in on and "labels" in on
     assert "intended viewing size" in on and "Respect explicit margins" in on and "assume extra copy" in on
     assert "max_px caps the long side" in on and "returned width and height" in on
+    assert "frame=artboard_id" in GUIDE and "Omitting frame uses page coordinates" in GUIDE
     assert "stated conditions" in GUIDE and "values with their units" in GUIDE
     assert "what qualifies them" in on and "awkward line breaks" in on
     assert "Planner JPEG" in on
