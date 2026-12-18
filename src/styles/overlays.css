@@ -509,7 +509,14 @@
 .ca-chat__thumb[data-icon] .ca-icon { width: 40px; height: 40px; }
 .ca-embed__html { width: 100%; height: 100%; border: 0; background: #fff; }
 .ca-bar__label { max-width: 160px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--ca-muted); }
+.ca-htmlpreview:not([open]) { display: none; }
 .ca-htmlpreview {
+  margin: 0;
+  border: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
   /* Preserve at least 390px of page width when available, then grow the margins. */
   --preview-gutter: clamp(0px, 50vw - 195px, 32px);
   padding: 48px var(--preview-gutter) 16px;

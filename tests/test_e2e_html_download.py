@@ -116,11 +116,27 @@ async def test_html_download_and_local_image_zip(app_url, ws_forward):
                 assert saved.read("index.html") == expected.encode()
 
             assert await page.evaluate("id => window.__caEditor.getShape(id).props.html", shape_id) == markup
-            await toolbar.get_by_role("button", name="Preview", exact=True).click()
+            open_preview = toolbar.get_by_role("button", name="Preview", exact=True)
+            await open_preview.press("Enter")
             preview = page.locator(".ca-htmlpreview iframe")
             await pw.expect(preview).to_have_attribute("srcdoc", markup.replace('href="#dish"', 'href="about:srcdoc#dish"'))
             await pw.expect(preview.content_frame.get_by_role("link", name="Details")).to_be_visible()
-            await page.get_by_title("Close Preview", exact=True).click()
+            close = page.get_by_title("Close Preview", exact=True)
+            await pw.expect(close).to_be_focused()
+            await page.keyboard.press("Tab")
+            await pw.expect(preview.content_frame.get_by_role("link", name="Image link")).to_be_focused()
+            await page.keyboard.press("Shift+Tab")
+            await pw.expect(close).to_be_focused()
+            await page.keyboard.press("Escape")
+            await pw.expect(preview).to_have_count(0)
+            await pw.expect(open_preview).to_be_focused()
+            await open_preview.click()
+            await close.click()
+            await pw.expect(open_preview).to_be_focused()
+
+            await open_preview.press("Enter")
+            await page.get_by_role("dialog", name="Preview").click(position={"x": 5, "y": 5})
+            await pw.expect(open_preview).to_be_focused()
 
             async with page.expect_download() as plain_after_zip:
                 await original.click()
