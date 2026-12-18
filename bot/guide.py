@@ -180,6 +180,8 @@ AGENT_GUIDE = (
     "framing, text and requested proportions. "
     "For a seamless loop, check the transition with view_video(url, loop_boundary=true). "
     "Compare the last and first frames against their neighbors for jumps in text, light and position. "
+    "If a mark or gesture is too small to assess, check a view_video crop at the same times. "
+    "Use each clip's displayed source_px. Check the full frame before treating a crop edge as missing content. "
     "Still samples alone cannot confirm smooth playback. "
     "Before zooming in, check the whole image for requested margins, accent count and placement. "
     "At the intended viewing size, weigh subject clarity against space for the requested copy. "

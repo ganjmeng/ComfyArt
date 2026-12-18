@@ -6,10 +6,22 @@ from ..bot_media import contact_sheet, jpeg, loop_change, loop_frames, video_fra
 
 MAX_FRAMES = 16
 SHEET_PX = 1536
+_RECT = {
+    "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
+    "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+}
 
 
 async def _view_video(args: dict) -> dict:
     path = view_path(str(args.get("url") or ""))
+    box = None
+    if "crop" in args:
+        rect = args["crop"]
+        if (not isinstance(rect, dict) or rect.keys() != _RECT.keys()
+                or any(type(v) is not int or v < _RECT[k]["minimum"] for k, v in rect.items())):
+            raise ValueError("crop requires nonnegative integer x/y and positive integer width/height")
+        x, y = rect["x"], rect["y"]
+        box = [x, y, x + rect["width"], y + rect["height"]]
     boundary = args.get("loop_boundary") is True
     if "at_s" in args:
         times = args["at_s"]
@@ -22,19 +34,28 @@ async def _view_video(args: dict) -> dict:
         frames, duration = await asyncio.to_thread(video_frames, path, len(times), at_s=times)
     elif boundary:
         if any(key in args for key in ("start", "end", "frames")):
-            raise ValueError("use loop_boundary alone with url")
+            raise ValueError("use loop_boundary without start, end or frames")
         frames, duration = await asyncio.to_thread(loop_frames, path)
     else:
         count = max(2, min(int(args.get("frames") or 8), MAX_FRAMES))
         start = float(args.get("start") or 0)
         end = float(args["end"]) if args.get("end") is not None else None
         frames, duration = await asyncio.to_thread(video_frames, path, count, start, end)
-    sheet = await asyncio.to_thread(lambda: jpeg(contact_sheet(frames, SHEET_PX, precise=True), SHEET_PX))
+    sizes = {image.size for _, image in frames}
+    if box and (len(sizes) != 1 or box[2] > frames[0][1].width or box[3] > frames[0][1].height):
+        raise ValueError("crop must fit every sampled frame of a fixed display size")
+    sheet = await asyncio.to_thread(
+        lambda: jpeg(contact_sheet(frames, SHEET_PX, precise=True, crop_box=box), SHEET_PX)
+    )
     result = {"duration_s": round(duration, 2),
               "frames_at_s": [round(at, 6) for at, _ in frames],
               "_images": [{"data": sheet["data"], "mime": sheet["media_type"]}]}
     if "at_s" in args:
         result["requested_at_s"] = args["at_s"]
+    if len(sizes) == 1:
+        result["source_px"] = list(frames[0][1].size)
+    if box:
+        result["crop_px"] = box
     if boundary:
         result["loop_cut_after"] = len(frames) // 2
         if region := await asyncio.to_thread(loop_change, frames):
@@ -49,17 +70,22 @@ TOOLS: dict[str, dict] = {
             "seconds (whole video by default). The sheet and frames_at_s report the displayed frames’ "
             "actual start times relative to the video. Times can repeat or precede start. url is "
             "the video URL from get_canvas or an attached video. frames 2-16 (default 8); narrow "
-            "start/end to study one moment closely. Alternatively pass at_s alone with url for "
+            "start/end to study one moment closely. Alternatively pass at_s for "
             "1-16 increasing playback times in seconds before the end. requested_at_s echoes "
-            "those instants so you can match samples across clips. For loops up to 900 frames use only url and "
+            "those instants so you can match samples across clips. For loops up to 900 frames use "
             "loop_boundary=true for the last two then first two frames with actual timestamps. "
             "Clips under four frames show each frame once. loop_cut_after counts frames before the cut. "
             "Optional loop_change locates the 8x8 grid cell with the largest increase over both neighbors "
             "(left/top/right/bottom in full-resolution displayed pixels after quarter turns and mirrors, "
             "mean absolute luma changes 0-255 before/cut/after). "
+            "For any mode, inspect the whole frame first. source_px gives its displayed width and height "
+            "when constant. Optional crop selects the same detail before resizing, in those pixels from "
+            "the top left. crop_px gives left/top/right/bottom, right and bottom exclusive. "
+            "loop_change always measures full frames and can fall outside the crop. "
             "Check the pixels: motion can also cause a change."),
         "inputSchema": {"type": "object", "properties": {
             "url": {"type": "string"}, "loop_boundary": {"type": "boolean"}, "frames": {"type": "integer"},
+            "crop": {"type": "object", "properties": _RECT, "required": list(_RECT), "additionalProperties": False},
             "at_s": {"type": "array", "items": {"type": "number", "minimum": 0},
                      "minItems": 1, "maxItems": MAX_FRAMES},
             "start": {"type": "number"}, "end": {"type": "number"}},

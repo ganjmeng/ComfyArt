@@ -8,7 +8,7 @@ from collections import deque
 from fractions import Fraction
 
 import av
-from PIL import Image, ImageChops, ImageDraw, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
 
 from ._common import view_path
 
@@ -184,25 +184,32 @@ def loop_change(frames: list[tuple[float, Image.Image]]) -> dict | None:
     return region
 
 
-def contact_sheet(frames: list[tuple[float, Image.Image]], size: int, *, precise: bool = False) -> Image.Image:
+def contact_sheet(frames: list[tuple[float, Image.Image]], size: int, *, precise: bool = False,
+                  crop_box: list[int] | None = None) -> Image.Image:
     cols = math.ceil(math.sqrt(len(frames)))
     rows = math.ceil(len(frames) / cols)
-    cell = size // cols
-    w, h = frames[0][1].size
-    if precise:
-        cell = min(cell, max(1, int(size / rows * w / h)))
-    ch = max(1, round(cell * h / w))
-    if precise:
-        ch = min(ch, size // rows)
+    # Keep time labels off the artwork, even for a very narrow detail.
+    labels = [f"{at:.3f}s" if precise else f"{at:.1f}s" for at, _ in frames]
+    font = ImageFont.load_default()
+    caption = 20
+    label_width = max(math.ceil(font.getlength(label)) for label in labels) + 8
+    max_w, max_h = size // cols, size // rows - caption
+    sizes = []
+    for _, image in frames:
+        w, h = image.size if crop_box is None else (crop_box[2] - crop_box[0], crop_box[3] - crop_box[1])
+        scale = min(max_w / w, max_h / h)
+        sizes.append((max(1, round(w * scale)), max(1, round(h * scale))))
+    cell = max(label_width, *(w for w, _ in sizes))
+    ch = max(h for _, h in sizes) + caption
     sheet = Image.new("RGB", (cell * cols, ch * rows))
     draw = ImageDraw.Draw(sheet)
-    for i, (at, im) in enumerate(frames):
+    for i, ((_, im), (w, h), label) in enumerate(zip(frames, sizes, labels)):
         x, y = (i % cols) * cell, (i // cols) * ch
-        sheet.paste(im.convert("RGB").resize((cell, ch)), (x, y))
-        label = f"{at:.3f}s" if precise else f"{at:.1f}s"
-        width = max(52, math.ceil(draw.textlength(label)) + 8) if precise else 52
-        draw.rectangle((x, y, x + width, y + 16), fill="black")
-        draw.text((x + 4, y + 2), label, fill="white")
+        # Isolate source pixels before resampling. Keep at most one extra full-size crop.
+        if crop_box is not None:
+            im = im.crop(crop_box)
+        sheet.paste(im.resize((w, h)), (x + (cell - w) // 2, y + (ch - caption - h) // 2))
+        draw.text((x + 4, y + ch - caption + 2), label, fill="white", font=font)
     return sheet
 
 

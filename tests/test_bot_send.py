@@ -487,6 +487,56 @@ async def test_loop_boundary_shows_actual_tail_then_head(fresh_user_dir, seconds
         await view({**args, "start": 0})
 
 
+async def test_video_detail_uses_display_pixels_and_keeps_timestamp_outside_image(fresh_user_dir):
+    import base64
+    import io
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    url = _video(fresh_user_dir, fps=2, rotation=(90, False))
+    # The white corner rotates from top left to bottom left.
+    crop = {"x": 2, "y": 50, "width": 12, "height": 12}
+    for mode in ({"frames": 2}, {"at_s": [0, .75]}, {"loop_boundary": True}):
+        full = await view({"url": url, **mode})
+        detail = await view({"url": url, "crop": crop, **mode})
+        assert detail["source_px"] == full["source_px"] == [48, 64]
+        assert detail["crop_px"] == [2, 50, 14, 62]
+        assert detail["frames_at_s"] == full["frames_at_s"]
+        assert detail.get("loop_change") == full.get("loop_change")
+        with Image.open(io.BytesIO(base64.b64decode(detail["_images"][0]["data"]))) as sheet:
+            assert max(sheet.size) <= 1536
+            # A black time tag here would obscure this mark on every frame.
+            assert min(sheet.getpixel((4, 4))) > 230
+
+
+def test_narrow_video_details_keep_time_labels_in_separate_rows():
+    from ComfyArt.api.bot_media import contact_sheet
+
+    frames = [(100.125 + i, Image.new("RGB", (1, 96), "red")) for i in range(16)]
+    sheet = contact_sheet(frames, 1024, precise=True)
+    w, h = sheet.width // 4, sheet.height // 4
+    assert max(sheet.size) <= 1024
+    for row in range(4):
+        for col in range(4):
+            x, y = col * w, row * h
+            cell = sheet.crop((x, y, x + w, y + h))
+            assert cell.getpixel((w // 2, 0)) == (255, 0, 0)
+            # Green only occurs in the white caption. No label bleeds across a tile boundary.
+            left, top, right, bottom = cell.getchannel("G").getbbox()
+            assert left > 0 and right < w and top > h * .9 and bottom < h
+
+
+async def test_video_detail_rejects_invalid_or_padded_regions(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    url = _video(fresh_user_dir)
+    crop = {"x": 0, "y": 0, "width": 64, "height": 48}
+    for invalid in (None, {}, {**crop, "x": False}, {**crop, "height": 0}, {**crop, "x": 1},
+                    {**crop, "width": 4.5}, {**crop, "y": -1}, {**crop, "extra": 0}):
+        with pytest.raises(ValueError, match="crop"):
+            await TOOLS["view_video"]["handler"]({"url": url, "crop": invalid})
+
+
 def test_loop_change_locates_a_local_jump_and_ignores_a_steady_ramp():
     from ComfyArt.api.bot_media import loop_change
 
