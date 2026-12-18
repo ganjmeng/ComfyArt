@@ -50,6 +50,7 @@ def test_guide_review_on_off_paths() -> None:
     assert "frame=artboard_id" in GUIDE and "Omitting frame uses page coordinates" in GUIDE
     assert "stated conditions" in GUIDE and "values with their units" in GUIDE
     assert "what qualifies them" in on and "awkward line breaks" in on
+    assert "round(W * height / width)" in on and "font substitution" in on
     assert "Planner JPEG" in on
     assert "requested style alternatives" in on and "subject itself" in on
     assert "tile_width" in on and "tile_crops" in on
