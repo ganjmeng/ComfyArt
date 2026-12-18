@@ -17,6 +17,18 @@ const imageResolutions = (model?: ModelDef) => {
   return tiers?.includes('8K') ? [...tiers.filter((t) => /^[1248]K$/.test(t)), 'custom'] : RESOLUTIONS
 }
 
+// A fallback menu is not a provider constraint. Only declared presets can
+// conflict when a temporary reference changes the edit model.
+export function unsupportedEditSize(p: GeneratorShape['props'], edit?: ModelDef) {
+  if (!edit || p.resolution === 'custom') return ''
+  const tiers = edit.resolutions?.map((r) => r.toUpperCase()).filter((r) => /^[1248]K$/.test(r))
+  const ratios = edit.ratios?.filter((r) => /^[1-9]\d*:[1-9]\d*$/.test(r))
+  return [
+    tiers?.length && !tiers.includes(p.resolution) && p.resolution,
+    ratios?.length && !ratios.includes(p.ratio) && p.ratio,
+  ].filter(Boolean).join(' · ')
+}
+
 const RES_LABELS: Record<string, string> = { '1K': '1K', '2K': '2K', custom: t('common.custom') }
 
 function Dim({ label, value, onCommit }: { label: string; value: number; onCommit: (v: number) => void }) {

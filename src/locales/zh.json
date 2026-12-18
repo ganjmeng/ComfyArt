@@ -688,6 +688,7 @@
   "genOptions.durationMin": "该模型最短 {1} 秒，将按 {1} 秒生成（你要的是 {0} 秒）。",
   "genOptions.durationUp": "该模型不支持 {0} 秒，将按 {1} 秒生成。",
   "genPanel.addReference": "添加参考",
+  "genPanel.editSize": "编辑模型不支持 {0}。请调整尺寸、切换模型或移除参考图。",
   "genPanel.adjusted": "已按新模型调整",
   "genPanel.autoDesc": "Agent 按需求自动选模型；不经 Agent 时用默认模型。关闭后可手动指定",
   "genPanel.baseImage": "底图",

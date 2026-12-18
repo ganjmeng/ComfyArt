@@ -322,6 +322,16 @@ export function estimateInputsOf(shape: GeneratorShape): Record<string, unknown>
   return priced ? attachModelChoice(shape, priced) : priced
 }
 
+/** Only apply edit constraints to an explicit edit route. Auto can choose
+ * at submit time, and structure controls without a base use a separate job. */
+export function editSizeModel(shape: GeneratorShape, inputs: Record<string, unknown> | null) {
+  if (inputs?.feature !== 'image_edit' || !inputs.model) return
+  const model = sizeLockModel(shape) ?? modelOf(shape.props.workflow) ?? agentModels(false)[0]
+  if (model && !baseOf(shape) && usableRefs(model, refsOf(shape), refModesOf(shape))
+    .slice(0, refLimit(model)).some((ref) => ref.mode.control)) return
+  return FEATURE_MODELS.image_edit?.find((m) => m.id === inputs.model)
+}
+
 /** #953: the routed model_choice record cached on a card (Auto / skill / user pick). */
 type ModelChoice = import('./autoPill').ModelChoice
 

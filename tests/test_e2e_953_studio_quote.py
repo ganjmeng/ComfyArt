@@ -277,6 +277,10 @@ async def test_studio_native_image_ratios(app_url, mock_ws):
                 await panel.screenshot(path=SHOT / "native-ratios.png", animations="disabled")
             assert {"1:4", "4:1", "1:8", "8:1"} <= set(ratios)
             assert "9:21" not in ratios and len(ratios) == len(set(ratios))
+            await panel.get_by_text("1:8", exact=True).click()
+            await settings.click()
+            await page.locator(".ca-gen__prompt").fill("A long vertical scroll of lotus flowers")
+            await settings.click()
             # Reference edits have a separate catalog row. The same card must
             # switch to the edit options and back without changing its main model.
             await settings.click()
@@ -291,10 +295,17 @@ async def test_studio_native_image_ratios(app_url, mock_ws):
             await pw.expect(panel.get_by_text("1:3", exact=True)).to_be_visible()
             await pw.expect(panel.get_by_text("1:8", exact=True)).to_have_count(0)
             await settings.click()
+            send = page.locator(".ca-gen__send")
+            if os.getenv("CA_953_SHOTS"):
+                await page.locator(".ca-gen").screenshot(path=SHOT / "reference-size.png", animations="disabled")
+            await pw.expect(send).to_be_disabled(timeout=1500)
+            notice = page.get_by_test_id("gen-notice")
+            await pw.expect(notice).to_contain_text("8K")
+            await pw.expect(notice).to_contain_text("1:8")
+            await page.locator(".ca-gen__prompt").press("Enter")
             await ref.hover()
             await ref.get_by_role("button", name="Remove", exact=True).click()
-            await settings.click()
-            await panel.get_by_text("1:8", exact=True).click()
+            await pw.expect(send).to_be_enabled()
             await pw.expect(settings).to_contain_text("8K · 1:8")
             assert not mock_ws["submits"]
         finally:

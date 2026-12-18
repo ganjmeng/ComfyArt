@@ -637,6 +637,10 @@ REVIEW_LOCALE = {
         "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
     },
 }
+EDIT_SIZE_LOCALE = {
+    "en": "The edit model cannot use {0}. Change the size, switch models or remove the reference.",
+    "zh": "编辑模型不支持 {0}。请调整尺寸、切换模型或移除参考图。"
+}
 NANO_STRUCTURE_LOCALE = {
     "zh": "Nano Banana 3 不支持结构参考「{0}」。请改用内容、风格或构图参考，或切换到自动选择以使用结构控制。",
     "en": "Nano Banana 3 does not support the {0} structure control. Use a content, style or composition reference, or switch to Auto for structure control.",
@@ -644,6 +648,7 @@ NANO_STRUCTURE_LOCALE = {
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
+           "genPanel.editSize": EDIT_SIZE_LOCALE[lang],
            "wsErr.nanoStructure": NANO_STRUCTURE_LOCALE[lang],
            "wsErr.userRatioUnsupported": RATIO_REFUSAL_LOCALE_994[lang],
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
