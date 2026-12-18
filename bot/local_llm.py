@@ -647,11 +647,12 @@ def _paired_review(data: dict, row: dict, output: str, lang: str) -> str | None:
     args = dict(ids=[output], thumbnail_max_width=min(384, rendered_width // 2), max_px=limit)
     hint = (
         " 单看成品时，单独调用一次 review_next，用户指定尺寸优先。按实际返回尺寸审图。先看缩略图能辨出什么，"
-        "再查整图。涉及物理效果时，核对来源、形态与周围反应。分开说明小图看不清的细节。"
+        "再查整图。物理效果先按形态和周围反应判断像什么，再对照简报与来源。如有其他合理解读，指出可见依据及尺寸。分开说明小图看不清的细节。"
         if lang == "zh" else
         " For the output alone, use review_next in its own round. Prefer user-specified sizes. Check actual sizes. "
         "Identify what reads in the thumbnail if present, then check the overview. For physical effects, "
-        "check the source, visible form and impact on surroundings. Flag details visible only at larger size."
+        "identify what the form and its surroundings suggest before checking the brief and origin. "
+        "If another reading is plausible, name the cue and size. Flag details visible only at larger size."
     )
     paired = dict(data, review_next={"name": "view_canvas", "arguments": args},
                   review_hint=data["review_hint"] + hint)
