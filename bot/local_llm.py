@@ -3423,11 +3423,22 @@ class LocalLlmProvider(AgentProvider):
         # Compression can remove a preview even before the screenshot cap does.
         # Match the retained parts by identity, never by equal image bytes.
         previews = loop.setdefault("canvas_previews", [])
+        aliases = loop.setdefault("canvas_preview_aliases", {})
+
+        def retain_visible_views():
+            visible = {key for key, _ in previews}
+            for key, image in list(aliases.items()):
+                if key in viewed_canvas and any(part is image for _, part in previews):
+                    visible.add(key)
+                else:
+                    del aliases[key]
+            viewed_canvas.intersection_update(visible)
+
         if previews:
             retained = {id(part) for message in messages for part in _tool_image_parts(message) or ()
                         if part.get("type") == "image_url"}
             previews[:] = [(key, part) for key, part in previews if id(part) in retained]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            retain_visible_views()
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
@@ -3435,13 +3446,38 @@ class LocalLlmProvider(AgentProvider):
             and _confirmed_submit_failure(run_for_plan) is None
             and _has_implicit_frame_history(run_for_plan))
 
+        # A small placement may render at the same size even after a large zoom
+        # request. Compare the actual planner copies, never just their dimensions.
+        previous = previews[-1] if previews else ("", None)
+
         async def run_mcp(i: int) -> None:
+            nonlocal previous
             ran.append(i)
+            prior_key, prior_part = previous
+            if prior_key not in viewed_canvas:
+                prior_part = None
             chunks[i] = await self._emit_mcp(
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
                 viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
+            parts = _tool_image_parts(chunks[i][-1]) if chunks[i] else None
+            if not parts:
+                return
+            key = _view_canvas_key(parsed[i]["name"], parsed[i]["args"])
+            if (key.startswith("view:") and prior_key.startswith("view:") and prior_part is not None
+                    and key.split(":", 2)[2] == prior_key.split(":", 2)[2]
+                    and len(parts) == 2 and parts[1] == prior_part):
+                # Reuse only a still-visible whole view of the same targets. A
+                # crop or a different asset with matching pixels is distinct evidence.
+                parts.pop()
+                parts[0]["text"] += (
+                    " Preview identical to the preceding view. No extra detail. "
+                    "If needed, inspect a source-pixel crop on a crop-ready id.")
+                aliases[key] = prior_part
+            else:
+                aliases.pop(key, None)
+                previous = (key, parts[-1])
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
@@ -3805,7 +3841,7 @@ class LocalLlmProvider(AgentProvider):
         keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
         if len(previews) > keep:
             del previews[:len(previews) - keep]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            retain_visible_views()
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"
