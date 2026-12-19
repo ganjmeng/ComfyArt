@@ -84,6 +84,12 @@ _STALL_LABEL = {
            "tool_error": "tool failed repeatedly", "readonly_limit": "too many read-only steps in a row", "same_tool": "the same tool was called more than 3 times in a row", "non_retryable": "a tool returned a non-retryable error", "budget": "the run hit its paid or total tool-call cap", "timeout": "waiting for a generation took over 30 minutes or 120 polls",
            "self_check_failed": "the result failed the self-check"},
 }
+_PREVIEW_NUDGE = {
+    "zh": "还有画板未核对最新预览（{ids}）。只用 view_canvas 逐张查看完整画板，每次 ids 中只放一个指定 ID。"
+          "看完再请用户确认，不要修改、导出、生成或付费。",
+    "en": "Missing current previews for {ids}. Call only view_canvas, one full board per call with a single "
+          "listed ID in ids. Then wait for approval. Do not edit, export, generate or pay.",
+}
 _PLACEMENT_NUDGE = {
     "zh": "画板（{ids}）上的 place_image 失败，导出的 PNG 可能缺图。请核对报错和画板图层，用同一来源修正放置，"
           "检查层序和完整画板，再重新导出。不要生成新图或付费。无法修复时请说明缺失内容。",
@@ -293,6 +299,7 @@ class RunContext:
     paid_calls: int = 0
     paid_sent: set = field(default_factory=set)     # #419: keys whose paid request went out (kept even if it fails)
     selfcheck_nudged: bool = False
+    preview_refresh: list[str] = field(default_factory=list)
     messages: list = field(default_factory=list)  # live transcript (same list the loop appends to)
     summary_indices: list[int] = field(default_factory=list)  # runtime message provenance, kept off the wire
     pricer: Any = None
@@ -334,7 +341,8 @@ class RunContext:
                 "run_summary_indices": self.summary_indices, "artifacts": self.artifacts, "paid": self.paid,
                 "blocks": self.blocks[-400:], "done": self.done, "budget": self.budget.snapshot(),
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,
-                "selfcheck_nudged": self.selfcheck_nudged, "window": self.window, "lang": self.lang,
+                "selfcheck_nudged": self.selfcheck_nudged, "preview_refresh": self.preview_refresh,
+                "window": self.window, "lang": self.lang,
                 "single_image_gens": gens, "count_table_sent": sent,
                 "quote_submit_charge": json.loads(json.dumps(charge, default=str)),
                 "confirmed_image_quote": self.confirmed_image_quote,
@@ -943,7 +951,30 @@ def submitted_count(ctx: RunContext, before: set) -> int:
     return len({k for k in (ctx.paid_sent or set()) if k not in before})
 
 
+def _preview_calls_only(calls: list, missing: list[str]) -> bool:
+    """Recovery is read-only. Check the entire batch before dispatch, including on resume."""
+    from .local_llm import _json_obj, _tool_base
+
+    remaining = set(missing)
+    for call in calls:
+        fn = call.get("function") or {}
+        args = fn.get("arguments")
+        if isinstance(args, str):
+            args = _json_obj(args)
+        if (_tool_base(str(fn.get("name"))) != "view_canvas" or not isinstance(args, dict)
+                or args.keys() - {"ids", "max_px"}):
+            return False
+        ids = args.get("ids")
+        if not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str) or ids[0] not in remaining:
+            return False
+        remaining.remove(ids[0])
+    return True
+
+
 def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
+    if check.missing_preview_ids:
+        return ("最新画板预览尚未核对，已暂停导出。" if lang == "zh" else
+                "The latest artboard preview is unverified. Export is on hold.")
     if check.failed_placement_ids:
         return sc_mod.missing_note(check, lang)
     if check.exported_artboards and not check.canvas_checked:
@@ -1109,7 +1140,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                          project_id=resumed.get("project_id") or "local",
                          window=window, paid=st.get("paid") or {}, artifacts=st.get("artifacts") or [],
                          blocks=st.get("blocks") or [], done=st.get("done") or [],
-                         compressions=st.get("compressions") or 0, selfcheck_nudged=bool(st.get("selfcheck_nudged")))
+                         compressions=st.get("compressions") or 0, selfcheck_nudged=bool(st.get("selfcheck_nudged")),
+                         preview_refresh=st.get("preview_refresh") or [])
         # #1144: a fresh RunContext starts the quote counters at 0. Copy them from
         # the checkpoint or the same confirmed quote is submitted again.
         ctx.load_persisted_counters(st)
@@ -1352,8 +1384,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 # Keep the loop note beside the latest tool results, out of the checkpoint.
                 request_messages = [*request_messages, {"role": "user", "content": edit_hint}]
             export_hint = False
+            replaying = replay is not None
             try:
-                if replay is not None:
+                if replaying:
                     # Crash mid-step: re-dispatch the exact same tool calls (same step + tool_call_id), so the
                     # paid gate reuses a done call or refuses a pending one instead of asking the model again.
                     data, replay, request_messages = {"choices": [{"message": replay}]}, None, []
@@ -1428,6 +1461,17 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             if reasoning.strip():
                 await emit(BotEvent(t="thinking", text=reasoning.strip()))
             export_reply = ""
+            if ctx.preview_refresh:
+                current = sc_mod.check(ctx.goal, ctx.blocks)
+                # A partially checkpointed batch replays as a unit, including answered reads.
+                allowed = ctx.preview_refresh if replaying else current.missing_preview_ids
+                if tool_calls and not _preview_calls_only(tool_calls, allowed):
+                    return await finish(Stop(StopReason.STUCK, "self_check_failed", step=ctx.budget.used.steps))
+                # The planner already claimed delivery too early. Report only the verified stage.
+                content = ""
+                if not tool_calls and current.awaiting_input:
+                    content = ("已更新整板预览，等你确认后再导出。" if ctx.lang == "zh" else
+                               "The artboard preview is up to date. I’ll wait for your approval before exporting.")
             if content:
                 # Publish a native export closing reply only after the final live canvas check.
                 if not tool_calls and sc_mod.check(ctx.goal, ctx.blocks).from_native_export:
@@ -1440,11 +1484,14 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     # Never request a new paid generation to repair a paired delivery.
                     # An existing in-flight job can still be awaited.
                     if (not ctx.selfcheck_nudged and (not check.by_kind or check.in_flight)
-                            and (not check.from_native_export or check.failed_placement_ids)):
+                            and (not check.from_native_export or check.failed_placement_ids or check.missing_preview_ids)):
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
                         messages.append(_assistant_history_message(message, content or ""))
-                        if check.failed_placement_ids:
+                        if check.missing_preview_ids:
+                            ctx.preview_refresh = check.missing_preview_ids
+                            nudge = _PREVIEW_NUDGE[lk].format(ids=", ".join(check.missing_preview_ids))
+                        elif check.failed_placement_ids:
                             nudge = _PLACEMENT_NUDGE[lk].format(ids=", ".join(check.failed_placement_ids))
                         elif check.in_flight:
                             nudge = _SELF_CHECK_WAIT_NUDGE[lk].format(

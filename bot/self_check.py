@@ -274,6 +274,7 @@ class SelfCheck:
     stale_export_ids: list[str] = field(default_factory=list)
     unavailable_export_ids: list[str] = field(default_factory=list)
     failed_placement_ids: list[str] = field(default_factory=list)
+    missing_preview_ids: list[str] = field(default_factory=list)
     by_kind: dict = field(default_factory=dict)
 
     @property
@@ -331,6 +332,8 @@ class SelfCheck:
             out["stale_export_ids"] = list(self.stale_export_ids)
         if self.unavailable_export_ids:
             out["unavailable_export_ids"] = list(self.unavailable_export_ids)
+        if self.missing_preview_ids:
+            out["missing_preview_ids"] = self.missing_preview_ids
         if self.failed_placement_ids:
             out["failed_placement_ids"] = list(self.failed_placement_ids)
         if self.pending:
@@ -499,42 +502,113 @@ def deferred_preview_export(text: str) -> Optional[str]:
     return None
 
 
-def _preview_ready(blocks: list[dict]) -> bool:
-    """Only a successful preview after the last layout edit can close the draft stage."""
+def _missing_previews(blocks: list[dict]) -> Optional[list[str]]:
+    """Unseen artboards after edits, or None if the turn cannot be verified as a draft."""
     from .local_llm import _NON_CANVAS_WRITE_TOOLS, _json_obj, _tool_base
 
-    frames, previews = set(), set()
+    # A preview covers exactly one board. Track child ownership from successful
+    # receipts in this turn so a retouch need not replay every other board.
+    owners: dict[str, Optional[str]] = {}
+    edited: dict[str, int] = {}
+    previews = set()
     pending = {}
-    for block in blocks:
+
+    def valid_id(value):
+        return isinstance(value, str) and re.fullmatch(_SHAPE_ID, value)
+
+    def invalidate(frame):
+        if frame is not None:
+            edited[frame] = index
+            previews.discard(frame)
+
+    for index, block in enumerate(blocks):
         if not isinstance(block, dict):
             continue
         name = _tool_base(str(block.get("name") or ""))
         key = (name, block.get("id"))
         if block.get("type") == "tool_use":
-            pending[key] = block.get("input") or {}
+            pending[key] = (index, block.get("input") or {})
             continue
         if block.get("type") != "tool_result":
             continue
-        args = pending.pop(key, {})
+        started, args = pending.pop(key, (-1, {}))
         text = block.get("text") or ""
-        if block.get("status") != "success":
-            return False
+        if block.get("status") != "success" or not isinstance(args, dict):
+            return None
         if name == "export_artboard" and text in PREVIEW_HOLD.values():
             continue
+        if name in _NON_CANVAS_WRITE_TOOLS and name not in {"view_canvas", "confirm_plan"}:
+            continue
+        info = _json_obj(text) or {}
         if name == "view_canvas":
-            info = _json_obj(text) or {}
             target = info.get("id")
-            if (isinstance(target, str) and args.get("ids") == [target] and "crop" not in args
+            if (valid_id(target) and target in edited and started > edited[target]
+                    and args.get("ids") == [target] and "crop" not in args and "crop" not in info
                     and all(type(info.get(k)) is int and info[k] > 0 for k in ("width", "height"))):
                 previews.add(target)
-        elif name in {"create_frame", "place_image", "add_shape", "add_gradient_shape", "add_text", "update_shapes"}:
-            target = (_json_obj(text) or {}).get("id") if name == "create_frame" else args.get("frame")
-            if isinstance(target, str) and target:
-                frames.add(target)
-            previews.clear()
-        elif name not in _NON_CANVAS_WRITE_TOOLS or name == "confirm_plan":
-            return False
-    return not pending and bool(frames) and frames <= previews
+        elif started < 0:
+            return None
+        elif name == "create_frame":
+            frame = info.get("id")
+            children = args.get("children", [])
+            if not valid_id(frame) or frame in owners or not isinstance(children, list):
+                return None
+            invalidate(frame)
+            for child in children:
+                if not valid_id(child) or child in edited:
+                    return None
+                if child in owners:
+                    invalidate(owners[child])
+                owners[child] = frame
+        elif name in {"place_image", "add_shape", "add_gradient_shape", "add_text"}:
+            frame = args.get("frame")
+            items = args.get("items")
+            children = info.get("shapes") if items is not None else [info.get("id")]
+            if ((frame is not None and (not valid_id(frame) or frame in owners))
+                    or not isinstance(children, list) or not children
+                    or (items is not None and (not isinstance(items, list) or len(items) != len(children)))):
+                return None
+            for child in children:
+                if not valid_id(child) or child in owners or child in edited or child == frame:
+                    return None
+                owners[child] = frame
+            invalidate(frame)
+        elif name in {"style_text", "update_shapes", "delete_shapes"}:
+            deleting = name == "delete_shapes"
+            if deleting:
+                ids = args.get("ids")
+                if not isinstance(ids, list):
+                    return None
+                updates = [{"id": child} for child in ids]
+            else:
+                updates = [args] if name == "style_text" else args.get("updates")
+            if not isinstance(updates, list) or not updates or not all(isinstance(u, dict) for u in updates):
+                return None
+            if info.get("deleted" if deleting else "updated") != [u.get("id") for u in updates]:
+                return None
+            for update in updates:
+                child = update.get("id")
+                if not valid_id(child):
+                    return None
+                if child in edited and name == "update_shapes" and "frame" not in update:
+                    invalidate(child)
+                    continue
+                if child not in owners:
+                    return None
+                invalidate(owners[child])
+                if deleting:
+                    del owners[child]
+                elif "frame" in update:
+                    destination = update["frame"]
+                    if not valid_id(destination) or destination not in edited:
+                        return None
+                    owners[child] = destination
+                    invalidate(destination)
+        else:
+            return None
+    if pending or not edited or None in owners.values():
+        return None
+    return [frame for frame in edited if frame not in previews]
 
 
 def _has_delivery_attempt(blocks: list[dict]) -> bool:
@@ -993,7 +1067,8 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     replacements, goal_text = _requested_text_replacements(_delivery_scope(goal_text or ""))
     deferred = deferred_preview_export(goal_text)
-    if deferred and _preview_ready(blocks or []):
+    missing_previews = _missing_previews(blocks or []) if deferred else None
+    if missing_previews == []:
         return SelfCheck(None, awaiting_input=True)
     if (_WAIT_FOR_EXPORT.search(goal_text or "") and _export_clauses(goal_text or "")
             and not _has_delivery_attempt(blocks) and not _latest_ask_answered(blocks)):
@@ -1024,6 +1099,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
             return generated
     result = _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids,
                            generated.generated if generated else 0, live_layers, _failed_placements(blocks or [], exports))
+    result.missing_preview_ids = missing_previews or []
     result.text_replacements = replacements
     result.unverified_text_ids = [sid for sid in replacements if sid not in (verified_text_ids or ())]
     return result

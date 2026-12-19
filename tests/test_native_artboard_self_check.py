@@ -641,6 +641,58 @@ async def test_preview_before_export_waits_after_editing(monkeypatch, goal, deli
         assert not receipt.is_error
 
 
+@pytest.mark.parametrize("extra", [None, "get_canvas", "add_text", "export_artboard", "generate_image"])
+async def test_preview_refresh_corrects_a_stale_preview_before_closing(monkeypatch, extra):
+    preview = io.BytesIO()
+    Image.new("RGB", (32, 18), "white").save(preview, "PNG")
+    image_url = "data:image/png;base64," + base64.b64encode(preview.getvalue()).decode("ascii")
+    title = "shape:title"
+    view = ("view_canvas", {"ids": [FRAME]})
+    operations = [
+        ("create_frame", {"width": 2048, "height": 1152}),
+        ("add_text", {"frame": FRAME, "text": "标题"}),
+        view,
+        ("style_text", {"id": title, "font_size": 48}),
+    ]
+    premature, closing = "终稿已经导出交付。", "已更新整板预览，等你确认后再导出。"
+    steps = [*[calls(operation) for operation in operations], reply(premature)]
+    if extra is None:
+        steps.extend([calls(view), reply(premature)])
+    else:
+        extra_args = {"get_canvas": {}, "add_text": {"frame": FRAME, "text": "额外写入"},
+                      "export_artboard": REQUEST, "generate_image": {"prompt": "不应生成"}}
+        batch = calls(view, (extra, extra_args[extra]))
+        batch["choices"][0]["message"]["content"] = premature
+        steps.append(batch)
+    for index, step in enumerate(steps):
+        for j, call in enumerate(step["choices"][0]["message"]["tool_calls"]):
+            call["id"] = f"refresh-{index}-{j}"
+    receipts = {"create_frame": {"id": FRAME}, "add_text": {"id": title}, "style_text": {"updated": [title]}}
+
+    def mcp(name, _args, _index):
+        if name == "view_canvas":
+            return json.dumps({"id": FRAME, "width": 32, "height": 18}), [image_url]
+        return json.dumps(receipts[name])
+
+    rig = Rig(monkeypatch, steps, mcp=mcp)
+    result, events = await rig.send(compose_provider_text(PREVIEW_ZH, skill_id="banner-design-director"),
+                                    goal=PREVIEW_ZH)
+    assert rig.n == len(steps)
+    correction, = [message["content"] for message in rig.requests[len(operations) + 1]
+                   if message["role"] == "user" and isinstance(message["content"], str)
+                   and "view_canvas" in message["content"] and FRAME in message["content"]]
+    assert "generate_image" not in correction
+    assert not rig.paid_mcp()
+    if extra is not None:
+        assert rig.mcp == operations
+        assert stop_of(result)["code"] == "stuck:self_check_failed"
+        assert not any(event.t == "delta" for event in events)
+        return
+    assert rig.mcp == [*operations, view]
+    assert result.run["self_check"] == {"self_check": "skip", "reason": "awaiting_input"}
+    assert [event.text for event in events if event.t == "delta"] == [closing]
+
+
 @pytest.mark.parametrize("case", ["ready", "wrong-target", "crop", "unreviewed-edit", "failed-edit", "failed-export", "no-wait"])
 def test_preview_before_export_requires_a_current_whole_artboard_preview(case):
     goal = "Show me a preview. Wait for my confirmation before exporting the artboard as a PNG."
@@ -668,6 +720,73 @@ def test_preview_before_export_requires_a_current_whole_artboard_preview(case):
     assert result.awaiting_input is (case == "ready")
     if case == "no-wait":
         assert result.applies and not result.passed
+
+
+@pytest.mark.parametrize("change,after_refresh", [
+    ("style-text", True), ("delete-batch-child", True), ("two-boards", True),
+    ("unknown-style", False), ("unknown-delete", False), ("delete-frame", False),
+    ("incomplete-result", False), ("move-out-of-frame", False),
+    ("late-preview", True), ("move-between-boards", False), ("resize-frame", True),
+    ("group-loose-child", True), ("unplaced-child", False),
+])
+def test_preview_revision_tracks_edited_artboard_layers(change, after_refresh):
+    goal = "Show me a preview. Wait for my approval before exporting the artboard as a PNG."
+    blocks = []
+    text_id, vector_id, other_frame = "shape:title", "shape:vector", "shape:other-board"
+
+    def tool(name, args, receipt):
+        call = f"revision-{len(blocks)}"
+        blocks.extend([
+            {"type": "tool_use", "name": name, "id": call, "input": args},
+            {"type": "tool_result", "name": name, "id": call, "status": "success", "text": json.dumps(receipt)},
+        ])
+
+    def preview(frame):
+        tool("view_canvas", {"ids": [frame]}, {"id": frame, "width": 320, "height": 180})
+
+    if change in ("group-loose-child", "unplaced-child"):
+        tool("add_text", {"text": "Title"}, {"id": text_id})
+        children = [text_id] if change == "group-loose-child" else []
+        tool("create_frame", {"children": children}, {"id": FRAME})
+        preview(FRAME)
+        assert check(goal, blocks).awaiting_input is after_refresh
+        return
+
+    tool("create_frame", {}, {"id": FRAME})
+    tool("add_text", {"frame": FRAME, "text": "Title"}, {"id": text_id})
+    tool("add_shape", {"kind": "rect", "frame": FRAME, "items": [
+        {"x": 0, "y": 0, "width": 20, "height": 20}, {"x": 20, "y": 0, "width": 20, "height": 20},
+    ]}, {"shapes": [vector_id, "shape:second-vector"]})
+    if change in ("two-boards", "move-between-boards"):
+        tool("create_frame", {}, {"id": other_frame})
+        preview(other_frame)
+    preview(FRAME)
+    assert check(goal, blocks).awaiting_input
+
+    if change == "late-preview":
+        preview(FRAME)
+        late_result = blocks.pop()
+        tool("update_shapes", {"updates": [{"id": text_id, "color": "#112233"}]}, {"updated": [text_id]})
+        blocks.append(late_result)
+    elif change in ("style-text", "two-boards", "unknown-style", "incomplete-result"):
+        target = "shape:unknown" if change == "unknown-style" else text_id
+        tool("style_text", {"id": target, "font_size": 48}, {"updated": [] if change == "incomplete-result" else [target]})
+    elif change in ("move-out-of-frame", "move-between-boards"):
+        destination = other_frame if change == "move-between-boards" else None
+        tool("update_shapes", {"updates": [{"id": text_id, "frame": destination}]}, {"updated": [text_id]})
+    elif change == "resize-frame":
+        tool("update_shapes", {"updates": [{"id": FRAME, "width": 1920, "height": 1080}]}, {"updated": [FRAME]})
+    else:
+        target = {"delete-batch-child": vector_id, "unknown-delete": "shape:unknown", "delete-frame": FRAME}[change]
+        tool("delete_shapes", {"ids": [target]}, {"deleted": [target]})
+
+    assert not check(goal, blocks).awaiting_input
+    if change != "delete-frame":
+        preview(FRAME)
+        assert check(goal, blocks).awaiting_input is after_refresh
+    if change == "move-between-boards":
+        preview(other_frame)
+        assert check(goal, blocks).awaiting_input
 
 
 @pytest.mark.parametrize("goal", [
