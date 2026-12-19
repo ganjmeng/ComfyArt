@@ -938,6 +938,11 @@ def _failed_text_frames(text: str, blocks: list[dict], exports: dict[str, Artboa
                     exported.add(frame)
             elif name == "add_text":
                 frame, copy = args.get("frame"), args.get("text")
+                # A successful page-level insertion does not put the title in the PNG.
+                # With one delivery target we can ask for live membership without
+                # assuming placement or choosing between multiple artboards.
+                if frame is None and len(exports) == 1 and isinstance(copy, str) and copy in titles:
+                    frame = next(iter(exports))
                 if isinstance(frame, str) and frame in exports and isinstance(copy, str) and copy in literals:
                     pending[cid] = ((frame, copy), index)
         elif block.get("type") == "tool_result" and name == "add_text" and cid in pending:

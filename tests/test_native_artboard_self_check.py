@@ -304,9 +304,13 @@ def test_native_export_requires_live_recovery_of_failed_requested_text(case):
     assert result.to_dict().get("failed_text_frame_ids", []) == ([] if passed else [FRAME])
 
 
-@pytest.mark.parametrize("case", ["verified", "unverified", "rewritten", "deleted", "moved", "rebuilt", "duplicate"])
+@pytest.mark.parametrize("case", [
+    "verified", "unverified", "rewritten", "deleted", "moved", "rebuilt", "duplicate",
+    "implicit-frame-verified", "implicit-frame-unverified",
+])
 def test_native_export_checks_successfully_added_requested_title(case):
-    title = "松塔时刻"
+    implicit_frame = case.startswith("implicit-frame-")
+    title = "DUO" if implicit_frame else "松塔时刻"
     original, replacement = "shape:mint-title", "shape:mint-title-copy"
     goal = GOAL + (f'Additional Details: Title: "{title}".' if case == "deleted" else f"标题写「{title}」。")
     blocks = []
@@ -319,8 +323,12 @@ def test_native_export_checks_successfully_added_requested_title(case):
         ])
 
     def add(layer):
-        tool("add_text", {"frame": FRAME, "text": title}, {"id": layer})
+        args = {"text": title} if implicit_frame else {"frame": FRAME, "text": title}
+        tool("add_text", args, {"id": layer})
 
+    if implicit_frame:
+        tool("create_frame", {"width": REQUEST["width"], "height": REQUEST["height"]}, {"id": FRAME})
+        tool("add_text", {"text": "自拟备注"}, {"id": "shape:unrequested-note"})
     add(original)
     if case in ("deleted", "rebuilt"):
         tool("delete_shapes", {"ids": [original]}, {"deleted": [original]})
@@ -330,13 +338,14 @@ def test_native_export_checks_successfully_added_requested_title(case):
     if case in ("rebuilt", "duplicate"):
         add(replacement)
 
-    verified = {original} if case in ("verified", "duplicate") else {replacement} if case == "rebuilt" else set()
+    verified = ({original} if case in ("verified", "duplicate", "implicit-frame-verified")
+                else {replacement} if case == "rebuilt" else set())
     result = check(goal, blocks + export_blocks(), canvas_export_revisions=LIVE, verified_text_ids=verified)
     assert result.from_native_export and result.passed is bool(verified)
     if case == "unverified":
         example = check(GOAL + f"不要用「{title}」。", blocks + export_blocks(), canvas_export_revisions=LIVE)
         assert example.passed and not example.text_replacements
-    if case in ("verified", "rebuilt"):
+    if case in ("verified", "rebuilt", "implicit-frame-verified"):
         [layer] = verified
         assert result.text_replacements == {layer: TextReplacement(title, FRAME)}
 
