@@ -29,6 +29,7 @@ class _TurnState:
     def __init__(self, handle: TurnHandle, chat_id: str, message_id: str) -> None:
         self.handle = handle
         self.chat_id = chat_id
+        self.skill_id = ""
         self.message_id = message_id
         self.blocks: list[dict] = []
         self.last_persist = 0.0
@@ -320,8 +321,14 @@ def unverified_write_notice(blocks: list[dict]) -> dict | None:
                     "actually done — the canvas is unchanged."}
 
 
-def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
+def _replay_history(chat_id: str, current_message_id: str, *, state: _TurnState | None = None) -> list[dict]:
     rows = _replay_uploads(chat_store.list_messages(chat_id))
+    if state is not None:
+        # Includes this turn's parent. A queued chip cannot change a live run,
+        # and a later name-only chip must clear any previous exact ID.
+        state.skill_id = next((str(b.get("skill_id") or "").strip()
+                               for row in reversed(rows) if row["role"] == "user"
+                               for b in reversed(row["blocks"]) if b.get("type") == "skill"), "")
     current = next((r for r in rows if r["id"] == current_message_id), None)
     skip = {current_message_id}
     if current and current.get("parent_id"):
@@ -530,12 +537,14 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
 
     # #238: external CLIs keep their own resumed session, but a cold start still needs
     # this history so the same token budget can be applied. They ignore it when resuming.
-    history = _replay_history(chat_id, state.message_id)
+    from ..bot.skill_output import selected_skill_id
+    history = _replay_history(chat_id, state.message_id, state=state)
 
     comfy_mcp_argv = _comfy_mcp_argv()
     paid_guard.begin_turn(chat_id, text=text,
                           provider_text=provider_text if provider_text is not None else text,
                           lang=lang, on_stop=paid_guard.stop_later(provider, state.handle))
+    skill_token = selected_skill_id.set(state.skill_id)
     try:
         result = await provider.send(
             TurnRequest(
@@ -566,6 +575,8 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
     else:
         error = result.error
         status = "aborted" if result.aborted else ("error" if error else "done")
+    finally:
+        selected_skill_id.reset(skill_token)
     paid_stop = paid_guard.end_turn(chat_id)
     if paid_stop:  # #142: the paid cap stopped this turn -> its notice, whatever the provider returned
         error, status = paid_stop, "error"

@@ -14,6 +14,7 @@ here) and are listed as open questions in the #982 PR.
 from __future__ import annotations
 
 import re
+from contextvars import ContextVar
 
 # images: how many separate generate_image calls the skill is built for.
 # A single-image skill is exactly one call. pose-fission is one call per shot.
@@ -659,9 +660,17 @@ _BY_NAME.update({name.casefold(): MULTI_ANGLE for name in
 _DETOUR = frozenset({"list_models", "expand_image", "create_frame"})
 
 
+# Display aliases are valid personal folder IDs. Only the ID of the selected
+# chip gets exact matching. Old chats and calls to other skills retain aliases.
+selected_skill_id: ContextVar[str] = ContextVar("comfyart_selected_skill_id", default="")
+
+
 def resolve(name: object) -> str | None:
     key = str(name or "").strip().casefold()
-    return _BY_NAME.get(key)
+    sid = _BY_NAME.get(key)
+    if sid and sid != key and key == selected_skill_id.get().casefold():
+        return None
+    return sid
 
 
 def output_of(name: object) -> dict | None:
@@ -1938,9 +1947,11 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
     # Installed bundles have no OUTPUTS row. Only a selected ID plus the user's
     # own explicit medium can override their recipe. Never infer a board count.
     selected_id = str(name or "").strip().casefold() if selected_by_id else ""
-    imported = bool(selected_id and selected_id != sid and _explicit_native_request(user_text))
+    imported = bool(selected_id and selected_id != sid)
     if imported:
-        sid = None  # A personal ID can be a built-in display alias, e.g. 包装设计.
+        if not _explicit_native_request(user_text):
+            return ""
+        sid = None
     if imported or (sid and is_single(sid, preset_id) and _native_only(sid, user_text)):
         from .self_check import deferred_preview_export
         lock = _IMPORTED_NATIVE_LOCK if imported else _NATIVE_LOCK
