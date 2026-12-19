@@ -49,6 +49,7 @@ class BotEvent:
     detail: str = ""
     id: str = ""
     is_error: bool = False
+    not_dispatched: bool = False  # Show the declined request without counting it as execution.
 
 
 @dataclass

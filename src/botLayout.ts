@@ -9,6 +9,7 @@ import { placeInChatFrame } from './chatFrame'
 import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
 import { cssFamily } from './fontName'
+import { htmlViewport } from './htmlViewport'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
@@ -553,6 +554,26 @@ function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
   return { id }
 }
 
+// Structural evidence for a requested native motif, collected synchronously with
+// its revision. A paginated page listing may omit the frame or its children.
+function hasMotifLayer(editor: Editor, frame: TLFrameShape): boolean {
+  for (const id of editor.getShapeAndDescendantIds([frame.id])) {
+    const shape = editor.getShape(id)
+    if (shape?.type !== VECTOR || editor.isShapeHidden(shape) || shape.opacity <= 0) continue
+    if (editor.getShapeAncestors(shape).some(parent => parent.opacity <= 0)) continue
+    const box = editor.getShapeMaskedPageBounds(shape)
+    if (!box || box.w <= 0 || box.h <= 0) continue
+    const { kind, fillType, fill, stroke, strokeWidth, w, h } = shape.props
+    if (fillType === 'solid' && (!fill || /^(?:transparent|#[\da-f]{6}00)$/i.test(fill)) &&
+        !(stroke && strokeWidth > 0)) continue
+    // A background alone cannot fulfill the brief, even if it extends past the crop.
+    if (kind === 'rect' && shape.parentId === frame.id && !shape.rotation &&
+        shape.x <= 0 && shape.y <= 0 && shape.x + w >= frame.props.w && shape.y + h >= frame.props.h) continue
+    return true
+  }
+  return false
+}
+
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
     const exportIds = Array.isArray(args.export_revisions_for) ? args.export_revisions_for : null
@@ -564,6 +585,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       })
       const exportRevisions = Object.fromEntries(frames.map((frame) => [frame.id, {
         width: frame.props.w, height: frame.props.h, content_revision: artboardContentRevision(editor, frame),
+        ...(args._verify_motif === frame.id ? { has_motif_layer: hasMotifLayer(editor, frame) } : {}),
       }]))
       return {
         export_revisions: exportRevisions,
@@ -602,6 +624,30 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
   },
   view_canvas: async (editor, args) => {
+    // tldraw exports the iframe's empty shell. A single explicit page ID
+    // requests its layout, even when the caller did not specify a breakpoint.
+    const single = Array.isArray(args.ids) && args.ids.length === 1 &&
+      args.skill_image === undefined && args._attached_image === undefined && args.crop === undefined
+      ? shapeOf(editor, args.ids[0]) : undefined
+    if (single?.type === HTML || args.html_viewport !== undefined) {
+      if (single?.type !== HTML || editor.getAncestorPageId(single) !== editor.getCurrentPageId()) {
+        throw new CanvasInputError('Use one HTML shape on the current page')
+      }
+      const target = single as HtmlShape
+      const { width, height } = args.html_viewport === undefined
+        ? { width: Math.round(target.props.w), height: Math.round(target.props.h) }
+        : args.html_viewport ?? {}
+      if (![width, height].every(n => Number.isInteger(n) && n > 0 && n <= 2048)) {
+        throw new CanvasInputError('Set html_viewport width and height to 1–2048 CSS pixels')
+      }
+      const limit = previewLimit(args)
+      const { image, omitted } = await htmlViewport(target.props.html, width, height)
+      const pixels = await previewPixels(image, limit)
+      if (editor.getShape(target.id) !== target || editor.getAncestorPageId(target) !== editor.getCurrentPageId()) {
+        throw new CanvasInputError('HTML changed during preview')
+      }
+      return { id: target.id, html_static: true, html_viewport: { width, height }, omitted, ...pixels }
+    }
     if (args.skill_image !== undefined || args._attached_image !== undefined) return viewSourceImage(args)
     if (args.crop !== undefined) return viewCanvasCrop(editor, args)
     const ids = Array.isArray(args.ids) && args.ids.length ? args.ids.map((id: string) => shapeOf(editor, id).id) : [...editor.getCurrentPageShapeIds()]
@@ -609,6 +655,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     const shapes = toPageShapes(editor, ids)
     const bounds = Box.Common(shapes.map((s) => editor.getShapePageBounds(s)!))
     const source = args.ids?.length === 1 && shapes.length === 1 ? previewSource(editor, shapes[0]) : {}
+    const hint = shapes.some(shape => shape.type === HTML)
+      ? { review_hint: 'Canvas export omits HTML content. Use one HTML id with html_viewport for a static preview.' }
+      : {}
     const maxPx = Math.max(1, Math.min(2048, Math.floor(Number(args.max_px) || VIEW_MAX_PX)))
     // Retain up to 2x detail on small placements when the requested budget allows it.
     const scale = Math.min(2, maxPx / Math.max(bounds.w, bounds.h))
@@ -628,7 +677,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         preview = await canvasBlob(canvas, 'image/png')
       }
       return {
-        ...source, width, height,
+        ...source, ...hint, width, height,
         bounds: { x: Math.round(bounds.x), y: Math.round(bounds.y), width: Math.round(bounds.w), height: Math.round(bounds.h) },
         png: await blobBase64(preview),
       }

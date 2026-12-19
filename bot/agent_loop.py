@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 from asyncio import to_thread
 from hashlib import file_digest
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 import aiohttp
 import json
@@ -40,6 +41,7 @@ from .run_budget import (
     StopReason,
     READONLY_LIMIT_NUDGE,
     TRY_ANOTHER_APPROACH,
+    _call_args,
     confirm_policy,
     message_tokens,
     messages_tokens,
@@ -83,6 +85,12 @@ _STALL_LABEL = {
     "en": {"no_progress": "no new output for several steps", "repeat": "the same call repeated",
            "tool_error": "tool failed repeatedly", "readonly_limit": "too many read-only steps in a row", "same_tool": "the same tool was called more than 3 times in a row", "non_retryable": "a tool returned a non-retryable error", "budget": "the run hit its paid or total tool-call cap", "timeout": "waiting for a generation took over 30 minutes or 120 polls",
            "self_check_failed": "the result failed the self-check"},
+}
+_PREVIEW_NUDGE = {
+    "zh": "还有画板未核对最新预览（{ids}）。只用 view_canvas 逐张查看完整画板，每次 ids 中只放一个指定 ID。"
+          "看完再请用户确认，不要修改、导出、生成或付费。",
+    "en": "Missing current previews for {ids}. Call only view_canvas, one full board per call with a single "
+          "listed ID in ids. Then wait for approval. Do not edit, export, generate or pay.",
 }
 _PLACEMENT_NUDGE = {
     "zh": "画板（{ids}）上的 place_image 失败，导出的 PNG 可能缺图。请核对报错和画板图层，用同一来源修正放置，"
@@ -293,6 +301,7 @@ class RunContext:
     paid_calls: int = 0
     paid_sent: set = field(default_factory=set)     # #419: keys whose paid request went out (kept even if it fails)
     selfcheck_nudged: bool = False
+    preview_refresh: list[str] = field(default_factory=list)
     messages: list = field(default_factory=list)  # live transcript (same list the loop appends to)
     summary_indices: list[int] = field(default_factory=list)  # runtime message provenance, kept off the wire
     pricer: Any = None
@@ -334,7 +343,8 @@ class RunContext:
                 "run_summary_indices": self.summary_indices, "artifacts": self.artifacts, "paid": self.paid,
                 "blocks": self.blocks[-400:], "done": self.done, "budget": self.budget.snapshot(),
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,
-                "selfcheck_nudged": self.selfcheck_nudged, "window": self.window, "lang": self.lang,
+                "selfcheck_nudged": self.selfcheck_nudged, "preview_refresh": self.preview_refresh,
+                "window": self.window, "lang": self.lang,
                 "single_image_gens": gens, "count_table_sent": sent,
                 "quote_submit_charge": json.loads(json.dumps(charge, default=str)),
                 "confirmed_image_quote": self.confirmed_image_quote,
@@ -643,6 +653,37 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
     return "\n".join([*reversed(answer_lines), *reversed(kept)])
 
 
+@dataclass
+class _RectStack:
+    """A new shape ID need not mean new visible content. Advisory only, local to this run."""
+    bounds: Optional[tuple] = None
+    ids: set[str] = field(default_factory=set)
+
+    def observe(self, obs: list[StepObservation]) -> bool:
+        if len(obs) != 1 or obs[0].tool != "add_shape" or obs[0].failed:
+            self.ids.clear()
+            return False
+        args = _call_args(obs[0])
+        shape = (_parse_json(obs[0].result) or {}).get("id")
+        frame = args.get("frame")
+        box = tuple(args.get(k) for k in ("x", "y", "width", "height"))
+        if (args.get("kind") != "rect" or "items" in args or args.get("gradient")
+                or not isinstance(frame, str) or not frame.startswith("shape:")
+                or not isinstance(shape, str) or not shape.startswith("shape:")
+                or not re.fullmatch(r"#[0-9a-fA-F]{6}", str(args.get("fill")))
+                or not all(type(v) in (int, float) for v in box) or min(box[2:]) <= 0):
+            self.ids.clear()
+            return False
+        bounds = (frame, *box)
+        if self.bounds != bounds:
+            self.ids.clear()
+            self.bounds = bounds
+        if shape in self.ids:
+            return False
+        self.ids.add(shape)
+        return len(self.ids) == 3
+
+
 def _shape_edit_hint(tracker: ProgressTracker, lang: str) -> str:
     """Warn before the same-tool stop, without changing its counters."""
     if tracker.last_tool != "update_shapes" or not tracker.same_tool_run or tracker.fail_run:
@@ -943,8 +984,56 @@ def submitted_count(ctx: RunContext, before: set) -> int:
     return len({k for k in (ctx.paid_sent or set()) if k not in before})
 
 
+def _preview_calls_only(calls: list, missing: list[str]) -> bool:
+    """Recovery is read-only. Check the entire batch before dispatch, including on resume."""
+    from .local_llm import _json_obj, _tool_base
+
+    remaining = set(missing)
+    for call in calls:
+        fn = call.get("function") or {}
+        args = fn.get("arguments")
+        if isinstance(args, str):
+            args = _json_obj(args)
+        if (_tool_base(str(fn.get("name"))) != "view_canvas" or not isinstance(args, dict)
+                or args.keys() - {"ids", "max_px"}):
+            return False
+        ids = args.get("ids")
+        if not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str) or ids[0] not in remaining:
+            return False
+        remaining.remove(ids[0])
+    return True
+
+
+def _interrupted_export_links(check: sc_mod.SelfCheck, turn_blocks: list[dict], lang: str) -> str:
+    """Expose only this turn's verified files, never an earlier draft or a partial set."""
+    if not (check.applies and check.from_native_export and check.passed and check.canvas_checked
+            and len(check.placed_ids) == len(check.artboard_exports) == check.goal.count):
+        return ""
+    current = sc_mod._artboard_exports(turn_blocks) or {}
+    links = []
+    for index, frame in enumerate(check.placed_ids, 1):
+        receipt = check.artboard_exports[frame]
+        local = current.get(frame)
+        if (not receipt.saved_png or not local or local.export_call != receipt.export_call
+                or local.saved_png != receipt.saved_png or local != receipt):
+            return ""
+        # Receipt URLs allow filenames containing whitespace, brackets or parentheses.
+        # Encode the query again so filename text cannot end the Markdown destination.
+        query = urlencode(parse_qsl(urlsplit(receipt.saved_png[0]).query))
+        width, height = receipt.size
+        label = "打开 PNG" if lang == "zh" else "Open PNG"
+        number = f" {index}" if check.goal.count > 1 else ""
+        links.append(f"[{label}{number} · {width}×{height}](/api/view?{query})")
+    note = "回复中断，已核对保存的画板文件。" if lang == "zh" else "Reply interrupted. The saved artboard files were verified."
+    text = "\n\n".join([note, *links])
+    return text if len(text) <= _BLOCK_TEXT_CAP else ""
+
+
 def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
-    if check.failed_placement_ids:
+    if check.missing_preview_ids:
+        return ("最新画板预览尚未核对，已暂停导出。" if lang == "zh" else
+                "The latest artboard preview is unverified. Export is on hold.")
+    if check.failed_placement_ids or check.failed_text_frame_ids or check.missing_motif_frame:
         return sc_mod.missing_note(check, lang)
     if check.exported_artboards and not check.canvas_checked:
         return ("暂时无法核对当前画板修订。画板连接恢复后可继续核对。" if lang == "zh"
@@ -959,18 +1048,88 @@ def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
     return note
 
 
-def _unavailable_saved_exports(saved: dict[str, tuple[str, str]]) -> set[str]:
+def _title_boxes(canvas: dict, frame: str, size: tuple[int, int], ids: set[str]) -> dict:
+    """Map rounded page bounds to 1x PNG coordinates, only for direct children."""
+    shapes = {s["id"]: s for s in canvas.get("shapes", [])
+              if isinstance(s, dict) and isinstance(s.get("id"), str)}
+    board = shapes.get(frame, {})
+    if (board.get("type") != "frame" or (board.get("width"), board.get("height")) != size
+            or not all(type(board.get(k)) is int for k in ("x", "y"))):
+        return {}
+    boxes = {}
+    for sid in ids:
+        layer = shapes.get(sid, {})
+        if (layer.get("type") != "ca-text" or layer.get("frame") != frame
+                or not all(type(layer.get(k)) is int for k in ("x", "y", "width", "height"))):
+            continue
+        x, y = layer["x"] - board["x"], layer["y"] - board["y"]
+        boxes[sid] = (x, y, x + layer["width"], y + layer["height"], layer.get("text_color"))
+    return boxes
+
+
+def _flat_region(image, box) -> bool:
+    if box[0] >= box[2] or box[1] >= box[3]:
+        return True
+    with image.crop(box) as area:
+        return ((area.mode == "RGBA" and area.getbbox() is None)
+                or area.getcolors(maxcolors=1) is not None)
+
+
+def _missing_title_ink(image, box) -> bool:
+    x, y, right, bottom, color = box
+    w, h = image.size
+    # Origins and extents are rounded separately. Allow two pixels of slack.
+    left, top, end, base = max(0, x - 2), max(0, y - 2), min(w, right + 2), min(h, bottom + 2)
+    if _flat_region(image, (left, top, end, base)):
+        return True
+    # A wide text box may cross the trim while all letters fit. Require a
+    # mixture of actual text ink and other pixels on an overrun edge.
+    if image.mode not in ("RGB", "RGBA") or not re.fullmatch(r"#[0-9a-fA-F]{6}", str(color)):
+        return False
+    ink = tuple(bytes.fromhex(color[1:])) + ((255,) if image.mode == "RGBA" else ())
+    for crosses, edge in (
+        (x < -2, (0, top, 1, base)),
+        (y < -2, (left, 0, end, 1)),
+        (right > w + 2, (w - 1, top, w, base)),
+        (bottom > h + 2, (left, h - 1, end, h)),
+    ):
+        if crosses:
+            with image.crop(edge) as strip:
+                colors = strip.getcolors(maxcolors=max(strip.size))
+                if colors and len(colors) > 1 and any(pixel == ink for _, pixel in colors):
+                    return True
+    return False
+
+
+def _check_saved_exports(saved: dict[str, tuple[str, str]], text_frames: set[str],
+                         boxes: dict) -> tuple[set[str], set[str], set[str]]:
+    """A matching file and text layer cannot prove that ink landed inside the crop."""
+    from PIL import Image
     from ..api._common import view_path
 
-    unavailable = set()
+    unavailable, blank, hidden = set(), set(), set()
     for frame, (url, expected_sha) in saved.items():
         try:
             with open(view_path(url), "rb") as png:
                 if file_digest(png, "sha256").hexdigest() != expected_sha:
                     unavailable.add(frame)
-        except (OSError, ValueError):
+                elif frame in text_frames:
+                    png.seek(0)
+                    with Image.open(png, formats=["PNG"]) as image:
+                        # Fractional frame origins can leave a one-pixel antialiasing seam.
+                        w, h = image.size
+                        if min(w, h) < 4:
+                            continue
+                        if _flat_region(image, (1, 1, w - 1, h - 1)):
+                            blank.add(frame)
+                        else:
+                            # Other artwork cannot attest to ink in the title area.
+                            for sid, box in boxes.get(frame, {}).items():
+                                if _missing_title_ink(image, box):
+                                    hidden.add(sid)
+        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
             unavailable.add(frame)
-    return unavailable
+    return unavailable, blank, hidden
 
 
 def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: int = 0) -> dict:
@@ -1109,7 +1268,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                          project_id=resumed.get("project_id") or "local",
                          window=window, paid=st.get("paid") or {}, artifacts=st.get("artifacts") or [],
                          blocks=st.get("blocks") or [], done=st.get("done") or [],
-                         compressions=st.get("compressions") or 0, selfcheck_nudged=bool(st.get("selfcheck_nudged")))
+                         compressions=st.get("compressions") or 0, selfcheck_nudged=bool(st.get("selfcheck_nudged")),
+                         preview_refresh=st.get("preview_refresh") or [])
         # #1144: a fresh RunContext starts the quote counters at 0. Copy them from
         # the checkpoint or the same confirmed quote is submitted again.
         ctx.load_persisted_counters(st)
@@ -1149,6 +1309,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     ctx.pricer = getattr(provider, "_price_call", None)
     ctx.confirmer = getattr(provider, "_confirm_paid_over_quote", None)
     t_start = clock()
+    first_block = len(ctx.blocks)
     first_step = ctx.budget.used.steps
     paid_before = set(ctx.paid or {})  # #419: paid calls submitted before this turn are not "submitted" by it
     first_tokens = ctx.budget.used.tokens
@@ -1158,6 +1319,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         return prune_images(fitted, policy["keep_screenshots"])
 
     async def rec_emit(ev: BotEvent) -> None:
+        if ev.not_dispatched:
+            # A blocked tool suggestion belongs in chat, not the delivery receipts.
+            await emit(ev)
+            return
         if ev.t == "tool_use":
             ctx.blocks.append({"type": "tool_use", "name": ev.name, "input": ev.input or {}, "id": ev.id})
         elif ev.t == "tool_result":
@@ -1173,7 +1338,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def emit_budget() -> None:
         await emit(BotEvent(t="run_budget", input={"run_id": ctx.run_id, **ctx.budget.ui()}))
 
-    async def goal_check(*, final: bool = False) -> sc_mod.SelfCheck:
+    title_bounds = {}
+
+    async def goal_check(*, final: bool = False, inspect_title: bool = False) -> sc_mod.SelfCheck:
         """Verify tool receipts against the live canvas without adding a chat block."""
         def review_frames():
             from ..api.reviewed_artboard import current_frames
@@ -1183,7 +1350,34 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         pre = sc_mod.check(ctx.goal, ctx.blocks, review_frames=review_frames)
         if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
             return pre
+        frame = pre.goal.authored_frame
+        export = pre.artboard_exports.get(frame)
+        titles = {sid for sid, target in pre.text_replacements.items() if target.frame_id == frame}
+        boxes = {}
+        if ((final or inspect_title) and frame and export and export.saved_png
+                and frame in pre.failed_text_frame_ids and 0 < len(titles) <= 32):
+            # The revision-only response omits child bounds. Read just the requested
+            # IDs before checking the live revision. Reuse only within that revision.
+            key = (frame, export.content_revision, frozenset(titles))
+            if key not in title_bounds:
+                try:
+                    raw, _ = await provider._mcp_call_tool(
+                        session, turn.mcp_endpoint, "get_canvas", {"ids": [frame, *sorted(titles)]})
+                    bounds = _title_boxes(json.loads(raw), frame, export.size, titles)
+                except Exception:
+                    bounds = {}  # Older adapters: keep the existing whole-image check.
+                if bounds:
+                    title_bounds.clear()
+                    title_bounds[key] = bounds
+            boxes[frame] = title_bounds.get(key, {})
         args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
+        if not pre.from_native_export:
+            # A page-wide read only includes the first 300 shapes. Filter before
+            # pagination and include both receipts for paired still/video goals.
+            args["ids"] = ([sid for part in pre.by_kind.values() for sid in part.get("placed_ids", [])]
+                           if pre.by_kind else pre.placed_ids)
+        if pre.goal.motif_frame:
+            args["_verify_motif"] = pre.goal.motif_frame
         if pre.text_replacements:
             args["_verify_texts"] = [
                 {"id": sid, "text": replacement.text,
@@ -1202,7 +1396,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         # A size-only canvas reply cannot attest to the contents of a saved PNG.
         revisions = data.get("export_revisions")
         states = {
-            frame: sc_mod.ArtboardState((item["width"], item["height"]), item["content_revision"])
+            frame: sc_mod.ArtboardState((item["width"], item["height"]), item["content_revision"],
+                                        has_motif_layer=item.get("has_motif_layer"))
             for frame, item in revisions.items()
             if isinstance(item, dict) and type(item.get("width")) is int and type(item.get("height")) is int
             and sc_mod.valid_content_revision(item.get("content_revision"))
@@ -1210,11 +1405,18 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         verified = data.get("verified_text_ids")
         verified_ids = {sid for sid in verified if isinstance(sid, str)} if isinstance(verified, list) else None
         unavailable = None
-        if final and states:
+        if (final or boxes) and states:
             saved = {frame: export.saved_png for frame, export in pre.artboard_exports.items()
                      if export.saved_png is not None and states.get(frame) == export}
             if saved:
-                unavailable = await to_thread(_unavailable_saved_exports, saved)
+                # The preliminary check has no live IDs yet. Only inspect boards
+                # with quoted insertions pending proof, never plain background exports.
+                unavailable, blank, hidden = await to_thread(
+                    _check_saved_exports, saved, set(pre.failed_text_frame_ids), boxes)
+                if verified_ids:
+                    verified_ids.difference_update(hidden)
+                    verified_ids.difference_update(sid for sid, target in pre.text_replacements.items()
+                                                   if target.frame_id in blank)
         layers = None
         if pre.from_native_export and (pre.generated or pre.goal.layout_layers):
             # The revision response only contains frames, not their children or generated images.
@@ -1232,14 +1434,19 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                             unavailable_export_ids=unavailable, review_frames=review_frames)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
-                     export_reply: str | None = None) -> TurnResult:
+                     closing_reply: str = "") -> TurnResult:
         check = await goal_check(final=True)
         if stop.code == "stuck:repeat" and handle.stop_requested:
             stop = Stop(StopReason.USER_STOP, step=stop.step)
-        if stop.reason == StopReason.DONE and (check.from_native_export or export_reply is not None) and not check.passed:
+        if stop.reason == StopReason.DONE and (check.applies or closing_reply) and not check.passed:
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
-        if export_reply and stop.reason == StopReason.DONE and check.from_native_export and check.passed:
-            await rec_emit(BotEvent(t="delta", text=export_reply))
+        if closing_reply and stop.reason == StopReason.DONE and check.passed:
+            await rec_emit(BotEvent(t="delta", text=closing_reply))
+        elif (not handle.stop_requested
+              and stop.code in {"error:llm_retry_exhausted", "error:output_truncated", "error:network"}):
+            links = _interrupted_export_links(check, ctx.blocks[first_block:], ctx.lang)
+            if links:
+                await rec_emit(BotEvent(t="delta", text=links))
         # Every stop except done can be continued / retried from its checkpoint.
         status = "done" if stop.reason == StopReason.DONE else "paused"
         detail = stop.sub or stop.reason.value
@@ -1295,7 +1502,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "budget_loop": True, "run": ctx,
             "keep_screenshots": policy["keep_screenshots"], "identical": IdenticalCallGuard()}
     gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
-    export_hint = False
+    export_hint = verify_composition = False
+    stack = _RectStack()
+    stacked = False
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
         if resumed is None:
@@ -1333,7 +1542,13 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 await emit(BotEvent(t="run_compress", input={"run_id": ctx.run_id, "count": ctx.compressions}))
             request_messages = prune_images(
                 _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
-            if export_hint and request_messages and request_messages[0].get("role") == "system":
+            frame = title_frame = None
+            if verify_composition and replay is None:
+                current = await goal_check(inspect_title=True)
+                frame = current.missing_motif_frame
+                if current.canvas_checked and current.failed_text_frame_ids:
+                    title_frame = current.failed_text_frame_ids[0]
+            if (export_hint or frame or title_frame) and request_messages and request_messages[0].get("role") == "system":
                 # One request only. Preserve the tool JSON, user messages and saved transcript.
                 hint = ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
                         "用用户的语言简短回复，遵循用户指定的回复格式、长度和必答内容，依据实际结果回答。若指定了格式，只输出所要求的内容，不另加导出确认、前言或结语。"
@@ -1346,14 +1561,40 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         "the requested content, without a separate export confirmation, preamble or sign-off. Skip the post-generation "
                         "review, Done and next-step template for native exports. Do not call get_canvas "
                         "or export again. The app checks the artboard revision. Otherwise continue or ask.")
+                if title_frame:
+                    hint = (f"画板 {title_frame} 的指定文字尚未核实。对照用户原文检查该画板的可编辑文字，确认文字在画板内且未被遮挡。"
+                            "用 update_shapes 修正已有文字或位置，移动时使用页面坐标。仅在缺少图层时用 add_text 补齐，保留其他内容。"
+                            "用 view_canvas 核对构图，修改后用 export_artboard 重新导出。不要付费生成。" if ctx.lang == "zh" else
+                            f"Requested wording is unverified on {title_frame}. Compare editable text with the brief. "
+                            "Check for clipping or hidden text. "
+                            "Correct existing text or position with update_shapes, using page coordinates for moves. "
+                            "Use add_text only for missing layers. "
+                            "Preserve other content. Inspect with view_canvas and use export_artboard after edits. "
+                            "Do not call paid tools.")
+                elif frame:
+                    hint = (f"画板 {frame} 还未核实简报要求的几何主体。铺满画板的矩形和文字不能代替主体。"
+                            "先核对画板图层，若缺失，用 add_shape 在同一画板内补齐，保留现有文案和底色。"
+                            "用 view_canvas 查看构图，修改后再用 export_artboard 导出。不要付费生成。" if ctx.lang == "zh" else
+                            f"The requested geometric motif is unverified on {frame}. A full-bleed rectangle and text "
+                            "alone do not supply it. Check the layers. If missing, use add_shape on the same board "
+                            "to compose the motif. Preserve the wording and background. Inspect with view_canvas "
+                            "and use export_artboard after edits. Do not call paid tools.")
                 system = request_messages[0]
                 request_messages = [{**system, "content": system["content"] + "\n\n" + hint}, *request_messages[1:]]
+            elif stacked:
+                hint = ("同一画板连续三个实色矩形位置和尺寸完全相同。先用 view_canvas 检查遮挡。"
+                        "若非刻意叠放，用 update_shapes 调整现有图层，不要继续原位叠加。" if ctx.lang == "zh" else
+                        "Three solid rectangles have identical bounds on the same artboard. Check for hidden layers "
+                        "with view_canvas. Unless intentional, reposition existing layers with update_shapes "
+                        "instead of stacking more rectangles there.")
+                request_messages = [*request_messages, {"role": "user", "content": hint}]
             elif edit_hint := _shape_edit_hint(ctx.tracker, ctx.lang):
                 # Keep the loop note beside the latest tool results, out of the checkpoint.
                 request_messages = [*request_messages, {"role": "user", "content": edit_hint}]
-            export_hint = False
+            export_hint = verify_composition = False
+            replaying = replay is not None
             try:
-                if replay is not None:
+                if replaying:
                     # Crash mid-step: re-dispatch the exact same tool calls (same step + tool_call_id), so the
                     # paid gate reuses a done call or refuses a pending one instead of asking the model again.
                     data, replay, request_messages = {"choices": [{"message": replay}]}, None, []
@@ -1427,11 +1668,24 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                       request_tokens=billed_input)
             if reasoning.strip():
                 await emit(BotEvent(t="thinking", text=reasoning.strip()))
-            export_reply = ""
+            closing_reply = ""
+            if ctx.preview_refresh:
+                current = sc_mod.check(ctx.goal, ctx.blocks)
+                # A partially checkpointed batch replays as a unit, including answered reads.
+                allowed = ctx.preview_refresh if replaying else current.missing_preview_ids
+                if tool_calls and not _preview_calls_only(tool_calls, allowed):
+                    return await finish(Stop(StopReason.STUCK, "self_check_failed", step=ctx.budget.used.steps))
+                # The planner already claimed delivery too early. Report only the verified stage.
+                content = ""
+                if not tool_calls and current.awaiting_input:
+                    content = ("已更新整板预览，等你确认后再导出。" if ctx.lang == "zh" else
+                               "The artboard preview is up to date. I’ll wait for your approval before exporting.")
             if content:
-                # Publish a native export closing reply only after the final live canvas check.
-                if not tool_calls and sc_mod.check(ctx.goal, ctx.blocks).from_native_export:
-                    export_reply = content
+                # Once a delivery was attempted, don't stream or persist a success
+                # claim until the final canvas read. Keep requests for input visible.
+                receipt = sc_mod.check(ctx.goal, ctx.blocks) if not tool_calls else None
+                if receipt and receipt.applies and (receipt.from_native_export or receipt.attempted or receipt.placed_ids):
+                    closing_reply = content
                 else:
                     await rec_emit(BotEvent(t="delta", text=content))
             if not tool_calls:
@@ -1439,12 +1693,17 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 if check.applies and not check.passed:
                     # Never request a new paid generation to repair a paired delivery.
                     # An existing in-flight job can still be awaited.
-                    if (not ctx.selfcheck_nudged and (not check.by_kind or check.in_flight)
-                            and (not check.from_native_export or check.failed_placement_ids)):
+                    # A removed result isn't a request to generate (and pay for) it again.
+                    if (not check.missing_from_canvas and not ctx.selfcheck_nudged and (not check.by_kind or check.in_flight)
+                            and (not check.from_native_export or check.failed_placement_ids or check.missing_preview_ids)):
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
-                        messages.append(_assistant_history_message(message, content or ""))
-                        if check.failed_placement_ids:
+                        if not closing_reply:
+                            messages.append(_assistant_history_message(message, content or ""))
+                        if check.missing_preview_ids:
+                            ctx.preview_refresh = check.missing_preview_ids
+                            nudge = _PREVIEW_NUDGE[lk].format(ids=", ".join(check.missing_preview_ids))
+                        elif check.failed_placement_ids:
                             nudge = _PLACEMENT_NUDGE[lk].format(ids=", ".join(check.failed_placement_ids))
                         elif check.in_flight:
                             nudge = _SELF_CHECK_WAIT_NUDGE[lk].format(
@@ -1462,7 +1721,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     return await finish(Stop(StopReason.STUCK, "self_check_failed", step=ctx.budget.used.steps))
                 ctx.budget.end_step()
                 return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps),
-                                    export_reply=export_reply if check.from_native_export else None)
+                                    closing_reply=closing_reply)
 
             messages.append(_assistant_history_message(message, content, tool_calls))
             n_before = len(messages)
@@ -1508,6 +1767,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                            args_key=_call_key(str(b.get("name") or ""), u.get("input") or {}),
                                            result=str(b.get("text") or ""),
                                            failed=_result_failed(b)))
+            stacked = stack.observe(obs)
             for o in obs:
                 for a in sorted(o.artifacts()):
                     if a not in ctx.artifacts:
@@ -1571,9 +1831,14 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                               ctx.run_id, stall, ctx.budget.used.steps)
                 else:
                     return await finish(Stop(StopReason.STUCK, stall, step=ctx.budget.used.steps))
-            if len(tool_calls) == len(obs) == 1 and obs[0].tool == "export_artboard" and not obs[0].failed:
+            if any(o.tool == "export_artboard" and not o.failed for o in obs):
                 exports = sc_mod._artboard_exports(ctx.blocks[b_before:])
-                export_hint = bool(exports and any(state.content_revision for state in exports.values()))
+                if exports and any(state.content_revision for state in exports.values()):
+                    export_hint = len(tool_calls) == len(obs) == 1
+                    pre = sc_mod.check(ctx.goal, ctx.blocks)
+                    verify_composition = bool(pre.goal and (
+                        pre.goal.motif_frame or pre.goal.authored_frame in pre.failed_text_frame_ids
+                    ))
             ctx.checkpoint(messages)
             await emit_budget()
     except LeaseLost:

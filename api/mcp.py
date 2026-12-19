@@ -240,14 +240,19 @@ async def mcp_post(request: web.Request) -> web.Response:
         paid_guard.ensure_noturn(guard_id)
         project = str(request.query.get("project") or "")
 
+    from ..bot.skill_output import selected_skill_id
     external = not internal_request(request)
     chat_token = BOT_CHAT_ID.set(bot_chat_id)
     guard_token = GUARD_CHAT_ID.set(guard_id)
     project_token = PROJECT.set(project)
     external_token = MCP_EXTERNAL.set(external)
+    # HTTP requests run in a different task from provider.send.
+    _, turn = bot_tools.bot_turn_state()
+    skill_token = selected_skill_id.set(getattr(turn, "skill_id", ""))
     try:
         response = await _dispatch(msg, external=external)
     finally:
+        selected_skill_id.reset(skill_token)
         BOT_CHAT_ID.reset(chat_token)
         GUARD_CHAT_ID.reset(guard_token)
         PROJECT.reset(project_token)

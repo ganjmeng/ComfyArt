@@ -49,6 +49,13 @@ _SHAPE_ID = r"shape:[A-Za-z0-9_-]+"
 _ARTBOARD_ID = rf"`?({_SHAPE_ID})`?"
 _TEXT_LITERAL = r"""(?:「[^」]*」|『[^』]*』|“[^”]*”|‘[^’]*’|"[^"]*"|(?<![A-Za-z0-9_])'[^']*'(?![A-Za-z0-9_]))"""
 _TEXT_LITERALS = re.compile(_TEXT_LITERAL)
+# A quoted example or an old spelling in a brief is not a required title.
+_TITLE_ASSIGNMENT = re.compile(
+    r"(?:^|[，,。.!?！？；;\n])\s*(?:(?:补充描述|Additional Details)[:：]\s*)?"
+    r"(?:[请請]?\s*(?:[主副]?[标標][题題]|文案)\s*(?:[写寫]成?|[为為]|是|[:：])"
+    r"|(?:the\s+)?(?:title|headline|subtitle)\s*(?:reads|is|:))\s*$", re.I,
+)
+_TITLE_END = re.compile(r"[ \t]*(?:[。！？.!?；;\n]|$|[，,](?!\s*(?:或|或者|还可以|or\b|alternatively\b)))", re.I)
 _TEXT_EDIT_TOKENS = re.compile(rf"{_TEXT_LITERAL}|(?P<separator>[，,。.!?！？；;\n])")
 _TEXT_EDIT_ID = rf"`?(?P<shape_id>{_SHAPE_ID})`?"
 _TEXT_EDIT_ZH = re.compile(
@@ -232,6 +239,8 @@ class Goal:
     count: int
     reviewed: bool = False
     layout_layers: dict[str, dict[str, str]] = field(default_factory=dict, repr=False)
+    motif_frame: Optional[str] = None
+    authored_frame: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -240,6 +249,7 @@ class ArtboardState:
     content_revision: Optional[str] = None
     saved_png: Optional[tuple[str, str]] = field(default=None, compare=False)
     export_call: str = field(default="", compare=False, repr=False)
+    has_motif_layer: Optional[bool] = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -274,7 +284,12 @@ class SelfCheck:
     stale_export_ids: list[str] = field(default_factory=list)
     unavailable_export_ids: list[str] = field(default_factory=list)
     failed_placement_ids: list[str] = field(default_factory=list)
+    failed_text_frame_ids: list[str] = field(default_factory=list)
+    missing_preview_ids: list[str] = field(default_factory=list)
+    missing_motif_frame: Optional[str] = None
     by_kind: dict = field(default_factory=dict)
+    attempted: bool = False
+    missing_from_canvas: bool = False
 
     @property
     def from_native_export(self) -> bool:
@@ -311,12 +326,12 @@ class SelfCheck:
         return bool(self.goal) and not self.passed and self.pending > 0 and self.missing == 0
 
     def to_dict(self) -> dict:
-        if not self.goal:
-            return {"self_check": "skip"}
         if self.cancelled:
             return {"self_check": "skip", "reason": "user_cancelled"}
         if self.awaiting_input:
             return {"self_check": "skip", "reason": "awaiting_input"}
+        if not self.goal:
+            return {"self_check": "skip"}
         out = {"self_check": "pass" if self.passed else "pending" if self.in_flight else "fail",
                "kind": self.goal.kind,
                "expected": self.goal.count, "generated": self.generated, "placed": self.placed,
@@ -331,6 +346,12 @@ class SelfCheck:
             out["stale_export_ids"] = list(self.stale_export_ids)
         if self.unavailable_export_ids:
             out["unavailable_export_ids"] = list(self.unavailable_export_ids)
+        if self.missing_preview_ids:
+            out["missing_preview_ids"] = self.missing_preview_ids
+        if self.missing_motif_frame:
+            out["missing_motif_frame"] = self.missing_motif_frame
+        if self.failed_text_frame_ids:
+            out["failed_text_frame_ids"] = list(self.failed_text_frame_ids)
         if self.failed_placement_ids:
             out["failed_placement_ids"] = list(self.failed_placement_ids)
         if self.pending:
@@ -473,6 +494,139 @@ def _quoted_or_generated(blocks: list[dict]) -> bool:
         if _tool_base(str(b.get("name") or "")) in paid:
             return True
     return False
+
+
+_PREVIEW_FIRST = re.compile(
+    r"(?:^|[。！？.!?；;\n，,：:])\s*(?:[请請]|please\s+)?"
+    r"(?:先(?:[给給]我看|看|展示|[给給]我)?[预預][览覽]|show (?:me )?(?:a |the )?preview\b|preview first\b)",
+    re.I,
+)
+PREVIEW_HOLD = {
+    "zh": "尚未导出。请展示画板预览，等待用户确认后再导出。",
+    "en": "No file exported. Show the artboard preview and wait for approval before exporting.",
+}
+
+
+def deferred_preview_export(text: str) -> Optional[str]:
+    """Return the deferred export target only for an explicit preview and export-specific wait."""
+    text = _TEXT_LITERALS.sub(" ", _delivery_scope(text or ""))
+    if _PREVIEW_FIRST.search(text):
+        for match in _WAIT_FOR_EXPORT.finditer(text):
+            tail = text[match.end():]
+            before = re.match(r"\s+before\s+export(?:ing)?\b", tail, re.I)
+            if before or match[0].endswith(("导出", "導出", "匯出")):
+                target = _SENTENCE_END.split(tail[before.end():] if before else tail, maxsplit=1)[0]
+                return target.strip() or "artboard"
+    return None
+
+
+def _missing_previews(blocks: list[dict]) -> Optional[list[str]]:
+    """Unseen artboards after edits, or None if the turn cannot be verified as a draft."""
+    from .local_llm import _NON_CANVAS_WRITE_TOOLS, _json_obj, _tool_base
+
+    # A preview covers exactly one board. Track child ownership from successful
+    # receipts in this turn so a retouch need not replay every other board.
+    owners: dict[str, Optional[str]] = {}
+    edited: dict[str, int] = {}
+    previews = set()
+    pending = {}
+
+    def valid_id(value):
+        return isinstance(value, str) and re.fullmatch(_SHAPE_ID, value)
+
+    def invalidate(frame):
+        if frame is not None:
+            edited[frame] = index
+            previews.discard(frame)
+
+    for index, block in enumerate(blocks):
+        if not isinstance(block, dict):
+            continue
+        name = _tool_base(str(block.get("name") or ""))
+        key = (name, block.get("id"))
+        if block.get("type") == "tool_use":
+            pending[key] = (index, block.get("input") or {})
+            continue
+        if block.get("type") != "tool_result":
+            continue
+        started, args = pending.pop(key, (-1, {}))
+        text = block.get("text") or ""
+        if block.get("status") != "success" or not isinstance(args, dict):
+            return None
+        if name == "export_artboard" and text in PREVIEW_HOLD.values():
+            continue
+        if name in _NON_CANVAS_WRITE_TOOLS and name not in {"view_canvas", "confirm_plan"}:
+            continue
+        info = _json_obj(text) or {}
+        if name == "view_canvas":
+            target = info.get("id")
+            if (valid_id(target) and target in edited and started > edited[target]
+                    and args.get("ids") == [target] and "crop" not in args and "crop" not in info
+                    and all(type(info.get(k)) is int and info[k] > 0 for k in ("width", "height"))):
+                previews.add(target)
+        elif started < 0:
+            return None
+        elif name == "create_frame":
+            frame = info.get("id")
+            children = args.get("children", [])
+            if not valid_id(frame) or frame in owners or not isinstance(children, list):
+                return None
+            invalidate(frame)
+            for child in children:
+                if not valid_id(child) or child in edited:
+                    return None
+                if child in owners:
+                    invalidate(owners[child])
+                owners[child] = frame
+        elif name in {"place_image", "add_shape", "add_gradient_shape", "add_text"}:
+            frame = args.get("frame")
+            items = args.get("items")
+            children = info.get("shapes") if items is not None else [info.get("id")]
+            if ((frame is not None and (not valid_id(frame) or frame in owners))
+                    or not isinstance(children, list) or not children
+                    or (items is not None and (not isinstance(items, list) or len(items) != len(children)))):
+                return None
+            for child in children:
+                if not valid_id(child) or child in owners or child in edited or child == frame:
+                    return None
+                owners[child] = frame
+            invalidate(frame)
+        elif name in {"style_text", "update_shapes", "delete_shapes"}:
+            deleting = name == "delete_shapes"
+            if deleting:
+                ids = args.get("ids")
+                if not isinstance(ids, list):
+                    return None
+                updates = [{"id": child} for child in ids]
+            else:
+                updates = [args] if name == "style_text" else args.get("updates")
+            if not isinstance(updates, list) or not updates or not all(isinstance(u, dict) for u in updates):
+                return None
+            if info.get("deleted" if deleting else "updated") != [u.get("id") for u in updates]:
+                return None
+            for update in updates:
+                child = update.get("id")
+                if not valid_id(child):
+                    return None
+                if child in edited and name == "update_shapes" and "frame" not in update:
+                    invalidate(child)
+                    continue
+                if child not in owners:
+                    return None
+                invalidate(owners[child])
+                if deleting:
+                    del owners[child]
+                elif "frame" in update:
+                    destination = update["frame"]
+                    if not valid_id(destination) or destination not in edited:
+                        return None
+                    owners[child] = destination
+                    invalidate(destination)
+        else:
+            return None
+    if pending or not edited or None in owners.values():
+        return None
+    return [frame for frame in edited if frame not in previews]
 
 
 def _has_delivery_attempt(blocks: list[dict]) -> bool:
@@ -732,6 +886,46 @@ def _composed_frames(blocks: list[dict], candidates: set[str]) -> dict[str, dict
     return composed
 
 
+def _authored_native_frame(text: str, blocks: list[dict], goal: Goal,
+                           exports: dict[str, ArtboardState]) -> Optional[str]:
+    """Only enforce fresh composition requirements on a single new native board."""
+    from .local_llm import _json_obj, _tool_base
+    from .skill_output import _explicit_native_request, own_user_text
+
+    if len(exports) != 1 or goal.count != 1 or goal.reviewed:
+        return None
+    brief = _TEXT_LITERALS.sub(" ", own_user_text(text).partition("\n[Attached ")[0])
+    if not _explicit_native_request(brief):
+        return None
+    frame = next(iter(exports))
+    if re.fullmatch(_SHAPE_ID, frame) and any(
+        isinstance(b, dict) and b.get("type") == "tool_result" and b.get("status") == "success"
+        and _tool_base(str(b.get("name") or "")) == "create_frame"
+        and (_json_obj(str(b.get("text") or "")) or {}).get("id") == frame for b in blocks
+    ):
+        return frame
+    return None
+
+
+def _requests_motif(text: str) -> bool:
+    from .skill_output import own_user_text
+
+    brief = _TEXT_LITERALS.sub(" ", own_user_text(text).partition("\n[Attached ")[0])
+    return any(_MOTIF.search(part) and not _MOTIF_EXCLUSION.search(part)
+               for part in re.split(r"[。！？.!?，,；;\n]", brief))
+
+
+_MOTIF = re.compile(
+    r"(?:用|画|加入|需要|包含|添加|绘制|设计|制作).{0,32}几何(?:图案|图形|主体|主视觉|纹样)"
+    r"|\b(?:with|add|draw|include|using|use|compose|create|build|through|via)\b.{0,48}"
+    r"\bgeometric\s+(?:motif|pattern|illustration|symbol|rhythm|figure)s?\b", re.I,
+)
+_MOTIF_EXCLUSION = re.compile(
+    r"不|勿|别|禁|无需|没有|去掉|避免|可选|例如|"
+    r"\b(?:no|not|never|without|avoid|skip|remove|optional|example|don't|don’t|except|exclude|if|unless)\b", re.I,
+)
+
+
 def _same_placement(first: dict, retry: dict) -> bool:
     # One source can supply a background strip and a separate product photo.
     # Permit corrected dimensions, but require both centers to remain in the overlapping area.
@@ -742,6 +936,114 @@ def _same_placement(first: dict, retry: dict) -> bool:
             if abs((2 * x + w) - (2 * y + h)) > min(w, h):
                 return False
     return True
+
+
+def _placement_failed(block: dict, data: dict) -> bool:
+    # A transport-level success can still carry an MCP tool error.
+    return (block.get("status") in ("error", "failed", "cancelled")
+            or str(block.get("text") or "").lstrip().startswith(("[tool error]", "[error]"))
+            or bool(data.get("error")) or data.get("status") in ("error", "failed", "cancelled"))
+
+
+def _failed_text_frames(text: str, blocks: list[dict], exports: dict[str, ArtboardState],
+                        replacements: dict[str, TextReplacement], verified_ids: Optional[set[str]],
+                        authored_frame: Optional[str]) -> set[str]:
+    """Check quoted insertions after errors and explicit titles even after successful placement."""
+    from .local_llm import _json_obj, _tool_base
+
+    from .skill_output import own_user_text
+
+    if not exports:
+        return set()
+    brief = own_user_text(text).partition("\n[Attached ")[0]
+    literals = set()
+    titles = set()
+    required = []
+    start = 0
+    for match in _TEXT_LITERALS.finditer(brief):
+        copy = match[0][1:-1]
+        if copy.strip():
+            literals.add(copy)
+            if _TITLE_ASSIGNMENT.search(brief, start, match.start()):
+                titles.add(copy)
+                # A standalone assignment is unambiguous. Do not pick between alternatives
+                # such as 'Title: "A" or "B"', or promote a quoted example to a command.
+                if authored_frame and _TITLE_END.match(brief, match.end()):
+                    required.append(copy)
+        start = match.end()
+    if not literals:
+        return set()
+
+    pending = {}
+    exported = set()
+    failures = {}
+    # A missing or misspelled title produces no exact add_text receipt at all.
+    candidates = {(authored_frame, copy): [] for copy in required}
+    edits = {}
+    for index, block in enumerate(blocks):
+        if not isinstance(block, dict):
+            continue
+        name = _tool_base(str(block.get("name") or ""))
+        cid = block.get("id")
+        if not isinstance(cid, str) or not cid:
+            continue
+        if block.get("type") == "tool_use":
+            args = block.get("input") if isinstance(block.get("input"), dict) else {}
+            if name == "export_artboard":
+                frame = args.get("id")
+                if isinstance(frame, str) and frame in exports and exports[frame].export_call == cid:
+                    exported.add(frame)
+            elif name == "update_shapes" and required and isinstance(args.get("updates"), list):
+                edits[cid] = args["updates"]
+            elif name == "add_text":
+                frame, copy = args.get("frame"), args.get("text")
+                # A successful page-level insertion does not put the title in the PNG.
+                # With one delivery target we can ask for live membership without
+                # assuming placement or choosing between multiple artboards.
+                if frame is None and len(exports) == 1 and isinstance(copy, str) and copy in titles:
+                    frame = next(iter(exports))
+                if isinstance(frame, str) and frame in exports and isinstance(copy, str) and copy in literals:
+                    pending[cid] = ((frame, copy), index)
+        elif block.get("type") == "tool_result" and name == "update_shapes" and cid in edits:
+            updates = edits.pop(cid)
+            data = _json_obj(str(block.get("text") or "")) or {}
+            updated = data.get("updated")
+            if (authored_frame in exported or block.get("status") != "success"
+                    or _placement_failed(block, data) or not isinstance(updated, list)):
+                continue
+            # Let the agent fix a typo in place. The live read still verifies the
+            # exact plain text and frame membership of each candidate.
+            for item in updates:
+                if not isinstance(item, dict):
+                    continue
+                child, copy = item.get("id"), item.get("text")
+                if (isinstance(child, str) and re.fullmatch(_SHAPE_ID, child) and child in updated
+                        and isinstance(copy, str) and (authored_frame, copy) in candidates):
+                    candidates[authored_frame, copy].append(child)
+        elif block.get("type") == "tool_result" and name == "add_text" and cid in pending:
+            key, start = pending.pop(cid)
+            data = _json_obj(str(block.get("text") or "")) or {}
+            child = data.get("id")
+            # Some tool adapters return the raw error as a successful text
+            # response. Only a confirmed editable child can prove insertion.
+            if (_placement_failed(block, data) or block.get("status") != "success"
+                    or not isinstance(child, str) or not re.fullmatch(_SHAPE_ID, child)):
+                failures[key] = index
+                candidates[key] = []
+            elif (key in failures or key[1] in titles) and start > failures.get(key, -1) and key[0] not in exported:
+                candidates.setdefault(key, []).append(child)
+
+    # Rebuilding a title can change its ID. Ask for all candidate layers in the
+    # existing canvas read, but only one matching layer on that board must survive.
+    missing = set()
+    for (frame, copy), children in candidates.items():
+        target = TextReplacement(copy, frame)
+        for child in reversed(children):
+            if replacements.setdefault(child, target) == target and child in (verified_ids or ()):
+                break
+        else:
+            missing.add(frame)
+    return missing
 
 
 def _failed_placements(blocks: list[dict], exports: dict[str, ArtboardState]) -> set[str]:
@@ -785,8 +1087,7 @@ def _failed_placements(blocks: list[dict], exports: dict[str, ArtboardState]) ->
             frame, source, start, args = pending.pop(cid)
             data = _json_obj(str(block.get("text") or "")) or {}
             child = data.get("id")
-            if (block.get("status") in ("error", "cancelled") or data.get("error")
-                    or data.get("status") in ("error", "failed", "cancelled")):
+            if _placement_failed(block, data):
                 failed[frame].append((source, index, args))
                 blocked.add(frame)
             elif (source and block.get("status") == "success" and isinstance(child, str)
@@ -800,7 +1101,7 @@ def _failed_placements(blocks: list[dict], exports: dict[str, ArtboardState]) ->
 
 def _native_exports(
     goal_text: str, goal: Optional[Goal], blocks: list[dict], *, generation_done: bool = False,
-    review_frames: Optional[ReviewReader] = None,
+    review_frames: Optional[ReviewReader] = None, deferred: Optional[str] = None,
 ) -> tuple[Optional[Goal], dict[str, ArtboardState], set[str]]:
     from .local_llm import _json_obj, _tool_base
 
@@ -813,7 +1114,9 @@ def _native_exports(
                        if not _PLACED_SOURCE.match(text, match.start()))
     )):
         return None, {}, set()
-    raw_clauses = _export_clauses(raw)
+    # "等我确认后再导出…" and "before exporting…" are not standalone imperatives.
+    # A failed preview must not send the planner back to paid generation.
+    raw_clauses = _export_clauses(raw) or ([deferred] if deferred else [])
     clauses = [(raw_clause, clause) for raw_clause in raw_clauses
                if _EXPORT_TARGET.search(clause := _CANVAS_REFERENCE.sub(" ", raw_clause))]
     request = _EXPORT_DIMENSIONS.sub(" ", text)
@@ -928,11 +1231,16 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     replacements, goal_text = _requested_text_replacements(_delivery_scope(goal_text or ""))
+    deferred = deferred_preview_export(goal_text)
+    missing_previews = _missing_previews(blocks or []) if deferred else None
+    if missing_previews == []:
+        return SelfCheck(None, awaiting_input=True)
     if (_WAIT_FOR_EXPORT.search(goal_text or "") and _export_clauses(goal_text or "")
             and not _has_delivery_attempt(blocks) and not _latest_ask_answered(blocks)):
         return SelfCheck(None, awaiting_input=True)
     goal = parse_goal(goal_text)
-    native_goal, exports, required = _native_exports(goal_text, goal, blocks or [], review_frames=review_frames)
+    native_goal, exports, required = _native_exports(
+        goal_text, goal, blocks or [], review_frames=review_frames, deferred=deferred)
     generated = None
     if not native_goal:
         pair = _STILL_AND_VIDEO.search(goal_text)
@@ -947,29 +1255,49 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
             goal = generated.goal
         else:
             generated = _generation_check(goal, blocks, canvas_ids)
-        if not (generated.applies and generated.passed and goal.kind == "image"):
+        if not (generated.applies and generated.passed and generated.goal.kind == "image"):
             return generated
         # A completed image cannot stand in for a separately requested PNG.
         native_goal, exports, required = _native_exports(goal_text, goal, blocks, generation_done=True,
                                                         review_frames=review_frames)
         if not native_goal:
             return generated
+    targets = _delivery_ids(list(exports), required, native_goal.count)
+    # Explicit layer edits require each named ID. Insertions are checked per frame below.
+    unverified = [sid for sid in replacements if sid not in (verified_text_ids or ())]
+    if not deferred and generated is None:
+        native_goal.authored_frame = _authored_native_frame(goal_text, blocks or [], native_goal, exports)
+    missing_copy = _failed_text_frames(goal_text, blocks or [], {f: exports[f] for f in targets},
+                                       replacements, verified_text_ids, native_goal.authored_frame)
     result = _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids,
-                           generated.generated if generated else 0, live_layers, _failed_placements(blocks or [], exports))
+                           generated.generated if generated else 0, live_layers,
+                           _failed_placements(blocks or [], exports), missing_copy)
+    if native_goal.authored_frame and _requests_motif(goal_text):
+        frame = native_goal.motif_frame = native_goal.authored_frame
+        if frame in result.placed_ids:
+            evidence = canvas_export_revisions[frame].has_motif_layer
+            if evidence is False:
+                result.missing_motif_frame = frame
+            if evidence is not True:
+                result.placed_ids.remove(frame)
+                result.placed = len(result.placed_ids)
+                if evidence is None:
+                    result.canvas_checked = False
+    result.missing_preview_ids = missing_previews or []
     result.text_replacements = replacements
-    result.unverified_text_ids = [sid for sid in replacements if sid not in (verified_text_ids or ())]
+    result.unverified_text_ids = unverified
     return result
 
 
 def _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids, generated,
-                  live_layers, failed_placements):
+                  live_layers, failed_placements, missing_copy):
     live_revisions = canvas_export_revisions or {}
     live_ids = []
     stale_ids = []
     unavailable_ids = []
     missing_files = unavailable_export_ids or set()
     for frame, exported_state in exports.items():
-        if frame in failed_placements:
+        if frame in failed_placements or frame in missing_copy:
             continue
         if exported_state.content_revision is None:
             # Legacy receipts cannot prove that the current content was exported.
@@ -987,6 +1315,7 @@ def _export_check(native_goal, exports, required, canvas_export_revisions, unava
     sc = SelfCheck(native_goal, generated=generated, exported_artboards=len(exported),
                    canvas_checked=canvas_export_revisions is not None,
                    artboard_exports=exports,
+                   failed_text_frame_ids=[frame for frame in exported if frame in missing_copy],
                    failed_placement_ids=[frame for frame in exported if frame in failed_placements],
                    stale_export_ids=_delivery_ids(stale_ids, required, native_goal.count),
                    unavailable_export_ids=_delivery_ids(unavailable_ids, required, native_goal.count))
@@ -997,6 +1326,13 @@ def _export_check(native_goal, exports, required, canvas_export_revisions, unava
 
 def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Optional[set], *, paired: bool = False) -> SelfCheck:
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
+    # Imported skills can deliver a webpage without the brief naming the format.
+    # A tool suggestion or a canvas read alone is not a delivery attempt.
+    if not goal:
+        results = {_tool_base(str(b.get("name") or "")) for b in blocks or []
+                   if isinstance(b, dict) and b.get("type") == "tool_result"}
+        if "place_html" in results and results.isdisjoint(_attempt_tools()):
+            goal = Goal("html", 1)
     if goal:
         planned = confirmed_plan_count(blocks, goal.kind)
         if planned > goal.count:
@@ -1009,7 +1345,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
     generated = 0
     text_out = 0
     html_ids: dict[str, None] = {}
-    asked_input = attempted = False
+    asked_input = False
     attempt_tools = _attempt_tools()
     paired_ids: dict[str, None] = {}
     submitted: list[str] = []   # job/shape ids from paid submits of the goal kind, in order
@@ -1055,7 +1391,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
             asked_input = True
             continue
         if name in attempt_tools or (goal.kind == "html" and name == "place_html"):
-            attempted = True  # a generation was submitted (or errored) this turn: the check applies
+            sc.attempted = True  # a generation was submitted (or errored) this turn: the check applies
         if b.get("status") in ("error", "cancelled"):
             continue
         if not isinstance(data, dict):
@@ -1064,7 +1400,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
             text_out += 1
         elif name == "place_html" and goal.kind == "html" and not data.get("error"):
             sid = data.get("id")
-            if isinstance(sid, str) and sid and data.get("status") not in ("error", "declined", "cancelled"):
+            if isinstance(sid, str) and sid.strip() and data.get("status") not in ("error", "declined", "cancelled"):
                 html_ids[sid] = None
     rec = turn_result_from_blocks(blocks) or {"shapes": [], "failures": []}
     if goal.kind == "html":
@@ -1076,6 +1412,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
     else:
         ids = [s["id"] for s in rec["shapes"] if s.get("type") == goal.kind]
     if canvas_ids is not None:
+        sc.missing_from_canvas = any(i not in canvas_ids for i in ids)
         ids = [i for i in ids if i in canvas_ids]
         sc.canvas_checked = True
     sc.placed_ids = ids
@@ -1084,10 +1421,10 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
     sc.failures = rec["failures"]
     # Waiting for the user only when nothing was submitted this turn; a submit that produced too few
     # results, or a generation call that errored, still fails the check.
-    sc.awaiting_input = asked_input and not attempted
+    sc.awaiting_input = asked_input and not sc.attempted
     # #1072: a $0 waiting turn that only asks the user to upload/provide required
     # input (0 quote_plan, 0 generate_*) must not report "要 1 张图，已生成 0 张".
-    if not sc.awaiting_input and not attempted and not _quoted_or_generated(blocks) and _asks_for_required_input(blocks):
+    if not sc.awaiting_input and not sc.attempted and not _quoted_or_generated(blocks) and _asks_for_required_input(blocks):
         sc.awaiting_input = True
     still = [i for i in submitted if i not in ids]
     sc.pending_ids = still
@@ -1134,9 +1471,8 @@ def confirmed_plan_count(blocks: list[dict], kind: str) -> int:
 
 
 _MISSING_TEXT = {
-    "zh": "目标核对未通过：要 {exp} {unit}{kind}，已生成 {gen} {unit}，画布上 {placed} {unit}，缺 {miss} {unit}。已生成的部分保留在画布上。",
-    "en": "Goal check failed: {exp} {kind} requested, {gen} generated, {placed} on the canvas, {miss} missing. "
-          "What was generated is kept on the canvas.",
+    "zh": "目标核对未通过。要 {exp} {unit}{kind}，已生成 {gen} {unit}，画布上 {placed} {unit}，缺 {miss} {unit}。",
+    "en": "Goal check failed. {exp} {kind} requested, {gen} generated, {placed} on the canvas, {miss} missing.",
 }
 _KIND_LABEL = {"zh": {"image": "图", "video": "视频", "text": "文案", "html": "网页"},
                "en": {"image": "image(s)", "video": "video(s)", "text": "text item(s)", "html": "HTML page(s)"}}
@@ -1155,6 +1491,15 @@ def missing_note(sc: SelfCheck, lang: str) -> str:
     lk = "zh" if lang == "zh" else "en"
     assert sc.goal
     if sc.from_native_export:
+        if sc.failed_text_frame_ids:
+            return ("尚未在导出画板上核实指定文字。请核对原文，修正后重新导出。"
+                    if lk == "zh" else
+                    "Could not verify the requested wording on the artboard. Check the text, correct any errors "
+                    "and export again.")
+        if sc.missing_motif_frame:
+            return ("未能核实画板内的几何主体。请核对图层，补齐后再导出。" if lk == "zh" else
+                    "Could not verify the requested geometric motif inside the artboard. "
+                    "Check its layers and export again once the motif is in place.")
         if sc.failed_placement_ids:
             return (f"画板导出核对未通过。已核实 {sc.placed} 张，仍缺 {sc.missing} 张。图片放置失败，请重新放置图片并再次导出画板。"
                     if lk == "zh" else
@@ -1181,6 +1526,11 @@ def missing_note(sc: SelfCheck, lang: str) -> str:
                                         sub=min(sc.generated, sc.placed) + sc.pending, pending=sc.pending)
     text = _MISSING_TEXT[lk].format(exp=sc.goal.count, kind=_KIND_LABEL[lk][sc.goal.kind], unit=unit,
                                     gen=sc.generated, placed=sc.placed, miss=sc.missing)
+    if sc.missing_from_canvas:
+        text += ("请检查作品是否已移到其他页面或被删除。" if lk == "zh" else
+                 " Check whether the work was moved to another page or deleted.")
+    elif sc.placed:
+        text += "已放置的部分保留在画布上。" if lk == "zh" else " Placed items are kept on the canvas."
     if sc.pending:
         text += " " + _PENDING_SUFFIX[lk].format(pending=sc.pending, unit=unit)
     if sc.failures:
