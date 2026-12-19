@@ -1,12 +1,14 @@
 import base64
 import io
 import math
+import struct
 import threading
 import warnings
 from collections import deque
+from fractions import Fraction
 
 import av
-from PIL import Image, ImageChops, ImageDraw, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
 
 from ._common import view_path
 
@@ -26,30 +28,173 @@ VIDEO_EXT = (".mp4", ".webm", ".mov", ".mkv")
 MEDIA_ERRORS = (ValueError, OSError, av.FFmpegError)
 
 
-def video_duration(container) -> float:
+# FFmpeg stores the two display axes in native-endian 16.16 fixed point.
+# Rotation alone cannot distinguish a front-camera mirror from a half turn.
+_UNIT = 1 << 16
+_VIDEO_TRANSPOSE = {
+    (0, -_UNIT, _UNIT, 0): Image.Transpose.ROTATE_90,
+    (-_UNIT, 0, 0, -_UNIT): Image.Transpose.ROTATE_180,
+    (0, _UNIT, -_UNIT, 0): Image.Transpose.ROTATE_270,
+    (-_UNIT, 0, 0, _UNIT): Image.Transpose.FLIP_LEFT_RIGHT,
+    (_UNIT, 0, 0, -_UNIT): Image.Transpose.FLIP_TOP_BOTTOM,
+    (0, _UNIT, _UNIT, 0): Image.Transpose.TRANSPOSE,
+    (0, -_UNIT, -_UNIT, 0): Image.Transpose.TRANSVERSE,
+}
+
+
+def _display_op(frame: av.VideoFrame):
+    matrix = frame.side_data.get("DISPLAYMATRIX")
+    if matrix is None or matrix.buffer_size != 36:
+        return None
+    # Apply only lossless orthogonal orientations, independent of origin.
+    a, b, u, c, d, v, _, _, w = struct.unpack("=9i", bytes(matrix))
+    if u or v or w != 1 << 30:
+        return None
+    return _VIDEO_TRANSPOSE.get((a, b, c, d))
+
+
+def _display_frame(frame: av.VideoFrame) -> Image.Image:
+    image = frame.to_image()
+    op = _display_op(frame)
+    return image.transpose(op) if op is not None else image
+
+
+def video_duration(container, origin: int, *, last=None) -> float:
     stream = container.streams.video[0]
     if stream.duration and stream.time_base:
         return float(stream.duration * stream.time_base)
-    return container.duration / av.time_base if container.duration else 0.0
+    fallback = container.duration / av.time_base if container.duration else 0.0
+    if not origin:
+        return fallback
+    # Some containers count the leading offset in their duration, others don't.
+    # Use the actual video end. A loop read already decoded the final frame.
+    if last is None and fallback:
+        try:
+            container.seek(origin + int(fallback / stream.time_base) - 1, stream=stream)
+            # Bound the tail probe and compare presentation order, not decode order.
+            for index, packet in enumerate(container.demux(stream)):
+                if index >= 4096:
+                    return fallback
+                if packet.pts is not None and (last is None or packet.pts > last.pts):
+                    last = packet
+        except av.FFmpegError:
+            return fallback
+    if last is not None and last.pts >= origin and last.duration and last.duration > 0:
+        return float((last.pts + last.duration - origin) * stream.time_base)
+    return fallback
 
 
-def video_frames(path: str, count: int, start: float = 0.0, end: float | None = None) -> tuple[list[tuple[float, Image.Image]], float]:
+def video_frames(path: str, count: int, start: float = 0.0, end: float | None = None, *,
+                 at_s: list[float] | None = None) -> tuple[list[tuple[float, Image.Image]], float]:
+    """Sample displayed frames at elapsed seconds or evenly spaced midpoints, labelled by relative PTS."""
+    if not math.isfinite(start) or (end is not None and not math.isfinite(end)):
+        raise ValueError("video sample times must be finite")
     with av.open(path) as container:
+        if not container.streams.video:
+            raise ValueError("no video stream")
         stream = container.streams.video[0]
-        duration = video_duration(container)
-        end = min(end if end is not None else duration, duration)
-        start = max(0.0, min(start, end))
-        times = [start + (end - start) * (i + 0.5) / count for i in range(count)]
+        base = stream.time_base
+        origin = stream.start_time
+        if origin is None:
+            first = next(container.decode(stream), None)
+            if first is None or first.pts is None:
+                raise ValueError("missing video start timestamp")
+            origin = first.pts
+        duration = video_duration(container, origin)
+        stop = stream.duration or Fraction(str(duration)) / base
+        if at_s is not None:
+            ticks = [Fraction(str(t)) / base for t in at_s]
+            if ticks[-1] >= stop:
+                raise ValueError("at_s must be before the end of the video")
+        else:
+            # Form midpoints in ticks so an exact frame boundary stays on that frame.
+            if end is not None:
+                stop = max(0, min(stop, Fraction(str(end)) / base))
+            begin = max(0, min(stop, Fraction(str(start)) / base))
+            step = Fraction(stop - begin, count)
+            ticks = [begin + (2 * i + 1) * step / 2 for i in range(count)]
         frames = []
-        for at in times:
-            container.seek(int(at / stream.time_base), stream=stream)
-            for frame in container.decode(stream):
-                if frame.time is None or frame.time >= at - 0.05:
-                    frames.append((at, frame.to_image()))
+        for i, tick in enumerate(ticks):
+            target = origin + int(tick)
+            # Decode nearby samples together, but still seek across long gaps.
+            if i == 0 or (tick - ticks[i - 1]) * base > 1:
+                container.seek(target, stream=stream)
+                decoded = container.decode(stream)
+                current = None
+                following = next(decoded, None)
+            while following is not None:
+                if following.pts is None:
+                    raise ValueError("missing video frame timestamp")
+                if following.pts > target:
                     break
-    if not frames:
-        raise ValueError("video has no frames")
+                current = following
+                following = next(decoded, None)
+            if current is None or current.is_corrupt:
+                raise ValueError("cannot verify video sample")
+            frames.append((float((current.pts - origin) * base), _display_frame(current)))
     return frames, duration
+
+
+def _short_frames(container, stream, mode):
+    max_pixels = 4096 * 2160
+    codec = stream.codec_context
+    if codec.width * codec.height > max_pixels:
+        raise ValueError(f"{mode} supports up to 8,847,360 pixels per frame")
+    for index, frame in enumerate(container.decode(stream)):
+        if index >= 900:
+            raise ValueError(f"{mode} supports up to 900 frames")
+        if frame.width * frame.height > max_pixels:
+            raise ValueError(f"{mode} supports up to 8,847,360 pixels per frame")
+        if frame.pts is None or frame.is_corrupt:
+            raise ValueError(f"cannot verify {mode} frame or presentation timestamp")
+        yield frame
+
+
+def _reversal(left, center, right):
+    """Per channel, discount change that persists between the outer frames."""
+    enter = ImageChops.difference(left, center)
+    leave = ImageChops.difference(center, right)
+    drift = ImageChops.difference(left, right)
+    pulse = ImageChops.subtract(ImageChops.darker(enter, leave), drift)
+    grid = pulse.resize((8, 8), Image.Resampling.BOX)
+    return max((max(grid.getpixel((x, y))), x, y) for y in range(8) for x in range(8))
+
+
+def transient_frames(path: str):
+    """Rank interior frames only. Keep one window and the best triplet, never the full clip."""
+    with av.open(path) as container:
+        if not container.streams.video:
+            raise ValueError("no video stream")
+        stream = container.streams.video[0]
+        window, previews = deque(maxlen=3), deque(maxlen=3)
+        best = None
+        for count, frame in enumerate(_short_frames(container, stream, "transient"), 1):
+            geometry = frame.width, frame.height, _display_op(frame)
+            if count == 1:
+                origin = stream.start_time if stream.start_time is not None else frame.pts
+                size = geometry
+            elif frame.pts <= window[-1].pts or geometry != size:
+                raise ValueError("transient requires increasing timestamps and fixed frame geometry")
+            window.append(frame)
+            # Normalize cells before comparing. Keep the three originals for full-size review.
+            sample = frame.to_image(width=128, height=128, interpolation="AREA")
+            op = geometry[2]
+            previews.append(sample.transpose(op) if op is not None else sample)
+            if count >= 3:
+                score, x, y = _reversal(*previews)
+                if best is None or score > best[0]:
+                    best = score, x, y, list(window)
+        if best is None:
+            raise ValueError("transient requires at least three frames")
+        score, x, y, chosen = best
+        frames = [(float((f.pts - origin) * stream.time_base), _display_frame(f)) for f in chosen]
+        w, h = frames[1][1].size
+        if min(w, h) < 8:
+            raise ValueError("transient requires a fixed display size of at least 8x8")
+        box = [x * w // 8, y * h // 8, (x + 1) * w // 8, (y + 1) * h // 8]
+        return frames, video_duration(container, origin, last=frame), {
+            "frames_scanned": count, "score": score, "box_px": box if score else None,
+        }
 
 
 def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
@@ -59,25 +204,19 @@ def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
             raise ValueError("no video stream")
         stream = container.streams.video[0]
         head, tail = [], deque(maxlen=2)
-        max_pixels = 4096 * 2160
-        if stream.width * stream.height > max_pixels:
-            raise ValueError("loop_boundary supports up to 8,847,360 pixels per frame")
-        for index, frame in enumerate(container.decode(stream)):
-            if index >= 900:
-                raise ValueError("loop_boundary supports up to 900 frames")
-            if frame.width * frame.height > max_pixels:
-                raise ValueError("loop_boundary supports up to 8,847,360 pixels per frame")
-            if frame.time is None or frame.is_corrupt:
-                raise ValueError("cannot verify loop frame or presentation timestamp")
+        for index, frame in enumerate(_short_frames(container, stream, "loop_boundary")):
             if index < 2:
                 head.append(frame)
             else:
                 tail.append(frame)
         if len(head) < 2:
             raise ValueError("loop_boundary requires at least two frames")
+        origin = stream.start_time if stream.start_time is not None else head[0].pts
+        duration = video_duration(container, origin, last=tail[-1] if tail else head[-1])
         if not tail:
             tail.append(head.pop())
-        return [(f.time, f.to_image()) for f in [*tail, *head]], video_duration(container)
+        return [(float((f.pts - origin) * stream.time_base), _display_frame(f))
+                for f in [*tail, *head]], duration
 
 
 def loop_change(frames: list[tuple[float, Image.Image]]) -> dict | None:
@@ -102,25 +241,32 @@ def loop_change(frames: list[tuple[float, Image.Image]]) -> dict | None:
     return region
 
 
-def contact_sheet(frames: list[tuple[float, Image.Image]], size: int, *, precise: bool = False) -> Image.Image:
+def contact_sheet(frames: list[tuple[float, Image.Image]], size: int, *, precise: bool = False,
+                  crop_box: list[int] | None = None) -> Image.Image:
     cols = math.ceil(math.sqrt(len(frames)))
     rows = math.ceil(len(frames) / cols)
-    cell = size // cols
-    w, h = frames[0][1].size
-    if precise:
-        cell = min(cell, max(1, int(size / rows * w / h)))
-    ch = max(1, round(cell * h / w))
-    if precise:
-        ch = min(ch, size // rows)
+    # Keep time labels off the artwork, even for a very narrow detail.
+    labels = [f"{at:.3f}s" if precise else f"{at:.1f}s" for at, _ in frames]
+    font = ImageFont.load_default()
+    caption = 20
+    label_width = max(math.ceil(font.getlength(label)) for label in labels) + 8
+    max_w, max_h = size // cols, size // rows - caption
+    sizes = []
+    for _, image in frames:
+        w, h = image.size if crop_box is None else (crop_box[2] - crop_box[0], crop_box[3] - crop_box[1])
+        scale = min(max_w / w, max_h / h)
+        sizes.append((max(1, round(w * scale)), max(1, round(h * scale))))
+    cell = max(label_width, *(w for w, _ in sizes))
+    ch = max(h for _, h in sizes) + caption
     sheet = Image.new("RGB", (cell * cols, ch * rows))
     draw = ImageDraw.Draw(sheet)
-    for i, (at, im) in enumerate(frames):
+    for i, ((_, im), (w, h), label) in enumerate(zip(frames, sizes, labels)):
         x, y = (i % cols) * cell, (i // cols) * ch
-        sheet.paste(im.convert("RGB").resize((cell, ch)), (x, y))
-        label = f"{at:.3f}s" if precise else f"{at:.1f}s"
-        width = max(52, math.ceil(draw.textlength(label)) + 8) if precise else 52
-        draw.rectangle((x, y, x + width, y + 16), fill="black")
-        draw.text((x + 4, y + 2), label, fill="white")
+        # Isolate source pixels before resampling. Keep at most one extra full-size crop.
+        if crop_box is not None:
+            im = im.crop(crop_box)
+        sheet.paste(im.resize((w, h)), (x + (cell - w) // 2, y + (ch - caption - h) // 2))
+        draw.text((x + 4, y + ch - caption + 2), label, fill="white", font=font)
     return sheet
 
 
@@ -219,7 +365,7 @@ def render_attachment(url: str) -> dict:
             raise ImageUnreadable(str(exc)) from exc
         raise
     if path.lower().endswith(VIDEO_EXT):
-        return jpeg(contact_sheet(video_frames(path, SHEET_FRAMES)[0], _ATTACH_MAX_PX))
+        return jpeg(contact_sheet(video_frames(path, SHEET_FRAMES)[0], _ATTACH_MAX_PX, precise=True))
     with open(path, "rb") as handle:
         data = handle.read()
     try:

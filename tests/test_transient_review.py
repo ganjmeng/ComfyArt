@@ -1,0 +1,67 @@
+from fractions import Fraction
+
+import av
+import pytest
+from PIL import Image
+
+
+FLASH_BOX = (40, 24, 48, 30)
+
+
+def _clip(base, ticks, *, flash=None):
+    folder = base / "output" / "comfyart"
+    folder.mkdir(parents=True, exist_ok=True)
+    with av.open(str(folder / "transient.mkv"), "w") as out:
+        stream = out.add_stream("ffv1", rate=2)
+        codec = stream.codec_context
+        codec.width, codec.height, codec.pix_fmt = 64, 48, "yuv420p"
+        for tick in ticks:
+            image = Image.new("RGB", (64, 48), "black")
+            if tick == flash:
+                image.paste("white", FLASH_BOX)
+            frame = av.VideoFrame.from_image(image)
+            frame.pts, frame.time_base = tick, Fraction(1, 2)
+            for packet in stream.encode(frame):
+                out.mux(packet)
+        for packet in stream.encode():
+            out.mux(packet)
+    return "/api/view?filename=transient.mkv&subfolder=comfyart&type=output"
+
+
+async def test_transient_review_finds_a_local_flash_in_the_penultimate_frame(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    tool = TOOLS["view_video"]
+    url = _clip(fresh_user_dir, [8, 9, 10, 12, 15, 16], flash=15)
+    crop = {"x": 32, "y": 18, "width": 24, "height": 18}
+    result = await tool["handler"]({"url": url, "transient": True, "crop": crop})
+    assert result["frames_at_s"] == [2, 3.5, 4]
+    assert result["crop_px"] == [32, 18, 56, 36]
+    assert result["transient"]["box_px"] == list(FLASH_BOX)
+    assert result["transient"]["frames_scanned"] == 6
+    assert result["transient"]["score"] > 0
+    assert tool["inputSchema"]["properties"]["transient"]["type"] == "boolean"
+
+
+async def test_transient_review_returns_three_frames_on_a_static_clip(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    url = _clip(fresh_user_dir, [8, 9, 12])
+    result = await TOOLS["view_video"]["handler"]({"url": url, "transient": True})
+    assert result["frames_at_s"] == [0, 0.5, 2]
+    assert result["transient"]["frames_scanned"] == 3
+    assert result["transient"]["score"] == 0
+    assert result["transient"]["box_px"] is None
+
+
+async def test_transient_review_rejects_conflicts_and_requires_three_frames(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    args = {"url": _clip(fresh_user_dir, [8, 9, 10]), "transient": True}
+    for conflict in ({"at_s": [0]}, {"loop_boundary": True}, {"frames": 3}, {"start": 0}, {"end": 1}):
+        with pytest.raises(ValueError, match="transient"):
+            await view({**args, **conflict})
+    args["url"] = _clip(fresh_user_dir, [8, 9])
+    with pytest.raises(ValueError, match="transient"):
+        await view(args)
