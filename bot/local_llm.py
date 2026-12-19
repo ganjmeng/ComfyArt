@@ -3314,6 +3314,11 @@ class LocalLlmProvider(AgentProvider):
             skip = single_image_skip(_tool_base(name), args.get("skill") or current_skill, lang,
                                      base_gens + accepted_single, call_preset,
                                      user_text=getattr(turn, "goal_text", ""))
+            if _tool_base(name) == "export_artboard" and "reviewed_artboard" not in args:
+                # A reviewed binding is checked against the selected board by the MCP handler.
+                from .self_check import PREVIEW_HOLD, deferred_preview_export
+                if deferred_preview_export(getattr(turn, "goal_text", "")):
+                    skip = PREVIEW_HOLD["zh" if lang == "zh" else "en"]
             if skip is None and _tool_base(name) == "generate_image" and is_single(
                     args.get("skill") or current_skill, call_preset):
                 accepted_single += 1

@@ -1,5 +1,7 @@
 """Accept only persisted PNG export receipts backed by an editable live artboard."""
 
+import base64
+import io
 import json
 from hashlib import sha256
 
@@ -7,6 +9,9 @@ import folder_paths
 import pytest
 from PIL import Image
 
+from ComfyArt.api import reviewed_artboard
+from ComfyArt.api.bot_send import compose_provider_text
+from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.bot import agent_loop, local_llm
 from ComfyArt.bot.self_check import ArtboardState, TextReplacement, check, missing_note
 from test_agent_budget_391 import Rig, calls, card, reply, stop_of
@@ -556,6 +561,113 @@ def test_export_wait_ends_after_answer_or_delivery_attempt(prompt):
               "text": json.dumps({"status": "answered"})}
     assert check(prompt, [answer]).missing == 1
     assert check(prompt, export_blocks(), canvas_export_revisions=LIVE).passed
+
+
+PREVIEW_ZH = "只用可编辑图层排版。先给我看预览，等我确认后再导出画板为 PNG。"
+PREVIEW_EN = "Use native shapes only. Show me a preview. Wait for my approval before exporting the artboard as a PNG."
+
+
+@pytest.mark.parametrize("goal,delivery", [
+    pytest.param(PREVIEW_ZH, "preview", id="zh-preview"),
+    pytest.param(PREVIEW_EN, "preview", id="en-preview"),
+    pytest.param(PREVIEW_ZH, "premature-export", id="zh-premature-export"),
+    pytest.param(PREVIEW_EN, "premature-export", id="en-premature-export"),
+    pytest.param(PREVIEW_ZH, "invalid-review", id="zh-invalid-review"),
+    pytest.param(PREVIEW_EN, "invalid-review", id="en-invalid-review"),
+])
+async def test_preview_before_export_waits_after_editing(monkeypatch, goal, delivery):
+    preview = io.BytesIO()
+    Image.new("RGB", (32, 18), "white").save(preview, "PNG")
+    image_url = "data:image/png;base64," + base64.b64encode(preview.getvalue()).decode("ascii")
+    writes = [
+        ("create_frame", {"width": 2048, "height": 1152}),
+        ("place_image", {"id": "loose:0", "frame": FRAME, "width": 500, "height": 300}),
+        ("add_shape", {"kind": "rect", "frame": FRAME, "x": 20, "y": 20, "width": 100, "height": 70}),
+    ]
+    rendered = ("view_canvas", {"ids": [FRAME]})
+    question = ("ask_user", {"prompt": "Which color?", "options": [{"id": "blue", "label": "Blue"},
+                                                                    {"id": "red", "label": "Red"}]})
+    request = ({**REQUEST, "reviewed_artboard": {"ask_id": "color-question", "question_id": "color"}}
+               if delivery == "invalid-review" else REQUEST)
+    payloads = {"create_frame": {"id": FRAME}, "place_image": {"id": "shape:photo"},
+                "add_shape": {"id": "shape:editable"}, "get_canvas": live_artboard(),
+                "ask_user": {"status": "answered", "ask_id": "color-question", "selected": ["blue"]}}
+    monkeypatch.setattr(reviewed_artboard, "_owned_turn", lambda _: (None, {}))
+    monkeypatch.setattr(reviewed_artboard, "_blocks", lambda *_: [{
+        "type": "ask", "kind": reviewed_artboard.bot_asks.QUESTION_KIND, **payloads["ask_user"],
+    }])
+
+    async def tool(name, args):
+        if name == "view_canvas":
+            return json.dumps({"id": FRAME, "width": 32, "height": 18}), [image_url]
+        if name == TOOL:
+            try:
+                return json.dumps(await canvas.TOOLS[TOOL]["handler"](args)), []
+            except ValueError as error:
+                return f"[tool error] {error}", []
+        return json.dumps(payloads[name]), []
+
+    closing = "The preview is ready. I'll wait for your approval."
+    expected = [*writes, rendered]
+    if delivery != "preview":
+        expected.append(question)
+    steps = [calls(operation) for operation in expected]
+    if delivery != "preview":
+        steps.append(calls((TOOL, request)))
+    for index, step in enumerate(steps):
+        step["choices"][0]["message"]["tool_calls"][0]["id"] = f"preview-step-{index}"
+    rig = Rig(monkeypatch, [*steps, reply(closing)])
+
+    async def mcp(_session, _endpoint, name, args):
+        rig.mcp.append((name, args))
+        return await tool(name, args)
+
+    monkeypatch.setattr(rig.p, "_mcp_call_tool", mcp)
+    result, events = await rig.send(compose_provider_text(goal, skill_id="banner-design-director"), goal=goal)
+    assert rig.n == len(steps) + 1 and not rig.paid_mcp()
+    if delivery == "invalid-review":
+        receipt, = [event for event in events if event.t == "tool_result" and event.name == TOOL]
+        assert (TOOL, request) in rig.mcp
+        assert receipt.is_error and "artboard review is pending or missing" in receipt.text
+        assert result.run["self_check"].get("reason") != "awaiting_input"
+        return
+    assert rig.mcp == expected
+    assert result.run["self_check"] == {"self_check": "skip", "reason": "awaiting_input"}
+    assert [event.text for event in events if event.t == "delta"] == [closing]
+    preview_result, = [event for event in events if event.t == "tool_result" and event.name == "view_canvas"]
+    assert not preview_result.is_error
+    if delivery == "premature-export":
+        receipt, = [event for event in events if event.t == "tool_result" and event.name == TOOL]
+        assert not receipt.is_error
+
+
+@pytest.mark.parametrize("case", ["ready", "wrong-target", "crop", "unreviewed-edit", "failed-edit", "failed-export", "no-wait"])
+def test_preview_before_export_requires_a_current_whole_artboard_preview(case):
+    goal = "Show me a preview. Wait for my confirmation before exporting the artboard as a PNG."
+
+    def tool(name, call, args, receipt, status="success"):
+        return [
+            {"type": "tool_use", "name": name, "id": call, "input": args},
+            {"type": "tool_result", "name": name, "id": call, "status": status, "text": json.dumps(receipt)},
+        ]
+
+    target = "shape:other" if case == "wrong-target" else FRAME
+    args = {"ids": [target]}
+    if case == "crop":
+        args["crop"] = {"x": 0, "y": 0, "width": 32, "height": 18}
+    blocks = tool("create_frame", "frame", {}, {"id": FRAME})
+    blocks += tool("view_canvas", "preview", args, {"id": target, "width": 32, "height": 18})
+    if case in ("unreviewed-edit", "failed-edit"):
+        status = "error" if case == "failed-edit" else "success"
+        blocks += tool("add_shape", "edit", {"frame": FRAME}, {"id": "shape:editable"}, status)
+    if case == "failed-export":
+        blocks += export_blocks(result_status="error")
+    if case == "no-wait":
+        goal = "Show me a preview and export the artboard as a PNG."
+    result = check(goal, blocks)
+    assert result.awaiting_input is (case == "ready")
+    if case == "no-wait":
+        assert result.applies and not result.passed
 
 
 @pytest.mark.parametrize("goal", [

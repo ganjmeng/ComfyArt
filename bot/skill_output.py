@@ -1887,7 +1887,7 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
 _NATIVE_ONLY = re.compile(
     r"(?:(?:补充描述|Additional Details)[:：]\s*)?"
     r"(?:(?:请\s*)?[仅只](?:使用|用)\s*"
-    r"(?:原生画板(?:的(?:独立)?(?:几何)?图层)?|原生形状|(?:原生|可编辑)图层)"
+    r"(?:原生画板(?:的(?:独立)?(?:几何)?图层)?|原生形状|(?:原生|可编辑)图层)(?:排版|排字)?"
     r"|(?:please\s+)?(?:(?:only\s+use|use\s+only)\s+native\s+(?:artboards?|shapes?|layers?)"
     r"|(?:use\s+)?native\s+(?:artboards?|shapes?|layers?)\s+only))",
     re.I,
@@ -1910,9 +1910,14 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
     finished visual review (#982 design 6874380577)."""
     sid = resolve(name)
     if sid and is_single(sid, preset_id) and _native_only(sid, user_text):
+        from .self_check import deferred_preview_export
         hint = ("Output lock: one native editable artboard. Follow the skill's visual direction, "
                 "but use create_frame and editable layers instead of image generation. "
-                "Honor the requested dimensions, inspect with view_canvas, then export_artboard.")
+                "Honor the requested dimensions and inspect with view_canvas. ")
+        if deferred_preview_export(own_user_text(user_text)):
+            hint += "Show the preview and wait for user approval. Do not export yet."
+        else:
+            hint += "Use export_artboard only if the user requests a PNG now."
     else:
         hint = _run_hint_declared(name, user_text, ref_image, preset_id)
     note = str((OUTPUTS.get(sid) or {}).get("provisional") or "") if sid else ""
@@ -1937,8 +1942,8 @@ def single_image_skip(tool: str, skill: object, lang: str, generated: int,
     if _native_only(sid, user_text):
         if base == "create_frame":
             return None
-        return ("用户只要求原生可编辑图层。请在画板内创作并导出，不要生成图片。" if lang == "zh" else
-                "Native editable layers only. Compose and export the artboard without image generation.")
+        return ("用户只要求原生可编辑图层。请在画板内创作，不要生成图片。" if lang == "zh" else
+                "Native editable layers only. Compose the artboard without image generation.")
     if base == "generate_image" and generated < 1:
         return None
     row = OUTPUTS[sid]

@@ -510,9 +510,9 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "f173e3b00890978c843f2e664ce61b52c0d45bdc166c23fe58c7dc8b3d1f457a",  # #1093 explicit native artboard delivery
+    "bot/skill_output.py": "d982cfa40fa2f18d484ba202a2aff9c77185ee4d505876c3a82dfe46851815c4",  # #1659 preview before export
     "api/portrait_studio.py": "05c27e78001f95098b97bc432d6a90c71d64a5db23de713b9cd97c59e70c4c1c",  # #1368 reference framing
-    "bot/self_check.py": "f4525ff3a08d1ab3375087d205723625a1bb1367a837cb352d3f674743513431",  # #1452 standalone exports and coordinated exclusions
+    "bot/self_check.py": "9dc4cbe51fbc3f32871ad1d39cd37c8b39b7987f66044e3b5f4bccb9e7ce1a59",  # #1659 preview before export
 }
 
 

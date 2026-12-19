@@ -311,12 +311,12 @@ class SelfCheck:
         return bool(self.goal) and not self.passed and self.pending > 0 and self.missing == 0
 
     def to_dict(self) -> dict:
-        if not self.goal:
-            return {"self_check": "skip"}
         if self.cancelled:
             return {"self_check": "skip", "reason": "user_cancelled"}
         if self.awaiting_input:
             return {"self_check": "skip", "reason": "awaiting_input"}
+        if not self.goal:
+            return {"self_check": "skip"}
         out = {"self_check": "pass" if self.passed else "pending" if self.in_flight else "fail",
                "kind": self.goal.kind,
                "expected": self.goal.count, "generated": self.generated, "placed": self.placed,
@@ -473,6 +473,68 @@ def _quoted_or_generated(blocks: list[dict]) -> bool:
         if _tool_base(str(b.get("name") or "")) in paid:
             return True
     return False
+
+
+_PREVIEW_FIRST = re.compile(
+    r"(?:^|[。！？.!?；;\n，,：:])\s*(?:[请請]|please\s+)?"
+    r"(?:先(?:[给給]我看|看|展示|[给給]我)?[预預][览覽]|show (?:me )?(?:a |the )?preview\b|preview first\b)",
+    re.I,
+)
+PREVIEW_HOLD = {
+    "zh": "尚未导出。请展示画板预览，等待用户确认后再导出。",
+    "en": "No file exported. Show the artboard preview and wait for approval before exporting.",
+}
+
+
+def deferred_preview_export(text: str) -> Optional[str]:
+    """Return the deferred export target only for an explicit preview and export-specific wait."""
+    text = _TEXT_LITERALS.sub(" ", _delivery_scope(text or ""))
+    if _PREVIEW_FIRST.search(text):
+        for match in _WAIT_FOR_EXPORT.finditer(text):
+            tail = text[match.end():]
+            before = re.match(r"\s+before\s+export(?:ing)?\b", tail, re.I)
+            if before or match[0].endswith(("导出", "導出", "匯出")):
+                target = _SENTENCE_END.split(tail[before.end():] if before else tail, maxsplit=1)[0]
+                return target.strip() or "artboard"
+    return None
+
+
+def _preview_ready(blocks: list[dict]) -> bool:
+    """Only a successful preview after the last layout edit can close the draft stage."""
+    from .local_llm import _NON_CANVAS_WRITE_TOOLS, _json_obj, _tool_base
+
+    frames, previews = set(), set()
+    pending = {}
+    for block in blocks:
+        if not isinstance(block, dict):
+            continue
+        name = _tool_base(str(block.get("name") or ""))
+        key = (name, block.get("id"))
+        if block.get("type") == "tool_use":
+            pending[key] = block.get("input") or {}
+            continue
+        if block.get("type") != "tool_result":
+            continue
+        args = pending.pop(key, {})
+        text = block.get("text") or ""
+        if block.get("status") != "success":
+            return False
+        if name == "export_artboard" and text in PREVIEW_HOLD.values():
+            continue
+        if name == "view_canvas":
+            info = _json_obj(text) or {}
+            target = info.get("id")
+            if (isinstance(target, str) and args.get("ids") == [target] and "crop" not in args
+                    and all(type(info.get(k)) is int and info[k] > 0 for k in ("width", "height"))):
+                previews.add(target)
+        elif name in {"create_frame", "place_image", "add_shape", "add_gradient_shape", "add_text", "update_shapes"}:
+            target = (_json_obj(text) or {}).get("id") if name == "create_frame" else args.get("frame")
+            if isinstance(target, str) and target:
+                frames.add(target)
+            previews.clear()
+        elif name not in _NON_CANVAS_WRITE_TOOLS or name == "confirm_plan":
+            return False
+    return not pending and bool(frames) and frames <= previews
 
 
 def _has_delivery_attempt(blocks: list[dict]) -> bool:
@@ -800,7 +862,7 @@ def _failed_placements(blocks: list[dict], exports: dict[str, ArtboardState]) ->
 
 def _native_exports(
     goal_text: str, goal: Optional[Goal], blocks: list[dict], *, generation_done: bool = False,
-    review_frames: Optional[ReviewReader] = None,
+    review_frames: Optional[ReviewReader] = None, deferred: Optional[str] = None,
 ) -> tuple[Optional[Goal], dict[str, ArtboardState], set[str]]:
     from .local_llm import _json_obj, _tool_base
 
@@ -813,7 +875,9 @@ def _native_exports(
                        if not _PLACED_SOURCE.match(text, match.start()))
     )):
         return None, {}, set()
-    raw_clauses = _export_clauses(raw)
+    # "等我确认后再导出…" and "before exporting…" are not standalone imperatives.
+    # A failed preview must not send the planner back to paid generation.
+    raw_clauses = _export_clauses(raw) or ([deferred] if deferred else [])
     clauses = [(raw_clause, clause) for raw_clause in raw_clauses
                if _EXPORT_TARGET.search(clause := _CANVAS_REFERENCE.sub(" ", raw_clause))]
     request = _EXPORT_DIMENSIONS.sub(" ", text)
@@ -928,11 +992,15 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     """Count successful generations and shapes placed on the canvas (from tool results). When
     `canvas_ids` is given, a placed shape must also still exist on the canvas."""
     replacements, goal_text = _requested_text_replacements(_delivery_scope(goal_text or ""))
+    deferred = deferred_preview_export(goal_text)
+    if deferred and _preview_ready(blocks or []):
+        return SelfCheck(None, awaiting_input=True)
     if (_WAIT_FOR_EXPORT.search(goal_text or "") and _export_clauses(goal_text or "")
             and not _has_delivery_attempt(blocks) and not _latest_ask_answered(blocks)):
         return SelfCheck(None, awaiting_input=True)
     goal = parse_goal(goal_text)
-    native_goal, exports, required = _native_exports(goal_text, goal, blocks or [], review_frames=review_frames)
+    native_goal, exports, required = _native_exports(
+        goal_text, goal, blocks or [], review_frames=review_frames, deferred=deferred)
     generated = None
     if not native_goal:
         pair = _STILL_AND_VIDEO.search(goal_text)
