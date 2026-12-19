@@ -397,6 +397,9 @@ def _view_canvas_key(name: str, args: dict) -> str:
     if _tool_base(name) != "view_canvas":
         return ""
     ids = args.get("ids") if isinstance(args, dict) else None
+    # A prior pixel preview has no color receipts for new sampling coordinates.
+    if isinstance(args, dict) and "sample_points" in args:
+        return ""
     # Installed files can change independently of the page, including under the same id and path.
     if isinstance(args, dict) and "skill_image" in args:
         return ""

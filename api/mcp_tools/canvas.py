@@ -298,9 +298,40 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
     return pairs
 
 
+def _sample_preview(result: dict, points: list[dict]) -> list[dict]:
+    """Measure the same rendered pixels as the preview, including any crop or flip."""
+    images = result.get("_images")
+    if not isinstance(images, list) or len(images) != 1 or images[0].get("mime") != "image/png":
+        raise ValueError("Sampling requires one PNG preview")
+    encoded = images[0].get("data")
+    if not isinstance(encoded, str) or len(encoded) > 24 * 1024 * 1024:
+        raise ValueError("Invalid or oversized canvas preview")
+    try:
+        with Image.open(io.BytesIO(base64.b64decode(encoded, validate=True)), formats=["PNG"]) as png:
+            if max(png.size) > 2048 or png.size != (result.get("width"), result.get("height")):
+                raise ValueError("Unverified canvas preview dimensions")
+            if any(p["x"] >= png.width or p["y"] >= png.height for p in points):
+                raise ValueError(f"Use preview pixels x=0..{png.width - 1}, y=0..{png.height - 1}")
+            with png.convert("RGBA") as rgba:
+                samples = []
+                for point in points:
+                    r, g, b, a = rgba.getpixel((point["x"], point["y"]))
+                    samples.append({**point, "hex": f"#{r:02X}{g:02X}{b:02X}" if a else None, "alpha": a})
+                return samples
+    except (OSError, Image.DecompressionBombError) as exc:
+        raise ValueError("Could not decode the canvas preview for sampling") from exc
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        points = None
+        if action == "view_canvas" and "sample_points" in args:
+            points = args.pop("sample_points")
+            if (args.get("contact_sheet") or not isinstance(points, list) or not 1 <= len(points) <= 12
+                    or any(not isinstance(p, dict) or p.keys() != {"x", "y"}
+                           or any(type(v) is not int or v < 0 for v in p.values()) for p in points)):
+                raise ValueError("Use 1–12 integer sample_points {x,y} on one preview, not a contact sheet")
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
@@ -412,6 +443,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if points:
+            result["color_samples"] = await asyncio.to_thread(_sample_preview, result, points)
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:
@@ -1252,6 +1285,11 @@ SPECS: dict[str, dict] = {
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
         "against the original for cut strokes; intentional bleed is fine.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
+         "sample_points": {"type": "array", "minItems": 1, "maxItems": 12,
+             "items": _schema({k: {"type": "integer", "minimum": 0} for k in ("x", "y")}, ["x", "y"]),
+             "description": "For an exact palette, sample the returned PNG at zero-based pixels from top left "
+             "(after crop and scaling, before model resizing). No contact sheets. color_samples returns x, y, "
+             "hex (#RRGGBB or null if transparent) and alpha (0–255) in order."},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "
