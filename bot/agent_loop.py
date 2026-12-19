@@ -1022,12 +1022,66 @@ def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
     return note
 
 
-def _check_saved_exports(saved: dict[str, tuple[str, str]], text_frames: set[str]) -> tuple[set[str], set[str]]:
+def _title_boxes(canvas: dict, frame: str, size: tuple[int, int], ids: set[str]) -> dict:
+    """Map rounded page bounds to 1x PNG coordinates, only for direct children."""
+    shapes = {s["id"]: s for s in canvas.get("shapes", [])
+              if isinstance(s, dict) and isinstance(s.get("id"), str)}
+    board = shapes.get(frame, {})
+    if (board.get("type") != "frame" or (board.get("width"), board.get("height")) != size
+            or not all(type(board.get(k)) is int for k in ("x", "y"))):
+        return {}
+    boxes = {}
+    for sid in ids:
+        layer = shapes.get(sid, {})
+        if (layer.get("type") != "ca-text" or layer.get("frame") != frame
+                or not all(type(layer.get(k)) is int for k in ("x", "y", "width", "height"))):
+            continue
+        x, y = layer["x"] - board["x"], layer["y"] - board["y"]
+        boxes[sid] = (x, y, x + layer["width"], y + layer["height"], layer.get("text_color"))
+    return boxes
+
+
+def _flat_region(image, box) -> bool:
+    if box[0] >= box[2] or box[1] >= box[3]:
+        return True
+    with image.crop(box) as area:
+        return ((area.mode == "RGBA" and area.getbbox() is None)
+                or area.getcolors(maxcolors=1) is not None)
+
+
+def _missing_title_ink(image, box) -> bool:
+    x, y, right, bottom, color = box
+    w, h = image.size
+    # Origins and extents are rounded separately. Allow two pixels of slack.
+    left, top, end, base = max(0, x - 2), max(0, y - 2), min(w, right + 2), min(h, bottom + 2)
+    if _flat_region(image, (left, top, end, base)):
+        return True
+    # A wide text box may cross the trim while all letters fit. Require a
+    # mixture of actual text ink and other pixels on an overrun edge.
+    if image.mode not in ("RGB", "RGBA") or not re.fullmatch(r"#[0-9a-fA-F]{6}", str(color)):
+        return False
+    ink = tuple(bytes.fromhex(color[1:])) + ((255,) if image.mode == "RGBA" else ())
+    for crosses, edge in (
+        (x < -2, (0, top, 1, base)),
+        (y < -2, (left, 0, end, 1)),
+        (right > w + 2, (w - 1, top, w, base)),
+        (bottom > h + 2, (left, h - 1, end, h)),
+    ):
+        if crosses:
+            with image.crop(edge) as strip:
+                colors = strip.getcolors(maxcolors=max(strip.size))
+                if colors and len(colors) > 1 and any(pixel == ink for _, pixel in colors):
+                    return True
+    return False
+
+
+def _check_saved_exports(saved: dict[str, tuple[str, str]], text_frames: set[str],
+                         boxes: dict) -> tuple[set[str], set[str], set[str]]:
     """A matching file and text layer cannot prove that ink landed inside the crop."""
     from PIL import Image
     from ..api._common import view_path
 
-    unavailable, blank = set(), set()
+    unavailable, blank, hidden = set(), set(), set()
     for frame, (url, expected_sha) in saved.items():
         try:
             with open(view_path(url), "rb") as png:
@@ -1040,13 +1094,16 @@ def _check_saved_exports(saved: dict[str, tuple[str, str]], text_frames: set[str
                         w, h = image.size
                         if min(w, h) < 4:
                             continue
-                        with image.crop((1, 1, w - 1, h - 1)) as inside:
-                            if (inside.mode == "RGBA" and inside.getbbox() is None
-                                    or inside.getcolors(maxcolors=1) is not None):
-                                blank.add(frame)
+                        if _flat_region(image, (1, 1, w - 1, h - 1)):
+                            blank.add(frame)
+                        else:
+                            # Other artwork cannot attest to ink in the title area.
+                            for sid, box in boxes.get(frame, {}).items():
+                                if _missing_title_ink(image, box):
+                                    hidden.add(sid)
         except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
             unavailable.add(frame)
-    return unavailable, blank
+    return unavailable, blank, hidden
 
 
 def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: int = 0) -> dict:
@@ -1250,7 +1307,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def emit_budget() -> None:
         await emit(BotEvent(t="run_budget", input={"run_id": ctx.run_id, **ctx.budget.ui()}))
 
-    async def goal_check(*, final: bool = False) -> sc_mod.SelfCheck:
+    title_bounds = {}
+
+    async def goal_check(*, final: bool = False, inspect_title: bool = False) -> sc_mod.SelfCheck:
         """Verify tool receipts against the live canvas without adding a chat block."""
         def review_frames():
             from ..api.reviewed_artboard import current_frames
@@ -1260,6 +1319,26 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         pre = sc_mod.check(ctx.goal, ctx.blocks, review_frames=review_frames)
         if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
             return pre
+        frame = pre.goal.authored_frame
+        export = pre.artboard_exports.get(frame)
+        titles = {sid for sid, target in pre.text_replacements.items() if target.frame_id == frame}
+        boxes = {}
+        if ((final or inspect_title) and frame and export and export.saved_png
+                and frame in pre.failed_text_frame_ids and 0 < len(titles) <= 32):
+            # The revision-only response omits child bounds. Read just the requested
+            # IDs before checking the live revision. Reuse only within that revision.
+            key = (frame, export.content_revision, frozenset(titles))
+            if key not in title_bounds:
+                try:
+                    raw, _ = await provider._mcp_call_tool(
+                        session, turn.mcp_endpoint, "get_canvas", {"ids": [frame, *sorted(titles)]})
+                    bounds = _title_boxes(json.loads(raw), frame, export.size, titles)
+                except Exception:
+                    bounds = {}  # Older adapters: keep the existing whole-image check.
+                if bounds:
+                    title_bounds.clear()
+                    title_bounds[key] = bounds
+            boxes[frame] = title_bounds.get(key, {})
         args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
         if pre.goal.motif_frame:
             args["_verify_motif"] = pre.goal.motif_frame
@@ -1290,14 +1369,16 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         verified = data.get("verified_text_ids")
         verified_ids = {sid for sid in verified if isinstance(sid, str)} if isinstance(verified, list) else None
         unavailable = None
-        if final and states:
+        if (final or boxes) and states:
             saved = {frame: export.saved_png for frame, export in pre.artboard_exports.items()
                      if export.saved_png is not None and states.get(frame) == export}
             if saved:
                 # The preliminary check has no live IDs yet. Only inspect boards
                 # with quoted insertions pending proof, never plain background exports.
-                unavailable, blank = await to_thread(_check_saved_exports, saved, set(pre.failed_text_frame_ids))
-                if blank and verified_ids:
+                unavailable, blank, hidden = await to_thread(
+                    _check_saved_exports, saved, set(pre.failed_text_frame_ids), boxes)
+                if verified_ids:
+                    verified_ids.difference_update(hidden)
                     verified_ids.difference_update(sid for sid, target in pre.text_replacements.items()
                                                    if target.frame_id in blank)
         layers = None
@@ -1422,7 +1503,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
             frame = title_frame = None
             if verify_composition and replay is None:
-                current = await goal_check()
+                current = await goal_check(inspect_title=True)
                 frame = current.missing_motif_frame
                 if current.canvas_checked and current.failed_text_frame_ids:
                     title_frame = current.failed_text_frame_ids[0]
@@ -1440,11 +1521,13 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         "review, Done and next-step template for native exports. Do not call get_canvas "
                         "or export again. The app checks the artboard revision. Otherwise continue or ask.")
                 if title_frame:
-                    hint = (f"画板 {title_frame} 的指定文字尚未核实。对照用户原文检查该画板的可编辑文字。"
-                            "用 update_shapes 原位改正错字，仅在缺少图层时用 add_text 补齐，保留其他内容。"
+                    hint = (f"画板 {title_frame} 的指定文字尚未核实。对照用户原文检查该画板的可编辑文字，确认文字在画板内且未被遮挡。"
+                            "用 update_shapes 修正已有文字或位置，移动时使用页面坐标。仅在缺少图层时用 add_text 补齐，保留其他内容。"
                             "用 view_canvas 核对构图，修改后用 export_artboard 重新导出。不要付费生成。" if ctx.lang == "zh" else
                             f"Requested wording is unverified on {title_frame}. Compare editable text with the brief. "
-                            "Correct typos in place with update_shapes. Use add_text only for missing layers. "
+                            "Check for clipping or hidden text. "
+                            "Correct existing text or position with update_shapes, using page coordinates for moves. "
+                            "Use add_text only for missing layers. "
                             "Preserve other content. Inspect with view_canvas and use export_artboard after edits. "
                             "Do not call paid tools.")
                 elif frame:

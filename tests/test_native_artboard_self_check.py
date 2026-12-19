@@ -1147,3 +1147,41 @@ async def test_hidden_rectangles_prompt_one_visual_check(monkeypatch, change):
     hints = [i for i, req in enumerate(rig.requests) if marker in req[-1]["content"]]
     assert hints == ([3] if change == "none" else [])
     assert not any(marker in e.text for e in events)
+
+
+@pytest.mark.parametrize("case", ["covered", "outside", "cut", "spare-box", "visible"])
+async def test_title_pixels_inside_the_export(monkeypatch, saved_export_png, case):
+    board = dict(REQUEST, type="frame", x=-321, y=170)
+    x = 2200 if case == "outside" else 100
+    y = 1060 if case in ("cut", "spare-box") else 240
+    ink, sid = "#193451", "shape:headline"
+    layer = dict(id=sid, frame=FRAME, type="ca-text", x=x + board["x"], y=y + board["y"],
+                 width=140, height=130, text_color=ink)
+    path, receipt = saved_export_png()
+    with Image.open(path) as source:
+        image = source.copy()
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((900, 100, 1500, 700), fill="#983150")  # Artwork outside the text box.
+    if case != "covered":
+        draw.rectangle((x, y, x + 80, y + 12), fill=ink)
+        draw.rectangle((x + 34, y, x + 46, y + (112 if case == "cut" else 66)), fill=ink)
+    image.save(path)
+    receipt["sha256"] = sha256(path.read_bytes()).hexdigest()
+
+    def mcp(name, args, _):
+        if name == "get_canvas":
+            if "ids" in args:
+                return json.dumps({"shapes": [board, layer]})
+            return json.dumps(dict(live_artboard(), verified_text_ids=[sid]))
+        return json.dumps({"create_frame": {"id": FRAME}, "add_text": {"id": sid}, TOOL: receipt}[name])
+
+    rig = Rig(monkeypatch, [calls(("create_frame", {"width": 2048, "height": 1152})),
+                            calls(("add_text", dict(frame=FRAME, text="T", x=x, y=y, color=ink))),
+                            calls((TOOL, REQUEST)), reply("已导出。")], mcp=mcp)
+    result, events = await rig.send("只用原生形状和可编辑文字。标题写「T」。导出画板为 PNG。")
+    passed = case in ("visible", "spare-box")
+    assert stop_of(result)["code"] == ("done" if passed else "stuck:self_check_failed")
+    assert [e.text for e in events if e.t == "delta"] == (["已导出。"] if passed else [])
+    assert ("遮挡" in rig.requests[-1][0]["content"]) is not passed
+    assert [a for n, a in rig.mcp if n == "get_canvas" and "ids" in a] == [{"ids": [FRAME, sid]}]
+    assert rig.n == 4 and not rig.paid_mcp()
