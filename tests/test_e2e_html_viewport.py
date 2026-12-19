@@ -24,10 +24,18 @@ pytestmark = pytest.mark.skipif(
 HTML = """<!doctype html>
 <style>
 body { margin: 0; background: #e52b38; }
+picture > img:first-child { display: none; }
 @media (min-width: 700px) { body { background: #2354d8; } }
 </style>
 <body>
-<img hidden src="/preview-probe/resource.png">
+<picture>
+  <source media="(max-width: 600px)" srcset="MOBILE_PNG">
+  <img src="DESKTOP_PNG" width="100" height="100">
+</picture>
+<picture hidden>
+  <source srcset="DESKTOP_PNG 1x, /preview-probe/mixed.png 2x">
+  <img src="/preview-probe/resource.png">
+</picture>
 <script>
 document.body.style.background = '#26a269';
 window.onload = () => document.body.dataset.ready = '1';
@@ -40,6 +48,14 @@ async def test_view_canvas_html_viewport_is_responsive_and_static(app_url, mock_
     chromium = which("chromium")
     if not chromium:
         pytest.skip("Chromium not available")
+
+    def png_url(color):
+        buffer = io.BytesIO()
+        Image.new("RGB", (4, 4), color).save(buffer, "PNG")
+        return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+    mobile_color = (255, 200, 0)
+    desktop_color = (76, 214, 222)
     write_settings(**{"enable-mcp": True})
     async with pw.async_playwright() as playwright:
         browser = await playwright.chromium.launch(executable_path=chromium)
@@ -70,7 +86,9 @@ async def test_view_canvas_html_viewport_is_responsive_and_static(app_url, mock_
                 assert not result.get("isError"), result
                 return result["content"]
 
-            source = HTML.replace("/preview-probe/", urljoin(app_url, "/preview-probe/"))
+            source = (HTML.replace("/preview-probe/", urljoin(app_url, "/preview-probe/"))
+                      .replace("MOBILE_PNG", png_url(mobile_color))
+                      .replace("DESKTOP_PNG", png_url(desktop_color)))
             placed = await call("place_html", html=source, width=390, height=480)
             await page.frame_locator("iframe.ca-embed__html").locator("body[data-ready]").wait_for(
                 state="attached", timeout=6000)
@@ -79,12 +97,13 @@ async def test_view_canvas_html_viewport_is_responsive_and_static(app_url, mock_
             body = page.frame_locator("iframe.ca-embed__html").locator("body")
             assert await body.evaluate("e => e.style.backgroundColor") == "rgb(38, 162, 105)"
             initial_requests = requests.copy()
+            frames = len(page.frames)
 
             raw, _ = await call("view_canvas", ids=[shape_id])
             assert "html_viewport" in json.loads(raw["text"])["review_hint"]
-            for viewport, limit, size, color in (
-                ((390, 480), None, (390, 480), (229, 43, 56)),
-                ((960, 540), 480, (480, 270), (35, 84, 216)),
+            for viewport, limit, size, color, picture_color in (
+                ((390, 480), None, (390, 480), (229, 43, 56), mobile_color),
+                ((960, 540), 480, (480, 270), (35, 84, 216), desktop_color),
             ):
                 options = {} if limit is None else {"max_px": limit}
                 text, png = await call("view_canvas", ids=[shape_id],
@@ -93,11 +112,14 @@ async def test_view_canvas_html_viewport_is_responsive_and_static(app_url, mock_
                 assert meta["id"] == shape_id and meta["html_static"] is True
                 assert (meta["width"], meta["height"]) == size
                 assert meta["html_viewport"] == dict(zip(("width", "height"), viewport))
-                assert "Static" in meta["review_hint"] and meta["omitted"] >= 2
+                assert "Static" in meta["review_hint"] and meta["omitted"] == 3  # Mixed candidate list, remote image and script.
                 assert png["mimeType"] == "image/png"
                 with Image.open(io.BytesIO(base64.b64decode(png["data"]))) as image:
                     assert image.format == "PNG" and image.size == size
-                    assert image.convert("RGB").getpixel((size[0] // 2, size[1] // 2)) == color
+                    pixels = image.convert("RGB")
+                    assert pixels.getpixel((size[0] // 2, size[1] // 2)) == color
+                    assert pixels.getpixel((25, 25)) == picture_color
                 assert requests == initial_requests
+                assert len(page.frames) == frames
         finally:
             await browser.close()
