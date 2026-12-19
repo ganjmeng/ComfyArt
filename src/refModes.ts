@@ -114,15 +114,15 @@ export function refModeFor(model: ModelDef, picked: string | undefined): RefMode
   return picked ? available.find((m) => m.id === picked) ?? null : available[0] ?? null
 }
 
-export function usableRefs(model: ModelDef, refs: string[], picked: Record<string, string>): UsedRef[] {
-  return refs.flatMap((src) => {
+export function usableRefs(model: ModelDef, refs: string[], picked: Record<string, string>) {
+  return refs.flatMap((src, index) => {
     const mode = refModeFor(model, picked[src])
-    return mode ? [{ src, mode }] : []
+    return mode ? [{ src, mode, index }] : []
   })
 }
 
-export function refHints(used: UsedRef[]): string[] {
-  return used.map(({ mode }, i) => mode.hint.replace('{n}', String(i + 1))).filter(Boolean)
+export function refHints(used: UsedRef[], offset = 0): string[] {
+  return used.map(({ mode }, i) => mode.hint.replace('{n}', String(offset + i + 1))).filter(Boolean)
 }
 
 
