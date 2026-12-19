@@ -237,3 +237,67 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()
+
+
+async def test_editor_svg_exports_ellipses_with_distinct_gradient_and_clip_ids(app_url, mock_ws):
+    if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file():
+        pytest.skip("needs built dist")
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            page = await browser.new_page()
+            await page.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
+            await page.goto(app_url + "?project=native-ellipse-svg&new=1")
+            await page.wait_for_function("() => Boolean(window.__caEditor)")
+            result = await page.evaluate("""async () => {
+                const editor = window.__caEditor
+                const ids = ['shape:oval-a', 'shape:ovala']
+                const colors = [['#ff0000', '#550000'], ['#0000ff', '#000055']]
+                editor.createShapes(ids.map((id, index) => ({
+                    id, type: 'ca-shape', x: index * 100, y: 0,
+                    props: {
+                        kind: 'ellipse', w: 80, h: 60, fillType: 'linear', angle: 0,
+                        stops: colors[index].map((color, offset) => ({ color, offset })),
+                        stroke: '#00ff00', strokeWidth: 6, strokeAlign: 'inside',
+                    },
+                })))
+                const { svg } = await editor.getSvgString(ids, { padding: 0, background: false })
+                const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+                const references = (attribute, tag) => {
+                    const elements = [...doc.querySelectorAll(`[${attribute}^="url(#"]`)]
+                    const ids = elements.map(element => element.getAttribute(attribute).slice(5, -1))
+                    return [...new Set(ids)].map(id =>
+                        [...doc.getElementsByTagName(tag)].filter(element => element.id === id).length)
+                }
+                const bitmap = new Image()
+                bitmap.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+                await bitmap.decode()
+                const canvas = document.createElement('canvas')
+                canvas.width = bitmap.width
+                canvas.height = bitmap.height
+                const ctx = canvas.getContext('2d')
+                ctx.drawImage(bitmap, 0, 0)
+                const pixel = (x, y) => [...ctx.getImageData(x, y, 1, 1).data]
+                return {
+                    foreignObject: Boolean(doc.querySelector('foreignObject')),
+                    gradients: references('fill', 'linearGradient'),
+                    clips: references('clip-path', 'clipPath'),
+                    left: [pixel(20, 30), pixel(60, 30)],
+                    right: [pixel(120, 30), pixel(160, 30)],
+                    strokes: [pixel(3, 30), pixel(103, 30)],
+                    gap: pixel(83, 30),
+                }
+            }""")
+            assert not result["foreignObject"]
+            assert result["gradients"] == result["clips"] == [1, 1]
+            (left_light, left_dark), (right_light, right_dark) = result["left"], result["right"]
+            assert left_light[0] > left_dark[0] > 85 and left_light[1:] == left_dark[1:] == [0, 0, 255]
+            assert right_light[2] > right_dark[2] > 85 and right_light[:2] == right_dark[:2] == [0, 0]
+            assert right_light[3] == right_dark[3] == 255
+            assert result["strokes"] == [[0, 255, 0, 255]] * 2
+            assert result["gap"][3] == 0
+        finally:
+            await browser.close()
