@@ -240,6 +240,48 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
     return lines
 
 
+def _recorded_question_answers(block: dict) -> list[dict]:
+    """Only submitted design choices. A restored card has no live tool result."""
+    if (block.get("type") != "ask" or block.get("kind") != bot_asks.QUESTION_KIND
+            or block.get("status") != "answered" or block.get("skipped")):
+        return []
+    questions, answers = block.get("questions"), block.get("answers")
+    if not isinstance(questions, list):
+        return []
+    records = []
+    for question in questions:
+        if not isinstance(question, dict) or question.get("collect_option_reasons"):
+            continue  # Reviews have their own evidence and binding below.
+        qid, prompt = question.get("id"), question.get("prompt")
+        if not isinstance(qid, str) or not isinstance(prompt, str):
+            continue
+        # Flat mirrors are meaningful only for a single question without a map.
+        if isinstance(answers, dict):
+            answer = answers.get(qid)
+        elif answers is None and len(questions) == 1:
+            answer = block
+        else:
+            continue
+        if not isinstance(answer, dict):
+            continue
+        selected, other = answer.get("selected", []), answer.get("other_text")
+        options = question.get("options", [])
+        if not isinstance(selected, list) or not isinstance(options, list):
+            continue
+        labels = {o["id"]: o["label"] for o in options if isinstance(o, dict)
+                  and isinstance(o.get("id"), str) and isinstance(o.get("label"), str)}
+        if any(not isinstance(key, str) or key not in labels for key in selected):
+            continue
+        record = {"ask_id": block.get("ask_id"), "question_id": qid, "prompt": prompt}
+        if selected:
+            record["selected"] = [{"id": key, "label": labels[key]} for key in selected]
+        if question.get("allow_other") and isinstance(other, str) and other.strip():
+            record["other_text"] = other.strip()
+        if selected or "other_text" in record:
+            records.append(record)
+    return records
+
+
 def _recorded_option_reviews(block: dict) -> list[str]:
     questions, answers = block.get("questions"), block.get("answers")
     if block.get("status") != "answered" or not isinstance(questions, list) or not isinstance(answers, dict):
@@ -338,10 +380,13 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
         # #234: each assistant turn records the shapes it placed and the failures,
         # so later context can keep id / type / model / prompt without the raw tool output.
         if row["role"] == "assistant":
+            answers = [a for block in row["blocks"] for a in _recorded_question_answers(block)]
+            if answers:
+                item["question_answers"] = answers
             recorded = turn_result_from_blocks(row["blocks"])
             if recorded:
                 item["result"] = recorded
-        if text or item.get("result") or refs:
+        if text or item.get("result") or refs or item.get("question_answers"):
             history.append(item)
     return history
 

@@ -191,7 +191,7 @@ def current_skill_from_messages(messages: list) -> str:
     return ""
 
 
-def current_skill_from_chat(chat_id: str) -> str:
+def _selection_from_chat(chat_id: str) -> tuple[str, str]:
     """#1072 / #1067: skill loaded on this chat (composer chip or start line).
 
     Follow-up turns often have no re-attached skill chip, and replayed history
@@ -200,30 +200,65 @@ def current_skill_from_chat(chat_id: str) -> str:
     ask_user already uses (`context_from_chat` + `resolve`).
     """
     if not chat_id:
-        return ""
+        return "", ""
     try:
         from ..api.skill_param_guard import context_from_chat
-        from .skill_output import resolve
+        from .skill_output import OUTPUTS, resolve
         context = context_from_chat(chat_id)
-        return context.skill_id or resolve(context.skill) or ""
+        skill = context.skill_id or resolve(context.skill) or ""
+        presets = OUTPUTS.get(skill, {}).get("presets") or {}
+        return skill, context.preset_id if context.preset_id in presets else ""
     except Exception:  # noqa: BLE001 — lookup must never break a turn
-        return ""
+        return "", ""
+
+
+def current_skill_from_chat(chat_id: str) -> str:
+    return _selection_from_chat(chat_id)[0]
 
 
 def current_preset_from_messages(messages: list) -> str:
     """#979: the template the skill run was started from, from the Output-lock line the
     client already received. No template / no lock → '' (the skill's default template)."""
     from .skill_output import preset_from_text
-    for m in messages or []:
+    for m in reversed(messages or []):
         if m.get("role") != "user":
             continue
         c = m.get("content")
         if isinstance(c, list):
             c = " ".join(str(p.get("text") or "") for p in c if isinstance(p, dict))
         found = preset_from_text(c)
-        if found:
+        if found or _SKILL_START_RE.search(str(c or "")):
             return found
     return ""
+
+
+def bind_skill_selection(ctx, messages: list, chat_id: str, *, checkpoint: dict | None = None) -> None:
+    """Bind both loops to one selection. Never borrow another run's template on resume."""
+    if checkpoint is not None and "current_skill" in checkpoint:
+        ctx.current_skill = checkpoint["current_skill"]
+        ctx.current_preset = checkpoint.get("current_preset", "")
+        return
+    explicit = current_skill_from_messages(messages)
+    if explicit or checkpoint is not None:
+        ctx.current_skill = explicit or current_skill_from_chat(chat_id)
+        ctx.current_preset = current_preset_from_messages(messages)
+        return
+    ctx.current_skill, ctx.current_preset = _selection_from_chat(chat_id)
+    if not ctx.current_preset or not messages or messages[-1].get("role") != "user":
+        return
+    # A chip is display-only in replay. Give the planner the same catalog facts
+    # as the tools, without replaying the original run instructions or approvals.
+    from .skill_output import OUTPUTS, plan_for
+    spec = OUTPUTS[ctx.current_skill]["presets"][ctx.current_preset]
+    plan = plan_for(ctx.current_skill, ctx.current_preset)
+    data = {"skill": ctx.current_skill, "name": spec.get("name"), **plan}
+    if plan["stages"]:
+        # This is the full template, not a request to start over at stage one.
+        data = {key: value for key, value in data.items()
+                if key not in ("stage", "images", "width", "height", "ratio")}
+    messages.insert(-1, {"role": "assistant",
+                         "content": "Prior template selection only. No new request or approval.\n"
+                         + json.dumps(data, ensure_ascii=False)})
 
 
 def autofill_skill_read(ctx: Optional["RunContext"], name: str, args: dict) -> dict:
@@ -331,6 +366,7 @@ class RunContext:
         except (TypeError, ValueError):
             gens = 0
         return {"messages_compact": self.messages if messages is None else messages,
+                "current_skill": self.current_skill, "current_preset": self.current_preset,
                 "run_summary_indices": self.summary_indices, "artifacts": self.artifacts, "paid": self.paid,
                 "blocks": self.blocks[-400:], "done": self.done, "budget": self.budget.snapshot(),
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,
@@ -1118,6 +1154,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         replay = _dangling_tool_calls(messages)
         if turn.user_text.strip():
             messages.append({"role": "user", "content": turn.user_text})
+        bind_skill_selection(ctx, messages, turn.chat_id, checkpoint=st)
     else:
         replay = None
         from .self_check import parse_goal
@@ -1136,6 +1173,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                          owner_id=turn.owner_id, workspace_id=turn.workspace_id,
                          project_id=turn.project_id or "local", window=window)
         ctx.goal = turn.goal_text  # set by the chat turn (api/bot_turns); empty = no #383 check
+        bind_skill_selection(ctx, messages, getattr(turn, "chat_id", ""))
         if store:
             store.create_run(run_id=run_id, chat_id=turn.chat_id, message_id="", mode=ctx.mode,
                              goal=ctx.goal, owner_id=turn.owner_id, workspace_id=turn.workspace_id,
@@ -1143,9 +1181,6 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                              state=ctx.state(messages))
             store.acquire_lease(run_id, lease_owner, policy["lease_s"])
     ctx.messages = messages
-    ctx.current_skill = (ctx.current_skill or current_skill_from_messages(messages)
-                             or current_skill_from_chat(getattr(turn, "chat_id", "") or ""))
-    ctx.current_preset = ctx.current_preset or current_preset_from_messages(messages)
     ctx.pricer = getattr(provider, "_price_call", None)
     ctx.confirmer = getattr(provider, "_confirm_paid_over_quote", None)
     t_start = clock()
