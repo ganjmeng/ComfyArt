@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useEditor, useValue, type TLImageShape } from 'tldraw'
 
-import { adjustedCanvas, autoAdjust, loadImage, NO_ADJUST, type Adjust } from '../adjust'
+import { adjustedCanvas, autoAdjust, loadImage, NO_ADJUST, sameRange, type Adjust, type Sliders } from '../adjust'
 import { adjustedOf, applyAdjust, sourceAsset } from '../imageOps'
 import { errorText } from '../jobs'
 import { ColorPicker } from './ColorPicker'
@@ -17,7 +17,7 @@ const PREVIEW_SIDE = 900
 export interface Effects { shadow: { x: number; y: number; blur: number; color: string } | null; blur: number }
 export const NO_EFFECTS: Effects = { shadow: null, blur: 0 }
 
-const TABS: [string, [keyof Adjust, string, number][]][] = [
+const TABS: [string, [keyof Sliders, string, number][]][] = [
   [t('adjustPanel.light'), [['exposure', t('adjustPanel.exposure'), -100], ['contrast', t('adjustPanel.contrast'), -100], ['highlights', t('adjustPanel.highlights'), -100], ['shadows', t('adjustPanel.shadows'), -100], ['whites', t('adjustPanel.whites'), -100], ['blacks', t('adjustPanel.blacks'), -100]]],
   [t('common.color'), [['saturation', t('adjustPanel.saturation'), -100], ['vibrance', t('adjustPanel.vibrance'), -100], ['temperature', t('adjustPanel.temperature'), -100], ['tint', t('adjustPanel.tint'), -100]]],
   [t('adjustPanel.detail'), [['sharpen', t('adjustPanel.sharpen'), 0], ['clarity', t('adjustPanel.clarity'), -100], ['grain', t('adjustPanel.grain'), 0]]],
@@ -62,7 +62,7 @@ export function AdjustPanel({ onError }: { onError: (msg: string) => void }) {
     let alive = true
     loadImage(src).then((i) => alive && setImg(i)).catch((e) => onError(String(e)))
     return () => { alive = false }
-  }, [mode, src, onError])
+  }, [mode, src, shape?.id, shape?.props.assetId, onError])
 
   const crop = shape?.props.crop
   const flip = `${shape?.props.flipX ? -1 : 1},${shape?.props.flipY ? -1 : 1}`
@@ -93,6 +93,8 @@ export function AdjustPanel({ onError }: { onError: (msg: string) => void }) {
   const effects = effectsOf(shape)
   const setEffects = (patch: Partial<Effects>) => editor.updateShape<TLImageShape>({ id: shape.id, type: 'image', meta: { ...shape.meta, effects: { ...effects, ...patch } as any } })
 
+  const saved = adjustedOf(shape)?.adjust
+  const unchanged = sameRange(adjust, saved) && KEYS.every(k => adjust[k] === (saved?.[k] ?? 0))
   const apply = async () => {
     if (!img) return
     setBusy(true)
@@ -156,7 +158,7 @@ export function AdjustPanel({ onError }: { onError: (msg: string) => void }) {
           {mode === 'adjust' ? (
             <>
               <button type="button" className="ca-panel__secondary" onClick={() => setAdjust(NO_ADJUST)}>{t('adjustPanel.reset')}</button>
-              <button type="button" className="ca-panel__primary" disabled={busy || KEYS.every((k) => adjust[k] === (adjustedOf(shape)?.adjust[k] ?? 0))} onClick={() => void apply()}>{busy ? t('adjustPanel.processing') : t('adjustPanel.apply')}</button>
+              <button type="button" className="ca-panel__primary" disabled={busy || unchanged} onClick={() => void apply()}>{busy ? t('adjustPanel.processing') : t('adjustPanel.apply')}</button>
             </>
           ) : (
             <button type="button" className="ca-panel__primary" onClick={exitMode}>{t('common.done')}</button>

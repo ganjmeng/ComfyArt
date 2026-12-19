@@ -2,6 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { Box, createShapeId, type Editor, type TLFrameShape, type TLImageShape, type TLShape, type TLShapeId } from 'tldraw'
 
+import { adjustedCanvas, loadImage, NO_ADJUST, sameRange, type Adjust } from './adjust'
 import { artboardContentRevision, watchArtboardExport } from './artboardRevision'
 import { chatIdAtom, settingsAtom } from './bot'
 import { canvasBlob } from './canvasBlob'
@@ -10,6 +11,7 @@ import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
+import { adjustedOf, applyAdjust, sourceAsset } from './imageOps'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
@@ -123,6 +125,93 @@ async function placeSourceImage(editor: Editor, args: Args) {
   return { id: shapeId, ...placed.metrics }
 }
 
+const ADJUST_KEYS = Object.keys(NO_ADJUST) as (keyof typeof NO_ADJUST)[]
+// Even a reset on an unchanged shape supersedes an in-flight render of that record.
+const latestAdjustment = new WeakMap<TLImageShape, symbol>()
+
+function activeAdjustments(adjust?: Adjust) {
+  if (!adjust) return null
+  const active = ADJUST_KEYS.filter(key => adjust[key])
+  if (!active.length) return null
+  return {
+    ...Object.fromEntries(active.map(key => [key, adjust[key]])),
+    ...(adjust.hue_range ? { hue_range: adjust.hue_range } : {}),
+    ...(adjust.region ? { region: adjust.region } : {}),
+    ...(adjust.protect ? { protect: adjust.protect } : {}),
+  }
+}
+
+function validAdjustmentRect(value: unknown) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const { left, top, right, bottom, feather = 0, ...extra } = value as Record<string, number>
+  return !Object.keys(extra).length && [left, top, right, bottom, feather].every(Number.isFinite) &&
+    left >= 0 && left < right && right <= 1 && top >= 0 && top < bottom && bottom <= 1 &&
+    feather >= 0 && feather <= 0.25
+}
+
+async function adjustImage(editor: Editor, args: Args) {
+  const { id, adjust } = args
+  if (Object.keys(args).some(key => key !== 'id' && key !== 'adjust') || typeof id !== 'string' || !/^shape:\S+$/.test(id)) {
+    throw new CanvasInputError('adjust_image requires an image id from get_canvas and adjust')
+  }
+  if (adjust !== null) {
+    if (!adjust || typeof adjust !== 'object' || Array.isArray(adjust) || !Object.keys(adjust).length) {
+      throw new CanvasInputError('adjust must be a nonempty object or null to reset')
+    }
+    for (const [key, value] of Object.entries(adjust)) {
+      if (key === 'protect' || key === 'region') {
+        if (value === null) continue
+        if (!validAdjustmentRect(value)) throw new CanvasInputError(`${key} requires ordered 0–1 source bounds and optional feather 0–0.25`)
+        continue
+      }
+      if (key === 'hue_range') {
+        if (value === null) continue
+        if (typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== 2 ||
+            !('center' in value) || !('radius' in value) ||
+            typeof value.center !== 'number' || !Number.isInteger(value.center) || value.center < 0 || value.center > 359 ||
+            typeof value.radius !== 'number' || !Number.isInteger(value.radius) || value.radius < 1 || value.radius > 180) {
+          throw new CanvasInputError('hue_range requires integer center 0–359 and radius 1–180, or null')
+        }
+        continue
+      }
+      if (!Object.hasOwn(NO_ADJUST, key)) throw new CanvasInputError(`unknown adjustment ${key}`)
+      const min = ['sharpen', 'grain', 'bloom', 'glamour'].includes(key) ? 0 : -100
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > 100) {
+        throw new CanvasInputError(`${key} must be an integer from ${min} to 100`)
+      }
+    }
+  }
+  const shape = editor.getShape(id as TLShapeId)
+  const editable = (image: TLImageShape) => !editor.isDisposed && !editor.getIsReadonly() &&
+    editor.getAncestorPageId(image) === editor.getCurrentPageId() && !editor.isShapeOrAncestorLocked(image)
+  if (shape?.type !== 'image' || !editable(shape)) throw new CanvasInputError('use an editable canvas image on this page')
+  const previous = adjustedOf(shape)
+  const source = sourceAsset(editor, shape)
+  const asset = mediaAsset(editor, shape)
+  // A missing original must never cause a second pass over previously adjusted pixels.
+  if (asset?.type !== 'image' || asset.props.isAnimated || !source?.props.src || source.props.isAnimated ||
+      (previous && previous.source !== source.id)) {
+    throw new CanvasInputError('the image must have an available static source')
+  }
+  const next: Adjust = adjust === null ? NO_ADJUST : { ...NO_ADJUST, ...previous?.adjust, ...adjust }
+  const active = activeAdjustments(next)
+  const request = Symbol()
+  latestAdjustment.set(shape, request)
+  const changed = !sameRange(next, previous?.adjust) || ADJUST_KEYS.some(key => next[key] !== (previous?.adjust[key] ?? 0))
+  if (active ? changed : previous) {
+    const assertCurrent = () => {
+      if (latestAdjustment.get(shape) !== request || !editable(shape) || editor.getShape(shape.id) !== shape ||
+          mediaAsset(editor, shape) !== asset || sourceAsset(editor, shape) !== source) {
+        throw new CanvasInputError('image changed during adjustment')
+      }
+    }
+    const image = active ? await loadImage(source.props.src) : null
+    assertCurrent()
+    await applyAdjust(editor, shape, active ? next : null, () => adjustedCanvas(image!, next), assertCurrent)
+  }
+  return { id, adjust: active }
+}
+
 const MAX_SHAPES = 300
 const VIEW_MAX_PX = 1024
 const CROP_SOURCE_MAX_PIXELS = 4096 * 4096
@@ -148,6 +237,7 @@ function describe(editor: Editor, shape: TLShape) {
   const media = mediaAsset(editor, shape)
   const text = shape.type === TEXT ? (shape as TextShape).props : null
   const image = shape.type === 'image' ? shape.props : null
+  const adjust = shape.type === 'image' ? activeAdjustments(adjustedOf(shape)?.adjust) : null
   // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
   const crop = image?.crop
   return {
@@ -166,6 +256,7 @@ function describe(editor: Editor, shape: TLShape) {
     } } : {}),
     ...(image?.flipX ? { flip_x: true } : {}),
     ...(image?.flipY ? { flip_y: true } : {}),
+    ...(adjust ? { adjust } : {}),
     ...(media?.props.src ? { url: media.props.src, pixels: `${media.props.w}x${media.props.h}` } : fileSrc(editor, shape) ? { url: fileSrc(editor, shape) } : {}),
     ...(gen?.prompt ? { prompt: gen.prompt.slice(0, 300) } : {}),
     ...(shape.type === GENERATOR ? { prompt: (shape as GeneratorShape).props.prompt.slice(0, 300) } : {}),
@@ -192,6 +283,44 @@ async function blobBase64(blob: Blob): Promise<string> {
 }
 
 // Measure before downscaling: thin strokes can disappear in a mobile preview.
+// Sample the 1x source before resampling or filling transparent pixels with paper.
+// Histograms and short strips keep memory bounded even for a full-size crop.
+function sampleColor(image: ImageBitmap | HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const channels = Array.from({ length: 3 }, () => new Uint32Array(256))
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = Math.min(h, 128)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  let count = 0, black = 0, white = 0
+  for (let row = 0; row < h; row += canvas.height) {
+    const rows = Math.min(canvas.height, h - row)
+    ctx.clearRect(0, 0, w, rows)
+    ctx.drawImage(image, x, y + row, w, rows, 0, 0, w, rows)
+    const { data } = ctx.getImageData(0, 0, w, rows)
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] !== 255) continue
+      count++
+      // Marginal histograms cannot tell if all three endpoints coincide in one pixel.
+      const sum = data[i] + data[i + 1] + data[i + 2]
+      if (sum === 0) black++
+      if (sum === 3 * 255) white++
+      for (let c = 0; c < 3; c++) channels[c][data[i + c]]++
+    }
+  }
+  function median(histogram: Uint32Array) {
+    let total = 0, lower = -1
+    for (let value = 0; value < 256; value++) {
+      total += histogram[value]
+      if (lower < 0 && total * 2 >= count) lower = value
+      if (total * 2 > count) return (lower + value) / 2
+    }
+  }
+  return {
+    opaque_pixels: count, median_rgb: count ? channels.map(median) : null,
+    black_pixels: black, white_pixels: white,
+  }
+}
+
 function contrastMargins(image: ImageBitmap | HTMLImageElement, x: number, y: number, w: number, h: number, paper: string) {
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -277,7 +406,9 @@ function previewCrop(args: Args, w: number, h: number) {
   if (paper !== undefined && (typeof paper !== 'string' || !/^#[0-9a-f]{6}$/i.test(paper))) {
     throw new CanvasInputError('crop.contrast_against must be a #RRGGBB color')
   }
-  return { x, y, width, height, paper }
+  const sample = args.crop.sample_color
+  if (sample !== undefined && typeof sample !== 'boolean') throw new CanvasInputError('crop.sample_color must be a boolean')
+  return { x, y, width, height, paper, sample }
 }
 
 async function previewPixels(image: HTMLImageElement | ImageBitmap, limit: number, crop?: ReturnType<typeof previewCrop>) {
@@ -296,6 +427,7 @@ async function previewPixels(image: HTMLImageElement | ImageBitmap, limit: numbe
   return {
     width: canvas.width, height: canvas.height,
     ...(crop ? { crop: { x, y, width, height } } : {}),
+    ...(crop?.sample ? { color_sample: sampleColor(image, x, y, width, height) } : {}),
     ...(paper === undefined ? {} : { contrast_margins_px: contrastMargins(image, x, y, width, height, paper) }),
     png: await blobBase64(await canvasBlob(canvas, 'image/png')),
   }
@@ -694,6 +826,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
     return { id }
   },
+  adjust_image: adjustImage,
   place_image: (editor, args) => {
     if (args.skill_image !== undefined || args._attached_image !== undefined) return placeSourceImage(editor, args)
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
@@ -704,6 +837,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     editor.createShape<TLImageShape>({
       id, type: 'image', parentId: frame.id, x, y,
       props: { ...props, assetId: asset.id, altText: source.props.altText },
+      // Keep the displayed pixels and their reversible grade, without copying job or prompt metadata.
+      meta: source.meta?.adjusted ? { adjusted: structuredClone(source.meta.adjusted) } : {},
     })
     return { id, ...metrics }
   },

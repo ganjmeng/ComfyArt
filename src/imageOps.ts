@@ -23,13 +23,6 @@ export function sourceAsset(editor: Editor, shape: TLImageShape) {
   return source?.type === 'image' && source.props.src ? source : assetOf(editor, shape)
 }
 
-async function uploadCanvas(editor: Editor, canvas: HTMLCanvasElement, name: string) {
-  const ref = await uploadImage(await canvasBlob(canvas), `${name || 'image'}.png`.replace(/(\.png)+$/, '.png'))
-  const assetId = AssetRecordType.createId()
-  editor.createAssets([{ id: assetId, typeName: 'asset', type: 'image', props: { name, src: viewUrl(ref), w: canvas.width, h: canvas.height, mimeType: 'image/png', isAnimated: false }, meta: {} }])
-  return assetId
-}
-
 function setSource(editor: Editor, shape: TLImageShape, src: string, w: number, h: number, name: string, original: string | null) {
   const assetId = AssetRecordType.createId()
   editor.createAssets([{ id: assetId, typeName: 'asset', type: 'image', props: { name, src, w, h, mimeType: 'image/png', isAnimated: false }, meta: {} }])
@@ -44,14 +37,21 @@ export async function replacePixels(editor: Editor, shape: TLImageShape, canvas:
   setSource(editor, current, viewUrl(ref), canvas.width, canvas.height, asset.props.name, originalOf(current) ?? asset.props.src)
 }
 
-export async function applyAdjust(editor: Editor, shape: TLImageShape, adjust: Adjust | null, render: () => HTMLCanvasElement) {
+export async function applyAdjust(editor: Editor, shape: TLImageShape, adjust: Adjust | null, render: () => HTMLCanvasElement, assertCurrent?: () => void) {
   const source = sourceAsset(editor, shape)
   if (!source) return
   if (!adjust) {
     editor.updateShape<TLImageShape>({ id: shape.id, type: 'image', props: { assetId: source.id }, meta: { ...shape.meta, adjusted: null } })
     return
   }
-  const assetId = await uploadCanvas(editor, render(), source.props.name)
+  const canvas = render()
+  const name = source.props.name
+  const blob = await canvasBlob(canvas)
+  assertCurrent?.()
+  const ref = await uploadImage(blob, `${name || 'image'}.png`.replace(/(\.png)+$/, '.png'))
+  assertCurrent?.()
+  const assetId = AssetRecordType.createId()
+  editor.createAssets([{ id: assetId, typeName: 'asset', type: 'image', props: { name, src: viewUrl(ref), w: canvas.width, h: canvas.height, mimeType: 'image/png', isAnimated: false }, meta: {} }])
   const current = editor.getShape<TLImageShape>(shape.id) ?? shape
   editor.updateShape<TLImageShape>({ id: shape.id, type: 'image', props: { assetId }, meta: { ...current.meta, adjusted: { source: source.id, adjust } as unknown as JsonObject } })
 }

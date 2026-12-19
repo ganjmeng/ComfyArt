@@ -197,6 +197,7 @@
   "bot.addShape": "Add shape",
   "bot.addText": "Add text",
   "bot.adjustElements": "Adjust elements",
+  "bot.adjustImage": "Adjust image",
   "bot.agentDone": "Agent finished: {0}",
   "bot.agentFailed": "Agent error: {0}",
   "bot.agentIsWaitingForYour": "Agent is waiting for your answer",

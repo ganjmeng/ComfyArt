@@ -1,13 +1,17 @@
 import { imageUrl } from './comfy'
 
-export interface Adjust {
+export interface Sliders {
   exposure: number; contrast: number; highlights: number; shadows: number; whites: number; blacks: number
   saturation: number; vibrance: number; temperature: number; tint: number
   sharpen: number; clarity: number; grain: number
   vignette: number; bloom: number; glamour: number
 }
 
-export const NO_ADJUST: Adjust = {
+type HueRange = { center: number; radius: number }
+type AdjustmentRect = { left: number; top: number; right: number; bottom: number; feather?: number }
+export type Adjust = Sliders & { hue_range?: HueRange | null; region?: AdjustmentRect | null; protect?: AdjustmentRect | null }
+
+export const NO_ADJUST: Sliders = {
   exposure: 0, contrast: 0, highlights: 0, shadows: 0, whites: 0, blacks: 0,
   saturation: 0, vibrance: 0, temperature: 0, tint: 0,
   sharpen: 0, clarity: 0, grain: 0,
@@ -31,6 +35,58 @@ function noise(i: number): number {
   return x - Math.floor(x) - 0.5
 }
 
+function sameRect(x?: AdjustmentRect | null, y?: AdjustmentRect | null) {
+  return x?.left === y?.left && x?.top === y?.top && x?.right === y?.right && x?.bottom === y?.bottom &&
+    (x?.feather ?? 0) === (y?.feather ?? 0)
+}
+
+export function sameRange(a?: Adjust, b?: Adjust) {
+  return a?.hue_range?.center === b?.hue_range?.center && a?.hue_range?.radius === b?.hue_range?.radius &&
+    sameRect(a?.region, b?.region) && sameRect(a?.protect, b?.protect)
+}
+
+function smooth(t: number) {
+  const x = Math.min(1, Math.max(0, t))
+  return x * x * (3 - 2 * x)
+}
+
+// Match the original hue, before any sliders. Fade out near the edge of
+// the band and near grey, where small RGB differences make hue unstable.
+function hueWeight(r: number, g: number, b: number, range: HueRange) {
+  const high = Math.max(r, g, b)
+  const span = high - Math.min(r, g, b)
+  if (span <= 8) return 0
+  const sector = high === r ? (g - b) / span : high === g ? 2 + (b - r) / span : 4 + (r - g) / span
+  const delta = Math.abs((sector * 60 + 360) % 360 - range.center)
+  const distance = Math.min(delta, 360 - delta)
+  return smooth(2 * (1 - distance / range.radius)) * smooth((span - 8) / 32)
+}
+
+// Feather only inwards so a region never recolors neighbouring objects.
+function insideWeight(p: number, w: number, h: number, box: AdjustmentRect) {
+  const x = (p % w + 0.5) / w
+  const y = (Math.floor(p / w) + 0.5) / h
+  if (x < box.left || x >= box.right || y < box.top || y >= box.bottom) return 0
+  if (!box.feather) return 1
+  const dx = Math.min(x - box.left, box.right - x) * w
+  const dy = Math.min(y - box.top, box.bottom - y) * h
+  return smooth(Math.min(dx, dy) / (box.feather * Math.min(w, h)))
+}
+
+// Test pixel centers in the original orientation. Only feather outwards so
+// every pixel inside the protected rectangle survives even a strong edit.
+function outsideWeight(p: number, w: number, h: number, box: AdjustmentRect) {
+  const x = (p % w + 0.5) / w
+  const y = (Math.floor(p / w) + 0.5) / h
+  if (x >= box.left && x < box.right && y >= box.top && y < box.bottom) return 0
+  if (!box.feather) return 1
+  const dx = Math.max(box.left - x, 0, x - box.right) * w
+  const dy = Math.max(box.top - y, 0, y - box.bottom) * h
+  const fade = box.feather * Math.min(w, h)
+  if (dx >= fade || dy >= fade) return 1
+  return smooth(Math.sqrt(dx * dx + dy * dy) / fade)
+}
+
 function applyAdjust(canvas: HTMLCanvasElement, a: Adjust) {
   const { width: w, height: h } = canvas
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
@@ -49,6 +105,10 @@ function applyAdjust(canvas: HTMLCanvasElement, a: Adjust) {
     let r = data[i]
     let g = data[i + 1]
     let b = data[i + 2]
+    let weight = a.region ? insideWeight(p, w, h, a.region) : 1
+    if (weight && a.hue_range) weight *= hueWeight(r, g, b, a.hue_range)
+    if (weight && a.protect) weight *= outsideWeight(p, w, h, a.protect)
+    if (!weight) continue
     if (fine) {
       const k = a.sharpen / 50
       r += (r - fine[i]) * k
@@ -103,9 +163,9 @@ function applyAdjust(canvas: HTMLCanvasElement, a: Adjust) {
       g += n
       b += n
     }
-    data[i] = clamp(r)
-    data[i + 1] = clamp(g)
-    data[i + 2] = clamp(b)
+    data[i] = weight === 1 ? clamp(r) : data[i] + weight * (clamp(r) - data[i])
+    data[i + 1] = weight === 1 ? clamp(g) : data[i + 1] + weight * (clamp(g) - data[i + 1])
+    data[i + 2] = weight === 1 ? clamp(b) : data[i + 2] + weight * (clamp(b) - data[i + 2])
   }
   ctx.putImageData(px, 0, 0)
 }

@@ -645,6 +645,7 @@ LOCALE_EXTRAS = {
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
            "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],
+           "bot.adjustImage": {"zh": "调整图片", "en": "Adjust image"}[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
            **REVIEW_LOCALE[lang]}
     for lang in ("zh", "en")

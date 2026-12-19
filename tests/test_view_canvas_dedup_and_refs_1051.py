@@ -453,6 +453,10 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     cropped_key = _view_canvas_key("view_canvas", cropped_args)
     assert cropped_key and cropped_key != key
     assert cropped_key != _view_canvas_key("view_canvas", {**cropped_args, "tile_crops": crops[::-1]})
+    sampled_key = _view_canvas_key("view_canvas", {
+        **cropped_args, "tile_crops": [{**crops[0], "sample_color": True}, crops[1]],
+    })
+    assert sampled_key and sampled_key != cropped_key
 
     requested_crops = []
     preview_metadata = {}
@@ -534,6 +538,8 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     ):
         with pytest.raises(ValueError):
             await view({**cropped_args, **invalid})
+    with pytest.raises(ValueError):
+        await view({**cropped_args, "tile_crops": [{**crops[0], "sample_color": 1}, crops[1]]})
     for field, value in (("id", ids[1]), ("crop", crops[1])):
         preview_metadata[field] = value
         with pytest.raises(ValueError):
@@ -548,6 +554,8 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     assert [t["crop_margins_px"]["bottom"] for t in pair["tiles"]] == [28, 8]
     with pytest.raises(ValueError, match="distinct"):
         await view({**same, "tile_crops": [crops[0], dict(reversed(list(crops[0].items())))]})
+    with pytest.raises(ValueError, match="distinct"):
+        await view({**same, "tile_crops": [crops[0], {**crops[0], "sample_color": True}]})
     assert len(requested_crops) == 2
 
     sized = {**args, "max_px": 143, "tile_width": 64, "tile_crops": [crops[0], {**crops[1], "height": 208}]}

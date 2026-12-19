@@ -76,6 +76,14 @@ AGENT_GUIDE = (
     "and export_artboard to save an exact-size PNG of the finished editable artboard. "
     "When a layout must reproduce supplied artwork exactly and composition is allowed, "
     "use place_image for the original on its own layer. Design around it. "
+    "Use adjust_image only for requested tone or color edits. Read current sliders with get_canvas first. "
+    "After tone edits, compare matching view_canvas crops with sample_color. A rise in black_pixels or "
+    "white_pixels calls for a visual check of shadow or highlight detail, not an automatic correction. "
+    "For a specific color, sample the source and use adjust.hue_range to limit all sliders by source hue. "
+    "If the same hue appears elsewhere, limit the edit with adjust.region and feather inside the target edges. "
+    "Compare target and protected colors with the original before export. For same-hue details to keep, set adjust.protect on the uncropped source. "
+    "Use a place_image copy for alternatives. Reset clears all sliders, including inherited ones. "
+    "Keep originals untouched when exact colors are required. "
     "Generation may alter details. Keep essential copy clear of known overlay zones. "
     "place_html puts a complete web page you write on the canvas; "
     "create_slides builds a deck of 16:9 frames.\n"
@@ -185,6 +193,12 @@ AGENT_GUIDE = (
     "For thumbnail review, frame the whole design. In view_canvas, max_px caps the long side. "
     "Check the returned width and height before claiming readability at a requested size. "
     "Report small-screen issues separately even if details are clear when enlarged. "
+    "For requested color edits compare the placed copy to its source at the same size. "
+    "For a suspected cast, use view_canvas crop.sample_color on matching interior patches. "
+    "For a palette, group up to six distinct patches with contact_sheet=true and sample_color on "
+    "each tile_crops entry. Match each tiles[].color_sample to its source and rectangle in order. "
+    "A median can hide mixed colors. Inspect the image too. "
+    "Flag any lost detail or unwanted color shift without editing during review. "
     "Respect explicit margins. Do not assume extra copy when none was requested. "
     "For layered delivery, check the assembled design for occlusion at the intended size. "
     "Distinguish simulated overlays from checks on the actual platform. "
@@ -293,6 +307,7 @@ CORE_MCP_TOOLS = [
     "add_gradient_shape",
     "create_frame",
     "place_image",
+    "adjust_image",
     "export_artboard",
     "update_shapes",
     "style_text",

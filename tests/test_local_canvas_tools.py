@@ -11,10 +11,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+from unittest.mock import AsyncMock
 
 import pytest
 
+from ComfyArt.api import mcp
 from ComfyArt.api.mcp_tools import canvas
+from ComfyArt.bot.guide import HOST
 from conftest import SENT
 from server import PromptServer
 
@@ -111,6 +114,107 @@ async def test_vectorize_image_error_not_an_image(bot_client):
     data = await (await call).json()
     assert data["result"]["isError"] is True
     assert "not an image" in _text(data)
+
+
+PROTECT = {"left": 0, "top": 0.2, "right": 0.75, "bottom": 1}
+
+
+async def test_adjust_image_schema_is_shared():
+    response = await mcp._dispatch(_rpc("tools/list"), external=True)
+    assert "adjust_image" in HOST.core_tools
+    schema = next(t["inputSchema"] for t in response["result"]["tools"] if t["name"] == "adjust_image")
+    assert set(schema["required"]) == {"id", "adjust"}
+    assert schema["additionalProperties"] is False
+    branches = {item["type"]: item for item in schema["properties"]["adjust"]["anyOf"]}
+    assert set(branches) == {"object", "null"}
+    patch = branches["object"]
+    assert patch["additionalProperties"] is False and patch["minProperties"] == 1
+    signed = {"exposure", "contrast", "highlights", "shadows", "whites", "blacks", "saturation",
+              "vibrance", "temperature", "tint", "clarity", "vignette"}
+    unsigned = {"sharpen", "grain", "bloom", "glamour"}
+    properties = patch["properties"]
+    assert set(properties) == signed | unsigned | {"hue_range", "protect", "region"}
+    for name in signed | unsigned:
+        field = properties[name]
+        assert (field["type"], field["minimum"], field["maximum"]) == ("integer", -100 if name in signed else 0, 100)
+    hue_branches = {field["type"]: field for field in properties["hue_range"]["anyOf"]}
+    assert set(hue_branches) == {"object", "null"}
+    hue_range = hue_branches["object"]
+    assert hue_range["additionalProperties"] is False
+    assert set(hue_range["required"]) == set(hue_range["properties"]) == {"center", "radius"}
+    for name, minimum, maximum in (("center", 0, 359), ("radius", 1, 180)):
+        field = hue_range["properties"][name]
+        assert (field["type"], field["minimum"], field["maximum"]) == ("integer", minimum, maximum)
+
+    for mask in ("protect", "region"):
+        mask_branches = {field["type"]: field for field in properties[mask]["anyOf"]}
+        assert set(mask_branches) == {"object", "null"}
+        bounds = mask_branches["object"]
+        assert bounds["additionalProperties"] is False
+        assert set(bounds["required"]) == set(PROTECT)
+        assert set(bounds["properties"]) == {*PROTECT, "feather"}
+        for name, field in bounds["properties"].items():
+            assert (field["type"], field["minimum"], field["maximum"]) == (
+                "number", 0, 0.25 if name == "feather" else 1,
+            )
+
+
+@pytest.mark.parametrize("adjust", [
+    pytest.param({"exposure": -100, "saturation": 100, "sharpen": 0, "bloom": 100}, id="patch"),
+    pytest.param({"hue_range": {"center": 0, "radius": 180}}, id="range-only"),
+    pytest.param({"saturation": -100, "hue_range": {"center": 359, "radius": 1}}, id="scoped-patch"),
+    pytest.param({"hue_range": None, "protect": PROTECT}, id="clear-range-set-protection"),
+    pytest.param({"protect": {**PROTECT, "feather": 0.25}}, id="feathered-protection"),
+    pytest.param({"protect": None}, id="clear-protection"),
+    pytest.param({"region": {**PROTECT, "feather": 0.25}, "protect": PROTECT}, id="patch-region-and-protection"),
+    pytest.param({"region": None}, id="clear-region"),
+    pytest.param(None, id="reset"),
+])
+async def test_adjust_image_relays_patch_or_reset(monkeypatch, adjust):
+    args = {"id": "shape:img1", "adjust": adjust}
+    reply = {"id": "shape:img1"}
+    browser = AsyncMock(return_value=reply)
+    monkeypatch.setattr(canvas, "submit_command", browser)
+    data = await mcp._dispatch(_rpc("tools/call", {"name": "adjust_image", "arguments": args}), external=True)
+    assert browser.await_count == 1
+    assert browser.await_args.args[:2] == ("adjust_image", args)
+    assert data["result"]["isError"] is False
+    assert _payload(data) == reply
+
+
+@pytest.mark.parametrize("args", [
+    {"adjust": None}, {"id": "shape:img1"},
+    {"id": "loose:1", "adjust": None}, {"id": "shape:", "adjust": None},
+    {"id": "shape:img 1", "adjust": None}, {"id": "shape:img1", "adjust": None, "extra": True},
+] + [{"id": "shape:img1", "adjust": adjust} for adjust in (
+    {}, [], {"": 10}, {"exposure": 10, "unknown": 10},
+    {"exposure": -101}, {"saturation": 101},
+    {"sharpen": -1}, {"grain": -1}, {"bloom": -1}, {"glamour": -1},
+    {"contrast": True}, {"contrast": 1.5}, {"contrast": "1"},
+    {"contrast": float("nan")}, {"contrast": float("inf")},
+    {"hue_range": []}, {"hue_range": {}}, {"hue_range": {"center": 0}},
+    {"hue_range": {"radius": 10}}, {"hue_range": {"center": 0, "radius": 10, "extra": 1}},
+    {"hue_range": {"center": -1, "radius": 10}}, {"hue_range": {"center": 360, "radius": 10}},
+    {"hue_range": {"center": 0, "radius": 0}}, {"hue_range": {"center": 0, "radius": 181}},
+    {"hue_range": {"center": True, "radius": 10}}, {"hue_range": {"center": 0, "radius": 1.5}},
+    {"hue_range": {"center": 0, "radius": "10"}},
+    *({field: value} for field in ("protect", "region") for value in (
+        [PROTECT], {"left": 0}, {**PROTECT, "extra": 1},
+        {**PROTECT, "left": -0.1}, {**PROTECT, "bottom": 1.1},
+        {**PROTECT, "left": 0.75}, {**PROTECT, "top": 0.9, "bottom": 0.8},
+        {**PROTECT, "right": True}, {**PROTECT, "top": "0.2"},
+        {**PROTECT, "right": float("nan")}, {**PROTECT, "bottom": float("inf")},
+        {**PROTECT, "feather": -0.01}, {**PROTECT, "feather": 0.251},
+        {**PROTECT, "feather": False}, {**PROTECT, "feather": None},
+    )),
+)])
+async def test_adjust_image_rejects_invalid_arguments_before_dispatch(monkeypatch, args):
+    browser = AsyncMock()
+    monkeypatch.setattr(canvas, "submit_command", browser)
+    data = await mcp._dispatch(_rpc("tools/call", {"name": "adjust_image", "arguments": args}), external=True)
+    assert data["result"]["isError"] is True
+    assert "ValueError" in _text(data)
+    browser.assert_not_awaited()
 
 
 # --- place_design ------------------------------------------------------------------------------------
@@ -461,3 +565,47 @@ async def test_focus_error_missing_shape(bot_client):
     data = await (await call).json()
     assert data["result"]["isError"] is True
     assert "no shape" in _text(data)
+
+
+async def test_view_canvas_does_not_silently_skip_color_sampling(monkeypatch):
+    response = await mcp._dispatch(_rpc("tools/list"), external=True)
+    schema = next(t["inputSchema"] for t in response["result"]["tools"] if t["name"] == "view_canvas")
+    for region in (schema["properties"]["crop"], schema["properties"]["tile_crops"]["items"]):
+        assert region["properties"]["sample_color"]["type"] == "boolean"
+        assert "sample_color" not in region["required"]
+    args = {"ids": ["shape:img1"], "crop": {"x": 0, "y": 0, "width": 4, "height": 2, "sample_color": True}}
+    response_data = {"width": 4, "height": 2, "png": "AA=="}
+    browser = AsyncMock(side_effect=lambda *a, **kw: response_data.copy())
+    monkeypatch.setattr(canvas, "submit_command", browser)
+
+    async def view(arguments):
+        return await mcp._dispatch(_rpc("tools/call", {"name": "view_canvas", "arguments": arguments}), external=True)
+
+    data = await view(args)
+    assert data["result"]["isError"] and "color sample" in _text(data)
+    assert browser.await_args.args[:2] == ("view_canvas", args)
+
+    legacy_sample = {"opaque_pixels": 5, "median_rgb": [1, 2, 3]}
+    response_data["color_sample"] = legacy_sample
+    data = await view(args)
+    assert data["result"]["isError"] is False
+    assert _payload(data)["color_sample"] == legacy_sample
+
+    rect = {k: v for k, v in args["crop"].items() if k != "sample_color"}
+    sheet = {"ids": args["ids"] * 2, "contact_sheet": True, "tile_crops": [args["crop"], {**rect, "x": 4}]}
+    response_data.update(id="shape:img1", crop=rect, source_width=8, source_height=2)
+    for invalid_sample in (
+        None,
+        {**legacy_sample, "opaque_pixels": 9},
+        {**legacy_sample, "black_pixels": 1},
+        {**legacy_sample, "white_pixels": 1},
+        {**legacy_sample, "black_pixels": True, "white_pixels": 1},
+        {**legacy_sample, "black_pixels": 1, "white_pixels": False},
+        {**legacy_sample, "black_pixels": -1, "white_pixels": 1},
+        {**legacy_sample, "black_pixels": 0, "white_pixels": 6},
+        {**legacy_sample, "black_pixels": 3, "white_pixels": 3},
+    ):
+        response_data["color_sample"] = invalid_sample
+        for arguments in (args, sheet):
+            result = await view(arguments)
+            assert result["result"]["isError"] and "color sample" in _text(result), invalid_sample

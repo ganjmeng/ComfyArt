@@ -52,7 +52,84 @@ _CROP_RECT = {
     "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
 }
 
+_SAMPLE_COLOR = {"type": "boolean", "description":
+    "Measure the crop at 1x before scaling or compositing. color_sample gives opaque_pixels (alpha 255), "
+    "per-channel median_rgb (null when empty), and counts of opaque pure black and white pixels "
+    "(black_pixels, white_pixels) on updated clients. Use a tight interior patch for color matching."}
+
 _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"])
+
+_ADJUST_FIELDS = {
+    name: {"type": "integer", "minimum": low, "maximum": 100}
+    for low, names in (
+        (-100, "exposure contrast highlights shadows whites blacks saturation vibrance temperature tint clarity vignette"),
+        (0, "sharpen grain bloom glamour"),
+    )
+    for name in names.split()
+}
+
+
+_HUE_FIELDS = {
+    "center": {"type": "integer", "minimum": 0, "maximum": 359},
+    "radius": {"type": "integer", "minimum": 1, "maximum": 180},
+}
+_HUE_RANGE = {
+    "anyOf": [_schema(_HUE_FIELDS, list(_HUE_FIELDS)), {"type": "null"}],
+    "description": "Limit all active sliders to original hues within radius degrees of center "
+                   "(HSV degrees, red 0, green 120, blue 240). Soft outer half, protects neutrals. "
+                   "Matches every region of that hue. Omit to keep, null to remove hue filtering.",
+}
+
+
+_ADJUST_RECT_EDGES = ("left", "top", "right", "bottom")
+_ADJUST_RECT_FIELDS = {
+    k: {"type": "number", "minimum": 0, "maximum": 0.25 if k == "feather" else 1}
+    for k in (*_ADJUST_RECT_EDGES, "feather")
+}
+_REGION = {
+    "anyOf": [_schema(_ADJUST_RECT_FIELDS, list(_ADJUST_RECT_EDGES)), {"type": "null"}],
+    "description": "Apply all sliders only inside one rectangle on the full original image before cropping or flipping. "
+                   "Use ordered 0–1 bounds. Optional feather fades inward as a fraction of the shorter source side "
+                   "(default 0). Combines with hue_range and protect. Omit to keep, null to remove.",
+}
+_PROTECT = {
+    "anyOf": [_schema(_ADJUST_RECT_FIELDS, list(_ADJUST_RECT_EDGES)), {"type": "null"}],
+    "description": "Keep original pixels inside one rectangle. Use ordered 0–1 bounds on the full source "
+                   "before cropping or flipping. Optional feather fades the adjustment in outside the box "
+                   "as a fraction of the shorter source side (default 0). Omit to keep, null to remove.",
+}
+
+
+def _validate_adjustment(args: dict) -> None:
+    if set(args) != {"id", "adjust"} or not isinstance(args["id"], str) or not re.fullmatch(r"shape:\S+", args["id"]):
+        raise ValueError("adjust_image requires a canvas image id and adjust")
+    patch = args["adjust"]
+    if patch is None:
+        return
+    if not isinstance(patch, dict) or not patch:
+        raise ValueError("adjust must be a nonempty object or null to reset")
+    for name, value in patch.items():
+        if name == "hue_range":
+            if value is not None and (
+                not isinstance(value, dict) or value.keys() != _HUE_FIELDS.keys()
+                or any(type(value[k]) is not int or not spec["minimum"] <= value[k] <= spec["maximum"]
+                       for k, spec in _HUE_FIELDS.items())
+            ):
+                raise ValueError("hue_range requires integer center 0–359 and radius 1–180, or null")
+            continue
+        if name in ("region", "protect"):
+            if value is not None and (
+                not isinstance(value, dict) or not value.keys() >= set(_ADJUST_RECT_EDGES)
+                or any(k not in _ADJUST_RECT_FIELDS or type(v) not in (int, float)
+                       or not 0 <= v <= _ADJUST_RECT_FIELDS[k]["maximum"] for k, v in value.items())
+                or value["left"] >= value["right"] or value["top"] >= value["bottom"]
+            ):
+                raise ValueError(f"{name} requires ordered 0–1 source bounds and optional feather 0–0.25, or null")
+            continue
+        field = _ADJUST_FIELDS.get(name)
+        if not field or type(value) is not int or not field["minimum"] <= value <= field["maximum"]:
+            raise ValueError("Unknown adjustment or integer outside the slider range")
+
 
 _GRADIENT_TYPES = ("linear", "radial")
 _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
@@ -219,6 +296,25 @@ def _tile_source(shape_id, reply, crop):
     return dict(info, source_width=sw, source_height=sh)
 
 
+def _color_sample(reply, rect):
+    sample = reply.get("color_sample")
+    if isinstance(sample, dict) and "median_rgb" in sample:
+        n, rgb = sample.get("opaque_pixels"), sample["median_rgb"]
+        if type(n) is int and 0 <= n <= rect["width"] * rect["height"]:
+            # Older editors provide only the median. Missing counts are not measured zeros.
+            if "black_pixels" in sample or "white_pixels" in sample:
+                black, white = sample.get("black_pixels"), sample.get("white_pixels")
+                if (type(black) is not int or type(white) is not int
+                        or black < 0 or white < 0 or black + white > n):
+                    raise ValueError("Invalid color sample endpoint counts. Refresh the editor before sampling.")
+            if n == 0 and rgb is None:
+                return sample
+            if (n and isinstance(rgb, list) and len(rgb) == 3
+                    and all(type(c) in (int, float) and 0 <= c <= 255 for c in rgb)):
+                return sample
+    raise ValueError("Canvas did not return a valid color sample. Refresh the editor before sampling.")
+
+
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
     if (set(args) - {"ids", "max_px", "tile_crops", "tile_width"} or not isinstance(ids, list)
@@ -231,8 +327,9 @@ async def _contact_sheet(args, timeout):
         if not isinstance(crops, list) or len(crops) != len(ids):
             raise ValueError("Supply one tile_crops rectangle per id")
         for rect in crops:
-            if (not isinstance(rect, dict) or rect.keys() != _CROP_RECT.keys()
-                    or any(type(v) is not int or v < _CROP_RECT[k]["minimum"] for k, v in rect.items())):
+            if (not isinstance(rect, dict) or rect.keys() - {"sample_color"} != _CROP_RECT.keys()
+                    or type(rect.get("sample_color", False)) is not bool
+                    or any(type(rect[k]) is not int or rect[k] < spec["minimum"] for k, spec in _CROP_RECT.items())):
                 raise ValueError("Invalid tile_crops rectangle")
         regions = {(sid, *(rect[k] for k in _CROP_RECT)) for sid, rect in zip(ids, crops)}
         if len(regions) != len(ids):
@@ -262,12 +359,19 @@ async def _contact_sheet(args, timeout):
         # Whole previews may omit source metadata, but must not contradict the requested tile.
         if not crops and (reply.get("id") not in (None, shape_id) or reply.get("crop") is not None):
             raise ValueError(f"Unexpected preview for {shape_id}: expected the whole shape")
-        if crops and (reply.get("id") != shape_id or reply.get("crop") != crops[i]):
+        # The editor echoes geometry only. Measurement flags are not source coordinates.
+        rect = {k: crops[i][k] for k in _CROP_RECT} if crops else None
+        if crops and (reply.get("id") != shape_id or reply.get("crop") != rect):
             raise ValueError(f"Unconfirmed crop for {shape_id}")
         if not reply.get("png"):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
-        tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
+        info = _tile_source(shape_id, reply, rect)
+        if crops and crops[i].get("sample_color"):
+            if "source_width" not in info:
+                raise ValueError(f"Unconfirmed sample bounds for {shape_id}")
+            info["color_sample"] = _color_sample(reply, rect)
+        tile_info.append(info)
     result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
     for tile, info in zip(result["tiles"], tile_info):
         tile.update(info)
@@ -307,6 +411,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             raise ValueError("tile_crops and tile_width require contact_sheet=true")
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
+        if action == "adjust_image":
+            _validate_adjustment(args)
         if action == "add_text":
             _validate_text_style(args)
         if action == "update_shapes" and isinstance(args.get("updates"), list):
@@ -676,6 +782,9 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         # Older clients ignore the new selector and render the page instead.
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
             raise ValueError("This client cannot preview that installed image. Refresh the canvas.")
+    if (action == "view_canvas" and isinstance(args.get("crop"), dict)
+            and args["crop"].get("sample_color") is True and "png" in result):
+        _color_sample(result, args["crop"])
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
@@ -1222,7 +1331,7 @@ SPECS: dict[str, dict] = {
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
         "x/y/width/height, parent, ca-shape kind (arrows are paths), editable text font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color, image or video URL and original pixel size, "
         "image crop (normalized left/top/right/bottom on the original as in place_image, omitted for an untrimmed default), "
-        "flip_x/flip_y when mirrored, generation prompt, the text of "
+        "flip_x/flip_y when mirrored, active image sliders (adjust), generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
         "brand kit and running generations. page selects another page by id or name. "
         "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
@@ -1258,12 +1367,14 @@ SPECS: dict[str, dict] = {
          "tile_width": {"type": "integer", "minimum": 1, "description":
              "With tile_crops, preview each crop at this exact width in pixels, preserving aspect ratio. "
              "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},
-         "tile_crops": {"type": "array", "items": _schema(_CROP_RECT, list(_CROP_RECT)),
+         "tile_crops": {"type": "array", "items": _schema({**_CROP_RECT, "sample_color": _SAMPLE_COLOR}, list(_CROP_RECT)),
              "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
              "Use each source's own dimensions. Returned tiles[].crop is in source pixels. "
+             "Set sample_color on individual rectangles for tiles[].color_sample in the same order. "
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it."},
          "crop": _schema({
+             "sample_color": _SAMPLE_COLOR,
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
@@ -1555,8 +1666,17 @@ SPECS: dict[str, dict] = {
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
          "children": _IDS},
         ["width", "height"]),
+    "adjust_image": _tool(
+        "Apply local, reversible tone, color or detail adjustments to a static canvas image. "
+        "Pass its shape id and only the sliders to change (absolute integer values). "
+        "Omitted sliders stay unchanged, 0 clears one, null for adjust resets all. region, hue_range and protect persist only with active sliders. "
+        "Preserves the source asset. No model call. Returns id and active settings.",
+        {"id": _ID, "adjust": {"anyOf": [
+            {**_schema({**_ADJUST_FIELDS, "hue_range": _HUE_RANGE, "region": _REGION, "protect": _PROTECT}), "minProperties": 1}, {"type": "null"},
+        ]}}, ["id", "adjust"], timeout=SLOW_S),
     "place_image": _tool(
         "Place a new editable copy of an image inside a frame without changing its source. "
+        "A canvas image copy keeps its current adjustments and can be reset independently with adjust_image. "
         "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
