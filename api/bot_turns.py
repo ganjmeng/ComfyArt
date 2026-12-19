@@ -30,6 +30,7 @@ class _TurnState:
         self.handle = handle
         self.chat_id = chat_id
         self.skill_id = ""
+        self.html_ids: set[str] = set()
         self.message_id = message_id
         self.blocks: list[dict] = []
         self.last_persist = 0.0

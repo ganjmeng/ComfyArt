@@ -129,6 +129,9 @@ _CANVAS_INTRO = (
     "- Look first: get_canvas lists pages, frames and shapes with their ids; "
     "view_canvas returns the real pixels of the page, a frame or some shapes; "
     "view_video shows frames across a video (or one stretch of it). "
+    "For a web page, inspect its HTML id alone. Check html_static and html_viewport in the receipt. "
+    "Set html_viewport to inspect each requested CSS screen size. max_px only scales pixels after layout. "
+    "Page-wide canvas exports can omit embeds. Static previews cannot verify scripts or interactions. "
     "Never judge visual quality without seeing the resulting pixels.\n"
 )
 

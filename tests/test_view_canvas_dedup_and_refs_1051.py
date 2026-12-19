@@ -35,6 +35,72 @@ def test_view_canvas_distinguishes_mobile_and_detail_previews(ids):
     assert key(4096) == key(2048)
 
 
+async def test_html_viewport_requires_an_exact_static_receipt(monkeypatch):
+    viewport = dict(width=390, height=844)
+    args = dict(ids=["shape:page"], html_viewport=viewport)
+    mobile = _view_canvas_key("view_canvas", args)
+    nearby = _view_canvas_key("view_canvas", dict(args, html_viewport=dict(viewport, width=391)))
+    assert local_llm._already_viewed(mobile, {mobile})
+    assert not local_llm._already_viewed(nearby, {mobile})
+    assert not local_llm._already_viewed(mobile, {"view:1024:shape:page"})
+
+    view = canvas._relay("view_canvas")
+    for bad in (dict(crop={}), dict(ids=["loose:0"]), dict(ids=["shape:a", "shape:b"]),
+                dict(html_viewport=dict(viewport, height=True)), dict(html_viewport=dict(viewport, width=2049))):
+        with pytest.raises(ValueError, match="html_viewport"):
+            await view({**args, **bad})
+
+    async def old_editor(*a, **kw):
+        return dict(id="shape:page", width=390, height=844, png="ordinary export")
+
+    monkeypatch.setattr(canvas, "submit_command", old_editor)
+    with pytest.raises(ValueError, match="static HTML"):
+        await view(args)
+
+
+async def test_automatic_html_review_does_not_accept_another_page_or_invalid_viewport(monkeypatch):
+    result = dict(id="shape:other", html_static=True, html_viewport=dict(width=640, height=480), png="unused")
+
+    async def editor(*args, **kwargs):
+        return dict(result)
+
+    monkeypatch.setattr(canvas, "submit_command", editor)
+    view = canvas._relay("view_canvas")
+    with pytest.raises(ValueError, match="static HTML"):
+        await view({"ids": ["shape:this"]})
+    result["id"] = "shape:this"
+    result["html_viewport"]["width"] = True
+    with pytest.raises(ValueError, match="static HTML"):
+        await view({"ids": ["shape:this"]})
+
+
+async def test_legacy_editor_cannot_supply_a_placeholder_for_a_known_html_id(monkeypatch):
+    from ComfyArt.api import bot_turns
+
+    state = bot_turns._TurnState(None, "show", "msg")
+    monkeypatch.setitem(bot_turns.ACTIVE_TURNS, "show", state)
+    token = canvas.BOT_CHAT_ID.set("show")
+
+    async def legacy(action, *args, **kwargs):
+        if action == "get_canvas":
+            return {"shapes": [{"type": "ca-html", "id": "shape:saved"}]}
+        if action == "place_html":
+            return {"id": "shape:placed"}
+        return {"png": "ordinary", "width": 640, "height": 480}
+
+    monkeypatch.setattr(canvas, "submit_command", legacy)
+    try:
+        await canvas._relay("get_canvas")({})
+        await canvas._relay("place_html")({"html": "<main>New</main>"})
+        view = canvas._relay("view_canvas")
+        for target in ("shape:saved", "shape:placed"):
+            with pytest.raises(ValueError, match="static HTML"):
+                await view({"ids": [target]})
+        assert (await view({"ids": ["shape:photo"]}))["_images"]
+    finally:
+        canvas.BOT_CHAT_ID.reset(token)
+
+
 def test_view_canvas_key_normalizes_targets():
     assert _view_canvas_key("get_canvas", {"ids": ["shape:a"]}) == ""
     assert not _view_canvas_key("view_canvas", {"skill_image": {"id": "kit", "path": "photo.png"}})

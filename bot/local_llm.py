@@ -420,6 +420,9 @@ def _view_canvas_key(name: str, args: dict) -> str:
     if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args)
             and args.get("contact_sheet") is not True):
         return ""
+    if isinstance(args, dict) and "html_viewport" in args:
+        # A one-pixel difference can switch a CSS breakpoint at the same output size.
+        return "html:" + json.dumps(args, sort_keys=True, separators=(",", ":"))
     if isinstance(args, dict) and args.get("contact_sheet"):
         limit = args.get("max_px", 1024)
         if type(limit) is not int or set(args) - {"ids", "max_px", "contact_sheet", "tile_crops", "tile_width"}:

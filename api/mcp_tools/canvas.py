@@ -19,7 +19,7 @@ from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
 from ._context import BOT_CHAT_ID, MCP_EXTERNAL, PROJECT
-from .bot_tools import maybe_ask_run_approval
+from .bot_tools import bot_turn_state, maybe_ask_run_approval
 
 log = logging.getLogger("comfyart")
 WAIT_MAX_S = 170
@@ -643,6 +643,15 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if type(width) is not int or type(limit) is not int or not 1 <= width < limit <= PLANNER_LONG_EDGE:
                 raise ValueError(f"Use integer pixels with 1 <= {key} < max_px <= {PLANNER_LONG_EDGE}")
             thumbnail_width = width
+        if action == "view_canvas" and "html_viewport" in args:
+            viewport = args["html_viewport"]
+            ids = args.get("ids")
+            if (set(args) - {"ids", "html_viewport", "max_px"} or not isinstance(ids, list)
+                    or len(ids) != 1 or not isinstance(ids[0], str) or not re.fullmatch(r"shape:\S+", ids[0])
+                    or not isinstance(viewport, dict) or viewport.keys() != {"width", "height"}
+                    or any(type(n) is not int or not 1 <= n <= 2048 for n in viewport.values())
+                    or type(args.get("max_px", 1024)) is not int or args.get("max_px", 1024) < 1):
+                raise ValueError("html_viewport requires one HTML id and integer width and height from 1 to 2048")
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
@@ -1041,6 +1050,30 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
         if choice.get("requested_model"):
             result["requested_model"] = choice["requested_model"]
             result["model_fallback_reason"] = choice["fallback_reason"]
+    # A stale client can return a valid PNG of an empty iframe. Track only
+    # HTML identities reported by this turn's editor, never source or pixels.
+    _, turn = bot_turn_state()
+    known = getattr(turn, "html_ids", None)
+    if known is not None:
+        if action == "place_html" and isinstance(result.get("id"), str):
+            known.add(result["id"])
+        elif action == "get_canvas":
+            known.update(row["id"] for row in result.get("shapes") or []
+                         if isinstance(row, dict) and row.get("type") == "ca-html" and isinstance(row.get("id"), str))
+    ids = args.get("ids")
+    html_target = (known and isinstance(ids, list) and len(ids) == 1
+                   and isinstance(ids[0], str) and ids[0] in known)
+    if action == "view_canvas" and (html_target or "html_viewport" in args or "html_static" in result):
+        # Never label a generic export or another shape's pixels as a page preview.
+        viewport = result.get("html_viewport")
+        if (result.get("html_static") is not True or not result.get("id")
+                or args.get("ids") != [result["id"]] or not result.get("png")
+                or not isinstance(viewport, dict) or viewport.keys() != {"width", "height"}
+                or any(type(n) is not int or not 1 <= n <= 2048 for n in viewport.values())
+                or viewport != args.get("html_viewport", viewport)):
+            raise ValueError("Cannot verify the static HTML preview. Use a matching frontend build or inspect the page in Preview.")
+        result["review_hint"] = ("Static approximation only. Scripts, external assets and unsupported content "
+                                 "are excluded. Use html_viewport for another screen size and Preview for interactions.")
     if action == "view_canvas" and "skill_image" in args:
         # Older clients ignore the new selector and render the page instead.
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
@@ -1623,6 +1656,9 @@ SPECS: dict[str, dict] = {
         "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
         "pixel dimensions from that preview. Mix chat images with canvas IDs only with contact_sheet=true. "
+        "One HTML id previews the initial static layout at its placed size. Override with "
+        "html_viewport={width,height} in CSS pixels (1–2048 per side). "
+        "Only inline CSS and embedded PNG, JPEG or WebP images are supported. No scripts or network. "
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. Multiple IDs render together in place and may hide one another. "
         "For independent designs use contact_sheet=true. max_px caps the long side (default 1024). "
@@ -1659,6 +1695,8 @@ SPECS: dict[str, dict] = {
              "With one whole canvas shape or frame and optional max_px and sample_points. Return two images from one "
              "capture, thumbnail first at this exact width, then the overview (width and height). "
              "Use less than the rendered width. max_px caps the overview long side at 1568 in this mode."},
+         "html_viewport": _schema({k: {"type": "integer", "minimum": 1, "maximum": 2048}
+                                   for k in ("width", "height")}, ["width", "height"]),
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 canvas shapes or images from this chat in order. Keep shape: and loose:N IDs intact. "
              "Use tile_crops to compare matching details without placing the upload. "
