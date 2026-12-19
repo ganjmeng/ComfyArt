@@ -256,6 +256,54 @@ def test_file_receipt_needs_a_live_frame_with_same_size(frame_map):
     assert sc.canvas_checked is (frame_map is not None) and not sc.passed
 
 
+@pytest.mark.parametrize("case", [
+    "unrecovered", "recovered", "wrong-frame", "wrong-text", "empty-id", "export-before-retry",
+    "late-old-result", "unverified", "unquoted-copy", "unrelated-board", "tool-error", "raw-error", "attachment",
+])
+def test_native_export_requires_live_recovery_of_failed_requested_text(case):
+    requested = "山海来信"
+    goal = GOAL + f"标题写「{requested}」。"
+    retry_id = "shape:replacement-title"
+
+    def add_text(call, frame, text, layer_id):
+        failed = layer_id is None
+        return [
+            {"type": "tool_use", "name": "add_text", "id": call, "input": {"frame": frame, "text": text}},
+            {"type": "tool_result", "name": "add_text", "id": call, "status": "error" if failed else "success",
+             "text": json.dumps({"error": "Unable to add text"} if failed else {"id": layer_id})},
+        ]
+
+    failed_frame = "shape:other" if case == "unrelated-board" else FRAME
+    failed_text = "自拟小字" if case == "unquoted-copy" else requested
+    blocks = add_text("failed", failed_frame, failed_text, None)
+    if case == "tool-error":
+        blocks[-1].update(status="success", text="[tool error] ValueError: invalid line height")
+    elif case == "raw-error":
+        blocks[-1].update(status="success", text="ValueError: invalid line height")
+    elif case == "attachment":
+        goal = GOAL + f'\n[Attached image 1 "{requested}": shape id loose:0]'
+    elif case not in ("unrecovered", "unquoted-copy", "unrelated-board"):
+        retry = add_text("retry", "shape:other" if case == "wrong-frame" else FRAME,
+                         "山海来信！" if case == "wrong-text" else requested,
+                         "" if case == "empty-id" else retry_id)
+        if case == "late-old-result":
+            blocks = [retry[0], *blocks, retry[1]]
+        elif case == "export-before-retry":
+            blocks += export_blocks() + retry
+        else:
+            blocks += retry
+    if case != "export-before-retry":
+        blocks += export_blocks()
+
+    verified = set() if case == "unverified" else {retry_id}
+    result = check(goal, blocks, canvas_export_revisions=LIVE, verified_text_ids=verified)
+    passed = case in ("recovered", "unquoted-copy", "unrelated-board", "attachment")
+    if case in ("recovered", "unverified"):
+        assert result.text_replacements == {retry_id: TextReplacement(requested, FRAME)}
+    assert result.from_native_export and result.passed is passed
+    assert result.to_dict().get("failed_text_frame_ids", []) == ([] if passed else [FRAME])
+
+
 TEXT_ID = "shape:caption"
 NEW_TEXT = "铝镁合金声学外壳"
 EDIT_PROMPT = f"请把 SONA 画板 {FRAME} 内的可编辑文字 {TEXT_ID} 从「旧文字」改成「{NEW_TEXT}」。"

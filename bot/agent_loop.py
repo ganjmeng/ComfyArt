@@ -975,7 +975,7 @@ def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
     if check.missing_preview_ids:
         return ("最新画板预览尚未核对，已暂停导出。" if lang == "zh" else
                 "The latest artboard preview is unverified. Export is on hold.")
-    if check.failed_placement_ids:
+    if check.failed_placement_ids or check.failed_text_frame_ids:
         return sc_mod.missing_note(check, lang)
     if check.exported_artboards and not check.canvas_checked:
         return ("暂时无法核对当前画板修订。画板连接恢复后可继续核对。" if lang == "zh"

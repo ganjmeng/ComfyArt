@@ -274,6 +274,7 @@ class SelfCheck:
     stale_export_ids: list[str] = field(default_factory=list)
     unavailable_export_ids: list[str] = field(default_factory=list)
     failed_placement_ids: list[str] = field(default_factory=list)
+    failed_text_frame_ids: list[str] = field(default_factory=list)
     missing_preview_ids: list[str] = field(default_factory=list)
     by_kind: dict = field(default_factory=dict)
 
@@ -334,6 +335,8 @@ class SelfCheck:
             out["unavailable_export_ids"] = list(self.unavailable_export_ids)
         if self.missing_preview_ids:
             out["missing_preview_ids"] = self.missing_preview_ids
+        if self.failed_text_frame_ids:
+            out["failed_text_frame_ids"] = list(self.failed_text_frame_ids)
         if self.failed_placement_ids:
             out["failed_placement_ids"] = list(self.failed_placement_ids)
         if self.pending:
@@ -880,6 +883,71 @@ def _same_placement(first: dict, retry: dict) -> bool:
     return True
 
 
+def _placement_failed(block: dict, data: dict) -> bool:
+    # A transport-level success can still carry an MCP tool error.
+    return (block.get("status") in ("error", "failed", "cancelled")
+            or str(block.get("text") or "").lstrip().startswith(("[tool error]", "[error]"))
+            or bool(data.get("error")) or data.get("status") in ("error", "failed", "cancelled"))
+
+
+def _failed_text_frames(text: str, blocks: list[dict], exports: dict[str, ArtboardState],
+                        replacements: dict[str, TextReplacement], verified_ids: Optional[set[str]]) -> set[str]:
+    """A saved PNG does not prove that quoted copy survived an add_text error."""
+    from .local_llm import _json_obj, _tool_base
+
+    from .skill_output import own_user_text
+
+    if not exports:
+        return set()
+    brief = own_user_text(text).partition("\n[Attached ")[0]
+    literals = {m[0][1:-1] for m in _TEXT_LITERALS.finditer(brief) if m[0][1:-1].strip()}
+    if not literals:
+        return set()
+
+    pending = {}
+    exported = set()
+    failures = {}
+    retries = {}
+    for index, block in enumerate(blocks):
+        if not isinstance(block, dict):
+            continue
+        name = _tool_base(str(block.get("name") or ""))
+        cid = block.get("id")
+        if not isinstance(cid, str) or not cid:
+            continue
+        if block.get("type") == "tool_use":
+            args = block.get("input") if isinstance(block.get("input"), dict) else {}
+            if name == "export_artboard":
+                frame = args.get("id")
+                if isinstance(frame, str) and frame in exports and exports[frame].export_call == cid:
+                    exported.add(frame)
+            elif name == "add_text":
+                frame, copy = args.get("frame"), args.get("text")
+                if isinstance(frame, str) and frame in exports and isinstance(copy, str) and copy in literals:
+                    pending[cid] = ((frame, copy), index)
+        elif block.get("type") == "tool_result" and name == "add_text" and cid in pending:
+            key, start = pending.pop(cid)
+            data = _json_obj(str(block.get("text") or "")) or {}
+            child = data.get("id")
+            # Some tool adapters return the raw error as a successful text
+            # response. Only a confirmed editable child can prove insertion.
+            if (_placement_failed(block, data) or block.get("status") != "success"
+                    or not isinstance(child, str) or not re.fullmatch(_SHAPE_ID, child)):
+                failures[key] = index
+                retries.pop(key, None)
+            elif key in failures and start > failures[key] and key[0] not in exported:
+                retries[key] = child
+
+    # Request the same live text + parent check used for explicit edits.
+    missing = set()
+    for frame, copy in failures:
+        child = retries.get((frame, copy))
+        target = TextReplacement(copy, frame)
+        if not child or replacements.setdefault(child, target) != target or child not in (verified_ids or ()):
+            missing.add(frame)
+    return missing
+
+
 def _failed_placements(blocks: list[dict], exports: dict[str, ArtboardState]) -> set[str]:
     """A current PNG can still be missing an image. Require a successful retry before export."""
     from .local_llm import _json_obj, _tool_base
@@ -921,8 +989,7 @@ def _failed_placements(blocks: list[dict], exports: dict[str, ArtboardState]) ->
             frame, source, start, args = pending.pop(cid)
             data = _json_obj(str(block.get("text") or "")) or {}
             child = data.get("id")
-            if (block.get("status") in ("error", "cancelled") or data.get("error")
-                    or data.get("status") in ("error", "failed", "cancelled")):
+            if _placement_failed(block, data):
                 failed[frame].append((source, index, args))
                 blocked.add(frame)
             elif (source and block.get("status") == "success" and isinstance(child, str)
@@ -1097,8 +1164,12 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
                                                         review_frames=review_frames)
         if not native_goal:
             return generated
+    targets = _delivery_ids(list(exports), required, native_goal.count)
+    missing_copy = _failed_text_frames(goal_text, blocks or [], {f: exports[f] for f in targets},
+                                       replacements, verified_text_ids)
     result = _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids,
-                           generated.generated if generated else 0, live_layers, _failed_placements(blocks or [], exports))
+                           generated.generated if generated else 0, live_layers,
+                           _failed_placements(blocks or [], exports), missing_copy)
     result.missing_preview_ids = missing_previews or []
     result.text_replacements = replacements
     result.unverified_text_ids = [sid for sid in replacements if sid not in (verified_text_ids or ())]
@@ -1106,14 +1177,14 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
 
 
 def _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids, generated,
-                  live_layers, failed_placements):
+                  live_layers, failed_placements, missing_copy):
     live_revisions = canvas_export_revisions or {}
     live_ids = []
     stale_ids = []
     unavailable_ids = []
     missing_files = unavailable_export_ids or set()
     for frame, exported_state in exports.items():
-        if frame in failed_placements:
+        if frame in failed_placements or frame in missing_copy:
             continue
         if exported_state.content_revision is None:
             # Legacy receipts cannot prove that the current content was exported.
@@ -1131,6 +1202,7 @@ def _export_check(native_goal, exports, required, canvas_export_revisions, unava
     sc = SelfCheck(native_goal, generated=generated, exported_artboards=len(exported),
                    canvas_checked=canvas_export_revisions is not None,
                    artboard_exports=exports,
+                   failed_text_frame_ids=[frame for frame in exported if frame in missing_copy],
                    failed_placement_ids=[frame for frame in exported if frame in failed_placements],
                    stale_export_ids=_delivery_ids(stale_ids, required, native_goal.count),
                    unavailable_export_ids=_delivery_ids(unavailable_ids, required, native_goal.count))
@@ -1299,6 +1371,11 @@ def missing_note(sc: SelfCheck, lang: str) -> str:
     lk = "zh" if lang == "zh" else "en"
     assert sc.goal
     if sc.from_native_export:
+        if sc.failed_text_frame_ids:
+            return ("指定文字写入失败，尚未确认导出图包含原文。请核对画板上的文字，补齐后重新导出。"
+                    if lk == "zh" else
+                    "A text insertion failed. Check the requested wording on the artboard, restore any missing text "
+                    "and export again.")
         if sc.failed_placement_ids:
             return (f"画板导出核对未通过。已核实 {sc.placed} 张，仍缺 {sc.missing} 张。图片放置失败，请重新放置图片并再次导出画板。"
                     if lk == "zh" else
