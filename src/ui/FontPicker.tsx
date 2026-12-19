@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useValue } from 'tldraw'
 
+import { cssFamily, withFontFallback } from '../fontName'
 import { canLoadLocalFonts, COMMON_FONTS, loadLocalFonts, localFontsAtom } from '../fonts'
 import { Chips } from './Chips'
 import { t } from '../i18n'
@@ -54,7 +55,7 @@ export function FontPicker({ value, multiple, onPick, onCancel, onError }: {
         {custom && <button type="button" className="ca-menu__item" onClick={() => choose(custom)}><span className="ca-menu__grow">{t('fontPicker.useName', custom)}</span>{picked.includes(custom) && <span className="ca-icon">{Icons.check}</span>}</button>}
         {matches.slice(0, SHOWN).map((f) => (
           <button key={f} type="button" className="ca-menu__item ca-fonts__item" onClick={() => choose(f)}>
-            <span className="ca-menu__grow" style={{ fontFamily: `"${f}"` }}>{f}</span>
+            <span className="ca-menu__grow" style={{ fontFamily: withFontFallback(cssFamily(f)) }}>{f}</span>
             {(multiple ? picked.includes(f) : value.includes(f)) && <span className="ca-icon">{Icons.check}</span>}
           </button>
         ))}

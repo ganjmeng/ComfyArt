@@ -1,10 +1,12 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import PptxGenJS from 'pptxgenjs'
-import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
+import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLFrameShape, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
 
+import { pptxFontFace } from './fontName'
 import { alphaOf } from './palette'
 import { download } from './psd'
 import type { RichDoc } from './richText'
+import { artboardStyle, exportImage } from './shapes/ArtboardShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 
@@ -28,7 +30,7 @@ function leaves(editor: Editor, ids: TLShapeId[]): TLShape[] {
   const out: TLShape[] = []
   const walk = (id: TLShapeId) => {
     const s = editor.getShape(id)
-    if (!s || s.meta.hidden) return
+    if (!s || s.meta.hidden || s.opacity === 0) return
     if (CONTAINERS.includes(s.type)) editor.getSortedChildIdsForParent(id).forEach(walk)
     else out.push(s)
   }
@@ -51,6 +53,10 @@ const dataUrl = (blob: Blob) => new Promise<string>((resolve) => {
 const hex = (color: string) => color.replace('#', '').slice(0, 6).toUpperCase()
 const transparency = (color: string) => Math.round((1 - alphaOf(color)) * 100)
 
+// pptxgenjs 4 writes fontFace directly into a double-quoted XML attribute.
+const slideFont = (font: string) => pptxFontFace(font)
+  .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
 function textRuns(doc: RichDoc, k: number): PptxGenJS.TextProps[] {
   const paragraphs = doc.content ?? []
   return paragraphs.flatMap((para, i) => {
@@ -62,7 +68,7 @@ function textRuns(doc: RichDoc, k: number): PptxGenJS.TextProps[] {
         text: n.type === 'hardBreak' ? '\n' : n.text ?? '',
         options: {
           ...(style.color ? { color: hex(style.color) } : {}),
-          ...(style.fontFamily ? { fontFace: String(style.fontFamily).replace(/['"]/g, '') } : {}),
+          ...(style.fontFamily?.trim() ? { fontFace: slideFont(style.fontFamily) } : {}),
           ...(size ? { fontSize: size * k * PT_PER_IN } : {}),
           ...(n.marks?.some((m) => m.type === 'bold') ? { bold: true } : {}),
           ...(n.marks?.some((m) => m.type === 'italic') ? { italic: true } : {}),
@@ -110,6 +116,22 @@ async function render(editor: Editor, ids: TLShapeId[], scale: number) {
   return dataUrl((await editor.toImage(ids, { format: 'png', scale, background: false })).blob)
 }
 
+// Frame masks are convex. Equal bounding boxes alone miss rounded corners.
+// A corner on an edge is inside, so flush text and shapes stay editable.
+function clipsBounds(mask: { x: number; y: number }[], bounds: Box) {
+  return bounds.corners.some(p => {
+    let side = 0
+    for (let i = 0; i < mask.length; i++) {
+      const a = mask[i], b = mask[(i + 1) % mask.length]
+      const cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+      if (Math.abs(cross) < 1e-7) continue
+      if (side && side !== Math.sign(cross)) return true
+      side = Math.sign(cross)
+    }
+    return false
+  })
+}
+
 async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number) {
   if (s.rotation) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
@@ -122,7 +144,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
   if (s.type === TEXT) {
     const p = (s as TextShape).props
     return slide.addText(p.rich ? textRuns(p.rich, k) : p.text, {
-      ...at, fontFace: p.font.split(',')[0].replace(/['"]/g, '').trim(), fontSize: p.size * k * PT_PER_IN,
+      ...at, fontFace: slideFont(p.font), fontSize: p.size * k * PT_PER_IN,
       color: hex(p.color), bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', margin: 0, fit: 'none',
     })
   }
@@ -162,13 +184,44 @@ export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boo
     const [ox, oy] = [(SLIDE_W - w * k) / 2, (slideH - h * k) / 2]
     const place = (b: Box): Place => ({ x: ox + (b.x - x0) * k, y: oy + (b.y - y0) * k, w: b.w * k, h: b.h * k })
     const slide = pptx.addSlide()
+    const area = { x: ox, y: oy, w: w * k, h: h * k }
     if (!editable) {
-      slide.addImage({ data: await dataUrl((await editor.toImage(group, { format: 'png', scale, background: true })).blob), x: ox, y: oy, w: w * k, h: h * k })
+      const { blob } = await exportImage(editor, group, { format: 'png', scale, background: true })
+      slide.addImage({ data: await dataUrl(blob), ...area })
       continue
     }
     const frame = group.length === 1 ? editor.getShape(group[0]) : null
-    if (frame?.type === 'frame') slide.background = { color: 'FFFFFF' }
-    for (const s of leaves(editor, group)) await addObject(editor, pptx, slide, s, place(editor.getShapePageBounds(s)!), k, scale)
+    if (frame?.type === 'frame' && !frame.meta.hidden) {
+      slide.background = { color: 'FFFFFF' }
+      const { fill, stroke, radius } = artboardStyle(frame as TLFrameShape)
+      // Fit the backdrop to this board only. The deck's aspect ratio comes from slide one.
+      if (fill || stroke || radius) {
+        const color = fill || '#FFFFFF'
+        const r = Math.max(0, Math.min(radius ?? 0, w / 2, h / 2))
+        slide.addShape(r ? pptx.ShapeType.roundRect : pptx.ShapeType.rect, {
+          ...area,
+          fill: { color: hex(color), transparency: transparency(color) },
+          line: stroke ? { color: hex(stroke), transparency: transparency(stroke), width: k * PT_PER_IN } : { type: 'none' },
+          ...(r ? { rectRadius: r * k } : {}),
+        })
+      }
+    }
+    for (const s of leaves(editor, group)) {
+      const bounds = editor.getShapePageBounds(s)
+      if (!bounds) continue
+      const mask = editor.getShapeMask(s)
+      if (mask) {
+        const visible = editor.getShapeMaskedPageBounds(s)
+        if (!visible || visible.w <= 0 || visible.h <= 0) continue
+        if (clipsBounds(mask, bounds)) {
+          // A slide crop still embeds the original asset. Render only the visible pixels.
+          const { blob } = await editor.toImage([s.id], { format: 'png', scale, background: false, bounds: visible, padding: 0 })
+          slide.addImage({ data: await dataUrl(blob), ...place(visible) })
+          continue
+        }
+      }
+      await addObject(editor, pptx, slide, s, place(bounds), k, scale)
+    }
   }
   const data = (await pptx.write({ outputType: 'uint8array' })) as Uint8Array
   download(new Blob([fixParagraphs(data) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${name}.pptx`)

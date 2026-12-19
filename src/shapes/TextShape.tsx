@@ -15,7 +15,7 @@ import {
   type TLResizeInfo,
   type TLShape,
 } from 'tldraw'
-import { cssFamily } from '../fontName'
+import { cssFamily, withFontFallback } from '../fontName'
 import { docFromText, hasMarks, plainOf, RichInput, RichView } from '../richText'
 import { t } from '../i18n'
 
@@ -49,7 +49,7 @@ const versions = createShapePropsMigrationIds(TEXT, { AddDecoration: 1, AddRich:
 
 export function textStyle(p: TextShape['props']): React.CSSProperties {
   return {
-    fontFamily: cssFamily(p.font),
+    fontFamily: withFontFallback(cssFamily(p.font)),
     fontWeight: p.weight,
     fontSize: p.size,
     color: readableTextColor(p.color),
