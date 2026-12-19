@@ -35,6 +35,29 @@ def test_view_canvas_distinguishes_mobile_and_detail_previews(ids):
     assert key(4096) == key(2048)
 
 
+async def test_html_viewport_requires_an_exact_static_receipt(monkeypatch):
+    viewport = dict(width=390, height=844)
+    args = dict(ids=["shape:page"], html_viewport=viewport)
+    mobile = _view_canvas_key("view_canvas", args)
+    nearby = _view_canvas_key("view_canvas", dict(args, html_viewport=dict(viewport, width=391)))
+    assert local_llm._already_viewed(mobile, {mobile})
+    assert not local_llm._already_viewed(nearby, {mobile})
+    assert not local_llm._already_viewed(mobile, {"view:1024:shape:page"})
+
+    view = canvas._relay("view_canvas")
+    for bad in (dict(crop={}), dict(ids=["loose:0"]), dict(ids=["shape:a", "shape:b"]),
+                dict(html_viewport=dict(viewport, height=True)), dict(html_viewport=dict(viewport, width=2049))):
+        with pytest.raises(ValueError, match="html_viewport"):
+            await view({**args, **bad})
+
+    async def old_editor(*a, **kw):
+        return dict(id="shape:page", width=390, height=844, png="ordinary export")
+
+    monkeypatch.setattr(canvas, "submit_command", old_editor)
+    with pytest.raises(ValueError, match="static HTML"):
+        await view(args)
+
+
 def test_view_canvas_key_normalizes_targets():
     assert _view_canvas_key("get_canvas", {"ids": ["shape:a"]}) == ""
     assert not _view_canvas_key("view_canvas", {"skill_image": {"id": "kit", "path": "photo.png"}})

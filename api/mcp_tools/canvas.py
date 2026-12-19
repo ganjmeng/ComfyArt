@@ -301,6 +301,15 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "view_canvas" and "html_viewport" in args:
+            viewport = args["html_viewport"]
+            ids = args.get("ids")
+            if (set(args) - {"ids", "html_viewport", "max_px"} or not isinstance(ids, list)
+                    or len(ids) != 1 or not isinstance(ids[0], str) or not re.fullmatch(r"shape:\S+", ids[0])
+                    or not isinstance(viewport, dict) or viewport.keys() != {"width", "height"}
+                    or any(type(n) is not int or not 1 <= n <= 2048 for n in viewport.values())
+                    or type(args.get("max_px", 1024)) is not int or args.get("max_px", 1024) < 1):
+                raise ValueError("html_viewport requires one HTML id and integer width and height from 1 to 2048")
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
@@ -672,6 +681,13 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if choice.get("requested_model"):
             result["requested_model"] = choice["requested_model"]
             result["model_fallback_reason"] = choice["fallback_reason"]
+    if action == "view_canvas" and "html_viewport" in args:
+        # Older editors silently ignore unknown selectors and may return a blank canvas.
+        if (result.get("html_static") is not True or result.get("id") != args["ids"][0]
+                or result.get("html_viewport") != args["html_viewport"] or not result.get("png")):
+            raise ValueError("Cannot verify the requested static HTML preview. Refresh the canvas.")
+        result["review_hint"] = ("Static approximation only. Scripts, external assets and unsupported content "
+                                 "are excluded. Check interactions and missing resources in Preview.")
     if action == "view_canvas" and "skill_image" in args:
         # Older clients ignore the new selector and render the page instead.
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
@@ -1236,6 +1252,8 @@ SPECS: dict[str, dict] = {
         "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
         "pixel dimensions from that preview. Do not mix uploads and canvas shapes. "
+        "For one HTML id, set html_viewport={width,height} in CSS pixels to check the initial static layout. "
+        "Only inline CSS and embedded PNG, JPEG or WebP images are supported. No scripts or network. "
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
@@ -1250,6 +1268,8 @@ SPECS: dict[str, dict] = {
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
         "against the original for cut strokes; intentional bleed is fine.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
+         "html_viewport": _schema({k: {"type": "integer", "minimum": 1, "maximum": 2048}
+                                   for k in ("width", "height")}, ["width", "height"]),
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "
