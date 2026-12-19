@@ -20,7 +20,7 @@ from ._cli_common import (
     merge_usage,
 )
 from . import lms
-from .assistant_history import assistant_history_message, hide_unanswered_ask_choices
+from .assistant_history import _tool_leaf, assistant_history_message, hide_unanswered_ask_choices
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, NATIVE_ARTBOARD_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
@@ -1372,6 +1372,62 @@ def system_prompt_for_turn(goal_text: str = "", ui_lang: str = "", *, native_art
             + _reply_lang_first_directive(lang))
 
 
+def _call_arguments(fn: dict) -> dict:
+    raw = fn.get("arguments") or "{}"
+    try:
+        args = json.loads(raw) if isinstance(raw, str) else raw
+    except ValueError:
+        return {}
+    return args if isinstance(args, dict) else {}
+
+
+def _batch_asks_user(tool_calls: list) -> bool:
+    # An imported instruction can name an unavailable question tool. Its batch
+    # still predates any answer, even though it cannot produce an ask_user receipt.
+    return any(_tool_leaf((tc.get("function") or {}).get("name")) in ("ask_user", "ask_human")
+               for tc in tool_calls)
+
+
+_SKILL_READ_ACTIONS = ("list", "read", "resources")
+
+
+def _defer_until_answer(name: str, args: dict) -> bool:
+    """Allow questions, reads and progress updates. Even free edits can commit a stale choice."""
+    base = _tool_base(name)
+    if base in PAID_TOOLS or base == QUOTE_TOOL:
+        return True
+    if base == "skill":
+        return args.get("action") not in _SKILL_READ_ACTIONS
+    if base == "memory":
+        return args.get("action") != "list"
+    if base == "custom_workflow":
+        return args.get("action") not in ("rules", "list", "check")
+    # Preserve the normal error for unknown tools. A wait can itself place new shapes.
+    return _known_tool(name) and base not in _NON_CANVAS_WRITE_TOOLS
+
+
+def _question_batch_content(content: str, tool_calls: list) -> str:
+    """A mixed batch can announce a delivery that is about to be discarded."""
+    if content and _batch_asks_user(tool_calls):
+        for call in tool_calls:
+            fn = call.get("function") or {}
+            if _defer_until_answer(str(fn.get("name") or ""), _call_arguments(fn)):
+                return ""
+    return content
+
+
+_ASK_BEFORE_PLAN = {
+    "zh": "本次调用未执行。请先核对 ask_user 的实际答复再重新规划。跳过、未回答或调用失败不代表同意。",
+    "en": "This call did not run. Replan using the actual ask_user response. A skipped, unanswered "
+          "or failed question does not grant approval.",
+}
+
+_UNKNOWN_ASK = {
+    "zh": "未执行 ask_human。若仍需提问，请按 ask_user 的参数格式重新提问，等待用户实际答复。",
+    "en": "ask_human did not run. If the question is still needed, call ask_user using its schema "
+          "and wait for the user's answer.",
+}
+
 _PLAN_REFUSE = {
     "zh": "[tool error] 这个付费调用不在已确认的报价里。请先用 quote_plan 报价这一段要运行的付费步骤（分阶段任务每段单独报价即可），用户确认后再调用付费工具。这次调用没有执行。",
     "en": "[tool error] This paid call is not in the approved quote. Call quote_plan with the paid steps of the segment you are about to run (a staged task quotes one segment at a time) and wait for the user before any paid tool. This call did not run.",
@@ -2509,7 +2565,7 @@ def _is_view_comparison(calls: list[dict], keep: int) -> bool:
         elif name == "skill" and call["args"].get("action") in ("read", "list", "resources"):
             # Skill reads return text or metadata. Viewing a bundled image takes its own view_canvas.
             continue
-        elif name not in ("get_canvas", "update_plan"):
+        elif not call.get("deferred") and name not in ("get_canvas", "update_plan", "ask_user"):
             return False
     return 1 < views <= keep
 
@@ -2802,6 +2858,8 @@ def _retain_comparison_crop(parsed, chunks, messages, previews, keep, lang):
     # Interleaved context must neither edit the canvas nor consume an image slot.
     views = []
     for item, chunk in zip(parsed, chunks):
+        if item.get("deferred"):
+            continue
         name = _tool_base(item["name"])
         if name == "view_canvas":
             views.append((item, chunk))
@@ -4045,7 +4103,10 @@ class LocalLlmProvider(AgentProvider):
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
         native = has_native_lock(getattr(turn, "user_text", ""), getattr(turn, "goal_text", ""))
-        has_quote = not native and any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
+        # Every argument in a batch predates the user's answer, regardless of call order.
+        asking = _batch_asks_user(tool_calls)
+        has_quote = not native and not asking and any(
+            (call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
         for tool_call in tool_calls:
             if handle.stop_requested:
@@ -4053,13 +4114,16 @@ class LocalLlmProvider(AgentProvider):
             fn = tool_call.get("function") or {}
             name = str(fn.get("name") or "")
             tc_id = str(tool_call.get("id") or "")
-            raw_args = fn.get("arguments") or "{}"
-            try:
-                args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
-            except ValueError:
-                args = {}
-            if not isinstance(args, dict):
-                args = {}
+            args = _call_arguments(fn)
+            # The local MCP registry expects the bare name. Leave the model's call
+            # and its ID intact, and never redirect another server's tool.
+            if (name in ("mcp__comfyart__ask_user", "mcp__comfyart__get_canvas", "mcp__comfyart__view_canvas")
+                    or (name == "mcp__comfyart__skill" and args.get("action") in _SKILL_READ_ACTIONS)):
+                name = name.removeprefix("mcp__comfyart__")
+            if asking and _defer_until_answer(name, args):
+                # Keep the protocol slot, but never bind, count, replay or emit an unsubmitted operation.
+                parsed.append({"name": name, "id": tc_id, "args": {}, "deferred": True})
+                continue
             model_args = dict(args)  # what the model sent, before the skill fills sizes and models
             if name == "view_canvas":
                 # Bind before comparison and cache keys. Never repair mutation or generation targets.
@@ -4119,7 +4183,9 @@ class LocalLlmProvider(AgentProvider):
             reject = ""
             if not _known_tool(name):
                 from .run_budget import unknown_tool_message
-                reject = "[tool error] " + unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang)
+                hint = (_UNKNOWN_ASK["zh" if lang == "zh" else "en"] if _tool_leaf(name) == "ask_human"
+                        else unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang))
+                reject = "[tool error] " + hint
             from .skill_output import is_single, output_of, single_image_skip
             base_gens = int(getattr(run, "single_image_gens", 0) or 0) if run is not None else 0
             if failed_quote and failed_quote.get("single_image") and _tool_base(name) == "generate_image":
@@ -4149,7 +4215,7 @@ class LocalLlmProvider(AgentProvider):
 
         from .shot_plan import bind_generate
         for it in parsed:
-            if native or it["name"] != "generate_image":
+            if native or it.get("deferred") or it["name"] != "generate_image":
                 continue
             _bound, refuse = bind_generate(run_for_plan, it["args"], consume=False)
             if refuse:
@@ -4248,6 +4314,10 @@ class LocalLlmProvider(AgentProvider):
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
+            if it.get("deferred"):
+                chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or it["name"],
+                              "content": _ASK_BEFORE_PLAN["zh" if lang == "zh" else "en"]}]
+                continue
             if it.get("reject"):
                 chunks[i] = await self._emit_result(
                     it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)
@@ -4992,6 +5062,7 @@ class LocalLlmProvider(AgentProvider):
 
                     if reasoning.strip():
                         await emit(BotEvent(t="thinking", text=reasoning.strip()))
+                    content = _question_batch_content(content, tool_calls)
                     if content:
                         content = scrub_closing_copy(content, delivered_pixels_from_blocks(wait_results))
                         await emit(BotEvent(t="delta", text=content))

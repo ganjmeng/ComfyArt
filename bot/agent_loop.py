@@ -596,13 +596,19 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
     previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
     answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
     lines = [line for line in previous_lines if not line.startswith(_ASK_ANSWER_LINE)]
+    from .local_llm import _ASK_BEFORE_PLAN, truncate_to_tokens
     for g in groups:
+        # Summaries lose the tool IDs. Never turn an unsubmitted argument into a design decision.
+        deferred = {m["tool_call_id"] for m in g if m.get("role") == "tool" and m.get("tool_call_id")
+                    and m.get("content") in _ASK_BEFORE_PLAN.values()}
         asks = {}
         for m in _hide_unanswered_ask_choices(list(g)):
             if m.get("role") == "assistant":
                 for tc in m.get("tool_calls") or []:
                     fn = tc.get("function") or {}
                     name = fn.get("name")
+                    if tc.get("id") in deferred:
+                        continue
                     if _is_ask_user(name) and tc.get("id"):
                         asks[tc["id"]] = fn
                         lines.append("- ask_user")
@@ -611,12 +617,13 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
                         lines.append(f"- {name}({arguments[:120]})")
             elif m.get("role") == "tool":
                 c = str(m.get("content") or "")
+                if m.get("tool_call_id") in deferred:
+                    continue
                 ask = asks.get(m.get("tool_call_id"))
                 if ask:
                     answers.extend(_summarize_ask_answers(ask, c))
                     continue
                 lines.append("  → " + " ".join(c.split())[:160])
-    from .local_llm import truncate_to_tokens
     # Keep recent, complete user answers before spending room on generic tool excerpts.
     retained = []
     answer_room = cap // 2
@@ -1230,6 +1237,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         is_context_overflow,
         _THINK_RE,
         _llm_fail_summary,
+        _batch_asks_user,
+        _question_batch_content,
         _retry_kind,
         _skill_read_key,
         _step_label,
@@ -1680,6 +1689,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 if not tool_calls and current.awaiting_input:
                     content = ("已更新整板预览，等你确认后再导出。" if ctx.lang == "zh" else
                                "The artboard preview is up to date. I’ll wait for your approval before exporting.")
+            content = _question_batch_content(content, tool_calls)
             if content:
                 # Once a delivery was attempted, don't stream or persist a success
                 # claim until the final canvas read. Keep requests for input visible.
@@ -1726,7 +1736,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             messages.append(_assistant_history_message(message, content, tool_calls))
             n_before = len(messages)
             b_before = len(ctx.blocks)
-            has_wait = _tool_calls_wait(tool_calls)
+            has_wait = _tool_calls_wait(tool_calls) and not _batch_asks_user(tool_calls)
             pure_wait = has_wait and all(
                 _is_wait_tool(str((tc.get("function") or {}).get("name") or tc.get("name") or ""))
                 for tc in tool_calls)
