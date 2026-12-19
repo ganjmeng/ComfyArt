@@ -12,7 +12,7 @@ import { BUILTIN_AGENT, botEnabledAtom, llmSourceAtom, loadProviders, loadSettin
 import { errorText } from '../jobs'
 import { KIND_LABELS, libraryAtom } from '../library'
 import type { AudioShape } from '../shapes/EmbedShapes'
-import { createSkill, loadListedSkills, skillAtom, skillCreatorAtom, skillNoticeAtom, type Skill } from '../skills'
+import { createSkill, loadListedSkills, searchSkills, skillAtom, skillCreatorAtom, skillNoticeAtom, type Skill } from '../skills'
 import { endSkillLinkRestore, persistSkillLinkRestore } from '../home/skillLinkSession'
 import { captureReferenceDraftRecovery } from '../projectReferenceDraft'
 import { AssetGrid } from './AssetPicker'
@@ -251,7 +251,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
     void go()
   }
 
-  const filtered = slash ? skills.filter((s) => s.name.toLowerCase().includes(slash[1].toLowerCase())) : skills  // #673: '/ppt' finds PPT
+  const filtered = slash ? searchSkills(skills, slash[1]) : skills  // #673: '/ppt' finds PPT
   // Project references and canvas items have separate limits in the @ menu.
   const atQ = (at?.[1] ?? '').toLowerCase()
   const atPrepared = at ? preparedRefs.filter((item) => referenceName(item).toLowerCase().includes(atQ)

@@ -916,8 +916,9 @@ const remove = (path: string) => deleteUserFile(`${ROOT}/${path}`)
 // whitespace (incl. newlines) collapses to one space, then the value is JSON-quoted (valid YAML), so colons and
 // quotes survive the round trip and a newline can never end the frontmatter early.
 export function toMarkdown(skill: Skill): string {
+  const name = /^["'|>]|[\r\n]/.test(skill.name) ? JSON.stringify(skill.name) : skill.name
   const desc = skill.description?.replace(/\s+/g, ' ').trim()
-  return `---\nname: ${skill.name}\n${desc ? `description: ${JSON.stringify(desc)}\n` : ''}---\n\n${skill.instructions}\n`
+  return `---\nname: ${name}\n${desc ? `description: ${JSON.stringify(desc)}\n` : ''}---\n\n${skill.instructions}\n`
 }
 
 function unquote(v: string): string {
@@ -925,10 +926,27 @@ function unquote(v: string): string {
   return v.replace(/^'(.*)'$/, '$1')
 }
 
+// Only the two top-level display fields are metadata for discovery. Fold YAML
+// block scalars into the same one-line form used when saving a skill.
+function frontmatterField(header: string, key: 'name' | 'description') {
+  const lines = header.split(/\r?\n/)
+  const index = lines.findIndex(line => line.startsWith(key + ':'))
+  if (index < 0) return ''
+  const value = lines[index].slice(key.length + 1).trim()
+  if (!/^[>|](?:[1-9][+-]?|[+-][1-9]?)?(?:\s+#.*)?$/.test(value)) return unquote(value)
+  const parts: string[] = []
+  for (const line of lines.slice(index + 1)) {
+    if (!line.trim()) continue
+    if (!line.startsWith(' ')) break
+    parts.push(line.trim())
+  }
+  return parts.join(' ')
+}
+
 export function parseMarkdown(text: string): { name: string; description: string; instructions: string } {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text)
-  const name = m ? /^name:\s*(.+)$/m.exec(m[1])?.[1].trim() ?? '' : ''
-  const description = m ? unquote(/^description:\s*(.+)$/m.exec(m[1])?.[1].trim() ?? '') : ''
+  const m = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/.exec(text)
+  const name = m ? frontmatterField(m[1], 'name') : ''
+  const description = m ? frontmatterField(m[1], 'description') : ''
   return { name, description, instructions: (m ? m[2] : text).trim() }
 }
 
@@ -1368,14 +1386,30 @@ function skillResourcePage(skill: Skill, files: string[], images: Record<string,
   return skillDirectoryPage('resources', [...text, ...media], args, { id: skill.id, name: skill.name })
 }
 
+// Search only public directory metadata. Never use the card's first-instruction
+// fallback, and keep direct hits ahead of description matches in the slash menu.
+export function searchSkills(skills: Skill[], input: string): Skill[] {
+  const query = input.trim().toLowerCase()
+  if (!query) return skills
+  const exact: Skill[] = []
+  const direct: Skill[] = []
+  const related: Skill[] = []
+  for (const skill of skills) {
+    const name = skill.name.toLowerCase()
+    const id = skill.id.toLowerCase()
+    if (name === query || id === query) exact.push(skill)
+    else if (name.includes(query) || id.includes(query)) direct.push(skill)
+    else if (directoryDescription(skill).toLowerCase().includes(query)) related.push(skill)
+  }
+  return exact.concat(direct, related)
+}
+
 export async function skillTool(args: Record<string, unknown>): Promise<unknown> {
   if (args.action === 'list') {
     const listed = listedSkills(await loadSkillDefinitions(await installedSkillFolders()))
-    const query = typeof args.query === 'string' ? args.query.trim().toLowerCase() : ''
-    const results = listed
-      .filter((s) => !query || s.id.toLowerCase().includes(query) || s.name.toLowerCase().includes(query))
+    const results = searchSkills(listed, typeof args.query === 'string' ? args.query : '')
       .map((s) => {
-        const description = s.description ?? ''
+        const description = directoryDescription(s)
         const preview = description.length > 180 ? description.slice(0, skillReadBoundary(description, 180)) + '…' : description
         return { id: s.id, name: s.name, description: preview, custom: !!s.custom }
       })
@@ -1573,11 +1607,17 @@ export function matchesSkillChip(skill: Skill, chip: SkillChipId): boolean {
   return chip === 'forYou' || skill.category === chip
 }
 
-export function skillDescription(skill: Skill): string {
+function directoryDescription(skill: Skill): string {
   if (skill.description?.trim()) return skill.description.trim()
+  if (skill.custom) return ''
   const key = `skills.desc.${skill.id}`
   const localized = t(key)
-  if (localized !== key) return localized
+  return localized !== key ? localized : ''
+}
+
+export function skillDescription(skill: Skill): string {
+  const description = directoryDescription(skill)
+  if (description) return description
   const line = skill.instructions.split('\n').find((l) => l.trim()) ?? ''
   return line.slice(0, 72) + (line.length > 72 ? '…' : '')
 }

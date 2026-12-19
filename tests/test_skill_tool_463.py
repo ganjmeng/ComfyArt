@@ -51,6 +51,21 @@ def test_description_set_list_change_and_round_trip() -> None:
     assert r["read3"]["description"] == 'New: "two"' and r["read3"]["instructions"] == "Body 2"  # description kept
 
 
+def test_imported_block_description_is_searchable_and_survives_save() -> None:
+    r = report()["importedDescription"]
+    flat = "用途: 海报排版 Match ChromaticGrid layouts."
+    assert r.get("listed") == [{"id": "layout-guide", "description": flat}], r
+    assert r["description"] == flat
+    assert r["instructions"] == "Keep the layout simple."
+    assert r["savedMarkdown"].split("---")[1].splitlines() == [
+        "", "name: Layout Guide", f"description: {json.dumps(flat, ensure_ascii=False)}",
+    ]
+    assert r["saved"] == {"description": flat, "instructions": "Keep the grid simple."}
+    assert r["late"] == ["literal-guide"] and r["bodyOnly"] == []
+    assert r["literal"] == "First: line 第二行"
+    assert (r["empty"]["name"], r["empty"]["description"]) == ("Empty Guide", "")
+
+
 def test_save_by_id_with_shared_name_updates_that_id() -> None:
     # Mutation m2 (id matched by name) trips this: the save lands on "poster", not "poster-2".
     r = report()["saveByIdShared"]

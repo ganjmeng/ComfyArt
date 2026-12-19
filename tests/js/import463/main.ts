@@ -161,6 +161,40 @@ async function main() {
     const read3 = await S.skillTool({ action: 'read', id: 'desc' }) as { description: string; instructions: string }
     return { created, md1, list1: list1?.description, changed, read2, parsed, kept, read3 }
   })
+  out.importedDescription = await safe(async () => {
+    reset()
+    const markdown = (description: string, following: string) =>
+      `---\ndescription: ${description}\n${following}\n---\nKeep the layout simple.`
+    const folded = markdown('>-\n  用途: 海报排版\n  Match ChromaticGrid layouts.',
+      'metadata:\n  description: Ignore this nested description.\nname: Layout Guide')
+    const { skill } = await S.importSkillFile(new File([folded], 'SKILL.md'))
+    const list = await S.skillTool({ action: 'list', query: 'cHROMATICgRID' }) as {
+      skills: { id: string; description: string }[]
+    }
+    const read = await S.skillTool({ action: 'read', id: skill.id }) as {
+      description: string; instructions: string
+    }
+    await S.skillTool({ action: 'save', id: skill.id, instructions: 'Keep the grid simple.' })
+    const saved = await S.skillTool({ action: 'read', id: skill.id }) as typeof read
+    const literal = await S.importSkillFile(new File([
+      markdown('|-\n  First: line\n  第二行', 'name: Literal Guide'),
+    ], 'SKILL.md'))
+    const literalRead = await S.skillTool({ action: 'read', id: literal.skill.id }) as typeof read
+    await S.skillTool({ action: 'save', id: literal.skill.id, description: 'A'.repeat(200) + ' ChromaticGrid' })
+    const late = await S.skillTool({ action: 'list', query: 'A ChromaticGrid ' }) as typeof list
+    const bodyOnly = await S.skillTool({ action: 'list', query: 'Keep the grid simple.' }) as typeof list
+    return {
+      listed: list.skills.map(({ id, description }) => ({ id, description })),
+      description: read.description,
+      instructions: read.instructions,
+      savedMarkdown: files[`comfyart/skills/${skill.id}/SKILL.md`],
+      saved: { description: saved.description, instructions: saved.instructions },
+      literal: literalRead.description,
+      late: late.skills.map(s => s.id),
+      bodyOnly: bodyOnly.skills,
+      empty: S.parseMarkdown(markdown('', 'name: Empty Guide')),
+    }
+  })
   // m2 target: two custom skills share a name; save by id (with that shared name) must update exactly that id.
   out.saveByIdShared = await safe(async () => {
     reset()
