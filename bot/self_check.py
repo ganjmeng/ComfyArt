@@ -55,6 +55,7 @@ _TITLE_ASSIGNMENT = re.compile(
     r"(?:[请請]?\s*(?:[主副]?[标標][题題]|文案)\s*(?:[写寫]成?|[为為]|是|[:：])"
     r"|(?:the\s+)?(?:title|headline|subtitle)\s*(?:reads|is|:))\s*$", re.I,
 )
+_TITLE_END = re.compile(r"[ \t]*(?:[。！？.!?；;\n]|$|[，,](?!\s*(?:或|或者|还可以|or\b|alternatively\b)))", re.I)
 _TEXT_EDIT_TOKENS = re.compile(rf"{_TEXT_LITERAL}|(?P<separator>[，,。.!?！？；;\n])")
 _TEXT_EDIT_ID = rf"`?(?P<shape_id>{_SHAPE_ID})`?"
 _TEXT_EDIT_ZH = re.compile(
@@ -239,6 +240,7 @@ class Goal:
     reviewed: bool = False
     layout_layers: dict[str, dict[str, str]] = field(default_factory=dict, repr=False)
     motif_frame: Optional[str] = None
+    authored_frame: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -882,23 +884,18 @@ def _composed_frames(blocks: list[dict], candidates: set[str]) -> dict[str, dict
     return composed
 
 
-def _motif_frame(text: str, blocks: list[dict], check: SelfCheck) -> Optional[str]:
-    """An explicit geometric subject on one newly authored board, not a general style preference."""
+def _authored_native_frame(text: str, blocks: list[dict], goal: Goal,
+                           exports: dict[str, ArtboardState]) -> Optional[str]:
+    """Only enforce fresh composition requirements on a single new native board."""
     from .local_llm import _json_obj, _tool_base
     from .skill_output import _explicit_native_request, own_user_text
 
-    if (len(check.artboard_exports) != 1 or check.generated or not check.goal
-            or check.goal.count != 1 or check.goal.reviewed):
+    if len(exports) != 1 or goal.count != 1 or goal.reviewed:
         return None
     brief = _TEXT_LITERALS.sub(" ", own_user_text(text).partition("\n[Attached ")[0])
     if not _explicit_native_request(brief):
         return None
-    # Require a positive directive. A geometric font, a quoted title or a choice of
-    # editable medium alone tells us nothing about what the composition must contain.
-    if not any(_MOTIF.search(part) and not _MOTIF_EXCLUSION.search(part)
-               for part in re.split(r"[。！？.!?，,；;\n]", brief)):
-        return None
-    frame = next(iter(check.artboard_exports))
+    frame = next(iter(exports))
     if re.fullmatch(_SHAPE_ID, frame) and any(
         isinstance(b, dict) and b.get("type") == "tool_result" and b.get("status") == "success"
         and _tool_base(str(b.get("name") or "")) == "create_frame"
@@ -906,6 +903,14 @@ def _motif_frame(text: str, blocks: list[dict], check: SelfCheck) -> Optional[st
     ):
         return frame
     return None
+
+
+def _requests_motif(text: str) -> bool:
+    from .skill_output import own_user_text
+
+    brief = _TEXT_LITERALS.sub(" ", own_user_text(text).partition("\n[Attached ")[0])
+    return any(_MOTIF.search(part) and not _MOTIF_EXCLUSION.search(part)
+               for part in re.split(r"[。！？.!?，,；;\n]", brief))
 
 
 _MOTIF = re.compile(
@@ -939,7 +944,8 @@ def _placement_failed(block: dict, data: dict) -> bool:
 
 
 def _failed_text_frames(text: str, blocks: list[dict], exports: dict[str, ArtboardState],
-                        replacements: dict[str, TextReplacement], verified_ids: Optional[set[str]]) -> set[str]:
+                        replacements: dict[str, TextReplacement], verified_ids: Optional[set[str]],
+                        authored_frame: Optional[str]) -> set[str]:
     """Check quoted insertions after errors and explicit titles even after successful placement."""
     from .local_llm import _json_obj, _tool_base
 
@@ -950,6 +956,7 @@ def _failed_text_frames(text: str, blocks: list[dict], exports: dict[str, Artboa
     brief = own_user_text(text).partition("\n[Attached ")[0]
     literals = set()
     titles = set()
+    required = []
     start = 0
     for match in _TEXT_LITERALS.finditer(brief):
         copy = match[0][1:-1]
@@ -957,6 +964,10 @@ def _failed_text_frames(text: str, blocks: list[dict], exports: dict[str, Artboa
             literals.add(copy)
             if _TITLE_ASSIGNMENT.search(brief, start, match.start()):
                 titles.add(copy)
+                # A standalone assignment is unambiguous. Do not pick between alternatives
+                # such as 'Title: "A" or "B"', or promote a quoted example to a command.
+                if authored_frame and _TITLE_END.match(brief, match.end()):
+                    required.append(copy)
         start = match.end()
     if not literals:
         return set()
@@ -964,7 +975,9 @@ def _failed_text_frames(text: str, blocks: list[dict], exports: dict[str, Artboa
     pending = {}
     exported = set()
     failures = {}
-    candidates = {}
+    # A missing or misspelled title produces no exact add_text receipt at all.
+    candidates = {(authored_frame, copy): [] for copy in required}
+    edits = {}
     for index, block in enumerate(blocks):
         if not isinstance(block, dict):
             continue
@@ -978,6 +991,8 @@ def _failed_text_frames(text: str, blocks: list[dict], exports: dict[str, Artboa
                 frame = args.get("id")
                 if isinstance(frame, str) and frame in exports and exports[frame].export_call == cid:
                     exported.add(frame)
+            elif name == "update_shapes" and required and isinstance(args.get("updates"), list):
+                edits[cid] = args["updates"]
             elif name == "add_text":
                 frame, copy = args.get("frame"), args.get("text")
                 # A successful page-level insertion does not put the title in the PNG.
@@ -987,6 +1002,22 @@ def _failed_text_frames(text: str, blocks: list[dict], exports: dict[str, Artboa
                     frame = next(iter(exports))
                 if isinstance(frame, str) and frame in exports and isinstance(copy, str) and copy in literals:
                     pending[cid] = ((frame, copy), index)
+        elif block.get("type") == "tool_result" and name == "update_shapes" and cid in edits:
+            updates = edits.pop(cid)
+            data = _json_obj(str(block.get("text") or "")) or {}
+            updated = data.get("updated")
+            if (authored_frame in exported or block.get("status") != "success"
+                    or _placement_failed(block, data) or not isinstance(updated, list)):
+                continue
+            # Let the agent fix a typo in place. The live read still verifies the
+            # exact plain text and frame membership of each candidate.
+            for item in updates:
+                if not isinstance(item, dict):
+                    continue
+                child, copy = item.get("id"), item.get("text")
+                if (isinstance(child, str) and re.fullmatch(_SHAPE_ID, child) and child in updated
+                        and isinstance(copy, str) and (authored_frame, copy) in candidates):
+                    candidates[authored_frame, copy].append(child)
         elif block.get("type") == "tool_result" and name == "add_text" and cid in pending:
             key, start = pending.pop(cid)
             data = _json_obj(str(block.get("text") or "")) or {}
@@ -1232,13 +1263,15 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     targets = _delivery_ids(list(exports), required, native_goal.count)
     # Explicit layer edits require each named ID. Insertions are checked per frame below.
     unverified = [sid for sid in replacements if sid not in (verified_text_ids or ())]
+    if not deferred and generated is None:
+        native_goal.authored_frame = _authored_native_frame(goal_text, blocks or [], native_goal, exports)
     missing_copy = _failed_text_frames(goal_text, blocks or [], {f: exports[f] for f in targets},
-                                       replacements, verified_text_ids)
+                                       replacements, verified_text_ids, native_goal.authored_frame)
     result = _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids,
                            generated.generated if generated else 0, live_layers,
                            _failed_placements(blocks or [], exports), missing_copy)
-    if not deferred and (frame := _motif_frame(goal_text, blocks or [], result)):
-        native_goal.motif_frame = frame
+    if native_goal.authored_frame and _requests_motif(goal_text):
+        frame = native_goal.motif_frame = native_goal.authored_frame
         if frame in result.placed_ids:
             evidence = canvas_export_revisions[frame].has_motif_layer
             if evidence is False:

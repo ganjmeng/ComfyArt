@@ -1045,3 +1045,86 @@ def test_motif_requires_explicit_subject_and_current_layer_evidence():
                    "标题示例「加入层叠的几何主体」"):
         assert check(goal.replace("加入层叠的几何主体", clause), blocks, canvas_export_revisions=missing).passed
     assert check(goal, export_blocks(), canvas_export_revisions=missing).passed
+
+
+@pytest.mark.parametrize(("prompt", "created", "attempt", "passed"), [
+    pytest.param('Use only native shapes and editable text. Create one banner. Title: "Juniper Signal". '
+                 "Export the artboard as a 1× PNG.", True, None, False, id="missing-english-title"),
+    pytest.param("仅用原生形状和可编辑文字。制作一张横幅。标题写「雨杉信标」。"
+                 "导出画板为 1× PNG。", True, "雨衫信标", False, id="misspelled-chinese-title"),
+    pytest.param('Use only native shapes and editable text. Create one banner. Title example: "Juniper Signal". '
+                 "Export the artboard as a 1× PNG.", True, None, True, id="quoted-example"),
+    pytest.param('Use only native shapes and editable text. Title: "A" or "B". Export the artboard as PNG.',
+                 True, None, True, id="do-not-choose"),
+    pytest.param('Use only native shapes and editable text. Title: "Juniper Signal". '
+                 'Export the existing artboard as a 1× PNG.', False, None, True, id="existing-artboard"),
+    pytest.param('仅用原生图层。导出画板为 PNG。\n[Attached file] 标题写「外部样例」。',
+                 True, None, True, id="attachment"),
+])
+def test_native_export_requires_an_assigned_editable_title(prompt, created, attempt, passed):
+    blocks = []
+    if created:
+        blocks.extend([
+            {"type": "tool_use", "name": "create_frame", "id": "create",
+             "input": {"width": REQUEST["width"], "height": REQUEST["height"]}},
+            {"type": "tool_result", "name": "create_frame", "id": "create", "status": "success",
+             "text": json.dumps({"id": FRAME})},
+        ])
+    if attempt is not None:
+        blocks.extend([
+            {"type": "tool_use", "name": "add_text", "id": "title", "input": {"frame": FRAME, "text": attempt}},
+            {"type": "tool_result", "name": "add_text", "id": "title", "status": "success",
+             "text": json.dumps({"id": "shape:misspelled-title"})},
+        ])
+    result = check(prompt, blocks + export_blocks(), canvas_export_revisions=LIVE)
+    assert result.from_native_export and result.exported_artboards == 1 and result.canvas_checked
+    assert (result.failed_text_frame_ids, result.passed) == ([] if passed else [FRAME], passed)
+
+
+@pytest.mark.parametrize("case", ["ignored", "not-reexported", "unverified", "corrected"])
+async def test_assigned_title_correction_uses_existing_layer(monkeypatch, saved_export_png, case):
+    goal = "只用原生图层和可编辑文字。标题写「漫游电台」，导出画板为 PNG。"
+    repair = case == "corrected"
+    layer = "shape:radio"
+    path, receipt = saved_export_png()
+    # Nonuniform test fixture for the separate blank-PNG guard. Not a visual check.
+    with Image.open(path) as png:
+        pixels = png.copy()
+    pixels.putpixel((60, 80), (0, 0, 0))
+    pixels.save(path)
+    receipt["sha256"] = sha256(path.read_bytes()).hexdigest()
+    corrected = False
+
+    def mcp(name, args, _index):
+        nonlocal corrected
+        if name == "update_shapes":
+            corrected = True
+            return json.dumps({"updated": [layer]})
+        revision = "d" * 64 if corrected else CURRENT_REVISION
+        if name == TOOL:
+            return json.dumps({**receipt, "content_revision": revision})
+        if name == "get_canvas":
+            canvas = live_artboard()
+            canvas["export_revisions"][FRAME]["content_revision"] = revision
+            if corrected and case != "not-reexported":
+                assert args["_verify_texts"] == [{"id": layer, "text": "漫游电台", "frame_id": FRAME}]
+                canvas["verified_text_ids"] = [layer] if repair else []
+            return json.dumps(canvas)
+        return json.dumps({"id": FRAME if name == "create_frame" else layer})
+
+    actions = [("create_frame", {"width": 2048, "height": 1152}),
+               ("add_text", {"frame": FRAME, "text": "慢游电台"}), (TOOL, REQUEST)]
+    if case != "ignored":
+        actions.append(("update_shapes", {"updates": [{"id": layer, "text": "漫游电台"}]}))
+        if case != "not-reexported":
+            actions.append((TOOL, REQUEST))
+    steps = [calls(action) for action in actions]
+    for i, step in enumerate(steps):
+        step["choices"][0]["message"]["tool_calls"][0]["id"] = f"radio-{i}"
+    rig = Rig(monkeypatch, [*steps, reply("已交付。")], mcp=mcp)
+    result, events = await rig.send(goal)
+    assert stop_of(result)["code"] == ("done" if repair else "stuck:self_check_failed")
+    assert [e.text for e in events if e.t == "delta"] == (["已交付。"] if repair else [])
+    assert not rig.paid_mcp() and rig.n == len(steps) + 1
+    hints = [i for i, req in enumerate(rig.requests) if "update_shapes" in req[0]["content"] and FRAME in req[0]["content"]]
+    assert hints == ([3, 5] if case == "unverified" else [3])

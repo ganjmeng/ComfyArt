@@ -1348,7 +1348,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "budget_loop": True, "run": ctx,
             "keep_screenshots": policy["keep_screenshots"], "identical": IdenticalCallGuard()}
     gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
-    export_hint = motif_check = False
+    export_hint = verify_composition = False
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
         if resumed is None:
@@ -1386,10 +1386,13 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 await emit(BotEvent(t="run_compress", input={"run_id": ctx.run_id, "count": ctx.compressions}))
             request_messages = prune_images(
                 _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
-            frame = None
-            if motif_check and replay is None:
-                frame = (await goal_check()).missing_motif_frame
-            if (export_hint or frame) and request_messages and request_messages[0].get("role") == "system":
+            frame = title_frame = None
+            if verify_composition and replay is None:
+                current = await goal_check()
+                frame = current.missing_motif_frame
+                if current.canvas_checked and current.failed_text_frame_ids:
+                    title_frame = current.failed_text_frame_ids[0]
+            if (export_hint or frame or title_frame) and request_messages and request_messages[0].get("role") == "system":
                 # One request only. Preserve the tool JSON, user messages and saved transcript.
                 hint = ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
                         "用用户的语言简短回复，遵循用户指定的回复格式、长度和必答内容，依据实际结果回答。若指定了格式，只输出所要求的内容，不另加导出确认、前言或结语。"
@@ -1402,7 +1405,15 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         "the requested content, without a separate export confirmation, preamble or sign-off. Skip the post-generation "
                         "review, Done and next-step template for native exports. Do not call get_canvas "
                         "or export again. The app checks the artboard revision. Otherwise continue or ask.")
-                if frame:
+                if title_frame:
+                    hint = (f"画板 {title_frame} 的指定文字尚未核实。对照用户原文检查该画板的可编辑文字。"
+                            "用 update_shapes 原位改正错字，仅在缺少图层时用 add_text 补齐，保留其他内容。"
+                            "用 view_canvas 核对构图，修改后用 export_artboard 重新导出。不要付费生成。" if ctx.lang == "zh" else
+                            f"Requested wording is unverified on {title_frame}. Compare editable text with the brief. "
+                            "Correct typos in place with update_shapes. Use add_text only for missing layers. "
+                            "Preserve other content. Inspect with view_canvas and use export_artboard after edits. "
+                            "Do not call paid tools.")
+                elif frame:
                     hint = (f"画板 {frame} 还未核实简报要求的几何主体。铺满画板的矩形和文字不能代替主体。"
                             "先核对画板图层，若缺失，用 add_shape 在同一画板内补齐，保留现有文案和底色。"
                             "用 view_canvas 查看构图，修改后再用 export_artboard 导出。不要付费生成。" if ctx.lang == "zh" else
@@ -1415,7 +1426,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             elif edit_hint := _shape_edit_hint(ctx.tracker, ctx.lang):
                 # Keep the loop note beside the latest tool results, out of the checkpoint.
                 request_messages = [*request_messages, {"role": "user", "content": edit_hint}]
-            export_hint = motif_check = False
+            export_hint = verify_composition = False
             replaying = replay is not None
             try:
                 if replaying:
@@ -1655,7 +1666,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 if exports and any(state.content_revision for state in exports.values()):
                     export_hint = len(tool_calls) == len(obs) == 1
                     pre = sc_mod.check(ctx.goal, ctx.blocks)
-                    motif_check = bool(pre.goal and pre.goal.motif_frame)
+                    verify_composition = bool(pre.goal and (
+                        pre.goal.motif_frame or pre.goal.authored_frame in pre.failed_text_frame_ids
+                    ))
             ctx.checkpoint(messages)
             await emit_budget()
     except LeaseLost:
