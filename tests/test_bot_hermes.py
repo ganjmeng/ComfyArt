@@ -239,4 +239,5 @@ def test_review_copy_is_scoped_to_enabled_canvas_turns(tmp_path):
             blocks, error = provider._prompt_blocks(turn, image_supported=True)
             assert not error and blocks[-1]["text"] == text
             assert sum(VISUAL_REVIEW_RULES in b["text"] for b in blocks) == int(expected)
-            assert sum(b["text"].count("requested style alternatives") for b in blocks) == int(expected)
+            for phrase in ("requested style alternatives", "visible effect", "affected size"):
+                assert sum(b["text"].count(phrase) for b in blocks) == int(expected), phrase

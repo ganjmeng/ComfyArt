@@ -72,7 +72,10 @@ def test_guide_review_on_off_paths() -> None:
     assert "without zooming" in on and "small-screen issues separately" in on
     assert "relative size and position" in on and "unintended carryover" in on
     assert "excess detail" in on and "lost identifying features" in on
-    assert "trace any visible effect back to its source" in on and "without assuming a defect" in on
+    for phrase in ("trace any visible effect back to its source", "without assuming a defect",
+                   "obscured details as unverified", "visible form and interaction with the scene",
+                   "ambiguous cue and the affected size", "missing sizes unverified"):
+        assert VISUAL_REVIEW_RULES.count(phrase) == on.count(phrase) == 1, phrase
     assert "view_canvas" in on and "view_video" in on and "without pixels" in on
     assert "Before reusing an output" in on and "protrusions and clearance" in on
     assert "original scene" in on and "source, draft, output order" in on and "drift inherited" in on
