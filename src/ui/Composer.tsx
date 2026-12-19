@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useValue, type Editor, type TLShapeId } from 'tldraw'
 
 import { agentModeAtom, attachProjectReference, availableDraftReferences, DOC_ACCEPT, docsAtom, draftAtom, eachLine, eachRuns, extraRefsAtom, looseRefsAtom, generateDirect, isRefShape, kitsAtom, refKindOf, sendToAgent, srcOf, uploadRefs, type RefShape } from '../agent'
@@ -140,7 +140,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
     const at = refs.filter((x) => refKindOf(x) === 'image').indexOf(r)
     return `image-${loose.length + at + 1}`
   }
-  const slash = /^\/(\S*)$/.exec(draft)
+  const slash = /^\/(?!\s)([^\r\n@]*)$/.exec(draft)
   const at = /(?:^|\s)@(\S*)$/.exec(draft)
 
   useEffect(() => {
@@ -179,7 +179,10 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
     extraRefsAtom.set(next.extra)
     setHidden(next.hidden)
   }
-  const useSkill = (s: Skill) => { skillNoticeAtom.set(null); skillAtom.set(s); setMenu(null); if (slash) draftAtom.set('') }
+  const filtered = slash ? searchSkills(skills, slash[1]) : skills  // #673: '/ppt' finds PPT
+  // An unmatched slash-prefixed sentence must still send like ordinary text.
+  const slashActive = slash && (filtered.length > 0 || !/\s/.test(slash[1]))
+  const useSkill = (s: Skill) => { skillNoticeAtom.set(null); skillAtom.set(s); setMenu(null); if (slashActive) draftAtom.set('') }
 
   const fail = (e: unknown) => onError(errorText(e))
   const upload = (files: File[]) => uploadRefs(editor, files).then(revealPreparedReferences).catch(fail)
@@ -251,7 +254,24 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
     void go()
   }
 
-  const filtered = slash ? searchSkills(skills, slash[1]) : skills  // #673: '/ppt' finds PPT
+  const sharedNames = useMemo(() => {
+    const seen = new Set<string>()
+    const shared = new Set<string>()
+    for (const { name } of skills) {
+      if (seen.has(name)) shared.add(name)
+      seen.add(name)
+    }
+    return shared
+  }, [skills])
+  const skillLabel = (s: Skill) => {
+    if (!sharedNames.has(s.name)) return <span className="ca-menu__grow">{s.name}</span>
+    return (
+      <span className="ca-menu__grow ca-skill-choice" title={[s.name, s.id, s.description].filter(Boolean).join(' · ')}>
+        <span>{s.name}</span>
+        <span>{s.id}{s.description && ' · ' + s.description}</span>
+      </span>
+    )
+  }
   // Project references and canvas items have separate limits in the @ menu.
   const atQ = (at?.[1] ?? '').toLowerCase()
   const atPrepared = at ? preparedRefs.filter((item) => referenceName(item).toLowerCase().includes(atQ)
@@ -297,7 +317,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
         <div className="ca-menu ca-composer__suggest" data-testid="slash-menu">
           {filtered.slice(0, 8).map((s) => (
             <button key={s.id} data-skill={s.id} type="button" className="ca-menu__item" onClick={() => useSkill(s)}>
-              <span className="ca-icon">{Icons.skill}</span><span className="ca-menu__grow">{s.name}</span>
+              <span className="ca-icon">{Icons.skill}</span>{skillLabel(s)}
             </button>
           ))}
         </div>
@@ -460,7 +480,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
             else skillAtom.set(null)
             return
           }
-          if (isEnter(e) && !e.shiftKey && !slash && !atOpen) {
+          if (isEnter(e) && !e.shiftKey && !slashActive && !atOpen) {
             e.preventDefault()
             send()
           }
@@ -520,7 +540,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
               <div className="ca-menu__sep" />
               {skills.map((s) => (
                 <button key={s.id} type="button" className="ca-menu__item" title={s.instructions} onClick={() => useSkill(s)}>
-                  <span className="ca-menu__grow">{s.name}</span>
+                  {skillLabel(s)}
                   {s.custom && <span className="ca-menu__key">{t('composer.personal')}</span>}
                 </button>
               ))}

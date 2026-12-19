@@ -1440,19 +1440,21 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   }
   if (args.action !== 'read' && args.action !== 'resources') throw new Error('action must be list, read, resources or save')
   // #705: an empty read used to fall through to `unknown skill undefined` and the agent retried it in a loop.
-  if (!id && !(typeof args.name === 'string' && args.name.trim())) {
+  const key = id.trim() || (typeof args.name === 'string' ? args.name.trim() : '')
+  if (!key) {
     throw new Error(`${SKILL_NON_RETRYABLE} skill read needs a non-empty id or name (e.g. id="linkedin-banner"); do not retry this call — use action="list" for ids`)
   }
   // #733: a read resolves by id OR display name (either field); hiding (#673) only affects entry points / pick-lists,
   // never the agent's own read by id or name.
-  const keys = [id, typeof args.name === 'string' ? args.name.trim() : ''].filter(Boolean)
+  // A display name may also be another installation's id. Never let it redirect a pinned read.
   const folders = await installedSkillFolders()
-  let [skill] = await loadSkillDefinitions(folders, keys)
+  let [skill] = await loadSkillDefinitions(folders, [key])
   if (!skill) {
     const skills = await loadSkillDefinitions(folders)
     const norm = (v: string) => v.trim().toLowerCase()
-    const match = skills.find((s) => keys.includes(s.name))
-      ?? skills.find((s) => keys.some((k) => norm(k) === norm(s.id) || norm(k) === norm(s.name)))
+    const folded = norm(key)
+    const match = skills.find((s) => s.name === key)
+      ?? skills.find((s) => folded === norm(s.id) || folded === norm(s.name))
     if (!match) {
       throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — use skill action="list" with query to find an installed id`)
     }

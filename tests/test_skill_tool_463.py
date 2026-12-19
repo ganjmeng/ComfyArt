@@ -66,6 +66,23 @@ def test_imported_block_description_is_searchable_and_survives_save() -> None:
     assert (r["empty"]["name"], r["empty"]["description"]) == ("Empty Guide", "")
 
 
+def test_read_and_resources_prefer_explicit_skill_id() -> None:
+    r = report()["readSharedName"]
+    assert "error" not in r, r
+    assert "unknown skill" in r["missing"]["error"]
+    assert (r["explicitRead"]["id"], r["explicitRead"]["content"]) == (
+        "print-layout-b", "Use a three-column grid.",
+    )
+    assert r["explicitResources"]["id"] == "print-layout-b"
+    assert {resource["path"] for resource in r["explicitResources"]["resources"]} == {
+        "references/layout.md", "print-layout-b.txt",
+    }
+    for lookup in ("uniqueName", "nameAsId"):
+        assert (r[lookup]["id"], r[lookup]["content"]) == (
+            "print-layout-a", "Use a two-column grid.",
+        )
+
+
 def test_save_by_id_with_shared_name_updates_that_id() -> None:
     # Mutation m2 (id matched by name) trips this: the save lands on "poster", not "poster-2".
     r = report()["saveByIdShared"]

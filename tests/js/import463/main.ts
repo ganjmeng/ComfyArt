@@ -195,6 +195,26 @@ async function main() {
       empty: S.parseMarkdown(markdown('', 'name: Empty Guide')),
     }
   })
+  out.readSharedName = await safe(async () => {
+    reset()
+    const name = 'Print Layout Notes'
+    const path = 'references/layout.md'
+    const install = (id: string, content: string) => S.importZip(zipFile({
+      [`${id}/SKILL.md`]: `---\nname: ${name}\n---\nPlan the layout.`,
+      [`${id}/${path}`]: content,
+      [`${id}/${id}.txt`]: content,
+    }))
+    const first = (await install('print-layout-a', 'Use a two-column grid.')).skill.id
+    const uniqueName = await S.skillTool({ action: 'read', name, path })
+    const second = (await install('print-layout-b', 'Use a three-column grid.')).skill.id
+    return {
+      explicitRead: await S.skillTool({ action: 'read', id: second, name: first, path }),
+      explicitResources: await S.skillTool({ action: 'resources', id: second, name: first }),
+      missing: await safe(() => S.skillTool({ action: 'read', id: 'missing-edition', name: first, path })),
+      uniqueName,
+      nameAsId: await S.skillTool({ action: 'read', name: first, path }),
+    }
+  })
   // m2 target: two custom skills share a name; save by id (with that shared name) must update exactly that id.
   out.saveByIdShared = await safe(async () => {
     reset()

@@ -1617,7 +1617,7 @@ SPECS: dict[str, dict] = {
     "skill": _tool(
         "Installed skills (instruction packs). List returns one page of ids, names and description previews; "
         "use query to filter by id, name or description. Continue with the same query and offset=next_offset while has_more. "
-        "Read with id or name "
+        "Read by installed id (preferred; takes precedence over name) or by name alone "
         "(and optional path for a bundled file); resources with the same id or name lists paths and types, "
         "using offset=next_offset for more entries. Read the installed image path for skill_image and source_width/source_height before sizing place_image. Inspect it first with view_canvas(skill_image=...). "
         "Save with name and instructions to store a reusable workflow the "
