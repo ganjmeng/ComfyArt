@@ -49,6 +49,12 @@ _SHAPE_ID = r"shape:[A-Za-z0-9_-]+"
 _ARTBOARD_ID = rf"`?({_SHAPE_ID})`?"
 _TEXT_LITERAL = r"""(?:「[^」]*」|『[^』]*』|“[^”]*”|‘[^’]*’|"[^"]*"|(?<![A-Za-z0-9_])'[^']*'(?![A-Za-z0-9_]))"""
 _TEXT_LITERALS = re.compile(_TEXT_LITERAL)
+# A quoted example or an old spelling in a brief is not a required title.
+_TITLE_ASSIGNMENT = re.compile(
+    r"(?:^|[，,。.!?！？；;\n])\s*(?:(?:补充描述|Additional Details)[:：]\s*)?"
+    r"(?:[请請]?\s*(?:[主副]?[标標][题題]|文案)\s*(?:[写寫]成?|[为為]|是|[:：])"
+    r"|(?:the\s+)?(?:title|headline|subtitle)\s*(?:reads|is|:))\s*$", re.I,
+)
 _TEXT_EDIT_TOKENS = re.compile(rf"{_TEXT_LITERAL}|(?P<separator>[，,。.!?！？；;\n])")
 _TEXT_EDIT_ID = rf"`?(?P<shape_id>{_SHAPE_ID})`?"
 _TEXT_EDIT_ZH = re.compile(
@@ -892,7 +898,7 @@ def _placement_failed(block: dict, data: dict) -> bool:
 
 def _failed_text_frames(text: str, blocks: list[dict], exports: dict[str, ArtboardState],
                         replacements: dict[str, TextReplacement], verified_ids: Optional[set[str]]) -> set[str]:
-    """A saved PNG does not prove that quoted copy survived an add_text error."""
+    """Check quoted insertions after errors and explicit titles even after successful placement."""
     from .local_llm import _json_obj, _tool_base
 
     from .skill_output import own_user_text
@@ -900,14 +906,23 @@ def _failed_text_frames(text: str, blocks: list[dict], exports: dict[str, Artboa
     if not exports:
         return set()
     brief = own_user_text(text).partition("\n[Attached ")[0]
-    literals = {m[0][1:-1] for m in _TEXT_LITERALS.finditer(brief) if m[0][1:-1].strip()}
+    literals = set()
+    titles = set()
+    start = 0
+    for match in _TEXT_LITERALS.finditer(brief):
+        copy = match[0][1:-1]
+        if copy.strip():
+            literals.add(copy)
+            if _TITLE_ASSIGNMENT.search(brief, start, match.start()):
+                titles.add(copy)
+        start = match.end()
     if not literals:
         return set()
 
     pending = {}
     exported = set()
     failures = {}
-    retries = {}
+    candidates = {}
     for index, block in enumerate(blocks):
         if not isinstance(block, dict):
             continue
@@ -934,16 +949,19 @@ def _failed_text_frames(text: str, blocks: list[dict], exports: dict[str, Artboa
             if (_placement_failed(block, data) or block.get("status") != "success"
                     or not isinstance(child, str) or not re.fullmatch(_SHAPE_ID, child)):
                 failures[key] = index
-                retries.pop(key, None)
-            elif key in failures and start > failures[key] and key[0] not in exported:
-                retries[key] = child
+                candidates[key] = []
+            elif (key in failures or key[1] in titles) and start > failures.get(key, -1) and key[0] not in exported:
+                candidates.setdefault(key, []).append(child)
 
-    # Request the same live text + parent check used for explicit edits.
+    # Rebuilding a title can change its ID. Ask for all candidate layers in the
+    # existing canvas read, but only one matching layer on that board must survive.
     missing = set()
-    for frame, copy in failures:
-        child = retries.get((frame, copy))
+    for (frame, copy), children in candidates.items():
         target = TextReplacement(copy, frame)
-        if not child or replacements.setdefault(child, target) != target or child not in (verified_ids or ()):
+        for child in reversed(children):
+            if replacements.setdefault(child, target) == target and child in (verified_ids or ()):
+                break
+        else:
             missing.add(frame)
     return missing
 
@@ -1165,6 +1183,8 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
         if not native_goal:
             return generated
     targets = _delivery_ids(list(exports), required, native_goal.count)
+    # Explicit layer edits require each named ID. Insertions are checked per frame below.
+    unverified = [sid for sid in replacements if sid not in (verified_text_ids or ())]
     missing_copy = _failed_text_frames(goal_text, blocks or [], {f: exports[f] for f in targets},
                                        replacements, verified_text_ids)
     result = _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids,
@@ -1172,7 +1192,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
                            _failed_placements(blocks or [], exports), missing_copy)
     result.missing_preview_ids = missing_previews or []
     result.text_replacements = replacements
-    result.unverified_text_ids = [sid for sid in replacements if sid not in (verified_text_ids or ())]
+    result.unverified_text_ids = unverified
     return result
 
 
@@ -1372,9 +1392,9 @@ def missing_note(sc: SelfCheck, lang: str) -> str:
     assert sc.goal
     if sc.from_native_export:
         if sc.failed_text_frame_ids:
-            return ("指定文字写入失败，尚未确认导出图包含原文。请核对画板上的文字，补齐后重新导出。"
+            return ("尚未在导出画板上核实指定文字。请核对原文，修正后重新导出。"
                     if lk == "zh" else
-                    "A text insertion failed. Check the requested wording on the artboard, restore any missing text "
+                    "Could not verify the requested wording on the artboard. Check the text, correct any errors "
                     "and export again.")
         if sc.failed_placement_ids:
             return (f"画板导出核对未通过。已核实 {sc.placed} 张，仍缺 {sc.missing} 张。图片放置失败，请重新放置图片并再次导出画板。"

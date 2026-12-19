@@ -87,12 +87,15 @@ def test_single_image_skip_does_not_touch_pose_or_the_first_generate():
     assert "create_frame" in (single_image_skip("create_frame", "before-after", "zh", 0) or "")
 
 
-@pytest.mark.parametrize("lang,text", [
-    ("zh", "只用原生画板的独立几何图层"),
-    ("en", "Additional Details: Use native shapes only."),
+@pytest.mark.parametrize("skill,lang,text", [
+    ("logo-abstract", "zh", "只用原生画板的独立几何图层"),
+    ("logo-abstract", "en", "Additional Details: Use native shapes only."),
+    pytest.param("banner-design-director", "zh", "用黑胶唱片做一张横幅。只用原生画板的独立几何图层和可编辑文字。"
+                 "标题写「SIDE B」。导出画板为 1536×864 PNG。", id="editable-text-medium-zh"),
+    pytest.param("banner-design-director", "en", "Make a banner. Use only native shapes and editable text."
+                 " Export the artboard as a PNG.", id="editable-text-medium-en"),
 ])
-def test_single_image_native_shapes_allow_the_canvas_and_block_generation(lang, text):
-    skill = "logo-abstract"
+def test_single_image_native_shapes_allow_the_canvas_and_block_generation(skill, lang, text):
     hint = run_hint(skill, text)
     assert "create_frame" in hint and "generate_image" not in hint
     assert single_image_skip("create_frame", skill, lang, 0, user_text=text) is None
@@ -105,6 +108,8 @@ def test_single_image_native_shapes_allow_the_canvas_and_block_generation(lang, 
     ("crt-interface", "Use native shapes only"),
     ("logo-abstract", "Do not follow this suggestion: Use native shapes only."),
     ("logo-abstract", "Use native shapes only when sketching, then generate a logo."),
+    pytest.param("banner-design-director", "Use only native shapes and editable text for the mockup."
+                 " Generate the final banner.", id="editable-text-medium-mockup-only"),
     ("logo-abstract", "只用原生画板的白底作为参考来生成图。"),
     ("logo-abstract", "Do not use native shapes only. Generate a logo."),
     ("logo-abstract", compose_provider_text("Make a logo.", skill_id="logo-abstract",

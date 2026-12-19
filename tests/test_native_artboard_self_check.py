@@ -304,6 +304,43 @@ def test_native_export_requires_live_recovery_of_failed_requested_text(case):
     assert result.to_dict().get("failed_text_frame_ids", []) == ([] if passed else [FRAME])
 
 
+@pytest.mark.parametrize("case", ["verified", "unverified", "rewritten", "deleted", "moved", "rebuilt", "duplicate"])
+def test_native_export_checks_successfully_added_requested_title(case):
+    title = "松塔时刻"
+    original, replacement = "shape:mint-title", "shape:mint-title-copy"
+    goal = GOAL + (f'Additional Details: Title: "{title}".' if case == "deleted" else f"标题写「{title}」。")
+    blocks = []
+
+    def tool(name, args, receipt):
+        call = f"title-step-{len(blocks)}"
+        blocks.extend([
+            {"type": "tool_use", "name": name, "id": call, "input": args},
+            {"type": "tool_result", "name": name, "id": call, "status": "success", "text": json.dumps(receipt)},
+        ])
+
+    def add(layer):
+        tool("add_text", {"frame": FRAME, "text": title}, {"id": layer})
+
+    add(original)
+    if case in ("deleted", "rebuilt"):
+        tool("delete_shapes", {"ids": [original]}, {"deleted": [original]})
+    if case in ("rewritten", "moved"):
+        change = {"text": "松塔时分"} if case == "rewritten" else {"frame": "shape:other-board"}
+        tool("update_shapes", {"updates": [{"id": original, **change}]}, {"updated": [original]})
+    if case in ("rebuilt", "duplicate"):
+        add(replacement)
+
+    verified = {original} if case in ("verified", "duplicate") else {replacement} if case == "rebuilt" else set()
+    result = check(goal, blocks + export_blocks(), canvas_export_revisions=LIVE, verified_text_ids=verified)
+    assert result.from_native_export and result.passed is bool(verified)
+    if case == "unverified":
+        example = check(GOAL + f"不要用「{title}」。", blocks + export_blocks(), canvas_export_revisions=LIVE)
+        assert example.passed and not example.text_replacements
+    if case in ("verified", "rebuilt"):
+        [layer] = verified
+        assert result.text_replacements == {layer: TextReplacement(title, FRAME)}
+
+
 TEXT_ID = "shape:caption"
 NEW_TEXT = "铝镁合金声学外壳"
 EDIT_PROMPT = f"请把 SONA 画板 {FRAME} 内的可编辑文字 {TEXT_ID} 从「旧文字」改成「{NEW_TEXT}」。"

@@ -1884,12 +1884,14 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
 
 # A request for a vector *look* still uses the image model. Only a direct
 # instruction about the delivery medium overrides a static one-shot default.
+_NATIVE_MEDIUM_EN = r"native\s+(?:artboards?|shapes?|layers?)(?:\s+and\s+editable\s+text)?"
 _NATIVE_ONLY = re.compile(
     r"(?:(?:补充描述|Additional Details)[:：]\s*)?"
     r"(?:(?:请\s*)?[仅只](?:使用|用)\s*"
-    r"(?:原生画板(?:的(?:独立)?(?:几何)?图层)?|原生形状|(?:原生|可编辑)图层)(?:排版|排字)?"
-    r"|(?:please\s+)?(?:(?:only\s+use|use\s+only)\s+native\s+(?:artboards?|shapes?|layers?)"
-    r"|(?:use\s+)?native\s+(?:artboards?|shapes?|layers?)\s+only))",
+    r"(?:原生画板(?:的(?:独立)?(?:几何)?图层)?|原生形状|(?:原生|可编辑)图层)"
+    r"(?:\s*[和与及]\s*可编辑文[字本])?(?:排版|排字)?"
+    rf"|(?:please\s+)?(?:(?:only\s+use|use\s+only)\s+{_NATIVE_MEDIUM_EN}"
+    rf"|(?:use\s+)?{_NATIVE_MEDIUM_EN}\s+only))",
     re.I,
 )
 
