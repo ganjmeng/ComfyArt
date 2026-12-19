@@ -377,6 +377,21 @@ def test_job_labels_cannot_come_from_a_later_or_declined_plan():
         assert job_descriptors_from_blocks(blocks)[JOBS[0]["job"]]["label"] == ""
 
 
+def test_wait_infers_a_shape_only_for_one_distinct_placement():
+    job = JOBS[0]
+    original, copy = job["placed"], "shape:copy"
+    for shapes, expected in [
+        ([original, copy], None),
+        ([copy, original], None),
+        ([original, {"id": original}], original),
+    ]:
+        row = {"id": job["job"], "urls": [job["url"]], "shapes": shapes.copy()}
+        annotate_wait_generation_results({"results": [row]}, _stage1_blocks())
+        assert row.get("shape_id") == expected
+        assert row["shapes"] == shapes and row["urls"] == [job["url"]]
+        assert (row["job_id"], row["label"]) == (job["job"], job["label"])
+
+
 def test_instructions_require_shape_id_style_binding_on_the_pick_card():
     instr = _instructions().lower()
     assert "shape_id" in instr

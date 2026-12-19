@@ -127,14 +127,13 @@ def annotate_wait_generation_results(payload: dict, blocks: list[dict]) -> dict:
         label = meta.get("label") or item.get("label") or ""
         if label:
             item["label"] = label
-        shapes = item.get("shapes")
-        shape_id = item.get("shape_id") or ""
+        shape_id = item.get("shape_id")
         if not shape_id:
-            ids = _shape_ids(shapes)
-            if ids:
-                shape_id = ids[0]
-            elif isinstance(shapes, list) and shapes and isinstance(shapes[0], str):
-                shape_id = shapes[0]
+            # The editor reports every placement of the same source, including
+            # copies. Store order cannot identify the original on the canvas.
+            ids = set(_shape_ids(item.get("shapes")))
+            if len(ids) == 1:
+                shape_id = ids.pop()
         if shape_id:
             item["shape_id"] = str(shape_id)
     return payload
