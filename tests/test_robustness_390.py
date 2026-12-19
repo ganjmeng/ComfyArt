@@ -89,6 +89,53 @@ async def test_old_turns_summarized_once_then_cached(monkeypatch):
     assert len(m.calls) == 1 and again == msgs  # same head: 0 recomputation
 
 
+async def test_rolling_summary_preserves_receipted_text_and_answer_card(monkeypatch, fresh_user_dir):
+    from ComfyArt.api.bot_turns import _replay_history, bot_asks, chat_store
+
+    chat = chat_store.create_chat(user="default", project="rolling-copy", provider="local-llm")
+    title, original = "shape:price-caption", "Early draft price"
+    updated, choice = "19.99 USD.\nEnds Friday", "Matte indigo"
+
+    def message(role, *blocks):
+        chat_store.create_message(chat_id=chat["id"], role=role, blocks=list(blocks))
+
+    def tool(name, call, args, receipt):
+        return [
+            {"type": "tool_use", "name": name, "id": call, "input": args},
+            {"type": "tool_result", "name": name, "id": call, "status": "success", "text": json.dumps(receipt)},
+        ]
+
+    message("user", {"type": "text", "text": "Prepare a price poster."})
+    message("assistant", {"type": "ask", "kind": bot_asks.QUESTION_KIND, "ask_id": "palette-choice", "status": "answered",
+                          "questions": [{"id": "palette", "prompt": "Choose the finish", "options": [
+                              {"id": "matte", "label": choice}, {"id": "gloss", "label": "Gloss"},
+                          ]}], "answers": {"palette": {"selected": ["matte"]}}},
+            *tool("add_text", "create-title", {"text": original}, {"id": title}))
+    message("user", {"type": "text", "text": "Apply the final price and date."})
+    message("assistant", *tool("update_shapes", "update-title", {"updates": [{"id": title, "text": updated}]},
+                               {"updated": [title]}))
+    replay = _replay_history(chat["id"], "")
+    assert replay[1]["answer_cards"] and "result" not in replay[1]
+    assert replay[-1]["result"]["shapes"][0]["prompt"] == updated
+    turn = TurnRequest(chat_id=chat["id"], user_text="Continue", history=[*replay, *_history()])
+    provider = _p()
+    model = Model("- 目标：准备海报").install(monkeypatch, provider)
+    messages = await _hist(provider, turn)
+    assert len(model.calls) == 1 and model.answer in messages[0]["content"]
+    assistant = "\n".join(msg["content"] for msg in messages if msg["role"] == "assistant")
+    assert assistant.count(choice) == 1
+    assert original not in str(messages)
+    summary_input = "\n".join(model.calls[0][1:])
+    system = "\n".join(msg["content"] for msg in messages if msg["role"] == "system")
+    protected = [choice, title, original, *updated.splitlines()]
+    assert {"assistant_copies": assistant.replace(r"\n", "\n").count(updated),
+            "summary_input_leaks": [value for value in protected if value in summary_input],
+            "system_leaks": [value for value in protected if value in system]} == {
+                "assistant_copies": 1, "summary_input_leaks": [], "system_leaks": [],
+            }
+    assert await _hist(provider, turn) == messages and len(model.calls) == 1
+
+
 @pytest.mark.parametrize("ids", [{"workspace_id": "w2"}, {"owner_id": "u2"}, {"project_id": "p2"}])
 async def test_other_workspace_owner_or_project_misses_cache(monkeypatch, ids):
     p = _p()

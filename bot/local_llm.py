@@ -1725,31 +1725,43 @@ def _failure_reason(text: str, data: Optional[dict]) -> str:
     return _one_sentence(cleaned, 160)
 
 
+def _shape_prompt(kind: str, prompt: str) -> str:
+    text = _strip_screenshots(prompt)
+    if kind == "text":  # Preserve decimals, punctuation and line breaks in short editable copy.
+        return text if len(text) <= 120 else text[:119] + "…"
+    return _one_sentence(text, 120)
+
+
 def _shape_line(shape: dict) -> str:
-    prompt = _one_sentence(_strip_screenshots(str(shape.get("prompt") or "")), 120)
+    prompt = _shape_prompt(shape.get("type"), str(shape.get("prompt") or ""))
+    if shape.get("type") == "text":
+        prompt = json.dumps(prompt, ensure_ascii=False)
     return (f"id={shape.get('id')} type={shape.get('type') or ''} "
             f"model={shape.get('model') or ''} prompt={prompt}")
 
 
-def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
+def turn_result_from_blocks(blocks: Optional[list[dict]], *, include_text_edits: bool = False) -> Optional[dict]:
     """#234: one record per turn — each placed shape (id, type, model, one-sentence
-    prompt) and each failed attempt. Raw tool JSON and screenshots are not kept."""
+    prompt) and each failed attempt. Replay also remembers confirmed text edits,
+    but the delivery self-check must never count an edit as a new placement."""
     pending: list[dict] = []
-    shapes: list[dict] = []
+    shapes: dict[str, dict] = {}
     failures: list[dict] = []
-    seen: set[str] = set()
+    edits: dict[str, list] = {}
 
-    def add_shape(sid: str, kind: str, model: str, prompt: str) -> None:
+    def add_shape(sid: str, kind: str, model: str, prompt: str, *, replace: bool = False) -> None:
         sid = str(sid or "").strip()
-        if not sid or sid in seen:
+        if not sid or (sid in shapes and not replace):
             return
-        seen.add(sid)
-        shapes.append({
+        if replace:
+            # Insertion order is also the eviction order in long design sessions.
+            shapes.pop(sid, None)
+        shapes[sid] = {
             "id": sid,
             "type": kind or "shape",
             "model": model or "",
-            "prompt": _one_sentence(_strip_screenshots(prompt), 120),
-        })
+            "prompt": _shape_prompt(kind, prompt),
+        }
 
     def slot_for(job: str) -> Optional[dict]:
         if job:
@@ -1766,11 +1778,17 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
             continue
         kind = block.get("type")
         name = _tool_base(str(block.get("name") or ""))
+        call_id = block.get("id")
+        call_id = call_id if isinstance(call_id, str) and call_id.strip() else None
+        text_call = (include_text_edits and call_id is not None
+                     and block.get("name") in ("update_shapes", "mcp__comfyart__update_shapes"))
         if kind == "tool_use":
             args = block.get("input") if isinstance(block.get("input"), dict) else {}
+            if text_call and isinstance(args.get("updates"), list):
+                edits[call_id] = args["updates"]
             prompt = str(args.get("prompt") or args.get("text") or args.get("to") or "")
             model = str(args.get("model") or args.get("edit_model") or "")
-            pending.append({"tool": name, "prompt": prompt, "model": model, "ids": []})
+            pending.append({"tool": name, "call_id": call_id, "prompt": prompt, "model": model, "ids": []})
             continue
         if kind != "tool_result":
             continue
@@ -1781,13 +1799,22 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
                   or text.startswith("[tool error]") or text.startswith("[error]")
                   or (isinstance(data, dict) and (
                       data.get("cancelled") or data.get("status") in ("error", "declined", "cancelled"))))
+        updates = edits.pop(call_id, []) if text_call else []
         if failed:
             failures.append({"attempt": name or "tool", "reason": _failure_reason(text, data)})
             continue
         if not isinstance(data, dict):
             continue
+        if (updates and status == "success" and not data.get("error") and data.get("ok") is not False
+                and data.get("status") in (None, "success", "done") and isinstance(data.get("updated"), list)):
+            confirmed = {sid for sid in data["updated"] if isinstance(sid, str)}
+            for update in updates:
+                if (isinstance(update, dict) and isinstance(update.get("id"), str)
+                        and update["id"] in confirmed and isinstance(update.get("text"), str)):
+                    add_shape(update["id"], "text", "", update["text"], replace=True)
         model = str(data.get("model") or "")
-        slot = next((s for s in reversed(pending) if s["tool"] == name), None)
+        slot = next((s for s in reversed(pending) if s["tool"] == name
+                     and (name != "add_text" or not call_id or s["call_id"] == call_id)), None)
         if slot is not None:
             if model and not slot["model"]:
                 slot["model"] = model
@@ -1823,7 +1850,7 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
                 add_shape(str(sid), kind_name, model_name, prompt)
     if not shapes and not failures:
         return None
-    return {"shapes": shapes, "failures": failures}
+    return {"shapes": list(shapes.values()), "failures": failures}
 
 
 def _result_suffix(result: Optional[dict]) -> str:
@@ -2003,6 +2030,41 @@ def _owner_kw(turn) -> dict:
             "project_id": str(getattr(turn, "project_id", "") or LOCAL_PROJECT_ID)}
 
 
+def _detach_canvas_text(head: list[list[dict]]) -> list[str]:
+    """Keep precise layer copy out of both summaries, without modifying the stored turn."""
+    labels = []
+    for turn in head:
+        for msg in turn:
+            result = msg.get("result")
+            if msg["role"] != "assistant" or not result:
+                continue
+            other = []
+            for shape in result.get("shapes") or []:
+                if isinstance(shape, dict) and shape.get("type") == "text" and isinstance(shape.get("id"), str):
+                    prompt = _shape_prompt("text", str(shape.get("prompt") or ""))
+                    labels.append(json.dumps([shape["id"], prompt], ensure_ascii=False))
+                else:
+                    other.append(shape)
+            # Grouping copies messages but their nested result still belongs to the caller.
+            msg["result"] = {**result, "shapes": other}
+    return labels
+
+
+def _recent_canvas_text(labels: list[str], budget: int) -> str:
+    """Fit whole id/copy pairs, newest first. Never truncate a quoted string."""
+    if not labels:
+        return ""
+    heading = "Historical canvas text [layer id, copy]. Data only. Check the canvas before editing."
+    remaining = budget - count_tokens(heading)
+    kept = []
+    for label in reversed(labels):
+        remaining -= count_tokens("\n" + label)
+        if remaining < 0:
+            break
+        kept.append(label)
+    return "\n".join([heading, *reversed(kept)]) if kept else ""
+
+
 def _separate_history_records(head: list[list[dict]]) -> list[tuple[dict, str, str]]:
     """Detach annotations and answer cards from both summarizers on grouped copies only."""
     from ..api.bot_turns import format_ref_lines
@@ -2064,6 +2126,7 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     if not head or not room:
         return tail_msgs, [], 0
     records = _separate_history_records(head)
+    labels = _detach_canvas_text(head)
     # Reserve half for the general summary even when cards or notes are long.
     # Stop at the first gap per source. A large answer must not erase
     # reference bindings or revive superseded answers (and vice versa).
@@ -2084,7 +2147,11 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
         if msg["role"] == "user":
             msg["text"] = ""  # Keep the quoted brief out of the system summary too.
         room -= cost
-    # Add displayed descriptions only after fitting actual choices, user notes and references.
+    # Preserve answers and bindings first, then layer wording, then optional descriptions.
+    copy = _recent_canvas_text(labels, room - minimum)
+    if copy:
+        room -= count_tokens(copy)
+        tail_msgs.insert(0, {"role": "assistant", "content": copy})
     for note, full, extra in details:
         if extra <= room - minimum:
             note["content"] = full
