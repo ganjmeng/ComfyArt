@@ -641,6 +641,10 @@ PRESET_UNAVAILABLE_LOCALE = {
     "zh": "原模板已不可用，请重新选择模板后再生成。",
     "en": "This template is no longer available. Choose a template before regenerating.",
 }
+REFERENCE_UNAVAILABLE_LOCALE = {
+    "zh": "无法确认原参考素材，请重新选择后再生成。",
+    "en": "The original reference is unavailable or ambiguous. Select the references again before regenerating.",
+}
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
@@ -651,6 +655,7 @@ LOCALE_EXTRAS = {
            "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
            "agentPanel.presetUnavailable": PRESET_UNAVAILABLE_LOCALE[lang],
+           "agentPanel.referenceUnavailable": REFERENCE_UNAVAILABLE_LOCALE[lang],
            **REVIEW_LOCALE[lang]}
     for lang in ("zh", "en")
 }

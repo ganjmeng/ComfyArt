@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { atom, useValue, type Editor, type TLShapeId } from 'tldraw'
+import { atom, useValue, type Editor } from 'tldraw'
 
-import { draftAtom, isRefShape, sendToAgent, uploadRefs, type RefShape } from '../agent'
+import { draftAtom, sendToAgent, uploadRefs } from '../agent'
 import { BUILTIN_AGENT, NO_KEY_DETAIL, botEnabledAtom, branchFrom, chatIdAtom, chatsAtom, deleteChat, messagesAtom, openChat, providersAtom, type BotMessage } from '../bot'
 import { chatFrameOf, locateChatFrame } from '../chatFrame'
 import { errorText } from '../jobs'
@@ -74,13 +74,6 @@ function History({ onError }: { onError: (msg: string) => void }) {
   )
 }
 
-function refsOf(editor: Editor, m: BotMessage): RefShape[] {
-  return m.blocks.flatMap((b) => {
-    const shape = b.shape ? editor.getShape(b.shape as TLShapeId) : undefined
-    return shape && isRefShape(shape) ? [shape] : []
-  })
-}
-
 async function resend(editor: Editor, m: BotMessage) {
   if (m.chat_id !== chatIdAtom.get()) return
   const chip = m.blocks.find((b) => b.type === 'skill')
@@ -99,11 +92,14 @@ async function resend(editor: Editor, m: BotMessage) {
     skillNoticeAtom.set(t('agentPanel.presetUnavailable'))
     return
   }
-  const kits = libraryAtom.get().filter((k) => m.blocks.some((b) => b.type === 'kit' && b.name === k.name))
+  const kits = []
+  for (const block of m.blocks.filter((b) => b.type === 'kit')) {
+    const matches = libraryAtom.get().filter((k) => k.name === block.name)
+    if (matches.length !== 1) throw new Error(t('agentPanel.referenceUnavailable'))
+    kits.push(matches[0])
+  }
   const docs = m.blocks.filter((b) => b.type === 'file' && b.url).map((b) => ({ src: b.url!, name: b.name ?? '' }))
-  const loose = m.blocks.flatMap((b) => b.type === 'image' && b.shape?.startsWith('loose:') && b.url
-    ? [{ src: b.url, name: b.name || t('common.reference'), ...(b.notes ? { notes: b.notes } : {}) }] : [])
-  await sendToAgent(editor, textOf(m), refsOf(editor, m), selected, kits, docs, '', { loose, resendChatId: m.chat_id })
+  await sendToAgent(editor, textOf(m), [], selected, kits, docs, '', { replay: m })
 }
 
 /** #419: right after a user stop the partial output turns grey for ~1.5s, then returns to normal; no label. */

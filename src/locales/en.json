@@ -50,6 +50,7 @@
   "agent.smartStoryboardFailedPleaseTry": "Smart storyboard failed. Please try again.",
   "agentPanel.agentIsNotEnabledYet": "Agent is not enabled yet",
   "agentPanel.presetUnavailable": "This template is no longer available. Choose a template before regenerating.",
+  "agentPanel.referenceUnavailable": "The original reference is unavailable or ambiguous. Select the references again before regenerating.",
   "agentPanel.chatHistory": "Chat History",
   "agentPanel.collapseChat": "Collapse chat",
   "agentPanel.createChat": "New Chat",
