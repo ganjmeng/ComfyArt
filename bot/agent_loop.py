@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 from asyncio import to_thread
 from hashlib import file_digest
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 import aiohttp
 import json
@@ -1003,6 +1004,31 @@ def _preview_calls_only(calls: list, missing: list[str]) -> bool:
     return True
 
 
+def _interrupted_export_links(check: sc_mod.SelfCheck, turn_blocks: list[dict], lang: str) -> str:
+    """Expose only this turn's verified files, never an earlier draft or a partial set."""
+    if not (check.applies and check.from_native_export and check.passed and check.canvas_checked
+            and len(check.placed_ids) == len(check.artboard_exports) == check.goal.count):
+        return ""
+    current = sc_mod._artboard_exports(turn_blocks) or {}
+    links = []
+    for index, frame in enumerate(check.placed_ids, 1):
+        receipt = check.artboard_exports[frame]
+        local = current.get(frame)
+        if (not receipt.saved_png or not local or local.export_call != receipt.export_call
+                or local.saved_png != receipt.saved_png or local != receipt):
+            return ""
+        # Receipt URLs allow filenames containing whitespace, brackets or parentheses.
+        # Encode the query again so filename text cannot end the Markdown destination.
+        query = urlencode(parse_qsl(urlsplit(receipt.saved_png[0]).query))
+        width, height = receipt.size
+        label = "打开 PNG" if lang == "zh" else "Open PNG"
+        number = f" {index}" if check.goal.count > 1 else ""
+        links.append(f"[{label}{number} · {width}×{height}](/api/view?{query})")
+    note = "回复中断，已核对保存的画板文件。" if lang == "zh" else "Reply interrupted. The saved artboard files were verified."
+    text = "\n\n".join([note, *links])
+    return text if len(text) <= _BLOCK_TEXT_CAP else ""
+
+
 def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
     if check.missing_preview_ids:
         return ("最新画板预览尚未核对，已暂停导出。" if lang == "zh" else
@@ -1283,6 +1309,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     ctx.pricer = getattr(provider, "_price_call", None)
     ctx.confirmer = getattr(provider, "_confirm_paid_over_quote", None)
     t_start = clock()
+    first_block = len(ctx.blocks)
     first_step = ctx.budget.used.steps
     paid_before = set(ctx.paid or {})  # #419: paid calls submitted before this turn are not "submitted" by it
     first_tokens = ctx.budget.used.tokens
@@ -1406,6 +1433,11 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
         if export_reply and stop.reason == StopReason.DONE and check.from_native_export and check.passed:
             await rec_emit(BotEvent(t="delta", text=export_reply))
+        elif (not handle.stop_requested
+              and stop.code in {"error:llm_retry_exhausted", "error:output_truncated", "error:network"}):
+            links = _interrupted_export_links(check, ctx.blocks[first_block:], ctx.lang)
+            if links:
+                await rec_emit(BotEvent(t="delta", text=links))
         # Every stop except done can be continued / retried from its checkpoint.
         status = "done" if stop.reason == StopReason.DONE else "paused"
         detail = stop.sub or stop.reason.value
