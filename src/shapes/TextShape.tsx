@@ -10,6 +10,7 @@ import {
   T,
   useEditor,
   useValue,
+  type Editor,
   type JsonObject,
   type RecordProps,
   type TLResizeInfo,
@@ -63,6 +64,176 @@ export function textStyle(p: TextShape['props']): React.CSSProperties {
   }
 }
 
+function textBoxStyle(p: TextShape['props']): React.CSSProperties {
+  return {
+    ...textStyle(p),
+    fontSize: `${p.size}px`,
+    width: p.autoSize ? 'max-content' : `${p.w}px`,
+    whiteSpace: p.autoSize ? 'pre' : 'pre-wrap',
+    wordBreak: 'break-word',
+  }
+}
+
+function displayText(text: string) {
+  return text.endsWith('\n') || !text ? `${text}\u200b` : text
+}
+
+// Approximate glyph edges, not the advance width. Use the same face and tracking
+// as the hidden layout box. Tabs and display transformations need DOM layout.
+function canMeasureInk(p: TextShape['props']) {
+  return !p.stroke && p.transform === 'none' && p.text.trim().length > 0 && !/[\t\n\r]/.test(p.text)
+}
+
+// The 16px line-count strut doesn't have the label's real leading. A zero-height
+// inline block sits on the alphabetic baseline of the actual font and line height.
+function baselineMarker(host: HTMLElement, box: HTMLElement, p: TextShape['props']) {
+  const probe = box.cloneNode(true) as HTMLDivElement
+  Object.assign(probe.style, { width: 'max-content', whiteSpace: 'pre', lineHeight: String(p.line) })
+  const marker = document.createElement('span')
+  marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'
+  probe.prepend(marker)
+  host.appendChild(probe)
+  return marker
+}
+
+function inkBounds(ctx: CanvasRenderingContext2D, p: TextShape['props'], marker?: HTMLElement) {
+  if (!canMeasureInk(p) || (p.letter && !('letterSpacing' in ctx))) return
+  ctx.font = `${p.weight} ${p.size}px ${cssFamily(p.font)}`
+  ctx.letterSpacing = `${p.letter}px`
+  ctx.direction = 'ltr'
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  const m = ctx.measureText(p.text)
+  const slack = p.autoSize ? 0 : p.w - m.width
+  const x = p.align === 'right' ? slack : p.align === 'center' ? slack / 2 : 0
+  const left = Math.round(x - m.actualBoundingBoxLeft)
+  const right = Math.round(x + m.actualBoundingBoxRight)
+  if (!(left < right)) return
+  const ink_x = [left, right]
+  if (!marker) return { ink_x }
+  const baseline = marker.offsetTop
+  const top = Math.round(baseline - m.actualBoundingBoxAscent)
+  const bottom = Math.round(baseline + m.actualBoundingBoxDescent)
+  if (!Number.isFinite(top) || !Number.isFinite(bottom) || top >= bottom) return { ink_x }
+  return { ink_x, ink_y: [top, bottom] }
+}
+
+let graphemes: Intl.Segmenter | undefined
+
+// Only check a soft break before the final visible grapheme.
+function singleOnLastLine(box: HTMLElement, intrinsic: HTMLElement, text: string, lines: number) {
+  if (typeof Intl.Segmenter !== 'function') return false
+  graphemes ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  const start = Math.max(text.lastIndexOf('\n'), text.lastIndexOf('\r')) + 1
+  const tail = text.slice(start).trimEnd()
+  if (!tail) return false
+  const parts = graphemes.segment(tail)
+  const last = parts.containing(tail.length - 1)
+  if (!last || !/[\p{L}\p{N}\p{S}\p{P}]/u.test(last.segment)) return false
+  const prev = parts.containing(tail.slice(0, last.index).trimEnd().length - 1)
+  if (!prev) return false
+
+  return wrapsBetween(box, intrinsic, lines, start + prev.index, start + last.index)
+}
+
+// Compare against the same glyphs with only hard breaks to cancel font fallback offsets.
+function wrapsBetween(box: HTMLElement, intrinsic: HTMLElement, lines: number, before: number, after: number) {
+  const range = document.createRange()
+  function top(el: HTMLElement, offset: number) {
+    const node = el.firstChild!
+    range.setStart(node, offset)
+    range.setEnd(node, offset + 1)
+    return range.getBoundingClientRect().top
+  }
+  const step = box.getBoundingClientRect().height / lines
+  const delta = top(box, after) - top(box, before) - (top(intrinsic, after) - top(intrinsic, before))
+  return step > 0 && delta > step / 2
+}
+
+// A title can be split across layers, explicit lines or browser wraps. Do not
+// treat a standalone mark or a leading list bullet as a trailing separator.
+function hasTrailingSeparator(box: HTMLElement, intrinsic: HTMLElement | undefined, text: string, lines: number) {
+  const wrapped = intrinsic && box.offsetHeight > intrinsic.offsetHeight
+  let checks = 0
+  for (const match of text.matchAll(/[^\s·•・][^\S\r\n]*([·•・])[^\S\r\n]*/gu)) {
+    const next = match.index + match[0].length
+    if (next === text.length || /[\r\n]/.test(text[next])) return true
+    // Bound extra DOM reads on long documents.
+    if (wrapped && checks++ < 16 && wrapsBetween(box, intrinsic, lines, match.index + match[0].indexOf(match[1]), next)) return true
+  }
+  return false
+}
+
+// Targeted reads and edited labels only. Culled layers have no DOM box, and page bounds may be
+// rotated or still awaiting layout. Measure the same plain text in one batch.
+export function measureTextLayout(editor: Editor, shapes: TLShape[], { ink = true } = {}) {
+  const host = document.createElement('div')
+  host.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;contain:strict'
+  const boxes = new Map<TextShape['id'], {
+    box: HTMLDivElement
+    intrinsic?: HTMLDivElement
+    marker?: HTMLElement
+    props: TextShape['props']
+  }>()
+  for (const shape of shapes) {
+    if (shape.type !== TEXT || shape.props.rich) continue
+    const box = document.createElement('div')
+    // A fixed strut keeps the count independent of fractional leading and ink overflow.
+    Object.assign(box.style, textBoxStyle(shape.props), { position: 'absolute', lineHeight: '16px' })
+    box.textContent = displayText(shape.props.text)
+    host.appendChild(box)
+    // A second box uses the same hard breaks and font, without the width
+    // constraint. Batch both before any layout reads, even for offscreen text.
+    let intrinsic: HTMLDivElement | undefined
+    if (!shape.props.autoSize) {
+      intrinsic = box.cloneNode(true) as HTMLDivElement
+      intrinsic.style.width = 'max-content'
+      intrinsic.style.whiteSpace = 'pre'
+      host.appendChild(intrinsic)
+    }
+    const marker = ink && canMeasureInk(shape.props) && shape.props.decoration === 'none'
+      ? baselineMarker(host, box, shape.props) : undefined
+    boxes.set(shape.id, { box, intrinsic, marker, props: shape.props })
+  }
+  const layout = new Map<TextShape['id'], {
+    line_count: number
+    ink_x?: number[]
+    ink_y?: number[]
+    unwrapped_width?: number
+    last_line_single?: boolean
+    line_end_separator?: boolean
+  }>()
+  if (boxes.size) {
+    editor.getContainer().appendChild(host)
+    try {
+      const ctx = ink && document.createElement('canvas').getContext('2d')
+      for (const [id, { box, intrinsic, marker, props }] of boxes) {
+        const lines = box.offsetHeight / 16
+        if (lines > 0 && Number.isInteger(lines)) {
+          const row = {
+            line_count: lines,
+            ...(lines === 1 && ctx ? inkBounds(ctx, props, marker) : undefined),
+            ...(hasTrailingSeparator(box, intrinsic, props.text, lines) && { line_end_separator: true }),
+          }
+          if (intrinsic && box.offsetHeight > intrinsic.offsetHeight) {
+            // Computed width is independent of zoom and retains fractional pixels.
+            const width = Math.ceil(parseFloat(getComputedStyle(intrinsic).width))
+            if (width > props.w) {
+              const single = props.transform === 'none' && singleOnLastLine(box, intrinsic, props.text, lines)
+              layout.set(id, { ...row, unwrapped_width: width, ...(single && { last_line_single: true }) })
+              continue
+            }
+          }
+          layout.set(id, row)
+        }
+      }
+    } finally {
+      host.remove()
+    }
+  }
+  return layout
+}
+
 function Text({ shape }: { shape: TextShape }) {
   const editor = useEditor()
   const editing = useValue('editing', () => editor.getEditingShapeId() === shape.id, [editor, shape.id])
@@ -80,17 +251,12 @@ function Text({ shape }: { shape: TextShape }) {
     }
   })
 
-  const style: React.CSSProperties = {
-    ...textStyle(p),
-    width: p.autoSize ? 'max-content' : p.w,
-    whiteSpace: p.autoSize ? 'pre' : 'pre-wrap',
-    wordBreak: 'break-word',
-  }
+  const style = textBoxStyle(p)
 
   return (
     <HTMLContainer className="ca-text" style={{ overflow: 'visible', pointerEvents: editing ? 'all' : undefined }}>
       <div ref={box} className="ca-text__box" style={{ ...style, visibility: editing ? 'hidden' : undefined }}>
-        {p.rich ? <RichView doc={p.rich} /> : p.text.endsWith('\n') || !p.text ? `${p.text}​` : p.text}
+        {p.rich ? <RichView doc={p.rich} /> : displayText(p.text)}
       </div>
       {editing && (
         <RichInput
