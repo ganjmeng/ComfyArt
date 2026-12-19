@@ -637,6 +637,10 @@ REVIEW_LOCALE = {
         "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
     },
 }
+PRESET_UNAVAILABLE_LOCALE = {
+    "zh": "原模板已不可用，请重新选择模板后再生成。",
+    "en": "This template is no longer available. Choose a template before regenerating.",
+}
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
@@ -646,6 +650,7 @@ LOCALE_EXTRAS = {
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
            "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
+           "agentPanel.presetUnavailable": PRESET_UNAVAILABLE_LOCALE[lang],
            **REVIEW_LOCALE[lang]}
     for lang in ("zh", "en")
 }
