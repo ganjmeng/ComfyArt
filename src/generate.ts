@@ -162,9 +162,23 @@ export const editModelOf = (shape: GeneratorShape) => {
   const list = FEATURE_MODELS.image_edit ?? []
   return list.find((m) => m.id === requestedEdit(shape)) ?? defaultOf('image_edit', list)
 }
-/** Input images beyond what the edit model accepts (#95): null when all fit, else how many are sent. */
-export const refOverflow = (shape: GeneratorShape) => shape.props.workflow === NANO_VECTOR
-  ? null : refCap(editModelOf(shape), Number(!!baseOf(shape)) + refsOf(shape).length)
+// The edit endpoint receives the base first. Custom workflows bind @base
+// separately, and an unbased structure job sends only control maps.
+export function imageReferencePlan(shape: GeneratorShape, selected: ModelDef) {
+  const base = baseOf(shape)
+  const model = sizeLockModel(shape) ?? selected
+  const refs = refsOf(shape)
+  const all = usableRefs(model, refs, refModesOf(shape, refs))
+  const custom = model.id === CUSTOM_GENERATE
+  const eligible = all.slice(0, refLimit(model))
+  const controls = !base && !custom && eligible.some(r => r.mode.control)
+  const offset = base && !custom ? 1 : 0
+  const cap = custom || controls || model.id === NANO_VECTOR ? null : refCap(editModelOf(shape), eligible.length + offset)
+  const picked = controls ? eligible.filter(r => r.mode.control) : cap == null ? eligible : eligible.slice(0, cap - offset)
+  const overflow = cap ?? (eligible.length < all.length ? eligible.length + offset : null)
+  return { picked, offset, overflow }
+}
+
 export const negativeOf = (shape: GeneratorShape) => (shape.meta.negative as string | undefined) ?? ''
 /** #201: the negative prompt for this model, or undefined when its schema has no negative_prompt. */
 export const negativeFor = (shape: GeneratorShape, model: ModelDef | null | undefined) => (hasNegative(model) && negativeOf(shape).trim()) || undefined
@@ -210,22 +224,14 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   const colors = isVideo(workflow) ? [] : colorsOf(shape)
   const conflict = cardRefConflict(shape)
   if (conflict) throw new Error(conflict)
-  const picked = model ? usableRefs(model, refs, refModesOf(shape)).slice(0, refLimit(model)) : []
+  const { picked, offset } = model ? imageReferencePlan(shape, model) : { picked: [], offset: 0 }
   const base = model && model.id !== CUSTOM_GENERATE ? baseOf(shape) : null
-  // Number hints by the actual provider slots, including the base and any
-  // unlabelled inputs. Palette colours are prompt text, not an uploaded image.
-  const slots = model?.refs || model?.control ? refs : []
-  const limit = model && model.id !== NANO_VECTOR ? refOverflow(shape) : null
-  const sent = slots.slice(0, limit === null ? undefined : Math.max(0, limit - Number(!!base)))
-  const bySource = new Map(picked.map((ref) => [ref.src, ref]))
   const control = picked.find((ref) => ref.mode.control)
   if (control && (model?.id === NANO_VECTOR || requestedEdit(shape) === NANO_EDIT)) {
     throw new Error(t('wsErr.nanoStructure', control.mode.id))
   }
-  const used = control && !base ? picked.filter((ref) => ref.mode.control)
-    : [...(base ? [undefined] : []), ...sent.map((src) => bySource.get(src))]
   const head = [shape.props.prompt, suffix, transparent && (model?.id === NANO_IMAGE ? 'isolated subject on a transparent background' : 'isolated subject on a plain white background')].filter(Boolean).join(', ')
-  const hints = refHints(used).filter((hint) => hint && !head.includes(hint))
+  const hints = refHints(offset ? [undefined, ...picked] : picked).filter((hint) => hint && !head.includes(hint))
   const brandLead = head.startsWith('Use only the visual style') || head.startsWith('Use image 1 as the content reference')
   const prompt = [
     ...(brandLead ? hints : []),
@@ -275,8 +281,8 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   }
   if (model && (model.cloud || isCloudModel(model.id))) {
     // #868: models without refs/control (Krea 2 Turbo) keep leftover chips greyed and stay on t2i
-    const images = [...(base ? [base.src] : []), ...sent].map(annotated)
-    const { controls, prep } = applyRefs(picked, refStrengthsOf(shape), refControlsOf(shape))
+    const images = [...(base ? [base.src] : []), ...picked.map(r => r.src)].map(annotated)
+    const { controls, prep } = applyRefs(picked, refStrengthsOf(shape, refs), refControlsOf(shape, refs))
     const seed = seedOf(shape) ?? undefined
     const negative_prompt = negativeFor(shape, model)
     const sizeLockMode = shape.meta?.sizeLockMode
@@ -295,12 +301,13 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
       if (shape.props.count !== 1) throw new Error(t('wsErr.svgCount'))
       return wsBuilt({
         feature: 'text_to_image', model: NANO_VECTOR, prompt, width, height,
-        images: refs.length ? refs.map(annotated) : undefined, ...sizeLock,
+        images: images.length ? images : undefined, prep: prep.some(Boolean) ? prep : undefined, ...sizeLock,
       })
     }
     if (svg) {
       // #826: SVG stays on 2.6 text-to-image, n=1. References and edit are refused.
-      if (images.length || shape.props.count !== 1) throw new Error(images.length ? t('wsErr.svgEdit') : t('wsErr.svgCount'))
+      if (refs.length || base) throw new Error(t('wsErr.svgEdit'))
+      if (shape.props.count !== 1) throw new Error(t('wsErr.svgCount'))
       return wsBuilt({
         feature: 'text_to_image', model: svgModelId(model.auto ? undefined : model.id), prompt, width, height,
         seed, negative_prompt, params: imageParams(shape, model, null, svg), ...sizeLock,
@@ -317,8 +324,7 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
       // structure refs (canny/depth/pose/...): a WaveSpeed control model follows their maps, like upstream ControlNet
       return wsBuilt({ feature: 'structure_control', prompt, width, height, seed, png: transparent, controls: controls.map(({ src, ...knobs }) => ({ ...knobs, image: annotated(src) })), ...sizeLock })
     }
-    const prepOf = new Map(picked.map((r, i) => [r.src, prep[i]]))
-    const refPrep = [...(base ? [null] : []), ...sent.map((r) => prepOf.get(r) ?? null)]
+    const refPrep = base ? [null, ...prep] : prep
     // reference images go to the image-edit feature; its default model is used unless the agent picked one
     const askedEdit = requestedEdit(shape)
     const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
@@ -348,7 +354,8 @@ export function estimateInputsOf(shape: GeneratorShape): Record<string, unknown>
 export function editSizeModel(shape: GeneratorShape, inputs: Record<string, unknown> | null) {
   if (inputs?.feature !== 'image_edit' || !inputs.model) return
   const model = sizeLockModel(shape) ?? modelOf(shape.props.workflow) ?? agentModels(false)[0]
-  if (model && !baseOf(shape) && usableRefs(model, refsOf(shape), refModesOf(shape))
+  const refs = refsOf(shape)
+  if (model && !baseOf(shape) && usableRefs(model, refs, refModesOf(shape, refs))
     .slice(0, refLimit(model)).some((ref) => ref.mode.control)) return
   return FEATURE_MODELS.image_edit?.find((m) => m.id === inputs.model)
 }
@@ -430,14 +437,14 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
   }
   const model = sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
   if (!model || !(model.cloud || isCloudModel(model.id))) return null
-  if ((model.id === NANO_VECTOR || requestedEdit(shape) === NANO_EDIT) &&
-      usableRefs(model, refs, refModesOf(shape)).some((ref) => ref.mode.control)) return null
+  const { picked, offset } = imageReferencePlan(shape, model)
+  if ((model.id === NANO_VECTOR || requestedEdit(shape) === NANO_EDIT) && picked.some(r => r.mode.control)) return null
   const [width, height] = pixelSizeOf(shape)
   const gif = gifSpec(shape.meta)
   const svg = svgSpec(shape.meta)
   if (model.id === NANO_VECTOR) {
     if (baseOf(shape) || shape.props.count !== 1) return null
-    return { feature: 'text_to_image', model: NANO_VECTOR, width, height, images: refs.map(() => 'ref') }
+    return { feature: 'text_to_image', model: NANO_VECTOR, width, height, images: picked.map(() => 'ref') }
   }
   if (svg) {
     if (refs.length || baseOf(shape) || shape.props.count !== 1) return null
@@ -450,9 +457,18 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
   }
   const askedEdit = requestedEdit(shape)
   const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
-  const useRefs = !!(model.refs || model.control)
-  const pinnedRes = imageTier(shape, (useRefs && refs.length) || baseOf(shape) ? editModel : model.id)
-  return (useRefs && refs.length) || baseOf(shape) ? { feature: 'image_edit', model: editModel, width, height, ...pinnedRes, ...(editModel === NANO_EDIT ? { params: nanoRasterParams(shape), images: [...(baseOf(shape) ? ['base'] : []), ...refs.map(() => 'ref')] } : {}) } : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
+  // The custom alias resolves only at submission. Never quote an unrelated edit model.
+  if (model.id === CUSTOM_GENERATE) return null
+  if (!offset && picked.some(r => r.mode.control)) {
+    const { controls } = applyRefs(picked, refStrengthsOf(shape, refs), refControlsOf(shape, refs))
+    return { feature: 'structure_control', width, height, controls: controls.map(({ src: _, ...c }) => ({ ...c, image: 'ref' })) }
+  }
+  // Estimate by count only. Never put local paths in the price request.
+  const images = Array.from({ length: picked.length + offset }, (_, i) => `ref-${i + 1}`)
+  const pinnedRes = imageTier(shape, images.length ? editModel : model.id)
+  return images.length
+    ? { feature: 'image_edit', model: editModel, width, height, images, ...pinnedRes, ...(editModel === NANO_EDIT ? { params: nanoRasterParams(shape) } : {}) }
+    : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
 }
 
 function imageParams(shape: GeneratorShape, model: { qualities?: string[]; complexities?: string[] } | null | undefined, gif: GifSpec | null, svg: SvgSpec | null = null): Record<string, unknown> | undefined {

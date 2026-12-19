@@ -930,3 +930,40 @@ async def test_agent_quote_and_history_agree(app_url, mock_ws, monkeypatch, case
             assert choice.get("model") == submitted
             assert "你指定了这个模型" not in str(choice.get("reason"))
         await browser.close()
+
+
+async def test_vector_same_source_keeps_layout_and_lighting_separate(app_url, mock_ws):
+    """The first copy stays intact and only the second copy becomes a lighting map."""
+    import folder_paths
+
+    model = "google/nano-banana-3/text-to-vector"
+    src = "/api/view?filename=lantern.png&type=input"
+    raw = _label_png(folder_paths.STATE["base"] / "input/lantern.png", 96, 96, (198, 68, 43), "LIGHT")
+    mock_ws["capture_uploads"] = {}
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page()
+            await page.add_init_script("localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=vector-roles&new=1")
+            await page.wait_for_function("(id) => window.__comfyartE2E?.listed().includes(id)", arg=model)
+            args = {"model": model, "prompt": "Paper lantern, vector mark", "refs": [src, src],
+                    "ref_modes": ["composition", "brightness"]}
+            async with page.expect_request("**/comfyart/wavespeed/run") as pending:
+                result = await page.evaluate("args => window.__comfyartE2E.command('generate_image', args)", args)
+                assert result["ok"], result
+            job = (await pending.value).post_data_json["inputs"]
+            [(endpoint, payload)] = mock_ws["submits"]
+            assert endpoint == model
+            assert job.get("prep") == [None, "brightness"]
+            assert "composition of image 1" in payload["prompt"]
+            assert "brightness distribution of image 2" in payload["prompt"]
+            first, second = [mock_ws["capture_uploads"][url.rsplit("/", 1)[-1]] for url in payload["images"]]
+            assert first == raw
+            with Image.open(io.BytesIO(second)) as guide:
+                red, green, blue = guide.convert("RGB").split()
+                assert red.tobytes() == green.tobytes() == blue.tobytes()
+                low, high = red.getextrema()
+                assert low < high
+        finally:
+            await browser.close()

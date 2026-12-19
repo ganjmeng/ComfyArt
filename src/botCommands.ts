@@ -19,7 +19,7 @@ import { type ErrorSink, errorText, fileSrc, GAP, mediaAsset, placeMedia, result
 import { agentModels, FEATURE_MODELS, IMAGE_MODELS, modelPrefsAtom, type ModelDef } from './models'
 import { pickSizeModel, SIZE_LOCK_REFUSED } from './sizeLockPref'
 import { CanvasInputError, layerReference } from './layerReference'
-import { modesFor } from './refModes'
+import { modesFor, packRefs } from './refModes'
 import { AUDIO } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { MOCKUP, type MockupShape } from './shapes/MockupShape'
@@ -258,7 +258,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     ...(motion ? { motion } : {}),
     ...(speech ? { speech } : {}),
     ...(refs.length ? { refs } : {}),
-    ...(!video && modes.length ? { refModes: Object.fromEntries(refs.flatMap((src, i) => (modes[i] ? [[src, modes[i]]] : []))) } : {}),
+    ...(!video && modes.length ? { refModes: packRefs(refs, refs.map((_, i) => modes[i] ?? '')) } : {}),
     // #133 Auto: 2+ refs run on the multi-reference edit model the backend picked (edit_model)
     ...(!video && typeof args.edit_model === 'string' ? { featureModels: { image_edit: args.edit_model } } : {}),
     // A size lock that skipped a disabled candidate must edit with the model that is still allowed.

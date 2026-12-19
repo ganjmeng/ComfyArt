@@ -192,4 +192,8 @@ export function adjustForModel(p: GenProps, model: ModelDef | undefined, video: 
 }
 
 /** How many reference images this model takes; extra ones are dropped (with a notice) rather than failing the paid job. */
-export const refCap = (model: ModelDef | undefined, n: number) => (model?.maxImages && n > model.maxImages ? model.maxImages : null)
+export function refCap(model: ModelDef | undefined, n: number) {
+  const fields = model?.inputs
+  const limit = fields?.includes('image') && !fields.includes('images') ? 1 : model?.maxImages
+  return limit && n > limit ? limit : null
+}

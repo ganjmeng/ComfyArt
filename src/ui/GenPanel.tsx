@@ -4,10 +4,10 @@ import { useEditor, useValue } from 'tldraw'
 
 import { refKind, thumbUrl, uploadImage, viewUrl, type RefKind } from '../comfy'
 import { planStoryboard } from '../agent'
-import { baseOf, cardRefConflict, colorsOf, editSizeModel, estimateInputsOf, featureModelsOf, generate, refOverflow, lastFrameOf, motionOf, refsOf, scenesOf, speechOf, targetSize, videoModeOf } from '../generate'
+import { baseOf, cardRefConflict, colorsOf, editSizeModel, estimateInputsOf, featureModelsOf, generate, imageReferencePlan, lastFrameOf, motionOf, refsOf, scenesOf, speechOf, targetSize, videoModeOf } from '../generate'
 import { canvasPickAtom, fillTarget, isMediaRefs, maxRefsOf, type Target } from '../genInputs'
 import { itemImages, libraryAtom } from '../library'
-import { DEFAULT_STRENGTH, modeOf, modesFor, refControlsOf, refModeFor, refModesOf, refStrengthsOf, usableRefs } from '../refModes'
+import { filterRefs, modeOf, modesFor, packRefs, refControlsOf, refModeFor, refModesOf, refStrengthsOf } from '../refModes'
 import { RefControls } from './RefControls'
 import { errorText, jobOf } from '../jobs'
 import type { GeneratorShape } from '../shapes/GeneratorShape'
@@ -47,7 +47,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   const prompt = useRef<HTMLTextAreaElement>(null)
   const size = useElementSize(panel, { w: 540, h: 160 })
   const [pick, setPick] = useState<{ to: Target; view: 'menu' | 'assets' | 'library' } | null>(null)
-  const [modeOpen, setModeOpen] = useState<string | null>(null)
+  const [modeOpen, setModeOpen] = useState<number | null>(null)
   const [adjusted, setAdjusted] = useState(false)
   const [smart, setSmart] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -119,12 +119,15 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   const maxRefs = maxRefsOf(shape)
   const motion = motionOf(shape)
   const speech = speechOf(shape)
-  const modes = refModesOf(shape)
-  const strengths = refStrengthsOf(shape)
-  const controls = refControlsOf(shape)
+  const modes = refModesOf(shape, refs)
+  const strengths = refStrengthsOf(shape, refs)
+  const controls = refControlsOf(shape, refs)
   const colors = colorsOf(shape)
   const setMeta = (patch: Record<string, unknown>) => editor.updateShape<GeneratorShape>({ id: shape.id, type: shape.type, meta: { ...shape.meta, ...patch } as GeneratorShape['meta'] })
-  const setRefs = (next: string[]) => setMeta({ refs: next })
+  const removeRef = (index: number) => {
+    setModeOpen(null)
+    setMeta(filterRefs(shape, refs, (_, i) => i !== index))
+  }
   const setColors = (next: string[]) => setMeta({ colors: next })
   const base = baseOf(shape)
   const last = lastFrameOf(shape)
@@ -192,8 +195,13 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
       </Popover>
     )
   }
-  const slot = (src: string, label: string, clear: () => void) => (
-    <span className="ca-gen__ref"><RefMedia src={src} /><span className="ca-gen__refmode">{label}</span><button type="button" title={t('common.remove')} onClick={clear}>{Icons.close}</button></span>
+  const slot = (src: string, label: string, clear: () => void, numbered = false) => (
+    <span className="ca-gen__ref">
+      <RefMedia src={src} />
+      {numbered && <span className="ca-gen__refnum">1</span>}
+      <span className="ca-gen__refmode">{label}</span>
+      <button type="button" title={t('common.remove')} onClick={clear}>{Icons.close}</button>
+    </span>
   )
 
   const story = video && Array.isArray(shape.meta.scenes)
@@ -232,50 +240,52 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   const floor = dockTop - GAP - size.h
   const top = Math.max(EDGE, Math.min(rect.b + GAP, floor))
   const model = modelOf(p.workflow) ?? modelOf(video ? AUTO_VIDEO : AUTO_IMAGE)!
-  const overflow = video || refConflict ? null : refOverflow(shape)
+  const { picked, offset, overflow } = video || refConflict ? { picked: [], offset: 0, overflow: null } : imageReferencePlan(shape, model)
   const available = modesFor(model)
-  const modeFor = (src: string) => refModeFor(model, modes[src])?.id
-  const used = usableRefs(model, refs, modes).map((r) => r.src)
-  const unusedReason = (src: string) => available.length
-    ? t('genPanel.refModeNotSupported', model.label, modeOf(modes[src]).label)
-    : t('genPanel.refNotSupported', model.label)
+  const modeFor = (index: number) => refModeFor(model, modes[index])?.id
+  const slots = new Map(picked.map((r, i) => [r.index, offset + i + 1]))
+  const unusedReason = (index: number) => {
+    if (!available.length) return t('genPanel.refNotSupported', model.label)
+    if (!modeFor(index)) return t('genPanel.refModeNotSupported', model.label, modeOf(modes[index]).label)
+    return overflow != null ? t('genPanel.refsCapped', overflow) : t('genPanel.refUnused')
+  }
 
   return (
     <div ref={panel} className="ca-gen" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
       <div className="ca-gen__refs">
-        {refs.map((src) => (
-          <span key={src} className="ca-gen__ref" data-off={video || used.includes(src) ? undefined : true} title={video || used.includes(src) ? undefined : unusedReason(src)}>
+        {refs.map((src, index) => (
+          <span key={index + src} className="ca-gen__ref" data-off={video || slots.has(index) ? undefined : true} title={video || slots.has(index) ? undefined : unusedReason(index)}>
             <RefMedia src={src} />
-            {!video && used.includes(src) && <span className="ca-gen__refnum">{used.indexOf(src) + 1}</span>}
+            {!video && slots.has(index) && <span className="ca-gen__refnum">{slots.get(index)}</span>}
             {media && <span className="ca-gen__refnum">{t(TAGS[refKind(src)], refs.filter((x) => refKind(x) === refKind(src)).indexOf(src) + 1)}</span>}
-            <button type="button" title={t('common.remove')} onClick={() => setRefs(refs.filter((x) => x !== src))}>{Icons.close}</button>
+            <button type="button" title={t('common.remove')} onClick={() => removeRef(index)}>{Icons.close}</button>
             {!video && !available.length && <span className="ca-gen__refmode">{t('genPanel.refUnused')}</span>}
             {!video && available.length > 0 && (
               <Popover
-                open={modeOpen === src}
-                onOpenChange={(o) => setModeOpen(o ? src : null)}
-                trigger={({ toggle }) => <span className="ca-gen__refmode" onClick={toggle}>{used.includes(src) ? modeOf(modeFor(src)).label : t('genPanel.refUnused')}</span>}
+                open={modeOpen === index}
+                onOpenChange={(o) => setModeOpen(o ? index : null)}
+                trigger={({ toggle }) => <span className="ca-gen__refmode" onClick={toggle}>{slots.has(index) ? modeOf(modeFor(index)).label : t('genPanel.refUnused')}</span>}
               >
                 <div className="ca-menu ca-refmodes">
                   {[t('common.reference'), t('refModes.structure'), t('refModes.color')].map((group) => available.some((m) => m.group === group) && (
                     <div key={group}>
                       <div className="ca-gen__label">{group}</div>
                       {available.filter((m) => m.group === group).map((m) => (
-                        <button key={m.id} type="button" className="ca-menu__item" onClick={() => setMeta({ refModes: { ...modes, [src]: m.id } })}>
+                        <button key={m.id} type="button" className="ca-menu__item" onClick={() => setMeta({ refModes: packRefs(refs, modes.map((mode, i) => i === index ? m.id : mode)) })}>
                           <span className="ca-menu__grow">{m.label}</span>
-                          {modeFor(src) === m.id && <span className="ca-icon">{Icons.check}</span>}
+                          {modeFor(index) === m.id && <span className="ca-icon">{Icons.check}</span>}
                         </button>
                       ))}
                     </div>
                   ))}
-                  {model.control && modeOf(modeFor(src)).control && (
+                  {model.control && modeOf(modeFor(index)).control && (
                     <>
                       <label className="ca-panel__row">
                         <span>{t('genPanel.referenceStrength')}</span>
-                        <input type="range" min={10} max={150} value={strengths[src] ?? DEFAULT_STRENGTH} onChange={(e) => setMeta({ refStrengths: { ...strengths, [src]: Number(e.target.value) } })} />
-                        <span className="ca-panel__val">{strengths[src] ?? DEFAULT_STRENGTH}</span>
+                        <input type="range" min={10} max={150} value={strengths[index]} onChange={(e) => setMeta({ refStrengths: packRefs(refs, strengths.map((v, i) => i === index ? Number(e.target.value) : v)) })} />
+                        <span className="ca-panel__val">{strengths[index]}</span>
                       </label>
-                      <RefControls src={src} mode={modeOf(modeFor(src))} value={controls[src]} onChange={(c) => setMeta({ refControls: { ...controls, [src]: c } })} onError={onError} />
+                      <RefControls src={src} mode={modeOf(modeFor(index))} value={controls[index]} onChange={(c) => setMeta({ refControls: packRefs(refs, controls.map((v, i) => i === index ? c : v)) })} onError={onError} />
                     </>
                   )}
                 </div>
@@ -303,7 +313,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
         {vmode === 'frames' && (last ? slot(last, t('genPanel.lastFrame'), () => setMeta({ lastFrame: null })) : imagePicker('last', t('genPanel.lastFrame')))}
         {vmode === 'motion' && (motion ? slot(motion, t('genPanel.motionVideo'), () => setMeta({ motion: null })) : imagePicker('motion', t('genPanel.motionVideo')))}
         {vmode === 'lipsync' && (speech ? slot(speech, t('genPanel.speechAudio'), () => setMeta({ speech: null })) : imagePicker('speech', t('genPanel.speechAudio')))}
-        {!video && (base ? slot(base.src, t('genPanel.baseImage'), () => setMeta({ base: null })) : imagePicker('base', t('genPanel.baseImage')))}
+        {!video && (base ? slot(base.src, t('genPanel.baseImage'), () => setMeta({ base: null }), offset === 1) : imagePicker('base', t('genPanel.baseImage')))}
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void upload(e.target.files).catch((err) => onError(String(err))); e.target.value = '' }} />
       </div>
       {video && (
