@@ -65,7 +65,9 @@ def test_guide_review_on_off_paths() -> None:
     assert "what qualifies them" in on and "awkward line breaks" in on
     assert "round(W * height / width)" in on and "font substitution" in on
     assert "Planner JPEG" in on
-    assert "requested style alternatives" in on and "subject itself" in on
+    for phrase in ("requested style alternatives", "subject itself", "selection size", "dominant shapes", "small connections"):
+        assert VISUAL_REVIEW_RULES.count(phrase) == GUIDE.count(phrase) == 1, phrase
+    assert "optional motifs" in GUIDE.split("When Review is ON:", 1)[0]
     assert "tile_width" in on and "tile_crops" in on
     assert "without zooming" in on and "small-screen issues separately" in on
     assert "relative size and position" in on and "unintended carryover" in on
