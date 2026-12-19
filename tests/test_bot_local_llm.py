@@ -142,27 +142,249 @@ class TestWaitLoop:
 
 
 class TestAgentLoop:
+    def test_crop_sheet_preserves_scale_or_falls_back(self):
+        import base64
+        import io
+        from PIL import Image
+        from ComfyArt.api.bot_media import planner_crop_sheet
+
+        def png(width, height=800):
+            data = io.BytesIO()
+            Image.new("RGB", (width, height)).save(data, "PNG")
+            return data.getvalue()
+
+        order, url, sizes = planner_crop_sheet(png(780), png(780))
+        assert sizes == [(780, 800)] * 2
+        assert order == "left to right"
+        assert Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))).size == (1568, 800)
+        assert planner_crop_sheet(png(781), png(780)) is None
+        assert planner_crop_sheet(*[png(517)] * 3)[0] == "left to right"
+        assert planner_crop_sheet(*[png(518)] * 3) is None
+        order, url, sizes = planner_crop_sheet(*[png(780, 780)] * 3)
+        assert order == "top left, top right, bottom left"
+        assert sizes == [(780, 780)] * 3
+        assert Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))).size == (1568, 1568)
+        assert planner_crop_sheet(*[png(781, 781)] * 3) is None
+
+    def test_crop_labels_use_planner_pixels_and_reject_a_changed_grid(self):
+        import base64
+        import io
+        from PIL import Image
+        from ComfyArt.bot.local_llm import _review_sheet
+
+        def crop(i, width, source=2048):
+            buf = io.BytesIO()
+            Image.new("RGB", (width, 256)).save(buf, "PNG")
+            key = ("shape:art", source, 256, 0, 0, width, 256)
+            url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+            return dict(id=str(i), review_crop=(key, url))
+
+        pair = [crop(0, 2048), crop(1, 128)]
+        assert "2048x256 at 1568x196" in _review_sheet(pair)["content"][0]["text"]
+        assert _review_sheet([*pair, crop(2, 64, source=1024)]) is None
+
+    async def test_parallel_review_keeps_thumbnail_with_medium_and_native_detail(self, monkeypatch):
+        import base64
+        import io
+        from PIL import Image
+
+        provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
+        calls = [_tc(i, "view_canvas", dict(ids=["shape:print"], max_px=limit,
+                                           crop=dict(x=0, y=0, width=w, height=2 * w)))
+                 for i, (limit, w) in enumerate([(32, 128), (96, 128), (256, 40)])]
+        requests = []
+
+        async def request(session, method, url, *, headers, json_body=None, timeout=120):
+            if not url.endswith("/chat/completions"):
+                return {"result": {"tools": [{"name": "view_canvas"}]}}
+            requests.append(json_body["messages"])
+            batch = calls if len(requests) == 1 else []
+            return {"choices": [{"message": {"content": "" if batch else "done", "tool_calls": batch}}]}
+
+        async def crop(session, endpoint, name, args):
+            h = min(args["max_px"], args["crop"]["height"])
+            buf = io.BytesIO()
+            Image.new("RGB", (h // 2, h), {32: "red", 96: "lime", 80: "blue"}[h]).save(buf, "PNG")
+            data = dict(id="shape:print", source_width=128, source_height=256,
+                        width=h // 2, height=h, crop=args["crop"])
+            return json.dumps(data), ["data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()]
+
+        monkeypatch.setattr(provider, "_request_json", request)
+        monkeypatch.setattr(provider, "_mcp_call_tool", crop)
+        turn = TurnRequest(chat_id="proof", user_text="[Review: ON]\n\nCheck the printed material.",
+                           mcp_endpoint="http://x/mcp", model="m1")
+        result = await provider.send(turn, _collect([]), TurnHandle())
+        assert not result.error and len(requests) == 2
+        assert [m["tool_call_id"] for m in requests[-1] if m["role"] == "tool"] == [c["id"] for c in calls]
+        [parts] = [m["content"] for m in requests[-1] if m["role"] == "user" and isinstance(m["content"], list)]
+        caption = parts[0]["text"]
+        assert "128x256 at 16x32" in caption and "128x256 at 48x96" in caption and "40x80" in caption
+        with Image.open(io.BytesIO(base64.b64decode(parts[1]["image_url"]["url"].split(",")[1]))) as im:
+            assert im.size == (120, 96)
+            for i, x in enumerate((8, 48, 100)):
+                assert im.getpixel((x, 16))[i] > 230
+
+    @pytest.mark.parametrize("review,comparison", [(False, "ac"), (True, "ac"), (True, "ca")])
+    async def test_paired_crops_keep_previous_details_at_preview_scale(self, monkeypatch, review, comparison):
+        import base64
+        import io
+        from PIL import Image, ImageDraw
+
+        provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
+        requests, reads = [], []
+
+        async def request(session, method, url, *, headers, json_body=None, timeout=120):
+            if not url.endswith("/chat/completions"):
+                return {"result": {"tools": [{"name": "view_canvas"}, {"name": "get_canvas"}]}}
+            requests.append(json_body)
+            # Labels, then headings. Compare an older label with a new one, then revisit its partner.
+            calls = []
+            for key in ("ab", "ab", comparison, "b", "")[len(requests) - 1]:
+                y = 0 if len(requests) == 2 else 96
+                args = dict(ids=["shape:" + key], crop=dict(x=0, y=y, width=160, height=64))
+                call_id = "bad\nlabel" if key == "b" else f"{key}{len(requests)}"
+                calls.append(dict(id=call_id, type="function",
+                                  function=dict(name="view_canvas", arguments=json.dumps(args))))
+            if len(requests) == 3 and comparison == "ca":
+                calls.insert(1, dict(id="context", type="function", function=dict(name="get_canvas", arguments="{}")))
+            return {"choices": [{"message": dict(content="" if calls else "done", tool_calls=calls)}]}
+
+        async def crop(session, endpoint, name, args):
+            if name == "get_canvas":
+                return "{}", []
+            target = args["ids"][0]
+            reads.append(target)
+            data = io.BytesIO()
+            im = Image.new("RGB", (160, 64), "red" if target.endswith("a") else "blue")
+            # A legitimate repeat is evidence of a shape, never a spelling verdict.
+            draw = ImageDraw.Draw(im)
+            for x in (8, 36):
+                draw.rectangle((x, 16, x + 19, 35), outline="white", width=3)
+            if target.endswith("b"):
+                draw.rectangle((41, 21, 50, 30), fill="white")
+            im.save(data, "PNG")
+            reply = dict(id=target, source_width=160, source_height=160, width=160, height=64, crop=args["crop"])
+            return json.dumps(reply), ["data:image/png;base64," + base64.b64encode(data.getvalue()).decode()]
+
+        monkeypatch.setattr(provider, "_request_json", request)
+        monkeypatch.setattr(provider, "_mcp_call_tool", crop)
+        user = ("[Review: ON]\n\n" if review else "") + "Read the labels and headings."
+        result = await provider.send(TurnRequest(chat_id="labels", user_text=user, mcp_endpoint="http://x/mcp",
+                                                 model="m1"), _collect([]), TurnHandle())
+        assert not result.error
+        rows = [m["content"] for m in requests[2]["messages"][2:] if m["role"] == "user"
+                and m["content"][1]["type"] == "image_url"]
+        assert len(rows) == 2
+        replies = [json.loads(m["content"]) for m in requests[2]["messages"] if m["role"] == "tool"]
+        assert len(replies) == 4
+        assert [r["similar_marks"] for r in replies if "similar_marks" in r] == (
+            [dict(x=8, y=y, next_x=36, width=20, height=20) for y in (112, 16)] if review else [])
+        if review:
+            for index, ((caption, part), y) in enumerate(zip(rows, [96, 0]), 1):
+                assert f"tool_call_id=a{index}" in caption["text"] and "Tool call #2" in caption["text"]
+                assert "bad" not in caption["text"]
+                assert caption["text"].endswith(f"shape:a (0,{y}) 160x64, shape:b (0,{y}) 160x64")
+                panel = Image.open(io.BytesIO(base64.b64decode(part["image_url"]["url"].split(",")[1])))
+                assert panel.size == (160, 136)
+                assert panel.getpixel((80, 32))[0] > 240 and panel.getpixel((80, 104))[2] > 240
+            batch = requests[3]["messages"]
+            visible = [m["content"] for m in batch[2:] if m["role"] == "user"
+                       and m["content"][1]["type"] == "image_url"]
+            assert len(visible) == 2 and visible[0] == rows[0]
+            assert "shape:c (0,96)" in visible[1][0]["text"]
+            ids = ["a3", "c3"] if comparison == "ac" else ["c3", "context", "a3"]
+            replies = batch[-(len(ids) + 2):-2]
+            assert [m["tool_call_id"] for m in replies] == ids
+            assert "1/2" in replies[ids.index("a3")]["content"]
+        assert reads == ["shape:" + key for key in ("ababc" if review else "ababacb")]
+
+    @pytest.mark.parametrize("review", [False, True], ids=["review-off", "review-on"])
+    @pytest.mark.parametrize(("targets", "widths", "sheets", "batches"), [
+        ("aaabb", [64] * 5, [(0, 1, 2), (3, 4)], [1] * 5),
+        ("aaabbb", [64] * 6, [(0, 1, 2), (3, 4, 5)], [2, 1, 1, 2]),
+        ("abc", [64, 80, 96], [(0, 1, 2)], [1] * 3),
+        ("aba", [64, 80, 96], [(0, 1), (2,)], [1] * 3),  # A changed size between reads.
+    ])
+    async def test_serial_canvas_crops_keep_two_ordered_review_sheets(self, monkeypatch, review, targets, widths, sheets, batches):
+        import base64
+        import io
+        from PIL import Image
+
+        provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
+        requests = []
+        colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (255, 0, 255), (0, 255, 255)]
+        calls = [_tc(i, "view_canvas", dict(ids=["shape:" + target], crop=dict(x=i, y=0, width=32, height=24)))
+                 for i, target in enumerate(targets)]
+
+        async def request(session, method, url, *, headers, json_body=None, timeout=120):
+            if not url.endswith("/chat/completions"):
+                return {"result": {"tools": [{"name": "view_canvas"}]}}
+            i = len(requests)
+            requests.append(json_body["messages"])
+            batch = calls[sum(batches[:i]):sum(batches[:i + 1])]
+            return {"choices": [{"message": dict(content="" if batch else "done", tool_calls=batch)}]}
+
+        async def crop(session, endpoint, name, args):
+            data = io.BytesIO()
+            Image.new("RGB", (32, 24), colors[args["crop"]["x"]]).save(data, "PNG")
+            reply = dict(id=args["ids"][0], source_width=widths[args["crop"]["x"]], source_height=64,
+                         width=32, height=24, crop=args["crop"])
+            return json.dumps(reply), ["data:image/png;base64," + base64.b64encode(data.getvalue()).decode()]
+
+        monkeypatch.setattr(provider, "_request_json", request)
+        monkeypatch.setattr(provider, "_mcp_call_tool", crop)
+        flag = "ON" if review else "OFF"
+        turn = TurnRequest(chat_id="serial", user_text=f"[Review: {flag}]\n\nRead these crops.",
+                           mcp_endpoint="http://x/mcp", model="m1")
+        result = await provider.send(turn, _collect([]), TurnHandle())
+        assert not result.error and len(requests) == len(batches) + 1
+        assert [m["tool_call_id"] for m in requests[-1] if m["role"] == "tool"] == [c["id"] for c in calls]
+        rows = [(m["content"][0]["text"], part["image_url"]["url"]) for m in requests[-1]
+                if m["role"] == "user" and isinstance(m["content"], list)
+                for part in m["content"] if part["type"] == "image_url"]
+        groups = sheets if review else [(len(calls) - 2,), (len(calls) - 1,)]
+        for (caption, url), group in zip(rows, groups, strict=True):
+            image = Image.open(io.BytesIO(base64.b64decode(url.split(",")[1])))
+            assert image.size == (32, 32 * len(group) - 8)
+            for row, i in enumerate(group):
+                if review:
+                    assert f"tool_call_id=t{i}" in caption and f"shape:{targets[i]} ({i},0) 32x24" in caption
+                assert image.getpixel((16, 12 + 32 * row)) == pytest.approx(colors[i], abs=12)
+
+    @pytest.mark.parametrize("include_canvas_read", [False, True], ids=["crops-only", "mixed-read"])
     @pytest.mark.parametrize("split_batch", [False, True], ids=["same-batch", "across-batches"])
-    async def test_parallel_canvas_crops_send_tool_replies_before_images(self, monkeypatch, split_batch):
+    async def test_parallel_canvas_crops_send_tool_replies_before_images(self, monkeypatch, split_batch, include_canvas_read):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
         requests = []
         mcp_widths = []
         crops = [{"ids": ["shape:board"], "max_px": width,
                   "crop": {"x": 10, "y": 10, "width": 400, "height": 100}}
-                 for width in (280, 320, 390)]
+                 for width in (280, 320, 390, 480)]
         calls = [
             {"id": f"crop-{args['max_px']}", "type": "function",
              "function": {"name": "view_canvas", "arguments": json.dumps(args)}}
             for args in crops
         ]
 
-        retry = [dict(call, id="retry-" + call["id"]) for call in calls[:2]]
-        batches = [calls[:2], calls[2:]] if split_batch else [calls]
-        responses = iter(batches + [retry, []])
+        if include_canvas_read:
+            calls[2]["id"] = "invalid\ninjected-title"
+        retry = [dict(call, id="retry-" + call["id"]) for call in (calls[0], calls[2], calls[1])]
+        batches = [calls[:2], calls[2:3]] if split_batch else [calls[:3]]
+        pair = [dict(call, id="pair-" + call["id"]) for call in (calls[0], calls[3])]
+        repeat_pair = [dict(call, id="repeat-" + call["id"]) for call in pair]
+        if include_canvas_read:
+            name = "get_canvas" if split_batch else "update_plan"
+            args = {} if split_batch else {"steps": [{"text": "Inspect crops", "status": "active"}]}
+            pair.insert(1, {"id": "context", "type": "function",
+                            "function": {"name": name, "arguments": json.dumps(args)}})
+            if split_batch:
+                pair.insert(2, _tc("skill-context", "skill", {"action": "read", "id": "review-guide"}))
+        responses = iter(batches + [retry, pair, repeat_pair, []])
 
         async def fake_request(session, method, url, *, headers, json_body=None, timeout=120):
             if not url.endswith("/chat/completions"):
-                return {"result": {"tools": [{"name": "view_canvas"}]}}
+                return {"result": {"tools": [{"name": "view_canvas"}, {"name": "get_canvas"},
+                                               {"name": "update_plan"}, {"name": "skill"}]}}
             requests.append(json_body)
             tool_calls = next(responses)
             if tool_calls:
@@ -170,6 +392,12 @@ class TestAgentLoop:
             return {"choices": [{"message": {"content": "three crops reviewed"}}]}
 
         async def fake_call(session, endpoint, name, arguments):
+            if name in ("get_canvas", "update_plan"):
+                return "{}", []
+            if name == "skill":
+                assert arguments == {"action": "read", "id": "review-guide"}
+                return json.dumps({"id": "review-guide", "instructions": "Compare both crops."}), []
+            assert name == "view_canvas"
             width = arguments["max_px"]
             mcp_widths.append(width)
             return json.dumps({"width": width}), [f"https://example.com/crop-{width}.jpg"]
@@ -182,9 +410,9 @@ class TestAgentLoop:
             _collect([]), TurnHandle())
 
         assert result.error == ""
-        assert len(requests) == len(batches) + 2
+        assert len(requests) == len(batches) + 4
         assert [message["role"] for message in requests[0]["messages"]] == ["system", "user"]
-        messages = requests[-2]["messages"]
+        messages = requests[-4]["messages"]
         offset = 2
         for calls_in_batch in batches:
             count = len(calls_in_batch)
@@ -195,18 +423,50 @@ class TestAgentLoop:
             ]
             offset += len(batch)
 
-        screenshots = [message["content"][1] for message in messages[2:] if message["role"] == "user"]
+        image_messages = [message["content"] for message in messages[2:] if message["role"] == "user"]
+        screenshots = [content[1] for content in image_messages]
         assert screenshots[0]["text"] == "[older screenshot omitted]"
         assert [part["image_url"]["url"] for part in screenshots[1:]] == [
             "https://example.com/crop-320.jpg", "https://example.com/crop-390.jpg"]
-        # Only the omitted crop can be retried. The visible 320px one still deduplicates.
-        retried, unchanged, screenshot = requests[-1]["messages"][-3:]
-        assert [message["role"] for message in (retried, unchanged, screenshot)] == ["tool", "tool", "user"]
-        assert retried["tool_call_id"] == "retry-crop-280"
-        assert unchanged["tool_call_id"] == "retry-crop-320"
+        assert "tool_call_id=crop-320" in image_messages[1][0]["text"]
+        title = image_messages[2][0]["text"]
+        if include_canvas_read:
+            assert f"Tool call #{len(batches[-1])} in this batch." in title
+            assert "injected-title" not in title
+        else:
+            assert "tool_call_id=crop-390" in title
+        # Re-reading 280 displaces 320 within this batch. Only 390 is still visible.
+        first, unchanged, last, raw, target = requests[-3]["messages"][-5:]
+        assert [m["role"] for m in (first, unchanged, last, raw, target)] == ["tool"] * 3 + ["user"] * 2
+        assert [m["tool_call_id"] for m in (first, unchanged, last)] == [call["id"] for call in retry]
         assert "[unchanged]" in unchanged["content"]
-        assert screenshot["content"][1]["image_url"]["url"] == "https://example.com/crop-280.jpg"
-        assert sorted(mcp_widths) == [280, 280, 320, 390]
+        assert [m["content"][1]["image_url"]["url"] for m in (raw, target)] == [
+            "https://example.com/crop-280.jpg", "https://example.com/crop-320.jpg"]
+        assert "tool_call_id=retry-crop-280" in raw["content"][0]["text"]
+        assert "tool_call_id=retry-crop-320" in target["content"][0]["text"]
+        # The exact repeat of 280 must stay visible when the new 480 crop arrives.
+        for request, widths in zip(requests[-3:], [(280, 320), (280, 480), (280, 480)]):
+            assert [
+                part["image_url"]["url"]
+                for message in request["messages"]
+                if isinstance(message["content"], list)
+                for part in message["content"]
+                if part["type"] == "image_url"
+            ] == [f"https://example.com/crop-{width}.jpg" for width in widths]
+
+        cached = requests[-2]["messages"][-2]["content"][0]["text"]
+        assert "(cached)" in cached and "tool_call_id=pair-crop-280" in cached
+        assert "max_px" not in cached  # Exact crop, not whole-view zoom reuse.
+        if include_canvas_read and split_batch:
+            replies = [message for message in requests[-2]["messages"] if message["role"] == "tool"][-len(pair):]
+            assert [reply["tool_call_id"] for reply in replies] == [call["id"] for call in pair]
+            assert json.loads(replies[2]["content"])["instructions"] == "Compare both crops."
+        repeated_replies = requests[-1]["messages"][-2:]
+        assert [reply["tool_call_id"] for reply in repeated_replies] == [
+            call["id"] for call in repeat_pair
+        ]
+        assert all("[unchanged]" in reply["content"] for reply in repeated_replies)
+        assert mcp_widths == [280, 320, 390, 280, 320, 480]
 
     async def test_tool_call_then_answer(self, monkeypatch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
@@ -655,6 +915,44 @@ class TestPruneScreenshots233:
         # the stored history is not mutated
         assert msgs[2]["content"][1]["image_url"]["url"] == "u1"
         assert len(out) == len(msgs) and out[3] is msgs[3]
+
+    def test_fallback_images_displace_views_even_with_identical_pixels(self):
+        from ComfyArt.bot.local_llm import _visible_previews
+        board = self._shot("view_canvas", "a", "b")
+        fallback = self._shot("fallback", "a")
+        previous = [(("first",), board["content"][1]), (("second",), board["content"][2])]
+        current = _visible_previews([board, fallback], previous, 2)
+        assert [key for key, _ in current] == [("second",), ()]
+        assert not _visible_previews([board, fallback], previous, 0)
+
+    def test_comparison_allows_skill_lookups_but_not_writes_or_extra_pixels(self):
+        from ComfyArt.bot.local_llm import _is_view_comparison
+        view = {"name": "view_canvas", "args": {}}
+        for action in ("list", "resources", "read", "save", "unknown", None):
+            lookup = {"name": "skill", "args": {"action": action}}
+            assert _is_view_comparison([view, lookup, view], 2) == (action in ("list", "resources", "read"))
+        for name in ("update_shapes", "wait_generation", "view_video", "view_canvas"):
+            assert not _is_view_comparison([view, {"name": name, "args": {}}, view], 2)
+        assert not _is_view_comparison([view, view], 1)
+
+    def test_comparison_uses_the_latest_valid_version_at_its_actual_zoom(self):
+        from ComfyArt.bot.local_llm import _cached_preview
+        a, b = "view:512:[]", "view:1024:[]"
+        old, current, other = self._shot("view_canvas", "old", "current", "other")["content"][1:]
+        previews = [((a,), old), ((a,), current), ((b,), other)]
+        assert _cached_preview(a, {a, b}, previews) is current
+        assert _cached_preview("view:900:[]", {a, b}, previews) is other
+        assert _cached_preview("view:900:[]", {a}, previews) is current
+        assert _cached_preview(a, set(), previews) is None
+
+    def test_cached_caption_uses_the_source_limit_and_safe_batch_identity(self):
+        from ComfyArt.bot.local_llm import _cached_view_caption
+        source = 'view:512:["shape:a"]'
+        label = _cached_view_caption(source, "retry-720", 2)
+        assert "tool_call_id=retry-720" in label and "max_px=512" in label
+        assert "shape:a" not in label
+        label = _cached_view_caption(source, "bad\ncaption", 2)
+        assert "caption" not in label and "#2" in label
 
     def test_noop_with_two_or_fewer(self):
         from ComfyArt.bot.local_llm import _prune_screenshots

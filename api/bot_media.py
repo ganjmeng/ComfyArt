@@ -4,6 +4,7 @@ import math
 import threading
 import warnings
 from collections import deque
+from itertools import groupby, pairwise
 
 import av
 from PIL import Image, ImageChops, ImageDraw, ImageStat
@@ -132,18 +133,122 @@ class ImageUnreadable(Exception):
     """The chat attachment is not a local image file, or its pixels do not decode."""
 
 
-def _encode_planner(im: Image.Image) -> dict:
+def _encode_planner(im: Image.Image, source_size: tuple[int, int], *, review_detail: bool = False) -> dict:
     frame = im.convert("RGB")
     frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
     width, height = frame.size
     buf = io.BytesIO()
-    frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY)
+    # Adjacent fine strokes of equal luminance can merge under JPEG chroma subsampling.
+    frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY, subsampling=0 if review_detail else -1)
     raw = buf.getvalue()
     return {"data": base64.b64encode(raw).decode("ascii"), "media_type": "image/jpeg",
-            "width": width, "height": height, "jpeg_bytes": len(raw)}
+            "width": width, "height": height, "source_size": source_size, "jpeg_bytes": len(raw)}
 
 
-def planner_jpeg(data: bytes) -> dict:
+def similar_marks(rgba: Image.Image, x: int, y: int) -> dict | None:
+    """Locate one adjacent high-contrast shape repeat for inspection, without inferring text."""
+    def spans(projection):
+        start = 0
+        for ink, run in groupby(projection):
+            end = start + sum(1 for _ in run)
+            if ink:
+                yield start, end
+            start = end
+
+    # Only small 1x detail reads. Blank rows/columns separate bands and marks.
+    if rgba.width > 1024 or rgba.height > 512:
+        return None
+    gray = Image.new("L", rgba.size, 128)
+    gray.paste(rgba.convert("L"), mask=rgba.getchannel("A"))
+    # Test light and dark ink. A second pass includes antialiased strokes at small sizes.
+    inverse = ImageChops.invert(gray)
+    for layer, cutoff in ((gray, 230), (inverse, 230), (gray, 160), (inverse, 160)):
+        mask = layer.point(lambda p: 255 * (p >= cutoff))
+        for top, bottom in spans(mask.getprojection()[1]):
+            h = bottom - top
+            if not 12 <= h <= 128:
+                continue
+            row = mask.crop((0, top, mask.width, bottom))
+            for (left, end), (right, last) in pairwise(spans(row.getprojection()[0])):
+                w = end - left
+                if not h / 2 <= w <= h * 1.5 or right - end > h / 2 or abs(last - right - w) > 1:
+                    continue
+                a = row.crop((left, 0, end, h))
+                b = row.crop((right, 0, last, h)).resize(a.size, Image.Resampling.NEAREST)
+                # Ignore specks and solid blocks. Compare stroke intersection over union.
+                union = ImageChops.lighter(a, b).histogram()[255]
+                if (0.1 * w * h <= union <= 0.75 * w * h
+                        and ImageChops.darker(a, b).histogram()[255] >= 0.75 * union):
+                    return dict(x=x + left, y=y + top, next_x=x + right, width=w, height=h)
+    return None
+
+
+def _flatten_transparency(image: Image.Image, paper: str | None) -> Image.Image:
+    # Resolve alpha and color keys before reducing so hidden RGB cannot bleed into visible edges.
+    if "A" not in image.getbands() and "transparency" not in image.info:
+        return image
+    rgba = image if image.mode == "RGBA" else image.convert("RGBA")
+    frame = Image.new("RGB", image.size, paper or "#e5e5e5")
+    frame.paste(rgba, mask=rgba)
+    return frame
+
+
+def planner_crop_sheet(
+    *crops: bytes, papers: list[str | None] | None = None,
+) -> tuple[str, str, list[tuple[int, int]]] | None:
+    """Combine two or three validated previews without reducing their planner scale."""
+    if not 2 <= len(crops) <= 3 or (papers is not None and len(papers) != len(crops)):
+        return None
+    frames = []
+    for i, raw in enumerate(crops):
+        with Image.open(io.BytesIO(raw), formats=["PNG"]) as image:
+            frame = _flatten_transparency(image, papers[i] if papers else None)
+            if frame is image:
+                frame = image.convert("RGB")
+            frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
+            frames.append(frame)
+    gap = 8
+    height = sum(f.height for f in frames) + gap * (len(frames) - 1)
+    width = sum(f.width for f in frames) + gap * (len(frames) - 1)
+    # Keep existing pair layout. For three tall views, align subjects side by side.
+    stack = height <= PLANNER_LONG_EDGE and (len(frames) == 2 or height <= width)
+    if stack or width <= PLANNER_LONG_EDGE:
+        if stack:
+            size, order = (max(f.width for f in frames), height), "top to bottom"
+        else:
+            size, order = (width, max(f.height for f in frames)), "left to right"
+        positions = []
+        offset = 0
+        for frame in frames:
+            positions.append((0, offset) if stack else (offset, 0))
+            offset += (frame.height if stack else frame.width) + gap
+    elif len(frames) == 3:
+        # Keep the call order explicit even when neither straight strip fits.
+        a, b, c = frames
+        layouts = [
+            ("top left, top right, bottom left", (a.width + gap, 0), (0, max(a.height, b.height) + gap)),
+            ("top left, bottom left, top right", (0, a.height + gap), (max(a.width, b.width) + gap, 0)),
+            ("top, bottom left, bottom right", (0, a.height + gap), (b.width + gap, a.height + gap)),
+            ("left, top right, bottom right", (a.width + gap, 0), (a.width + gap, b.height + gap)),
+        ]
+        fits = []
+        for label, (bx, by), (cx, cy) in layouts:
+            w = max(a.width, bx + b.width, cx + c.width)
+            h = max(a.height, by + b.height, cy + c.height)
+            if max(w, h) <= PLANNER_LONG_EDGE:
+                fits.append((w * h, (w, h), label, [(0, 0), (bx, by), (cx, cy)]))
+        if not fits:
+            return None
+        _, size, order, positions = min(fits, key=lambda fit: fit[0])
+    else:
+        return None
+    sheet = Image.new("RGB", size, "#303030")
+    for frame, position in zip(frames, positions, strict=True):
+        sheet.paste(frame, position)
+    return order, "data:image/jpeg;base64," + _encode_planner(sheet, sheet.size, review_detail=True)["data"], [f.size for f in frames]
+
+
+def planner_jpeg(data: bytes, *, review_detail: bool = False, paper: str | None = None) -> dict:
     """Downscale a reference for the planning LLM. Does not touch the caller's bytes.
 
     Every format may be up to PLANNER_MAX_PIXELS (250MP). A larger declared size,
@@ -172,20 +277,14 @@ def planner_jpeg(data: bytes) -> dict:
                             scale = PLANNER_LONG_EDGE / long_edge
                             im.draft("RGB", (max(1, round(width * scale)), max(1, round(height * scale))))
                         im.load()
-                        return _encode_planner(im)
+                        return _encode_planner(im, (width, height), review_detail=review_detail)
                     im.load()
-                    # Match view_canvas contact sheets. Resolve color keys before
-                    # reduction so hidden RGB cannot bleed into visible edges.
-                    frame = im
-                    if "A" in im.getbands() or "transparency" in im.info:
-                        rgba = im if im.mode == "RGBA" else im.convert("RGBA")
-                        frame = Image.new("RGB", im.size, "#e5e5e5")
-                        frame.paste(rgba, mask=rgba)
+                    frame = _flatten_transparency(im, paper)
                     long_edge = max(im.size)
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))
                         frame = frame.reduce(factor)
-                    return _encode_planner(frame)
+                    return _encode_planner(frame, (width, height), review_detail=review_detail)
         except Image.DecompressionBombError:
             raise PlannerPixelOverflow from None
         except MemoryError:

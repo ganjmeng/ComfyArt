@@ -434,8 +434,17 @@ def test_per_image_calls_lock_the_first_description_and_reference_when_the_model
               "refs": ["shape:other"], "count": 2, "shot": "half"},
              {"prompt": SUBJECT + " Three-quarter body.", "skill": "portrait-studio", "refs": ["shape:person", "shape:x"],
               "count": 1, "shot": "three_quarter"}]
-    _run_turn("en", calls)
+    replies = _run_turn("en", calls)
     _assert_only_shot_and_pose_differ(SENT, ("closeup", "half", "three_quarter"))
+
+    # The page used the first reference for all three shots. Only the first
+    # request still describes its actual inputs. The fixture reuses one id.
+    import json
+    from ComfyArt.bot.local_llm import _remember_review_inputs
+    for call, reply in zip(calls, replies, strict=True):
+        index = {}
+        _remember_review_inputs(index, call, json.dumps(reply))
+        assert index["shape:g1"] == ((["shape:person"], ["reference"]) if call is calls[0] else None)
 
 
 def test_per_image_calls_without_shot_are_refused_and_submit_nothing(relay):
