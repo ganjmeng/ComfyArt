@@ -1707,6 +1707,7 @@
   "skillRun.noExamples": "No examples yet",
   "skillRun.presets": "Presets",
   "skillRun.fieldRequired": "Enter {0}",
+  "skillRun.overLimit": "{0} / {1} characters. Shorten the draft to continue.",
   "skillRun.exampleFailed": "Couldn't load this example",
   "skillRun.retry": "Retry",
   "skillRun.uploadFailed": "Upload failed. Try again",

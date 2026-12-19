@@ -143,7 +143,12 @@ export function SkillRunDialog({ skill: baseSkill, presetId, onClose, run = newP
   const [tried, setTried] = useState(false)
   const [fav, setFav] = useState(() => loadFavourites().includes(skill.id))
   const [shared, setShared] = useState(false)
+  const [editing, setEditing] = useState<string | null>(null)
   const missing = missingInputs(skill, values)
+  const overLimit = (skill.inputs ?? []).filter(f =>
+    (f.type === 'text' || f.type === 'textarea') && f.maxLength && (values[f.key]?.length ?? 0) > f.maxLength
+  )
+  const invalidCount = missing.length + overLimit.length
   // A name is shown only for the tile the user clicked. Null is the default
   // workflow, never the first template (brand used to fall through to 餐饮服务).
   const chosen = preset ? skill.presets?.find((p) => p.id === preset) : undefined
@@ -161,6 +166,10 @@ export function SkillRunDialog({ skill: baseSkill, presetId, onClose, run = newP
   const onFav = () => setFav(toggleFavourite(skill.id).includes(skill.id))
   const onStart = () => {
     if (uploading) return
+    if (overLimit.length) {
+      document.getElementById(`skill-run-${overLimit[0].key}`)?.focus()
+      return
+    }
     if (missing.length) { setTried(true); document.getElementById(`skill-run-${missing[0]}`)?.focus(); return }
     setRunError(false)
     recordSkillUse(skill.id)
@@ -271,10 +280,22 @@ export function SkillRunDialog({ skill: baseSkill, presetId, onClose, run = newP
               const id = `skill-run-${f.key}`
               const label = <label className="ca-skillform__label" htmlFor={id}>{loc(f.label)}{f.required && <span className="ca-skillrun__req" aria-hidden="true"> *</span>}</label>
               const ph = f.placeholder ? loc(f.placeholder) : ''
-              const invalid = tried && missing.includes(f.key)
+              const tooLong = overLimit.includes(f)
+              const invalid = tooLong || (tried && missing.includes(f.key))
               const common = { id, 'data-testid': 'skill-run-field', 'data-key': f.key, 'data-type': f.type, required: f.required, 'aria-required': f.required || undefined, 'aria-invalid': invalid || undefined, ...(f.maxLength ? { 'data-maxlength': f.maxLength } : {}) }
-              const max = f.maxLength ? { maxLength: f.maxLength } : {}
-              const fieldError = invalid ? (
+              // Native maxlength drops the end of a paste before React sees it.
+              // Keep the whole draft while editing and enforce the declared limit at Start.
+              const max = f.maxLength ? {
+                maxLength: editing === f.key ? undefined : f.maxLength,
+                onFocus: () => setEditing(f.key),
+                onBlur: () => setEditing(null),
+                'aria-describedby': tooLong ? `${id}-length` : undefined,
+              } : {}
+              const fieldError = tooLong && f.maxLength ? (
+                <p id={`${id}-length`} className="ca-skillrun__fielderr" role="alert">
+                  {t('skillRun.overLimit', values[f.key].length, f.maxLength)}
+                </p>
+              ) : invalid ? (
                 <p className="ca-skillrun__fielderr" role="alert" data-testid="skill-run-field-error" data-key={f.key}>{t('skillRun.fieldRequired', loc(f.label))}</p>
               ) : uploadError === f.key ? (
                 <p className="ca-skillrun__fielderr" role="alert" data-testid="skill-run-upload-error" data-key={f.key}>
@@ -328,7 +349,7 @@ export function SkillRunDialog({ skill: baseSkill, presetId, onClose, run = newP
           </div>
           <div className="ca-skillrun__foot">
             {runError && <p className="ca-skillrun__fielderr" role="alert" data-testid="skill-run-run-error">{t('skillRun.startFailed')}</p>}
-            <button type="button" className="ca-panel__primary ca-skillrun__go" data-testid="skill-run-go" disabled={!!uploading} aria-disabled={missing.length > 0 || undefined} data-missing={missing.length || undefined}
+            <button type="button" className="ca-panel__primary ca-skillrun__go" data-testid="skill-run-go" disabled={!!uploading} aria-disabled={invalidCount > 0 || undefined} data-missing={invalidCount || undefined}
               onClick={onStart}>{t('skillRun.start')}</button>
           </div>
         </div>
