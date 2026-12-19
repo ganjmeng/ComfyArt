@@ -231,9 +231,15 @@ async def bot_send(request: web.Request) -> web.Response:
     display_blocks += [{"type": "kit", "name": k["name"]} for k in kits]
     # #491: display-only chip (技能创建器) — rendered like a skill chip in the bubble, not added to provider_text
     chip_name = str(body.get("chip") or "").strip()[:80]
+    preset_id = send_core.parse_preset_id(body.get("preset"))
     if skill_name:
+        from ..bot.skill_output import OUTPUTS, resolve
+        # Persist only a catalog key, never an interpolated prompt. Personal
+        # skill IDs take precedence over display names that alias built-ins.
+        catalog = OUTPUTS.get(skill_id or resolve(skill_name), {}).get("presets") or {}
         display_blocks.append({"type": "skill", "name": skill_name,
-                               **({"skill_id": skill_id} if skill_id else {})})
+                               **({"skill_id": skill_id} if skill_id else {}),
+                               **({"preset_id": preset_id} if preset_id in catalog else {})})
     elif chip_name:
         display_blocks.append({"type": "skill", "name": chip_name})
     if text:
@@ -248,7 +254,7 @@ async def bot_send(request: web.Request) -> web.Response:
         lines=[*lines, *([context] if context else [])], review=review_on,
         ref_image=first_image_bytes(attachments) if skill_name else None,
         preset_prompt=send_core.parse_preset(body.get("preset")),
-        preset_id=send_core.parse_preset_id(body.get("preset")))
+        preset_id=preset_id)
     # #388: turn run_mode (interactive|unattended) — distinct from chat auto|ask
     turn_run_mode = str(body.get("run_mode") or "interactive")
     if turn_run_mode not in ("interactive", "unattended"):

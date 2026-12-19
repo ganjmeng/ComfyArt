@@ -4022,10 +4022,8 @@ class LocalLlmProvider(AgentProvider):
                 gens: dict[str, dict] = {}
                 run_ctx = self._paid_run_context(turn, window=window, lang=lang, policy=policy)
                 # #979: same run-scoped skill/template the budget loop resolves from the first turn.
-                from .agent_loop import current_preset_from_messages, current_skill_from_chat, current_skill_from_messages
-                run_ctx.current_skill = (current_skill_from_messages(messages)
-                                         or current_skill_from_chat(turn.chat_id))
-                run_ctx.current_preset = current_preset_from_messages(messages)
+                from .agent_loop import bind_skill_selection
+                bind_skill_selection(run_ctx, messages, turn.chat_id)
                 loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "run": run_ctx}
                 gate = _PlanGate(turn.chat_id)
                 from .closing_copy import delivered_pixels_from_blocks, scrub_closing_copy
