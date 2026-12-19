@@ -1,5 +1,5 @@
 import { cloneElement, type CSSProperties, type ReactElement } from 'react'
-import { FrameShapeUtil, Vec, type Editor, type SvgExportContext, type TLFrameShape, type TLShapeId } from 'tldraw'
+import { FrameShapeUtil, getSvgAsImage, Vec, type Editor, type SvgExportContext, type TLFrameShape, type TLShapeId } from 'tldraw'
 
 import { t } from '../i18n'
 import { canvasBlob } from '../canvasBlob'
@@ -15,10 +15,38 @@ const radiusOf = (shape: TLFrameShape) => Math.min(artboardStyle(shape).radius ?
 type ImageOpts = NonNullable<Parameters<Editor['toImage']>[1]>
 const MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' } as const
 
-export async function exportImage(editor: Editor, ids: TLShapeId[], opts: ImageOpts) {
+// tldraw's HTML layers already have frame-relative CSS transforms. Chromium rounds their
+// page-space SVG viewport before subtracting the viewBox, so a move can change edge pixels.
+async function framePng(editor: Editor, ids: TLShapeId[], opts: ImageOpts) {
+  const result = await editor.getSvgElement(ids, opts)
+  if (!result || result.trimPadding) return editor.toImage(ids, opts)
+  const { svg, width, height } = result
+  const [x, y, w, h] = svg.getAttribute('viewBox')?.split(' ') ?? []
+  const layers = [...svg.children].filter(el => el.localName !== 'defs')
+  // Native SVG groups use absolute matrices. Never shift just part of a mixed export.
+  if (h && layers.every(el => el.localName === 'foreignObject' &&
+      el.getAttribute('x') === x && el.getAttribute('y') === y)) {
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`)
+    for (const el of layers) {
+      el.setAttribute('x', '0')
+      el.setAttribute('y', '0')
+    }
+  }
+  const blob = await getSvgAsImage(new XMLSerializer().serializeToString(svg), {
+    type: 'png', width, height, quality: opts.quality, pixelRatio: 1,
+  })
+  if (!blob) throw new Error('Could not construct image.')
+  return { blob, width, height }
+}
+
+export async function exportImage(editor: Editor, ids: TLShapeId[], opts: ImageOpts, legacy = false) {
   const frame = ids.length === 1 ? editor.getShape(ids[0]) : null
   const style = frame?.type === 'frame' ? artboardStyle(frame as TLFrameShape) : {}
-  if (!frame || (!style.fill && !style.stroke && !style.radius)) return editor.toImage(ids, opts)
+  const render = (options: ImageOpts) =>
+    !legacy && frame?.type === 'frame' && opts.format === 'png' && opts.scale === 1 && opts.pixelRatio === 1
+      ? framePng(editor, ids, options)
+      : editor.toImage(ids, options)
+  if (!frame || (!style.fill && !style.stroke && !style.radius)) return render(opts)
   const { w, h } = (frame as TLFrameShape).props
   const r = radiusOf(frame as TLFrameShape)
   const fill = style.fill || '#FFFFFF'
@@ -30,7 +58,7 @@ export async function exportImage(editor: Editor, ids: TLShapeId[], opts: ImageO
     const svg = res.svg.replace(/(<svg[^>]*>)/, `$1${rect}`)
     return { blob: new Blob([svg], { type: 'image/svg+xml' }), width: res.width, height: res.height }
   }
-  const { blob, width, height } = await editor.toImage(ids, { ...opts, format: 'png', background: false })
+  const { blob, width, height } = await render({ ...opts, format: 'png', background: false })
   const img = await createImageBitmap(blob)
   const c = document.createElement('canvas')
   c.width = img.width

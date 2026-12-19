@@ -250,6 +250,49 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert updated["url"] != result["url"]
             assert updated["content_revision"] == revised["content_revision"]
             assert await (await page.request.get(urljoin(page.url, result["url"]))).body() == data
+            # Moving the frame changes its revision, not the pixels of its local artwork.
+            await call("add_shape", {"kind": "ellipse", "frame": frame, "x": 148.481, "y": 102.43,
+                                     "width": 47.35, "height": 56.451, "fill": "#294E7B"})
+            exports = []
+            for x, y in [(0, 0), (9120, 0), (19.17, 43.345)]:
+                await call("update_shapes", {"updates": [{"id": frame, "x": x, "y": y}]})
+                receipt = await call("export_artboard", args)
+                png = await (await page.request.get(urljoin(page.url, receipt["url"]))).body()
+                assert sha256(png).hexdigest() == receipt["sha256"]
+                exports.append(receipt)
+            assert len({r["content_revision"] for r in exports}) == len(exports)
+            assert len({r["sha256"] for r in exports}) == 1
+
+            # A saved review from before local-coordinate rendering still pins the exact old PNG.
+            from ComfyArt.api import mcp_commands, reviewed_artboard
+
+            original = await page.evaluate("""async id => {
+              const {blob} = await window.__caEditor.toImage([id], {
+                format: 'png', scale: 1, pixelRatio: 1, background: false
+              })
+              const form = new FormData()
+              form.append('image', blob, 'legacy.png')
+              const reply = await fetch('/api/upload/image', {method: 'POST', body: form})
+              const {name, subfolder, type} = await reply.json()
+              return '/api/view?' + new URLSearchParams({filename: name, subfolder, type})
+            }""", frame)
+            digest = sha256(await (await page.request.get(urljoin(page.url, original))).body()).hexdigest()
+            assert digest != receipt["sha256"]  # exercise the pre-upgrade raster path
+            pin = {"url": original, "sha256": digest, "revision": receipt["content_revision"]}
+
+            async def deliver(**change):
+                return await mcp_commands.submit_command(reviewed_artboard.DELIVER, {
+                    **args, reviewed_artboard.BRIDGE: {**pin, **change},
+                }, project)
+
+            delivered = await deliver()
+            assert (delivered["url"], delivered["sha256"]) == (original, digest)
+            with pytest.raises(ValueError, match="rendered PNG differs"):
+                await deliver(sha256="0" * 64)
+            with pytest.raises(ValueError, match="saved PNG differs"):
+                await deliver(url=receipt["url"])
+            with pytest.raises(ValueError, match="changed since review"):
+                await deliver(revision=exports[0]["content_revision"])
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()

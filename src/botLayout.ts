@@ -431,15 +431,25 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
   }
   try {
     if (review && review.revision !== revision) throw new CanvasInputError('artboard changed since review')
-    const { blob } = await exportImage(editor, [frame.id], {
-      format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
-    })
-    const image = await createImageBitmap(blob)
-    const matches = image.width === width && image.height === height
-    image.close()
-    if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
-    const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
-    if (review && digest !== review.sha256) throw new CanvasInputError('rendered PNG differs from the reviewed artboard')
+    const render = async (legacy = false) => {
+      const { blob } = await exportImage(editor, [frame.id], {
+        format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
+      }, legacy)
+      const image = await createImageBitmap(blob)
+      const matches = image.width === width && image.height === height
+      image.close()
+      if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
+      return { blob, digest: bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer()))) }
+    }
+    let rendered = await render()
+    // A pre-upgrade review can pin the page-space raster. Require the exact same bytes,
+    // unchanged revision and saved file even when reproducing that earlier renderer.
+    if (review && rendered.digest !== review.sha256) {
+      currentFrame()
+      rendered = await render(true)
+      if (rendered.digest !== review.sha256) throw new CanvasInputError('rendered PNG differs from the reviewed artboard')
+    }
+    const { blob, digest } = rendered
     currentFrame()
     const delivery = { width, height, format: 'png', content_revision: revision, sha256: digest }
     if (review) {
