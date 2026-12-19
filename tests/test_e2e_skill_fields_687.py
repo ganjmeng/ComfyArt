@@ -200,3 +200,41 @@ async def test_motion_plaza_try_opens_composer_not_dialog_1125(app_url):  # noqa
         if SHOTS:
             await pg.screenshot(path=str(Path(SHOTS) / "skill-fields-motion-plaza-composer-zh-light.png"))
         await browser.close()
+
+
+@pytest.mark.parametrize("lang,theme", [("zh", "light"), ("en", "dark")])
+async def test_brief_preserves_overflow_until_edited(app_url, mock_ws, lang, theme):  # noqa: F811
+    async with pw.async_playwright() as p:
+        browser, pg = await _page(p, lang, theme)
+        try:
+            await pg.goto(app_url + "?view=skills")
+            card = pg.locator('[data-testid="skills-wall-card"][data-skill="brand-identity-director"]')
+            await card.hover()
+            await card.get_by_test_id("skills-card-try").click()
+            dlg = pg.get_by_test_id("skill-run-dialog")
+            field = dlg.locator('textarea[data-key="user_requirement"]')
+            start = dlg.get_by_test_id("skill-run-go")
+            assert await field.get_attribute("maxlength") == "500"
+            tail = "只交付可编辑图层。" if lang == "zh" else "Keep editable layers."
+            prefix = "设计" if lang == "zh" else "AB"
+            draft = prefix * 249 + "🌿" + tail
+            await field.focus()
+            await pg.keyboard.insert_text(draft)
+            assert await field.input_value() == draft
+            assert await field.get_attribute("aria-invalid") == "true"
+            assert await start.get_attribute("aria-disabled") == "true"
+            assert f"{500 + len(tail)} / 500" in await dlg.get_by_role("alert").inner_text()
+            await start.evaluate("button => button.click()")
+            assert await field.input_value() == draft
+            assert await field.evaluate("e => e === document.activeElement")
+            # Keep the last instruction by removing the same number of UTF-16 units at the start.
+            await field.evaluate("(e,n) => e.setSelectionRange(0,n)", len(tail))
+            await field.press("Backspace")
+            assert await field.get_attribute("aria-invalid") is None
+            await start.click()
+            composer = pg.locator(".ca-composer__input")
+            label = "品牌需求" if lang == "zh" else "Brand brief"
+            await pw.expect(composer).to_have_value(f"{label}: {draft[len(tail):]}")
+            assert not mock_ws["quotes"] and not mock_ws["submits"]
+        finally:
+            await browser.close()
