@@ -1882,12 +1882,39 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
     )
 
 
+# A request for a vector *look* still uses the image model. Only a direct
+# instruction about the delivery medium overrides a static one-shot default.
+_NATIVE_ONLY = re.compile(
+    r"(?:(?:补充描述|Additional Details)[:：]\s*)?"
+    r"(?:(?:请\s*)?[仅只](?:使用|用)\s*"
+    r"(?:原生画板(?:的(?:独立)?(?:几何)?图层)?|原生形状|(?:原生|可编辑)图层)"
+    r"|(?:please\s+)?(?:(?:only\s+use|use\s+only)\s+native\s+(?:artboards?|shapes?|layers?)"
+    r"|(?:use\s+)?native\s+(?:artboards?|shapes?|layers?)\s+only))",
+    re.I,
+)
+
+
+def _native_only(sid: str, text: object) -> bool:
+    # Capped agent plans have their own per-row approvals and delivery rules.
+    if OUTPUTS[sid].get("agent_plan"):
+        return False
+    words = own_user_text(text).partition("\n[Attached ")[0]
+    # Require the entire clause, so “use native shapes only when sketching”
+    # does not change the delivery medium of the final image.
+    return any(_NATIVE_ONLY.fullmatch(part.strip()) for part in re.split(r"[。！？.!?，,；;\n]", words))
+
+
 def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
              preset_id: str = "") -> str:
     """Declared Output lock, plus an explicit PROVISIONAL note when design has not
     finished visual review (#982 design 6874380577)."""
-    hint = _run_hint_declared(name, user_text, ref_image, preset_id)
     sid = resolve(name)
+    if sid and is_single(sid, preset_id) and _native_only(sid, user_text):
+        hint = ("Output lock: one native editable artboard. Follow the skill's visual direction, "
+                "but use create_frame and editable layers instead of image generation. "
+                "Honor the requested dimensions, inspect with view_canvas, then export_artboard.")
+    else:
+        hint = _run_hint_declared(name, user_text, ref_image, preset_id)
     note = str((OUTPUTS.get(sid) or {}).get("provisional") or "") if sid else ""
     if hint and note:
         hint += f" PROVISIONAL: {note}; visual review pending, do not treat it as final."
@@ -1895,7 +1922,7 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
 
 
 def single_image_skip(tool: str, skill: object, lang: str, generated: int,
-                      preset_id: object = "") -> str | None:
+                      preset_id: object = "", *, user_text: str = "") -> str | None:
     """Canned result for a detour or a second generate on a single-image skill. None = run the tool.
 
     The text is a normal tool result, not a non-retryable error, so the model can finish.
@@ -1904,16 +1931,21 @@ def single_image_skip(tool: str, skill: object, lang: str, generated: int,
     sid = resolve(skill)
     if not sid or not is_single(sid, preset_id):
         return None
+    base = tool.split(".")[-1]
+    if base != "generate_image" and base not in _DETOUR:
+        return None
+    if _native_only(sid, user_text):
+        if base == "create_frame":
+            return None
+        return ("用户只要求原生可编辑图层。请在画板内创作并导出，不要生成图片。" if lang == "zh" else
+                "Native editable layers only. Compose and export the artboard without image generation.")
+    if base == "generate_image" and generated < 1:
+        return None
     row = OUTPUTS[sid]
     plan = plan_for(sid, preset_id) if sid in PRESET_PLAN_SKILLS else None
     width = plan["width"] if plan else row["width"]
     height = plan["height"] if plan else row["height"]
     size = f"{width}x{height}"
-    base = tool.split(".")[-1]
-    if base == "generate_image" and generated < 1:
-        return None
-    if base != "generate_image" and base not in _DETOUR:
-        return None
     if lang == "zh":
         if base == "generate_image":
             return (

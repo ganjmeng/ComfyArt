@@ -3312,7 +3312,8 @@ class LocalLlmProvider(AgentProvider):
             # #979: single-image is per template (packaging eco is 1, gold is 3).
             call_preset = str(args.get("preset") or getattr(run, "current_preset", "") or "")
             skip = single_image_skip(_tool_base(name), args.get("skill") or current_skill, lang,
-                                     base_gens + accepted_single, call_preset)
+                                     base_gens + accepted_single, call_preset,
+                                     user_text=getattr(turn, "goal_text", ""))
             if skip is None and _tool_base(name) == "generate_image" and is_single(
                     args.get("skill") or current_skill, call_preset):
                 accepted_single += 1
