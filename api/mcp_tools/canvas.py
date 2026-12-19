@@ -1217,6 +1217,16 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
     return {"description": description, "inputSchema": _schema(properties, required), "relay": relay}
 
 
+_WRAP_FEEDBACK = (
+    " Optional soft_wraps lists up to 8 reflowed plain text IDs with line_count and unwrapped_width "
+    "(estimated px preserving hard breaks). last_line_single flags a lone final character after "
+    "automatic wrapping. Preserve intentional breaks. For unintended wraps, check space before "
+    "adjusting width or typography, then verify with get_canvas(ids). Optional line_end_separators "
+    "lists up to 8 fixed-width text IDs with a trailing middle dot or bullet. Check the title across "
+    "layers and sizes with view_canvas. Keep required punctuation and reading order."
+)
+
+
 SPECS: dict[str, dict] = {
     "get_canvas": _tool(
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
@@ -1225,10 +1235,19 @@ SPECS: dict[str, dict] = {
         "flip_x/flip_y when mirrored, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
         "brand kit and running generations. page selects another page by id or name. "
-        "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
+        "ids restricts shapes to matching IDs on that page and measures plain text line_count "
+        "(including wraps and explicit breaks). On soft wraps, unwrapped_width estimates the width "
+        "in px that preserves only explicit breaks. Optional last_line_single flags a single character "
+        "on the last line after automatic wrapping. line_end_separator flags a possible trailing "
+        "middle dot or bullet at a layer or line break. For a plain single line, optional ink_x [left,right] "
+        "and ink_y [top,bottom] estimate glyph edges in pixels from the unrotated box's top left. "
+        "For unrotated lines, add y to ink_y to compare vertical spacing. Allow for font and pixel rounding. "
+        "Recheck with ids after restyling. "
+        "If next_offset is present, repeat with the "
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
-        "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
+        "same frame in this batch. Boxes may overlap even when glyphs are clear. "
+        "Check with view_canvas before adjusting. Overlap can be intentional. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
          "export_revisions_for": _IDS}),
@@ -1522,7 +1541,7 @@ SPECS: dict[str, dict] = {
     "add_text": _tool(
         "Add an editable text shape. font_size in px, font_weight as a CSS integer (400 regular, 700 bold), "
         "color as hex, font family name (brand fonts work), "
-        "width wraps the text. x/y are page coordinates, or relative to frame when frame is given.",
+        "width wraps the text. x/y are page coordinates, or relative to frame when frame is given." + _WRAP_FEEDBACK,
         {"text": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT, "font_size": _POINT,
          "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
          "color": {"type": "string"}, "font": _FONT,
@@ -1587,7 +1606,7 @@ SPECS: dict[str, dict] = {
         "(degrees), name (frames), text, font (family), font_size (px), letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
         "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
         "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "
-        "text IDs. A text or font update on another shape type rejects the full batch.",
+        "text IDs. A text or font update on another shape type rejects the full batch." + _WRAP_FEEDBACK,
         {"updates": {"type": "array", "items": _schema({
             "id": _ID, "x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT, "rotation": _POINT,
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
@@ -1597,7 +1616,7 @@ SPECS: dict[str, dict] = {
         ["updates"]),
     "style_text": _tool(
         "Style an existing editable text layer, keeping its id and copy. "
-        "Set one or more of font (family), font_size (px), font_weight (CSS integer, 1 to 1000), letter_spacing (px) and line_height (multiplier). Use the id returned by get_canvas.",
+        "Set one or more of font (family), font_size (px), font_weight (CSS integer, 1 to 1000), letter_spacing (px) and line_height (multiplier). Use the id returned by get_canvas." + _WRAP_FEEDBACK,
         {"id": _ID, "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
          "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000}},
         ["id"]),

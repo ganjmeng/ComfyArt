@@ -19,7 +19,7 @@ import { exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
 import { HTML, type HtmlShape } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
-import { TEXT, type TextShape } from './shapes/TextShape'
+import { measureTextLayout, TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 import { skillImageSource, skillTool } from './skills'
 import { loadPaper, normalized } from './vectorPath'
@@ -404,6 +404,28 @@ function textProps(args: Args): Partial<TextShape['props']> {
   }
 }
 
+// Report layout hints without changing copy, punctuation or intentional breaks.
+function wrapFeedback(editor: Editor, ids: Set<TLShapeId>) {
+  if (!ids.size) return {}
+  try {
+    const labels = toPageShapes(editor, [...ids].slice(0, MAX_SHAPES))
+      .filter(s => s.type === TEXT && !s.props.autoSize)
+    const wraps = []
+    const separators = []
+    for (const [id, { line_end_separator, ...layout }] of measureTextLayout(editor, labels, { ink: false })) {
+      if (line_end_separator && separators.length < 8) separators.push(id)
+      if (layout.unwrapped_width && wraps.length < 8) wraps.push({ id, ...layout })
+    }
+    return {
+      ...(wraps.length && { soft_wraps: wraps }),
+      ...(separators.length && { line_end_separators: separators }),
+    }
+  } catch {
+    // The edit already succeeded. Don't turn a missing measurement into a retry.
+  }
+  return {}
+}
+
 type ApprovedArtboardExport = { url: string; revision: string; sha256: string }
 
 async function exportArtboard(editor: Editor, args: Args, chat: string, review?: ApprovedArtboardExport) {
@@ -588,7 +610,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
     const wanted = args.ids ? new Set(args.ids) : null
     const matches = toPageShapes(editor, ids).filter(s => s.type !== COMMENT && (!wanted || wanted.has(s.id)))
-    const shapes = matches.slice(offset, offset + MAX_SHAPES).map(s => describe(editor, s))
+    const batch = matches.slice(offset, offset + MAX_SHAPES)
+    const layout = wanted ? measureTextLayout(editor, batch) : undefined
+    const shapes = batch.map(s => ({ ...describe(editor, s), ...layout?.get(s.id) }))
     const next = offset + shapes.length
     const kit = linkedKit(editor.getDocumentSettings().meta.brandKit)
     return {
@@ -674,7 +698,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       editor.reparentShapes([id], frame.id)
       editor.updateShape({ id, type: TEXT, x: Number(args.x ?? GAP), y: Number(args.y ?? GAP) })
     }
-    return { id }
+    return { id, ...(args.width ? wrapFeedback(editor, new Set([id])) : {}) }
   },
   add_shape: (editor, args) => addVectorShape(editor, args),
   add_gradient_shape: (editor, args) => {
@@ -742,6 +766,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       return { u, id: shape.id, textStyle, restyle }
     })
     const updated: string[] = []
+    const reflowed = new Set<TLShapeId>()
     editor.run(() => {
       for (const { u, id, textStyle, restyle } of updates) {
         if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
@@ -755,6 +780,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
         if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
         if (current.type === TEXT && (u.text != null || restyle || (u.width != null && !current.props.autoSize))) {
+          if (!current.props.autoSize) reflowed.add(id)
           props.h = 1 // Re-measure wrapped text even when its frame is offscreen.
         }
         if (u.color != null && current.type === TEXT) props.color = String(u.color)
@@ -769,7 +795,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         updated.push(id)
       }
     })
-    return { updated }
+    return { updated, ...wrapFeedback(editor, reflowed) }
   },
   delete_shapes: (editor, args) => {
     const ids = (args.ids ?? []).map((id: string) => shapeOf(editor, id).id)
