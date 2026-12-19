@@ -420,9 +420,10 @@ AGENT_GUIDE = (
 
 NATIVE_ARTBOARD_GUIDE = (
     _CANVAS_INTRO + _LAYOUT + _QUESTIONS + _RECEIPTS
-    + "- The user requested one editable artboard. Read the selected skill first. "
-    "Apply its visual guidance, not its image generation recipe. Do not quote, generate or call paid tools. "
-    "Create the frame at the requested size, then use its returned id as frame on every child layer. "
+    + "- Read the selected skill by its exact ID first. Follow the requested number of artboards. "
+    "For bundled artwork, check skill resources, read its relative path, then inspect skill_image with "
+    "view_canvas before placement. Apply the visual guidance. Do not quote, generate or call paid tools. "
+    "Create each frame at the requested size, then use its returned id as frame on every child layer. "
     "Use coordinates relative to that frame. Preserve the requested wording exactly. "
     "Build a clear visual hierarchy with deliberate alignment, contrast and negative space. "
     "Check the layout with get_canvas and inspect the current frame with view_canvas. "

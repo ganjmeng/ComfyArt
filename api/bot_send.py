@@ -150,7 +150,8 @@ def compose_provider_text(text: str, *, skill_name: str = "", skill_id: str = ""
         provider_text = "Look at the attached images and tell me what you see."
     if selected_skill:
         from ..bot.skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START, run_hint
-        hint = run_hint(selected_skill, text or "", ref_image, preset_id=preset_id)
+        hint = run_hint(selected_skill, text or "", ref_image, preset_id=preset_id,
+                        selected_by_id=bool(skill_id))
         lookup_key = "id" if skill_id else "name"
         provider_text = (
             f"Use the ComfyArt skill {selected_skill!r} for this task: first call "

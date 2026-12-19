@@ -992,6 +992,7 @@ def _tool_base(name: str) -> str:
 
 
 _KNOWN_TOOLS = frozenset((*CORE_MCP_TOOLS, QUOTE_TOOL))
+_NATIVE_EXCLUDED = PAID_TOOLS | {QUOTE_TOOL, "list_models", "wait_generation"}
 
 
 def _known_tool(name: str) -> bool:
@@ -3997,7 +3998,8 @@ class LocalLlmProvider(AgentProvider):
         return out
 
     async def _emit_result(self, item: dict, text: str, *, emit, done: list, lang: str,
-                           is_error: bool = False, detail: str = "", completed: bool = False) -> list[dict]:
+                           is_error: bool = False, detail: str = "", completed: bool = False,
+                           not_dispatched: bool = False) -> list[dict]:
         name, args, tc_id = item["name"], item["args"], item["id"]
         # #994: args retain the machine refusal packet; chat and the next LLM
         # reply receive only the current-language own explanation.
@@ -4005,11 +4007,12 @@ class LocalLlmProvider(AgentProvider):
             ratio_copy = ratio_refusal_display(text, lang)
             if ratio_copy is not None:
                 text = ratio_copy
-        await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
+        await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id, not_dispatched=not_dispatched))
         if completed and not item["cached"]:
             done.append(_step_label(name, args, lang))
         await emit(BotEvent(
-            t="tool_result", name=name, text=text, id=tc_id, is_error=is_error, detail=detail))
+            t="tool_result", name=name, text=text, id=tc_id, is_error=is_error, detail=detail,
+            not_dispatched=not_dispatched))
         return [{"role": "tool", "tool_call_id": tc_id or name, "content": text}]
 
     async def _dispatch_tools(self, tool_calls, *, session, turn, emit, handle,
@@ -4021,7 +4024,8 @@ class LocalLlmProvider(AgentProvider):
         accepted_single = 0  # #707: a second generate in the same step is still the extra call
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
-        has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
+        native = has_native_lock(getattr(turn, "user_text", ""), getattr(turn, "goal_text", ""))
+        has_quote = not native and any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
         for tool_call in tool_calls:
             if handle.stop_requested:
@@ -4047,7 +4051,7 @@ class LocalLlmProvider(AgentProvider):
                 filled = autofill_skill_read(run, name, args)
                 if filled is not args:
                     args = filled
-            if _tool_base(name) == "generate_image":
+            if not native and _tool_base(name) == "generate_image":
                 # #707: declared skill pixels, then the shot prompt, before the #706 identity check
                 # so multi-shot calls differ by angle and a repeated placeholder does not look identical.
                 from .shot_plan import bind_generate
@@ -4125,7 +4129,7 @@ class LocalLlmProvider(AgentProvider):
 
         from .shot_plan import bind_generate
         for it in parsed:
-            if it["name"] != "generate_image":
+            if native or it["name"] != "generate_image":
                 continue
             _bound, refuse = bind_generate(run_for_plan, it["args"], consume=False)
             if refuse:
@@ -4136,7 +4140,7 @@ class LocalLlmProvider(AgentProvider):
         for it in parsed:
             if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
-        quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
+        quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None) if has_quote else None
         chunks: list[Optional[list]] = [None] * len(parsed)
 
         ran: list[int] = []
@@ -4228,6 +4232,14 @@ class LocalLlmProvider(AgentProvider):
                 chunks[i] = await self._emit_result(
                     it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)
                 await emit(BotEvent(t="notify", text=it["reject"].removeprefix("[tool error] ").strip()))
+                continue
+            # A stale or invented tool call can still arrive despite the filtered
+            # catalog. The user's delivery medium wins over any model-supplied skill.
+            if native and _tool_base(it["name"]) in _NATIVE_EXCLUDED:
+                note = ("本轮只用原生可编辑图层。请直接在画板上创作。" if lang == "zh" else
+                        "Use only native editable layers for this turn. Compose directly on the artboard.")
+                chunks[i] = await self._emit_result(
+                    it, note, emit=emit, done=done, lang=lang, detail="cancelled", not_dispatched=True)
                 continue
             if it["replay"]:
                 await run_mcp(i)
@@ -4865,13 +4877,15 @@ class LocalLlmProvider(AgentProvider):
 
                 tools = self._build_tools(
                     await self._mcp_list_tools(session, turn.mcp_endpoint)) if turn.mcp_endpoint else []
-                if tools:  # #235 synthetic tool: not an MCP tool, so external agents never see it
+                native = has_native_lock(turn.user_text, turn.goal_text)
+                if native:
+                    tools = [t for t in tools if _tool_base(t["function"]["name"]) not in _NATIVE_EXCLUDED]
+                elif tools:  # #235 synthetic tool: not an MCP tool, so external agents never see it
                     tools = [*tools, _QUOTE_PLAN_TOOL]
                 system = ""
                 if tools:
                     system = (system_prompt_for_turn(turn.goal_text, turn.lang, native_artboard=True)
-                              if has_native_lock(turn.user_text, turn.goal_text)
-                              else system_prompt_for_turn(turn.goal_text, turn.lang))
+                              if native else system_prompt_for_turn(turn.goal_text, turn.lang))
                 user_msg = _user_content(turn.user_text, turn.attachments)
                 window = await self._context_window(session, model)
                 history_msgs = await self._history_with_model_summary(

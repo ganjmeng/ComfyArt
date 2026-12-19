@@ -1319,6 +1319,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         return prune_images(fitted, policy["keep_screenshots"])
 
     async def rec_emit(ev: BotEvent) -> None:
+        if ev.not_dispatched:
+            # A blocked tool suggestion belongs in chat, not the delivery receipts.
+            await emit(ev)
+            return
         if ev.t == "tool_use":
             ctx.blocks.append({"type": "tool_use", "name": ev.name, "input": ev.input or {}, "id": ev.id})
         elif ev.t == "tool_result":
