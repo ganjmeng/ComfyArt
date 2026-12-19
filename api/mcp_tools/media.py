@@ -2,7 +2,7 @@ import asyncio
 import math
 
 from .._common import view_path
-from ..bot_media import contact_sheet, jpeg, loop_change, loop_frames, video_frames
+from ..bot_media import contact_sheet, jpeg, loop_change, loop_frames, transient_frames, video_frames
 
 MAX_FRAMES = 16
 SHEET_PX = 1536
@@ -23,7 +23,12 @@ async def _view_video(args: dict) -> dict:
         x, y = rect["x"], rect["y"]
         box = [x, y, x + rect["width"], y + rect["height"]]
     boundary = args.get("loop_boundary") is True
-    if "at_s" in args:
+    candidate = None
+    if args.get("transient") is True:
+        if boundary or any(key in args for key in ("start", "end", "frames", "at_s")):
+            raise ValueError("use transient only with url and optional crop")
+        frames, duration, candidate = await asyncio.to_thread(transient_frames, path)
+    elif "at_s" in args:
         times = args["at_s"]
         if boundary or any(key in args for key in ("start", "end", "frames")):
             raise ValueError("use at_s without start, end, frames or loop_boundary")
@@ -50,6 +55,8 @@ async def _view_video(args: dict) -> dict:
     result = {"duration_s": round(duration, 2),
               "frames_at_s": [round(at, 6) for at, _ in frames],
               "_images": [{"data": sheet["data"], "mime": sheet["media_type"]}]}
+    if candidate:
+        result["transient"] = candidate
     if "at_s" in args:
         result["requested_at_s"] = args["at_s"]
     if len(sizes) == 1:
@@ -78,6 +85,10 @@ TOOLS: dict[str, dict] = {
             "Optional loop_change locates the 8x8 grid cell with the largest increase over both neighbors "
             "(left/top/right/bottom in full-resolution displayed pixels after quarter turns and mirrors, "
             "mean absolute luma changes 0-255 before/cut/after). "
+            "For suspected single-frame flicker use transient=true with url and optional crop only "
+            "(3-900 frames). Scan all interior frames for a local change that immediately reverses. "
+            "Returns before/candidate/after, frames_scanned, strongest 8x8 grid box_px on the full frame "
+            "and RGB reversal score (0-255). Zero means no signal at 128x128, box_px null. Motion can score high. "
             "For any mode, inspect the whole frame first. source_px gives its displayed width and height "
             "when constant. Optional crop selects the same detail before resizing, in those pixels from "
             "the top left. crop_px gives left/top/right/bottom, right and bottom exclusive. "
@@ -85,6 +96,7 @@ TOOLS: dict[str, dict] = {
             "Check the pixels: motion can also cause a change."),
         "inputSchema": {"type": "object", "properties": {
             "url": {"type": "string"}, "loop_boundary": {"type": "boolean"}, "frames": {"type": "integer"},
+            "transient": {"type": "boolean"},
             "crop": {"type": "object", "properties": _RECT, "required": list(_RECT), "additionalProperties": False},
             "at_s": {"type": "array", "items": {"type": "number", "minimum": 0},
                      "minItems": 1, "maxItems": MAX_FRAMES},

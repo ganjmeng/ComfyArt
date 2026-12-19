@@ -42,16 +42,20 @@ _VIDEO_TRANSPOSE = {
 }
 
 
-def _display_frame(frame: av.VideoFrame) -> Image.Image:
-    image = frame.to_image()
+def _display_op(frame: av.VideoFrame):
     matrix = frame.side_data.get("DISPLAYMATRIX")
     if matrix is None or matrix.buffer_size != 36:
-        return image
+        return None
     # Apply only lossless orthogonal orientations, independent of origin.
     a, b, u, c, d, v, _, _, w = struct.unpack("=9i", bytes(matrix))
     if u or v or w != 1 << 30:
-        return image
-    op = _VIDEO_TRANSPOSE.get((a, b, c, d))
+        return None
+    return _VIDEO_TRANSPOSE.get((a, b, c, d))
+
+
+def _display_frame(frame: av.VideoFrame) -> Image.Image:
+    image = frame.to_image()
+    op = _display_op(frame)
     return image.transpose(op) if op is not None else image
 
 
@@ -131,6 +135,68 @@ def video_frames(path: str, count: int, start: float = 0.0, end: float | None = 
     return frames, duration
 
 
+def _short_frames(container, stream, mode):
+    max_pixels = 4096 * 2160
+    codec = stream.codec_context
+    if codec.width * codec.height > max_pixels:
+        raise ValueError(f"{mode} supports up to 8,847,360 pixels per frame")
+    for index, frame in enumerate(container.decode(stream)):
+        if index >= 900:
+            raise ValueError(f"{mode} supports up to 900 frames")
+        if frame.width * frame.height > max_pixels:
+            raise ValueError(f"{mode} supports up to 8,847,360 pixels per frame")
+        if frame.pts is None or frame.is_corrupt:
+            raise ValueError(f"cannot verify {mode} frame or presentation timestamp")
+        yield frame
+
+
+def _reversal(left, center, right):
+    """Per channel, discount change that persists between the outer frames."""
+    enter = ImageChops.difference(left, center)
+    leave = ImageChops.difference(center, right)
+    drift = ImageChops.difference(left, right)
+    pulse = ImageChops.subtract(ImageChops.darker(enter, leave), drift)
+    grid = pulse.resize((8, 8), Image.Resampling.BOX)
+    return max((max(grid.getpixel((x, y))), x, y) for y in range(8) for x in range(8))
+
+
+def transient_frames(path: str):
+    """Rank interior frames only. Keep one window and the best triplet, never the full clip."""
+    with av.open(path) as container:
+        if not container.streams.video:
+            raise ValueError("no video stream")
+        stream = container.streams.video[0]
+        window, previews = deque(maxlen=3), deque(maxlen=3)
+        best = None
+        for count, frame in enumerate(_short_frames(container, stream, "transient"), 1):
+            geometry = frame.width, frame.height, _display_op(frame)
+            if count == 1:
+                origin = stream.start_time if stream.start_time is not None else frame.pts
+                size = geometry
+            elif frame.pts <= window[-1].pts or geometry != size:
+                raise ValueError("transient requires increasing timestamps and fixed frame geometry")
+            window.append(frame)
+            # Normalize cells before comparing. Keep the three originals for full-size review.
+            sample = frame.to_image(width=128, height=128, interpolation="AREA")
+            op = geometry[2]
+            previews.append(sample.transpose(op) if op is not None else sample)
+            if count >= 3:
+                score, x, y = _reversal(*previews)
+                if best is None or score > best[0]:
+                    best = score, x, y, list(window)
+        if best is None:
+            raise ValueError("transient requires at least three frames")
+        score, x, y, chosen = best
+        frames = [(float((f.pts - origin) * stream.time_base), _display_frame(f)) for f in chosen]
+        w, h = frames[1][1].size
+        if min(w, h) < 8:
+            raise ValueError("transient requires a fixed display size of at least 8x8")
+        box = [x * w // 8, y * h // 8, (x + 1) * w // 8, (y + 1) * h // 8]
+        return frames, video_duration(container, origin, last=frame), {
+            "frames_scanned": count, "score": score, "box_px": box if score else None,
+        }
+
+
 def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
     """Decode short loops through EOF, including delayed frames. Never guess the last PTS."""
     with av.open(path) as container:
@@ -138,16 +204,7 @@ def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
             raise ValueError("no video stream")
         stream = container.streams.video[0]
         head, tail = [], deque(maxlen=2)
-        max_pixels = 4096 * 2160
-        if stream.width * stream.height > max_pixels:
-            raise ValueError("loop_boundary supports up to 8,847,360 pixels per frame")
-        for index, frame in enumerate(container.decode(stream)):
-            if index >= 900:
-                raise ValueError("loop_boundary supports up to 900 frames")
-            if frame.width * frame.height > max_pixels:
-                raise ValueError("loop_boundary supports up to 8,847,360 pixels per frame")
-            if frame.pts is None or frame.is_corrupt:
-                raise ValueError("cannot verify loop frame or presentation timestamp")
+        for index, frame in enumerate(_short_frames(container, stream, "loop_boundary")):
             if index < 2:
                 head.append(frame)
             else:

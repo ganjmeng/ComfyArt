@@ -178,6 +178,8 @@ AGENT_GUIDE = (
     "and inspection is permitted: view_canvas with ids from the result's shapes for images, "
     "or view_video with the returned video URL. Compare visible details with the brief, including "
     "framing, text and requested proportions. "
+    "If a brief flash is suspected, use view_video(url, transient=true) and compare the middle "
+    "frame to both neighbors. A candidate alone neither proves a defect nor rules out others. "
     "For a seamless loop, check the transition with view_video(url, loop_boundary=true). "
     "Compare the last and first frames against their neighbors for jumps in text, light and position. "
     "If a mark or gesture is too small to assess, check a view_video crop at the same times. "
