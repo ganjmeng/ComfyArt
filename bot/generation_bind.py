@@ -8,6 +8,7 @@ turn's generate_* tool_use / tool_result and the matching quote_plan step.
 """
 from __future__ import annotations
 
+from collections import defaultdict, deque
 from typing import Optional
 
 
@@ -30,48 +31,77 @@ def _shape_ids(value: object) -> list[str]:
     return [str(i) for i in _ids(value) if i]
 
 
-def job_descriptors_from_blocks(blocks: list[dict]) -> dict[str, dict]:
-    """Map each submitted generate_* job id to `{prompt, label, tool}`.
+def _step_label(steps: list, name: str, inp: dict, prompt: str) -> str:
+    """Use only evidence present in both records, never the step position."""
+    if not prompt:
+        return ""
+    labels = set()
+    for step in steps:
+        if not isinstance(step, dict) or step.get("fallback") is True:
+            continue
+        if step.get("tool") and _base(step["tool"]) != name:
+            continue
+        args = step.get("arguments")
+        if not isinstance(args, dict) or str(args.get("prompt") or "").strip() != prompt:
+            continue
+        # Older calls can omit defaults such as ref_modes. Missing fields
+        # cannot break a tie. List equality preserves reference order.
+        if any(args[k] != inp[k] for k in args.keys() & inp.keys() if k != "prompt"):
+            continue
+        if step.get("model") and inp.get("model") and step["model"] != inp["model"]:
+            continue
+        labels.add(str(step.get("text") or "").strip())
+    return labels.pop() if len(labels) == 1 else ""
 
-    `label` comes from the quote_plan step whose arguments.prompt matches, else
-    the step text is left empty (the prompt alone still identifies the style).
-    """
-    labels_by_prompt: dict[str, str] = {}
-    pending: list[dict] = []
+
+def job_descriptors_from_blocks(blocks: list[dict]) -> dict[str, dict]:
+    """Map job ids to the prompt and unambiguous label at submission time."""
+    steps: list = []
+    plan_id: Optional[str] = None
+    plan: list = []
+    # Match the call before mapping its returned job ids to the later wait rows.
+    # Legacy events without ids share a FIFO only with the same unnamed tool calls.
+    pending: dict[tuple[str, str], deque[dict]] = defaultdict(deque)
     out: dict[str, dict] = {}
     for b in blocks or []:
         if not isinstance(b, dict):
             continue
         kind = b.get("type")
         name = _base(b.get("name"))
-        if kind == "tool_use" and name == "quote_plan":
-            inp = b.get("input") if isinstance(b.get("input"), dict) else {}
-            for step in inp.get("steps") or []:
-                if not isinstance(step, dict):
-                    continue
-                args = step.get("arguments") if isinstance(step.get("arguments"), dict) else {}
-                prompt = str(args.get("prompt") or "").strip()
-                label = str(step.get("text") or "").strip()
-                if prompt and label:
-                    labels_by_prompt[prompt] = label
+        call_id = str(b.get("id") or "")
+        if name == "quote_plan":
+            if kind == "tool_use":
+                inp = b.get("input") if isinstance(b.get("input"), dict) else {}
+                plan_id = call_id
+                plan = inp["steps"] if isinstance(inp.get("steps"), list) else []
+                # Historical anonymous plans sometimes have no result block.
+                steps = [] if call_id else plan
+            elif kind == "tool_result" and call_id == plan_id:
+                plan_id = None
+                data = _json_obj(b.get("text"))
+                accepted = (b.get("status") not in ("error", "cancelled")
+                            and not data.get("cancelled") and data.get("start") is not False
+                            and (data.get("start") or data.get("ok")))
+                steps = plan if accepted else []
             continue
+        key = (name, call_id)
         if kind == "tool_use" and name in _PAID_GEN:
             inp = b.get("input") if isinstance(b.get("input"), dict) else {}
             prompt = str(inp.get("prompt") or inp.get("text") or "").strip()
-            pending.append({"tool": name, "prompt": prompt, "label": labels_by_prompt.get(prompt, "")})
+            label = _step_label(steps, name, inp, prompt)
+            pending[key].append({"tool": name, "prompt": prompt, "label": label})
             continue
         if kind != "tool_result" or name not in _PAID_GEN:
             continue
         data = _json_obj(b.get("text"))
         ids = [str(i) for i in (data.get("ids") or []) if i]
-        slot = pending.pop(0) if pending else {"tool": name, "prompt": "", "label": ""}
-        # If prompts were recorded out of pending order, still prefer an exact prompt match later.
+        slot = pending[key].popleft() if pending.get(key) else {}
         for job_id in ids:
             out[job_id] = {
                 "job_id": job_id,
                 "tool": slot.get("tool") or name,
                 "prompt": slot.get("prompt") or "",
-                "label": slot.get("label") or labels_by_prompt.get(slot.get("prompt") or "", ""),
+                "label": slot.get("label") or "",
             }
     return out
 
@@ -97,14 +127,13 @@ def annotate_wait_generation_results(payload: dict, blocks: list[dict]) -> dict:
         label = meta.get("label") or item.get("label") or ""
         if label:
             item["label"] = label
-        shapes = item.get("shapes")
-        shape_id = item.get("shape_id") or ""
+        shape_id = item.get("shape_id")
         if not shape_id:
-            ids = _shape_ids(shapes)
-            if ids:
-                shape_id = ids[0]
-            elif isinstance(shapes, list) and shapes and isinstance(shapes[0], str):
-                shape_id = shapes[0]
+            # The editor reports every placement of the same source, including
+            # copies. Store order cannot identify the original on the canvas.
+            ids = set(_shape_ids(item.get("shapes")))
+            if len(ids) == 1:
+                shape_id = ids.pop()
         if shape_id:
             item["shape_id"] = str(shape_id)
     return payload

@@ -266,8 +266,26 @@ def _stage1_blocks():
     return blocks
 
 
+def test_unmatched_generation_result_does_not_consume_another_call():
+    named, result = _stage1_blocks()[2:4]
+    legacy = {"type": "tool_use", "name": "generate_image", "input": {"prompt": "legacy"}}
+    rows = job_descriptors_from_blocks([
+        named, legacy,
+        {**result, "id": "unknown", "text": '{"ids":["other"]}'},
+        {"type": "tool_result", "name": "generate_image", "text": '{"ids":["old"]}'},
+        result,
+    ])
+    assert rows["other"]["prompt"] == ""
+    assert rows["old"]["prompt"] == "legacy"
+    assert rows[JOBS[0]["job"]]["prompt"] == JOBS[0]["prompt"]
+
+
 def test_wait_generation_results_carry_job_shape_prompt_label_by_id_not_order():
-    descriptors = job_descriptors_from_blocks(_stage1_blocks())
+    blocks = _stage1_blocks()
+    # Calls start in quote order. Their tool results and the later wait rows
+    # can each arrive in a different order.
+    blocks = blocks[:2] + blocks[2::2] + blocks[3::2][::-1]
+    descriptors = job_descriptors_from_blocks(blocks)
     assert set(descriptors) == {job["job"] for job in JOBS}
     for job in JOBS:
         meta = descriptors[job["job"]]
@@ -286,7 +304,7 @@ def test_wait_generation_results_carry_job_shape_prompt_label_by_id_not_order():
             for i in finish_order
         ],
     }
-    annotated = annotate_wait_generation_results(payload, _stage1_blocks())
+    annotated = annotate_wait_generation_results(payload, blocks)
     by_job = {item["job_id"]: item for item in annotated["results"]}
     for job in JOBS:
         item = by_job[job["job"]]
@@ -300,6 +318,78 @@ def test_wait_generation_results_carry_job_shape_prompt_label_by_id_not_order():
     assert "black-and-white" in annotated["results"][0]["prompt"]
     assert annotated["results"][1]["label"].startswith("风格 A")
     assert "cyberpunk neon" in annotated["results"][1]["prompt"]
+
+
+def _wait_for_quoted_images(steps, inputs):
+    blocks = [
+        {"type": "tool_use", "name": "quote_plan", "id": "q1", "input": {"steps": steps}},
+        {"type": "tool_result", "name": "quote_plan", "id": "q1", "status": "success",
+         "text": '{"ok":true,"start":true}'},
+    ]
+    blocks += [
+        {"type": "tool_use", "name": "generate_image", "id": f"g{i}", "input": inputs[i]}
+        for i in reversed(range(len(inputs)))
+    ]
+    blocks += [
+        {"type": "tool_result", "name": "generate_image", "id": f"g{i}", "status": "success",
+         "text": json.dumps({"ids": [f"shape:job-{i}"]})}
+        for i in range(len(inputs))
+    ]
+    payload = {"status": "done", "results": [
+        {"id": f"shape:job-{i}", "status": "done", "shapes": [f"shape:placed-{i}"]}
+        for i in reversed(range(len(inputs)))
+    ]}
+    return annotate_wait_generation_results(payload, blocks)["results"]
+
+
+def test_same_prompt_wait_results_keep_labels_for_their_quoted_references():
+    prompt = "Restyle the still using the reference."
+    steps = _quote_steps()[:3]
+    for i, step in enumerate(steps):
+        step["arguments"].update(prompt=prompt, refs=[f"shape:ref-{i}"])
+    results = _wait_for_quoted_images(steps, [step["arguments"] for step in steps])
+    assert [(row["job_id"], row["shape_id"], row["prompt"], row["label"]) for row in results] == [
+        (f"shape:job-{i}", f"shape:placed-{i}", prompt, steps[i]["text"])
+        for i in (2, 1, 0)
+    ]
+
+
+def test_same_prompt_wait_results_omit_conflicting_labels_for_identical_inputs():
+    steps = _quote_steps()[:2]
+    steps[1]["arguments"] = dict(steps[0]["arguments"])
+    results = _wait_for_quoted_images(steps, [step["arguments"] for step in steps])
+    assert [row["prompt"] for row in results] == [NEON_PROMPT, NEON_PROMPT]
+    assert all("label" not in row for row in results)
+
+
+def test_legacy_quote_step_without_tool_keeps_exact_prompt_label():
+    step = _quote_steps()[0]
+    legacy_step = {"text": step["text"], "arguments": {"prompt": NEON_PROMPT}}
+    result, = _wait_for_quoted_images([legacy_step], [step["arguments"]])
+    assert result["prompt"] == NEON_PROMPT
+    assert result["label"] == step["text"]
+
+
+def test_job_labels_cannot_come_from_a_later_or_declined_plan():
+    plan, approval, call, result = _stage1_blocks()[:4]
+    declined = {**approval, "text": '{"ok":true,"start":false}'}
+    for blocks in ([call, plan, approval, result], [plan, declined, call, result]):
+        assert job_descriptors_from_blocks(blocks)[JOBS[0]["job"]]["label"] == ""
+
+
+def test_wait_infers_a_shape_only_for_one_distinct_placement():
+    job = JOBS[0]
+    original, copy = job["placed"], "shape:copy"
+    for shapes, expected in [
+        ([original, copy], None),
+        ([copy, original], None),
+        ([original, {"id": original}], original),
+    ]:
+        row = {"id": job["job"], "urls": [job["url"]], "shapes": shapes.copy()}
+        annotate_wait_generation_results({"results": [row]}, _stage1_blocks())
+        assert row.get("shape_id") == expected
+        assert row["shapes"] == shapes and row["urls"] == [job["url"]]
+        assert (row["job_id"], row["label"]) == (job["job"], job["label"])
 
 
 def test_instructions_require_shape_id_style_binding_on_the_pick_card():
