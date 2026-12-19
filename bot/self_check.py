@@ -288,6 +288,8 @@ class SelfCheck:
     missing_preview_ids: list[str] = field(default_factory=list)
     missing_motif_frame: Optional[str] = None
     by_kind: dict = field(default_factory=dict)
+    attempted: bool = False
+    missing_from_canvas: bool = False
 
     @property
     def from_native_export(self) -> bool:
@@ -1253,7 +1255,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
             goal = generated.goal
         else:
             generated = _generation_check(goal, blocks, canvas_ids)
-        if not (generated.applies and generated.passed and goal.kind == "image"):
+        if not (generated.applies and generated.passed and generated.goal.kind == "image"):
             return generated
         # A completed image cannot stand in for a separately requested PNG.
         native_goal, exports, required = _native_exports(goal_text, goal, blocks, generation_done=True,
@@ -1324,6 +1326,13 @@ def _export_check(native_goal, exports, required, canvas_export_revisions, unava
 
 def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Optional[set], *, paired: bool = False) -> SelfCheck:
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
+    # Imported skills can deliver a webpage without the brief naming the format.
+    # A tool suggestion or a canvas read alone is not a delivery attempt.
+    if not goal:
+        results = {_tool_base(str(b.get("name") or "")) for b in blocks or []
+                   if isinstance(b, dict) and b.get("type") == "tool_result"}
+        if "place_html" in results and results.isdisjoint(_attempt_tools()):
+            goal = Goal("html", 1)
     if goal:
         planned = confirmed_plan_count(blocks, goal.kind)
         if planned > goal.count:
@@ -1336,7 +1345,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
     generated = 0
     text_out = 0
     html_ids: dict[str, None] = {}
-    asked_input = attempted = False
+    asked_input = False
     attempt_tools = _attempt_tools()
     paired_ids: dict[str, None] = {}
     submitted: list[str] = []   # job/shape ids from paid submits of the goal kind, in order
@@ -1382,7 +1391,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
             asked_input = True
             continue
         if name in attempt_tools or (goal.kind == "html" and name == "place_html"):
-            attempted = True  # a generation was submitted (or errored) this turn: the check applies
+            sc.attempted = True  # a generation was submitted (or errored) this turn: the check applies
         if b.get("status") in ("error", "cancelled"):
             continue
         if not isinstance(data, dict):
@@ -1391,7 +1400,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
             text_out += 1
         elif name == "place_html" and goal.kind == "html" and not data.get("error"):
             sid = data.get("id")
-            if isinstance(sid, str) and sid and data.get("status") not in ("error", "declined", "cancelled"):
+            if isinstance(sid, str) and sid.strip() and data.get("status") not in ("error", "declined", "cancelled"):
                 html_ids[sid] = None
     rec = turn_result_from_blocks(blocks) or {"shapes": [], "failures": []}
     if goal.kind == "html":
@@ -1403,6 +1412,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
     else:
         ids = [s["id"] for s in rec["shapes"] if s.get("type") == goal.kind]
     if canvas_ids is not None:
+        sc.missing_from_canvas = any(i not in canvas_ids for i in ids)
         ids = [i for i in ids if i in canvas_ids]
         sc.canvas_checked = True
     sc.placed_ids = ids
@@ -1411,10 +1421,10 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
     sc.failures = rec["failures"]
     # Waiting for the user only when nothing was submitted this turn; a submit that produced too few
     # results, or a generation call that errored, still fails the check.
-    sc.awaiting_input = asked_input and not attempted
+    sc.awaiting_input = asked_input and not sc.attempted
     # #1072: a $0 waiting turn that only asks the user to upload/provide required
     # input (0 quote_plan, 0 generate_*) must not report "要 1 张图，已生成 0 张".
-    if not sc.awaiting_input and not attempted and not _quoted_or_generated(blocks) and _asks_for_required_input(blocks):
+    if not sc.awaiting_input and not sc.attempted and not _quoted_or_generated(blocks) and _asks_for_required_input(blocks):
         sc.awaiting_input = True
     still = [i for i in submitted if i not in ids]
     sc.pending_ids = still
@@ -1461,9 +1471,8 @@ def confirmed_plan_count(blocks: list[dict], kind: str) -> int:
 
 
 _MISSING_TEXT = {
-    "zh": "目标核对未通过：要 {exp} {unit}{kind}，已生成 {gen} {unit}，画布上 {placed} {unit}，缺 {miss} {unit}。已生成的部分保留在画布上。",
-    "en": "Goal check failed: {exp} {kind} requested, {gen} generated, {placed} on the canvas, {miss} missing. "
-          "What was generated is kept on the canvas.",
+    "zh": "目标核对未通过。要 {exp} {unit}{kind}，已生成 {gen} {unit}，画布上 {placed} {unit}，缺 {miss} {unit}。",
+    "en": "Goal check failed. {exp} {kind} requested, {gen} generated, {placed} on the canvas, {miss} missing.",
 }
 _KIND_LABEL = {"zh": {"image": "图", "video": "视频", "text": "文案", "html": "网页"},
                "en": {"image": "image(s)", "video": "video(s)", "text": "text item(s)", "html": "HTML page(s)"}}
@@ -1517,6 +1526,11 @@ def missing_note(sc: SelfCheck, lang: str) -> str:
                                         sub=min(sc.generated, sc.placed) + sc.pending, pending=sc.pending)
     text = _MISSING_TEXT[lk].format(exp=sc.goal.count, kind=_KIND_LABEL[lk][sc.goal.kind], unit=unit,
                                     gen=sc.generated, placed=sc.placed, miss=sc.missing)
+    if sc.missing_from_canvas:
+        text += ("请检查作品是否已移到其他页面或被删除。" if lk == "zh" else
+                 " Check whether the work was moved to another page or deleted.")
+    elif sc.placed:
+        text += "已放置的部分保留在画布上。" if lk == "zh" else " Placed items are kept on the canvas."
     if sc.pending:
         text += " " + _PENDING_SUFFIX[lk].format(pending=sc.pending, unit=unit)
     if sc.failures:

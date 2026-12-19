@@ -1371,6 +1371,11 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     title_bounds[key] = bounds
             boxes[frame] = title_bounds.get(key, {})
         args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
+        if not pre.from_native_export:
+            # A page-wide read only includes the first 300 shapes. Filter before
+            # pagination and include both receipts for paired still/video goals.
+            args["ids"] = ([sid for part in pre.by_kind.values() for sid in part.get("placed_ids", [])]
+                           if pre.by_kind else pre.placed_ids)
         if pre.goal.motif_frame:
             args["_verify_motif"] = pre.goal.motif_frame
         if pre.text_replacements:
@@ -1429,14 +1434,14 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                             unavailable_export_ids=unavailable, review_frames=review_frames)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
-                     export_reply: str | None = None) -> TurnResult:
+                     closing_reply: str = "") -> TurnResult:
         check = await goal_check(final=True)
         if stop.code == "stuck:repeat" and handle.stop_requested:
             stop = Stop(StopReason.USER_STOP, step=stop.step)
-        if stop.reason == StopReason.DONE and (check.from_native_export or export_reply is not None) and not check.passed:
+        if stop.reason == StopReason.DONE and (check.applies or closing_reply) and not check.passed:
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
-        if export_reply and stop.reason == StopReason.DONE and check.from_native_export and check.passed:
-            await rec_emit(BotEvent(t="delta", text=export_reply))
+        if closing_reply and stop.reason == StopReason.DONE and check.passed:
+            await rec_emit(BotEvent(t="delta", text=closing_reply))
         elif (not handle.stop_requested
               and stop.code in {"error:llm_retry_exhausted", "error:output_truncated", "error:network"}):
             links = _interrupted_export_links(check, ctx.blocks[first_block:], ctx.lang)
@@ -1663,7 +1668,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                       request_tokens=billed_input)
             if reasoning.strip():
                 await emit(BotEvent(t="thinking", text=reasoning.strip()))
-            export_reply = ""
+            closing_reply = ""
             if ctx.preview_refresh:
                 current = sc_mod.check(ctx.goal, ctx.blocks)
                 # A partially checkpointed batch replays as a unit, including answered reads.
@@ -1676,9 +1681,11 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     content = ("已更新整板预览，等你确认后再导出。" if ctx.lang == "zh" else
                                "The artboard preview is up to date. I’ll wait for your approval before exporting.")
             if content:
-                # Publish a native export closing reply only after the final live canvas check.
-                if not tool_calls and sc_mod.check(ctx.goal, ctx.blocks).from_native_export:
-                    export_reply = content
+                # Once a delivery was attempted, don't stream or persist a success
+                # claim until the final canvas read. Keep requests for input visible.
+                receipt = sc_mod.check(ctx.goal, ctx.blocks) if not tool_calls else None
+                if receipt and receipt.applies and (receipt.from_native_export or receipt.attempted or receipt.placed_ids):
+                    closing_reply = content
                 else:
                     await rec_emit(BotEvent(t="delta", text=content))
             if not tool_calls:
@@ -1686,11 +1693,13 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 if check.applies and not check.passed:
                     # Never request a new paid generation to repair a paired delivery.
                     # An existing in-flight job can still be awaited.
-                    if (not ctx.selfcheck_nudged and (not check.by_kind or check.in_flight)
+                    # A removed result isn't a request to generate (and pay for) it again.
+                    if (not check.missing_from_canvas and not ctx.selfcheck_nudged and (not check.by_kind or check.in_flight)
                             and (not check.from_native_export or check.failed_placement_ids or check.missing_preview_ids)):
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
-                        messages.append(_assistant_history_message(message, content or ""))
+                        if not closing_reply:
+                            messages.append(_assistant_history_message(message, content or ""))
                         if check.missing_preview_ids:
                             ctx.preview_refresh = check.missing_preview_ids
                             nudge = _PREVIEW_NUDGE[lk].format(ids=", ".join(check.missing_preview_ids))
@@ -1712,7 +1721,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     return await finish(Stop(StopReason.STUCK, "self_check_failed", step=ctx.budget.used.steps))
                 ctx.budget.end_step()
                 return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps),
-                                    export_reply=export_reply if check.from_native_export else None)
+                                    closing_reply=closing_reply)
 
             messages.append(_assistant_history_message(message, content, tool_calls))
             n_before = len(messages)
