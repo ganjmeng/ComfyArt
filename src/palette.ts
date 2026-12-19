@@ -1,5 +1,3 @@
-import { canvasBlob } from './canvasBlob'
-
 const NAMES: [string, number, number, number][] = [
   ['black', 0, 0, 0], ['charcoal', 54, 69, 79], ['dark gray', 80, 80, 80], ['gray', 128, 128, 128], ['silver', 192, 192, 192],
   ['light gray', 224, 224, 224], ['off-white', 245, 245, 240], ['white', 255, 255, 255], ['cream', 255, 253, 208], ['beige', 232, 220, 190],
@@ -32,23 +30,6 @@ export function colorName(hex: string): string {
 
 export function palettePrompt(colors: string[]): string {
   return `Use this color palette: ${colors.map((c) => `${colorName(c)} (${c})`).join(', ')}.`
-}
-
-export async function paletteImage(colors: string[]): Promise<Blob> {
-  const tiles = 24
-  const tile = 16
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = tiles * tile
-  const ctx = canvas.getContext('2d')!
-  let seed = 7
-  const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
-  for (let y = 0; y < tiles; y++) {
-    for (let x = 0; x < tiles; x++) {
-      ctx.fillStyle = colors[Math.floor(next() * colors.length)]
-      ctx.fillRect(x * tile, y * tile, tile, tile)
-    }
-  }
-  return canvasBlob(canvas)
 }
 
 export const alphaOf = (color: string) => (color.length === 9 ? parseInt(color.slice(7), 16) / 255 : 1)

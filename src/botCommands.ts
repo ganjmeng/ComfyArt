@@ -18,7 +18,7 @@ import { VIDEO_TARGETS } from './videoGraphs'
 import { type ErrorSink, errorText, fileSrc, GAP, mediaAsset, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
 import { agentModels, IMAGE_MODELS, modelPrefsAtom, type ModelDef } from './models'
 import { pickSizeModel, SIZE_LOCK_REFUSED } from './sizeLockPref'
-import { modesFor } from './refModes'
+import { mixedGuides, modesFor } from './refModes'
 import { AUDIO } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { MOCKUP, type MockupShape } from './shapes/MockupShape'
@@ -191,6 +191,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const bad = modes.find((m: string) => m && !allowed.includes(m))
   if (bad) throw new Error(`${model.label} has no ref mode ${JSON.stringify(bad)}; it supports ${allowed.join(', ') || 'none'}`)
   if (wantsRefs && !model.refs && !(model.control && args.refs.every((_: unknown, i: number) => modes[i]))) throw new Error(`${model.label} does not accept refs; use a model with accepts_refs from list_models, give every ref a structure ref_mode, or drop refs`)
+  if (wantsRefs && mixedGuides(model, args.refs, modes, !!args.base)) throw new CanvasInputError(t('genPanel.mixedGuides'))
   const ratios = video ? VIDEO_RATIOS : RATIOS
   const userRatio = !video && typeof args._strict_user_ratio_994 === 'string' ? args._strict_user_ratio_994 : ''
   if (args.ratio && !ratios.includes(args.ratio) && !(userRatio === args.ratio && /^\d+:\d+$/.test(userRatio))) throw new Error(`ratio must be one of ${ratios.join(', ')}`)
@@ -219,7 +220,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     ...(motion ? { motion } : {}),
     ...(speech ? { speech } : {}),
     ...(refs.length ? { refs } : {}),
-    ...(!video && modes.length ? { refModes: Object.fromEntries(refs.flatMap((src, i) => (modes[i] ? [[src, modes[i]]] : []))) } : {}),
+    ...(!video && modes.length ? { refModes: modes.slice(0, refs.length) } : {}),
     // #133 Auto: 2+ refs run on the multi-reference edit model the backend picked (edit_model)
     ...(!video && typeof args.edit_model === 'string' ? { featureModels: { image_edit: args.edit_model } } : {}),
     // A size lock that skipped a disabled candidate must edit with the model that is still allowed.

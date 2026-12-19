@@ -48,12 +48,12 @@ export function refControlsOf(shape: GeneratorShape): Record<string, RefControl>
   return (shape.meta.refControls as Record<string, RefControl> | undefined) ?? {}
 }
 
-export const PALETTE_MODE: RefMode = { id: 'palette', label: '', group: '', hint: 'Image {n} is only a color swatch: use its colors as the palette and ignore its layout, shapes and pattern.' }
-
 export const modeOf = (id: string | undefined) => REF_MODES.find((m) => m.id === id) ?? REF_MODES[0]
 
-export function refModesOf(shape: GeneratorShape): Record<string, string> {
-  return (shape.meta.refModes as Record<string, string> | undefined) ?? {}
+/** New jobs store modes in refs order. Old projects stored one mode per URL. */
+export function refModesOf(shape: GeneratorShape, refs: string[]): string[] {
+  const saved = shape.meta.refModes as string[] | Record<string, string> | undefined
+  return refs.map((src, i) => (Array.isArray(saved) ? saved[i] : saved?.[src]) || '')
 }
 
 export function refStrengthsOf(shape: GeneratorShape): Record<string, number> {
@@ -107,22 +107,28 @@ export async function previewControl(src: string, mode: RefMode, res: number): P
   return url
 }
 
-export interface UsedRef { src: string; mode: RefMode }
+export interface UsedRef { index: number; src: string; mode: RefMode }
 
 export function refModeFor(model: ModelDef, picked: string | undefined): RefMode | null {
   const available = modesFor(model)
   return picked ? available.find((m) => m.id === picked) ?? null : available[0] ?? null
 }
 
-export function usableRefs(model: ModelDef, refs: string[], picked: Record<string, string>): UsedRef[] {
-  return refs.flatMap((src) => {
-    const mode = refModeFor(model, picked[src])
-    return mode ? [{ src, mode }] : []
+/** Structure jobs send only control maps. Edits send ordinary images, never those maps. */
+export function mixedGuides(model: ModelDef, refs: string[], modes: string[], hasBase: boolean): boolean {
+  const controls = refs.filter((_, index) => refModeFor(model, modes[index])?.control)
+  return controls.length > 0 && (hasBase || controls.length !== refs.length)
+}
+
+export function usableRefs(model: ModelDef, refs: string[], picked: string[]): UsedRef[] {
+  return refs.flatMap((src, index) => {
+    const mode = refModeFor(model, picked[index])
+    return mode ? [{ index, src, mode }] : []
   })
 }
 
-export function refHints(used: UsedRef[]): string[] {
-  return used.map(({ mode }, i) => mode.hint.replace('{n}', String(i + 1))).filter(Boolean)
+export function refHints(used: UsedRef[], offset: number): string[] {
+  return used.map(({ mode, index }) => mode.hint.replace('{n}', String(offset + index + 1))).filter(Boolean)
 }
 
 

@@ -23,7 +23,8 @@ from .assistant_history import assistant_history_message, hide_unanswered_ask_ch
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
-from .plan_quote import CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, canon_key
+from .plan_quote import (CANCEL_TEXT, MAX_REQUOTES, PLANNED_ANCHOR, QUOTE_TOOL,
+                         PlanQuoteRefused, canon_key, quote_anchor)
 from .skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START
 from .llm_call_guard import chat_timeout_s as _chat_timeout_s
 from .ratio_display import ratio_refusal_display
@@ -1198,10 +1199,10 @@ def _fail_sentence(charge: str, lang: str) -> str:
 def _approved_image_row(run, args: dict, model_args: dict | None, chat_id: str, units: int) -> dict | None:
     if not run.confirmed_image_rows:
         return None
-    key, raw_key = _quote_call_keys("generate_image", args, model_args, chat_id)
+    keys, raw_keys = _quote_call_keys("generate_image", args, model_args, chat_id)
     for row in run.confirmed_image_rows:
-        if (tuple(row.get("key") or ()) == key
-                or (raw_key is not None and tuple(row.get("raw_key") or ()) == raw_key)):
+        if (tuple(row.get("key") or ()) in keys
+                or tuple(row.get("raw_key") or ()) in raw_keys):
             remaining = row.get("remaining")
             if type(remaining) is int and remaining >= units:
                 return row
@@ -1223,7 +1224,8 @@ def _quoted_frame_key(key) -> str:
 
 
 def _implicit_frame_keys(args: dict, model_args: dict | None, chat_id: str) -> set[str]:
-    return {_quoted_frame_key(key) for key in _quote_call_keys("generate_image", args, model_args, chat_id) if key}
+    keys, raw_keys = _quote_call_keys("generate_image", args, model_args, chat_id)
+    return {_quoted_frame_key(key) for key in keys | raw_keys}
 
 
 def _has_implicit_frame_history(run) -> bool:
@@ -2154,14 +2156,24 @@ def _raw_keys(steps) -> set:
 
 
 def _quote_call_keys(name: str, args: dict, model_args: dict | None, chat_id: str):
-    # #963: only the placed packaging anchor matches the semantic slot shown on the quote.
     anchor = ""
-    if chat_id and name == "generate_image":
+    if name == "generate_image":
         from ..api import product_packaging
-        anchor = product_packaging.anchor_for(chat_id)
-    key = canon_key(name, args, plan=True, anchor=anchor)
-    raw_key = canon_key(name, model_args, plan=True, anchor=anchor) if model_args is not None else None
-    return key, raw_key
+
+        if product_packaging.applies(args):
+            refs = args.get("refs")
+            has_placeholder = refs == PLANNED_ANCHOR or (isinstance(refs, list) and PLANNED_ANCHOR in refs)
+            if has_placeholder or product_packaging.extension_ref_problem(args, chat_id):
+                return set(), set()
+            anchor = product_packaging.anchor_for(chat_id)
+
+    def keys(values: dict) -> set[tuple]:
+        exact = canon_key(name, values)
+        # The semantic alternative redeems only a legacy unresolved row, using
+        # the same shape that the current turn's verified anchor wait placed.
+        return {exact, canon_key(name, values, plan=True, anchor=anchor)} if anchor else {exact}
+
+    return keys(args), keys(model_args) if model_args is not None else set()
 
 
 class _PlanGate:
@@ -2195,8 +2207,8 @@ class _PlanGate:
     def blocks(self, name: str, args: dict, model_args: Optional[dict] = None) -> bool:
         if not self.strict or name not in PAID_TOOLS:
             return False
-        key, raw_key = _quote_call_keys(name, args, model_args, self.chat_id)
-        return key not in self.keys and raw_key not in self.raw_keys
+        keys, raw_keys = _quote_call_keys(name, args, model_args, self.chat_id)
+        return self.keys.isdisjoint(keys) and self.raw_keys.isdisjoint(raw_keys)
 
 
 TEST_TIMEOUT_S = 10.0
@@ -2946,18 +2958,19 @@ class LocalLlmProvider(AgentProvider):
         return rows
 
     async def _quote_steps(self, steps, lang: str, *, active_skill: Optional[str] = None,
-                           force_confirm: bool = False):
+                           force_confirm: bool = False, chat_id: str | None = None):
         from .plan_quote import build_quote
         return await build_quote(steps, lang, threshold=self._threshold(),
                                  pricer=self._price_one, models_for=self._models_for, router=self._quote_route,
-                                 active_skill=active_skill, force_confirm=force_confirm)
+                                 active_skill=active_skill, force_confirm=force_confirm, chat_id=chat_id)
 
     @staticmethod
-    def _quote_route(tool: str, args: dict, position: int = 0):
+    def _quote_route(tool: str, args: dict, position: int = 0, *, chat_id: str | None = None,
+                     lang: str | None = None):
         """#910: the routed model and price inputs of one step (canvas.quote_route); None when not routable.
         #959: `position` is the step's 0-based place in the quoted plan (per-image skills preview 1..n)."""
         from ..api.mcp_tools.canvas import quote_route
-        return quote_route(tool, args, position=position)
+        return quote_route(tool, args, position=position, chat_id=chat_id, lang=lang)
 
     async def _confirm_plan(self, spec: dict, turn: TurnRequest, handle: TurnHandle, *,
                             run=None, messages: Optional[list] = None) -> str:
@@ -3010,6 +3023,7 @@ class LocalLlmProvider(AgentProvider):
             return []
         out = []
         quoted_images: dict[str, int] = {}
+        anchor = quote_anchor(getattr(turn, "chat_id", None))
         for position, st in enumerate(raw_steps):
             if not isinstance(st, dict):
                 out.append(st)
@@ -3017,7 +3031,7 @@ class LocalLlmProvider(AgentProvider):
             tool = str(st.get("tool") or "")
             raw_args = st.get("arguments") if isinstance(st.get("arguments"), dict) else {}
             new = dict(st)
-            new["_raw_key"] = canon_key(tool, raw_args, "", plan=True, plan_position=position)
+            new["_raw_key"] = canon_key(tool, raw_args, "", plan=True, anchor=anchor, plan_position=position)
             if _tool_base(tool) == "generate_image":
                 try:
                     from .plan_quote import units_of
@@ -3421,6 +3435,7 @@ class LocalLlmProvider(AgentProvider):
         decision = ""
         quote = None
         quote_error = ""
+        quote_refusal = None
         confirmation_id = ""
         narrowed = False
         retry_approved = False
@@ -3447,7 +3462,8 @@ class LocalLlmProvider(AgentProvider):
                 steps = []
                 for it in paid:
                     st = self._implicit_step(it, lang)
-                    st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
+                    st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"],
+                                               plan=True, anchor=quote_anchor(chat_id))
                     steps.append(st)
             try:
                 active_skill = _resolve_active_skill(run, messages, chat_id)
@@ -3456,10 +3472,12 @@ class LocalLlmProvider(AgentProvider):
                 requires_start = retry_image_quote or any(it.get("needs_image_confirmation") for it in paid)
                 confirmation_required = (_fail_sentence(failed_quote["last"], lang) if retry_image_quote else
                                          _QUOTE_COUNT_USED["zh" if lang == "zh" else "en"])
-                quote_options = {"active_skill": active_skill}
+                quote_options = {"active_skill": active_skill, "chat_id": chat_id}
                 if requires_start:
                     quote_options["force_confirm"] = True
                 quote = await self._quote_steps(steps, lang, **quote_options)
+            except PlanQuoteRefused as exc:
+                quote_refusal = exc.result
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
                 quote_error = f"[error] {type(e).__name__}: {e}"
@@ -3519,6 +3537,9 @@ class LocalLlmProvider(AgentProvider):
                                         break
                                     if narrowed:
                                         fresh = await self._quote_steps(rest, lang, **quote_options)
+                            except PlanQuoteRefused as exc:
+                                quote_refusal = exc.result
+                                break
                             except Exception as e:
                                 _log.exception("[ComfyArt/local-llm] plan requote failed")
                                 quote_error = f"[error] {type(e).__name__}: {e}"
@@ -3640,6 +3661,11 @@ class LocalLlmProvider(AgentProvider):
             if chunks[i] is not None:
                 continue
             name = it["name"]
+            if quote_refusal is not None and (name == QUOTE_TOOL or name in PAID_TOOLS):
+                chunks[i] = await self._emit_result(
+                    it, json.dumps(quote_refusal, ensure_ascii=False), emit=emit, done=done, lang=lang, is_error=True,
+                    completed=False)
+                continue
             if name == QUOTE_TOOL:
                 if it is quote_item:
                     it["args"] = {**it["args"], "steps": [
@@ -3697,7 +3723,8 @@ class LocalLlmProvider(AgentProvider):
                         and _approved_image_row(run_for_plan, quote_args, it.get("model_args"), chat_id, 1)):
                     chunks[i] = await self._emit_result(it, it["skip"], emit=emit, done=done, lang=lang)
                     continue
-            plan_key = canon_key(name, it["args"], plan=True) if name in PAID_TOOLS else None
+            plan_key = (canon_key(name, it["args"], plan=True, anchor=quote_anchor(chat_id))
+                        if name in PAID_TOOLS else None)
             if name == "generate_image":
                 bound, refuse = bind_generate(run_for_plan, it["args"], consume=True)
                 if refuse:
@@ -3831,7 +3858,7 @@ class LocalLlmProvider(AgentProvider):
         step["model"] = target
         try:
             active_skill = _resolve_active_skill(run, messages, getattr(turn, 'chat_id', '') or '')
-            quote = await self._quote_steps([step], lang, active_skill=active_skill)
+            quote = await self._quote_steps([step], lang, active_skill=active_skill, chat_id=turn.chat_id)
         except Exception:
             _log.exception("[ComfyArt/local-llm] fallback quote failed")
             return False

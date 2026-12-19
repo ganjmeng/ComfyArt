@@ -226,6 +226,8 @@ def lock_request(args: dict) -> dict:
     """Rewrite one portrait-studio generate_image call of this turn. The first call fixes the reference
     photo and the person / outfit / background text (its prompt); later calls reuse both verbatim and
     only get their own shot-size and pose lines. One image per call."""
+    from .reference_roles import remember_references, restore_references
+
     args = dict(args)
     lock = _turn_lock()
     shot = str(args.pop("shot", "") or "").strip().lower().replace("-", "_").replace(" ", "_")
@@ -233,14 +235,12 @@ def lock_request(args: dict) -> dict:
         shot = next((s for s in SHOT_KEYS if s not in lock["shots"]), SHOT_KEYS[0])
     if lock["subject"] is None:
         lock["subject"] = str(args.get("prompt") or "").strip()
-        lock["refs"] = list(args.get("refs") or [])
+        remember_references(lock, args)
         lock["base"] = args.get("base") or None
     lock["shots"].append(shot)
     args["prompt"] = compose_prompt(lock["subject"], shot)
-    args.pop("refs", None)
+    restore_references(args, lock, append=False)
     args.pop("base", None)
-    if lock["refs"]:
-        args["refs"] = list(lock["refs"])
     if lock["base"]:
         args["base"] = lock["base"]
     args["count"] = 1

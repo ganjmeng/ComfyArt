@@ -46,6 +46,30 @@ def test_upstream_ref_modes_all_present():
     assert ids == UPSTREAM_MODES  # same modes, same order as 5231d59 (depth restored)
 
 
+@pytest.mark.parametrize("modes,base", [
+    (["content", "style", "canny"], False),
+    (["depth", "pose"], True),
+    (["pose"], False),  # missing second mode is content
+])
+async def test_mixed_guides_stop_before_quote_and_dispatch(monkeypatch, modes, base):
+    from ComfyArt.api.mcp_tools import canvas
+
+    args = {"prompt": "Preserve the product", "refs": ["shape:a", "shape:b", "shape:c"][:max(2, len(modes))],
+            "ref_modes": modes, "skill": "external-design-study"}
+    if base:
+        args["base"] = "shape:original"
+
+    async def unexpected(*args, **kwargs):
+        pytest.fail("mixed guide reached the approval or submission path")
+
+    monkeypatch.setattr(canvas, "maybe_ask_run_approval", unexpected)
+    monkeypatch.setattr(canvas, "_relay_run", unexpected)
+    result = await canvas._relay("generate_image", approval="Generate")(args)
+    assert result["kind"] == "invalidReference" and result["submitted"] is False
+    model, quote = canvas.quote_route("generate_image", args, catalog={})
+    assert model == "" and quote["plan_blocked"] and quote["param_blocked"] == result
+
+
 def test_every_mode_is_routed():
     structure = {"canny", "lineart", "mlsd", "scribble", "softedge", "depth", "normal", "pose", "seg", "tile"}
     routed = set(refprep.EXTRACTED) | refprep.FILTERED | set(refprep.CLOUD_MAP)

@@ -152,6 +152,9 @@ _CLAUSE_END_RE = re.compile(
 _SHAPE_ID_RE = re.compile(r"shape:[A-Za-z0-9_\-]+")
 _ATTACHED_IMAGE_ID_RE = re.compile(
     r'^\s*\[Attached image [0-9]+(?: ".*?")?: (?:shape id (?:(loose:[0-9]+)|\S+)|not on the canvas) — ')
+# Attached-lines: "[Attached image 1: shape id shape:x — /view?x. Use the shape id …]"
+_ATTACHED_SRC_RE = re.compile(
+    r'^\s*\[Attached image [0-9]+(?: ".*?")?: shape id (shape:[A-Za-z0-9_\-]+)\s+\u2014\s+(\S+?)\.?(?:\s|\]|$)', re.M)
 _PRODUCT_RE = re.compile(r"产品|商品|电商|\bproducts?\b", re.I)
 REF_FIELDS = {
     "generate_image": ("refs", "base"),
@@ -258,7 +261,36 @@ def product_refs(provider_text: str) -> list[str]:
     return ids
 
 
-def passes_ref(name: str, args: dict, refs: list[str]) -> bool:
+def product_ref_aliases(provider_text: str) -> dict[str, set[str]]:
+    """Other tokens (the attached image's URL) that identify the same product shape."""
+    aliases: dict[str, set[str]] = {}
+    for sid, src in _ATTACHED_SRC_RE.findall(provider_text or ""):
+        if sid and src:
+            aliases.setdefault(sid, set()).add(src)
+    return aliases
+
+
+def _merge_chat_ref_aliases(aliases: dict[str, set[str]], refs: list[str],
+                            chat_id: str) -> dict[str, set[str]]:
+    """Add loose:N / chat-block ids that share a src with a required product shape."""
+    out = {k: set(v) for k, v in (aliases or {}).items()}
+    if not chat_id or not refs:
+        return out
+    try:
+        from .bot_turns import loose_src_map
+        uploads = loose_src_map(chat_id, images_only=True)
+    except Exception:
+        return out
+    for sid in refs:
+        sources = out.setdefault(sid, set())
+        if sid in uploads:
+            sources.add(uploads[sid])
+        sources.update(token for token, src in uploads.items() if src in sources)
+    return out
+
+
+def passes_ref(name: str, args: dict, refs: list[str],
+               aliases: dict[str, set[str]] | None = None) -> bool:
     fields = REF_FIELDS.get(name)
     if not fields or not refs:
         return True
@@ -266,7 +298,14 @@ def passes_ref(name: str, args: dict, refs: list[str]) -> bool:
     for f in fields:
         v = args.get(f)
         given += [str(x) for x in v] if isinstance(v, list) else [str(v or "")]
-    return any(r in given for r in refs)
+    given_set = {g for g in given if g}
+    for r in refs:
+        tokens = {r}
+        if aliases:
+            tokens |= aliases.get(r, set())
+        if tokens & given_set:
+            return True
+    return False
 
 
 def gen_units(name: str, args: dict) -> int:
@@ -337,6 +376,8 @@ class TurnGuard:
     # Delivery ledger by generation id: (plan item, units) it counted, and ids already given back.
     submitted: dict[str, tuple[str, int]] = field(default_factory=dict)
     voided: set[str] = field(default_factory=set)
+    # shape id → URL / loose:N tokens from Attached-lines (enriched from the chat at check time).
+    ref_aliases: dict[str, set[str]] = field(default_factory=dict)
 
     def summary(self) -> str:
         counts: dict[str, int] = {}
@@ -396,7 +437,8 @@ def begin_turn(chat_id: str, *, text: str, provider_text: str, lang: str = "",
         refs=product_refs(provider_text),
         on_stop=on_stop,
         goal_text=text,
-        user_count=count)
+        user_count=count,
+        ref_aliases=product_ref_aliases(provider_text))
     TURNS[chat_id] = guard
     return guard
 
@@ -464,7 +506,8 @@ def fallback_allowed(chat_id: str, name: str, args: dict) -> bool:
         return True
     if guard.stopped or guard.plan_item in guard.declined_items:
         return False
-    if not passes_ref(name, args, guard.refs):
+    if not passes_ref(name, args, guard.refs,
+                      _merge_chat_ref_aliases(guard.ref_aliases, guard.refs, chat_id)):
         return False
     used = guard.used.get(guard.plan_item, 0)
     return used + gen_units(name, args) <= guard.cap
@@ -488,12 +531,13 @@ def before_call(chat_id: str, name: str, args: dict, *, external: bool = False) 
         return guard.stopped
     if guard.plan_item in guard.declined_items:
         return DECLINED_TEXT.get(guard.lang, DECLINED_TEXT["en"])
-    if not passes_ref(name, args, guard.refs):
+    if not passes_ref(name, args, guard.refs,
+                      _merge_chat_ref_aliases(guard.ref_aliases, guard.refs, chat_id)):
         if name == "generate_image":
-            from .skill_param_guard import preflight
+            from .skill_param_guard import KIND_PACKAGING_ANCHOR, preflight
 
             missing = preflight(args, chat_id)
-            if missing and "refs" in missing["missing"]:
+            if missing and ("refs" in missing.get("missing", ()) or missing.get("kind") == KIND_PACKAGING_ANCHOR):
                 return missing
         return REF_BLOCK_TEXT.format(ids=", ".join(guard.refs), tool=name,
                                      field=REF_FIELDS[name][0])
