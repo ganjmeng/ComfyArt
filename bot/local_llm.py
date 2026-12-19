@@ -22,9 +22,9 @@ from . import lms
 from .assistant_history import assistant_history_message, hide_unanswered_ask_choices
 from . import robustness as _rb
 from .agent_host import AgentHost
-from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
+from .guide import AGENT_GUIDE, NATIVE_ARTBOARD_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
 from .plan_quote import CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, canon_key
-from .skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START
+from .skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START, has_native_lock
 from .llm_call_guard import chat_timeout_s as _chat_timeout_s
 from .ratio_display import ratio_refusal_display
 from .providers import (
@@ -1069,9 +1069,11 @@ _PLAN_QUOTE_RULE = (
 _SYSTEM_PROMPT = AGENT_GUIDE + "\n\n" + _PLAN_QUOTE_RULE + "\n\n" + _ASK_CARD_LANG_RULE + "\n\n" + _REPLY_LANG_FIRST_RULE
 
 
-def system_prompt_for_turn(goal_text: str = "", ui_lang: str = "") -> str:
+def system_prompt_for_turn(goal_text: str = "", ui_lang: str = "", *, native_artboard: bool = False) -> str:
     lang = ask_card_lang(goal_text, ui_lang)
-    return (_SYSTEM_PROMPT + "\n\n"
+    guide = (NATIVE_ARTBOARD_GUIDE + "\n\n" + _ASK_CARD_LANG_RULE + "\n\n" + _REPLY_LANG_FIRST_RULE
+             if native_artboard else _SYSTEM_PROMPT)
+    return (guide + "\n\n"
             + _ask_card_lang_directive(lang) + "\n\n"
             + _reply_lang_first_directive(lang))
 
@@ -3986,7 +3988,11 @@ class LocalLlmProvider(AgentProvider):
                     await self._mcp_list_tools(session, turn.mcp_endpoint)) if turn.mcp_endpoint else []
                 if tools:  # #235 synthetic tool: not an MCP tool, so external agents never see it
                     tools = [*tools, _QUOTE_PLAN_TOOL]
-                system = (system_prompt_for_turn(turn.goal_text, turn.lang) if tools else "")
+                system = ""
+                if tools:
+                    system = (system_prompt_for_turn(turn.goal_text, turn.lang, native_artboard=True)
+                              if has_native_lock(turn.user_text, turn.goal_text)
+                              else system_prompt_for_turn(turn.goal_text, turn.lang))
                 user_msg = _user_content(turn.user_text, turn.attachments)
                 window = await self._context_window(session, model)
                 history_msgs = await self._history_with_model_summary(

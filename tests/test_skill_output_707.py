@@ -13,7 +13,7 @@ import pytest
 from ComfyArt.api.bot_send import compose_provider_text
 from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.bot.guide import AGENT_GUIDE
-from ComfyArt.bot.skill_output import OUTPUTS, apply_generate, run_hint, single_image_skip
+from ComfyArt.bot.skill_output import OUTPUTS, apply_generate, has_native_lock, run_hint, single_image_skip
 from tests.test_agent_budget_391 import Rig, calls, reply, stop_of
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -185,6 +185,10 @@ async def test_linkedin_real_path_is_one_generate_at_banner_size(monkeypatch, st
               calls(("wait_generation", {"ids": ["job2"]})), reply("完成")]
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
     res, events = await r.send(compose_provider_text("Banner for a data engineer", skill_name="LinkedIn Banner"))
+    system = r.requests[0][0]
+    assert system["role"] == "system"
+    assert "one generate_image with the declared pixels" in system["content"]
+    assert "Do not call list_models, expand_image, or create_frame" in system["content"]
     assert stop_of(res)["reason"] == "done", stop_of(res)
     assert [c[0] for c in r.mcp] == ["skill", "generate_image", "wait_generation"]
     gen = r.mcp[1][1]
@@ -194,12 +198,33 @@ async def test_linkedin_real_path_is_one_generate_at_banner_size(monkeypatch, st
     assert len([e for e in events if e.t == "tool_use"]) <= 10
 
 
+def test_native_guide_uses_skill_header_only():
+    goal = "Use native shapes only"
+    selected = compose_provider_text(goal, skill_id="logo-abstract", review=True, memory="Saved note",
+                                     preset_prompt="Keep generous margins.")
+    assert has_native_lock(selected, goal)
+    assert not has_native_lock(selected, selected)
+    for key in ("memory", "preset_prompt"):
+        quoted = compose_provider_text("Photo", skill_id="logo-abstract", **{key: selected})
+        assert not has_native_lock(quoted, "Photo")
+
+
 async def test_native_shapes_request_reaches_the_local_llm_tool_gate(monkeypatch, store):
     script = [calls(("create_frame", {"width": 2048, "height": 2048})),
               calls(("generate_image", {"prompt": "A logo"})), reply("Done")]
     rig = Rig(monkeypatch, script, store=store)
     goal = "Use native shapes only"
     result, events = await rig.send(compose_provider_text(goal, skill_id="logo-abstract"), goal=goal)
+    system = rig.requests[0][0]
+    assert system["role"] == "system"
+    guide = system["content"]
+    assert all(rule in guide for rule in (
+        "create_frame for artboards", "export_artboard to save an exact-size PNG",
+        "get_canvas lists pages, frames and shapes with their ids", "Review is read-only",
+        "Respect any request to pause for review", "user's own instructions explicitly asked you to wait",
+    ))
+    assert "one generate_image with the declared pixels" not in guide
+    assert "Do not call list_models, expand_image, or create_frame" not in guide
     assert stop_of(result)["reason"] == "done"
     assert [name for name, _ in rig.mcp] == ["create_frame"]
     assert any(event.t == "tool_result" and event.name == "generate_image" for event in events)

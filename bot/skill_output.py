@@ -1896,10 +1896,30 @@ _NATIVE_ONLY = re.compile(
 )
 
 
+_NATIVE_LOCK = "Output lock: one native editable artboard. "
+
+
+def has_native_lock(provider_text: str, goal: str) -> bool:
+    """Only select the shorter guide for an actual skill header before the user's own brief."""
+    if not goal or _NATIVE_LOCK not in provider_text:
+        return False
+    prefix, separator, _ = provider_text.rpartition("\n\n" + goal)
+    # Template text is user-editable. It cannot select the guide.
+    prefix = TEMPLATE_BLOCK_RE.sub("", prefix).rstrip()
+    header = prefix.rsplit("\n\n", 1)[-1]
+    return bool(separator and header.startswith("Use the ComfyArt skill ")
+                and header.partition("\n")[2].startswith(_NATIVE_LOCK)
+                and _explicit_native_request(goal))
+
+
 def _native_only(sid: str, text: object) -> bool:
     # Capped agent plans have their own per-row approvals and delivery rules.
     if OUTPUTS[sid].get("agent_plan"):
         return False
+    return _explicit_native_request(text)
+
+
+def _explicit_native_request(text: object) -> bool:
     words = own_user_text(text).partition("\n[Attached ")[0]
     # Require the entire clause, so “use native shapes only when sketching”
     # does not change the delivery medium of the final image.
@@ -1913,7 +1933,7 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
     sid = resolve(name)
     if sid and is_single(sid, preset_id) and _native_only(sid, user_text):
         from .self_check import deferred_preview_export
-        hint = ("Output lock: one native editable artboard. Follow the skill's visual direction, "
+        hint = (_NATIVE_LOCK + "Follow the skill's visual direction, "
                 "but use create_frame and editable layers instead of image generation. "
                 "Honor the requested dimensions and inspect with view_canvas. ")
         if deferred_preview_export(own_user_text(user_text)):
