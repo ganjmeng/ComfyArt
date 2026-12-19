@@ -199,7 +199,38 @@ def _with_thumbnail(result: dict, width: int, limit: int, *, fit: bool = False) 
             "image_order": ["thumbnail", "overview"], "_images": [thumb, blocks[0]]}
 
 
-def _compose_sheet(previews, columns, side, sizes=None, compact=False, row_heights=None):
+def _pack_crop_rows(sizes, limit):
+    """Fit native crops in request order. Six crops allow at most 32 row layouts."""
+    if max(max(size) for size in sizes) + 4 > limit:
+        return None
+    best = None
+    packed = None
+    for breaks in range(1 << (len(sizes) - 1)):
+        rows = [[]]
+        for i, size in enumerate(sizes):
+            if i and breaks & (1 << (i - 1)):
+                rows.append([])
+            rows[-1].append(size)
+        width = max(sum(w + 4 for w, _ in row) for row in rows)
+        heights = [max(h for _, h in row) + 4 for row in rows]
+        height = sum(heights)
+        score = (max(width, height), width * height, len(rows))
+        if score[0] > limit or (best is not None and score >= best):
+            continue
+        positions = []
+        y = 0
+        for row, row_height in zip(rows, heights):
+            x = 2
+            for w, h in row:
+                positions.append((x, y + (row_height - h) // 2))
+                x += w + 4
+            y += row_height
+        best = score
+        packed = ((width, height), positions)
+    return packed
+
+
+def _compose_sheet(previews, columns, side, sizes=None, compact=False, row_heights=None, packed=None):
     images = []
     for i, (shape_id, data, _) in enumerate(previews):
         with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
@@ -217,12 +248,16 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False, row_heigh
         cell_h = max(image.height for image in images) + 4
     if row_heights is None:
         row_heights = [cell_h] * math.ceil(len(images) / columns)
-    sheet = Image.new("RGB", (columns * cell_w, sum(row_heights)), "#e5e5e5")
+    sheet_size = packed[0] if packed else (columns * cell_w, sum(row_heights))
+    sheet = Image.new("RGB", sheet_size, "#e5e5e5")
     tiles = []
     for i, ((shape_id, _, info), image) in enumerate(zip(previews, images)):
-        x = (i % columns) * cell_w + (cell_w - image.width) // 2
-        row = i // columns
-        y = sum(row_heights[:row]) + (row_heights[row] - image.height) // 2
+        if packed:
+            x, y = packed[1][i]
+        else:
+            x = (i % columns) * cell_w + (cell_w - image.width) // 2
+            row = i // columns
+            y = sum(row_heights[:row]) + (row_heights[row] - image.height) // 2
         if "contrast_against" in info:
             sheet.paste(info["contrast_against"], (x, y, x + image.width, y + image.height))
         sheet.paste(image, (x, y), image)
@@ -442,7 +477,7 @@ async def _contact_sheet(args, timeout):
         raise ValueError("A contact sheet needs max_px of at least 128")
     columns = 2 if len(ids) <= 4 else 3
     limit = min(limit, _SHEET_LIMIT)
-    sizes = row_heights = None
+    sizes = row_heights = packed = None
     if "tile_width" in args:
         sizes, columns, row_heights = _tile_layout(crops, args["tile_width"], columns, limit)
     elif crops:
@@ -455,6 +490,11 @@ async def _contact_sheet(args, timeout):
             layout, _ = _fit_rows(native, counts, budget)
             if layout:
                 sizes, columns, row_heights = layout
+            else:
+                # A wide crop need not reserve the same width for every neighbor.
+                packed = _pack_crop_rows(native, budget)
+                if packed:
+                    sizes = native
     side = limit // columns
     previews = []
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
@@ -483,7 +523,7 @@ async def _contact_sheet(args, timeout):
             info.update(_tile_contrast(shape_id, reply, rect, crops[i]["contrast_against"]))
         previews.append((shape_id, reply["png"], info))
     return await asyncio.to_thread(
-        _compose_sheet, previews, columns, side, sizes, compact=bool(crops), row_heights=row_heights,
+        _compose_sheet, previews, columns, side, sizes, compact=bool(crops), row_heights=row_heights, packed=packed,
     )
 
 

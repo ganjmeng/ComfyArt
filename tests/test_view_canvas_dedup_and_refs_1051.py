@@ -1016,7 +1016,8 @@ async def test_contact_sheet_fits_same_image_crops_without_resizing(
     (1024, (654, 1000), [360, 370, 370, 310, 650]),  # one compact column
     (1568, (1308, 682), [360, 370, 370, 310, 650]),
     (2048, (1308, 682), [360, 370, 370, 310, 650]),  # avoid a second planner resize
-    (999, (999, 332), [329] * 5),  # no native grid fits
+    (999, (738, 682), [360, 370, 370, 310, 650]),  # variable-width rows
+    (737, (735, 246), [241] * 5),  # every crop fits alone, but no partition fits
 ])
 async def test_mixed_detail_sheet_avoids_downscaling_when_it_fits(monkeypatch, limit, sheet_size, caps):
     import base64
@@ -1024,6 +1025,7 @@ async def test_mixed_detail_sheet_avoids_downscaling_when_it_fits(monkeypatch, l
     from PIL import Image
 
     sizes = [(360, 160), (370, 175), (370, 175), (310, 150), (650, 320)]
+    colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (0, 255, 255)]
     crops = [dict(x=i, y=0, width=w, height=h) for i, (w, h) in enumerate(sizes)]
     requests = []
 
@@ -1033,7 +1035,7 @@ async def test_mixed_detail_sheet_avoids_downscaling_when_it_fits(monkeypatch, l
         w, h = sizes[crop["x"]]
         width = min(w, options["max_px"])
         png = io.BytesIO()
-        Image.new("RGB", (width, round(h * width / w))).save(png, "PNG")
+        Image.new("RGB", (width, round(h * width / w)), colors[crop["x"]]).save(png, "PNG")
         return dict(id="shape:a", crop=crop, source_width=700, source_height=400,
                     png=base64.b64encode(png.getvalue()).decode())
 
@@ -1044,8 +1046,16 @@ async def test_mixed_detail_sheet_avoids_downscaling_when_it_fits(monkeypatch, l
     assert requests == caps
     assert (result["width"], result["height"]) == sheet_size
     assert [t["crop"] for t in result["tiles"]] == crops
-    if limit >= 1024:
+    if limit >= 999:
         assert [(t["width"], t["height"]) for t in result["tiles"]] == sizes
+    if limit == 999:
+        positions = [(2, 9), (366, 2), (2, 181), (376, 193), (2, 360)]
+        assert [(t["x"], t["y"]) for t in result["tiles"]] == positions
+        block, = result["_images"]
+        with Image.open(io.BytesIO(base64.b64decode(block["data"]))) as image:
+            assert image.size == sheet_size
+            for (x, y), (width, height), color in zip(positions, sizes, colors):
+                assert image.crop((x, y, x + width, y + height)).getcolors() == [(width * height, color)]
 
 
 async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch):
