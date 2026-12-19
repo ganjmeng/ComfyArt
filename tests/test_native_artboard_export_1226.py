@@ -237,3 +237,74 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()
+
+
+async def test_fractional_artboard_keeps_full_bleed_after_theme_change(app_url, mock_ws, ws_forward):
+    """Fractional page position must not leak the theme through opaque edge pixels."""
+    if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file():
+        pytest.skip("needs built dist")
+    write_settings(**{"enable-mcp": True})
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            external = re.compile(r"^https?://(?!127\.0\.0\.1(:|/))")
+            fid = "shape:full-bleed"
+            async with await browser.new_context() as author:
+                await author.route(external, lambda route: route.abort())
+                page = await author.new_page()
+                await page.add_init_script("localStorage.setItem('comfyart.theme','light')")
+                await page.goto(app_url + "?project=bleed-check&new=1")
+                await page.wait_for_function("!!window.__caEditor && !new URL(location.href).searchParams.has('new')")
+                assert await page.evaluate("() => window.__caEditor.getColorMode()") == "light"
+                project = await page.evaluate("""id => {
+                  const e = window.__caEditor
+                  e.createShape({id, type:'frame', x:131.25, y:132.75, props:{w:272,h:160}})
+                  for (const [x, fill] of [[0,'#e1ba56'],[136,'#193552']]) {
+                    e.createShape({id:'shape:panel'+x, type:'ca-shape', parentId:id, x, y:0,
+                      props:{kind:'rect',w:136,h:160,fill,stroke:''}})
+                  }
+                  return new URL(location.href).searchParams.get('project')
+                }""", fid)
+                for _ in range(50):
+                    saved = await page.request.get(urljoin(app_url, f"/api/comfyart/projects/{project}"))
+                    if saved.ok and "shape:panel136" in (await saved.json())["document"]["store"]:
+                        break
+                    await sleep(0.1)
+                else:
+                    pytest.fail("Did not persist full-bleed layers")
+
+            async with await browser.new_context() as cold:
+                await cold.route(external, lambda route: route.abort())
+                await cold.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
+                page = await cold.new_page()
+                await page.add_init_script("localStorage.setItem('comfyart.theme','dark')")
+                await page.goto(app_url + f"?project={project}")
+                await page.wait_for_function("""id => window.__caEditor?.getColorMode() === 'dark'
+                    && window.__caEditor.getShape('shape:panel136')?.parentId === id""", arg=fid)
+                assert (await _bind_open_project(page))[0] == project
+                expected = Image.new("RGBA", (272, 160), "#e1ba56")
+                expected.paste("#193552", (136, 0, 272, 160))
+                for background in (True, False):
+                    args = {"id": fid, "width": 272, "height": 160, "background": background}
+                    reply = await page.request.post(urljoin(app_url, f"/api/comfyart/mcp?project={project}"), data={
+                        "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                        "params": {"name": "export_artboard", "arguments": args},
+                    })
+                    result = (await reply.json())["result"]
+                    assert not result["isError"], result
+                    receipt = json.loads(result["content"][0]["text"])
+                    png = await (await page.request.get(urljoin(app_url, receipt["url"]))).body()
+                    assert sha256(png).hexdigest() == receipt["sha256"]
+                    with Image.open(BytesIO(png)) as image:
+                        assert image.size == expected.size
+                        assert image.convert("RGBA").tobytes() == expected.tobytes()
+                assert await page.evaluate("""id => {
+                  const frame = window.__caEditor.getShape(id)
+                  return [frame.x, frame.y]
+                }""", fid) == [131.25, 132.75]
+                assert not mock_ws["quotes"] and not mock_ws["submits"]
+        finally:
+            await browser.close()

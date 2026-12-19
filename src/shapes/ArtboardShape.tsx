@@ -1,5 +1,5 @@
 import { cloneElement, type CSSProperties, type ReactElement } from 'react'
-import { FrameShapeUtil, Vec, type Editor, type SvgExportContext, type TLFrameShape, type TLShapeId } from 'tldraw'
+import { FrameShapeUtil, getSvgAsImage, Vec, type Editor, type SvgExportContext, type TLFrameShape, type TLShapeId } from 'tldraw'
 
 import { t } from '../i18n'
 import { canvasBlob } from '../canvasBlob'
@@ -15,12 +15,42 @@ const radiusOf = (shape: TLFrameShape) => Math.min(artboardStyle(shape).radius ?
 type ImageOpts = NonNullable<Parameters<Editor['toImage']>[1]>
 const MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' } as const
 
+async function frameBitmap(editor: Editor, frame: TLFrameShape, opts: ImageOpts) {
+  const ids = [frame.id]
+  const bounds = editor.getShapePageBounds(frame)
+  if (opts.format === 'svg' || opts.bounds || !bounds || (Number.isInteger(bounds.x) && Number.isInteger(bounds.y))) {
+    return editor.toImage(ids, opts)
+  }
+
+  const { format = 'png', pixelRatio = 2, scale = 1 } = opts
+  const result = await editor.getSvgElement(ids, { ...opts, pixelRatio, scale })
+  if (!result) throw new Error('nothing to export')
+  const { svg, width, height } = result
+  // Chromium snaps foreignObject layout to whole pixels before applying the viewBox.
+  // Move only tldraw's viewport offset into the transform, leaving local clip paths,
+  // fractional artwork positions and native SVG layers in their original space.
+  for (const layer of svg.querySelectorAll(':scope > foreignObject.tl-shape-foreign-object')) {
+    const x = layer.getAttribute('x')
+    const y = layer.getAttribute('y')
+    if (x === null || y === null || layer.hasAttribute('transform')) continue
+    layer.setAttribute('x', '0')
+    layer.setAttribute('y', '0')
+    layer.setAttribute('transform', `translate(${x} ${y})`)
+  }
+  const blob = await getSvgAsImage(new XMLSerializer().serializeToString(svg), {
+    type: format, width, height, pixelRatio, quality: opts.quality,
+  })
+  if (!blob) throw new Error('canvas export failed')
+  return { blob, width, height }
+}
+
 export async function exportImage(editor: Editor, ids: TLShapeId[], opts: ImageOpts) {
   const frame = ids.length === 1 ? editor.getShape(ids[0]) : null
-  const style = frame?.type === 'frame' ? artboardStyle(frame as TLFrameShape) : {}
-  if (!frame || (!style.fill && !style.stroke && !style.radius)) return editor.toImage(ids, opts)
-  const { w, h } = (frame as TLFrameShape).props
-  const r = radiusOf(frame as TLFrameShape)
+  if (frame?.type !== 'frame') return editor.toImage(ids, opts)
+  const style = artboardStyle(frame)
+  if (!style.fill && !style.stroke && !style.radius) return frameBitmap(editor, frame, opts)
+  const { w, h } = frame.props
+  const r = radiusOf(frame)
   const fill = style.fill || '#FFFFFF'
   if (opts.format === 'svg') {
     const res = await editor.getSvgString(ids, { ...opts, background: false })
@@ -30,7 +60,7 @@ export async function exportImage(editor: Editor, ids: TLShapeId[], opts: ImageO
     const svg = res.svg.replace(/(<svg[^>]*>)/, `$1${rect}`)
     return { blob: new Blob([svg], { type: 'image/svg+xml' }), width: res.width, height: res.height }
   }
-  const { blob, width, height } = await editor.toImage(ids, { ...opts, format: 'png', background: false })
+  const { blob, width, height } = await frameBitmap(editor, frame, { ...opts, format: 'png', background: false })
   const img = await createImageBitmap(blob)
   const c = document.createElement('canvas')
   c.width = img.width
