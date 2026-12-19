@@ -23,12 +23,12 @@ ERR = {
 }
 
 
-@lru_cache(maxsize=1)
-def report() -> dict:
+@lru_cache(maxsize=None)
+def report(*cases: str) -> dict:
     out = Path(os.environ.get("TMPDIR", "/tmp")) / f"import463-{os.getpid()}.mjs"
     subprocess.run([str(ROOT / "node_modules/.bin/rolldown"), "-c", "tests/js/import463/rolldown.config.mjs"], cwd=ROOT, check=True,
                    capture_output=True, env={**os.environ, "OUT": str(out)})
-    return json.loads(subprocess.run(["node", str(out)], check=True, capture_output=True, text=True, timeout=60).stdout)
+    return json.loads(subprocess.run(["node", str(out), *cases], check=True, capture_output=True, text=True, timeout=60).stdout)
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])
@@ -39,6 +39,10 @@ def report() -> dict:
     ("notZip", "unreadable"),
     ("slipDots", "unreadable"),
     ("slipAbs", "unreadable"),
+    ("normalizedZipCollision", "unreadable"),
+    ("normalizedMissingBasename", "unreadable"),
+    ("normalizedDrivePath", "unreadable"),
+    ("normalizedResourceDrivePath", "unreadable"),
     ("tooLarge", "tooLarge"),
     ("tooLargeUnzipped", "tooLarge"),
 ])
@@ -96,6 +100,43 @@ def test_zip_reports_expanded_size_limit_before_materializing_entries() -> None:
 def test_zip_can_import_with_exactly_twenty_mebibytes_of_members() -> None:
     result = report()["zipAtLimit"]
     assert result == {"id": "poster", "skipped": ["first.bin", "second.bin"]}
+
+
+def test_zip_with_multiple_skills_imports_only_the_selected_directory() -> None:
+    assert report()["zipChoice"] == {
+        "roots": ["collection/typography/", "poster/"],
+        "writesBeforeSelection": 0,
+        "invalidRejected": True,
+        "writesAfterInvalid": 0,
+        "id": "typography",
+        "name": "Typography",
+        "description": "Poster typography with a quiet palette.",
+        "skipped": ["tool.exe"],
+        "attachments": {
+            "references/type.md": "Keep one type family.",
+            "styles/SKILL.md": "Style notes for this skill.",
+        },
+        "referenceContent": "Keep one type family.",
+        "wroteOnlySelected": True,
+    }
+
+
+def test_zip_offers_archive_root_and_independent_skill() -> None:
+    roots = ["", "skills/typography/"]
+    assert report("zipRootChoice") == {
+        "root": {
+            "roots": roots,
+            "writesBeforeSelection": 0,
+            "instructions": "Read the collection overview.",
+            "attachments": {"references/SKILL.md": "Notes for the collection guide."},
+        },
+        "child": {
+            "roots": roots,
+            "writesBeforeSelection": 0,
+            "instructions": "Set the type scale.",
+            "attachments": {"references/type.md": "Keep one type family."},
+        },
+    }
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])

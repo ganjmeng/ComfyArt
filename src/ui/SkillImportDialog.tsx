@@ -2,8 +2,9 @@
 import { useState, useRef, type DragEvent } from 'react'
 
 import { t } from '../i18n'
-import { importEntries, importSkillFile, SkillImportError, type ImportProgress, type Skill, type SkillEntry } from '../skills'
+import { importEntries, importSkillFile, SkillImportChoice, SkillImportError, type ImportProgress, type Skill, type SkillEntry } from '../skills'
 import { Icons } from './icons'
+import { SkillPackagePicker } from './SkillPackagePicker'
 import { Modal } from './Modal'
 
 type Entry = { isFile: boolean; isDirectory: boolean; name: string; fullPath: string }
@@ -31,15 +32,18 @@ export function SkillImportDialog({ onClose, onImported }: { onClose: () => void
   const [over, setOver] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [choice, setChoice] = useState<SkillImportChoice | null>(null)
   const [progress, setProgress] = useState<ImportProgress>({ phase: 'upload', pct: 0 })
 
   const run = (fn: () => Promise<{ skill: Skill; skipped: string[] }>) => {
+    setChoice(null)
     setBusy(true)
     setError('')
     setProgress({ phase: 'upload', pct: 0 })
     void fn()
       .then(({ skill, skipped }) => onImported(skill, skipped))
       .catch((e) => {
+        if (e instanceof SkillImportChoice) return setChoice(e)
         setError((e instanceof SkillImportError ? e : new SkillImportError('unreadable')).message)
       })
       .finally(() => setBusy(false))
@@ -60,8 +64,9 @@ export function SkillImportDialog({ onClose, onImported }: { onClose: () => void
     takeFile(e.dataTransfer.files[0])
   }
 
-  return (
-    <Modal title={t('skillsImport.title')} className="ca-rename ca-skimport" onClose={onClose}>
+  const content = choice ? (
+    <SkillPackagePicker choice={choice} onSelect={root => run(() => choice.select(root))} onBack={() => setChoice(null)} />
+  ) : (
       <div className="ca-rename__body" data-testid="skill-import-dialog">
         <button
           type="button"
@@ -87,6 +92,11 @@ export function SkillImportDialog({ onClose, onImported }: { onClose: () => void
         </ul>
         <input ref={fileInput} type="file" accept=".zip,application/zip,.md,text/markdown" hidden data-testid="skill-import-zip-input" onChange={(e) => { takeFile(e.target.files?.[0]); e.target.value = '' }} />
       </div>
+  )
+
+  return (
+    <Modal title={t('skillsImport.title')} className="ca-rename ca-skimport" onClose={onClose}>
+      {content}
     </Modal>
   )
 }
