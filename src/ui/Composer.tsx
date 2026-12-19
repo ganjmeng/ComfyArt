@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useValue, type Editor, type TLShapeId } from 'tldraw'
 
-import { agentModeAtom, attachProjectReference, availableDraftReferences, DOC_ACCEPT, docsAtom, draftAtom, eachLine, eachRuns, extraRefsAtom, looseRefsAtom, generateDirect, isRefShape, kitsAtom, refKindOf, sendToAgent, srcOf, uploadRefs, type RefShape } from '../agent'
+import { agentModeAtom, attachedSources, attachProjectReference, availableDraftReferences, DOC_ACCEPT, docsAtom, draftAtom, eachLine, eachRuns, extraRefsAtom, looseRefsAtom, generateDirect, isRefShape, kitsAtom, refKindOf, sendToAgent, srcOf, uploadRefs, type RefShape } from '../agent'
 
 import { keyMissing, keySettingsOpenAtom, keyStatusAtom, refreshKeyStatus } from '../wavespeedKey'
 import { EachButton, EachRole, useEach } from './EachToggle'
+import { RefThumb } from './RefThumb'
 import { RefFrameButton } from './RefFrameButton'
 import { listAssets, placeAsset, prepareLibraryReference, type AssetItem } from '../assets'
 import { imageUrl } from '../comfy'
@@ -30,7 +31,8 @@ import { SkillForm, skillsOpenAtom } from './SkillsDialog'
 import { MODE_OPTIONS, modeOf } from './modeOptions'
 import { Popover } from './Popover'
 import { t } from '../i18n'
-import { mergeRefIds, referenceSourceKey, removeRefId } from '../refDedupe'
+import { layerKey } from '../layerReference'
+import { mergeRefIds, removeRefId } from '../refDedupe'
 import { uuid } from '../id'
 import { isEnter } from './keys'
 import { IMAGE_MODELS } from '../models'
@@ -60,12 +62,6 @@ function imageName(editor: Editor, s: RefShape) {
 function truncateLabel(name: string, max = 8) {
   const chars = [...name]
   return chars.length > max ? `${chars.slice(0, max).join('')}…` : name
-}
-
-function RefThumb({ editor, s }: { editor: Editor; s: RefShape }) {
-  const kind = refKindOf(s)
-  if (kind === 'audio') return <span className="ca-icon">{Icons.music}</span>
-  return kind === 'video' ? <video src={srcOf(editor, s) ?? ''} muted preload="metadata" /> : <img src={imageUrl(srcOf(editor, s) ?? '')} alt="" />
 }
 
 /** #250: how far the composer bar has to fold so +, voice and send stay inside it.
@@ -126,10 +122,10 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const foot = useFootFit(`${mode}|${draft.length > 0}`)
 
   // #389: selected + @-mentioned → one chip per shape id
-  const looseSources = new Set(loose.map((item) => referenceSourceKey(item.src)))
+  const looseSources = attachedSources(loose, preparedRefs)
   const hasLooseSource = (shape: RefShape) => {
     const src = srcOf(editor, shape)
-    return src !== null && looseSources.has(referenceSourceKey(src))
+    return src !== null && looseSources.has(layerKey(shape, src))
   }
   const refs = mergeRefIds(selected.map((s) => s.id), hidden, extra)
     .map((id) => selected.find((s) => s.id === id) ?? editor.getShape(id))
@@ -325,11 +321,8 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
               {atProject.slice(0, atAllProject ? undefined : AT_GROUP_LIMIT).map((s) => (
                 <button key={`s-${s.id}`} type="button" className="ca-menu__item ca-at-menu__row" onClick={() => { addRef(s.id); clearAt() }}>
                   <span className="ca-at-menu__thumb">
-                    {refKindOf(s) === 'audio'
-                      ? <span className="ca-icon">{Icons.music}</span>
-                      : refKindOf(s) === 'video'
-                        ? <><video src={srcOf(editor, s) ?? ''} muted preload="metadata" /><span className="ca-at-menu__play">{Icons.play}</span></>
-                        : <img src={imageUrl(srcOf(editor, s) ?? '')} alt="" />}
+                    <RefThumb editor={editor} s={s} />
+                    {refKindOf(s) === 'video' && <span className="ca-at-menu__play">{Icons.play}</span>}
                   </span>
                   <span className="ca-menu__grow">{imageName(editor, s)}</span>
                 </button>

@@ -23,7 +23,7 @@ from .assistant_history import assistant_history_message, hide_unanswered_ask_ch
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
-from .plan_quote import CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, canon_key
+from .plan_quote import CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, ReplanRequired, canon_key
 from .skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START
 from .llm_call_guard import chat_timeout_s as _chat_timeout_s
 from .ratio_display import ratio_refusal_display
@@ -1054,7 +1054,8 @@ _PLAN_QUOTE_RULE = (
     "call update_plan, then quote_plan, before any paid tool. quote_plan steps "
     "are {text, tool, model, arguments} for every paid step, using only the "
     "selected model (do not include a fallback model). quote_plan estimates the "
-    "total and does not generate or charge. If it asks the user, wait. If they "
+    "total and does not generate or charge. For separate compositions, plan one count=1 step per "
+    "image with the shared references and a distinct visual brief. If it asks the user, wait. If they "
     "decline, stop and do not retry. If it says to start, call each paid tool "
     "with the same arguments. When a step is a follow-up view, back panel, detail shot, "
     "or scene extension of an image already placed on the canvas, include that placed shape id "
@@ -3460,6 +3461,19 @@ class LocalLlmProvider(AgentProvider):
                 if requires_start:
                     quote_options["force_confirm"] = True
                 quote = await self._quote_steps(steps, lang, **quote_options)
+            except ReplanRequired as e:
+                # Return a tool result to the planner. Do not authorize sibling steps,
+                # split the call ourselves, or treat this as a provider failure.
+                if loop.get("image_replan"):
+                    quote_error = ("该模型每次只能生成一张图。多图计划未能分步，已暂停，未提交本组图片。"
+                                   if lang == "zh" else
+                                   "This model returns one image per call. The plan still groups images "
+                                   "in one step. Paused without submitting this group.")
+                    decision = "error"
+                else:
+                    loop["image_replan"] = True
+                    quote_error = f"[tool error] {e}"
+                    decision = "replan"
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
                 quote_error = f"[error] {type(e).__name__}: {e}"
@@ -3640,6 +3654,11 @@ class LocalLlmProvider(AgentProvider):
             if chunks[i] is not None:
                 continue
             name = it["name"]
+            if decision == "replan" and (name == QUOTE_TOOL or name in PAID_TOOLS):
+                # Planner feedback only. No tool ran, so there is no failure row
+                # or paid attempt to show the user or count in the final check.
+                chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or name, "content": quote_error}]
+                continue
             if name == QUOTE_TOOL:
                 if it is quote_item:
                     it["args"] = {**it["args"], "steps": [

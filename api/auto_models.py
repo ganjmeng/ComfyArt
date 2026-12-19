@@ -838,6 +838,7 @@ _SHORT = {
     "openai/gpt-image-2.5-sunburst/edit": "GPT Image 2.5 Sunburst",
     "openai/gpt-image-2.5-flare/text-to-image": "GPT Image 2.5 Flare",
     "openai/gpt-image-2.5-flare/edit": "GPT Image 2.5 Flare",
+    "google/nano-banana-3/text-to-vector": "Nano Banana 3 SVG",
     "google/nano-banana-2.1/text-to-image": "Nano Banana 2.1",
     "google/nano-banana-2.1/edit": "Nano Banana 2.1",
     "google/nano-banana-pro/edit": "Nano Banana Pro",
@@ -889,6 +890,18 @@ def user_named_this_model(model: str | None, user_text: str | None) -> bool:
     if not mid or not blob:
         return False
     low = blob.lower()
+    if mid in ("google/nano-banana-3/text-to-image", "google/nano-banana-3/edit"):
+        # This qualifies a model already present on the call. Never infer a
+        # paid model from a prompt alone, a negation or a different release.
+        pattern = (r"(?:(?<![a-z0-9])(?:google/)?nano[ -]?banana[ -]?3|香蕉\s*(?:3|三))"
+                   r"(?![a-z0-9]|\.\d|[一二三四五六七八九十])")
+        for match in re.finditer(pattern, low):
+            prefix = low[:match.start()]
+            if _negated(low, match.start()) or _NEG_ZH.search(prefix.rstrip()):
+                continue
+            if not re.search(r"(?:别|不|禁|勿)\s*(?:使|选|采)?用\s*$", prefix):
+                return True
+        return False
     if mid.lower() in low:
         return True
     name = short_name(mid)

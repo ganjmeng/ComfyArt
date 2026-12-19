@@ -12,6 +12,7 @@ export interface ProjectReference {
   source?: ReferenceSource
   time?: number
   key?: string
+  layerKey?: string
 }
 
 export const referenceKey = (ref: ProjectReference) => ref.key ?? ref.src

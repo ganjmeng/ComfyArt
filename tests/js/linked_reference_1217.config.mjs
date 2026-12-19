@@ -14,9 +14,10 @@ const stubs = {
   `,
   generate: unused(['capRefs', 'createGenerator', 'generate', 'genInfoOf', 'nearestRatio']),
   genOptions: 'export const DURATIONS = [], VIDEO_RATIOS = []',
-  comfy: unused(['uploadImage', 'viewUrl']),
+  comfy: unused(['isViewUrl', 'uploadImage', 'viewUrl']),
   notices: unused(['currentProject']),
   jobs: `
+    export const mediaAsset = () => null
     export const fileSrc = (editor, shape) => editor.getAsset(shape.props.assetId)?.props.src ?? null
     export const placeMedia = () => undefined
     export const toMedia = () => undefined
@@ -46,7 +47,7 @@ export default {
   platform: 'node',
   output: { format: 'esm', dir: process.env.OUT, entryFileNames: 'test.mjs' },
   plugins: [{ name: 'in-memory-reference-transport', resolveId(id, importer) {
-    if (!importer || !/(?:agent|projectReferences|canvasSnapshot|memoryBudget)\.ts$/.test(importer) ||
+    if (!importer || !/(?:agent|layerReference|projectReferences|canvasSnapshot|memoryBudget)\.ts$/.test(importer) ||
         !id.startsWith('.')) return null
     const name = path.basename(id)
     return Object.hasOwn(stubs, name) ? `\0ref1217:${name}` : null

@@ -55,26 +55,27 @@ const keep = 'Keep everything else in the image unchanged.'
 export type UpscaleResolution = '2k' | '4k' | '8k'
 const defaultUpscaleResolution = (factor: number): UpscaleResolution => factor === 4 ? '4k' : '2k'
 
-export const upscale = (e: Editor, s: TLImageShape, factor: number, err: ErrorSink, resolution = defaultUpscaleResolution(factor)) =>
+export const upscale = (e: Editor, s: TLImageShape, factor: number, err: ErrorSink, resolution = defaultUpscaleResolution(factor), model?: string) =>
   run(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({
-    feature: 'upscale_image', custom: 'upscale', image: src.image,
+    feature: 'upscale_image', model, custom: model ? undefined : 'upscale', image: src.image,
+    resolution: model ? resolution : undefined,
     params: {
       target_resolution: resolution,
       target_megapixels: Math.round(src.w * src.h * factor * factor / 1e6) || 4,
     },
   })))
 
-export const creativeUpscale = (e: Editor, s: TLImageShape, factor: number, style: string, strength: number, err: ErrorSink, resolution = defaultUpscaleResolution(factor)) =>
+export const creativeUpscale = (e: Editor, s: TLImageShape, factor: number, style: string, strength: number, err: ErrorSink, resolution = defaultUpscaleResolution(factor), model?: string) =>
   run(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({
-    feature: 'upscale_image', model: 'recraft-ai/recraft-creative-upscale', image: src.image, prompt: style,
+    feature: 'upscale_image', model: model || 'recraft-ai/recraft-creative-upscale', resolution: model ? resolution : undefined, image: src.image, prompt: style,
     params: { creativity: strength, target_resolution: resolution },
   })))
 
 export const cutout = (e: Editor, s: TLImageShape, err: ErrorSink) =>
   run(e, s, t('common.removeBackground'), err, (src) => cloud(wsBuilt({ feature: 'remove_background', custom: 'cutout', image: src.image, png: true })))
 
-export const quickEdit = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSink) =>
-  run(e, s, t('common.quickEdit'), err, (src) => cloud(wsBuilt({ feature: 'image_edit', custom: 'edit', image: src.image, prompt, width: src.w, height: src.h })))
+export const quickEdit = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSink, model?: string, resolution?: string) =>
+  run(e, s, t('common.quickEdit'), err, (src) => cloud(wsBuilt({ feature: 'image_edit', model, resolution: resolution ?? (model === 'google/nano-banana-3/edit' ? '1k' : undefined), custom: model ? undefined : 'edit', image: src.image, prompt, width: src.w, height: src.h })))
 
 export const editText = (e: Editor, s: TLImageShape, edits: [string, string][], err: ErrorSink) =>
   run(e, s, t('common.editText'), err, (src) => cloud(wsBuilt({ feature: 'image_edit', custom: 'edit', image: src.image, width: src.w, height: src.h, prompt:
@@ -116,9 +117,9 @@ export const styleTransfer = (e: Editor, s: TLImageShape, style: string, ref: st
   run(e, s, t('common.styleTransfer'), err, (src) => cloud(wsBuilt({ feature: 'image_edit', custom: 'style', image: src.image, images: ref ? [annotated(ref)] : undefined, width: src.w, height: src.h,
     prompt: `Redraw this image in ${style || 'the style of the second image'}${ref && style ? ', matching the style of the second image' : ''}. Keep the composition and subject.` })))
 
-export const splitLayers = (e: Editor, s: TLImageShape, layers: number, prompt: string, err: ErrorSink) =>
-  run(e, s, t('common.splitLayers'), err, (src) => layersGraph(src.image, layers, prompt),
-    { placer: 'layers', extra: (src) => ({ source: src.image, base: src.name }) })
+export const splitLayers = (e: Editor, s: TLImageShape, layers: number, prompt: string, err: ErrorSink, model?: string, resolution?: string) =>
+  run(e, s, t('common.splitLayers'), err, (src) => layersGraph(src.image, layers, prompt, model, resolution),
+    { placer: model === 'google/nano-banana-3/layer-decomposition' ? 'nativeLayers' : 'layers', extra: (src) => ({ source: src.image, base: src.name }) })
 
 export function drawStrokes(ctx: CanvasRenderingContext2D, strokes: Stroke[], w: number, h: number) {
   ctx.lineCap = 'round'

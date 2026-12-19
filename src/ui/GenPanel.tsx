@@ -1,10 +1,10 @@
 import { usd } from '../usd'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useEditor, useValue } from 'tldraw'
 
 import { refKind, thumbUrl, uploadImage, viewUrl, type RefKind } from '../comfy'
 import { planStoryboard } from '../agent'
-import { baseOf, colorsOf, estimateInputsOf, featureModelsOf, generate, refOverflow, lastFrameOf, motionOf, refsOf, scenesOf, speechOf, targetSize, videoModeOf } from '../generate'
+import { baseOf, cardRefConflict, colorsOf, editSizeModel, estimateInputsOf, featureModelsOf, generate, refOverflow, lastFrameOf, motionOf, refsOf, scenesOf, speechOf, targetSize, videoModeOf } from '../generate'
 import { canvasPickAtom, fillTarget, isMediaRefs, maxRefsOf, type Target } from '../genInputs'
 import { itemImages, libraryAtom } from '../library'
 import { DEFAULT_STRENGTH, modeOf, modesFor, refControlsOf, refModeFor, refModesOf, refStrengthsOf, usableRefs } from '../refModes'
@@ -15,7 +15,7 @@ import { adjustForModel, agentModels, AUTO_IMAGE, AUTO_VIDEO, isVideo, modelOf }
 import { AssetGrid } from './AssetPicker'
 import { ColorPicker } from './ColorPicker'
 import { AdvancedPill } from './GenAdvanced'
-import { ModelPill, SettingsPill } from './GenSettings'
+import { ModelPill, SettingsPill, unsupportedEditSize } from './GenSettings'
 import { Icons } from './icons'
 import { manualModelChoice, type ModelChoice } from '../autoPill'
 import { StoryboardEditor } from './StoryboardEditor'
@@ -64,16 +64,22 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
     const inputs = s ? estimateInputsOf(s) : null
     return inputs ? JSON.stringify(inputs) : ''
   }, [editor, shape?.id])
+  const inputs = useMemo(() => estKey ? JSON.parse(estKey) : null, [estKey])
+  // A reference can change the route without changing the primary model.
+  // Don't quote or submit a different format while the user still sees the old one.
+  const sizeModel = shape ? editSizeModel(shape, inputs) : undefined
+  const refConflict = shape ? cardRefConflict(shape) : ''
+  const sizeConflict = shape ? unsupportedEditSize(shape.props, sizeModel) : ''
   const [estimate, setEstimate] = useState<number | null>(null)
   const [estimated, setEstimated] = useState(false)
   const [estDetail, setEstDetail] = useState<Estimate | null>(null)
   const [unpriced, setUnpriced] = useState(false)  // #159: no price for this tier: no $ number at all
   useEffect(() => {
     setEstimate(null); setUnpriced(false); setEstDetail(null)
-    if (!estKey) return
+    if (!inputs || sizeConflict) return
     let live = true
     // debounced; the backend caches each WaveSpeed quote for 5 minutes
-    const timer = setTimeout(() => { estimateCost(JSON.parse(estKey)).then((e) => {
+    const timer = setTimeout(() => { estimateCost(inputs).then((e) => {
       if (!live) return
       setEstDetail(e); setEstimate(e?.price ?? null); setEstimated(e?.source === 'estimate'); setUnpriced(e?.source === 'unpriced')
       // #825: same model_choice estimate quotes → confirm → card
@@ -85,7 +91,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
       }
     }).catch(() => {}) }, 300)
     return () => { live = false; clearTimeout(timer) }
-  }, [estKey, editor, shape?.id])
+  }, [inputs, sizeConflict, editor, shape?.id])
   if (!shape || !rect || running || canvasPick) return null
   const p = shape.props
   const update = (patch: Partial<GeneratorShape['props']>) => {
@@ -94,7 +100,9 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
       const [w, h] = targetSize(next)
       Object.assign(next, { w, h })
     }
-    editor.updateShape<GeneratorShape>({ id: shape.id, type: shape.type, props: next })
+    editor.updateShape<GeneratorShape>({ id: shape.id, type: shape.type, props: next,
+      ...(patch.resolution && shape.meta.editResolution ? { meta: { ...shape.meta, editResolution: null } } : {}),
+    })
   }
   // #953: the source follows the user's action, not the model id. A model-menu pick or Auto
   // off is a manual pick even when the id equals the earlier Auto pick; Auto on drops the
@@ -208,7 +216,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   }
   const gifBlocked = !!gifSpec(shape.meta) && (refs.length > 0 || !!base)
   const submit = () => {
-    if (!ready) return
+    if (!ready || sizeConflict || refConflict) return
     if (gifBlocked) {
       onError(t('imageToolbar.gifUnsupported'))
       return
@@ -224,7 +232,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   const floor = dockTop - GAP - size.h
   const top = Math.max(EDGE, Math.min(rect.b + GAP, floor))
   const model = modelOf(p.workflow) ?? modelOf(video ? AUTO_VIDEO : AUTO_IMAGE)!
-  const overflow = video ? null : refOverflow(shape)
+  const overflow = video || refConflict ? null : refOverflow(shape)
   const available = modesFor(model)
   const modeFor = (src: string) => refModeFor(model, modes[src])?.id
   const used = usableRefs(model, refs, modes).map((r) => r.src)
@@ -324,13 +332,13 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
           }
         }}
       />}
-      {(adjusted || overflow != null || gifBlocked) && (
+      {(refConflict || sizeConflict || adjusted || overflow != null || gifBlocked) && (
         <div className="ca-gen__notice" role="status" data-testid={gifBlocked ? 'gif-still-unsupported' : 'gen-notice'}>
-          {[gifBlocked && t('imageToolbar.gifUnsupported'), adjusted && t('genPanel.adjusted'), overflow != null && t('genPanel.refsCapped', overflow)].filter(Boolean).join(' · ')}
+          {[refConflict, sizeConflict && t('genPanel.editSize', sizeConflict), gifBlocked && t('imageToolbar.gifUnsupported'), adjusted && t('genPanel.adjusted'), overflow != null && t('genPanel.refsCapped', overflow)].filter(Boolean).join(' · ')}
         </div>
       )}
       <div className="ca-gen__foot">
-        <SettingsPill p={p} video={video} quality={!!model.steps} tiers={model.qualities} caps={model} update={update} complexities={model.complexities} complexity={typeof shape.meta.complexity === 'string' ? shape.meta.complexity : ''} onComplexity={(c) => setMeta({ complexity: c || null })} gif={gifSpec(shape.meta)} onGif={(g) => setMeta({ gif: g, ...(g ? { svg: null } : {}) })} svg={svgSpec(shape.meta)} onSvg={(s) => { setMeta({ svg: s, ...(s ? { gif: null } : {}) }); if (s) update({ count: 1 }) }} />
+        <SettingsPill p={p} video={video} quality={!!model.steps} tiers={model.qualities} caps={sizeModel ?? model} update={update} complexities={model.complexities} complexity={typeof shape.meta.complexity === 'string' ? shape.meta.complexity : ''} onComplexity={(c) => setMeta({ complexity: c || null })} gif={gifSpec(shape.meta)} onGif={(g) => setMeta({ gif: g, ...(g ? { svg: null } : {}) })} svg={svgSpec(shape.meta)} onSvg={(s) => { setMeta({ svg: s, ...(s ? { gif: null } : {}) }); if (s) update({ count: 1 }) }} />
         <AdvancedPill shape={shape} model={model} setMeta={setMeta} />
         <div className="ca-gen__spacer" />
         <ModelPill video={video} model={model} picks={featureModelsOf(shape)}
@@ -359,7 +367,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
           }} />
         {unpriced && estimate == null && <span className="ca-gen__est" data-testid="ws-estimate" title={t('wsKey.unpriced')}>{t('wsKey.unpricedTag')}</span>}
         {estimate != null && <span className="ca-gen__est" data-testid="ws-estimate" title={[estDetail?.provider && estDetail?.model ? `${estDetail.provider}/${estDetail.model}` : estDetail?.model, estimated ? t('wsKey.estimated', `$${estimate}`) : t('wsKey.estimate', `$${estimate}`), estDetail?.tier].filter(Boolean).join(' · ')}>{`${estimated ? `${t('wsKey.estimatedTag')} ` : ''}≈$${usd(estimate)}${estDetail?.tier ? ` · ${estDetail.tier}` : ''}`}</span>}
-        <button type="button" className="ca-gen__send" disabled={!ready || noCredit} title={noCredit ? t('wsKey.needCredit') : estimate != null ? `${t('common.generate')} · ${t('wsKey.estimate', `$${estimate}`)}` : t('common.generate')} onClick={submit}>
+        <button type="button" className="ca-gen__send" disabled={!ready || noCredit || !!sizeConflict || !!refConflict} title={noCredit ? t('wsKey.needCredit') : estimate != null ? `${t('common.generate')} · ${t('wsKey.estimate', `$${estimate}`)}` : t('common.generate')} onClick={submit}>
           <span className="ca-icon">{Icons.send}</span>
         </button>
       </div>

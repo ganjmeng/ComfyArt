@@ -6,6 +6,7 @@ import { capRefs, createGenerator, generate, genInfoOf, nearestRatio } from './g
 import { DURATIONS, VIDEO_RATIOS } from './genOptions'
 import { uploadImage, viewUrl, type RefKind } from './comfy'
 import { fileSrc, placeMedia, toMedia, type ErrorSink } from './jobs'
+import { layerKey, prepareLayers } from './layerReference'
 import { describeItem, itemImages, linkedKit, type LibraryItem } from './library'
 import { ask, ocrLines, parseJson, transcribeFile } from './llm'
 import { readLocal } from './localPrefs'
@@ -44,6 +45,16 @@ export function availableDraftReferences(draft: LooseRef[], prepared: ProjectRef
     const [item] = matches
     return [{ ...ref, name: referenceName(item), referenceKey: referenceKey(item) }]
   })
+}
+
+export function attachedSources(draft: LooseRef[], prepared: ProjectReference[]) {
+  const sources = new Map<string, number>()
+  for (const [index, item] of draft.entries()) {
+    sources.set(referenceSourceKey(item.src), index + 1)
+    const card = prepared.find(r => item.referenceKey === referenceKey(r) && r.src === item.src)
+    if (card?.layerKey) sources.set(card.layerKey, index + 1)
+  }
+  return sources
 }
 
 export function attachProjectReference(ref: ProjectReference, { keepExistingPurposeFrom }: {
@@ -160,18 +171,18 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   if (frame) {
     const { media, notes } = refFrameContents(editor, frame)
     const attached = looseDraft.length + canvas.length
-    const originalPositions = new Map(looseDraft.map((ref, index) => [referenceSourceKey(ref.src), index + 1]))
+    const originalPositions = attachedSources(looseDraft, prepared)
     const chosenPositions = new Map(canvas.map(({ shape }, index) => [shape.id, looseDraft.length + index + 1]))
-    for (const [index, { src, kind }] of canvas.entries()) {
+    for (const [index, { shape, src, kind }] of canvas.entries()) {
       if (kind !== 'image') continue
-      const source = referenceSourceKey(src)
+      const source = layerKey(shape, src)
       if (!originalPositions.has(source)) originalPositions.set(source, looseDraft.length + index + 1)
     }
     const reused = new Set<number>()
     for (const item of media.filter(isRefShape).flatMap(resolveCanvasRef)) {
       // Chosen items keep their order. Only images added by the linked frame are deduplicated.
       const { shape, src, kind } = item
-      const source = kind === 'image' ? referenceSourceKey(src) : null
+      const source = kind === 'image' ? layerKey(shape, src) : null
       const position = chosenPositions.get(shape.id) ?? (source !== null ? originalPositions.get(source) : undefined)
       if (position !== undefined) {
         if (position <= attached) reused.add(position)
@@ -187,9 +198,11 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     const said = notes.length ? ` Notes in it: ${notes.map((n) => `"${n}"`).join('; ')}.` : ''
     if (items || existing || said) context = [context, `[Linked reference frame "${frame.props.name}" (${frame.id}): follow it as the reference for this work.${items}${existing}${said}]`].filter(Boolean).join('\n')
   }
+  const chat = chatIdAtom.get()
+  const images = await prepareLayers(editor, canvas.map(item => item.shape))
   const canvasRefs = await Promise.all(canvas.map(async ({ shape, src, kind }) => {
     const transcript = kind === 'audio' ? await transcribeFile(src).catch(() => '') : ''
-    return { id: shape.id, src, name: mediaName(editor, shape), kind, ...(transcript ? { transcript } : {}) }
+    return { id: shape.id, src: images.get(shape) ?? src, name: mediaName(editor, shape), kind, ...(transcript ? { transcript } : {}) }
   }))
   const loose = looseDraft.map((l, i) => {
     const ref = l.referenceKey ? prepared.find((item) => referenceKey(item) === l.referenceKey && item.src === l.src) : undefined
@@ -220,6 +233,7 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   // #978: the selected template's prompt travels with the skill in the message body — one boundary for every
   // skill, and the agent is guaranteed to read it (unlike a UI-only selection). No template → payload unchanged.
   const preset = skill ? selectedPresetPrompt(skill, text) : null
+  if (editor.isDisposed || chatIdAtom.get() !== chat) return
   await sendMessage({
     text,
     refs: sent,
@@ -259,14 +273,15 @@ export interface DirectRun { refs: RefShape[]; prompt: string; near?: TLShapeId;
 
 const RESULT_GAP = 40
 
-function startDirect(editor: Editor, run: DirectRun, video: boolean, onError: ErrorSink): BotBlock {
+function startDirect(editor: Editor, run: DirectRun, video: boolean, onError: ErrorSink, images: Map<TLShape, string>): BotBlock {
   const refs = run.refs.filter((r): r is TLImageShape => r.type === 'image')
   const settings = directSettings(video ? 'video' : 'image')
   const picked = settings.ratio ?? (video ? VIDEO_RATIOS[0] : '1:1')
   const ratio = video && refs[0] ? nearestRatio(refs[0].props.w / refs[0].props.h, VIDEO_RATIOS) : picked
   const media = video && run.refs.some((r) => r.type !== 'image')
-  const own = run.refs.flatMap((r) => srcOf(editor, r) ?? [])
-  const srcs = media ? capRefs([...own, ...(run.loose ?? [])]) : [...refs.flatMap((r) => srcOf(editor, r) ?? []), ...(run.loose ?? [])].slice(0, video ? 1 : undefined)
+  const source = (r: RefShape) => images.get(r) ?? srcOf(editor, r) ?? []
+  const own = run.refs.flatMap(source)
+  const srcs = media ? capRefs([...own, ...(run.loose ?? [])]) : [...refs.flatMap(source), ...(run.loose ?? [])].slice(0, video ? 1 : undefined)
   const near = run.near && editor.getShapePageBounds(run.near)
   const holder = createGenerator(editor, video, { ...settings, prompt: run.prompt, ratio }, false, near ? [near.x, near.maxY + RESULT_GAP] : undefined)
   if (srcs.length) editor.updateShape<GeneratorShape>({ id: holder, type: GENERATOR, meta: { refs: srcs, ...(media ? { videoMode: 'refs' } : {}) } })
@@ -289,7 +304,10 @@ export function eachRuns(refs: RefShape[], targets: RefShape[], promptFor: (runR
 }
 
 export async function generateDirect(editor: Editor, text: string, runs: DirectRun[], video: boolean, onError: ErrorSink) {
-  const blocks = runs.map((run) => startDirect(editor, run, video, onError))
+  const chat = chatIdAtom.get()
+  const images = await prepareLayers(editor, runs.flatMap(run => run.refs))
+  if (editor.isDisposed || chatIdAtom.get() !== chat) return
+  const blocks = runs.map((run) => startDirect(editor, run, video, onError, images))
   if (botEnabledAtom.get()) await logDirect(text, blocks)
 }
 

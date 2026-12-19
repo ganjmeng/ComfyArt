@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 
+NANO_VECTOR = "google/nano-banana-3/text-to-vector"
 FLARE_T2I = "openai/gpt-image-2.6-flare/text-to-image"
 SUNBURST_T2I = "openai/gpt-image-2.6-sunburst/text-to-image"
 FLARE_EDIT = "openai/gpt-image-2.6-flare/edit"
@@ -120,6 +121,8 @@ def wants_gif(inputs: dict) -> bool:
 
 def requests_gif(inputs: dict) -> bool:
     """Explicit gif, unless a different output_format was set. Otherwise the prompt."""
+    if inputs.get("model") == NANO_VECTOR:
+        return False
     fmt = _fmt(inputs)
     if fmt:
         return fmt == "gif"

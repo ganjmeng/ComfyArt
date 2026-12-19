@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useEditor, useValue, type TLShapeId } from 'tldraw'
 
-import { eachLine, eachRuns, generateDirect, isRefShape, refKindOf, sendToAgent, srcOf, type RefShape } from '../agent'
+import { eachLine, eachRuns, generateDirect, isRefShape, refKindOf, sendToAgent, type RefShape } from '../agent'
 import { botEnabledAtom } from '../bot'
-import { imageUrl } from '../comfy'
+import { RefThumb } from './RefThumb'
 import { canvasChatAtom, promptFor, renumber, tagOf } from '../canvasChat'
 import { errorText } from '../jobs'
 import { EachButton, EachRole, useEach } from './EachToggle'
@@ -14,12 +14,6 @@ import { t } from '../i18n'
 const WIDTH = 440
 const GAP = 16
 const EDGE = 8
-
-function Thumb({ s, src }: { s: RefShape; src: string }) {
-  const kind = refKindOf(s)
-  if (kind === 'audio') return <span className="ca-icon">{Icons.music}</span>
-  return kind === 'video' ? <video src={src} muted preload="metadata" /> : <img src={imageUrl(src)} alt="" />
-}
 
 export function CanvasChat({ onError }: { onError: (msg: string) => void }) {
   const editor = useEditor()
@@ -91,7 +85,7 @@ export function CanvasChat({ onError }: { onError: (msg: string) => void }) {
         <div className="ca-cchat__refs">
           {refs.map((s, i) => (
             <span key={s.id} className="ca-chip ca-chip--image" data-audio={refKindOf(s) === 'audio' || undefined}>
-              <Thumb s={s} src={srcOf(editor, s) ?? ''} />
+              <RefThumb editor={editor} s={s} />
               <span className="ca-cchat__num">{i + 1}</span>
               <button type="button" title={t('common.remove')} onClick={() => remove(s.id)}>{Icons.close}</button>
               {each.on && refs.length > 1 && <EachRole shared={each.isShared(s.id)} onToggle={() => each.toggleShared(s.id)} />}
