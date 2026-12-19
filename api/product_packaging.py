@@ -536,14 +536,17 @@ def record_wait(result: object, *, relay: asyncio.Lock | None = None) -> str:
     holder = str(lock.get("anchor_holder") or "")
     if lock["anchor"] or not holder or not isinstance(result, dict):
         return str(lock.get("anchor") or "")
-    for row in result.get("results") or []:
+    from ..bot.generation_bind import unique_wait_placements
+
+    rows = result.get("results") or []
+    target = unique_wait_placements(rows).get(holder)
+    for row in rows:
         if (not isinstance(row, dict) or row.get("id") != holder or row.get("status") != "done"
                 or row.get("placed") is not True or row.get("generation_succeeded") is False):
             continue
-        shapes = row.get("shapes") or []
-        if isinstance(shapes, list) and len(shapes) == 1 and isinstance(shapes[0], str) and shapes[0].startswith("shape:"):
-            lock["anchor"] = shapes[0]
-            return lock["anchor"]
+        if target and target.startswith("shape:") and row.get("shapes") == [target]:
+            lock["anchor"] = target
+            return target
     if _voided_anchor(lock, result):
         # Keep the original product refs and remember the old holder for submit deduplication.
         lock["n"] = 0

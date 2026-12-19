@@ -397,6 +397,46 @@ def test_followup_quote_prices_and_pins_the_placed_anchor(monkeypatch, relay):
 
 # --- #963: the built-in agent's plan gate must accept the real anchor ---------------------
 
+def test_anchor_and_wait_annotation_require_one_consistent_placement(monkeypatch, relay):
+    chat, answers = _chat()
+    _seed(chat["id"], answers)
+    quote, _, _ = _quote(chat["id"], _steps())
+    gate = _PlanGate(chat["id"])
+    gate.allow(quote, True)
+    anchor, extension = _actual_calls()[:2]
+    other = {**extension, "refs": [PRODUCT, WRONG_ANCHOR]}
+    _execute(chat["id"], [anchor])
+
+    row = {"id": ANCHOR_HOLDER, "status": "done", "placed": True, "delivered": 1,
+           "urls": [WAIT_URL], "shapes": [ANCHOR]}
+    copy_row = {**row, "shapes": [WRONG_ANCHOR]}
+
+    def poll(*rows):
+        async def reply(*args, **kwargs):
+            return {"results": copy.deepcopy(list(rows))}
+
+        monkeypatch.setattr(canvas, "submit_command", reply)
+        return _wait(chat["id"], [ANCHOR_HOLDER])["results"]
+
+    for rows in (
+        [{**row, "shapes": [ANCHOR, WRONG_ANCHOR]}],
+        [{**row, "shapes": [WRONG_ANCHOR, ANCHOR]}],
+        [row, copy_row], [copy_row, row],
+        [row, {**row, "urls": [WRONG_URL]}],
+        [{**row, "delivered": 2, "urls": [WAIT_URL, WRONG_URL]}],
+    ):
+        results = poll(*rows)
+        assert gate.blocks("generate_image", extension) and gate.blocks("generate_image", other)
+        assert all("shape_id" not in item for item in results)
+        assert [item["shapes"] for item in results] == [item["shapes"] for item in rows]
+
+    assert [r["shape_id"] for r in poll(row, row)] == [ANCHOR, ANCHOR]
+    assert not gate.blocks("generate_image", extension)
+    poll(copy_row, row)
+    assert not gate.blocks("generate_image", extension) and gate.blocks("generate_image", other)
+    assert len(SENT) == 1
+
+
 def test_plan_gate_binds_the_placed_anchor_and_stays_strict(relay):
     """#963: the gate accepts image 2-4 only when their 2nd ref is the anchor placed this turn.
 

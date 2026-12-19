@@ -30,6 +30,30 @@ def _shape_ids(value: object) -> list[str]:
     return [str(i) for i in _ids(value) if i]
 
 
+def unique_wait_placements(rows: list) -> dict[str, str]:
+    """Infer a single canvas target per job, independent of receipt and copy order."""
+    placements = {}
+    for row in rows:
+        if not isinstance(row, dict) or row.get("status") == "running":
+            continue
+        job = row.get("id") or row.get("job_id")
+        if not isinstance(job, str) or not job:
+            continue
+        shapes = set(_shape_ids(row.get("shapes")))
+        urls = row.get("urls", [])
+        # Older receipts omit URLs. When present, the file must also be unambiguous.
+        candidate = None
+        if (len(shapes) == 1 and row.get("delivered", 1) == 1
+                and row.get("status", "done") == "done" and row.get("job_id", job) == job
+                and isinstance(urls, list) and len(urls) <= 1
+                and not row.get("error") and row.get("placed") is not False
+                and row.get("generation_succeeded") is not False):
+            candidate = (shapes.pop(), urls[0] if urls else None)
+        if placements.setdefault(job, candidate) != candidate:
+            placements[job] = None
+    return {job: value[0] for job, value in placements.items() if value is not None}
+
+
 def job_descriptors_from_blocks(blocks: list[dict]) -> dict[str, dict]:
     """Map each submitted generate_* job id to `{prompt, label, tool}`.
 
@@ -84,6 +108,7 @@ def annotate_wait_generation_results(payload: dict, blocks: list[dict]) -> dict:
     results = payload.get("results")
     if not isinstance(results, list):
         return payload
+    placements = unique_wait_placements(results)
     for item in results:
         if not isinstance(item, dict):
             continue
@@ -97,14 +122,9 @@ def annotate_wait_generation_results(payload: dict, blocks: list[dict]) -> dict:
         label = meta.get("label") or item.get("label") or ""
         if label:
             item["label"] = label
-        shapes = item.get("shapes")
-        shape_id = item.get("shape_id") or ""
-        if not shape_id:
-            ids = _shape_ids(shapes)
-            if ids:
-                shape_id = ids[0]
-            elif isinstance(shapes, list) and shapes and isinstance(shapes[0], str):
-                shape_id = shapes[0]
+        shape_id = item.get("shape_id")
+        if not shape_id and item.get("status") != "running":
+            shape_id = placements.get(job_id)
         if shape_id:
             item["shape_id"] = str(shape_id)
     return payload
