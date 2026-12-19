@@ -2542,7 +2542,8 @@ def _pack_comparison_views(calls: list[dict]) -> None:
         if key.startswith("pair:"):
             if not (isinstance(ids, list) and len(ids) == 1 and _canvas_handle(ids[0])):
                 return
-        elif not (detail or _single_review_reference(view["args"])):
+        # A contact sheet already occupies one slot, including all its tile labels.
+        elif not (detail or _single_review_reference(view["args"]) or key.startswith("sheet:")):
             return
     # Only the two-size view changes representation. A bundled reference must
     # still be fetched on every read, even when its path hasn't changed.
@@ -3942,7 +3943,8 @@ class LocalLlmProvider(AgentProvider):
                             and isinstance(ids, list) and len(ids) == 1 and _canvas_handle(ids[0])):
                         item["serial_view"] = (args, _json_obj(result_text) or {}, images, caption)
                     elif len(parts) == 1 and (
-                        (item.get("native_crop") and _native_detail_request(args))
+                        sheet is not None
+                        or (item.get("native_crop") and _native_detail_request(args))
                         or (_single_review_reference(args) and ("skill_image" in args or ids[0].startswith("loose:")))
                     ):
                         item["serial_view"] = None

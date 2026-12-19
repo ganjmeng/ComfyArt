@@ -471,6 +471,9 @@ async def test_review_keeps_both_thumbnail_pairs(monkeypatch, case):
     {"ids": ["loose:1"]},
     *[dict(ids=[target], crop=dict(x=12, y=16, width=80, height=40))
       for target in ("shape:poster", "loose:1")],
+    pytest.param(dict(ids=["loose:1", "shape:poster"], contact_sheet=True, tile_crops=[
+        dict(x=12, y=16, width=80, height=40), dict(x=24, y=8, width=72, height=36),
+    ]), id="mixed-crop-sheet"),
 ])
 async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_first, reference_args, serial):
     from ComfyArt.bot.local_llm import _tool_image_parts, _tool_images, planner_image_url
@@ -481,6 +484,9 @@ async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_
     views = [reference, pair] if reference_first else [pair, reference]
     reference_receipt = dict(reference[1], width=80, height=40)
     is_crop = "crop" in reference_args
+    is_sheet = "tile_crops" in reference_args
+    reference_size = (168, 44) if is_sheet else (80, 40)
+    sheet_caption = "Sheet tiles in request order (render px): 80x40, 72x36."
     if is_crop:
         reference_receipt.pop("ids")
         reference_receipt.update(id=reference_args["ids"][0], source_width=640, source_height=320)
@@ -492,9 +498,20 @@ async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_
         Image.new("RGB", size, color).save(buf, "PNG")
         return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
+    if is_sheet:
+        tiles = [
+            (sid, png((crop["width"], crop["height"]), color).split(",")[1],
+             dict(crop=crop, source_width=640, source_height=320, **canvas.crop_measurements(640, 320, **crop)))
+            for sid, crop, color in zip(reference_args["ids"], reference_args["tile_crops"], ["lime", "purple"])
+        ]
+        reference_receipt = canvas._compose_sheet(tiles, columns=2, side=84, compact=True)
+        reference_png = "data:image/png;base64," + reference_receipt.pop("_images")[0]["data"]
+    else:
+        reference_png = png(reference_size, "lime")
+
     def render(name, args, n):
         if args == reference_args:
-            return json.dumps(reference_receipt), [png((80, 40), "lime" if n <= 2 else "yellow")]
+            return json.dumps(reference_receipt), [reference_png if n <= 2 else png(reference_size, "yellow")]
         return json.dumps(pair_receipt), [png((96, 48), "red"), png((320, 160), "blue")]
 
     steps = [calls(view) for view in views] if serial else [calls(*views)]
@@ -512,12 +529,14 @@ async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_
         (parts,) = [parts for msg in rig.requests[1] if (parts := _tool_image_parts(msg))]
         assert "tool_call_id=t0" in parts[0]["text"]
         if reference_first:
-            expected_images = [png((80, 40), "lime")]
+            expected_images = [reference_png]
+            if is_sheet:
+                assert sheet_caption in parts[0]["text"]
         else:
             assert "First thumbnail, then overview." in parts[0]["text"]
             expected_images = [png((96, 48), "red"), png((320, 160), "blue")]
         assert [part["image_url"]["url"] for part in parts[1:]] == [
-            planner_image_url(url, review_detail=is_crop and reference_first) for url in expected_images
+            planner_image_url(url, review_detail=(is_crop or is_sheet) and reference_first) for url in expected_images
         ]
 
     combined = rig.requests[-2]
@@ -538,6 +557,8 @@ async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_
     assert len(pair_parts) == len(reference_parts) == 2
     if is_crop:
         assert f"{reference_args['ids'][0]} (12,16) 80x40" in reference_parts[0]["text"]
+    if is_sheet:
+        assert sheet_caption in reference_parts[0]["text"]
     assert "thumbnail 96x48" in pair_parts[0]["text"] and "overview 320x160" in pair_parts[0]["text"]
 
     def pixels(request, reference_color):
@@ -546,21 +567,26 @@ async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_
             url = part["image_url"]["url"]
             with Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))) as image:
                 sizes.append(image.size)
-                if image.size == (80, 40):
+                if image.size == reference_size:
                     assert image.getpixel((40, 20)) == pytest.approx(reference_color, abs=3)
+                    if is_sheet:
+                        assert image.getpixel((120, 20)) == pytest.approx((128, 0, 128), abs=3)
                 else:
                     assert image.size == (320, 216)
                     assert image.getpixel((48, 24)) == pytest.approx((255, 0, 0), abs=3)
                     assert image.getpixel((160, 136)) == pytest.approx((0, 0, 255), abs=3)
-        assert sorted(sizes) == [(80, 40), (320, 216)]
+        assert sorted(sizes) == [reference_size, (320, 216)]
 
     pixels(combined, (0, 255, 0))
-    assert reference_parts[1]["image_url"]["url"] == planner_image_url(
-        png((80, 40), "lime"), review_detail=is_crop
-    )
+    reference_url = planner_image_url(reference_png, review_detail=is_crop or is_sheet)
+    assert reference_parts[1]["image_url"]["url"] == reference_url
+    if is_sheet:
+        assert reference_url != planner_image_url(reference_png)
     skill_preview = "skill_image" in reference_args
     assert rig.mcp == ([*views, reference] if skill_preview else views)
     pixels(rig.requests[-1], (255, 255, 0) if skill_preview else (0, 255, 0))
+    if is_sheet:
+        assert reference_url in [part["image_url"]["url"] for part in _tool_images(rig.requests[-1])]
 
 
 def test_same_design_pair_only_combines_with_a_native_detail():
