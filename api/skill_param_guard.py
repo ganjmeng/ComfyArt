@@ -321,8 +321,9 @@ def context_from_chat(chat_id: str) -> GenContext:
     skill_at = -1
     uploads_from = 0
     for i, msg in enumerate(messages):
+        # A queued or aborted user message has not reached the running agent.
         if msg.get("role") == "user" and msg.get("status", "done") != "done":
-            continue  # Queued or aborted before dispatch.
+            continue
         blocks = msg.get("blocks") or []
         if not isinstance(blocks, list):
             blocks = []
