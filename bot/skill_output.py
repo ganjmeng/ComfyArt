@@ -965,7 +965,32 @@ USER_RATIOS["ppt-visual"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
-_EXPLICIT_RATIO_994 = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)(?![\d.])")
+_EXPLICIT_RATIO_994 = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)(?!\d|\.\d)")
+
+
+# Event copy and canvas ratios can use the very same digits. A single
+# clock-shaped number needs a time cue: "render at 9:16" is still a ratio.
+_CLOCK = r"(?:[01]?\d|2[0-3])[:：][0-5]\d"
+_TIME_RANGE = re.compile(rf"(?<![\d.]){_CLOCK}[ \t]*[-–—~至][ \t]*{_CLOCK}(?!\d|\.\d)")
+_TIME_BEFORE = re.compile(
+    r"(?:时间|入场|开场|开演|开幕|开始|结束|上午|下午|晚上|"
+    r"\b(?:doors(?: open)?|starts?|ends?|time)(?: at)?)[ \t:：]*$", re.I,
+)
+_TIME_AFTER = re.compile(
+    r"^[ \t]*(?:[ap]\.?m\b|(?:入场|开场|开演|开幕|开始|结束)(?!\w)|(?:doors|starts|ends)\b)", re.I,
+)
+
+
+def _ratio_matches(pattern: re.Pattern, text: str):
+    # Keep offsets into the original brief for frame and scope detection.
+    text = _TIME_RANGE.sub(lambda m: " " * len(m.group()), text)
+    for match in pattern.finditer(text):
+        if re.fullmatch(_CLOCK, match.group()):
+            start, end = match.span()
+            if (_TIME_BEFORE.search(text[max(0, start - 32):start])
+                    or _TIME_AFTER.match(text[end:end + 16])):
+                continue
+        yield match
 
 
 def requested_ratio_994(user_text: object) -> str | None:
@@ -973,7 +998,7 @@ def requested_ratio_994(user_text: object) -> str | None:
     skip an unsupported/decimal ratio and silently choose a later default."""
     from fractions import Fraction
     text = own_user_text(user_text)
-    for match in _EXPLICIT_RATIO_994.finditer(text):
+    for match in _ratio_matches(_EXPLICIT_RATIO_994, text):
         if re.search(r"(?:\bnot|不要|不是|别用)\s*$", text[:match.start()], re.I):
             continue
         a, b = map(Fraction, match.groups())
@@ -999,7 +1024,7 @@ def ratio_refusal_994(ratio: str) -> dict:
 
 
 _RATIO_WORDS = {"横版": "16:9", "竖版": "9:16", "方图": "1:1", "正方形": "1:1"}
-_RATIO_RE = re.compile(r"(?<![\d.])(\d{1,2})\s*[:：]\s*(\d{1,2})(?![\d.])")
+_RATIO_RE = re.compile(r"(?<![\d.])(\d{1,2})\s*[:：]\s*(\d{1,2})(?!\d|\.\d)")
 # Text the app adds to the user turn (skill start hint, output lock); never the user's own words.
 _INJECTED_RE = re.compile(r"Use the ComfyArt skill [\s\S]*?then follow those instructions\.|Output lock:[^\n]*")
 # #978 HOLD: the selected template prompt is also app-added text, not the user's words. Size/ratio parsing
@@ -1068,7 +1093,7 @@ def user_ratio(sid: str, user_text: object) -> str | None:
         return None
     # #978 HOLD: user_text may be the whole provider turn, including our template block; strip it first.
     text = own_user_text(user_text)
-    for m in _RATIO_RE.finditer(text):
+    for m in _ratio_matches(_RATIO_RE, text):
         r = f"{int(m.group(1))}:{int(m.group(2))}"
         if r in table:
             return r
@@ -1168,7 +1193,7 @@ def _agent_plan_pixels(sid: str) -> dict[str, tuple[int, int]]:
 
 def _ratios_in_text(text: str, table: dict) -> list[tuple[str, int, int]]:
     found = []
-    for match in _RATIO_RE.finditer(text):
+    for match in _ratio_matches(_RATIO_RE, text):
         ratio = f"{int(match.group(1))}:{int(match.group(2))}"
         if ratio in table:
             found.append((ratio, match.start(), match.end()))

@@ -334,6 +334,18 @@ def test_u4_single_round_forces_the_users_ratio(sid):
     assert (out["width"], out["height"], out["ratio"]) == _fallback_pixels(sid, "16:9") + ("16:9",)
 
 
+def test_agent_plan_uses_the_canvas_ratio_after_an_admission_time():
+    sid = "style-transfer"
+    text = "09:16 入场，画幅 4:5."
+    assert "ratio=4:5" in run_hint(sid, text)
+    chat = apply_generate(
+        {"skill": sid, "prompt": "one", "ratio": "9:16"}, sid, user_text=text, confirmed_images=1,
+    )
+    relay = apply_generate(chat, sid)
+    for out in (chat, relay):
+        assert (out["width"], out["height"], out["ratio"]) == _fallback_pixels(sid, "4:5") + ("4:5",)
+
+
 def test_u4a_row_images_above_1_does_not_force(monkeypatch):
     sid = "style-transfer"
     outputs = dict(OUTPUTS)
