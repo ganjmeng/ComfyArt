@@ -234,5 +234,43 @@ if (process.env.SKILL_PAGE_REPORT) {
     instructions: { original: instructions, pages: await readAll() },
     one: await skillTool({ ...query, path: 'reference.md', offset: 2999, limit: 1 }),
   }))
+  const term = 'visual rhythm'
+  const long = '🖌'.repeat(124) + term + '🖌'.repeat(140)
+  skillFiles.set(`${folder(skill.id)}/SKILL.md`, `---\nname: Wire proof\ndescription: |\n  ${long}\ntags:\n  - hidden-tag\n---\nBody`)
+  const found = await skillTool({ action: 'list', query: term }) as { skills: Array<{ id: string; description: string }> }
+  const hit = found.skills.find((item) => item.id === skill.id)
+  assert.ok(hit, 'match the full description before truncating the preview')
+  const preview = hit.description
+  assert.ok(preview.includes(term) && preview.length <= 181)
+  assert.equal(new TextDecoder().decode(strToU8(preview)), preview)
+  assert.deepEqual((await directoryPages({ query: 'hidden-tag' }))[0].skills, [])
+}
+{
+  const ids: string[] = []
+  async function install(slug: string, header: string, name: string, description: string) {
+    const body = 'Check bodymarker before export.'
+    const zip = zipSync({
+      [`${slug}/SKILL.md`]: strToU8(`---\n${header}\n---\n\n${body}`.replace(/\n/g, '\r\n')),
+      [`${slug}/notes.md`]: strToU8('Use resourcemarker for drafts.'),
+    })
+    const { skill } = await importZip(new File([new Uint8Array(zip)], `${slug}.zip`))
+    ids.push(skill.id)
+    const saved = await skillTool({ action: 'read', id: skill.id }) as typeof skill
+    assert.deepEqual([saved.name, saved.description, saved.instructions], [name, description, body])
+  }
+  await install('contact-sheet', 'name: "Contact Sheet"\ndescription: >-\n  Curate a Fieldfolio\n  for 纪实作品.',
+    'Contact Sheet', 'Curate a Fieldfolio for 纪实作品.')
+  await install('caption-guide', 'description: |\n  Edit Fieldfolio captions\n  for 纪实作品.\nname: Caption Guide',
+    'Caption Guide', 'Edit Fieldfolio captions for 纪实作品.')
+  await install('fieldfolio', 'description:\nname: Fieldfolio', 'Fieldfolio', '')
+  const matchingIds = async (query: string, limit?: number) =>
+    (await directoryPages({ query, limit })).flatMap((page) => page.skills.map(({ id }) => id))
+  assert.deepEqual(await matchingIds('纪实作品', 1), ids.slice(0, 2))
+  const ranked = [ids[2], ...ids.slice(0, 2)]
+  assert.deepEqual(await matchingIds(' fIeLdFoLiO ', 1), ranked)
+  assert.deepEqual(await matchingIds('fieldfolio'), ranked)
+  assert.deepEqual(await matchingIds('Fieldfolio for 纪实'), [ids[0]])
+  assert.deepEqual(await matchingIds('bodymarker'), [])
+  assert.deepEqual(await matchingIds('resourcemarker'), [])
 }
 process.exit(0)

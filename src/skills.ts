@@ -916,14 +916,14 @@ const remove = (path: string) => deleteUserFile(`${ROOT}/${path}`)
 // whitespace (incl. newlines) collapses to one space, then the value is JSON-quoted (valid YAML), so colons and
 // quotes survive the round trip and a newline can never end the frontmatter early.
 export function toMarkdown(skill: Skill): string {
-  const name = /^["'|>]|[\r\n]/.test(skill.name) ? JSON.stringify(skill.name) : skill.name
   const desc = skill.description?.replace(/\s+/g, ' ').trim()
+  const name = /^["'>|]|[\r\n]|:\s|\s#/.test(skill.name) ? JSON.stringify(skill.name) : skill.name
   return `---\nname: ${name}\n${desc ? `description: ${JSON.stringify(desc)}\n` : ''}---\n\n${skill.instructions}\n`
 }
 
 function unquote(v: string): string {
   if (v.startsWith('"')) { try { return String(JSON.parse(v)) } catch { /* fall through */ } }
-  return v.replace(/^'(.*)'$/, '$1')
+  return v.startsWith("'") && v.endsWith("'") ? v.slice(1, -1).replace(/''/g, "'") : v
 }
 
 // Only the two top-level display fields are metadata for discovery. Fold YAML
@@ -1105,8 +1105,23 @@ export function unsafeEntryPath(path: string): boolean {
   return path.split('/').some((part) => part === '..')
 }
 
+// Compare roots and store resources using the same spelling, even when a ZIP
+// mixes "a/", "./a/" and "a//". Never turn an unsafe path into a valid one.
+function canonicalEntryPath(raw: string, seen: Set<string>): string {
+  const basename = raw.slice(raw.lastIndexOf('/') + 1)
+  if (!basename || basename === '.' || unsafeEntryPath(raw)) throw new SkillImportError('unreadable')
+  const parts = raw.split('/').filter(part => part && part !== '.')
+  if (parts.some(part => /^[a-zA-Z]:/.test(part))) throw new SkillImportError('unreadable')
+  const path = parts.join('/')
+  // The manifest lookup is case-insensitive, even on case-sensitive storage.
+  const key = path.replace(/(^|\/)SKILL\.md$/i, '$1SKILL.md')
+  if (seen.has(key)) throw new SkillImportError('unreadable')
+  seen.add(key)
+  return path
+}
+
 export interface ImportOptions {
-  /** ZIP / drop dialog: enforce path safety + size limit. Folder import in the manage dialog keeps its old behaviour. */
+  /** ZIP / drop dialog: enforce the size limit and allocate a new ID. All imports validate paths. */
   strict?: boolean
 }
 
@@ -1122,16 +1137,59 @@ export async function freeSkillId(id: string): Promise<string> {
   return `${id}-${n}`
 }
 
-/** Folder and ZIP import read the shallowest SKILL.md and its sibling resources. */
-export async function importEntries(all: SkillEntry[], fallbackName = '', opts: ImportOptions = {}): Promise<{ skill: Skill; skipped: string[] }> {
-  if (opts.strict) {
-    if (all.some((e) => unsafeEntryPath(e.path))) throw new SkillImportError('unreadable')
-    if (all.reduce((n, e) => n + e.file.size, 0) > SKILL_IMPORT_MAX_BYTES) throw new SkillImportError('tooLarge')
+/** Pause before reading or uploading any package in a collection. */
+export class SkillImportChoice extends Error {
+  constructor(
+    readonly roots: readonly string[],
+    readonly select: (root: string) => Promise<{ skill: Skill; skipped: string[] }>,
+  ) {
+    super(t('skillsImport.title'))
   }
-  const entries = all.filter((e) => e.path && !/(^|\/)(__MACOSX|\.DS_Store)(\/|$)/.test(e.path))
-  const md = entries.filter((e) => /(^|\/)SKILL\.md$/i.test(e.path)).sort((a, b) => a.path.split('/').length - b.path.split('/').length)[0]
+}
+
+// A kit can ship its own SKILL.md alongside skills/<name>/SKILL.md. Other
+// nested manifests (e.g. references/SKILL.md) stay with the enclosing skill.
+const MEMBER_DIR = /^skills\/[^/]+\//i
+
+function packageRoots(entries: SkillEntry[]) {
+  const paths = entries.filter(e => /(^|\/)SKILL\.md$/i.test(e.path))
+    .map(e => e.path.slice(0, -'SKILL.md'.length)).sort()
+  const roots = new Set<string>()
+  // Sorted directories include the trailing slash. The archive root is ''.
+  const ancestors: string[] = []
+  for (const path of paths) {
+    while (ancestors.length && !path.startsWith(ancestors.at(-1)!)) ancestors.pop()
+    const parent = ancestors.at(-1)
+    if (parent !== undefined) {
+      const relative = path.slice(parent.length)
+      if (relative.match(MEMBER_DIR)?.[0] !== relative) continue
+    }
+    roots.add(path)
+    ancestors.push(path)
+  }
+  return roots
+}
+
+export async function importEntries(all: SkillEntry[], fallbackName = '', opts: ImportOptions = {}): Promise<{ skill: Skill; skipped: string[] }> {
+  const seen = new Set<string>()
+  const entries = all.map(({ path, file }) => ({ path: canonicalEntryPath(path, seen), file }))
+    .filter(e => !/(^|\/)(__MACOSX|\.DS_Store)(\/|$)/.test(e.path))
+  if (opts.strict && all.reduce((n, e) => n + e.file.size, 0) > SKILL_IMPORT_MAX_BYTES) throw new SkillImportError('tooLarge')
+  const roots = packageRoots(entries)
+  if (roots.size > 1) {
+    throw new SkillImportChoice([...roots], async root => {
+      if (!roots.has(root)) throw new SkillImportError('unreadable')
+      const selected = entries.filter(({ path }) => {
+        if (!path.startsWith(root)) return false
+        const child = path.slice(root.length).match(MEMBER_DIR)?.[0]
+        return !child || !roots.has(root + child)
+      })
+      return importEntries(selected, fallbackName, opts)
+    })
+  }
+  const [root = ''] = roots
+  const md = entries.find(e => e.path.startsWith(root) && /^SKILL\.md$/i.test(e.path.slice(root.length)))
   if (!md) throw opts.strict ? new SkillImportError('noSkillMd') : new Error(t('skills.noSkillMdInFolder'))
-  const root = md.path.replace(/SKILL\.md$/i, '')
   let parsed: { name: string; description: string; instructions: string }
   try { parsed = parseMarkdown(await md.file.text()) } catch { throw opts.strict ? new SkillImportError('unreadable') : new Error(t('skills.noSkillMdInFolder')) }
   const folder = root.replace(/\/$/, '').split('/').pop() || fallbackName
@@ -1168,11 +1226,14 @@ export async function importFolder(list: FileList | File[]): Promise<{ skill: Sk
 /** #463 — list the files of a skill ZIP (directories dropped). Pure: used by tests too. */
 export function zipEntries(bytes: Uint8Array): SkillEntry[] {
   let expandedBytes = 0
+  const seen = new Set<string>()
   // The filter sees the ZIP directory before fflate allocates an output buffer.
   unzipSync(bytes, {
     filter: ({ name, size, originalSize, compression }) => {
       if (name.endsWith('/')) return false
-      if (unsafeEntryPath(name) || !Number.isSafeInteger(originalSize) || originalSize < 0 ||
+      // Check before unzipSync collapses duplicate names into a single key.
+      canonicalEntryPath(name, seen)
+      if (!Number.isSafeInteger(originalSize) || originalSize < 0 ||
         (compression === 0 && size !== originalSize)) {
         throw new SkillImportError('unreadable')
       }
@@ -1404,13 +1465,23 @@ export function searchSkills(skills: Skill[], input: string): Skill[] {
   return exact.concat(direct, related)
 }
 
+// Keep the matching phrase visible even when it falls beyond the first 180 characters.
+function directoryPreview(text: string, match: number) {
+  if (text.length <= 180) return text
+  const start = skillReadBoundary(text, Math.max(0, Math.min(match - 40, text.length - 180)))
+  const end = skillReadBoundary(text, start + (start && start + 180 < text.length ? 179 : 180))
+  return (start ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '')
+}
+
 export async function skillTool(args: Record<string, unknown>): Promise<unknown> {
   if (args.action === 'list') {
     const listed = listedSkills(await loadSkillDefinitions(await installedSkillFolders()))
-    const results = searchSkills(listed, typeof args.query === 'string' ? args.query : '')
+    const query = typeof args.query === 'string' ? args.query.trim().toLowerCase() : ''
+    const results = searchSkills(listed, query)
       .map((s) => {
         const description = directoryDescription(s)
-        const preview = description.length > 180 ? description.slice(0, skillReadBoundary(description, 180)) + '…' : description
+        const named = !query || s.id.toLowerCase().includes(query) || s.name.toLowerCase().includes(query)
+        const preview = directoryPreview(description, named ? 0 : description.toLowerCase().indexOf(query))
         return { id: s.id, name: s.name, description: preview, custom: !!s.custom }
       })
     return skillDirectoryPage('skills', results, args)
