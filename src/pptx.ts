@@ -1,10 +1,11 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import PptxGenJS from 'pptxgenjs'
-import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
+import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLFrameShape, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { alphaOf } from './palette'
 import { download } from './psd'
 import type { RichDoc } from './richText'
+import { artboardStyle, exportImage } from './shapes/ArtboardShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 
@@ -162,12 +163,28 @@ export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boo
     const [ox, oy] = [(SLIDE_W - w * k) / 2, (slideH - h * k) / 2]
     const place = (b: Box): Place => ({ x: ox + (b.x - x0) * k, y: oy + (b.y - y0) * k, w: b.w * k, h: b.h * k })
     const slide = pptx.addSlide()
+    const area = { x: ox, y: oy, w: w * k, h: h * k }
     if (!editable) {
-      slide.addImage({ data: await dataUrl((await editor.toImage(group, { format: 'png', scale, background: true })).blob), x: ox, y: oy, w: w * k, h: h * k })
+      const { blob } = await exportImage(editor, group, { format: 'png', scale, background: true })
+      slide.addImage({ data: await dataUrl(blob), ...area })
       continue
     }
     const frame = group.length === 1 ? editor.getShape(group[0]) : null
-    if (frame?.type === 'frame') slide.background = { color: 'FFFFFF' }
+    if (frame?.type === 'frame' && !frame.meta.hidden) {
+      slide.background = { color: 'FFFFFF' }
+      const { fill, stroke, radius } = artboardStyle(frame as TLFrameShape)
+      // Fit the backdrop to this board only. The deck's aspect ratio comes from slide one.
+      if (fill || stroke || radius) {
+        const color = fill || '#FFFFFF'
+        const r = Math.max(0, Math.min(radius ?? 0, w / 2, h / 2))
+        slide.addShape(r ? pptx.ShapeType.roundRect : pptx.ShapeType.rect, {
+          ...area,
+          fill: { color: hex(color), transparency: transparency(color) },
+          line: stroke ? { color: hex(stroke), transparency: transparency(stroke), width: k * PT_PER_IN } : { type: 'none' },
+          ...(r ? { rectRadius: r * k } : {}),
+        })
+      }
+    }
     for (const s of leaves(editor, group)) await addObject(editor, pptx, slide, s, place(editor.getShapePageBounds(s)!), k, scale)
   }
   const data = (await pptx.write({ outputType: 'uint8array' })) as Uint8Array
