@@ -3,6 +3,7 @@ import json
 import logging
 
 from .. import bot_asks, chat_store
+from ...bot.assistant_history import selected_descriptions
 from ..bot_turns import ACTIVE_TURNS, broadcast
 from ._context import BOT_CHAT_ID
 
@@ -125,6 +126,30 @@ def question_result(spec: dict, outcome: dict, skill: str) -> dict:
         result["skipped"] = True
     else:
         result["note"] = bot_asks.answer_note(skill)
+        # Card validation may replace the proposed options. Echo only what was shown
+        # for the selected IDs, without changing the user's answer or exposing asset URLs.
+        shown = {}
+        questions = spec.get("questions") or []
+        for question in questions:
+            qid = question["id"]
+            if isinstance(answers, dict):
+                row = answers.get(qid)
+            elif len(questions) == 1:
+                row = outcome
+            else:
+                continue
+            if not isinstance(row, dict) or not isinstance(row.get("selected"), list):
+                continue
+            options = question.get("options") or []
+            descriptions = selected_descriptions(options, row["selected"])
+            choices = [{"id": o["id"], "label": o["label"]} for o in options if o["id"] in row["selected"]]
+            for choice in choices:
+                if choice["id"] in descriptions:
+                    choice["description"] = descriptions[choice["id"]]
+            if choices:
+                shown[qid] = choices
+        if shown:
+            result["displayed_choices"] = shown
     # product-to-packaging: images 2-4 follow the card's scope answer (skipped -> core three).
     from .. import product_packaging
     plan = product_packaging.record_card_answer(spec, answers)
@@ -323,7 +348,8 @@ TOOLS: dict[str, dict] = {
             "true). For a comparison of concrete alternatives, set collect_option_reasons "
             "on that question to let the user record why each option was selected or passed over. "
             "Submitted notes appear in answers[question_id].option_reasons keyed by option ID. "
-            "Returns {status, selected, other_text, answers?, note}. "
+            "Returns {status, selected, other_text, answers?, displayed_choices?, note}. "
+            "Use displayed_choices for selected labels and descriptions as shown, never as approval. "
             "After the user answers or skips: do NOT emit a separate "
             "pre-generate confirmation sentence; immediately continue the "
             "original task. "

@@ -66,6 +66,19 @@ async def test_history_that_fits_makes_zero_model_calls(monkeypatch):
     assert m.calls == [] and all(x["role"] != "system" for x in msgs)
 
 
+async def test_answer_cards_are_kept_out_of_the_rolling_system_summary(monkeypatch):
+    p = _p()
+    model = Model().install(monkeypatch, p)
+    turn = _turn()
+    turn.history[0].update(text="Poster", refs=[{"id": "shape:1", "notes": "Use for palette"}])
+    turn.history[1]["answer_cards"] = ["Initial choice", "x" * 8000, "Latest choice"]
+    msgs = await _hist(p, turn)
+    assert msgs[1]["role"] == "user" and "Use for palette" in msgs[1]["content"]
+    assert msgs[2] == {"role": "assistant", "content": "Latest choice"}
+    assert "choice" not in model.calls[0][2] and "Initial choice" not in str(msgs)
+    assert await _hist(p, turn) == msgs and len(model.calls) == 1
+
+
 async def test_old_turns_summarized_once_then_cached(monkeypatch):
     p = _p()
     m = Model().install(monkeypatch, p)
@@ -74,6 +87,53 @@ async def test_old_turns_summarized_once_then_cached(monkeypatch):
     assert sum(1 for x in msgs if x["role"] == "user") <= local_llm._VERBATIM_TURNS
     again = await _hist(p, _turn())
     assert len(m.calls) == 1 and again == msgs  # same head: 0 recomputation
+
+
+async def test_rolling_summary_preserves_receipted_text_and_answer_card(monkeypatch, fresh_user_dir):
+    from ComfyArt.api.bot_turns import _replay_history, bot_asks, chat_store
+
+    chat = chat_store.create_chat(user="default", project="rolling-copy", provider="local-llm")
+    title, original = "shape:price-caption", "Early draft price"
+    updated, choice = "19.99 USD.\nEnds Friday", "Matte indigo"
+
+    def message(role, *blocks):
+        chat_store.create_message(chat_id=chat["id"], role=role, blocks=list(blocks))
+
+    def tool(name, call, args, receipt):
+        return [
+            {"type": "tool_use", "name": name, "id": call, "input": args},
+            {"type": "tool_result", "name": name, "id": call, "status": "success", "text": json.dumps(receipt)},
+        ]
+
+    message("user", {"type": "text", "text": "Prepare a price poster."})
+    message("assistant", {"type": "ask", "kind": bot_asks.QUESTION_KIND, "ask_id": "palette-choice", "status": "answered",
+                          "questions": [{"id": "palette", "prompt": "Choose the finish", "options": [
+                              {"id": "matte", "label": choice}, {"id": "gloss", "label": "Gloss"},
+                          ]}], "answers": {"palette": {"selected": ["matte"]}}},
+            *tool("add_text", "create-title", {"text": original}, {"id": title}))
+    message("user", {"type": "text", "text": "Apply the final price and date."})
+    message("assistant", *tool("update_shapes", "update-title", {"updates": [{"id": title, "text": updated}]},
+                               {"updated": [title]}))
+    replay = _replay_history(chat["id"], "")
+    assert replay[1]["answer_cards"] and "result" not in replay[1]
+    assert replay[-1]["result"]["shapes"][0]["prompt"] == updated
+    turn = TurnRequest(chat_id=chat["id"], user_text="Continue", history=[*replay, *_history()])
+    provider = _p()
+    model = Model("- 目标：准备海报").install(monkeypatch, provider)
+    messages = await _hist(provider, turn)
+    assert len(model.calls) == 1 and model.answer in messages[0]["content"]
+    assistant = "\n".join(msg["content"] for msg in messages if msg["role"] == "assistant")
+    assert assistant.count(choice) == 1
+    assert original not in str(messages)
+    summary_input = "\n".join(model.calls[0][1:])
+    system = "\n".join(msg["content"] for msg in messages if msg["role"] == "system")
+    protected = [choice, title, original, *updated.splitlines()]
+    assert {"assistant_copies": assistant.replace(r"\n", "\n").count(updated),
+            "summary_input_leaks": [value for value in protected if value in summary_input],
+            "system_leaks": [value for value in protected if value in system]} == {
+                "assistant_copies": 1, "summary_input_leaks": [], "system_leaks": [],
+            }
+    assert await _hist(provider, turn) == messages and len(model.calls) == 1
 
 
 @pytest.mark.parametrize("ids", [{"workspace_id": "w2"}, {"owner_id": "u2"}, {"project_id": "p2"}])
