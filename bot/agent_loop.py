@@ -990,18 +990,31 @@ def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
     return note
 
 
-def _unavailable_saved_exports(saved: dict[str, tuple[str, str]]) -> set[str]:
+def _check_saved_exports(saved: dict[str, tuple[str, str]], text_frames: set[str]) -> tuple[set[str], set[str]]:
+    """A matching file and text layer cannot prove that ink landed inside the crop."""
+    from PIL import Image
     from ..api._common import view_path
 
-    unavailable = set()
+    unavailable, blank = set(), set()
     for frame, (url, expected_sha) in saved.items():
         try:
             with open(view_path(url), "rb") as png:
                 if file_digest(png, "sha256").hexdigest() != expected_sha:
                     unavailable.add(frame)
-        except (OSError, ValueError):
+                elif frame in text_frames:
+                    png.seek(0)
+                    with Image.open(png, formats=["PNG"]) as image:
+                        # Fractional frame origins can leave a one-pixel antialiasing seam.
+                        w, h = image.size
+                        if min(w, h) < 4:
+                            continue
+                        with image.crop((1, 1, w - 1, h - 1)) as inside:
+                            if (inside.mode == "RGBA" and inside.getbbox() is None
+                                    or inside.getcolors(maxcolors=1) is not None):
+                                blank.add(frame)
+        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
             unavailable.add(frame)
-    return unavailable
+    return unavailable, blank
 
 
 def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: int = 0) -> dict:
@@ -1246,7 +1259,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             saved = {frame: export.saved_png for frame, export in pre.artboard_exports.items()
                      if export.saved_png is not None and states.get(frame) == export}
             if saved:
-                unavailable = await to_thread(_unavailable_saved_exports, saved)
+                # The preliminary check has no live IDs yet. Only inspect boards
+                # with quoted insertions pending proof, never plain background exports.
+                unavailable, blank = await to_thread(_check_saved_exports, saved, set(pre.failed_text_frame_ids))
+                if blank and verified_ids:
+                    verified_ids.difference_update(sid for sid, target in pre.text_replacements.items()
+                                                   if target.frame_id in blank)
         layers = None
         if pre.from_native_export and (pre.generated or pre.goal.layout_layers):
             # The revision response only contains frames, not their children or generated images.

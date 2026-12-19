@@ -7,7 +7,7 @@ from hashlib import sha256
 
 import folder_paths
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 from ComfyArt.api import reviewed_artboard
 from ComfyArt.api.bot_send import compose_provider_text
@@ -348,6 +348,40 @@ def test_native_export_checks_successfully_added_requested_title(case):
     if case in ("verified", "rebuilt", "implicit-frame-verified"):
         [layer] = verified
         assert result.text_replacements == {layer: TextReplacement(title, FRAME)}
+
+
+@pytest.mark.parametrize("visible_ink", [False, True], ids=["edge-only", "interior-ink"])
+async def test_native_export_checks_requested_title_ink_inside_saved_png(monkeypatch, saved_export_png, visible_ink):
+    title, layer = "DUO", "shape:duo-title"
+    path, receipt = saved_export_png(color="white")
+    with Image.open(path) as png:
+        image = png.copy()
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 0, image.width - 1, image.height - 1), outline="black", width=1)
+    if visible_ink:
+        draw.text((250, 220), title, fill="black", font=ImageFont.load_default(size=100))
+    image.save(path, "PNG")
+    receipt["sha256"] = sha256(path.read_bytes()).hexdigest()
+
+    def mcp(name, _args, _index):
+        if name == "get_canvas":
+            canvas = live_artboard()
+            canvas["shapes"].append({"id": layer, "type": "ca-text", "frame": FRAME, "text": title})
+            canvas["verified_text_ids"] = [layer]
+            return json.dumps(canvas)
+        return json.dumps({"create_frame": {"id": FRAME}, "add_text": {"id": layer}, TOOL: receipt}[name])
+
+    closing = "终稿已导出。"
+    steps = [calls(("create_frame", {"width": 2048, "height": 1152})), calls(("add_text", {"text": title})),
+             calls((TOOL, REQUEST)), reply(closing)]
+    for index, step in enumerate(steps[:-1]):
+        step["choices"][0]["message"]["tool_calls"][0]["id"] = f"ink-{index}"
+    rig = Rig(monkeypatch, steps, mcp=mcp)
+    result, events = await rig.send(f"标题写「{title}」。导出画板为 2048×1152 PNG。")
+    assert not rig.paid_mcp() and rig.n == len(steps)
+    assert stop_of(result)["code"] == ("done" if visible_ink else "stuck:self_check_failed")
+    assert result.run["self_check"].get("failed_text_frame_ids", []) == ([] if visible_ink else [FRAME])
+    assert [event.text for event in events if event.t == "delta"] == ([closing] if visible_ink else [])
 
 
 TEXT_ID = "shape:caption"
