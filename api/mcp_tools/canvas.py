@@ -59,7 +59,14 @@ _CROP_SCHEMA = _schema({
     "contrast_against": {"type": "string", "pattern": _PAPER_COLOR},
 }, list(_CROP_RECT))
 
-_SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"])
+_SKILL_IMAGE = _schema({
+    "id": {"type": "string"},
+    "path": {"type": "string", "description": "Exact relative image path from skill(action='resources')."},
+}, ["id", "path"])
+_IMAGE_PATH_NOTE = (
+    "The images array contains preview URLs. Use skill(action='resources', id=...) for relative paths, "
+    "then skill(action='read', id=..., path=...) for the skill_image selector."
+)
 
 _GRADIENT_TYPES = ("linear", "radial")
 _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
@@ -516,9 +523,21 @@ def _unbound_review(result: dict) -> dict:
     return {**result, "review_inputs_unverified": True} if result.get("ids") else result
 
 
+def _preview_url(value: object) -> bool:
+    return isinstance(value, str) and value.startswith("/api/view?")
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "skill" and args.get("action") == "read":
+            image_ref = args
+        elif action in ("view_canvas", "place_image"):
+            image_ref = args.get("skill_image")
+        else:
+            image_ref = None
+        if isinstance(image_ref, dict) and _preview_url(image_ref.get("path")):
+            raise ValueError("Expected a bundle-relative path. " + _IMAGE_PATH_NOTE)
         requested_inputs = _review_inputs(args) if action == "generate_image" else None
         thumbnail_width = None
         fit = "thumbnail_max_width" in args
@@ -668,7 +687,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 return {**result, "text_box_overlaps": overlaps}
         if action == "skill":
             from ...bot.skill_output import apply_agent_visible_skill_read
-            return apply_agent_visible_skill_read(result, args)
+            result = apply_agent_visible_skill_read(result, args)
+            # Preserve preview URLs for clients. Uploaded filenames cannot recover bundle directories.
+            if (args.get("action") == "read" and not args.get("path") and isinstance(result, dict)
+                    and "resources_note" not in result and isinstance(result.get("images"), list)
+                    and any(_preview_url(url) for url in result["images"])):
+                return {**result, "resources_note": _IMAGE_PATH_NOTE}
         return result
     return handler
 
