@@ -209,15 +209,19 @@ class TestAgentLoop:
         assert sorted(mcp_widths) == [280, 280, 320, 390]
 
     @pytest.mark.parametrize("ask_first", [True, False], ids=["implicit", "explicit-legacy"])
-    @pytest.mark.parametrize(("ask_name", "read_name"), [
-        ("ask_user", "get_canvas"),
-        ("mcp__comfyart__ask_user", "get_canvas"),
-        ("ask_human", "get_canvas"),
-        ("mcp__comfyart__ask_human", "get_canvas"),
-        ("mcp__comfyart__ask_user", "mcp__comfyart__get_canvas"),
-        ("mcp__comfyart__ask_user", "mcp__comfyart__view_canvas"),
+    @pytest.mark.parametrize(("ask_name", "read_name", "read_args"), [
+        ("ask_user", "get_canvas", {}),
+        ("mcp__comfyart__ask_user", "get_canvas", {}),
+        ("ask_human", "get_canvas", {}),
+        ("mcp__comfyart__ask_human", "get_canvas", {}),
+        ("mcp__comfyart__ask_user", "mcp__comfyart__get_canvas", {}),
+        ("mcp__comfyart__ask_user", "mcp__comfyart__view_canvas", {}),
+        *[pytest.param("mcp__comfyart__ask_user", "mcp__comfyart__skill", args, id=f"skill-{args['action']}")
+          for args in ({"action": "list", "query": "poster"},
+                       {"action": "read", "id": "poster"},
+                       {"action": "resources", "id": "poster"})],
     ])
-    async def test_ask_user_discards_same_batch_operations(self, monkeypatch, ask_first, ask_name, read_name):
+    async def test_ask_user_discards_same_batch_operations(self, monkeypatch, ask_first, ask_name, read_name, read_args):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
         if not ask_first:
             monkeypatch.setenv("COMFYART_AGENT_BUDGET_LOOP", "0")
@@ -233,13 +237,18 @@ class TestAgentLoop:
                _tc(6, "skill", {"action": "save", "name": "orange"})]
         if not ask_first:
             old.insert(0, _tc(1, "quote_plan", {"steps": [{"tool": "generate_image", "arguments": old_image}]}))
-        read = _tc(0, read_name, {})
+        read = _tc(0, read_name, read_args)
         canonical_read_name = read_name.removeprefix("mcp__comfyart__")
         first = [ask, read, *old] if ask_first else [*old, ask, read]
+        after_answer = [_tc(7, "add_text", {"text": "blue"})]
+        if read_args:
+            first.append(_tc(9, "mcp__other__skill", read_args))
+            after_answer.append(_tc(10, "mcp__comfyart__skill", {
+                "action": "save", "name": "blue", "instructions": "Draw in blue",
+            }))
         first_call_identity = [(call["id"], call["function"]["name"]) for call in first]
         retry = [[_tc(8, "ask_user", ask_args)]] if retry_ask else []
-        batches = iter([first, *retry, [_tc(4, "generate_image", new_image)],
-                        [_tc(7, "add_text", {"text": "blue"})], []])
+        batches = iter([first, *retry, [_tc(4, "generate_image", new_image)], after_answer, []])
         requests = []
         operations = []
 
@@ -254,6 +263,12 @@ class TestAgentLoop:
             }}]}
 
         async def fake_call(session, endpoint, name, arguments):
+            if name.endswith("__skill"):
+                return "[tool error] Unknown tool", []
+            if name == "skill" and arguments.get("action") in ("list", "read", "resources"):
+                assert arguments == read_args
+                operations.append((name, arguments["action"]))
+                return json.dumps({"fixture_action": arguments["action"]}), []
             operations.append((name, arguments.get("prompt", arguments.get("text"))))
             if name in ("add_text", "skill"):
                 return '{"id":"title"}', []
@@ -276,7 +291,7 @@ class TestAgentLoop:
             _collect(events), TurnHandle())
 
         assert result.error == ""
-        ask_op, read_op = ("ask_user", "Which color?"), (canonical_read_name, None)
+        ask_op, read_op = ("ask_user", "Which color?"), (canonical_read_name, read_args.get("action"))
         assert operations[:2] == ([read_op, ask_op] if retry_ask else [ask_op, read_op])
         assert operations[2:] == [("quote", 3 if retry_ask else 2),
                                   ("generate_image", new_image["prompt"]), ("add_text", "blue")]
@@ -294,6 +309,11 @@ class TestAgentLoop:
             assert retry_receipt["content"] == answer
         else:
             assert by_id["t3"] == answer
+        if read_args:
+            assert json.loads(by_id["t0"]) == {"fixture_action": read_args["action"]}
+            assert by_id["t9"].startswith("[tool error]")
+            save_receipt, = [message for message in requests[-1] if message.get("tool_call_id") == "t10"]
+            assert save_receipt["content"].startswith("[tool error]")
         assert all("ask_user" in by_id[tc["id"]] and "not run" in by_id[tc["id"]] for tc in old)
         assert not any(e.id in {tc["id"] for tc in old} for e in events if e.t in ("tool_use", "tool_result"))
 

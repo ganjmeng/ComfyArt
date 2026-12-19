@@ -1083,13 +1083,16 @@ def _batch_asks_user(tool_calls: list) -> bool:
                for tc in tool_calls)
 
 
+_SKILL_READ_ACTIONS = ("list", "read", "resources")
+
+
 def _defer_until_answer(name: str, args: dict) -> bool:
     """Allow questions, reads and progress updates. Even free edits can commit a stale choice."""
     base = _tool_base(name)
     if base in PAID_TOOLS or base == QUOTE_TOOL:
         return True
     if base == "skill":
-        return args.get("action") not in ("list", "read", "resources")
+        return args.get("action") not in _SKILL_READ_ACTIONS
     if base == "memory":
         return args.get("action") != "list"
     if base == "custom_workflow":
@@ -3276,10 +3279,6 @@ class LocalLlmProvider(AgentProvider):
                 return TurnResult(aborted=True, usage=usage)
             fn = tool_call.get("function") or {}
             name = str(fn.get("name") or "")
-            # The local MCP registry expects the bare name. Leave the model's call
-            # and its ID intact, and never redirect another server's tool.
-            if name in ("mcp__comfyart__ask_user", "mcp__comfyart__get_canvas", "mcp__comfyart__view_canvas"):
-                name = name.removeprefix("mcp__comfyart__")
             tc_id = str(tool_call.get("id") or "")
             raw_args = fn.get("arguments") or "{}"
             try:
@@ -3288,6 +3287,11 @@ class LocalLlmProvider(AgentProvider):
                 args = {}
             if not isinstance(args, dict):
                 args = {}
+            # The local MCP registry expects the bare name. Leave the model's call
+            # and its ID intact, and never redirect another server's tool.
+            if (name in ("mcp__comfyart__ask_user", "mcp__comfyart__get_canvas", "mcp__comfyart__view_canvas")
+                    or (name == "mcp__comfyart__skill" and args.get("action") in _SKILL_READ_ACTIONS)):
+                name = name.removeprefix("mcp__comfyart__")
             if asking and _defer_until_answer(name, args):
                 # Keep the protocol slot, but never bind, count, replay or emit an unsubmitted operation.
                 parsed.append({"name": name, "id": tc_id, "args": {}, "deferred": True})
