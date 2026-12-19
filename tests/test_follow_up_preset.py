@@ -81,3 +81,20 @@ def test_new_chip_without_a_template_clears_an_older_lock():
     messages = [{"role": "user", "content": start + "\nOutput lock: template=tech"},
                 {"role": "user", "content": start}]
     assert not agent_loop.current_preset_from_messages(messages)
+
+
+async def test_style_only_template_survives_for_resend_without_becoming_a_plan(bot_client, fake_provider):
+    chat = chat_store.create_chat(user="default", project="waves", provider=fake_provider.id)
+    sid = "motion-poster-generator"
+    for key in ("t2", "not a valid key"):
+        response = await bot_client.post(f"/comfyart/bot/chats/{chat['id']}/send", json={
+            "text": "Keep the type still", "skill_id": sid,
+            "preset": {"id": key, "prompt": "Keep both frames aligned."},
+        })
+        assert response.status == 200
+        saved = await wait_bot_done(bot_client, chat["id"])
+        user = [m for m in saved["messages"] if m["role"] == "user"][-1]
+        chip = next(b for b in user["blocks"] if b["type"] == "skill")
+        assert chip.get("preset_id") == ("t2" if key == "t2" else None)
+        assert "Keep both frames aligned." not in str(user["blocks"])
+        assert agent_loop._selection_from_chat(chat["id"]) == (sid, "")

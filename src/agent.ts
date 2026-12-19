@@ -144,7 +144,7 @@ export function canvasNodesFromEditor(editor: Editor): { nodes: SnapshotNode[]; 
   return { nodes, selection }
 }
 
-export async function sendToAgent(editor: Editor, text: string, refs: RefShape[], skill: Skill | null, kits: LibraryItem[] = [], docs: ChatDoc[] = [], context = '', opts?: { runMode?: 'interactive' | 'unattended'; chip?: string; loose?: LooseRef[] }) {
+export async function sendToAgent(editor: Editor, text: string, refs: RefShape[], skill: Skill | null, kits: LibraryItem[] = [], docs: ChatDoc[] = [], context = '', opts?: { runMode?: 'interactive' | 'unattended'; chip?: string; loose?: LooseRef[]; resendChatId?: string }) {
   // #673 safety net: a hidden (deferred) skill never starts a run — no request at all; the composer shows the notice.
   if (blockHiddenSkill(skill)) return
   const linked = linkedKit(editor.getDocumentSettings().meta.brandKit)
@@ -231,7 +231,7 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     ...(ctx ? { context: ctx } : {}),
     ...(opts?.runMode ? { run_mode: opts.runMode } : {}),
     ...(opts?.chip ? { chip: opts.chip } : {}),
-  })
+  }, opts?.resendChatId)
 }
 
 export function commentNotes(editor: Editor, comments: CommentShape[]) {

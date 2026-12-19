@@ -1,3 +1,5 @@
+import re
+
 from aiohttp import web
 
 from ..bot import get_provider, list_providers
@@ -231,15 +233,21 @@ async def bot_send(request: web.Request) -> web.Response:
     display_blocks += [{"type": "kit", "name": k["name"]} for k in kits]
     # #491: display-only chip (技能创建器) — rendered like a skill chip in the bubble, not added to provider_text
     chip_name = str(body.get("chip") or "").strip()[:80]
-    preset_id = send_core.parse_preset_id(body.get("preset"))
+    preset = body.get("preset")
+    preset_id = send_core.parse_preset_id(preset)
+    preset_prompt = send_core.parse_preset(preset)
     if skill_name:
         from ..bot.skill_output import OUTPUTS, resolve
-        # Persist only a catalog key, never an interpolated prompt. Personal
-        # skill IDs take precedence over display names that alias built-ins.
+        # Templates can change art direction without having a server output plan.
+        # Keep only the selector. The client rechecks membership on Regenerate,
+        # and the planner independently requires an exact catalog match.
         catalog = OUTPUTS.get(skill_id or resolve(skill_name), {}).get("presets") or {}
+        client_template = (not catalog and skill_id and preset_prompt
+                           and re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", preset_id)
+                           and preset["id"] == preset_id)
         display_blocks.append({"type": "skill", "name": skill_name,
                                **({"skill_id": skill_id} if skill_id else {}),
-                               **({"preset_id": preset_id} if preset_id in catalog else {})})
+                               **({"preset_id": preset_id} if preset_id in catalog or client_template else {})})
     elif chip_name:
         display_blocks.append({"type": "skill", "name": chip_name})
     if text:
@@ -253,7 +261,7 @@ async def bot_send(request: web.Request) -> web.Response:
         has_non_image_inputs=bool(docs) or any(r["kind"] != "image" for r in refs),
         lines=[*lines, *([context] if context else [])], review=review_on,
         ref_image=first_image_bytes(attachments) if skill_name else None,
-        preset_prompt=send_core.parse_preset(body.get("preset")),
+        preset_prompt=preset_prompt,
         preset_id=preset_id)
     # #388: turn run_mode (interactive|unattended) — distinct from chat auto|ask
     turn_run_mode = str(body.get("run_mode") or "interactive")
