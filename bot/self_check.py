@@ -25,7 +25,8 @@ _VIDEO_ACTION = re.compile(
     re.I,
 )
 _GEN_VERB = re.compile(r"生成|画|做|出图|出一|出两|出几|制作|创作|设计|generate|create|make|draw|render|design|produce|写", re.I)
-_ZH_EXPORT = r"[导導]出"
+_ZH_EXPORT = r"[导導匯]出"
+_ZH_PROOFREAD = r"(?:[复複覆]核|校[对對])"
 _ZH_ARTBOARD = r"[画畫]板"
 _ZH_COUNT = r"(?:\d+|[一两兩二三四五六七八九十]{1,2})"
 _ZH_EXPORT_LAYOUT = (
@@ -34,7 +35,7 @@ _ZH_EXPORT_LAYOUT = (
 )
 _EXPORT_REQUEST = re.compile(
     r"(?:^|[，,。.!?；;\n]|[并並]|然[后後]|最[后後]|\b(?:and|then)\s+)\s*"
-    r"(?:(?:完成|[调調]整|修改|[编編][辑輯]|[处處]理|[审審][图圖]|[检檢]查|核[对對])[后後]\s*)?"
+    rf"(?:(?:完成|[调調]整|修改|[编編][辑輯]|[处處]理|[审審][图圖]|[检檢]查|核[对對]|{_ZH_PROOFREAD})[后後]\s*)?"
     r"(?:(?:[请請]|麻[烦煩])?(?:[帮幫]我|[给給]我)\s*|(?:[请請]|麻[烦煩])\s*"
     r"|(?:(?:can|could|would) you\s+)?please\s+|(?:can|could|would) you\s+)?"
     r"(?:(?:使用|[调調]用|用)\s*`?export_artboard`?\s*|(?:use|call)\s+`?export_artboard`?\s+(?:to\s+)?)?"
@@ -187,7 +188,7 @@ _EXPORT_REFERENCE_TAIL = re.compile(
 )
 _WAIT_FOR_EXPORT = re.compile(
     r"(?:^|[。！？.!?；;\n，,])\s*(?:请|請|please\s+)?\s*(?:"
-    r"(?:先)?等(?:待)?(?:我|用户|用戶)(?:的)?(?:确认|確認|选择|選擇|回复|回覆|同意)(?:后|後)?再\s*(?:开始|開始|执行|執行|导出|導出|匯出)"
+    rf"(?:先)?等(?:待)?(?:我|用户|用戶)(?:的)?(?:确认|確認|选择|選擇|回复|回覆|同意|{_ZH_PROOFREAD})(?:后|後)?再\s*(?:开始|開始|执行|執行|导出|導出|匯出)"
     r"|wait\s+(?:for my (?:approval|confirmation|choice|reply)|until I (?:approve|confirm|choose|reply))"
     r"(?=\s*(?:[.!?,;\n]|$)|\s+before\b))", re.I,
 )

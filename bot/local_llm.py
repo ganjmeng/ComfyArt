@@ -461,9 +461,16 @@ def _crop_readback(args: dict, reply: dict, image: str, *, review: bool):
 
     crop = args.get("crop")
     target = reply.get("id")
-    if (not isinstance(crop, dict) or not isinstance(target, str)
-            or not (target.startswith("shape:") or (review and _review_source(target)))
-            or args.get("ids") != [target] or not image.startswith("data:image/png;base64,")):
+    if not isinstance(crop, dict) or not image.startswith("data:image/png;base64,"):
+        return None
+    if "skill_image" in args:
+        ref = args["skill_image"]
+        if (not isinstance(ref, dict) or reply.get("skill_image") != ref or target is not None
+                or "ids" in args or not all(isinstance(ref.get(k), str) and ref[k] for k in ("id", "path"))):
+            return None
+        target = (ref["id"], ref["path"])
+    elif (not isinstance(target, str) or not (target.startswith("shape:") or (review and _review_source(target)))
+          or args.get("ids") != [target]):
         return None
     rect = {k: crop.get(k) for k in ("x", "y", "width", "height")}
     x, y, w, h = rect.values()
@@ -2423,7 +2430,12 @@ def _sheet_sizes(ids, receipt, width, height):
         sizes.append(f"{w}x{h}")
     refs = sum(isinstance(sid, dict) for sid in ids)
     order = f" First {refs} {'tile' if refs == 1 else 'tiles'} from skill_images, then any ids." if refs else ""
-    return order + " Sheet tiles in request order (render px): " + ", ".join(sizes) + "."
+    caption = order + " Sheet tiles in request order (render px): " + ", ".join(sizes) + "."
+    if refs and all(isinstance(t.get("crop"), dict) for t in tiles):
+        boxes = [tuple(t["crop"].get(k) for k in ("x", "y", "width", "height")) for t in tiles]
+        if all(type(n) is int and 0 <= n < 2**53 for box in boxes for n in box):
+            caption += " Source crops (x,y,w,h): " + ", ".join(map(str, boxes)) + "."
+    return caption
 
 
 def planner_image_url(url: str, *, size_labels: Optional[list[str]] = None, sheet=None,
@@ -2491,6 +2503,9 @@ def _view_call_label(call_id: str, position: int) -> str:
 
 def _crop_label(key: tuple) -> str | None:
     target, _, _, x, y, w, h = key
+    if isinstance(target, tuple):
+        # The adjacent tool id identifies the file. Never interpolate bundle text into the caption.
+        return f"skill_image ({x},{y}) {w}x{h}"
     return f"{target} ({x},{y}) {w}x{h}" if _review_source(target) else None
 
 
@@ -2587,8 +2602,13 @@ def _native_detail_request(args: dict) -> bool:
 
     args = _review_args(args)
     ids, crop, limit = args.get("ids"), args.get("crop"), args.get("max_px", 1024)
-    if (args.keys() - {"ids", "crop", "max_px"} or not isinstance(ids, list) or len(ids) != 1
-            or not _review_source(ids[0]) or not isinstance(crop, dict) or type(limit) is not int):
+    if not isinstance(crop, dict) or type(limit) is not int:
+        return False
+    if "skill_image" in args:
+        if not _single_review_reference({k: v for k, v in args.items() if k != "crop"}):
+            return False
+    elif (args.keys() - {"ids", "crop", "max_px"} or not isinstance(ids, list) or len(ids) != 1
+          or not _review_source(ids[0])):
         return False
     if crop.keys() - {"x", "y", "width", "height", "preview_width", "contrast_against"}:
         return False
@@ -3961,7 +3981,8 @@ class LocalLlmProvider(AgentProvider):
         if (name == "generate_image" and successful_tool and review_inputs is not None
                 and turn.user_text.startswith("[Review: ON]\n\n")):
             _remember_review_inputs(review_inputs, args, result_text)
-        if (crop_baselines is not None and successful_tool and layout_key.startswith("crop:")
+        installed_crop = _tool_base(name) == "view_canvas" and "skill_image" in args and "crop" in args
+        if (crop_baselines is not None and successful_tool and (layout_key.startswith("crop:") or installed_crop)
                 and len(images) == 1 and (reply := _json_obj(result_text))):
             review = turn.user_text.startswith("[Review: ON]\n\n")
             sample = await asyncio.to_thread(_crop_readback, args, reply, images[0], review=review)
@@ -3980,7 +4001,7 @@ class LocalLlmProvider(AgentProvider):
                 from ..api.mcp_tools.canvas import crop_measurements
                 reply.update(crop_measurements(*key[1:]))
                 # A canvas edit invalidates preview deduplication, but keep the first sample this turn.
-                if digest is not None:
+                if digest is not None and not installed_crop:
                     if key not in crop_baselines:
                         crop_baselines[key] = digest
                         reply["crop_pixels"] = "baseline"

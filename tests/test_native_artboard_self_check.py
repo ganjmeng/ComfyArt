@@ -13,7 +13,7 @@ from ComfyArt.api import reviewed_artboard
 from ComfyArt.api.bot_send import compose_provider_text
 from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.bot import agent_loop, local_llm
-from ComfyArt.bot.self_check import ArtboardState, TextReplacement, check, missing_note
+from ComfyArt.bot.self_check import ArtboardState, TextReplacement, check, deferred_preview_export, missing_note
 from test_agent_budget_391 import Rig, calls, card, reply, stop_of
 from test_self_check_383 import gen_blocks
 
@@ -463,6 +463,8 @@ def test_png_export_cannot_satisfy_a_separate_paid_stage():
     "请把这张画板导出PNG",
     "请导出这张画板，不要重新生成。",
     "请用两张素材做对照图，审图后导出一张 2048×1152 PNG。",
+    pytest.param("保留其余设计，复核后导出这张画板的 PNG。", id="proofread-zh"),
+    pytest.param("校對後再匯出畫板為 PNG。", id="proofread-traditional"),
     "设计一张夏季新品横幅，仅用附件及原生排版，不另生成。在已有空画板上设计。请导出这张画板为 2048×1152 PNG。",
     "不要另外生成图片，请导出这张画板。",
     "不能另行生成，请导出这张画板。",
@@ -1185,3 +1187,12 @@ async def test_title_pixels_inside_the_export(monkeypatch, saved_export_png, cas
     assert ("遮挡" in rig.requests[-1][0]["content"]) is not passed
     assert [a for n, a in rig.mcp if n == "get_canvas" and "ids" in a] == [{"ids": [FRAME, sid]}]
     assert rig.n == 4 and not rig.paid_mcp()
+
+
+@pytest.mark.parametrize("prompt", ["等我复核后导出这张画板的 PNG。", "暂不导出，标题写成「校对后导出 PNG」。"])
+def test_proofread_is_not_permission_to_export(prompt):
+    assert not check(prompt, []).from_native_export
+
+
+def test_preview_waits_for_user_proofreading():
+    assert deferred_preview_export("先给我看预览，等我复核后再导出这张画板。") == "这张画板"

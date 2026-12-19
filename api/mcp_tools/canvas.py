@@ -420,7 +420,7 @@ def _preview_measurements(data, paper, width, height):
 def _tile_source(shape_id, reply, crop):
     info = {"crop": crop} if crop else {}
     sw, sh = reply.get("source_width"), reply.get("source_height")
-    if reply.get("id") != shape_id or not all(type(n) is int and 0 < n < 2**53 for n in (sw, sh)):
+    if reply.get("skill_image" if isinstance(shape_id, dict) else "id") != shape_id or not all(type(n) is int and 0 < n < 2**53 for n in (sw, sh)):
         return info
     if crop:
         if crop["x"] + crop["width"] > sw or crop["y"] + crop["height"] > sh:
@@ -471,7 +471,6 @@ def _sheet_skill_images(refs):
     """Only the installed skill resolver may turn these selectors into images."""
     if not isinstance(refs, list) or not 1 <= len(refs) <= 6:
         raise ValueError("Use 1–6 installed image selectors in skill_images")
-    seen = set()
     for ref in refs:
         if (not isinstance(ref, dict) or ref.keys() != {"id", "path"}
                 or any(not isinstance(s, str) or not s.strip() or re.search(r"[\\\x00-\x1f]", s)
@@ -480,11 +479,32 @@ def _sheet_skill_images(refs):
                 or re.match(r"^[a-zA-Z][\w+.-]*:", ref["path"])
                 or any(p in ("", ".", "..") for p in ref["path"].split("/"))):
             raise ValueError("Use the installed skill id and exact bundle-relative image path")
-        key = (ref["id"], ref["path"])
-        if key in seen:
-            raise ValueError("Use distinct installed images for a contact sheet")
-        seen.add(key)
     return refs
+
+
+def _installed_preview(ref, reply, crop, limit):
+    """Bind the returned pixels to the installed file and requested source rectangle."""
+    if (not isinstance(ref, dict) or not isinstance(reply, dict)
+            or reply.get("skill_image") != ref or reply.get("id") is not None):
+        raise ValueError("This client cannot preview that installed image. Refresh the canvas.")
+    rect = None
+    if crop is not None:
+        if not isinstance(crop, dict) or any(type(crop.get(k)) is not int or crop[k] < spec["minimum"]
+                                             for k, spec in _CROP_RECT.items()):
+            raise ValueError("Invalid installed image crop")
+        rect = {k: crop[k] for k in _CROP_RECT}
+    if reply.get("crop") != rect or (rect and any(type(v) is not int for v in reply["crop"].values())):
+        raise ValueError("This client did not return the requested installed image crop")
+    info = _tile_source(ref, reply, rect)
+    if "source_width" not in info or not reply.get("png") or type(limit) is not int or limit < 1:
+        raise ValueError("Unconfirmed installed image dimensions")
+    w, h = (rect["width"], rect["height"]) if rect else (info["source_width"], info["source_height"])
+    scale = min(1, min(2048, limit) / max(w, h))
+    size = tuple(max(1, int(n * scale + 0.5)) for n in (w, h))
+    if (any(type(reply.get(k)) is not int for k in ("width", "height"))
+            or (reply["width"], reply["height"]) != size):
+        raise ValueError("Invalid installed image preview size")
+    return dict(info, _preview_size=size)
 
 
 async def _contact_sheet(args, timeout):
@@ -493,8 +513,8 @@ async def _contact_sheet(args, timeout):
     if (set(args) - {"ids", "max_px", "tile_crops", "tile_width", "skill_images"} or not isinstance(ids, list)
             or not 2 <= len(ids) + len(refs) <= 6):
         raise ValueError("Use 2–6 distinct shapes, chat images or regions without crop or skill_image for a contact sheet")
-    if refs and ("tile_crops" in args or "tile_width" in args):
-        raise ValueError("Use whole previews only with skill_images")
+    # Same order in the request, rendering loop, tile receipts and planner caption.
+    sources = refs + ids
     invalid = [f"ids[{i}]" for i, sid in enumerate(ids)
                if not isinstance(sid, str) or not re.fullmatch(r"shape:\S+|loose:[0-9]+", sid)]
     if invalid:
@@ -502,12 +522,13 @@ async def _contact_sheet(args, timeout):
             f"Invalid {', '.join(invalid)}. Copy each full canvas ID including shape: from the "
             "request or get_canvas, or use loose:N for an image in this chat. Never guess IDs."
         )
-    if "tile_crops" not in args and len(set(ids)) != len(ids):
+    keys = [(ref["id"], ref["path"]) for ref in refs] + ids
+    if "tile_crops" not in args and len(set(keys)) != len(keys):
         raise ValueError("Use distinct IDs for whole previews. Repeat an ID only for different tile_crops.")
     crops = args.get("tile_crops")
     if "tile_crops" in args:
-        if not isinstance(crops, list) or len(crops) != len(ids):
-            raise ValueError("Supply one tile_crops rectangle per id")
+        if not isinstance(crops, list) or len(crops) != len(sources):
+            raise ValueError("Supply one tile_crops rectangle per id or installed image, skill_images first")
         for rect in crops:
             if (not isinstance(rect, dict) or rect.keys() - {"contrast_against"} != _CROP_RECT.keys()
                     or any(type(rect[k]) is not int or rect[k] < field["minimum"] for k, field in _CROP_RECT.items())):
@@ -515,8 +536,8 @@ async def _contact_sheet(args, timeout):
             if "contrast_against" in rect and (not isinstance(rect["contrast_against"], str)
                                                or not re.fullmatch(_PAPER_COLOR, rect["contrast_against"])):
                 raise ValueError("tile_crops contrast_against must be a #RRGGBB color")
-        regions = {(sid, *(rect[k] for k in _CROP_RECT)) for sid, rect in zip(ids, crops)}
-        if len(regions) != len(ids):
+        regions = {(sid, *(rect[k] for k in _CROP_RECT)) for sid, rect in zip(keys, crops)}
+        if len(regions) != len(keys):
             raise ValueError("Use distinct regions for repeated shape ids")
     limit = args.get("max_px", 1024)
     if type(limit) is not int or limit < 128:
@@ -548,41 +569,32 @@ async def _contact_sheet(args, timeout):
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
-    for i, shape_id in enumerate(refs + ids):
+    for i, shape_id in enumerate(sources):
         remaining = deadline - loop.time()
         if remaining <= 0:
             raise ValueError("Contact sheet timed out. Review fewer items together.")
-        if isinstance(shape_id, dict):
-            reply = await submit_command("view_canvas", {"skill_image": shape_id, "max_px": side - 4},
-                                         PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
-            # A stale client may silently return the current canvas instead.
-            if (not isinstance(reply, dict) or reply.get("skill_image") != shape_id
-                    or reply.get("id") is not None or reply.get("crop") is not None
-                    or not reply.get("png") or any(type(reply.get(k)) is not int or not 0 < reply[k] < 2**53
-                                                  for k in ("source_width", "source_height", "width", "height"))):
-                raise ValueError(f"Unconfirmed installed image at tile {i + 1}")
-            if reply["width"] > reply["source_width"] or reply["height"] > reply["source_height"]:
-                raise ValueError(f"Invalid installed image size at tile {i + 1}")
-            previews.append((shape_id, reply["png"], {
-                "source_width": reply["source_width"], "source_height": reply["source_height"],
-                "_preview_size": (reply["width"], reply["height"]),
-            }))
-            continue
-        options = {"ids": [shape_id], "max_px": max(sizes[i]) if sizes else side - 4}
-        if shape_id in attached:
+        installed = isinstance(shape_id, dict)
+        options = {"skill_image": shape_id} if installed else {"ids": [shape_id]}
+        options["max_px"] = max(sizes[i]) if sizes else side - 4
+        if not installed and shape_id in attached:
             options["_attached_image"] = attached[shape_id]
         if crops:
             options["crop"] = crops[i]
         reply = await submit_command("view_canvas", options, PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
-        # Only legacy whole-shape previews may omit source metadata.
         rect = {k: crops[i][k] for k in _CROP_RECT} if crops else None
-        info = _tile_source(shape_id, reply, rect)
-        if shape_id in attached and "source_width" not in info:
-            raise ValueError(f"Unconfirmed attachment for {shape_id}")
-        if not crops and (reply.get("id") not in (None, shape_id) or reply.get("crop") is not None):
-            raise ValueError(f"Unexpected preview for {shape_id}: expected the whole shape")
-        if rect and (reply.get("id") != shape_id or reply.get("crop") != rect):
-            raise ValueError(f"Unconfirmed crop for {shape_id}")
+        if installed:
+            info = _installed_preview(shape_id, reply, rect, options["max_px"])
+        else:
+            # Only legacy whole-shape previews may omit source metadata.
+            info = _tile_source(shape_id, reply, rect)
+            if reply.get("skill_image") is not None:
+                raise ValueError("Unexpected installed image for a canvas tile")
+            if shape_id in attached and "source_width" not in info:
+                raise ValueError(f"Unconfirmed attachment for {shape_id}")
+            if not crops and (reply.get("id") not in (None, shape_id) or reply.get("crop") is not None):
+                raise ValueError(f"Unexpected preview for {shape_id}: expected the whole shape")
+            if rect and (reply.get("id") != shape_id or reply.get("crop") != rect):
+                raise ValueError(f"Unconfirmed crop for {shape_id}")
         if not reply.get("png"):
             raise ValueError(f"No preview for {shape_id}")
         if crops and "contrast_against" in crops[i]:
@@ -708,9 +720,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         crop = args.get("crop")
         if action == "view_canvas" and isinstance(crop, dict) and "preview_width" in crop:
             ids = args.get("ids")
-            if ("max_px" in args or "skill_image" in args or not isinstance(ids, list)
-                    or len(ids) != 1 or not isinstance(ids[0], str) or not ids[0]):
-                raise ValueError("Use crop.preview_width with one id and no max_px or skill_image")
+            single = (isinstance(ids, list) and len(ids) == 1 and isinstance(ids[0], str) and ids[0]
+                      if "skill_image" not in args else "ids" not in args and isinstance(args["skill_image"], dict))
+            if "max_px" in args or not single:
+                raise ValueError("Use crop.preview_width with one id or skill_image and no max_px")
             if any(type(crop.get(k)) is not int or crop[k] < spec["minimum"] for k, spec in _CROP_RECT.items()):
                 raise ValueError("Use an integer-pixel crop rectangle with preview_width")
             preview_size = crop_preview_size(crop, crop["preview_width"])
@@ -820,7 +833,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
-        if preview_size is not None:
+        if preview_size is not None and "skill_image" not in args:
             images = result.get("_images")
             rect = {k: crop[k] for k in _CROP_RECT}
             if (result.get("id") != ids[0] or result.get("crop") != rect
@@ -1123,8 +1136,13 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
         result["review_hint"] = ("Static approximation only. Scripts, external assets and unsupported content "
                                  "are excluded. Use html_viewport for another screen size and Preview for interactions.")
     if action == "view_canvas" and "skill_image" in args:
-        # Older clients ignore the new selector and render the page instead.
-        if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
+        if "crop" in args:
+            if not isinstance(args["crop"], dict) or "ids" in args:
+                raise ValueError("Use a crop rectangle with skill_image alone")
+            info = _installed_preview(args["skill_image"], result, args["crop"], args.get("max_px", 1024))
+            await asyncio.to_thread(_check_preview_size, result["png"], info["_preview_size"])
+        elif (not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]
+              or result.get("id") is not None or result.get("crop") is not None):
             raise ValueError("This client cannot preview that installed image. Refresh the canvas.")
     if action == "view_canvas":
         # Only report counts computed from this request's matching PNG.
@@ -1134,7 +1152,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float,
         result["_images"] = [{"data": image, "mime": "image/png"}]
         crop = args.get("crop")
         if (action == "view_canvas" and isinstance(crop, dict) and "contrast_against" in crop
-                and result.get("id") and args.get("ids") == [result["id"]]
+                and ("skill_image" in args or (result.get("id") and args.get("ids") == [result["id"]]))
                 and result.get("crop") == {k: crop.get(k) for k in ("x", "y", "width", "height")}):
             measurements = await asyncio.to_thread(
                 _preview_measurements, image, crop["contrast_against"], result.get("width"), result.get("height")
@@ -1701,7 +1719,8 @@ SPECS: dict[str, dict] = {
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
          "export_revisions_for": _IDS}),
     "view_canvas": _tool(
-        "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
+        "Preview an installed image before placement with skill_image {id, path} without ids. "
+        "For a PNG or JPEG detail use crop in original pixels. "
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
         "pixel dimensions from that preview. Mix chat images with canvas IDs only with contact_sheet=true. "
         "One HTML id previews the initial static layout at its placed size. Override with "
@@ -1712,7 +1731,7 @@ SPECS: dict[str, dict] = {
         "For independent designs use contact_sheet=true. max_px caps the long side (default 1024). "
         "For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
-        "With crop, pass one upright "
+        "For a canvas crop, pass one upright "
         "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
         "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "
         "An uncropped, unflipped image shows source detail alone. Use its artboard for the layout. "
@@ -1748,7 +1767,7 @@ SPECS: dict[str, dict] = {
          "skill_images": {"type": "array", "items": _SKILL_IMAGE, "minItems": 1, "maxItems": 6,
              "description": "With contact_sheet=true, compare installed visual references without placing them. "
              "Use exact {id,path} selectors from skill resources. These tiles come first, followed by optional "
-             "ids in order. 2–6 total. Whole images only, no tile_crops or tile_width."},
+             "ids in order. 2–6 total. For details use tile_crops in this same order."},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 images total. Optional skill_images come first, followed by ids in order. "
              "Keep shape: and loose:N IDs intact. "
@@ -1761,7 +1780,7 @@ SPECS: dict[str, dict] = {
              "With tile_crops, preview each crop at this exact width in pixels, preserving aspect ratio. "
              "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},
          "tile_crops": {"type": "array", "items": _CROP_SCHEMA,
-             "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
+             "description": "Only with contact_sheet=true. One source rectangle per tile, skill_images first then ids. "
              "Use each source's own dimensions. Returned tiles[].crop is in source pixels. "
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
              "rectangle within the original, not the subject inside it. Optional contrast_against per rectangle returns "

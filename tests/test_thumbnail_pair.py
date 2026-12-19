@@ -468,6 +468,8 @@ async def test_review_keeps_both_thumbnail_pairs(monkeypatch, case):
 @pytest.mark.parametrize("reference_first", [True, False])
 @pytest.mark.parametrize("reference_args", [
     {"skill_image": {"id": "poster", "path": "reference.png"}},
+    pytest.param(dict(skill_image={"id": "poster", "path": "reference.png"},
+                      crop=dict(x=12, y=16, width=80, height=40)), id="installed_detail"),
     {"ids": ["loose:1"]},
     *[dict(ids=[target], crop=dict(x=12, y=16, width=80, height=40))
       for target in ("shape:poster", "loose:1")],
@@ -488,8 +490,9 @@ async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_
     reference_size = (168, 44) if is_sheet else (80, 40)
     sheet_caption = "Sheet tiles in request order (render px): 80x40, 72x36."
     if is_crop:
-        reference_receipt.pop("ids")
-        reference_receipt.update(id=reference_args["ids"][0], source_width=640, source_height=320)
+        if "ids" in reference_args:
+            reference_receipt["id"] = reference_receipt.pop("ids")[0]
+        reference_receipt.update(source_width=640, source_height=320)
     pair_receipt = dict(id="shape:poster", width=320, height=160, thumbnail=dict(width=96, height=48),
                         image_order=["thumbnail", "overview"])
 
@@ -544,7 +547,10 @@ async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_
     if is_crop:
         detail = receipts[f"t{views.index(reference)}"]
         assert reference_receipt.items() <= detail.items()
-        assert detail["crop_pixels"] == "baseline"
+        if "skill_image" in reference_args:
+            assert "crop_pixels" not in detail
+        else:
+            assert detail["crop_pixels"] == "baseline"
         reference_receipt = detail
     assert receipts == {f"t{i}": reference_receipt if view == reference else pair_receipt
                         for i, view in enumerate(views)}
@@ -556,7 +562,8 @@ async def test_review_keeps_thumbnail_pair_and_reference(monkeypatch, reference_
                           and f"tool_call_id=t{1 - pair_index}" in parts[0]["text"]]
     assert len(pair_parts) == len(reference_parts) == 2
     if is_crop:
-        assert f"{reference_args['ids'][0]} (12,16) 80x40" in reference_parts[0]["text"]
+        label = reference_args["ids"][0] if "ids" in reference_args else "skill_image"
+        assert f"{label} (12,16) 80x40" in reference_parts[0]["text"]
     if is_sheet:
         assert sheet_caption in reference_parts[0]["text"]
     assert "thumbnail 96x48" in pair_parts[0]["text"] and "overview 320x160" in pair_parts[0]["text"]
