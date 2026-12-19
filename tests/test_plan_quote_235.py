@@ -55,6 +55,14 @@ def test_usd_matches_the_frontend_formatter():
         "0.039", "0.0893", "0.04", "0.10", "1.00", "0.0035", "0.069", "0.24", "12.50", "0.00"]
 
 
+async def test_routed_image_canvas_does_not_regain_a_discarded_tier():
+    seen = []
+    steps = [_step("Cover", "generate_image", POSTER, resolution="4k", width=1600, height=900)]
+    await build_quote(steps, "en", threshold=0, pricer=_pricer({POSTER: 0.04}, seen),
+                      models_for=_models({}), router=lambda *_: (POSTER, {"width": 1600, "height": 900}))
+    assert seen == [(POSTER, {"width": 1600, "height": 900})]
+
+
 async def test_wording_zh_and_en_and_buttons():
     steps = [_step("生成海报", "generate_image", POSTER, prompt="p"),
              _step("生成视频", "generate_video", VIDEO, prompt="v", duration=5)]

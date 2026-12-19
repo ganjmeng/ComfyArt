@@ -380,3 +380,24 @@ def test_loop_change_locates_a_local_jump_and_ignores_a_steady_ramp():
         im.paste(210, (30, 16, 40, 24))
     assert loop_change(frames) == {"box_px": [30, 16, 40, 24], "source_px": [80, 64],
                                    "before": 10, "cut": 200, "after": 0}
+
+
+async def test_template_id_survives_followup_and_clears_on_fresh_selection(bot_client, fake_provider):
+    from ComfyArt.bot.agent_loop import current_selection
+    from conftest import wait_bot_done, write_settings
+
+    write_settings(**{"enable-mcp": True, "enable-bot": True})
+    chat_id = (await _chat(bot_client))["id"]
+    skill = {"skill": "Packaging Design", "skill_id": "packaging-design-director"}
+    for selection, expected in [
+        ({**skill, "preset": {"id": "gold", "prompt": "Template copy"}}, "gold"),
+        ({}, "gold"),
+        ({**skill, "preset": {"id": "retired"}}, "eco"),
+        (skill, ""),
+        ({"skill": "Packaging Design", "skill_id": "print-proof-2", "preset": {"id": "gold"}}, ""),
+    ]:
+        sent = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/send", json={"text": "Continue", **selection})
+        assert sent.status == 200
+        assert "Template copy" not in str((await sent.json())["user_message"]["blocks"])
+        await wait_bot_done(bot_client, chat_id)
+        assert current_selection([], chat_id)[1] == expected

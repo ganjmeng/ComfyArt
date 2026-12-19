@@ -664,6 +664,11 @@ def resolve(name: object) -> str | None:
     return _BY_NAME.get(key)
 
 
+def same_skill(active: str, target: str) -> bool:
+    """Compare installed IDs and their legacy labels without merging unknown IDs."""
+    return (resolve(active) or active) == (resolve(target) or target)
+
+
 def output_of(name: object) -> dict | None:
     sid = resolve(name)
     return OUTPUTS.get(sid) if sid else None
@@ -801,11 +806,24 @@ def pixels_for_ratio(ratio: object) -> tuple[int, int] | None:
     return max(64, round(long * a / b)), long
 
 
+def _imported_ratio(value: object) -> str | None:
+    """Accept only a complete ratio, including equivalent numeric spellings."""
+    if not isinstance(value, str) or len(value) > 64:
+        return None
+    raw = value.strip()
+    if not _EXPLICIT_RATIO_994.fullmatch(raw):
+        return None
+    candidate = requested_ratio_994(raw)
+    if candidate in RATIO_ALIASES_982:
+        return RATIO_ALIASES_982[candidate][0]
+    return candidate if candidate in TYPED_USER_RATIOS_994 else None
+
+
 def fill_unpinned_fallback(args: dict, skill: object) -> dict:
     """#982: fill the documented floor for a skill that has no declared canvas.
 
-    A call that would otherwise submit no size gets pixels: the neutral 1:1
-    default, or the model's explicit ratio at the page's 1024 SHORT side. Explicit
+    A call that would otherwise submit no size gets the neutral square
+    or the provider dimensions for its requested ratio. Explicit
     width+height and a resolution tier win. A registered skill pin owns its size
     (#708/#911), so pinned skills are left untouched.
     """
@@ -815,20 +833,29 @@ def fill_unpinned_fallback(args: dict, skill: object) -> dict:
     from ..api.auto_models import skill_pin
     if skill_pin(skill_id):
         return args
+    # A tier or explicit pixels skip size fallback, not the installed skill ID.
+    if not str(args.get("skill") or "").strip():
+        args["skill"] = skill_id
+    # Normalize the explicit tool field first. A provider alias must not
+    # override a supplied pixel canvas or a conflicting standard ratio.
+    ratio = _imported_ratio(args.get("ratio"))
+    if ratio:
+        args["ratio"] = ratio
     if args.get("width") and args.get("height"):
         return args
+    provider_ratio = _imported_ratio(args.get("aspect_ratio"))
+    if provider_ratio:
+        args["ratio"] = args.get("ratio") or provider_ratio
+        args.pop("aspect_ratio")
     if args.get("resolution") or args.get("edit_resolution"):
         return args
     ratio = args.get("ratio")
     if ratio:
-        alias = RATIO_ALIASES_982.get(str(ratio).strip())
-        if alias:
-            args["ratio"], args["width"], args["height"] = alias
-        else:
-            pixels = pixels_for_ratio(ratio)
-            if not pixels:
-                return args
-            args["width"], args["height"] = pixels
+        alias = RATIO_ALIASES_982.get(str(ratio))
+        pixels = alias[1:] if alias else TYPED_USER_RATIOS_994.get(str(ratio)) or pixels_for_ratio(ratio)
+        if not pixels:
+            return args
+        args["width"], args["height"] = pixels
     else:
         args["width"] = int(FALLBACK_OUTPUT_982["width"])
         args["height"] = int(FALLBACK_OUTPUT_982["height"])
@@ -836,18 +863,24 @@ def fill_unpinned_fallback(args: dict, skill: object) -> dict:
     # The page audits the downloaded file; a provider that still returns a small
     # file is reported instead of being silently delivered as the result.
     args["size_lock"] = True
-    args.setdefault("skill", skill_id)
     return args
 
 
 # #979: the lock itself names the template so a relay pass (no user text) can be
 # filled the same way. Kept on the single Output-lock line, which #905/#978 already
 # strip before reading the user's own words.
+SKILL_START_RE = re.compile(r"Use the ComfyArt skill (['\"])(.+?)\1 for this task")
 _TEMPLATE_ID_RE = re.compile(r"(?:^|\n)Output lock:[^\n]*?\btemplate=([A-Za-z0-9_.-]+)")
 
 
 def preset_from_text(text: object) -> str:
-    m = _TEMPLATE_ID_RE.search(str(text or ""))
+    # compose_provider_text places the lock next to the skill directive.
+    # Memory, template copy and examples in the brief are separate paragraphs.
+    header = str(text or "")
+    start = SKILL_START_RE.search(header)
+    if start:
+        header = header[start.end():].partition("\n\n")[0]
+    m = _TEMPLATE_ID_RE.search(header)
     return m.group(1) if m else ""
 
 
@@ -932,7 +965,32 @@ USER_RATIOS["ppt-visual"] = dict(TYPED_USER_RATIOS_994)
 
 RATIO_REFUSAL_994 = "_ratio_refusal_994"
 STRICT_RATIO_994 = "_strict_user_ratio_994"
-_EXPLICIT_RATIO_994 = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)(?![\d.])")
+_EXPLICIT_RATIO_994 = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)(?!\d|\.\d)")
+
+
+# Event copy and canvas ratios can use the very same digits. A single
+# clock-shaped number needs a time cue: "render at 9:16" is still a ratio.
+_CLOCK = r"(?:[01]?\d|2[0-3])[:：][0-5]\d"
+_TIME_RANGE = re.compile(rf"(?<![\d.]){_CLOCK}[ \t]*[-–—~至][ \t]*{_CLOCK}(?!\d|\.\d)")
+_TIME_BEFORE = re.compile(
+    r"(?:时间|入场|开场|开演|开幕|开始|结束|上午|下午|晚上|"
+    r"\b(?:doors(?: open)?|starts?|ends?|time)(?: at)?)[ \t:：]*$", re.I,
+)
+_TIME_AFTER = re.compile(
+    r"^[ \t]*(?:[ap]\.?m\b|(?:入场|开场|开演|开幕|开始|结束)(?!\w)|(?:doors|starts|ends)\b)", re.I,
+)
+
+
+def _ratio_matches(pattern: re.Pattern, text: str):
+    # Keep offsets into the original brief for frame and scope detection.
+    text = _TIME_RANGE.sub(lambda m: " " * len(m.group()), text)
+    for match in pattern.finditer(text):
+        if re.fullmatch(_CLOCK, match.group()):
+            start, end = match.span()
+            if (_TIME_BEFORE.search(text[max(0, start - 32):start])
+                    or _TIME_AFTER.match(text[end:end + 16])):
+                continue
+        yield match
 
 
 def requested_ratio_994(user_text: object) -> str | None:
@@ -940,7 +998,7 @@ def requested_ratio_994(user_text: object) -> str | None:
     skip an unsupported/decimal ratio and silently choose a later default."""
     from fractions import Fraction
     text = own_user_text(user_text)
-    for match in _EXPLICIT_RATIO_994.finditer(text):
+    for match in _ratio_matches(_EXPLICIT_RATIO_994, text):
         if re.search(r"(?:\bnot|不要|不是|别用)\s*$", text[:match.start()], re.I):
             continue
         a, b = map(Fraction, match.groups())
@@ -966,7 +1024,7 @@ def ratio_refusal_994(ratio: str) -> dict:
 
 
 _RATIO_WORDS = {"横版": "16:9", "竖版": "9:16", "方图": "1:1", "正方形": "1:1"}
-_RATIO_RE = re.compile(r"(?<![\d.])(\d{1,2})\s*[:：]\s*(\d{1,2})(?![\d.])")
+_RATIO_RE = re.compile(r"(?<![\d.])(\d{1,2})\s*[:：]\s*(\d{1,2})(?!\d|\.\d)")
 # Text the app adds to the user turn (skill start hint, output lock); never the user's own words.
 _INJECTED_RE = re.compile(r"Use the ComfyArt skill [\s\S]*?then follow those instructions\.|Output lock:[^\n]*")
 # #978 HOLD: the selected template prompt is also app-added text, not the user's words. Size/ratio parsing
@@ -1035,7 +1093,7 @@ def user_ratio(sid: str, user_text: object) -> str | None:
         return None
     # #978 HOLD: user_text may be the whole provider turn, including our template block; strip it first.
     text = own_user_text(user_text)
-    for m in _RATIO_RE.finditer(text):
+    for m in _ratio_matches(_RATIO_RE, text):
         r = f"{int(m.group(1))}:{int(m.group(2))}"
         if r in table:
             return r
@@ -1135,7 +1193,7 @@ def _agent_plan_pixels(sid: str) -> dict[str, tuple[int, int]]:
 
 def _ratios_in_text(text: str, table: dict) -> list[tuple[str, int, int]]:
     found = []
-    for match in _RATIO_RE.finditer(text):
+    for match in _ratio_matches(_RATIO_RE, text):
         ratio = f"{int(match.group(1))}:{int(match.group(2))}"
         if ratio in table:
             found.append((ratio, match.start(), match.end()))
@@ -1378,7 +1436,11 @@ def apply_generate(args: dict | None, current_skill: str = "", user_text: str | 
     plan = None
     if sid in PRESET_PLAN_SKILLS:
         requested = str(args.pop("preset", "") or "").strip()
-        preset_id = requested or preset_from_text(user_text) or str(current_preset or "").strip()
+        # A delegated step can name its own template. The original workflow's
+        # injected lock and saved selection apply only to that workflow.
+        preset_id = requested
+        if not preset_id and (not current_skill or same_skill(current_skill, sid)):
+            preset_id = preset_from_text(user_text) or str(current_preset or "").strip()
         stage_raw = args.pop("stage", None)
         if stage_raw is None:
             # The model may pass the stage's pixels instead of stage=N (the lock names both).

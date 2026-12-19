@@ -580,6 +580,9 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
         maybe = payload.pop("_model_choice", None)
         if isinstance(maybe, dict):
             choice = maybe
+        if tool == "generate_image" and stage_width and stage_height:
+            # A routed pixel canvas can supersede a raw tier even on models without tiers.
+            inputs.pop("resolution", None)
         inputs = {**inputs, **{k: v for k, v in payload.items() if k in _PRICE_KEYS or k in ("images", "width", "height")}}
         # #956 / #957: units follow the validated args (e.g. packaging/portrait lock count to 1).
         if "count" in payload or "n" in payload:

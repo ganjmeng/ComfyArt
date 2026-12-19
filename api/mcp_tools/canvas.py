@@ -443,6 +443,31 @@ def _unregistered_copy() -> str:
     return " / ".join(_json.loads((loc / f"{l}.json").read_text(encoding="utf-8"))["wsErr.unregisteredModel"] for l in ("zh", "en"))
 
 
+_IMAGE_TIERS = ("1k", "2k", "4k")
+
+
+def _prepare_image_size(args: dict) -> None:
+    """The page reads edit_resolution for both text and reference images.
+    Preserve the explicit tier on model pins. Otherwise, an explicit canvas
+    supersedes the public tier. Internal edit_resolution still takes precedence.
+    """
+    from ...bot.skill_output import resolve
+    from ..skill_size import pixels_of
+
+    public = args.pop("resolution", None)
+    skill = str(args.get("skill") or "").strip()
+    if pixels_of(args) and not skill_pin(skill):
+        # Unpinned Auto stills with an explicit canvas need the same #924 audit
+        # as a ratio-derived canvas. Let #974 choose the edit model for refs.
+        if (skill and not resolve(skill) and not named_or_none(args.get("model"))
+                and not requests_svg(args) and not requests_gif(args)):
+            args["size_lock"] = True
+        public = None
+    tier = args.get("edit_resolution") or public
+    if isinstance(tier, str) and tier.lower() in _IMAGE_TIERS:
+        args["resolution"] = args["edit_resolution"] = tier.lower()
+
+
 async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float) -> dict:
     from .. import product_packaging
     from .. import multi_angle
@@ -465,6 +490,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             from ...bot.ref_orientation import ref_image_bytes
             ref_image = ref_image_bytes(args.get("refs"))
         args = apply_generate(args, ref_image=ref_image)
+        _prepare_image_size(args)
         if args.get(RATIO_REFUSAL_994):
             return args[RATIO_REFUSAL_994]
         if requests_svg(args) and not svg_block(args):
@@ -672,6 +698,13 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if choice.get("requested_model"):
             result["requested_model"] = choice["requested_model"]
             result["model_fallback_reason"] = choice["fallback_reason"]
+    if action == "generate_image" and isinstance(result, dict) and result.get("ids"):
+        # A submitted holder is sized before the provider has returned any file.
+        if result.get("width") and result.get("height") and not result.get("delivered_size"):
+            result.setdefault("requested_size", {"width": result["width"], "height": result["height"]})
+            result["delivered_size"] = None
+            result["note"] = (str(result.get("note") or "") +
+                              " Width and height are targets. Report only wait_generation delivered_size.").strip()
     if action == "view_canvas" and "skill_image" in args:
         # Older clients ignore the new selector and render the page instead.
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
@@ -1100,6 +1133,15 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         if blocked is not None:
             return "", {"param_blocked": blocked}
         clean = validated
+        # Direct MCP callers can quote a raw imported plan before the chat
+        # loop has applied the same fallback as generate_image.
+        from ...bot.skill_output import apply_generate, fill_unpinned_fallback, resolve
+        if clean.get("skill") and not resolve(clean["skill"]):
+            clean = fill_unpinned_fallback(clean, clean["skill"])
+        elif clean.get("resolution") and clean.get("skill") and not skill_pin(clean["skill"]):
+            # A direct MCP quote can precede the chat loop's canvas fill.
+            clean = apply_generate(clean)
+        _prepare_image_size(clean)
         from .. import multi_angle
         clean, blocked_multi = multi_angle.prepare(clean)
         if blocked_multi is not None:
@@ -1284,9 +1326,10 @@ SPECS: dict[str, dict] = {
         "Start generating images on the canvas. Returns ids at once; call wait_generation with them. "
         "prompt: detailed English description (put exact text to render in quotes). "
         + IMAGE_PROMPT_RULES + " ratio like 1:1, "
-        "3:4, 16:9. width and height are pixels when a skill declares an exact canvas "
-        "(linkedin-banner 1584x396, before-after 1920x1080, game-art 1024x1824, pose-fission 1536x2048); "
-        "pass them so the result is not the skill's type default. Known unpinned skills carry a typed "
+        "3:4, 16:9. width and height are target pixels. A resolution tier does not guarantee exact pixels. "
+        "Use wait_generation delivered_size for file dimensions. Pass declared canvas dimensions "
+        "(linkedin-banner 1584x396, before-after 1920x1080, game-art 1024x1824, pose-fission 1536x2048). "
+        "Known unpinned skills carry a typed "
         "default (16:9 1824x1024, 3:4 1024x1360, 1024x1024, ...); a custom/unknown skill with no "
         "canvas gets a neutral 1024x1024 (1:1) floor by the server. Never submit a skill run with no size. "
         "count 1-4. refs: image shape ids or image URLs the result must follow (subject, "
@@ -1294,7 +1337,9 @@ SPECS: dict[str, dict] = {
         "composition, or a structure guide canny, lineart, depth, normal, pose, mlsd, scribble, softedge, seg, "
         "tile (structure guides also work on models with control instead of refs, e.g. Qwen Image 2512). "
         "base: an image shape id to transform (image-to-image) with base_strength 0-100 (higher changes more). "
-        "skill: the id of the skill you are running (e.g. pose-fission); a skill with a registered model runs on it. "
+        "skill: use the installed id from skill read for the workflow executing this step. "
+        "Ignore stale ids in imported examples. Reading a reference from another skill does not switch the workflow. "
+        "A skill with a registered model runs on it. "
         "GIF / 动图: set output_format to gif (frame_count is clamped to 2-16, default 9; frame_duration_ms 20-2000, default 200). "
         "Omit model unless the user named one; an omitted model and Auto use GPT Image 2.6 Flare, the image default. "
         "A GIF with refs, base, image, or images is refused before any quote or generation: still-to-GIF is not supported. "
@@ -1307,6 +1352,9 @@ SPECS: dict[str, dict] = {
         "unless the user picked a tier.",
         {"prompt": {"type": "string"}, "model": _MODEL_AUTO, "ratio": {"type": "string"},
          "width": {"type": "integer"}, "height": {"type": "integer"},
+         "resolution": {"type": "string", "enum": list(_IMAGE_TIERS),
+                        "description": "Only for an explicitly requested image tier without width and height. "
+                                       "Use ratio for the aspect ratio. Skill model pins take precedence."},
          "count": {"type": "integer"}, "refs": _IDS, "ref_modes": {"type": "array", "items": {"type": "string"}}, "base": {"type": "string"},
          "base_strength": {"type": "integer"}, "skill": {"type": "string"},
          "preset": {"type": "string",

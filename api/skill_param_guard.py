@@ -169,6 +169,7 @@ class GenContext:
     answers: dict | None = None
     uploads: list[str] = field(default_factory=list)
     skill_id: str = ""
+    preset_id: str = ""
 
     def portrait(self) -> bool:
         if self.skill == PORTRAIT:
@@ -320,6 +321,10 @@ def context_from_chat(chat_id: str) -> GenContext:
     skill_at = -1
     uploads_from = 0
     for i, msg in enumerate(messages):
+        # Match bot_turns._replay_uploads. A queued turn may never start.
+        user = msg.get("role") == "user"
+        if user and msg.get("status", "done") != "done":
+            continue
         blocks = msg.get("blocks") or []
         if not isinstance(blocks, list):
             blocks = []
@@ -329,24 +334,28 @@ def context_from_chat(chat_id: str) -> GenContext:
             ctx = GenContext(skill="text-to-image")
             skill_at = i
             uploads_from = i
-        # Skill start: display chip or the provider-text regex if it was stored.
+        # Only a user starts a skill. Assistant examples may quote a start line.
+        # Still process their answered cards below.
         found_skill = ""
         found_skill_id = ""
-        for b in blocks:
+        found_preset_id = ""
+        for b in blocks if user else ():
             name = _skill_from_block(b)
             if name:
                 found_skill = name
                 found_skill_id = str(b.get("skill_id") or "").strip()
+                found_preset_id = str(b.get("preset_id") or "").strip()
             hit = _SKILL_START_RE.search(_text_of(b))
             if hit:
                 found_skill = hit.group(2).strip()
         content = msg.get("content") or msg.get("provider_text") or ""
-        if not found_skill and isinstance(content, str):
+        if user and not found_skill and isinstance(content, str):
             hit = _SKILL_START_RE.search(content)
             if hit:
                 found_skill = hit.group(2).strip()
         if found_skill:
             ctx.skill_id = found_skill_id
+            ctx.preset_id = found_preset_id
             ctx.skill = found_skill_id or canonical_skill(found_skill)
             skill_at = i
             uploads_from = i

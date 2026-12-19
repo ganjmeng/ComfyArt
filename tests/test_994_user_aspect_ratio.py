@@ -16,6 +16,10 @@ from ComfyArt.bot.skill_output import OUTPUTS, apply_generate
     ('naive-illustration', '9:16', '请按9:16竖版绘制，保留参考图。'),
     # Already4:5 in current typed table; do not fabricate this as a failing case.
     ('photo-split-poster', '4:5', '照片分割海报要4:5，保留参考图。'),
+    ('photo-split-poster', '3:4', '19:30 开场，海报用 3:4'),
+    ('photo-split-poster', '16:9', 'Doors at 9:16 PM, use 16:9'),
+    ('photo-split-poster', '9:16', '19:30–21:00，制作 9:16 开场海报'),
+    ('photo-split-poster', '9:16', 'Doors open at 17:30. Render at 9:16.'),
 ])
 def test_explicit_user_ratio_survives_typed_chat_and_relay(skill, requested, user_text):
     row = OUTPUTS[skill]
@@ -26,6 +30,8 @@ def test_explicit_user_ratio_survives_typed_chat_and_relay(skill, requested, use
     chat = apply_generate(args, skill, user_text=user_text)
     relay = apply_generate(chat, skill)
     for stage, result in [('chat', chat), ('relay', relay)]:
+        assert RATIO_REFUSAL_994 not in result, (stage, result)
+        assert result.get(STRICT_RATIO_994) == requested, (stage, result)
         assert result['count'] == 1, (stage, result)
         assert result['refs'] == refs, (stage, result)
         assert result['model'] == args['model'], (stage, result)
@@ -68,7 +74,7 @@ def test_no_explicit_ratio_defaults_are_unchanged(sid):
     assert STRICT_RATIO_994 not in apply_generate(args, user_text='Create the design')
 
 
-@pytest.mark.parametrize('text', ['Use 7:5', '要9:19.5', '比例0:5'])
+@pytest.mark.parametrize('text', ['Use 7:5', '要9:19.5', '比例0:5', '时间 19:30，画幅 19:30'])
 def test_unsupported_numeric_ratio_has_explicit_bilingual_refusal(text):
     out = apply_generate({'skill': 'banner-design-director'}, user_text=text)
     refusal = out[RATIO_REFUSAL_994]
@@ -139,6 +145,11 @@ async def test_other_provider_supported_extreme_ratios_are_not_blanket_rejected(
     assert body['aspect_ratio']==ratio
     with pytest.raises(WaveSpeedError,match='unsupported aspect_ratio'):
         await build_payload(None,schema('openai/gpt-image-2.6-flare/text-to-image'),inp)
+
+
+def test_schedule_alone_keeps_the_default_canvas():
+    args = {'skill': 'banner-design-director'}
+    assert apply_generate(args, user_text='入场时间 09:16。19:30–21:00') == apply_generate(args)
 
 
 def test_orientation_subject_nouns_are_not_explicit_ratio_requests():

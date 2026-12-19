@@ -465,6 +465,17 @@ def test_custom_skill_floor_is_neutral_but_ratio_aware():
     assert (wide["width"], wide["height"], wide["ratio"]) == (2048, 1152, "16:9")
     portrait = apply_generate({"prompt": "x", "ratio": "3:4"}, "my-custom-skill")
     assert (portrait["width"], portrait["height"], portrait["ratio"]) == (1536, 2048, "3:4")
+    imported = {"prompt": "x", "skill": "my-custom-skill", "aspect_ratio": "3:4"}
+    assert apply_generate(imported) == portrait
+    assert apply_generate({**imported, "ratio": "16:9"}) == wide
+    for ratio_alias in (" 16 ： 9 ", "32:18"):
+        assert apply_generate({**imported, "aspect_ratio": ratio_alias}) == wide
+    assert apply_generate({**imported, "ratio": " 3 ： 4 ", "aspect_ratio": "16:9"}) == portrait
+    landscape = apply_generate({**imported, "aspect_ratio": "3:2"})
+    assert (landscape["width"], landscape["height"]) == (2048, 1366)
+    assert apply_generate({**imported, "aspect_ratio": "16:9 or 3:4"})["ratio"] == "1:1"
+    assert apply_generate(portrait) == portrait
+    assert apply_generate({"prompt": "x", "aspect_ratio": "auto"}, "my-custom-skill")["ratio"] == "1:1"
     assert apply_generate({"prompt": "cat"}) == {"prompt": "cat"}
     assert apply_generate({"prompt": "cat", "ratio": "1:1"}) == {"prompt": "cat", "ratio": "1:1"}
 
@@ -481,14 +492,80 @@ def test_explicit_size_wins_only_for_a_custom_floor():
     poster = apply_generate({"skill": "yingzao", "prompt": "x",
                              "width": 1536, "height": 1024, "ratio": "1:1"}, "yingzao")
     assert (poster["width"], poster["height"], poster["ratio"]) == (1536, 2048, "3:4")
-    # A custom skill has no contract: explicit pixels and a tier are honored.
-    explicit = apply_generate({"prompt": "x", "width": 1536, "height": 1024}, "my-custom-skill")
-    assert (explicit["width"], explicit["height"]) == (1536, 1024)
-    assert "size_lock" not in explicit
-    tier = apply_generate({"prompt": "x", "resolution": "2k"}, "my-custom-skill")
-    assert "width" not in tier and "height" not in tier
-    tier_ratio = apply_generate({"prompt": "x", "ratio": "16:9", "resolution": "2k"}, "my-custom-skill")
-    assert "width" not in tier_ratio and "height" not in tier_ratio
+    custom = "my-custom-skill"
+    for size in (
+        {"width": 1536, "height": 1024},
+        {"resolution": "2k"},
+        {"ratio": "16:9", "resolution": "2k"},
+        {"edit_resolution": "2k"},
+    ):
+        for skill_arg in ({}, {"skill": ""}):
+            args = {"prompt": "x", **size, **skill_arg}
+            assert apply_generate(args, custom) == {**args, "skill": custom}
+    args = {"prompt": "x", "width": 1536, "height": 1024, "skill": "another-custom-skill"}
+    assert apply_generate(args, custom) == args
+    tier = {"prompt": "x", "resolution": "2k", "aspect_ratio": "16:9"}
+    assert apply_generate(tier, custom) == {"prompt": "x", "resolution": "2k", "ratio": "16:9", "skill": custom}
+    assert apply_generate({**tier, "aspect_ratio": "9:19.5"}, custom) == {
+        "prompt": "x", "resolution": "2k", "ratio": "9:21", "skill": custom,
+    }
+    pixels = {**args, "aspect_ratio": "32:18"}
+    assert apply_generate(pixels, custom) == pixels
+
+
+def test_agent_can_request_image_tiers():
+    from ComfyArt.api import mcp
+    from ComfyArt.bot.local_llm import LocalLlmProvider
+
+    tool = next(t for t in mcp._tools_list()["tools"] if t["name"] == "generate_image")
+    chat = LocalLlmProvider._build_tools([tool])[0]["function"]
+    for schema in (tool["inputSchema"], chat["parameters"]):
+        assert schema["properties"]["resolution"]["enum"] == ["1k", "2k", "4k"]
+        assert "resolution" not in schema["required"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("extra,tier", [
+    ({}, "4k"),
+    ({"refs": ["shape:subject"], "aspect_ratio": " 16 ： 9 "}, "4k"),
+    ({"skill": ""}, "4k"),
+    ({"skill": "taobao-product"}, "2k"),
+    ({"width": 2048, "height": 1152}, "2k"),
+    ({"width": 2048, "height": 1152, "refs": ["shape:subject"], "resolution": None}, "2k"),
+    ({"skill": "taobao-product", "width": 2048, "height": 1152}, "2k"),
+])
+async def test_imported_tier_reaches_canvas_and_quote(monkeypatch, extra, tier):
+    from ComfyArt.api.mcp_tools import canvas
+    from ComfyArt.api.wavespeed import resolution_from_inputs
+
+    sent = {}
+
+    async def capture(action, args, *rest, **kwargs):
+        sent.update(args)
+        return {"ids": ["shape:job"], **{k: args[k] for k in ("width", "height") if k in args}}
+
+    monkeypatch.setattr(canvas, "submit_command", capture)
+    args = {"prompt": "x", "skill": "my-custom-skill", "ratio": "16:9", "resolution": "4k", **extra}
+    if "aspect_ratio" in extra:
+        args.pop("ratio")
+    if args["resolution"] is None:
+        args.pop("resolution")
+    _, inputs = canvas.quote_route("generate_image", args)
+    _, prefilled = canvas.quote_route("generate_image", apply_generate(args))
+    assert inputs["resolution"] == prefilled["resolution"]
+    receipt = await canvas._relay_run("generate_image", args, "", 20)
+    assert inputs["ratio"] == sent["ratio"] == "16:9"
+    actual = sent.get("edit_resolution") or resolution_from_inputs(sent, ["1k", "2k", "4k"])
+    assert inputs["resolution"] == actual == tier
+    if "width" in extra:
+        assert "resolution" not in sent and "edit_resolution" not in sent
+        assert inputs["size_lock"] is sent["size_lock"] is True
+        if args.get("refs"):
+            assert sent["edit_model"] == inputs["_model_choice"]["model"]
+        assert receipt["requested_size"] == {"width": 2048, "height": 1152}
+        assert receipt["delivered_size"] is None
+    elif not sent.get("width"):
+        assert not sent.get("size_lock") and "requested_size" not in receipt
 
 
 def test_provisional_rows_are_explicit_not_final():
