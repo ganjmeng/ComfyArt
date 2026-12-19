@@ -18,7 +18,7 @@ from ComfyArt.bot.local_llm import (
 )
 from ComfyArt.bot.run_budget import READONLY_LIMIT_NUDGE
 from ComfyArt.bot.skill_output import apply_generate
-from test_agent_budget_391 import Rig, calls, stop_of, store  # noqa: F401
+from test_agent_budget_391 import Rig, calls, reply, stop_of, store  # noqa: F401
 
 
 @pytest.mark.parametrize("ids", [[], ["shape:a"], ["shape:a", "shape:b"]])
@@ -454,6 +454,30 @@ async def test_quote_plan_with_refs_back_panel_and_scene_routes_edit_model_ratio
     assert q2.total_credits == 18
 
 
+async def test_preview_distinguishes_layout_from_independent_tiles(monkeypatch):
+    async def render(*args, **kwargs):
+        return {"png": "pixels"}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    layout = await view({"ids": ["shape:a", "shape:b"]})
+    assert "contact_sheet=true" in layout["layout_hint"]
+    assert layout["_images"] == (await view({}))["_images"]
+    assert "layout_hint" not in await view({"ids": ["shape:a"]})
+
+
+async def test_contact_sheet_requires_exact_canvas_ids_before_render(monkeypatch):
+    async def unexpected_render(*args, **kwargs):
+        pytest.fail("Never infer a canvas target from a shortened id")
+
+    monkeypatch.setattr(canvas, "submit_command", unexpected_render)
+    view = canvas._relay("view_canvas")
+    for invalid in ("b", "loose:0", "https://example.org/ref", None):
+        with pytest.raises(ValueError, match=r"ids\[1\].*shape:") as err:
+            await view({"contact_sheet": True, "ids": ["shape:a", invalid, "shape:c"]})
+        assert "example.org" not in str(err.value)
+
+
 async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeypatch):
     import base64
     import io
@@ -493,7 +517,10 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         reply = {"png": base64.b64encode(png.getvalue()).decode()}
         if "crop" in options:
             requested_crops.append((shape, options["crop"]))
-            reply.update({**sources[ids.index(shape)], "crop": options["crop"], **preview_metadata})
+            geometry = {key: value for key, value in options["crop"].items() if key != "contrast_against"}
+            reply.update({**sources[ids.index(shape)], "crop": geometry, **preview_metadata})
+            if "contrast_against" not in options["crop"]:
+                reply.pop("contrast_margins_px", None)
         else:
             reply.update(sources[ids.index(shape)])
         return reply
@@ -502,6 +529,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     view = canvas._relay("view_canvas")
     result = await view(args)
     block, = result["_images"]
+    assert "layout_hint" not in result
     with Image.open(io.BytesIO(base64.b64decode(block["data"]))) as image:
         assert image.size == (200, 100)
         assert [tile["id"] for tile in result["tiles"]] == ids
@@ -526,7 +554,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     sources[1] = original
     with pytest.raises(ValueError, match="No preview"):
         await view({**args, "ids": ids + ["shape:missing"]})
-    for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}, {"ids": ["loose:0", ids[0]]}):
+    for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}):
         with pytest.raises(ValueError, match="distinct"):
             await view({**args, **invalid})
     cropped = await view(cropped_args)
@@ -570,6 +598,37 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         await view({**same, "tile_crops": [crops[0], dict(reversed(list(crops[0].items())))]})
     assert len(requested_crops) == 2
 
+    paper = "#aBc123"
+    measured_crop = {**crops[0], "contrast_against": paper}
+    measured_args = {**cropped_args, "tile_crops": [measured_crop, crops[1]]}
+    requested_crops.clear()
+    for invalid in (
+        {**cropped_args, "tile_crops": [crops[0], {**crops[1], "contrast_against": "#123"}]},
+        {**same, "tile_crops": [measured_crop, {**crops[0], "contrast_against": "#ffffff"}]},
+    ):
+        with pytest.raises(ValueError):
+            await view(invalid)
+    assert requested_crops == []
+
+    margins = dict(left=2, top=2, right=3, bottom=4)
+    bounds = dict(left=12, top=22, right=103, bottom=64, center_x=57.5, center_y=43)
+    for measurement, box in ((margins, bounds), (None, None)):
+        preview_metadata["contrast_margins_px"] = measurement
+        measured, unmeasured = (await view(measured_args))["tiles"]
+        assert requested_crops[-2:] == [(ids[0], measured_crop), (ids[1], crops[1])]
+        assert measured == {**first, "contrast_against": paper, "contrast_margins_px": measurement,
+                            "source_contrast_box_px": box}
+        assert unmeasured == second
+    del preview_metadata["contrast_margins_px"]
+    with pytest.raises(ValueError):
+        await view(measured_args)
+    for invalid in ({}, {**margins, "left": True}, {**margins, "top": -1},
+                    {**margins, "right": 95}, {**margins, "bottom": 46}):
+        preview_metadata["contrast_margins_px"] = invalid
+        with pytest.raises(ValueError):
+            await view(measured_args)
+    preview_metadata.clear()
+
     sized = {**args, "max_px": 143, "tile_width": 64, "tile_crops": [crops[0], {**crops[1], "height": 208}]}
     sized_key = _view_canvas_key("view_canvas", sized)
     assert sized_key and sized_key != _view_canvas_key("view_canvas", {**sized, "tile_width": 48})
@@ -579,10 +638,22 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     async def render_sized(action, options, *_, **kwargs):
         requests.append(options["max_px"])
         shape, = options["ids"]
+        crop = dict(options["crop"])
+        paper = crop.pop("contrast_against", None)
+        size = sizes[ids.index(shape)]
+        metadata = {}
+        if paper is None:
+            tile = Image.new("RGB", size)
+        else:
+            assert paper == "#ffffff"
+            tile = Image.new("RGBA", size)
+            tile.putpixel((5, 7), (0, 0, 0, 63))
+            tile.putpixel((13, 21), (0, 0, 0, 64))
+            metadata["contrast_margins_px"] = dict(left=20, top=31, right=74, bottom=175)
         png = io.BytesIO()
-        Image.new("RGB", sizes[ids.index(shape)]).save(png, "PNG")
-        return dict(id=shape, crop=options["crop"], source_width=192, source_height=384,
-                    png=base64.b64encode(png.getvalue()).decode())
+        tile.save(png, "PNG")
+        return dict(id=shape, crop=crop, source_width=192, source_height=384,
+                    png=base64.b64encode(png.getvalue()).decode(), **metadata)
 
     monkeypatch.setattr(canvas, "submit_command", render_sized)
     result = await view(sized)
@@ -596,10 +667,34 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         with pytest.raises(ValueError):
             await view(invalid)
     assert requests == [64, 139]
+    measured_sized = {**sized, "tile_crops": [crops[0], {**sized["tile_crops"][1], "contrast_against": "#ffffff"}]}
+    unmeasured, scaled = (await view(measured_sized))["tiles"]
+    assert unmeasured == result["tiles"][0]
+    assert "preview_contrast_margins_px" not in result["tiles"][1]
+    assert scaled == {
+        **result["tiles"][1], "contrast_against": "#ffffff",
+        "contrast_margins_px": dict(left=20, top=31, right=74, bottom=175),
+        "source_contrast_box_px": dict(left=50, top=71, right=52, bottom=73, center_x=51, center_y=72),
+        "preview_contrast_margins_px": dict(left=13, top=21, right=50, bottom=117),
+    }
     for bad_size in ((63, 139), (64, 138)):
         sizes[1] = bad_size
         with pytest.raises(ValueError):
             await view(sized)
+
+
+@pytest.mark.parametrize(("dimensions", "limit", "maximum"), [
+    ([(190, 200), (140, 210), (160, 210)], 2048, 140),
+    ([(96, 48), (96, 208)], 142, 63),
+    ([(900, 900)] * 6, 1024, 337),
+])
+def test_tile_width_error_offers_largest_usable_size(dimensions, limit, maximum):
+    crops = [dict(width=w, height=h) for w, h in dimensions]
+    for width in (680, maximum + 1):
+        with pytest.raises(ValueError, match=rf"tile_width={maximum}\b"):
+            canvas._tile_layout(crops, width, 2, limit)
+    sizes, _ = canvas._tile_layout(crops, maximum, 2, limit)
+    assert [w for w, _ in sizes] == [maximum] * len(crops)
 
 
 @pytest.mark.parametrize(("crop_height", "max_px", "sheet_size"), [
@@ -650,6 +745,8 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     color, level, size = "red", 0, 2
 
     async def render(session, endpoint, name, options):
+        if name == "update_shapes" and options.get("lost_receipt"):
+            raise TimeoutError("edit may already be applied")
         if name != "view_canvas":
             return "{}", []
         png = io.BytesIO()
@@ -686,7 +783,7 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
     size = 2
     assert json.loads(await call(**args))["crop_pixels"] == "changed"
     assert json.loads(await call(ids=["shape:b"], crop=crop))["crop_pixels"] == "baseline"
-    await call("update_shapes")
+    await call("update_shapes", lost_receipt=True)
     color, level = "red", 9
     assert json.loads(await call(**args))["crop_pixels"] == "unchanged"
 
@@ -756,6 +853,112 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
             assert "max_px" not in args
         start += batch - 1
     assert start == len(ids) - 1
+
+
+@pytest.mark.parametrize("case", ["matching", "review_off", "other_job", "url_ref", "copies", "cancelled", "tight"])
+async def test_wait_suggests_review_comparison_for_matching_canvas_inputs(monkeypatch, store, case):
+    job = "shape:other" if case == "other_job" else "shape:job"
+    url = "https://example.com/private-style.png"
+    ref = url if case == "url_ref" else "shape:style"
+    flag = "OFF" if case == "review_off" else "ON"
+    edit = dict(prompt="Edit the box.", base="shape:source", refs=[ref], ref_modes=["style"])
+    outputs = ["shape:out", "shape:copy"] if case == "copies" else ["shape:out"]
+    row = dict(id=job, status="done", placed=True, delivered=1, generation_succeeded=True,
+               shapes=outputs, delivered_size={"width": 800, "height": 600})
+    if case == "tight":
+        row["note"] = ""
+        raw = json.dumps({"status": "done", "results": [row]})
+        normal = local_llm._append_wait_refs_hint(raw, "zh", review=True)
+        row["note"] = "x" * (local_llm.TOOL_RESULT_CAP - len(normal))
+
+    def mcp(name, args, index):
+        if name == "generate_image":
+            result = {"ids": ["shape:job"]}
+            if case == "cancelled":
+                result["cancelled"] = True
+            return json.dumps(result)
+        if name == "wait_generation":
+            return json.dumps({"status": "done", "results": [row]})
+        assert name == "get_canvas"
+        return json.dumps({"shapes": [{"id": sid, "type": "image"} for sid in outputs]})
+
+    script = [calls(("generate_image", edit)), calls(("wait_generation", {"ids": [job]})), reply("Done")]
+    rig = Rig(monkeypatch, script, store=store, mcp=mcp)
+    res, events = await rig.send(f"[Review: {flag}]\n\n画一张外盒图")
+    assert not res.error
+    assert [name for name, _ in rig.mcp if name != "get_canvas"] == ["generate_image", "wait_generation"]
+    content = next(e.text for e in events if e.t == "tool_result" and e.name == "wait_generation")
+    assert url not in content
+    receipt = json.loads(content)
+    assert receipt["results"] == [row]
+    if flag == "ON":
+        assert receipt["review_next"]["arguments"]["ids"] == outputs
+    else:
+        assert "review_next" not in receipt
+    if case == "matching":
+        assert receipt["review_compare"] == {
+            "name": "view_canvas",
+            "arguments": {"ids": ["shape:source", "shape:style", "shape:out"], "contact_sheet": True},
+        }
+        assert receipt["review_roles"] == ["base", "style", "output"]
+        assert any("review_compare" in msg.get("content", "") for msg in rig.requests[-1] if msg["role"] == "tool")
+    else:
+        assert "review_compare" not in receipt and "review_roles" not in receipt
+
+
+@pytest.mark.parametrize("case", [
+    "two_jobs", "long_prompts", "six_tiles", "too_many_tiles", "unknown_job", "different_roles",
+    "different_order", "invalid_row", "duplicate_job", "duplicate_output", "input_collision", "job_collision", "tight",
+])
+def test_wait_review_comparison_for_separate_jobs(monkeypatch, case):
+    count = {"six_tiles": 4, "too_many_tiles": 5}.get(case, 2)
+    inputs = ["shape:content", "shape:style"]
+    roles = ["content", "style"]
+    jobs = [f"shape:job{i}" for i in range(count)]
+    outputs = [f"shape:out{i}" for i in reversed(range(count))]
+    index = {}
+    for job in jobs:
+        refs = inputs[::-1] if case == "different_order" and job == jobs[-1] else inputs
+        modes = roles[::-1] if case == "different_roles" and job == jobs[-1] else roles
+        local_llm._remember_review_inputs(index, {"refs": refs, "ref_modes": modes}, json.dumps({"ids": [job]}))
+
+    rows = [
+        dict(id=job, status="done", placed=True, delivered=1, generation_succeeded=True,
+             shapes=[output], delivered_size={"width": 800, "height": 600})
+        for job, output in zip(reversed(jobs), outputs)
+    ]
+    if case == "unknown_job":
+        rows[-1]["id"] = "shape:unknown"
+    if case == "invalid_row":
+        rows[-1]["delivered"] = 2
+    if case == "duplicate_job":
+        rows[-1]["id"] = rows[0]["id"]
+    if case == "duplicate_output":
+        outputs[-1] = outputs[0]
+        rows[-1]["shapes"] = [outputs[-1]]
+    if case in ("input_collision", "job_collision"):
+        outputs[-1] = inputs[0] if case == "input_collision" else jobs[-1]
+        rows[-1]["shapes"] = [outputs[-1]]
+
+    if case == "long_prompts":
+        for row in rows:
+            row["prompt"] = "x" * 2100
+    raw = json.dumps({"status": "done", "results": rows})
+    if case == "tight":
+        fallback = local_llm._append_wait_refs_hint(raw, review=True)
+        monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", len(fallback))
+    receipt = json.loads(local_llm._append_wait_refs_hint(raw, review=True, review_inputs=index))
+    # The optional comparison must not change what the ordinary receipt retains.
+    assert receipt["results"] == json.loads(local_llm._append_wait_refs_hint(raw, review=True))["results"]
+    assert receipt["review_next"]["arguments"]["ids"] == list(dict.fromkeys(outputs))
+    if case in ("two_jobs", "long_prompts", "six_tiles"):
+        args = {"ids": inputs + outputs, "contact_sheet": True}
+        if case == "six_tiles":
+            args["max_px"] = 1536
+        assert receipt["review_compare"] == {"name": "view_canvas", "arguments": args}
+        assert receipt["review_roles"] == roles + ["output"] * count
+    else:
+        assert "review_compare" not in receipt and "review_roles" not in receipt
 
 
 @pytest.mark.parametrize("count", [1, 8])

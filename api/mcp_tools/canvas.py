@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 from .._common import view_path
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
@@ -51,6 +51,12 @@ _CROP_RECT = {
     "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
     "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
 }
+
+_PAPER_COLOR = r"^#[0-9a-fA-F]{6}$"
+_CROP_SCHEMA = _schema({
+    **_CROP_RECT,
+    "contrast_against": {"type": "string", "pattern": _PAPER_COLOR},
+}, list(_CROP_RECT))
 
 _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"])
 
@@ -145,9 +151,23 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
+def _preview_margins(image, paper):
+    # Match contrastMargins on the scaled RGBA tile, before the sheet's gray matte.
+    background = Image.new("RGB", image.size, paper)
+    composite = background.copy()
+    composite.paste(image, mask=image)
+    r, g, b = ImageChops.difference(composite, background).split()
+    peak = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    bounds = peak.point(lambda v: 255 if v >= 64 else 0).getbbox()
+    if bounds is None:
+        return None
+    left, top, right, bottom = bounds
+    return {"left": left, "top": top, "right": image.width - right, "bottom": image.height - bottom}
+
+
 def _compose_sheet(previews, columns, side, sizes=None, compact=False):
     images = []
-    for i, (shape_id, data) in enumerate(previews):
+    for i, (shape_id, data, _) in enumerate(previews):
         with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
             if sizes and image.size != sizes[i]:
                 raise ValueError(f"Unexpected tile size for {shape_id}, expected {sizes[i]}")
@@ -164,11 +184,16 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False):
     rows = math.ceil(len(images) / columns)
     sheet = Image.new("RGB", (columns * cell_w, rows * cell_h), "#e5e5e5")
     tiles = []
-    for i, ((shape_id, _), image) in enumerate(zip(previews, images)):
+    for i, ((shape_id, _, info), image) in enumerate(zip(previews, images)):
         x = (i % columns) * cell_w + (cell_w - image.width) // 2
         y = (i // columns) * cell_h + (cell_h - image.height) // 2
         sheet.paste(image, (x, y), image)
-        tiles.append({"id": shape_id, "x": x, "y": y, "width": image.width, "height": image.height})
+        tile = dict(info, id=shape_id, x=x, y=y, width=image.width, height=image.height)
+        if "contrast_against" in info:
+            rect = info["crop"]
+            if image.size != (rect["width"], rect["height"]):
+                tile["preview_contrast_margins_px"] = _preview_margins(image, info["contrast_against"])
+        tiles.append(tile)
         image.close()
     buffer = io.BytesIO()
     sheet.save(buffer, format="PNG")
@@ -179,14 +204,34 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False):
 def _tile_layout(crops, width, columns, limit):
     if not crops or type(width) is not int or width < 1:
         raise ValueError("tile_width requires tile_crops and a positive integer width")
+    if any(max(c["width"], c["height"]) >= 2**53 for c in crops):
+        raise ValueError("Use safe integer crop dimensions")
+    ceiling = min(limit - 4, min(c["width"] for c in crops))
+    if width <= ceiling and (layout := _fit_tiles(crops, width, columns, limit)):
+        return layout
+
+    # Both cell dimensions are nondecreasing. Search only on failure and use
+    # the renderer's exact rounding and gutter rules for the suggested width.
+    low, high = 0, min(width - 1, ceiling)
+    while low < high:
+        mid = (low + high + 1) // 2
+        if _fit_tiles(crops, mid, columns, limit):
+            low = mid
+        else:
+            high = mid - 1
+    if low:
+        raise ValueError(
+            "Requested width would enlarge a crop or exceed the sheet. For these rectangles "
+            f"and max_px={limit}, use tile_width={low} or smaller. Keep ids and tile_crops in order."
+        )
+    raise ValueError("No equal width fits. Omit tile_width or compare fewer crops.")
+
+
+def _fit_tiles(crops, width, columns, limit):
     max_columns = min(len(crops), limit // (width + 4))
-    if not max_columns:
-        raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
     sizes = []
     for crop in crops:
         w, h = crop["width"], crop["height"]
-        if max(w, h) >= 2**53 or width > w:
-            raise ValueError("Use safe integer crop dimensions and do not enlarge the source crop")
         # Keep the same order of operations as previewPixels for landscape crops.
         height = max(1, int(h * (width / w) + 0.5))
         sizes.append((width, height))
@@ -194,7 +239,7 @@ def _tile_layout(crops, width, columns, limit):
     # while wide crops may fit only when stacked.
     max_rows = limit // (max(h for _, h in sizes) + 4)
     if max_rows * max_columns < len(crops):
-        raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
+        return None
     min_columns = math.ceil(len(crops) / max_rows)
     return sizes, min(max(columns, min_columns), max_columns)
 
@@ -219,21 +264,53 @@ def _tile_source(shape_id, reply, crop):
     return dict(info, source_width=sw, source_height=sh)
 
 
+def _tile_contrast(shape_id, reply, rect, paper):
+    # The browser measures the source before resizing. A missing field from
+    # an older renderer is different from an explicitly empty measurement.
+    margins = reply.get("contrast_margins_px")
+    if "contrast_margins_px" not in reply or (margins is not None and (
+            not isinstance(margins, dict) or margins.keys() != {"left", "top", "right", "bottom"}
+            or any(type(v) is not int or v < 0 for v in margins.values())
+            or margins["left"] + margins["right"] >= rect["width"]
+            or margins["top"] + margins["bottom"] >= rect["height"])):
+        raise ValueError(f"Unconfirmed contrast margins for {shape_id}")
+    # Use pixel edges in the original source, independent of sheet padding and zoom.
+    box = None
+    if margins is not None:
+        left = rect["x"] + margins["left"]
+        top = rect["y"] + margins["top"]
+        right = rect["x"] + rect["width"] - margins["right"]
+        bottom = rect["y"] + rect["height"] - margins["bottom"]
+        box = dict(left=left, top=top, right=right, bottom=bottom,
+                   center_x=(left + right) / 2, center_y=(top + bottom) / 2)
+    return {"contrast_against": paper, "contrast_margins_px": margins, "source_contrast_box_px": box}
+
+
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
     if (set(args) - {"ids", "max_px", "tile_crops", "tile_width"} or not isinstance(ids, list)
-            or not 2 <= len(ids) <= 6
-            or not all(isinstance(i, str) and re.fullmatch(r"shape:\S+", i) for i in ids)
-            or ("tile_crops" not in args and len(set(ids)) != len(ids))):
+            or not 2 <= len(ids) <= 6):
         raise ValueError("Use 2–6 distinct shapes or regions without crop or skill_image for a contact sheet")
+    invalid = [f"ids[{i}]" for i, sid in enumerate(ids)
+               if not isinstance(sid, str) or not re.fullmatch(r"shape:\S+", sid)]
+    if invalid:
+        raise ValueError(
+            f"Invalid {', '.join(invalid)}. Copy each full canvas ID including shape: from the "
+            "request or get_canvas. Never guess IDs. Preview attachments separately."
+        )
+    if "tile_crops" not in args and len(set(ids)) != len(ids):
+        raise ValueError("Use distinct IDs for whole shapes. Repeat an ID only for different tile_crops.")
     crops = args.get("tile_crops")
     if "tile_crops" in args:
         if not isinstance(crops, list) or len(crops) != len(ids):
             raise ValueError("Supply one tile_crops rectangle per id")
         for rect in crops:
-            if (not isinstance(rect, dict) or rect.keys() != _CROP_RECT.keys()
-                    or any(type(v) is not int or v < _CROP_RECT[k]["minimum"] for k, v in rect.items())):
+            if (not isinstance(rect, dict) or rect.keys() - {"contrast_against"} != _CROP_RECT.keys()
+                    or any(type(rect[k]) is not int or rect[k] < field["minimum"] for k, field in _CROP_RECT.items())):
                 raise ValueError("Invalid tile_crops rectangle")
+            if "contrast_against" in rect and (not isinstance(rect["contrast_against"], str)
+                                               or not re.fullmatch(_PAPER_COLOR, rect["contrast_against"])):
+                raise ValueError("tile_crops contrast_against must be a #RRGGBB color")
         regions = {(sid, *(rect[k] for k in _CROP_RECT)) for sid, rect in zip(ids, crops)}
         if len(regions) != len(ids):
             raise ValueError("Use distinct regions for repeated shape ids")
@@ -247,7 +324,6 @@ async def _contact_sheet(args, timeout):
         sizes, columns = _tile_layout(crops, args["tile_width"], columns, limit)
     side = limit // columns
     previews = []
-    tile_info = []
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
@@ -262,16 +338,18 @@ async def _contact_sheet(args, timeout):
         # Whole previews may omit source metadata, but must not contradict the requested tile.
         if not crops and (reply.get("id") not in (None, shape_id) or reply.get("crop") is not None):
             raise ValueError(f"Unexpected preview for {shape_id}: expected the whole shape")
-        if crops and (reply.get("id") != shape_id or reply.get("crop") != crops[i]):
+        rect = {k: crops[i][k] for k in _CROP_RECT} if crops else None
+        if rect and (reply.get("id") != shape_id or reply.get("crop") != rect):
             raise ValueError(f"Unconfirmed crop for {shape_id}")
         if not reply.get("png"):
             raise ValueError(f"No preview for {shape_id}")
-        previews.append((shape_id, reply["png"]))
-        tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
-    result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
-    for tile, info in zip(result["tiles"], tile_info):
-        tile.update(info)
-    return result
+        info = _tile_source(shape_id, reply, rect)
+        if crops and "contrast_against" in crops[i]:
+            if "source_width" not in info:
+                raise ValueError(f"Unconfirmed source for {shape_id}")
+            info.update(_tile_contrast(shape_id, reply, rect, crops[i]["contrast_against"]))
+        previews.append((shape_id, reply["png"], info))
+    return await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
 
 
 def _text_box_overlaps(shapes: list) -> list[list[str]]:
@@ -679,6 +757,11 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
+        if action == "view_canvas" and isinstance(args.get("ids"), list) and len(args["ids"]) > 1:
+            result["layout_hint"] = (
+                "One canvas layout. Overlapping layers may hide entire images. To inspect independent "
+                "designs, use contact_sheet=true with 2–6 distinct shape IDs per sheet."
+            )
     return result
 
 
@@ -1237,7 +1320,9 @@ SPECS: dict[str, dict] = {
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
         "pixel dimensions from that preview. Do not mix uploads and canvas shapes. "
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
-        "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
+        "see layout and results. Multiple IDs render together in place and may hide one another. "
+        "For independent designs use contact_sheet=true. max_px caps the long side (default 1024). "
+        "For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
         "With crop, pass one upright "
         "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
@@ -1251,22 +1336,24 @@ SPECS: dict[str, dict] = {
         "against the original for cut strokes; intentional bleed is fine.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "contact_sheet": {"type": "boolean", "description":
-             "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
+             "Pack 2–6 shapes in order. Keep the shape: prefix on every ID. Repeat an id only for different tile_crops. "
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "
              "source_width and source_height give the original size for tile_crops. Estimate positions "
              "relative to the tile, allowing for padding. No crop or skill_image. max_px at least 128."},
          "tile_width": {"type": "integer", "minimum": 1, "description":
              "With tile_crops, preview each crop at this exact width in pixels, preserving aspect ratio. "
              "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},
-         "tile_crops": {"type": "array", "items": _schema(_CROP_RECT, list(_CROP_RECT)),
+         "tile_crops": {"type": "array", "items": _CROP_SCHEMA,
              "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
              "Use each source's own dimensions. Returned tiles[].crop is in source pixels. "
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
-             "rectangle within the original, not the subject inside it."},
-         "crop": _schema({
-             "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
-             **_CROP_RECT,
-         }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
+             "rectangle within the original. Optional contrast_against per rectangle returns "
+             "contrast_margins_px inside it at 1x, using the same threshold as crop. "
+             "source_contrast_box_px gives the contrasting pixels' bounds in original source coordinates "
+             "(right and bottom exclusive) and box center, or null if none. "
+             "Scaled tiles also report preview_contrast_margins_px in tile pixels on that color. "
+             "The sheet background stays unchanged."},
+         "crop": _CROP_SCHEMA}, timeout=SLOW_S),
     "list_models": _tool(
         "WaveSpeed cloud models grouped by feature (text_to_image, image_edit, upscale_image, ...): id, "
         "starting price in USD per run and a one-line description. Pass an id as model to the matching tool, "
