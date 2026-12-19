@@ -1,6 +1,6 @@
 import { createShapeId, type Editor, type TLShape, type TLShapeId } from 'tldraw'
 
-import { defaultTarget, refKind, uploadImage, validTarget, viewUrl, type PromptGraph, type RefKind } from './comfy'
+import { defaultTarget, refKind, validTarget, type PromptGraph, type RefKind } from './comfy'
 import { supportsLora, type LoraPick } from './loras'
 import { freeSpot, spawnHolder, startJob, type ErrorSink, type GenInfo } from './jobs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -8,8 +8,8 @@ import { agentModels, AUTO_IMAGE, AUTO_VIDEO, defaultOf, FEATURE_MODELS, feature
 import { CUSTOM_GENERATE } from './customWorkflows'
 import { modelIn, WS_NODE, wsBuilt } from './wavespeed'
 import { t } from './i18n'
-import { PALETTE_MODE, applyRefs, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
-import { paletteImage, palettePrompt } from './palette'
+import { applyRefs, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
+import { palettePrompt } from './palette'
 import { annotated, randomSeed, type Built } from './workflows'
 import { MAX_VIDEO_REF_KINDS, VIDEO_AREAS, videoSize, type Scene } from './videoGraphs'
 import { durationNote, videoSeconds, SHOTS, STYLES, VIDEO_RATIOS, videoResolution } from './genOptions'
@@ -121,8 +121,22 @@ export const editModelOf = (shape: GeneratorShape) => {
   const list = FEATURE_MODELS.image_edit ?? []
   return list.find((m) => m.id === featureModelsOf(shape).image_edit) ?? defaultOf('image_edit', list)
 }
-/** Input images beyond what the edit model accepts (#95): null when all fit, else how many are sent. */
-export const refOverflow = (shape: GeneratorShape) => refCap(editModelOf(shape), (baseOf(shape) ? 1 : 0) + refsOf(shape).length)
+// The edit endpoint receives the base first. Custom workflows bind @base
+// separately, and an unbased structure job sends only control maps.
+export function imageReferencePlan(shape: GeneratorShape, selected: ModelDef) {
+  const base = baseOf(shape)
+  const model = sizeLockModel(shape) ?? selected
+  const all = usableRefs(model, refsOf(shape), refModesOf(shape))
+  const custom = model.id === CUSTOM_GENERATE
+  const eligible = all.slice(0, refLimit(model))
+  const controls = !base && !custom && eligible.some(r => r.mode.control)
+  const offset = base && !custom ? 1 : 0
+  const cap = custom || controls ? null : refCap(editModelOf(shape), eligible.length + offset)
+  const picked = controls ? eligible.filter(r => r.mode.control) : cap == null ? eligible : eligible.slice(0, cap - offset)
+  const overflow = cap ?? (eligible.length < all.length ? eligible.length + offset : null)
+  return { picked, offset, overflow }
+}
+
 export const negativeOf = (shape: GeneratorShape) => (shape.meta.negative as string | undefined) ?? ''
 /** #201: the negative prompt for this model, or undefined when its schema has no negative_prompt. */
 export const negativeFor = (shape: GeneratorShape, model: ModelDef | null | undefined) => (hasNegative(model) && negativeOf(shape).trim()) || undefined
@@ -166,13 +180,10 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   const refs = refsOf(shape)
   const model = isVideo(workflow) ? null : sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
   const colors = isVideo(workflow) ? [] : colorsOf(shape)
-  const picked = model ? usableRefs(model, refs, refModesOf(shape)).slice(0, refLimit(model)) : []
-  const palette = colors.length && model?.refs && model.id !== CUSTOM_GENERATE && picked.length < refLimit(model)
-    ? viewUrl(await uploadImage(await paletteImage(colors), `palette-mosaic-${colors.join('').replace(/#/g, '')}.png`))
-    : null
-  const used = palette ? [...picked, { src: palette, mode: PALETTE_MODE }] : picked
+  const { picked, offset } = model ? imageReferencePlan(shape, model) : { picked: [], offset: 0 }
+  // Colors travel as names and hex values. They never occupy an image slot.
   const head = [shape.props.prompt, suffix, transparent && 'isolated subject on a plain white background'].filter(Boolean).join(', ')
-  const hints = refHints(used).filter((hint) => hint && !head.includes(hint))
+  const hints = refHints(picked, offset).filter((hint) => hint && !head.includes(hint))
   const brandLead = head.startsWith('Use only the visual style') || head.startsWith('Use image 1 as the content reference')
   const prompt = [
     ...(brandLead ? hints : []),
@@ -223,7 +234,7 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   if (model && (model.cloud || isCloudModel(model.id))) {
     const base = baseOf(shape)
     // #868: models without refs/control (Krea 2 Turbo) keep leftover chips greyed and stay on t2i
-    const images = [...(base ? [base.src] : []), ...(model.refs || model.control ? refs : [])].map(annotated)
+    const images = [...(base ? [base.src] : []), ...picked.map(r => r.src)].map(annotated)
     const { controls, prep } = applyRefs(picked, refStrengthsOf(shape), refControlsOf(shape))
     const seed = seedOf(shape) ?? undefined
     const negative_prompt = negativeFor(shape, model)
@@ -240,7 +251,8 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     const svg = svgSpec(shape.meta)
     if (svg) {
       // #826: SVG stays on 2.6 text-to-image, n=1. References and edit are refused.
-      if (images.length || shape.props.count !== 1) throw new Error(images.length ? t('wsErr.svgEdit') : t('wsErr.svgCount'))
+      if (refs.length || base) throw new Error(t('wsErr.svgEdit'))
+      if (shape.props.count !== 1) throw new Error(t('wsErr.svgCount'))
       return wsBuilt({
         feature: 'text_to_image', model: svgModelId(model.auto ? undefined : model.id), prompt, width, height,
         seed, negative_prompt, params: imageParams(shape, model, null, svg), ...sizeLock,
@@ -257,10 +269,7 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
       // structure refs (canny/depth/pose/...): a WaveSpeed control model follows their maps, like upstream ControlNet
       return wsBuilt({ feature: 'structure_control', prompt, width, height, seed, png: transparent, controls: controls.map(({ src, ...knobs }) => ({ ...knobs, image: annotated(src) })), ...sizeLock })
     }
-    const prepOf = new Map(picked.map((r, i) => [r.src, prep[i]]))
-    const cap = refOverflow(shape) ?? images.length
-    const refPrep = [...(base ? [null] : []), ...refs.map((r) => prepOf.get(r) ?? null)].slice(0, cap)
-    images.splice(cap)
+    const refPrep = base ? [null, ...prep] : prep
     // reference images go to the image-edit feature; its default model is used unless the agent picked one
     const askedEdit = featureModelsOf(shape).image_edit
     const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
@@ -375,9 +384,16 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
   }
   const askedEdit = featureModelsOf(shape).image_edit
   const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
-  const useRefs = !!(model.refs || model.control)
+  const { picked, offset } = imageReferencePlan(shape, model)
+  if (model.id === CUSTOM_GENERATE) return { feature: 'text_to_image', model: model.id, width, height }
+  if (!offset && picked.some(r => r.mode.control)) {
+    const { controls } = applyRefs(picked, refStrengthsOf(shape), refControlsOf(shape))
+    return { feature: 'structure_control', width, height, controls: controls.map(({ src: _, ...c }) => ({ ...c, image: 'ref' })) }
+  }
+  // Estimate by count only. Never put local paths in the price request.
+  const images = Array.from({ length: picked.length + offset }, (_, i) => `ref-${i + 1}`)
   const pinnedRes = typeof shape.meta?.editResolution === 'string' ? { resolution: shape.meta.editResolution } : {}
-  return (useRefs && refs.length) || baseOf(shape) ? { feature: 'image_edit', model: editModel, width, height, ...pinnedRes } : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
+  return images.length ? { feature: 'image_edit', model: editModel, width, height, images, ...pinnedRes } : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
 }
 
 function imageParams(shape: GeneratorShape, model: { qualities?: string[]; complexities?: string[] } | null | undefined, gif: GifSpec | null, svg: SvgSpec | null = null): Record<string, unknown> | undefined {

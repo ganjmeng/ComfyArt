@@ -107,3 +107,46 @@ async def test_workflows_dialog_generate_and_lipsync_en_dark(app_url, fake_tools
         await pg.wait_for_timeout(200)
         await pg.screenshot(path=str(SHOTS / "workflows-lipsync-assigned-en-dark.png"))
         await browser.close()
+
+
+async def test_edit_reference_positions_follow_submitted_images(app_url, mock_ws):  # noqa: F811
+    """#1673: a base occupies slot 1. No hints for capped refs or a nonexistent swatch."""
+    async with pw.async_playwright() as driver:
+        try:
+            browser = await driver.chromium.launch()
+        except Exception as exc:
+            pytest.skip(f"chromium not available: {exc}")
+        try:
+            pg = await (await browser.new_context()).new_page()
+            model = {"id": "local-edit", "label": "Edit", "max_images": 3, "inputs": ["images"]}
+            catalog = {"features": {"image_edit": {"default": model["id"], "models": [model]}}}
+            await pg.route("**/wavespeed/models", lambda r: r.fulfill(json=catalog))
+            await pg.route("**/wavespeed/run", lambda r: r.fulfill(status=422, json={"error": {"message": "capture"}}))
+            await pg.add_init_script("localStorage.setItem('comfyart.lang','zh')")
+            await pg.goto(app_url + "?project=slots&new=1")
+            await pg.locator(".ca-composer__input").wait_for()
+            await pg.keyboard.press("Escape")
+            await pg.get_by_role("button", name="图像生成", exact=True).first.click()
+            await pg.locator(".ca-gen__prompt").wait_for()
+            async with pg.expect_request(lambda r: r.url.endswith("/wavespeed/estimate")
+                                         and r.post_data_json["inputs"]["feature"] == "image_edit") as quote:
+                await pg.evaluate("""() => {
+                  const e = window.__caEditor, [id] = e.getSelectedShapeIds()
+                  const [base, style, light, layout] = ['base', 'ink', 'light', 'layout'].map(
+                    n => '/api/view?filename=' + n + '.png&type=input')
+                  e.updateShape({ id, type: 'generator', props: { workflow: 'auto', prompt: 'Glass vase' },
+                    meta: { base, refs: [style, light, layout], colors: ['#ffffff'],
+                      refModes: { [style]: 'style', [light]: 'brightness', [layout]: 'composition' } } })
+                }""")
+            assert (await quote.value).post_data_json["inputs"]["images"] == ["ref-1", "ref-2", "ref-3"]
+            assert await pg.locator(".ca-gen__refnum").all_text_contents() == ["2", "3", "1"]
+            async with pg.expect_request("**/wavespeed/run") as request:
+                await pg.locator(".ca-gen__send").click()
+            job = (await request.value).post_data_json["inputs"]
+            assert job["images"] == ["base.png [input]", "ink.png [input]", "light.png [input]"]
+            assert job["prep"] == [None, None, "brightness"]
+            assert "rendering of image 2" in job["prompt"] and "brightness distribution of image 3" in job["prompt"]
+            assert "#ffffff" in job["prompt"] and "swatch" not in job["prompt"] and "composition" not in job["prompt"]
+            assert not mock_ws["submits"]
+        finally:
+            await browser.close()
