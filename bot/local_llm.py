@@ -19,7 +19,7 @@ from ._cli_common import (
     merge_usage,
 )
 from . import lms
-from .assistant_history import assistant_history_message, hide_unanswered_ask_choices
+from .assistant_history import _tool_leaf, assistant_history_message, hide_unanswered_ask_choices
 from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
@@ -1075,6 +1075,43 @@ def system_prompt_for_turn(goal_text: str = "", ui_lang: str = "") -> str:
             + _ask_card_lang_directive(lang) + "\n\n"
             + _reply_lang_first_directive(lang))
 
+
+def _batch_asks_user(tool_calls: list) -> bool:
+    # An imported instruction can name an unavailable question tool. Its batch
+    # still predates any answer, even though it cannot produce an ask_user receipt.
+    return any(_tool_leaf((tc.get("function") or {}).get("name")) in ("ask_user", "ask_human")
+               for tc in tool_calls)
+
+
+_SKILL_READ_ACTIONS = ("list", "read", "resources")
+
+
+def _defer_until_answer(name: str, args: dict) -> bool:
+    """Allow questions, reads and progress updates. Even free edits can commit a stale choice."""
+    base = _tool_base(name)
+    if base in PAID_TOOLS or base == QUOTE_TOOL:
+        return True
+    if base == "skill":
+        return args.get("action") not in _SKILL_READ_ACTIONS
+    if base == "memory":
+        return args.get("action") != "list"
+    if base == "custom_workflow":
+        return args.get("action") not in ("rules", "list", "check")
+    # Preserve the normal error for unknown tools. A wait can itself place new shapes.
+    return _known_tool(name) and base not in _NON_CANVAS_WRITE_TOOLS
+
+
+_ASK_BEFORE_PLAN = {
+    "zh": "本次调用未执行。请先核对 ask_user 的实际答复再重新规划。跳过、未回答或调用失败不代表同意。",
+    "en": "This call did not run. Replan using the actual ask_user response. A skipped, unanswered "
+          "or failed question does not grant approval.",
+}
+
+_UNKNOWN_ASK = {
+    "zh": "未执行 ask_human。若仍需提问，请按 ask_user 的参数格式重新提问，等待用户实际答复。",
+    "en": "ask_human did not run. If the question is still needed, call ask_user using its schema "
+          "and wait for the user's answer.",
+}
 
 _PLAN_REFUSE = {
     "zh": "[tool error] 这个付费调用不在已确认的报价里。请先用 quote_plan 报价这一段要运行的付费步骤（分阶段任务每段单独报价即可），用户确认后再调用付费工具。这次调用没有执行。",
@@ -3232,7 +3269,10 @@ class LocalLlmProvider(AgentProvider):
         accepted_single = 0  # #707: a second generate in the same step is still the extra call
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
-        has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
+        # Every argument in a batch predates the user's answer, regardless of call order.
+        asking = _batch_asks_user(tool_calls)
+        has_quote = not asking and any(
+            (call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
         for tool_call in tool_calls:
             if handle.stop_requested:
@@ -3247,6 +3287,15 @@ class LocalLlmProvider(AgentProvider):
                 args = {}
             if not isinstance(args, dict):
                 args = {}
+            # The local MCP registry expects the bare name. Leave the model's call
+            # and its ID intact, and never redirect another server's tool.
+            if (name in ("mcp__comfyart__ask_user", "mcp__comfyart__get_canvas", "mcp__comfyart__view_canvas")
+                    or (name == "mcp__comfyart__skill" and args.get("action") in _SKILL_READ_ACTIONS)):
+                name = name.removeprefix("mcp__comfyart__")
+            if asking and _defer_until_answer(name, args):
+                # Keep the protocol slot, but never bind, count, replay or emit an unsubmitted operation.
+                parsed.append({"name": name, "id": tc_id, "args": {}, "deferred": True})
+                continue
             model_args = dict(args)  # what the model sent, before the skill fills sizes and models
             run = run_for_plan
             current_skill = getattr(run, "current_skill", "") if run is not None else ""
@@ -3303,7 +3352,9 @@ class LocalLlmProvider(AgentProvider):
             reject = ""
             if not _known_tool(name):
                 from .run_budget import unknown_tool_message
-                reject = "[tool error] " + unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang)
+                hint = (_UNKNOWN_ASK["zh" if lang == "zh" else "en"] if _tool_leaf(name) == "ask_human"
+                        else unknown_tool_message(name, args, known=_KNOWN_TOOLS, lang=lang))
+                reject = "[tool error] " + hint
             from .skill_output import is_single, output_of, single_image_skip
             base_gens = int(getattr(run, "single_image_gens", 0) or 0) if run is not None else 0
             if failed_quote and failed_quote.get("single_image") and _tool_base(name) == "generate_image":
@@ -3327,7 +3378,7 @@ class LocalLlmProvider(AgentProvider):
 
         from .shot_plan import bind_generate
         for it in parsed:
-            if it["name"] != "generate_image":
+            if it.get("deferred") or it["name"] != "generate_image":
                 continue
             _bound, refuse = bind_generate(run_for_plan, it["args"], consume=False)
             if refuse:
@@ -3338,7 +3389,7 @@ class LocalLlmProvider(AgentProvider):
         for it in parsed:
             if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
-        quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
+        quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None) if has_quote else None
         chunks: list[Optional[list]] = [None] * len(parsed)
 
         ran: list[int] = []
@@ -3369,6 +3420,10 @@ class LocalLlmProvider(AgentProvider):
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
+            if it.get("deferred"):
+                chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or it["name"],
+                              "content": _ASK_BEFORE_PLAN["zh" if lang == "zh" else "en"]}]
+                continue
             if it.get("reject"):
                 chunks[i] = await self._emit_result(
                     it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)

@@ -1071,6 +1071,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         is_context_overflow,
         _THINK_RE,
         _llm_fail_summary,
+        _batch_asks_user,
         _retry_kind,
         _skill_read_key,
         _step_label,
@@ -1467,7 +1468,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             messages.append(_assistant_history_message(message, content, tool_calls))
             n_before = len(messages)
             b_before = len(ctx.blocks)
-            has_wait = _tool_calls_wait(tool_calls)
+            has_wait = _tool_calls_wait(tool_calls) and not _batch_asks_user(tool_calls)
             pure_wait = has_wait and all(
                 _is_wait_tool(str((tc.get("function") or {}).get("name") or tc.get("name") or ""))
                 for tc in tool_calls)

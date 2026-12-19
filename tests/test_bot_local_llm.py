@@ -208,6 +208,115 @@ class TestAgentLoop:
         assert screenshot["content"][1]["image_url"]["url"] == "https://example.com/crop-280.jpg"
         assert sorted(mcp_widths) == [280, 280, 320, 390]
 
+    @pytest.mark.parametrize("ask_first", [True, False], ids=["implicit", "explicit-legacy"])
+    @pytest.mark.parametrize(("ask_name", "read_name", "read_args"), [
+        ("ask_user", "get_canvas", {}),
+        ("mcp__comfyart__ask_user", "get_canvas", {}),
+        ("ask_human", "get_canvas", {}),
+        ("mcp__comfyart__ask_human", "get_canvas", {}),
+        ("mcp__comfyart__ask_user", "mcp__comfyart__get_canvas", {}),
+        ("mcp__comfyart__ask_user", "mcp__comfyart__view_canvas", {}),
+        *[pytest.param("mcp__comfyart__ask_user", "mcp__comfyart__skill", args, id=f"skill-{args['action']}")
+          for args in ({"action": "list", "query": "poster"},
+                       {"action": "read", "id": "poster"},
+                       {"action": "resources", "id": "poster"})],
+    ])
+    async def test_ask_user_discards_same_batch_operations(self, monkeypatch, ask_first, ask_name, read_name, read_args):
+        provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
+        if not ask_first:
+            monkeypatch.setenv("COMFYART_AGENT_BUDGET_LOOP", "0")
+        old_image = {"model": "m1", "prompt": "old orange poster"}
+        new_image = {"model": "m1", "prompt": "new blue poster"}
+        answer = json.dumps({"status": "answered", "selected": ["blue"]})
+        ask_args = {"prompt": "Which color?", "options": [
+            {"id": "blue", "label": "Blue"}, {"id": "orange", "label": "Orange"},
+        ]}
+        ask = _tc(3, ask_name, ask_args)
+        retry_ask = ask_name in ("ask_human", "mcp__comfyart__ask_human")
+        old = [_tc(2, "generate_image", old_image), _tc(5, "add_text", {"text": "orange"}),
+               _tc(6, "skill", {"action": "save", "name": "orange"})]
+        if not ask_first:
+            old.insert(0, _tc(1, "quote_plan", {"steps": [{"tool": "generate_image", "arguments": old_image}]}))
+        read = _tc(0, read_name, read_args)
+        canonical_read_name = read_name.removeprefix("mcp__comfyart__")
+        first = [ask, read, *old] if ask_first else [*old, ask, read]
+        after_answer = [_tc(7, "add_text", {"text": "blue"})]
+        if read_args:
+            first.append(_tc(9, "mcp__other__skill", read_args))
+            after_answer.append(_tc(10, "mcp__comfyart__skill", {
+                "action": "save", "name": "blue", "instructions": "Draw in blue",
+            }))
+        first_call_identity = [(call["id"], call["function"]["name"]) for call in first]
+        retry = [[_tc(8, "ask_user", ask_args)]] if retry_ask else []
+        batches = iter([first, *retry, [_tc(4, "generate_image", new_image)], after_answer, []])
+        requests = []
+        operations = []
+
+        async def fake_request(session, method, url, *, headers, json_body=None, timeout=120):
+            if not url.endswith("/chat/completions"):
+                return {"result": {"tools": [{"name": name} for name in
+                                             ("ask_user", "get_canvas", "view_canvas", "generate_image", "add_text", "skill")]}}
+            requests.append(list(json_body["messages"]))
+            calls = next(batches)
+            return {"choices": [{"message": {
+                "content": "" if calls else "Done", "tool_calls": calls,
+            }}]}
+
+        async def fake_call(session, endpoint, name, arguments):
+            if name.endswith("__skill"):
+                return "[tool error] Unknown tool", []
+            if name == "skill" and arguments.get("action") in ("list", "read", "resources"):
+                assert arguments == read_args
+                operations.append((name, arguments["action"]))
+                return json.dumps({"fixture_action": arguments["action"]}), []
+            operations.append((name, arguments.get("prompt", arguments.get("text"))))
+            if name in ("add_text", "skill"):
+                return '{"id":"title"}', []
+            return {
+                "get_canvas": '{"shapes":[]}', "view_canvas": '{"preview":"ready"}',
+                "ask_user": answer, "generate_image": '{"ids":["job-new"]}',
+            }[name], []
+
+        async def fake_quote(steps, lang, **kwargs):
+            operations.append(("quote", len(requests)))
+            return None
+
+        monkeypatch.setattr(provider, "_request_json", fake_request)
+        monkeypatch.setattr(provider, "_mcp_call_tool", fake_call)
+        monkeypatch.setattr(provider, "_quote_steps", fake_quote)
+        events = []
+        result = await provider.send(
+            TurnRequest(chat_id="ask-batch", user_text="Make a poster", lang="en",
+                        mcp_endpoint="http://x/mcp", model="m1"),
+            _collect(events), TurnHandle())
+
+        assert result.error == ""
+        ask_op, read_op = ("ask_user", "Which color?"), (canonical_read_name, read_args.get("action"))
+        assert operations[:2] == ([read_op, ask_op] if retry_ask else [ask_op, read_op])
+        assert operations[2:] == [("quote", 3 if retry_ask else 2),
+                                  ("generate_image", new_image["prompt"]), ("add_text", "blue")]
+        assistant_calls = next(message["tool_calls"] for message in requests[1] if message.get("tool_calls"))
+        assert [(call["id"], call["function"]["name"]) for call in assistant_calls] == first_call_identity
+        receipts = [message for message in requests[1] if message["role"] == "tool"]
+        assert [row["tool_call_id"] for row in receipts] == [tc["id"] for tc in first]
+        by_id = {row["tool_call_id"]: row["content"] for row in receipts}
+        if retry_ask:
+            assert by_id["t3"].startswith("[tool error]")
+            assert "call ask_user" in by_id["t3"]
+            retry_receipt = requests[2][-1]
+            assert retry_receipt["role"] == "tool"
+            assert retry_receipt["tool_call_id"] == "t8"
+            assert retry_receipt["content"] == answer
+        else:
+            assert by_id["t3"] == answer
+        if read_args:
+            assert json.loads(by_id["t0"]) == {"fixture_action": read_args["action"]}
+            assert by_id["t9"].startswith("[tool error]")
+            save_receipt, = [message for message in requests[-1] if message.get("tool_call_id") == "t10"]
+            assert save_receipt["content"].startswith("[tool error]")
+        assert all("ask_user" in by_id[tc["id"]] and "not run" in by_id[tc["id"]] for tc in old)
+        assert not any(e.id in {tc["id"] for tc in old} for e in events if e.t in ("tool_use", "tool_result"))
+
     async def test_tool_call_then_answer(self, monkeypatch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
         chat_responses = [

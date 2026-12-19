@@ -4,6 +4,9 @@ No provider or loop imports: this module must remain safe for either caller.
 """
 from __future__ import annotations
 
+import json
+import re
+
 
 def replay_tool_calls(tool_calls):
     """Tool calls as they are stored for the next supplier request.
@@ -64,7 +67,6 @@ def assistant_history_message(message: dict, content, tool_calls=None) -> dict:
             row["reasoning_content"] = rc
     return row
 
-import json
 
 _ASK_CHOICE_KEYS = ("questions", "options", "defaults", "recommended")
 
@@ -78,8 +80,12 @@ def _tool_name(call) -> str:
     return str(call.get("name") or "")
 
 
+def _tool_leaf(name) -> str:
+    return re.sub(r"^mcp__\w+__", "", str(name or "")).rsplit(".", 1)[-1]
+
+
 def _is_ask_user(name) -> bool:
-    return str(name or "").split(".")[-1] == "ask_user"
+    return _tool_leaf(name) == "ask_user"
 
 
 def _parse_json(value):
