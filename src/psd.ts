@@ -78,8 +78,11 @@ export async function exportPsd(editor: Editor, shapes: TLShape[], name: string)
         bitmap.close()
       }
     }
+    // Batch rename writes meta.name even on frames. Single-frame rename uses props.name.
+    const customName = typeof shape.meta.name === 'string' && shape.meta.name
+    const frameName = shape.type === 'frame' && shape.props.name
     children.push({
-      name: asset?.props.name || shape.type,
+      name: customName || frameName || asset?.props.name || shape.type,
       left: Math.round((b.x - bounds.x) * scale),
       top: Math.round((b.y - bounds.y) * scale),
       canvas,
