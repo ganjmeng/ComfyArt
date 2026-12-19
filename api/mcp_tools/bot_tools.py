@@ -156,10 +156,13 @@ async def maybe_ask_run_approval(action: str) -> dict | None:
             "kind": bot_asks.RUN_APPROVAL_KIND,
         }, timeout=bot_asks.RUN_APPROVAL_WAIT_S, keep_pending_on_timeout=True)
     selected = outcome.get("selected") or []
-    if outcome["status"] == "answered" and "always" in selected:
-        chat_store.update_chat(chat_id, run_mode="auto")
-        return None
-    if outcome["status"] == "answered" and "run" in selected:
+    if outcome["status"] == "answered" and ("always" in selected or "run" in selected):
+        # The same chat can have a new active turn while the approval card is open.
+        if bot_turn_state()[1] is not state:
+            return {"cancelled": True, "status": "expired", "started": False,
+                    "note": "The active turn changed while awaiting approval. Nothing ran."}
+        if "always" in selected:
+            chat_store.update_chat(chat_id, run_mode="auto")
         return None
     if outcome["status"] == "pending":
         return {"started": False, "pending_approval": True,

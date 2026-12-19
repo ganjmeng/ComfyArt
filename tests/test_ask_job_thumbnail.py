@@ -108,3 +108,38 @@ async def test_wait_result_does_not_follow_a_turn_switch(monkeypatch):
     monkeypatch.setattr(canvas, "submit_command", wait)
     await canvas._wait_generation({"ids": ["old"]})
     assert before.image_jobs == {"old": ""} and not after.image_jobs
+
+
+@pytest.mark.parametrize("selection", ["run", "always", "during_submit"])
+async def test_old_approval_does_not_resume_a_replaced_turn(monkeypatch, selection):
+    before, after = SimpleNamespace(image_jobs={}), SimpleNamespace(image_jobs={})
+    current = before
+    calls = []
+    for module in (canvas, bot_tools):
+        monkeypatch.setattr(module, "bot_turn_state", lambda: ("chat", current))
+    monkeypatch.setattr(bot_tools.chat_store, "get_chat", lambda _: {"run_mode": "ask"})
+    monkeypatch.setattr(bot_tools.bot_asks, "take_run_approval_answer", lambda *_: None)
+    monkeypatch.setattr(bot_tools.chat_store, "update_chat",
+                        lambda *a, **kw: pytest.fail("changed the new turn's run mode"))
+
+    async def answer(*args, **kwargs):
+        nonlocal current
+        if selection != "during_submit":
+            current = after
+        return {"status": "answered", "selected": ["always" if selection == "always" else "run"]}
+
+    async def submit(action, *args, **kwargs):
+        nonlocal current
+        calls.append(action)
+        current = after
+        return {"ids": ["wanted"]}
+
+    monkeypatch.setattr(bot_tools, "_await_ask", answer)
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    monkeypatch.setattr(canvas, "select_model", lambda *a, **kw: None)
+    result = await canvas.TOOLS["generate_image"]["handler"]({"prompt": "preview"})
+    assert current is after and not before.image_jobs and not after.image_jobs
+    if selection == "during_submit":
+        assert calls == ["generate_image"]
+    else:
+        assert not calls and result["cancelled"] and result["started"] is False
