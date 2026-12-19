@@ -350,10 +350,10 @@ async def test_transparent_review_crop_preserves_requested_paper(monkeypatch, mo
             assert image.getpixel(point) == pytest.approx(expected, abs=3)
 
 
-@pytest.mark.parametrize("case", ["fit", "oversize", "wrong_thumbnail"])
-async def test_review_keeps_both_thumbnail_pairs_in_one_batch(monkeypatch, case):
+@pytest.mark.parametrize("case", ["fit", "oversize", "wrong_thumbnail", "serial", "serial_oversize"])
+async def test_review_keeps_both_thumbnail_pairs(monkeypatch, case):
     from PIL import ImageChops
-    from ComfyArt.bot.local_llm import _tool_images
+    from ComfyArt.bot.local_llm import _tool_image_parts, _tool_images, planner_image_url
     from test_agent_budget_391 import Rig, calls, reply
 
     views = [
@@ -365,17 +365,18 @@ async def test_review_keeps_both_thumbnail_pairs_in_one_batch(monkeypatch, case)
         ((120, 72), (400, 240), ((0, 255, 0), (255, 255, 0))),
     ]
 
-    if case == "oversize":
+    if case in ("oversize", "serial_oversize"):
         views[1][1].update(thumbnail_max_width=384, max_px=1280)
         designs[1] = ((384, 384), (1280, 1280), designs[1][2])
 
+    def png(size, color):
+        buf = io.BytesIO()
+        Image.new("RGB", size, color).save(buf, "PNG")
+        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
     def render(name, args, n):
         small, large, colors = designs[0 if args["ids"] == ["shape:a"] else 1]
-        images = []
-        for size, color in zip((small, large), colors):
-            buf = io.BytesIO()
-            Image.new("RGB", size, color).save(buf, "PNG")
-            images.append("data:image/png;base64," + base64.b64encode(buf.getvalue()).decode())
+        images = [png(size, color) for size, color in zip((small, large), colors)]
         data = dict(id=args["ids"][0], width=large[0], height=large[1],
                     thumbnail=dict(width=small[0], height=small[1]),
                     image_order=["thumbnail", "overview"])
@@ -383,24 +384,46 @@ async def test_review_keeps_both_thumbnail_pairs_in_one_batch(monkeypatch, case)
             data["thumbnail"]["width"] += 1
         return json.dumps(data), images
 
-    batch = calls(*views)
+    serial = case.startswith("serial")
+    steps = [calls(view) for view in views] if serial else [calls(*views)]
+    if serial:
+        steps[1]["choices"][0]["message"]["tool_calls"][0]["id"] = "t1"
+    initial_calls = [call for step in steps for call in step["choices"][0]["message"]["tool_calls"]]
     revisit = calls(*views)
     for i, call in enumerate(revisit["choices"][0]["message"]["tool_calls"]):
         call["id"] = f"revisit-{i}"
-    rig = Rig(monkeypatch, [batch, revisit, reply("done")], mcp=render)
+    rig = Rig(monkeypatch, [*steps, revisit, reply("done")], mcp=render)
     result, events = await rig.send("[Review: ON]\n\nInspect both designs at both sizes.")
     assert not result.error
     assert rig.mcp[:2] == views
 
+    combined = rig.requests[-2]
+    if serial:
+        # A sent request must stay intact. If the next design cannot fit, keep
+        # its raw pair and let the later batch fetch both designs afresh.
+        def check_raw(request, index):
+            (parts,) = [parts for msg in request if (parts := _tool_image_parts(msg))
+                        and any(p.get("type") == "image_url" for p in parts)]
+            assert f"tool_call_id=t{index}" in parts[0]["text"]
+            assert "First thumbnail, then overview." in parts[0]["text"]
+            small, large, colors = designs[index]
+            assert [part["image_url"]["url"] for part in parts[1:]] == [
+                planner_image_url(png(size, color)) for size, color in zip((small, large), colors)
+            ]
+
+        check_raw(rig.requests[1], 0)
+        if case == "serial_oversize":
+            check_raw(combined, 1)
+            assert rig.mcp == views * 2
+            return
+
     screenshots = [
         (msg["content"][0]["text"], part["image_url"]["url"])
-        for msg in rig.requests[1] if isinstance(msg["content"], list)
+        for msg in combined if isinstance(msg["content"], list)
         for part in msg["content"] if part["type"] == "image_url"
     ]
     assert len(screenshots) == 2
-    for index, (call, (small, large, colors)) in enumerate(
-        zip(batch["choices"][0]["message"]["tool_calls"], designs)
-    ):
+    for index, (call, (small, large, colors)) in enumerate(zip(initial_calls, designs)):
         attached = [item for item in screenshots if f"tool_call_id={call['id']}" in item[0]]
         assert len(attached) == 1, f"Expected one image for {call['id']}"
         (caption, url), = attached
@@ -408,8 +431,8 @@ async def test_review_keeps_both_thumbnail_pairs_in_one_batch(monkeypatch, case)
         assert views[index][1]["ids"][0] in caption
         assert "thumbnail" in caption and "overview" in caption
         assert f"{large[0]}x{large[1]}" in caption
-        fallback = index == 1 and case != "fit"
-        (receipt,) = [json.loads(msg["content"]) for msg in rig.requests[1]
+        fallback = index == 1 and case in ("oversize", "wrong_thumbnail")
+        (receipt,) = [json.loads(msg["content"]) for msg in combined
                       if msg["role"] == "tool" and msg["tool_call_id"] == call["id"]]
         (raw,) = [json.loads(event.text) for event in events if event.t == "tool_result" and event.id == call["id"]]
         assert raw["image_order"] == ["thumbnail", "overview"] and "thumbnail" in raw
@@ -435,8 +458,8 @@ async def test_review_keeps_both_thumbnail_pairs_in_one_batch(monkeypatch, case)
                     left, top, right, bottom = box
                     assert (right - left, bottom - top) == (width, height)
 
-    assert rig.mcp == (views if case == "fit" else [*views, views[1]])
-    assert sorted(part["image_url"]["url"] for part in _tool_images(rig.requests[2])) == sorted(
+    assert rig.mcp == (views if case in ("fit", "serial") else [*views, views[1]])
+    assert sorted(part["image_url"]["url"] for part in _tool_images(rig.requests[-1])) == sorted(
         url for _, url in screenshots
     )
 

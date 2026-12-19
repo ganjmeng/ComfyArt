@@ -2640,37 +2640,45 @@ def _prior_review_view(pending, messages, previews, viewed):
 
 
 async def _join_review_views(prior, item, chunk, messages, previews, viewed, sizes):
-    """Keep one reference and two scales across adjacent reads, without changing a sent request."""
+    """Fit adjacent two-scale reviews and references into two slots without mutating sent requests."""
     if "serial_view" not in item or not chunk or len(chunk) != 2:
         return None
     current = _ReviewView(chunk[1]["content"], _preview_key(item), item["serial_view"])
-    if not prior or bool(prior.pair) == bool(current.pair):
+    if not prior or not (prior.pair or current.pair):
         return current
-    # Only keep the original PNGs until the next step. Never rebuild from a planner JPEG.
-    reverse = prior.pair is not None
-    _, key, pair = prior if reverse else current
-    args, receipt, images, caption = pair
-    packed = await asyncio.to_thread(_comparison_preview, args, receipt, images)
-    if not packed or not packed[2]:
-        return current
-    url, label, _ = packed
-    part = {"type": "image_url", "image_url": {"url": url}}
-    replacement = {"role": "user", "content": [{"type": "text", "text": caption + label}, part]}
-    packed_key = "packed:" + key
-    if reverse:
-        messages[-2] = replacement
-        previews.clear()  # Both slots were the previous pair.
-        previews.append(((packed_key,), part))
-    else:
-        # Dispatch temporarily counted both sizes separately and evicted the loose
-        # reference. Its original pixels are still here. Skill images stay uncached.
-        if prior.key:
-            viewed.add(prior.key)
-        chunk[1] = replacement
-        item["packed_key"] = packed_key
-    sizes[id(part)] = label
-    viewed.discard(key)
-    viewed.add(packed_key)
+    if prior.pair and current.pair and prior.pair[0]["ids"] == current.pair[0]["ids"]:
+        return current  # A second zoom of the same target is not a second design.
+
+    # Stage both sheets from their original PNGs. A failed second pack must not
+    # partially replace the first view or advertise a complete comparison.
+    sheets = []
+    for view in (prior, current):
+        if not view.pair:
+            continue
+        args, receipt, images, caption = view.pair
+        packed = await asyncio.to_thread(_comparison_preview, args, receipt, images)
+        if not packed or not packed[2]:
+            return current
+        url, label, _ = packed
+        part = {"type": "image_url", "image_url": {"url": url}}
+        sheets.append((view, caption, label, part))
+
+    for view, caption, label, part in sheets:
+        replacement = {"role": "user", "content": [{"type": "text", "text": caption + label}, part]}
+        packed_key = "packed:" + view.key
+        if view is prior:
+            messages[-2] = replacement
+            previews.clear()  # Both slots were the previous pair.
+            previews.append(((packed_key,), part))
+        else:
+            chunk[1] = replacement
+            item["packed_key"] = packed_key
+        sizes[id(part)] = label
+        viewed.discard(view.key)
+        viewed.add(packed_key)
+    if not prior.pair and prior.key:
+        # Dispatch temporarily evicted this reference. Skill images stay uncached.
+        viewed.add(prior.key)
     return None
 
 
