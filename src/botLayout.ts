@@ -751,6 +751,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
     const updates = (args.updates as Args[]).map((u) => {
       const shape = shapeOf(editor, u.id)
+      if (shape.type === TEXT && u.width !== undefined && (!Number.isFinite(u.width) || u.width <= 0)) {
+        throw new CanvasInputError('text width must be a finite positive number')
+      }
       if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
         throw new Error('font_size must be a finite positive number')
       }
@@ -779,8 +782,10 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
         if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
-        if (current.type === TEXT && (u.text != null || restyle || (u.width != null && !current.props.autoSize))) {
-          if (!current.props.autoSize) reflowed.add(id)
+        if (current.type === TEXT && (u.text != null || restyle || u.width != null)) {
+          // Like dragging a text box edge, an explicit width switches to wrapping.
+          if (u.width != null) props.autoSize = false
+          if (u.width != null || !current.props.autoSize) reflowed.add(id)
           props.h = 1 // Re-measure wrapped text even when its frame is offscreen.
         }
         if (u.color != null && current.type === TEXT) props.color = String(u.color)

@@ -338,6 +338,21 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert updated["url"] != result["url"]
             assert updated["content_revision"] == revised["content_revision"]
             assert await (await page.request.get(urljoin(page.url, result["url"]))).body() == data
+            await _check_column_width(page, call)
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()
+
+
+async def _check_column_width(page, call):
+    title = (await call("add_text", {"x": -6000, "y": 40, "text": "North Shore", "font": "monospace", "font_size": 20}))["id"]
+    await page.wait_for_function("id => window.__caEditor.getShape(id).props.h > 1", arg=title)
+    [initial] = (await call("get_canvas", {"ids": [title]}))["shapes"]
+    await call("update_shapes", {"updates": [{"id": title, "text": "Not applied"}, {"id": title, "width": 0}]},
+               error="finite positive")
+    reply = await call("update_shapes", {"updates": [{"id": title, "width": 80}]})
+    [wrap] = reply["soft_wraps"]
+    assert wrap["id"] == title and wrap["line_count"] == 2 and wrap["unwrapped_width"] > 80
+    await page.wait_for_function("([id,h]) => window.__caEditor.getShape(id).props.h > h", arg=[title, initial["height"]])
+    [layer] = (await call("get_canvas", {"ids": [title]}))["shapes"]
+    assert (layer["width"], layer["line_count"], layer["name"]) == (80, 2, "North Shore")
