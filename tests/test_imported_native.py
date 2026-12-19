@@ -163,3 +163,82 @@ async def test_native_question_batch_requires_fresh_mutation_arguments(monkeypat
     summary = _summarize([[mixed, *results]])
     assert "South" in summary
     assert "export_artboard" not in summary and "add_text" not in summary
+
+
+@pytest.mark.parametrize("read_first", [True, False], ids=["skill-first", "write-first"])
+async def test_initial_partial_skill_read_defers_sibling_canvas_write(monkeypatch, read_first):
+    goal = "Use only native layers. Add the title specified by the imported skill."
+    read = {"action": "read", "id": IMPORTED["skill_id"]}
+    stale = {"text": "North", "x": 10, "y": 10}
+    fresh = {**stale, "text": "South"}
+    # Browser cursors are UTF-16 code units. Only the last page names the title.
+    pages = ("🟣" + "a" * 2998, "Use the exact title South.")
+
+    def mcp(name, args, _):
+        if name != "skill":
+            return json.dumps({"id": "shape:title"})
+        offset = args.get("offset", 0)
+        return json.dumps({
+            "id": read["id"], "name": IMPORTED["skill_name"],
+            "content": pages[int(bool(offset))], "offset": offset,
+            "total_chars": 3000 + len(pages[1]), "has_more": not offset,
+            "next_offset": None if offset else 3000,
+        }, ensure_ascii=False)
+
+    siblings = [("skill", read), ("add_text", stale)]
+    batch = calls(*(siblings if read_first else reversed(siblings)))
+    batch["choices"][0]["message"]["content"] = "I added North."
+    tail = {"action": "read", "name": IMPORTED["skill_name"], "offset": 3000}
+    steps = [batch, calls(("add_text", {"text": "East"})),
+             calls(("skill", tail), ("add_text", {"text": "West"})),
+             calls(("add_text", fresh)), reply("I added South.")]
+    for i, step in enumerate(steps):
+        for call in step["choices"][0]["message"]["tool_calls"]:
+            call["id"] = f"read-{i}-{call['id']}"
+    rig = Rig(monkeypatch, steps, mcp=mcp)
+
+    async def list_tools(*_):
+        return [{"name": name} for name in ("skill", "add_text")]
+
+    monkeypatch.setattr(rig.p, "_mcp_list_tools", list_tools)
+    _, events = await rig.send(compose_provider_text(goal, **IMPORTED), goal=goal)
+    assert rig.mcp == [("skill", read), ("skill", tail), ("add_text", fresh)]
+    assert all("I added North." not in e.text for e in events if e.t == "delta")
+    messages = rig.requests[3]
+    results = [m for m in messages if m.get("role") == "tool"]
+    assert sorted(m["tool_call_id"] for m in results) == [
+        "read-0-t0", "read-0-t1", "read-1-t0", "read-2-t0", "read-2-t1"]
+    assert pages[1] in next(m["content"] for m in results if m["tool_call_id"] == "read-2-t0")
+    summary = _summarize([messages])
+    assert all(word not in str(summary) for word in ("North", "East", "West"))
+
+
+@pytest.mark.parametrize("budget_loop", [True, False])
+async def test_selected_skill_read_precedes_quote_and_generation(monkeypatch, budget_loop):
+    read = {"action": "read", "id": IMPORTED["skill_id"]}
+    gen = {"prompt": "Unverified art"}
+    batch = calls(("quote_plan", {"steps": [{"tool": "generate_image", "arguments": gen}]}),
+                  ("generate_image", gen), ("mcp__comfyart__skill", read), ("get_canvas", {}))
+    rig = Rig(monkeypatch, [batch, reply("Ready.")], policy={"agent.budget_loop": budget_loop},
+              mcp=lambda *_: json.dumps({"id": read["id"], "instructions": "Ask first."}))
+
+    async def unexpected(*args, **kwargs):
+        pytest.fail("a speculative call was priced before reading the instructions")
+
+    monkeypatch.setattr(rig.p, "_price_call", unexpected)
+    monkeypatch.setattr(rig.p, "_price_one", unexpected)
+    await rig.send(compose_provider_text("Prepare a draft.", **IMPORTED))
+    assert rig.mcp == [("skill", read), ("get_canvas", {})]
+    assert not rig.confirms
+
+
+async def test_unread_skill_does_not_spin_on_discarded_writes(monkeypatch):
+    read = {"action": "read", "id": IMPORTED["skill_id"]}
+    page = {"id": read["id"], "content": "A", "offset": 0, "total_chars": 2,
+            "next_offset": 1, "has_more": True}
+    steps = [calls(("skill", read))] + [calls(("add_text", {"text": str(i)})) for i in range(5)]
+    rig = Rig(monkeypatch, steps, mcp=lambda *_: json.dumps(page))
+    result, _ = await rig.send(compose_provider_text("Add the title.", **IMPORTED))
+    assert rig.mcp == [("skill", read)]
+    assert result.run["stop"]["reason"] == "stuck"
+    assert len(rig.requests) == 4

@@ -719,7 +719,7 @@ class ProgressTracker:
     stuck_at: int = 0
     skill_read_cursors: dict[str, list[int]] = field(default_factory=dict)
 
-    def _skill_read_advances(self, observation: StepObservation) -> bool:
+    def advance_skill_read(self, observation: StepObservation) -> bool:
         """Recognize the next verified page of one installed skill resource."""
         if observation.failed or observation.tool != "skill":
             return False
@@ -829,7 +829,7 @@ class ProgressTracker:
         # a step that lands a new artifact (shape / job id) is progress and resets the run.
         tools = {o.tool for o in obs if o.tool not in READ_ONLY_TOOLS}
         step_tool = next(iter(tools)) if len(tools) == 1 else ""
-        skill_page_progress = len(obs) == 1 and self._skill_read_advances(obs[0])
+        skill_page_progress = len(obs) == 1 and self.advance_skill_read(obs[0])
         if new_ids or skill_page_progress or not step_tool:
             self.same_tool_run = 0
         else:

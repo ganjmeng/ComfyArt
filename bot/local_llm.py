@@ -1413,12 +1413,64 @@ def _defer_until_answer(name: str, args: dict) -> bool:
     return _known_tool(name) and base not in _NON_CANVAS_WRITE_TOOLS
 
 
-def _question_batch_content(content: str, tool_calls: list) -> str:
-    """A mixed batch can announce a delivery that is about to be discarded."""
-    if content and _batch_asks_user(tool_calls):
+_READ_BEFORE_PLAN = {
+    "zh": "本次调用未执行。请先读完当前技能正文。若 has_more 为 true，请按 next_offset 续读，读完后重新规划。",
+    "en": "This call did not run. Finish reading the selected skill first. If has_more is true, "
+          "continue at next_offset. Replan after the last page.",
+}
+
+
+def _reading_selected_skill(tool_calls, run, skill_cache) -> bool:
+    """A sibling call was planned before the model saw this page, even if listed last."""
+    selected = str(getattr(run, "current_skill", "") or "").strip().casefold()
+    if not selected:
+        return False
+
+    def main_read(args):
+        key = str(args.get("id") or "").strip() or str(args.get("name") or "").strip()
+        return args.get("action") == "read" and not args.get("path") and (not key or key.casefold() == selected)
+
+    # The cache contains successful raw receipts for this turn only. Saving
+    # invalidates it. Use the same contiguous UTF-16 page checks as progress.
+    from .run_budget import ProgressTracker, StepObservation
+    pages = []
+    for key, result in skill_cache.items():
+        args = _json_obj(key.partition("\x00")[2])
+        if not args or args.get("path") or type(args.get("offset", 0)) is not int:
+            continue
+        # Only the selected definition may start a cursor. Later pages may
+        # switch between name and ID. The tracker binds them by resolved ID.
+        offset = args.get("offset", 0)
+        if offset or main_read(args) or str((_json_obj(result) or {}).get("id")).casefold() == selected:
+            pages.append((offset, key, result))
+    tracker = ProgressTracker()
+    # Tools can return out of order. Cached rereads won't replay progress.
+    for _, key, result in sorted(pages):
+        tracker.advance_skill_read(StepObservation("skill", key, result))
+    if tracker.skill_read_cursors:
+        return any(tracker.skill_read_cursors.values())
+    for tc in tool_calls:
+        fn = tc.get("function") or {}
+        if fn.get("name") in ("skill", "mcp__comfyart__skill") and main_read(_call_arguments(fn)):
+            return True
+    return False
+
+
+def _defer_for_skill(name: str, args: dict) -> bool:
+    # Keep skill maintenance, independent reads and already submitted jobs available.
+    return _tool_base(name) not in ("skill", "memory", "custom_workflow", "wait_generation") and (
+        _defer_until_answer(name, args) or _tool_base(name) == "confirm_plan")
+
+
+def _batch_content(content: str, tool_calls: list, run, skill_cache) -> str:
+    """Don't display or persist a claim about an operation we won't dispatch."""
+    if content and tool_calls:
+        asking = _batch_asks_user(tool_calls)
+        reading = _reading_selected_skill(tool_calls, run, skill_cache)
         for call in tool_calls:
             fn = call.get("function") or {}
-            if _defer_until_answer(str(fn.get("name") or ""), _call_arguments(fn)):
+            name, args = str(fn.get("name") or ""), _call_arguments(fn)
+            if (asking and _defer_until_answer(name, args)) or (reading and _defer_for_skill(name, args)):
                 return ""
     return content
 
@@ -4126,7 +4178,8 @@ class LocalLlmProvider(AgentProvider):
         native = has_native_lock(getattr(turn, "user_text", ""), getattr(turn, "goal_text", ""))
         # Every argument in a batch predates the user's answer, regardless of call order.
         asking = _batch_asks_user(tool_calls)
-        has_quote = not native and not asking and any(
+        reading = _reading_selected_skill(tool_calls, run_for_plan, skill_cache)
+        has_quote = not native and not asking and not reading and any(
             (call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
         for tool_call in tool_calls:
@@ -4141,9 +4194,10 @@ class LocalLlmProvider(AgentProvider):
             if (name in ("mcp__comfyart__ask_user", "mcp__comfyart__get_canvas", "mcp__comfyart__view_canvas")
                     or (name == "mcp__comfyart__skill" and args.get("action") in _SKILL_READ_ACTIONS)):
                 name = name.removeprefix("mcp__comfyart__")
-            if asking and _defer_until_answer(name, args):
+            if (asking and _defer_until_answer(name, args)) or (reading and _defer_for_skill(name, args)):
                 # Keep the protocol slot, but never bind, count, replay or emit an unsubmitted operation.
-                parsed.append({"name": name, "id": tc_id, "args": {}, "deferred": True})
+                parsed.append({"name": name, "id": tc_id, "args": {},
+                               "deferred": _ASK_BEFORE_PLAN if asking else _READ_BEFORE_PLAN})
                 continue
             model_args = dict(args)  # what the model sent, before the skill fills sizes and models
             if name == "view_canvas":
@@ -4337,7 +4391,7 @@ class LocalLlmProvider(AgentProvider):
         for i, it in enumerate(parsed):
             if it.get("deferred"):
                 chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or it["name"],
-                              "content": _ASK_BEFORE_PLAN["zh" if lang == "zh" else "en"]}]
+                              "content": it["deferred"]["zh" if lang == "zh" else "en"]}]
                 continue
             if it.get("reject"):
                 chunks[i] = await self._emit_result(
@@ -4764,6 +4818,15 @@ class LocalLlmProvider(AgentProvider):
                 text = stop_text(run.pending_stop, lang, done)  # not a cancel: nobody was there to confirm
             await emit(BotEvent(t="delta", text=text))
             return TurnResult(usage=usage)
+        # Nothing dispatched means no progress observation and no regular
+        # repeat guard. Don't exhaust the turn if the planner ignores next_offset.
+        waiting_only = parsed and all(it.get("deferred") is _READ_BEFORE_PLAN for it in parsed)
+        loop["read_holds"] = loop.get("read_holds", 0) + 1 if waiting_only else 0
+        if loop["read_holds"] >= _REPEAT_STOP:
+            if loop.get("budget_loop") and run_for_plan is not None:
+                from .run_budget import Stop, StopReason
+                run_for_plan.pending_stop = Stop(StopReason.STUCK, "no_progress", step=run_for_plan.budget.used.steps)
+            tripped = True
         if tripped:
             run = loop.get("run")
             spec = loop.get("identical_stop")
@@ -5083,7 +5146,7 @@ class LocalLlmProvider(AgentProvider):
 
                     if reasoning.strip():
                         await emit(BotEvent(t="thinking", text=reasoning.strip()))
-                    content = _question_batch_content(content, tool_calls)
+                    content = _batch_content(content, tool_calls, run_ctx, skill_cache)
                     if content:
                         content = scrub_closing_copy(content, delivered_pixels_from_blocks(wait_results))
                         await emit(BotEvent(t="delta", text=content))

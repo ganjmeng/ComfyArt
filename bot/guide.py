@@ -195,7 +195,8 @@ _LAYOUT = (
     "and action='forget' to remove one.\n"
     "- Find skills with action='list' and query. Continue with the same query and offset=next_offset. "
     "Read the matching installed id before acting. For read, follow offset=next_offset with the same id/path "
-    "until has_more is false. Use action='save' to keep a workflow the user requests.\n"
+    "until has_more is false. Plan edits, quotes and generation in a separate batch after reading the last page. "
+    "Use action='save' to keep a workflow the user requests.\n"
 )
 
 _MEDIA_SKILLS = (
