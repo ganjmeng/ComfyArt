@@ -152,6 +152,24 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert_wrap(explicit, 50, 3)
             [layer] = (await call("get_canvas", {"ids": [label]}))["shapes"]
             assert "last_line_single" not in layer
+            wrapped_separator = await call("update_shapes", {"updates": [
+                {"id": label, "text": "AB · CDE"},
+            ]})
+            assert_wrap(wrapped_separator, 50)
+            assert wrapped_separator["line_end_separators"] == [label]
+            [layer] = (await call("get_canvas", {"ids": [label]}))["shapes"]
+            assert layer["line_end_separator"] is True
+            manual_separator = await call("update_shapes", {"updates": [
+                {"id": label, "text": "AB ·\nCDE"},
+            ]})
+            assert "soft_wraps" not in manual_separator
+            assert manual_separator["line_end_separators"] == [label]
+            inline_separator = await call("update_shapes", {"updates": [
+                {"id": label, "width": 180, "text": "AB · CD"},
+            ]})
+            assert "line_end_separators" not in inline_separator
+            [layer] = (await call("get_canvas", {"ids": [label]}))["shapes"]
+            assert "line_end_separator" not in layer
             await call("update_shapes", {"updates": [{"id": label, "width": 180, "text": "Title"}]})
             page_shape_ids = "() => window.__caEditor.getCurrentPageShapes().map(shape => shape.id)"
             before_arrow = set(await page.evaluate(page_shape_ids))

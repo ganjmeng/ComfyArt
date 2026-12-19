@@ -1221,7 +1221,9 @@ _WRAP_FEEDBACK = (
     " Optional soft_wraps lists up to 8 reflowed plain text IDs with line_count and unwrapped_width "
     "(estimated px preserving hard breaks). last_line_single flags a lone final character after "
     "automatic wrapping. Preserve intentional breaks. For unintended wraps, check space before "
-    "adjusting width or typography, then verify with get_canvas(ids)."
+    "adjusting width or typography, then verify with get_canvas(ids). Optional line_end_separators "
+    "lists up to 8 fixed-width text IDs with a trailing middle dot or bullet. Check the title across "
+    "layers and sizes with view_canvas. Keep required punctuation and reading order."
 )
 
 
@@ -1236,7 +1238,8 @@ SPECS: dict[str, dict] = {
         "ids restricts shapes to matching IDs on that page and measures plain text line_count "
         "(including wraps and explicit breaks). On soft wraps, unwrapped_width estimates the width "
         "in px that preserves only explicit breaks. Optional last_line_single flags a single character "
-        "on the last line after automatic wrapping. For a plain single line, optional ink_x [left,right] "
+        "on the last line after automatic wrapping. line_end_separator flags a possible trailing "
+        "middle dot or bullet at a layer or line break. For a plain single line, optional ink_x [left,right] "
         "and ink_y [top,bottom] estimate glyph edges in pixels from the unrotated box's top left. "
         "For unrotated lines, add y to ink_y to compare vertical spacing. Allow for font and pixel rounding. "
         "Recheck with ids after restyling. "

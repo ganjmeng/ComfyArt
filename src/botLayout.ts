@@ -404,19 +404,22 @@ function textProps(args: Args): Partial<TextShape['props']> {
   }
 }
 
-// Return only unexpected extra lines as hints. Never change copy or widen a
-// label automatically: wrapped body text may be exactly what the author wants.
+// Report layout hints without changing copy, punctuation or intentional breaks.
 function wrapFeedback(editor: Editor, ids: Set<TLShapeId>) {
   if (!ids.size) return {}
   try {
     const labels = toPageShapes(editor, [...ids].slice(0, MAX_SHAPES))
       .filter(s => s.type === TEXT && !s.props.autoSize)
     const wraps = []
-    for (const [id, layout] of measureTextLayout(editor, labels, { ink: false })) {
-      if (layout.unwrapped_width) wraps.push({ id, ...layout })
-      if (wraps.length === 8) break
+    const separators = []
+    for (const [id, { line_end_separator, ...layout }] of measureTextLayout(editor, labels, { ink: false })) {
+      if (line_end_separator && separators.length < 8) separators.push(id)
+      if (layout.unwrapped_width && wraps.length < 8) wraps.push({ id, ...layout })
     }
-    if (wraps.length) return { soft_wraps: wraps }
+    return {
+      ...(wraps.length && { soft_wraps: wraps }),
+      ...(separators.length && { line_end_separators: separators }),
+    }
   } catch {
     // The edit already succeeded. Don't turn a missing measurement into a retry.
   }

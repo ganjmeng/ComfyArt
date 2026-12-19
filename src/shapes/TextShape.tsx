@@ -120,8 +120,7 @@ function inkBounds(ctx: CanvasRenderingContext2D, p: TextShape['props'], marker?
 
 let graphemes: Intl.Segmenter | undefined
 
-// Only check a soft break before the final visible grapheme. Compare the
-// same pair without wrapping to cancel baseline shifts from font fallback.
+// Only check a soft break before the final visible grapheme.
 function singleOnLastLine(box: HTMLElement, intrinsic: HTMLElement, text: string, lines: number) {
   if (typeof Intl.Segmenter !== 'function') return false
   graphemes ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' })
@@ -134,16 +133,35 @@ function singleOnLastLine(box: HTMLElement, intrinsic: HTMLElement, text: string
   const prev = parts.containing(tail.slice(0, last.index).trimEnd().length - 1)
   if (!prev) return false
 
+  return wrapsBetween(box, intrinsic, lines, start + prev.index, start + last.index)
+}
+
+// Compare against the same glyphs with only hard breaks to cancel font fallback offsets.
+function wrapsBetween(box: HTMLElement, intrinsic: HTMLElement, lines: number, before: number, after: number) {
   const range = document.createRange()
-  function top(el: HTMLElement, part: Intl.SegmentData) {
+  function top(el: HTMLElement, offset: number) {
     const node = el.firstChild!
-    range.setStart(node, start + part.index)
-    range.setEnd(node, start + part.index + part.segment.length)
+    range.setStart(node, offset)
+    range.setEnd(node, offset + 1)
     return range.getBoundingClientRect().top
   }
   const step = box.getBoundingClientRect().height / lines
-  const delta = top(box, last) - top(box, prev) - (top(intrinsic, last) - top(intrinsic, prev))
+  const delta = top(box, after) - top(box, before) - (top(intrinsic, after) - top(intrinsic, before))
   return step > 0 && delta > step / 2
+}
+
+// A title can be split across layers, explicit lines or browser wraps. Do not
+// treat a standalone mark or a leading list bullet as a trailing separator.
+function hasTrailingSeparator(box: HTMLElement, intrinsic: HTMLElement | undefined, text: string, lines: number) {
+  const wrapped = intrinsic && box.offsetHeight > intrinsic.offsetHeight
+  let checks = 0
+  for (const match of text.matchAll(/[^\s·•・][^\S\r\n]*([·•・])[^\S\r\n]*/gu)) {
+    const next = match.index + match[0].length
+    if (next === text.length || /[\r\n]/.test(text[next])) return true
+    // Bound extra DOM reads on long documents.
+    if (wrapped && checks++ < 16 && wrapsBetween(box, intrinsic, lines, match.index + match[0].indexOf(match[1]), next)) return true
+  }
+  return false
 }
 
 // Targeted reads and edited labels only. Culled layers have no DOM box, and page bounds may be
@@ -183,6 +201,7 @@ export function measureTextLayout(editor: Editor, shapes: TLShape[], { ink = tru
     ink_y?: number[]
     unwrapped_width?: number
     last_line_single?: boolean
+    line_end_separator?: boolean
   }>()
   if (boxes.size) {
     editor.getContainer().appendChild(host)
@@ -191,7 +210,11 @@ export function measureTextLayout(editor: Editor, shapes: TLShape[], { ink = tru
       for (const [id, { box, intrinsic, marker, props }] of boxes) {
         const lines = box.offsetHeight / 16
         if (lines > 0 && Number.isInteger(lines)) {
-          const row = { line_count: lines, ...(lines === 1 && ctx ? inkBounds(ctx, props, marker) : undefined) }
+          const row = {
+            line_count: lines,
+            ...(lines === 1 && ctx ? inkBounds(ctx, props, marker) : undefined),
+            ...(hasTrailingSeparator(box, intrinsic, props.text, lines) && { line_end_separator: true }),
+          }
           if (intrinsic && box.offsetHeight > intrinsic.offsetHeight) {
             // Computed width is independent of zoom and retains fractional pixels.
             const width = Math.ceil(parseFloat(getComputedStyle(intrinsic).width))
