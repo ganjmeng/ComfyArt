@@ -3876,7 +3876,8 @@ class LocalLlmProvider(AgentProvider):
         packed = None
         cacheable = True
         if item.get("packed_key") and successful_tool and images:
-            packed = await asyncio.to_thread(_comparison_preview, args, _json_obj(result_text) or {}, images)
+            receipt = _json_obj(result_text) or {}
+            packed = await asyncio.to_thread(_comparison_preview, args, receipt, images)
             cacheable = packed is not None and packed[2]
             if not packed:
                 images = []
@@ -3906,6 +3907,11 @@ class LocalLlmProvider(AgentProvider):
             detail="cancelled" if _CANCEL_RE.search(result_text) else ""))
         if user_notice:
             await emit(BotEvent(t="notify", text=user_notice))
+        if packed and not cacheable:
+            # Keep the original event, but describe only the pixels attached to the planner request.
+            receipt.pop("thumbnail", None)
+            receipt["image_order"] = ["overview"]
+            result_text = cap_tool_result(json.dumps(receipt, ensure_ascii=False), name, args, lang)
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if images:
             caption = f"{_TOOL_IMAGES_PREFIX}{name}:"

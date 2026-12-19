@@ -388,7 +388,7 @@ async def test_review_keeps_both_thumbnail_pairs_in_one_batch(monkeypatch, case)
     for i, call in enumerate(revisit["choices"][0]["message"]["tool_calls"]):
         call["id"] = f"revisit-{i}"
     rig = Rig(monkeypatch, [batch, revisit, reply("done")], mcp=render)
-    result, _ = await rig.send("[Review: ON]\n\nInspect both designs at both sizes.")
+    result, events = await rig.send("[Review: ON]\n\nInspect both designs at both sizes.")
     assert not result.error
     assert rig.mcp[:2] == views
 
@@ -409,9 +409,17 @@ async def test_review_keeps_both_thumbnail_pairs_in_one_batch(monkeypatch, case)
         assert "thumbnail" in caption and "overview" in caption
         assert f"{large[0]}x{large[1]}" in caption
         fallback = index == 1 and case != "fit"
+        (receipt,) = [json.loads(msg["content"]) for msg in rig.requests[1]
+                      if msg["role"] == "tool" and msg["tool_call_id"] == call["id"]]
+        (raw,) = [json.loads(event.text) for event in events if event.t == "tool_result" and event.id == call["id"]]
+        assert raw["image_order"] == ["thumbnail", "overview"] and "thumbnail" in raw
+        assert (receipt["width"], receipt["height"]) == large
         if fallback:
             assert "unverified" in caption
+            assert receipt["image_order"] == ["overview"] and "thumbnail" not in receipt
         else:
+            assert receipt["image_order"] == ["thumbnail", "overview"]
+            assert receipt["thumbnail"] == dict(width=small[0], height=small[1])
             assert f"{small[0]}x{small[1]}" in caption
         with Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))) as image:
             assert image.format == "JPEG" and max(image.size) <= 1568
