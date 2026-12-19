@@ -164,6 +164,82 @@ def test_place_image_refuses_unavailable_and_mixed_uploads(relay):
     assert SENT == []
 
 
+@pytest.mark.parametrize("cropped, metadata", [
+    (False, "confirmed"), (True, "confirmed"), (False, "legacy"), (True, "missing_width"),
+])
+async def test_contact_sheet_mixes_delivered_upload_and_canvas(relay, monkeypatch, cropped, metadata):
+    import base64
+    import io
+    from PIL import Image
+
+    chat = _chat_with_uploads(("loose:0", UPLOAD_URL, "photo.png"))
+    chat_store.create_message(chat_id=chat["id"], role="user", status="queued", blocks=[
+        {"type": "image", "url": UPLOAD_URL_1, "shape": "loose:0"}])
+    ids = ["loose:0", "shape:x"]
+    args = {"contact_sheet": True, "ids": ids}
+    paper = "#faf0e6"
+    margins = dict(left=1, top=2, right=3, bottom=1)
+    if cropped:
+        args["tile_crops"] = [dict(x=i, y=0, width=8, height=8) for i in range(2)]
+        args["tile_crops"][0]["contrast_against"] = paper
+    png = io.BytesIO()
+    Image.new("RGB", (8, 8)).save(png, "PNG")
+
+    async def submit(action, options, project, timeout, chat=""):
+        SENT.append((action, options, chat))
+        reply = {"png": base64.b64encode(png.getvalue()).decode()}
+        if metadata != "legacy":
+            reply.update(id=options["ids"][0], source_width=16, source_height=24)
+        if metadata == "missing_width":
+            del reply["source_width"]
+        if "crop" in options:
+            reply["crop"] = dict(options["crop"])
+            if reply["crop"].pop("contrast_against", None) is not None:
+                reply["contrast_margins_px"] = margins
+        return reply
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    token = BOT_CHAT_ID.set(chat["id"])
+    try:
+        view = canvas.TOOLS["view_canvas"]["handler"]
+        if metadata != "confirmed":
+            with pytest.raises(ValueError, match="Unconfirmed attachment"):
+                await view(args)
+            assert len(SENT) == 1
+            return
+        result = await view(args)
+    finally:
+        BOT_CHAT_ID.reset(token)
+    assert [tile["id"] for tile in result["tiles"]] == ids
+    assert [(tile["source_width"], tile["source_height"]) for tile in result["tiles"]] == [(16, 24)] * 2
+    assert [tile.get("contrast_against") for tile in result["tiles"]] == [paper if cropped else None, None]
+    assert [tile.get("contrast_margins_px") for tile in result["tiles"]] == [margins if cropped else None, None]
+    assert all(url not in json.dumps(result) for url in (UPLOAD_URL, UPLOAD_URL_1))
+    assert [options.get("_attached_image") for _, options, _ in SENT] == [UPLOAD_URL, None]
+    assert [(action, options["ids"], cid) for action, options, cid in SENT] == [
+        ("view_canvas", [sid], chat["id"]) for sid in ids]
+    assert [options.get("crop") for _, options, _ in SENT] == args.get("tile_crops", [None, None])
+
+
+def test_contact_sheet_validates_all_attachments_before_relay(relay):
+    chat = _chat_with_uploads(("loose:0", UPLOAD_URL, "photo.png"),
+                              ("loose:1", "https://example.org/image.png", "remote.png"))
+    chat_store.create_message(chat_id=chat["id"], role="user", blocks=[
+        {"type": "video", "url": "/api/view?filename=a.mp4", "shape": "loose:2"}])
+    for cid, index, external, extra in [
+        (chat["id"], 0, True, {}), (chat["id"], 0, False, {"_attached_image": UPLOAD_URL_1}),
+        ("", 0, False, {}), (_chat_with_uploads()["id"], 0, False, {}),
+        *((chat["id"], i, False, {}) for i in (1, 2, 9)),
+    ]:
+        token = MCP_EXTERNAL.set(external)
+        try:
+            with pytest.raises(ValueError):
+                _run(cid, {"contact_sheet": True, "ids": ["shape:x", f"loose:{index}"], **extra}, "view_canvas")
+        finally:
+            MCP_EXTERNAL.reset(token)
+        assert not SENT
+
+
 def test_resolve_loose_ref_unknown_index_errors():
     with pytest.raises(ValueError, match=r'no loose upload "loose:9"'):
         resolve_loose_ref("loose:9", {"loose:0": UPLOAD_URL})

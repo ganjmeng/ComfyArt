@@ -10,6 +10,7 @@ from urllib.parse import urlsplit, urlunsplit
 from ._acp import AcpTransport
 from ._acp_provider import SESSION_TIMEOUT_S, AcpLaunch, AcpProvider
 from .agent_host import AgentHost
+from .guide import VISUAL_REVIEW_RULES
 from .providers import EmitFn, TurnHandle, TurnRequest, TurnResult
 
 # #755: Hermes 0.22.7 refuses the real profile state.db when it sees pytest. The bypass belongs
@@ -144,6 +145,14 @@ class HermesProvider(AcpProvider):
 
     def _prompt_blocks(self, turn: TurnRequest, image_supported: bool) -> tuple[list[dict], str]:
         blocks, error = super()._prompt_blocks(turn, image_supported)
+        # Hermes receives a short preamble instead of AGENT_GUIDE. Scope the
+        # review reminder to the current turn, including resumed sessions.
+        if blocks and turn.mcp_endpoint and turn.user_text.startswith("[Review: ON]\n"):
+            blocks.insert(0, {"type": "text", "text": (
+                "For this turn only, after media delivery inspect visible details with view_canvas "
+                "or view_video when permitted. Review is read-only. Without pixels, report only "
+                "confirmed delivery facts. " + VISUAL_REVIEW_RULES
+            )})
         if blocks and not turn.resume_token:
             blocks.insert(0, {"type": "text", "text": self._host.session_preamble})
         return blocks, error

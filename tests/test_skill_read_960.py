@@ -151,6 +151,49 @@ def test_agent_guide_documents_paging() -> None:
     assert "offset=next_offset" in AGENT_GUIDE and "has_more" in AGENT_GUIDE
 
 
+@pytest.mark.parametrize("action", ["skill", "view_canvas", "place_image"])
+async def test_installed_image_needs_a_bundle_path(monkeypatch, action):
+    from ComfyArt.api.mcp_tools import canvas
+
+    def request(path):
+        ref = {"id": "proof", "path": path}
+        return {"action": "read", **ref} if action == "skill" else {"skill_image": ref}
+
+    url = "/api/view?filename=private-preview.png&type=input"
+    nested = "References/Print Proof.png"
+    submitted = []
+
+    async def submit(name, args, *rest, **kwargs):
+        submitted.append((name, args))
+        return {"skill_image": {"id": "proof", "path": nested}}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    relay = canvas._relay(action)
+    with pytest.raises(ValueError) as error:
+        await relay(request(url))
+    message = str(error.value)
+    assert "resources" in message and "read" in message
+    assert url not in message and "private-preview.png" not in message
+    assert not submitted
+    await relay(request(nested))
+    assert submitted == [(action, request(nested))]
+
+
+async def test_main_skill_read_keeps_display_images_and_explains_resource_lookup(monkeypatch):
+    from ComfyArt.api.mcp_tools import canvas
+
+    images = ["/api/view?filename=preview.png&type=input"]
+    instructions = "Inspect the print proof."
+
+    async def submit(*args, **kwargs):
+        return {"id": "proof", "images": images.copy(), "instructions": instructions}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    result = await canvas._relay("skill")({"action": "read", "id": "proof"})
+    assert result["images"] == images and result["instructions"] == instructions
+    assert "resources" in result["resources_note"] and "read" in result["resources_note"]
+
+
 # --- repeat reads: one cache entry per path/page, and an explicit recovery note -----------
 
 @pytest.mark.parametrize("action", ["list", "resources", "read"])
