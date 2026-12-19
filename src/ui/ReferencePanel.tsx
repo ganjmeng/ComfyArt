@@ -6,6 +6,7 @@ import { prepareLibraryReference } from '../assets'
 import { imageUrl, refFromUrl, uploadImage, viewUrl } from '../comfy'
 import { createGenerator, generate } from '../generate'
 import { type ErrorSink, errorText, freeSpot, placeMedia, toMedia } from '../jobs'
+import { layerKey, prepareLayers } from '../layerReference'
 import { ask, stripThink } from '../llm'
 import { downloadUrl } from '../psd'
 import type { GeneratorShape } from '../shapes/GeneratorShape'
@@ -89,6 +90,20 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
     addProjectReferences(editor, items)
     setSource('all')
   }
+  const addSelected = async () => {
+    setPick(false)
+    const images = await prepareLayers(editor, selected)
+    if (editor.isDisposed) return
+    add(selected.flatMap(shape => {
+      const src = srcOf(editor, shape)
+      if (!src) return []
+      const layer = images.get(shape)
+      return [{
+        src: layer ?? src, source: 'canvas' as const,
+        ...(layer ? { layerKey: layerKey(shape, src), name: refFromUrl(src).filename } : {}),
+      }]
+    }))
+  }
   const update = (key: string, patch: Partial<ProjectReference>) => setProjectReferences(editor, projectReferences(editor).map((r) => (referenceKey(r) === key ? { ...r, ...patch } : r)))
   const removeRef = (key: string) => {
     setProjectReferences(editor, projectReferences(editor).filter((r) => referenceKey(r) !== key))
@@ -165,10 +180,7 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
           <div className="ca-menu ca-assets-pop">
             <button type="button" className="ca-menu__item" onClick={() => { setPick(false); file.current?.click() }}><span className="ca-icon">{Icons.upload}</span><span className="ca-menu__grow">{t('common.uploadFile')}</span></button>
             {selected.length > 0 && (
-              <button type="button" className="ca-menu__item" onClick={() => { setPick(false); add(selected.flatMap((s) => {
-                const src = srcOf(editor, s)
-                return src ? [{ src, source: 'canvas' }] : []
-              })) }}>
+              <button type="button" className="ca-menu__item" onClick={act(addSelected)}>
                 <span className="ca-icon">{Icons.select}</span><span className="ca-menu__grow">{t('referencePanel.addSelected', selected.length)}</span>
               </button>
             )}
