@@ -308,6 +308,46 @@ async def test_add_shape_rejects_invalid_polyline_before_browser(bot_client):
     assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
 
 
+def test_add_shape_pen_contract():
+    corner = {"x": 0, "y": 0}
+    smooth = {"x": 20, "y": 5, "hx": -2.5, "hy": 2}
+    pen = {"kind": "pen", "frame": "shape:board", "points": [corner, smooth]}
+    for change in ({}, {"closed": False, "stroke": "#112233", "stroke_width": 1},
+                   {"closed": True, "fill": "#ABCDEF", "stroke_width": 64},
+                   {"points": [{"x": x, "y": -100000} for x in range(128)]}):
+        canvas._validate_path({**pen, **change})
+
+    invalid = [
+        {"frame": None}, {"d": "M0 0L20 5"}, {"width": 20}, {"closed": 1},
+        {"fill": "#112233"}, {"closed": True, "fill": "#123"}, {"stroke": "red"},
+        {"stroke_width": 0}, {"stroke_width": 65}, {"stroke_width": True},
+        {"points": [corner]}, {"points": [{"x": x, "y": 0} for x in range(129)]},
+        {"points": [corner, {**corner, "hx": 1, "hy": 1}]},
+        {"closed": True, "points": [corner, smooth, corner]},
+        *[{"points": [corner, point]} for point in (
+            {"x": 20, "y": 5, "hx": 2}, {"x": 20, "y": 5, "hy": 2},
+            {**smooth, "z": 0}, {**smooth, "x": float("nan")}, {**smooth, "hy": float("inf")},
+            {**smooth, "hx": True}, {**smooth, "x": 100001}, {**smooth, "hx": -100001},
+            {"x": 99999, "y": 5, "hx": 2, "hy": 0}, {"x": -99999, "y": 5, "hx": 2, "hy": 0},
+        )],
+    ]
+    for change in invalid:
+        with pytest.raises(ValueError):
+            canvas._validate_path({**pen, **change})
+
+    line = {**pen, "kind": "polyline", "points": [corner, {"x": 20, "y": 5}]}
+    canvas._validate_path(line)
+    for change in ({"points": [corner, smooth]}, {"closed": False}):
+        with pytest.raises(ValueError):
+            canvas._validate_path({**line, **change})
+
+    schema = canvas.SPECS["add_shape"]["inputSchema"]["properties"]
+    assert "pen" in schema["kind"]["enum"]
+    assert schema["closed"]["type"] == "boolean"
+    assert {"x", "y", "hx", "hy"} <= schema["points"]["items"]["properties"].keys()
+    assert "d" not in schema
+
+
 @pytest.mark.parametrize("gradient_type", ["linear", "radial"])
 async def test_add_shape_forwards_editable_gradient(bot_client, gradient_type):
     await _open(bot_client)

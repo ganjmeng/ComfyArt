@@ -72,6 +72,8 @@ AGENT_GUIDE = (
     "- Layout: create_frame for artboards, place_image for editable cropped placements of existing images, "
     "add_text, add_shape for solids or one editable arrow (kind=arrow, frame, local x/y to end_x/end_y, "
     "optional bend for a curve) or an open polyline (kind=polyline, frame, ordered local points [{x,y}, ...]), "
+    "add_shape kind=pen for editable curved strokes (paired hx,hy offsets at each smooth point). "
+    "Keep measured plots as polylines unless smoothing is requested. "
     "add_gradient_shape for editable gradients, style_text to resize existing type, update_shapes "
     "to move, resize or restyle, delete_shapes, focus to show the user, "
     "and export_artboard to save an exact-size PNG of the finished editable artboard. "

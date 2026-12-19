@@ -510,21 +510,35 @@ function validPointCoord(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 100000
 }
 
-function addPolyline(editor: Editor, args: Args) {
-  const { points } = args
+function addPenPath(editor: Editor, args: Args) {
+  const pen = args.kind === 'pen'
+  const { points, closed = false, fill } = args
   const allowed = ['kind', 'frame', 'points', 'stroke', 'stroke_width']
-  if (Object.keys(args).some(k => !allowed.includes(k)) ||
+  if (pen) allowed.push('closed', 'fill')
+  if (Object.keys(args).some(k => !allowed.includes(k)) || typeof closed !== 'boolean' ||
       !Array.isArray(points) || points.length < 2 || points.length > 128) {
-    throw new CanvasInputError('polyline needs 2-128 points, frame and optional stroke and stroke_width')
+    throw new CanvasInputError(`${args.kind} needs 2-128 local points and a frame`)
+  }
+  if (fill !== undefined && (!closed || typeof fill !== 'string' || !/^#[0-9a-f]{6}$/i.test(fill))) {
+    throw new CanvasInputError('fill requires a closed pen path and a #RRGGBB color')
   }
   const nodes = points.map((p, i) => {
-    if (!p || Object.keys(p).length !== 2 || !validPointCoord(p.x) || !validPointCoord(p.y) ||
-        (i > 0 && p.x === points[i - 1].x && p.y === points[i - 1].y)) {
-      throw new CanvasInputError(`invalid or repeated polyline point at index ${i}`)
+    const handles = pen && p && Object.keys(p).length === 4 && validPointCoord(p.hx) && validPointCoord(p.hy)
+    if (!p || (!handles && Object.keys(p).length !== 2) || !validPointCoord(p.x) || !validPointCoord(p.y)) {
+      throw new CanvasInputError(`invalid point at index ${i}`)
     }
-    return { x: p.x, y: p.y, hx: 0, hy: 0 }
+    const { x, y } = p
+    const hx = handles ? p.hx : 0
+    const hy = handles ? p.hy : 0
+    const prev = points[i ? i - 1 : points.length - 1]
+    if (![x + hx, x - hx, y + hy, y - hy].every(validPointCoord) ||
+        ((i || closed) && x === prev?.x && y === prev?.y)) {
+      throw new CanvasInputError(`invalid handle or repeated point at index ${i}`)
+    }
+    return { x, y, hx, hy }
   })
-  return placePath(editor, args, pathStyle(args), nodesToPath(nodes, false))
+  const style = { ...pathStyle(args), ...(fill ? { fill } : {}) }
+  return placePath(editor, args, style, nodesToPath(nodes, closed))
 }
 
 // A single pen path keeps the shaft and head together through editing and export.
@@ -562,8 +576,8 @@ async function addArrow(editor: Editor, args: Args) {
 
 function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
   if (!frame && args.kind === 'arrow') return addArrow(editor, args)
-  if (!frame && args.kind === 'polyline') return addPolyline(editor, args)
-  if ('points' in args) throw new CanvasInputError('points require kind polyline')
+  if (!frame && (args.kind === 'polyline' || args.kind === 'pen')) return addPenPath(editor, args)
+  if ('points' in args || 'closed' in args) throw new CanvasInputError('points require a polyline or pen path')
   if (['end_x', 'end_y', 'bend', 'stroke_width'].some(k => k in args)) throw new CanvasInputError('arrow fields require kind arrow')
   const kinds = ['rect', 'ellipse', 'polygon', 'star']
   if (!kinds.includes(args.kind)) throw new Error(`kind must be one of ${kinds.join(', ')}`)

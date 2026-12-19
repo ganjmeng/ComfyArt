@@ -59,10 +59,11 @@ _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
 _PATH_COORD = {"type": "number", "minimum": -100000, "maximum": 100000}
 _PATH_FIELDS = {
     "points": {"type": "array", "minItems": 2, "maxItems": 128,
-               "items": _schema({"x": _PATH_COORD, "y": _PATH_COORD}, ["x", "y"])},
+               "items": _schema({k: _PATH_COORD for k in ("x", "y", "hx", "hy")}, ["x", "y"])},
+    "closed": {"type": "boolean", "description": "Pen only. Join the last anchor to the first. Default false."},
     "end_x": _PATH_COORD, "end_y": _PATH_COORD,
     "bend": {"type": "number", "description": "Signed midpoint offset in px along the unit normal (-dy, dx), at most half the endpoint distance in magnitude. Default 0."},
-    "stroke_width": {"type": "number", "minimum": 1, "maximum": 64, "description": "Arrow or polyline stroke in px. Default 4."},
+    "stroke_width": {"type": "number", "minimum": 1, "maximum": 64, "description": "Path stroke in px. Default 4."},
 }
 _GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
 _GRADIENT_HEX = r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
@@ -86,9 +87,9 @@ def _valid_coord(value: object) -> bool:
 
 def _validate_path(args: dict) -> None:
     kind = args.get("kind")
-    if kind not in ("arrow", "polyline"):
+    if kind not in ("arrow", "polyline", "pen"):
         if args.keys() & _PATH_FIELDS.keys():
-            raise ValueError("path fields require kind=arrow or kind=polyline")
+            raise ValueError("path fields require kind=arrow, polyline or pen")
         return
     if not isinstance(args.get("frame"), str) or not re.fullmatch(r"shape:[^\s]+", args["frame"]):
         raise ValueError(f"{kind} requires a frame id from get_canvas")
@@ -100,18 +101,37 @@ def _validate_path(args: dict) -> None:
         raise ValueError(f"{kind} stroke_width must be a number from 1 to 64")
 
     common = {"kind", "frame", "stroke", "stroke_width"}
-    if kind == "polyline":
-        if args.keys() - common - {"points"}:
-            raise ValueError("polyline accepts only kind, frame, points, stroke and stroke_width")
+    if kind in ("polyline", "pen"):
+        allowed = common | {"points"}
+        if kind == "pen":
+            allowed.update(("closed", "fill"))
+        if args.keys() - allowed:
+            raise ValueError(f"unsupported {kind} fields")
+        closed = args.get("closed", False)
+        if type(closed) is not bool:
+            raise ValueError("closed must be boolean")
+        if "fill" in args and (not closed or not isinstance(args["fill"], str)
+                               or not re.fullmatch(r"#[0-9A-Fa-f]{6}", args["fill"])):
+            raise ValueError("fill requires a closed pen path and a #RRGGBB color")
         points = args.get("points")
         if not isinstance(points, list) or not 2 <= len(points) <= 128:
-            raise ValueError("polyline requires 2-128 points")
+            raise ValueError(f"{kind} requires 2-128 points")
+        anchors = []
         for i, point in enumerate(points):
-            if (not isinstance(point, dict) or point.keys() != {"x", "y"}
+            if (not isinstance(point, dict)
+                    or not (point.keys() == {"x", "y"} or
+                            (kind == "pen" and point.keys() == {"x", "y", "hx", "hy"}))
                     or not all(_valid_coord(v) for v in point.values())):
-                raise ValueError(f"points[{i}] requires x and y from -100000 to 100000")
-            if i and point == points[i - 1]:
-                raise ValueError(f"points[{i}] repeats the preceding point")
+                raise ValueError(f"invalid points[{i}]: supply x,y and optional paired hx,hy for pen")
+            for axis in ("x", "y"):
+                if abs(point[axis]) + abs(point.get("h" + axis, 0)) > 100000:
+                    raise ValueError(f"points[{i}] handle out of bounds")
+            anchor = (point["x"], point["y"])
+            if anchors and anchor == anchors[-1]:
+                raise ValueError(f"points[{i}] repeats the preceding anchor")
+            anchors.append(anchor)
+        if closed and anchors[0] == anchors[-1]:
+            raise ValueError("closed pen path already returns to its first anchor")
         return
 
     if args.keys() - common - {"x", "y", "end_x", "end_y", "bend"}:
@@ -1555,11 +1575,15 @@ SPECS: dict[str, dict] = {
         "Add an editable vector (gradient for single shapes only). x/y are page coordinates or local to frame. "
         "For a single arrow, supply frame, local x/y and end_x/end_y (±100000 px, at least 4 px apart), "
         "optionally bend. For one open polyline, supply frame and 2-128 ordered points [{x,y}, ...] "
-        "in frame-local pixels with no consecutive duplicates. No smoothing or sorting. Both paths "
+        "in frame-local pixels with no consecutive duplicates. No smoothing or sorting. "
+        "For kind=pen use the same points, optionally adding both hx,hy to an anchor for smooth cubic "
+        "curves: outgoing control = (x+hx,y+hy), incoming = (x-hx,y-hy). Omit for corners. "
+        "Set closed=true to connect ends without repeating the first point; only closed pen paths "
+        "can use a solid fill (#RRGGBB, default transparent). All paths "
         "accept stroke (#RRGGBB, default #333333) and stroke_width. For repeated basic shapes in a frame, "
         "send 1-64 items instead of top-level geometry. Each uses the shared kind and sides, with optional "
         "fill/stroke hex overrides. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
-        {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "arrow", "polyline"]}, **_REGION, **_PATH_FIELDS,
+        {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "arrow", "polyline", "pen"]}, **_REGION, **_PATH_FIELDS,
          "sides": {"type": "integer"}, "fill": {"type": "string"}, "stroke": {"type": "string"},
          "frame": _PLACE["frame"], "gradient": _GRADIENT,
          "items": {"type": "array", "minItems": 1, "maxItems": 64,

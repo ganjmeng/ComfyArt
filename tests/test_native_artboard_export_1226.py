@@ -135,6 +135,13 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert (path["parentId"], path["type"], path["props"]["kind"]) == (frame, "ca-shape", "path")
             assert "z" not in path["props"]["d"].lower()
 
+            # With no handles these two anchors would collapse to a horizontal line.
+            pen = (await call("add_shape", {
+                "kind": "pen", "frame": frame, "closed": True, "fill": "#8B356C",
+                "points": [{"x": 152, "y": 130, "hx": 0, "hy": -24},
+                           {"x": 208, "y": 130, "hx": 0, "hy": 24}],
+            }))["id"]
+
             async def measured_height(previous, spacing=None):
                 await page.wait_for_function("([id,h]) => window.__caEditor.getShape(id).props.h > h",
                                              arg=[label, previous], timeout=3000)
@@ -208,6 +215,9 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 for region in ((165, 55, 185, 90), (198, 69, 211, 88)):
                     assert sum(n for n, rgb in image.crop(region).convert("RGB").getcolors(1000) if rgb == (197, 36, 104)) > 10
                 alpha = image.getchannel("A")
+                for y in (120, 140):
+                    assert image.getpixel((180, y)) == (139, 53, 108, 255)
+                assert alpha.getpixel((180, 155)) == 0
                 assert image.getpixel((173, 180)) == (20, 125, 83, 255)
                 assert image.getpixel((201, 189)) == (20, 125, 83, 255)
                 assert alpha.getpixel((193, 185)) == 0
@@ -226,7 +236,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert records[frame]["meta"]["exported"]["url"] == result["url"]
             await page.goto(app_url + f"?project={project}")
             await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=child)
-            ids = [frame, child, overlay, label, arrow, line]
+            ids = [frame, child, overlay, label, arrow, line, pen]
             reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", ids)
             assert reopened == [records[id] for id in ids]
             await page.evaluate("id => void window.__caEditor.setEditingShape(id)", arrow)
@@ -235,6 +245,9 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await page.evaluate("() => void window.__caEditor.setEditingShape(null)")
             await page.evaluate("id => void window.__caEditor.setEditingShape(id)", line)
             await page.locator(".ca-pathedit__node").nth(2).wait_for(state="visible")
+            await page.evaluate("() => void window.__caEditor.setEditingShape(null)")
+            await page.evaluate("id => void window.__caEditor.setEditingShape(id)", pen)
+            await page.locator(".ca-pathedit__handle").first.wait_for(state="visible")
             await page.evaluate("() => void window.__caEditor.setEditingShape(null)")
             props = records[overlay]["props"]
             assert (props["fillType"], props["angle"], props["stops"]) == ("linear", 0, stops)
