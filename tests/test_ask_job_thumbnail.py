@@ -31,12 +31,17 @@ def ask(monkeypatch, tmp_path):
     monkeypatch.setattr(bot_tools, "_active_skill", lambda chat_id: "")
     monkeypatch.setattr(bot_tools, "_await_ask", capture)
 
-    async def run(results, *, multi=False, **option_fields):
-        async def wait(*a, **kw):
-            return {"results": results}
+    async def run(results, *, multi=False, submit=None, **option_fields):
+        async def dispatch(action, *a, **kw):
+            if action == "wait_generation":
+                return {"results": results}
+            assert action == "generate_image"
+            return submit if submit is not None else {"ids": ["wanted", "other"]}
 
-        monkeypatch.setattr(canvas, "submit_command", wait)
+        monkeypatch.setattr(canvas, "submit_command", dispatch)
+        monkeypatch.setattr(canvas, "select_model", lambda *a, **kw: None)
         monkeypatch.setattr(canvas, "bot_turn_state", bot_tools.bot_turn_state)
+        await canvas._relay_run("generate_image", {"prompt": "preview"}, "", 10)
         await canvas._wait_generation({"ids": [row["id"] for row in results]})
 
         question = {"id": "pick", "prompt": "Pick a preview", "options": [
@@ -78,8 +83,22 @@ async def test_invalid_job_thumbnail_raises_before_asking(ask, results, extra):
     assert not cards
 
 
+@pytest.mark.parametrize("submit", [
+    {"ids": ["other"]},  # The wait returned a job from an earlier turn.
+    {"ids": ["wanted"], "submitted": False},
+    {"ids": ["wanted"], "status": "unknown"},
+    {"ids": ["wanted"], "cancelled": True},
+])
+async def test_wait_cannot_authorize_an_unsubmitted_thumbnail(ask, submit):
+    run, cards = ask
+    with pytest.raises(ValueError, match="single-image job id"):
+        await run([done("wanted")], submit=submit, image_job_id="wanted")
+    assert not cards
+
+
 async def test_wait_result_does_not_follow_a_turn_switch(monkeypatch):
     before, after = SimpleNamespace(image_jobs={}), SimpleNamespace(image_jobs={})
+    before.image_jobs["old"] = ""
     monkeypatch.setattr(canvas, "bot_turn_state", lambda: ("chat", before))
 
     async def wait(*a, **kw):
@@ -88,4 +107,4 @@ async def test_wait_result_does_not_follow_a_turn_switch(monkeypatch):
 
     monkeypatch.setattr(canvas, "submit_command", wait)
     await canvas._wait_generation({"ids": ["old"]})
-    assert not before.image_jobs and not after.image_jobs
+    assert before.image_jobs == {"old": ""} and not after.image_jobs

@@ -215,8 +215,8 @@ _ASK_OPTIONS_SCHEMA = {
             "description": {"type": "string"},
             "recommended": {"type": "boolean"},
             "image_job_id": {"type": "string", "minLength": 1,
-                             "description": "For a generated thumbnail use the id of a single-image "
-                                            "wait_generation result from this turn. Omit image_url."},
+                             "description": "Use the id of a single-image job submitted and "
+                                            "completed via wait_generation in this turn. Omit image_url."},
             "image_url": {"type": "string",
                           "description": "Thumbnail for this option, e.g. the result URL of an image it names."},
         },
