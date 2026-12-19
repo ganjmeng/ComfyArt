@@ -22,7 +22,7 @@ import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 import { skillImageSource, skillTool } from './skills'
-import { loadPaper, normalized } from './vectorPath'
+import { loadPaper, nodesToPath, normalized } from './vectorPath'
 import { t } from './i18n'
 
 export type Args = Record<string, any>
@@ -431,15 +431,25 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
   }
   try {
     if (review && review.revision !== revision) throw new CanvasInputError('artboard changed since review')
-    const { blob } = await exportImage(editor, [frame.id], {
-      format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
-    })
-    const image = await createImageBitmap(blob)
-    const matches = image.width === width && image.height === height
-    image.close()
-    if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
-    const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
-    if (review && digest !== review.sha256) throw new CanvasInputError('rendered PNG differs from the reviewed artboard')
+    const render = async (legacy = false) => {
+      const { blob } = await exportImage(editor, [frame.id], {
+        format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
+      }, legacy)
+      const image = await createImageBitmap(blob)
+      const matches = image.width === width && image.height === height
+      image.close()
+      if (!matches) throw new Error('exported PNG dimensions do not match the artboard')
+      return { blob, digest: bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer()))) }
+    }
+    let rendered = await render()
+    // A pre-upgrade review can pin the page-space raster. Require the exact same bytes,
+    // unchanged revision and saved file even when reproducing that earlier renderer.
+    if (review && rendered.digest !== review.sha256) {
+      currentFrame()
+      rendered = await render(true)
+      if (rendered.digest !== review.sha256) throw new CanvasInputError('rendered PNG differs from the reviewed artboard')
+    }
+    const { blob, digest } = rendered
     currentFrame()
     const delivery = { width, height, format: 'png', content_revision: revision, sha256: digest }
     if (review) {
@@ -468,14 +478,75 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
   }
 }
 
+function pathStyle({ stroke = '#333333', stroke_width: strokeWidth = 4 }: Args) {
+  if (!Number.isFinite(strokeWidth) || strokeWidth < 1 || strokeWidth > 64 ||
+      typeof stroke !== 'string' || !/^#[0-9a-f]{6}$/i.test(stroke)) {
+    throw new CanvasInputError('invalid path stroke')
+  }
+  return { stroke, strokeWidth }
+}
+
+function placePath(editor: Editor, { frame: target, kind }: Args, style: ReturnType<typeof pathStyle>, geometry: ReturnType<typeof nodesToPath>) {
+  const frame = typeof target === 'string' ? editor.getShape(target as TLShapeId) : undefined
+  if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== editor.getCurrentPageId() ||
+      editor.isShapeOrAncestorLocked(frame) || editor.getIsReadonly()) {
+    throw new CanvasInputError(`${kind} needs an editable frame on this page`)
+  }
+  const { x, y, w, h, d } = geometry
+  const id = createShapeId()
+  if (!editor.canCreateShapes([id])) throw new CanvasInputError('page shape limit reached')
+  editor.createShape<VectorShape>({
+    id, type: VECTOR, parentId: frame.id, x, y,
+    props: { kind: 'path', w, h, d, fill: '#00000000', ...style },
+  })
+  if (editor.getShape(id)?.parentId !== frame.id) {
+    editor.deleteShapes([id])
+    throw new CanvasInputError(`could not place ${kind} in frame`)
+  }
+  return { id }
+}
+
+function validPointCoord(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 100000
+}
+
+function addPenPath(editor: Editor, args: Args) {
+  const pen = args.kind === 'pen'
+  const { points, closed = false, fill } = args
+  const allowed = ['kind', 'frame', 'points', 'stroke', 'stroke_width']
+  if (pen) allowed.push('closed', 'fill')
+  if (Object.keys(args).some(k => !allowed.includes(k)) || typeof closed !== 'boolean' ||
+      !Array.isArray(points) || points.length < 2 || points.length > 128) {
+    throw new CanvasInputError(`${args.kind} needs 2-128 local points and a frame`)
+  }
+  if (fill !== undefined && (!closed || typeof fill !== 'string' || !/^#[0-9a-f]{6}$/i.test(fill))) {
+    throw new CanvasInputError('fill requires a closed pen path and a #RRGGBB color')
+  }
+  const nodes = points.map((p, i) => {
+    const handles = pen && p && Object.keys(p).length === 4 && validPointCoord(p.hx) && validPointCoord(p.hy)
+    if (!p || (!handles && Object.keys(p).length !== 2) || !validPointCoord(p.x) || !validPointCoord(p.y)) {
+      throw new CanvasInputError(`invalid point at index ${i}`)
+    }
+    const { x, y } = p
+    const hx = handles ? p.hx : 0
+    const hy = handles ? p.hy : 0
+    const prev = points[i ? i - 1 : points.length - 1]
+    if (![x + hx, x - hx, y + hy, y - hy].every(validPointCoord) ||
+        ((i || closed) && x === prev?.x && y === prev?.y)) {
+      throw new CanvasInputError(`invalid handle or repeated point at index ${i}`)
+    }
+    return { x, y, hx, hy }
+  })
+  const style = { ...pathStyle(args), ...(fill ? { fill } : {}) }
+  return placePath(editor, args, style, nodesToPath(nodes, closed))
+}
+
 // A single pen path keeps the shaft and head together through editing and export.
 async function addArrow(editor: Editor, args: Args) {
-  const { x, y, end_x: ex, end_y: ey, bend = 0, stroke = '#333333', stroke_width: strokeWidth = 4 } = args
+  const { x, y, end_x: ex, end_y: ey, bend = 0 } = args
+  const style = pathStyle(args)
   const allowed = ['kind', 'frame', 'x', 'y', 'end_x', 'end_y', 'bend', 'stroke', 'stroke_width']
-  if (Object.keys(args).some(k => !allowed.includes(k)) ||
-      ![x, y, ex, ey].every(v => Number.isFinite(v) && Math.abs(v) <= 100000) ||
-      !Number.isFinite(strokeWidth) || strokeWidth < 1 || strokeWidth > 64 ||
-      typeof stroke !== 'string' || !/^#[0-9a-f]{6}$/i.test(stroke)) {
+  if (Object.keys(args).some(k => !allowed.includes(k)) || ![x, y, ex, ey].every(validPointCoord)) {
     throw new CanvasInputError('invalid arrow coordinates or style')
   }
   const length = Math.hypot(ex - x, ey - y)
@@ -483,17 +554,12 @@ async function addArrow(editor: Editor, args: Args) {
     throw new CanvasInputError('arrow needs length >= 4 and |bend| <= half its length')
   }
   const paper = await loadPaper()
-  const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
-  if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== editor.getCurrentPageId() ||
-      editor.isShapeOrAncestorLocked(frame) || editor.getIsReadonly()) {
-    throw new CanvasInputError('arrow needs an editable frame on this page')
-  }
   // A quadratic reaches half its control point offset at t=0.5.
   const start = new paper.Point(x, y)
   const tip = new paper.Point(ex, ey)
   const control = start.add(tip).divide(2).add(new paper.Point(y - ey, ex - x).multiply(2 * bend / length))
   // Split just before the tip so its editable anchor is unique.
-  const t = 1 - Math.min(length / 4, strokeWidth * 5) / (2 * control.getDistance(tip))
+  const t = 1 - Math.min(length / 4, style.strokeWidth * 5) / (2 * control.getDistance(tip))
   const mid = start.add(control.subtract(start).multiply(t))
   const right = control.add(tip.subtract(control).multiply(t))
   const base = mid.add(right.subtract(mid).multiply(t))
@@ -505,22 +571,13 @@ async function addArrow(editor: Editor, args: Args) {
   path.lineTo(tip)
   path.lineTo(base.subtract(side))
   path.lineTo(base)
-  const { x: left, y: top, w, h, d } = normalized(paper, path)
-  const id = createShapeId()
-  if (!editor.canCreateShapes([id])) throw new CanvasInputError('page shape limit reached')
-  editor.createShape<VectorShape>({
-    id, type: VECTOR, parentId: frame.id, x: left, y: top,
-    props: { kind: 'path', w, h, d, fill: '#00000000', stroke, strokeWidth },
-  })
-  if (editor.getShape(id)?.parentId !== frame.id) {
-    editor.deleteShapes([id])
-    throw new CanvasInputError('could not place arrow in frame')
-  }
-  return { id }
+  return placePath(editor, args, style, normalized(paper, path))
 }
 
 function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
   if (!frame && args.kind === 'arrow') return addArrow(editor, args)
+  if (!frame && (args.kind === 'polyline' || args.kind === 'pen')) return addPenPath(editor, args)
+  if ('points' in args || 'closed' in args) throw new CanvasInputError('points require a polyline or pen path')
   if (['end_x', 'end_y', 'bend', 'stroke_width'].some(k => k in args)) throw new CanvasInputError('arrow fields require kind arrow')
   const kinds = ['rect', 'ellipse', 'polygon', 'star']
   if (!kinds.includes(args.kind)) throw new Error(`kind must be one of ${kinds.join(', ')}`)

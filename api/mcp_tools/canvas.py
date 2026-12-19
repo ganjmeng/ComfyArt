@@ -56,11 +56,14 @@ _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, [
 
 _GRADIENT_TYPES = ("linear", "radial")
 _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
-_ARROW_COORD = {"type": "number", "minimum": -100000, "maximum": 100000}
-_ARROW_FIELDS = {
-    "end_x": _ARROW_COORD, "end_y": _ARROW_COORD,
+_PATH_COORD = {"type": "number", "minimum": -100000, "maximum": 100000}
+_PATH_FIELDS = {
+    "points": {"type": "array", "minItems": 2, "maxItems": 128,
+               "items": _schema({k: _PATH_COORD for k in ("x", "y", "hx", "hy")}, ["x", "y"])},
+    "closed": {"type": "boolean", "description": "Pen only. Join the last anchor to the first. Default false."},
+    "end_x": _PATH_COORD, "end_y": _PATH_COORD,
     "bend": {"type": "number", "description": "Signed midpoint offset in px along the unit normal (-dy, dx), at most half the endpoint distance in magnitude. Default 0."},
-    "stroke_width": {"type": "number", "minimum": 1, "maximum": 64, "description": "Arrow stroke in px. Default 4."},
+    "stroke_width": {"type": "number", "minimum": 1, "maximum": 64, "description": "Path stroke in px. Default 4."},
 }
 _GRADIENT_SHAPE_FIELDS = ("kind", "frame", "x", "y", "width", "height", "gradient")
 _GRADIENT_HEX = r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
@@ -78,18 +81,64 @@ _GRADIENT = _schema({
 }, ["type", "stops"])
 
 
-def _validate_arrow(args: dict) -> None:
-    if args.get("kind") != "arrow":
-        if args.keys() & _ARROW_FIELDS.keys():
-            raise ValueError("end_x, end_y, bend and stroke_width require kind=arrow")
+def _valid_coord(value: object) -> bool:
+    return type(value) in (int, float) and -100000 <= value <= 100000
+
+
+def _validate_path(args: dict) -> None:
+    kind = args.get("kind")
+    if kind not in ("arrow", "polyline", "pen"):
+        if args.keys() & _PATH_FIELDS.keys():
+            raise ValueError("path fields require kind=arrow, polyline or pen")
         return
-    if args.keys() - _ARROW_FIELDS.keys() - {"kind", "frame", "x", "y", "stroke"}:
-        raise ValueError("arrow accepts only kind, frame, x, y, end_x, end_y, bend, stroke and stroke_width")
     if not isinstance(args.get("frame"), str) or not re.fullmatch(r"shape:[^\s]+", args["frame"]):
-        raise ValueError("arrow requires a frame id from get_canvas")
+        raise ValueError(f"{kind} requires a frame id from get_canvas")
+    stroke = args.get("stroke", "#333333")
+    if not isinstance(stroke, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", stroke):
+        raise ValueError(f"{kind} stroke must be a #RRGGBB color")
+    width = args.get("stroke_width", 4)
+    if type(width) not in (int, float) or not 1 <= width <= 64:
+        raise ValueError(f"{kind} stroke_width must be a number from 1 to 64")
+
+    common = {"kind", "frame", "stroke", "stroke_width"}
+    if kind in ("polyline", "pen"):
+        allowed = common | {"points"}
+        if kind == "pen":
+            allowed.update(("closed", "fill"))
+        if args.keys() - allowed:
+            raise ValueError(f"unsupported {kind} fields")
+        closed = args.get("closed", False)
+        if type(closed) is not bool:
+            raise ValueError("closed must be boolean")
+        if "fill" in args and (not closed or not isinstance(args["fill"], str)
+                               or not re.fullmatch(r"#[0-9A-Fa-f]{6}", args["fill"])):
+            raise ValueError("fill requires a closed pen path and a #RRGGBB color")
+        points = args.get("points")
+        if not isinstance(points, list) or not 2 <= len(points) <= 128:
+            raise ValueError(f"{kind} requires 2-128 points")
+        anchors = []
+        for i, point in enumerate(points):
+            if (not isinstance(point, dict)
+                    or not (point.keys() == {"x", "y"} or
+                            (kind == "pen" and point.keys() == {"x", "y", "hx", "hy"}))
+                    or not all(_valid_coord(v) for v in point.values())):
+                raise ValueError(f"invalid points[{i}]: supply x,y and optional paired hx,hy for pen")
+            for axis in ("x", "y"):
+                if abs(point[axis]) + abs(point.get("h" + axis, 0)) > 100000:
+                    raise ValueError(f"points[{i}] handle out of bounds")
+            anchor = (point["x"], point["y"])
+            if anchors and anchor == anchors[-1]:
+                raise ValueError(f"points[{i}] repeats the preceding anchor")
+            anchors.append(anchor)
+        if closed and anchors[0] == anchors[-1]:
+            raise ValueError("closed pen path already returns to its first anchor")
+        return
+
+    if args.keys() - common - {"x", "y", "end_x", "end_y", "bend"}:
+        raise ValueError("arrow accepts only kind, frame, x, y, end_x, end_y, bend, stroke and stroke_width")
     for key in ("x", "y", "end_x", "end_y"):
         value = args.get(key)
-        if type(value) not in (int, float) or not -100000 <= value <= 100000:
+        if not _valid_coord(value):
             raise ValueError(f"arrow {key} must be a number from -100000 to 100000")
     length = math.hypot(args["end_x"] - args["x"], args["end_y"] - args["y"])
     if length < 4:
@@ -97,12 +146,6 @@ def _validate_arrow(args: dict) -> None:
     bend = args.get("bend", 0)
     if type(bend) not in (int, float) or not abs(bend) <= length / 2:
         raise ValueError("arrow bend magnitude must be at most half the endpoint distance")
-    stroke = args.get("stroke", "#333333")
-    if not isinstance(stroke, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", stroke):
-        raise ValueError("arrow stroke must be a #RRGGBB color")
-    width = args.get("stroke_width", 4)
-    if type(width) not in (int, float) or not 1 <= width <= 64:
-        raise ValueError("arrow stroke_width must be a number from 1 to 64")
 
 
 def _validate_gradient(gradient: object) -> None:
@@ -319,7 +362,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     if type(size) not in (int, float) or not 0 < size < float("inf"):
                         raise ValueError("font_size must be a finite positive number")
         if action == "add_shape":
-            _validate_arrow(args)
+            _validate_path(args)
         if action == "add_gradient_shape":
             if any(field not in args for field in _GRADIENT_SHAPE_FIELDS):
                 raise ValueError("add_gradient_shape requires kind, frame, x, y, width, height and gradient")
@@ -1531,10 +1574,16 @@ SPECS: dict[str, dict] = {
     "add_shape": _tool(
         "Add an editable vector (gradient for single shapes only). x/y are page coordinates or local to frame. "
         "For a single arrow, supply frame, local x/y and end_x/end_y (±100000 px, at least 4 px apart), "
-        "optionally bend, stroke (#RRGGBB, default #333333) and stroke_width only. For repeated non-arrow shapes in a frame, "
+        "optionally bend. For one open polyline, supply frame and 2-128 ordered points [{x,y}, ...] "
+        "in frame-local pixels with no consecutive duplicates. No smoothing or sorting. "
+        "For kind=pen use the same points, optionally adding both hx,hy to an anchor for smooth cubic "
+        "curves: outgoing control = (x+hx,y+hy), incoming = (x-hx,y-hy). Omit for corners. "
+        "Set closed=true to connect ends without repeating the first point; only closed pen paths "
+        "can use a solid fill (#RRGGBB, default transparent). All paths "
+        "accept stroke (#RRGGBB, default #333333) and stroke_width. For repeated basic shapes in a frame, "
         "send 1-64 items instead of top-level geometry. Each uses the shared kind and sides, with optional "
         "fill/stroke hex overrides. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
-        {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "arrow"]}, **_REGION, **_ARROW_FIELDS,
+        {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "arrow", "polyline", "pen"]}, **_REGION, **_PATH_FIELDS,
          "sides": {"type": "integer"}, "fill": {"type": "string"}, "stroke": {"type": "string"},
          "frame": _PLACE["frame"], "gradient": _GRADIENT,
          "items": {"type": "array", "minItems": 1, "maxItems": 64,

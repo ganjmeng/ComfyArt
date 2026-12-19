@@ -125,6 +125,23 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             path = await page.evaluate("id => window.__caEditor.getShape(id)", arrow)
             assert (path["parentId"], path["type"], path["props"]["kind"]) == (frame, "ca-shape", "path")
 
+            line = (await call("add_shape", {
+                "kind": "polyline", "frame": frame,
+                "points": [{"x": 145, "y": 180}, {"x": 201, "y": 180}, {"x": 201, "y": 198}],
+                "stroke": "#147D53", "stroke_width": 4,
+            }))["id"]
+            assert set(await page.evaluate(page_shape_ids)) == before_arrow | {arrow, line}
+            path = await page.evaluate("id => window.__caEditor.getShape(id)", line)
+            assert (path["parentId"], path["type"], path["props"]["kind"]) == (frame, "ca-shape", "path")
+            assert "z" not in path["props"]["d"].lower()
+
+            # With no handles these two anchors would collapse to a horizontal line.
+            pen = (await call("add_shape", {
+                "kind": "pen", "frame": frame, "closed": True, "fill": "#8B356C",
+                "points": [{"x": 152, "y": 130, "hx": 0, "hy": -24},
+                           {"x": 208, "y": 130, "hx": 0, "hy": 24}],
+            }))["id"]
+
             async def measured_height(previous, spacing=None):
                 await page.wait_for_function("([id,h]) => window.__caEditor.getShape(id).props.h > h",
                                              arg=[label, previous], timeout=3000)
@@ -198,6 +215,12 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 for region in ((165, 55, 185, 90), (198, 69, 211, 88)):
                     assert sum(n for n, rgb in image.crop(region).convert("RGB").getcolors(1000) if rgb == (197, 36, 104)) > 10
                 alpha = image.getchannel("A")
+                for y in (120, 140):
+                    assert image.getpixel((180, y)) == (139, 53, 108, 255)
+                assert alpha.getpixel((180, 155)) == 0
+                assert image.getpixel((173, 180)) == (20, 125, 83, 255)
+                assert image.getpixel((201, 189)) == (20, 125, 83, 255)
+                assert alpha.getpixel((193, 185)) == 0
                 assert alpha.getpixel((9, 185)) >= 240 and alpha.getpixel((124, 185)) <= 16
                 assert 80 < alpha.getpixel((67, 185)) < 170
             assert result["sha256"] == sha256(data).hexdigest()
@@ -213,11 +236,17 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert records[frame]["meta"]["exported"]["url"] == result["url"]
             await page.goto(app_url + f"?project={project}")
             await page.wait_for_function("id => Boolean(window.__caEditor?.getShape(id))", arg=child)
-            ids = [frame, child, overlay, label, arrow]
+            ids = [frame, child, overlay, label, arrow, line, pen]
             reopened = await page.evaluate("ids => ids.map(id => window.__caEditor.getShape(id))", ids)
             assert reopened == [records[id] for id in ids]
             await page.evaluate("id => void window.__caEditor.setEditingShape(id)", arrow)
             await page.locator(".ca-pathedit__node").first.wait_for(state="visible")
+            await page.locator(".ca-pathedit__handle").first.wait_for(state="visible")
+            await page.evaluate("() => void window.__caEditor.setEditingShape(null)")
+            await page.evaluate("id => void window.__caEditor.setEditingShape(id)", line)
+            await page.locator(".ca-pathedit__node").nth(2).wait_for(state="visible")
+            await page.evaluate("() => void window.__caEditor.setEditingShape(null)")
+            await page.evaluate("id => void window.__caEditor.setEditingShape(id)", pen)
             await page.locator(".ca-pathedit__handle").first.wait_for(state="visible")
             await page.evaluate("() => void window.__caEditor.setEditingShape(null)")
             props = records[overlay]["props"]
@@ -234,6 +263,49 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert updated["url"] != result["url"]
             assert updated["content_revision"] == revised["content_revision"]
             assert await (await page.request.get(urljoin(page.url, result["url"]))).body() == data
+            # Moving the frame changes its revision, not the pixels of its local artwork.
+            await call("add_shape", {"kind": "ellipse", "frame": frame, "x": 148.481, "y": 102.43,
+                                     "width": 47.35, "height": 56.451, "fill": "#294E7B"})
+            exports = []
+            for x, y in [(0, 0), (9120, 0), (19.17, 43.345)]:
+                await call("update_shapes", {"updates": [{"id": frame, "x": x, "y": y}]})
+                receipt = await call("export_artboard", args)
+                png = await (await page.request.get(urljoin(page.url, receipt["url"]))).body()
+                assert sha256(png).hexdigest() == receipt["sha256"]
+                exports.append(receipt)
+            assert len({r["content_revision"] for r in exports}) == len(exports)
+            assert len({r["sha256"] for r in exports}) == 1
+
+            # A saved review from before local-coordinate rendering still pins the exact old PNG.
+            from ComfyArt.api import mcp_commands, reviewed_artboard
+
+            original = await page.evaluate("""async id => {
+              const {blob} = await window.__caEditor.toImage([id], {
+                format: 'png', scale: 1, pixelRatio: 1, background: false
+              })
+              const form = new FormData()
+              form.append('image', blob, 'legacy.png')
+              const reply = await fetch('/api/upload/image', {method: 'POST', body: form})
+              const {name, subfolder, type} = await reply.json()
+              return '/api/view?' + new URLSearchParams({filename: name, subfolder, type})
+            }""", frame)
+            digest = sha256(await (await page.request.get(urljoin(page.url, original))).body()).hexdigest()
+            assert digest != receipt["sha256"]  # exercise the pre-upgrade raster path
+            pin = {"url": original, "sha256": digest, "revision": receipt["content_revision"]}
+
+            async def deliver(**change):
+                return await mcp_commands.submit_command(reviewed_artboard.DELIVER, {
+                    **args, reviewed_artboard.BRIDGE: {**pin, **change},
+                }, project)
+
+            delivered = await deliver()
+            assert (delivered["url"], delivered["sha256"]) == (original, digest)
+            with pytest.raises(ValueError, match="rendered PNG differs"):
+                await deliver(sha256="0" * 64)
+            with pytest.raises(ValueError, match="saved PNG differs"):
+                await deliver(url=receipt["url"])
+            with pytest.raises(ValueError, match="changed since review"):
+                await deliver(revision=exports[0]["content_revision"])
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()
