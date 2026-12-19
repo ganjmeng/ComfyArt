@@ -413,7 +413,7 @@ def _view_canvas_key(name: str, args: dict) -> str:
     if isinstance(args, dict) and "sample_points" in args:
         return ""
     # Installed files can change independently of the page, including under the same id and path.
-    if isinstance(args, dict) and "skill_image" in args:
+    if isinstance(args, dict) and ("skill_image" in args or "skill_images" in args):
         return ""
     if isinstance(args, dict) and ("thumbnail_width" in args or "thumbnail_max_width" in args):
         return "pair:" + json.dumps(args, sort_keys=True, separators=(",", ":"))
@@ -2358,13 +2358,16 @@ def _sheet_sizes(ids, receipt, width, height):
         return ""
     sizes = []
     for sid, tile in zip(ids, tiles):
-        if not isinstance(sid, str) or not isinstance(tile, dict) or tile.get("id") != sid:
+        key = "skill_image" if isinstance(sid, dict) else "id"
+        if not isinstance(sid, (str, dict)) or not isinstance(tile, dict) or tile.get(key) != sid:
             return ""
         w, h = tile.get("width"), tile.get("height")
         if type(w) is not int or type(h) is not int or not (0 < w <= width and 0 < h <= height):
             return ""
         sizes.append(f"{w}x{h}")
-    return " Sheet tiles in request order (render px): " + ", ".join(sizes) + "."
+    refs = sum(isinstance(sid, dict) for sid in ids)
+    order = f" First {refs} {'tile' if refs == 1 else 'tiles'} from skill_images, then any ids." if refs else ""
+    return order + " Sheet tiles in request order (render px): " + ", ".join(sizes) + "."
 
 
 def planner_image_url(url: str, *, size_labels: Optional[list[str]] = None, sheet=None,
@@ -2558,13 +2561,21 @@ def _pack_after_edits(calls: list[dict], keep: int) -> None:
             return
 
 
+def _skill_sheet_sources(args: dict) -> list:
+    """An uncached reference sheet still uses a single planner slot."""
+    refs, ids = args.get("skill_images"), args.get("ids", [])
+    if args.get("contact_sheet") is True and isinstance(refs, list) and refs and isinstance(ids, list):
+        return refs + ids
+    return []
+
+
 def _pack_comparison_views(calls: list[dict]) -> None:
     """Reserve one slot per design. Never reuse a loose thumbnail as a complete sheet."""
     views = [c for c in calls if _tool_base(c["name"]) == "view_canvas"]
     if len(views) != 2:
         return
     keys = [_view_canvas_key(c["name"], _review_args(c["args"])) for c in views]
-    targets = [c["args"].get("ids") for c in views]
+    targets = [_skill_sheet_sources(c["args"]) or c["args"].get("ids") for c in views]
     if not any(key.startswith("pair:") for key in keys):
         return
     details = [_native_detail_request(view["args"]) for view in views]
@@ -2575,7 +2586,8 @@ def _pack_comparison_views(calls: list[dict]) -> None:
             if not (isinstance(ids, list) and len(ids) == 1 and _canvas_handle(ids[0])):
                 return
         # A contact sheet already occupies one slot, including all its tile labels.
-        elif not (detail or _single_review_reference(view["args"]) or key.startswith("sheet:")):
+        elif not (detail or _single_review_reference(view["args"]) or key.startswith("sheet:")
+                  or _skill_sheet_sources(view["args"])):
             return
     # Only the two-size view changes representation. A bundled reference must
     # still be fetched on every read, even when its path hasn't changed.
@@ -3935,8 +3947,13 @@ class LocalLlmProvider(AgentProvider):
             done.append(_step_label(name, args, lang))
         # Long receipts can lose the tile table when capped for chat history.
         sheet = None
-        if successful_tool and view_key.startswith("sheet:") and len(images) == 1:
-            sheet = (args.get("ids"), _json_obj(result_text) or {})
+        if successful_tool and len(images) == 1:
+            if view_key.startswith("sheet:"):
+                sheet = (args.get("ids"), _json_obj(result_text) or {})
+            elif _tool_base(name) == "view_canvas" and (sources := _skill_sheet_sources(args)):
+                # Installed images are deliberately uncached. Keep their order and
+                # tile sizes attached to the pixels when the tool text is pruned.
+                sheet = (sources, _json_obj(result_text) or {})
         result_text = cap_tool_result(result_text, name, args, lang)
         model_failed = bool(model_call_failed(name, args, result_text))
         rejected = result_text.lstrip().startswith(("[tool error]", "[error]"))

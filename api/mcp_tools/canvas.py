@@ -232,8 +232,10 @@ def _pack_crop_rows(sizes, limit):
 
 def _compose_sheet(previews, columns, side, sizes=None, compact=False, row_heights=None, packed=None):
     images = []
-    for i, (shape_id, data, _) in enumerate(previews):
+    for i, (shape_id, data, info) in enumerate(previews):
         with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
+            if isinstance(shape_id, dict) and image.size != info["_preview_size"]:
+                raise ValueError("Installed image dimensions do not match the preview")
             if sizes and image.size != sizes[i]:
                 raise ValueError(f"Unexpected tile size for {shape_id}, expected {sizes[i]}")
             if not sizes and max(image.size) > side - 4:
@@ -261,7 +263,12 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False, row_heigh
         if "contrast_against" in info:
             sheet.paste(info["contrast_against"], (x, y, x + image.width, y + image.height))
         sheet.paste(image, (x, y), image)
-        tile = dict(info, id=shape_id, x=x, y=y, width=image.width, height=image.height)
+        tile = dict(info, x=x, y=y, width=image.width, height=image.height)
+        if isinstance(shape_id, dict):
+            tile.pop("_preview_size")
+            tile["skill_image"] = shape_id
+        else:
+            tile["id"] = shape_id
         if "contrast_against" in info:
             rect = info["crop"]
             if image.size != (rect["width"], rect["height"]):
@@ -460,11 +467,34 @@ def _chat_images(ids: list[str]) -> dict[str, str]:
     return images
 
 
+def _sheet_skill_images(refs):
+    """Only the installed skill resolver may turn these selectors into images."""
+    if not isinstance(refs, list) or not 1 <= len(refs) <= 6:
+        raise ValueError("Use 1–6 installed image selectors in skill_images")
+    seen = set()
+    for ref in refs:
+        if (not isinstance(ref, dict) or ref.keys() != {"id", "path"}
+                or any(not isinstance(s, str) or not s.strip() or re.search(r"[\\\x00-\x1f]", s)
+                       for s in ref.values())
+                or "/" in ref["id"] or ref["id"] in (".", "..")
+                or re.match(r"^[a-zA-Z][\w+.-]*:", ref["path"])
+                or any(p in ("", ".", "..") for p in ref["path"].split("/"))):
+            raise ValueError("Use the installed skill id and exact bundle-relative image path")
+        key = (ref["id"], ref["path"])
+        if key in seen:
+            raise ValueError("Use distinct installed images for a contact sheet")
+        seen.add(key)
+    return refs
+
+
 async def _contact_sheet(args, timeout):
-    ids = args.get("ids")
-    if (set(args) - {"ids", "max_px", "tile_crops", "tile_width"} or not isinstance(ids, list)
-            or not 2 <= len(ids) <= 6):
+    refs = _sheet_skill_images(args["skill_images"]) if "skill_images" in args else []
+    ids = args.get("ids", [])
+    if (set(args) - {"ids", "max_px", "tile_crops", "tile_width", "skill_images"} or not isinstance(ids, list)
+            or not 2 <= len(ids) + len(refs) <= 6):
         raise ValueError("Use 2–6 distinct shapes, chat images or regions without crop or skill_image for a contact sheet")
+    if refs and ("tile_crops" in args or "tile_width" in args):
+        raise ValueError("Use whole previews only with skill_images")
     invalid = [f"ids[{i}]" for i, sid in enumerate(ids)
                if not isinstance(sid, str) or not re.fullmatch(r"shape:\S+|loose:[0-9]+", sid)]
     if invalid:
@@ -491,7 +521,7 @@ async def _contact_sheet(args, timeout):
     limit = args.get("max_px", 1024)
     if type(limit) is not int or limit < 128:
         raise ValueError("A contact sheet needs max_px of at least 128")
-    columns = 2 if len(ids) <= 4 else 3
+    columns = 2 if len(ids) + len(refs) <= 4 else 3
     limit = min(limit, _SHEET_LIMIT)
     sizes = row_heights = packed = None
     if "tile_width" in args:
@@ -518,10 +548,26 @@ async def _contact_sheet(args, timeout):
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
-    for i, shape_id in enumerate(ids):
+    for i, shape_id in enumerate(refs + ids):
         remaining = deadline - loop.time()
         if remaining <= 0:
             raise ValueError("Contact sheet timed out. Review fewer items together.")
+        if isinstance(shape_id, dict):
+            reply = await submit_command("view_canvas", {"skill_image": shape_id, "max_px": side - 4},
+                                         PROJECT.get(), remaining, chat=BOT_CHAT_ID.get())
+            # A stale client may silently return the current canvas instead.
+            if (not isinstance(reply, dict) or reply.get("skill_image") != shape_id
+                    or reply.get("id") is not None or reply.get("crop") is not None
+                    or not reply.get("png") or any(type(reply.get(k)) is not int or not 0 < reply[k] < 2**53
+                                                  for k in ("source_width", "source_height", "width", "height"))):
+                raise ValueError(f"Unconfirmed installed image at tile {i + 1}")
+            if reply["width"] > reply["source_width"] or reply["height"] > reply["source_height"]:
+                raise ValueError(f"Invalid installed image size at tile {i + 1}")
+            previews.append((shape_id, reply["png"], {
+                "source_width": reply["source_width"], "source_height": reply["source_height"],
+                "_preview_size": (reply["width"], reply["height"]),
+            }))
+            continue
         options = {"ids": [shape_id], "max_px": max(sizes[i]) if sizes else side - 4}
         if shape_id in attached:
             options["_attached_image"] = attached[shape_id]
@@ -654,6 +700,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 raise ValueError("html_viewport requires one HTML id and integer width and height from 1 to 2048")
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
+        if action == "view_canvas" and "skill_images" in args:
+            raise ValueError("skill_images requires contact_sheet=true")
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
             raise ValueError("tile_crops and tile_width require contact_sheet=true")
         preview_size = None
@@ -1697,8 +1745,13 @@ SPECS: dict[str, dict] = {
              "Use less than the rendered width. max_px caps the overview long side at 1568 in this mode."},
          "html_viewport": _schema({k: {"type": "integer", "minimum": 1, "maximum": 2048}
                                    for k in ("width", "height")}, ["width", "height"]),
+         "skill_images": {"type": "array", "items": _SKILL_IMAGE, "minItems": 1, "maxItems": 6,
+             "description": "With contact_sheet=true, compare installed visual references without placing them. "
+             "Use exact {id,path} selectors from skill resources. These tiles come first, followed by optional "
+             "ids in order. 2–6 total. Whole images only, no tile_crops or tile_width."},
          "contact_sheet": {"type": "boolean", "description":
-             "Pack 2–6 canvas shapes or images from this chat in order. Keep shape: and loose:N IDs intact. "
+             "Pack 2–6 images total. Optional skill_images come first, followed by ids in order. "
+             "Keep shape: and loose:N IDs intact. "
              "Use tile_crops to compare matching details without placing the upload. "
              "Repeat an id only for different tile_crops. "
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "

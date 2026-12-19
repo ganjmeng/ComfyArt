@@ -425,7 +425,9 @@ NATIVE_ARTBOARD_GUIDE = (
     _CANVAS_INTRO + _LAYOUT + _QUESTIONS + _RECEIPTS
     + "- Read the selected skill by its exact ID first. Follow the requested number of artboards. "
     "For bundled artwork, check skill resources, read its relative path, then inspect skill_image with "
-    "view_canvas before placement. Apply the visual guidance. Do not quote, generate or call paid tools. "
+    "view_canvas before placement. For a visual library, compare skill_images together with contact_sheet=true. "
+    "To check fidelity, compare the selected source with the frame in ids on one sheet. "
+    "Apply the visual guidance. Do not quote, generate or call paid tools. "
     "Create each frame at the requested size, then use its returned id as frame on every child layer. "
     "Use coordinates relative to that frame. Preserve the requested wording exactly. "
     "Build a clear visual hierarchy with deliberate alignment, contrast and negative space. "
