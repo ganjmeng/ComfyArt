@@ -270,6 +270,7 @@ def test_image_instructions_do_not_invent_color_dates_or_the_title_language():
         assert "missing contact details or QR artwork" in text and "requested sample data" in text
         assert "distinct views" in text and "action fully visible" in text
         assert "silhouette or overlap" in text and "confirmed viewpoints" in text
+        assert "each close-up adds" in text and "requested repeats" in text
         assert "With no refs or base" in text
         assert "in reference order" in text and "assigned role" in text
         assert "requested colors and materials" in text and "surface texture" in text
