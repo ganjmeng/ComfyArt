@@ -12,7 +12,7 @@ this file asserts the *typed* size the contract chooses, not the mock file.
 Covered:
   logo-material-explorer: 4x1254x1254 (1:1), 2k tier, logo ref preserved.
   character-sheet-design (expression): 1x2048x1152 (16:9), preset=expression.
-  poster-differentiated-compiler: 1x1024x1360 (3:4), poster's instruction default.
+  yingzao: 1x1536x2048 (3:4), poster's instruction default.
   banner-design-director: 1x1824x1024 (16:9), the wide type default.
   meta-ads-creative-director: 3 calls (1:1/4:5/9:16), the multi-ratio pack.
 """
@@ -229,7 +229,19 @@ async def test_fullapp_poster_default_is_provider_2k_3to4(app_url, mock_ws,  # n
                                                        local_agent, ws_forward, monkeypatch):
     _add_flare_models(monkeypatch)
     _provider, state = local_agent
-    state["respond"] = _still_script(state, POSTER, "a poster key visual")
+    generate = _still_script(state, POSTER, "a poster key visual")
+
+    def respond(messages, n):
+        if n != 3:
+            return generate(messages, n)
+        row, = state["wait"]["results"]
+        return _calls(("ask_user", {"prompt": "Keep this poster?", "options": [
+            {"id": "generated", "label": "Generated poster", "image_job_id": row["id"]},
+            {"id": "legacy", "label": "Legacy poster", "image_url": row["urls"][0]},
+            {"id": "text", "label": "Try another design"},
+        ]}))
+
+    state["respond"] = respond
     # QA HOLD 6874585151: the fixed 512 mock cannot test the real 2K delivery.
     # Return a contract-sized file; the exact size lock must accept it, and the
     # placed shape's pixels must equal 1536x2048 (not merely the submitted args).
@@ -238,7 +250,7 @@ async def test_fullapp_poster_default_is_provider_2k_3to4(app_url, mock_ws,  # n
 
     async with pw.async_playwright() as p:
         browser, pg = await _open_skill(p, app_url, "en", POSTER, ws_forward,  # noqa: F811
-                                        dialog_ref=SUBJECT, dialog_text="a poster key visual")
+                                        dialog_ref=SUBJECT, composer_name="Yingzao Local Editorial Poster")
         try:
             await _send_default(pg)
             await _wait(lambda: len(mock_ws["submits"]) >= 1, timeout=150.0)
@@ -261,6 +273,28 @@ async def test_fullapp_poster_default_is_provider_2k_3to4(app_url, mock_ws,  # n
             shapes = await _canvas_images(state["chat"])
             placed = [s for s in shapes if s["id"] in generated]
             assert len(placed) == 1 and placed[0].get("pixels") == "1536x2048", placed
+
+            card = pg.get_by_test_id("question-dock")
+            inspect = card.get_by_test_id("inspect-job-image")
+            await pw.expect(inspect).to_have_count(1, timeout=20000)
+            await pw.expect(card.get_by_test_id("ask-option-thumb")).to_have_count(2)
+            await inspect.click()
+            image = pg.get_by_test_id("reviewed-artboard-image")
+            await pw.expect(image).to_be_visible()
+            assert await image.evaluate(
+                "(img, url) => img.src === new URL(url, document.baseURI).href", rows[0]["urls"][0]
+            )
+            await pg.get_by_role("button", name="1:1", exact=True).click()
+            viewport = pg.get_by_test_id("reviewed-artboard-viewport")
+            await pw.expect(viewport).to_have_attribute("data-native", "true")
+            assert await image.evaluate("img => [img.clientWidth, img.clientHeight]") == [1536, 2048]
+            await pg.keyboard.press("Escape")
+            await pw.expect(viewport).to_be_hidden()
+            await pw.expect(card.locator(".ca-q__opt[data-on]")).to_have_count(0)
+            await card.get_by_role("button", name=re.compile("Try another design")).click()
+            await card.locator(".ca-q__submit").click()
+            await _wait(lambda: state.get("ask"))
+            assert state["ask"]["selected"] == ["text"]
         finally:
             await browser.close()
 

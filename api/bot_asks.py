@@ -191,6 +191,11 @@ def _parse_option(raw: dict, i: int, seen_ids: set[str]) -> dict:
     image_url = str(raw.get("image_url") or "").strip()
     if image_url:
         option["image_url"] = image_url
+    if "image_job_id" in raw:
+        job = raw["image_job_id"]
+        if not isinstance(job, str) or not job.strip() or "image_url" in raw:
+            raise ValueError("Supply one nonempty image_job_id without image_url")
+        option["image_job_id"] = job
     if raw.get("recommended"):
         option["recommended"] = True
     return option
@@ -939,7 +944,24 @@ def ask_user_recovery_text() -> str:
     return _ASK_USER_RECOVERY["zh" if card_lang() == "zh" else "en"]
 
 
-def validate_spec(args: dict) -> dict:
+def _job_image(url: Optional[str]) -> str:
+    from urllib.parse import parse_qs, urlsplit
+    from ._common import view_path
+
+    if url and url.startswith("/api/view?"):
+        parts = urlsplit(url)
+        query = parse_qs(parts.query, keep_blank_values=True, strict_parsing=True, max_num_fields=3)
+        if (not parts.fragment and set(query) == {"filename", "type", "subfolder"}
+                and all(len(values) == 1 for values in query.values())
+                and query["type"][0] in {"input", "output", "temp"}
+                and not any(c in query["filename"][0] for c in ("/", "\\", "\0"))
+                and query["filename"][0].lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".gif"))):
+            view_path(url)  # Must still exist inside the local file root.
+            return url
+    raise ValueError("Use a completed single-image job id from this turn or omit the thumbnail")
+
+
+def validate_spec(args: dict, *, image_jobs: Optional[dict] = None) -> dict:
     """Accept legacy single-question OR questions[] multi form.
 
     #960: a rejected spec never renders a card and never records an answer; the
@@ -947,7 +969,14 @@ def validate_spec(args: dict) -> dict:
     fix the call and retry in the same turn.
     """
     try:
-        return _validate_spec(args)
+        spec = _validate_spec(args)
+        for question in spec["questions"]:
+            for option in question["options"]:
+                if "image_job_id" in option:
+                    if question.get("reviewed_artboards"):
+                        raise ValueError("Reviewed artboards require native exports, not image_job_id")
+                    option["image_url"] = _job_image((image_jobs or {}).get(option["image_job_id"]))
+        return spec
     except ValueError as e:
         message = str(e)
         if any(tag in message for tag in _ASK_USER_RECOVERY_TAGS):

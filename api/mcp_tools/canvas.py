@@ -12,13 +12,13 @@ from PIL import Image
 
 from .._common import view_path
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
-from ...bot.guide import IMAGE_PROMPT_RULES
+from ...bot.guide import IMAGE_PROMPT_RULES, PAID_TOOLS
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
 from ._context import BOT_CHAT_ID, MCP_EXTERNAL, PROJECT
-from .bot_tools import maybe_ask_run_approval
+from .bot_tools import bot_turn_state, maybe_ask_run_approval
 
 log = logging.getLogger("comfyart")
 WAIT_MAX_S = 170
@@ -446,6 +446,7 @@ def _unregistered_copy() -> str:
 async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float) -> dict:
     from .. import product_packaging
     from .. import multi_angle
+    turn = bot_turn_state()[1] if action in PAID_TOOLS else None
     multi_meta = None
     if action == "generate_image":
         args, blocked_multi = multi_angle.prepare(args)
@@ -646,6 +647,17 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if not multi_angle.trusted_submit(result):
             return multi_angle.mark_unknown(multi_meta, "untrusted")
         multi_angle.submitted(multi_meta, result)
+    # Only a fresh dispatch can grant thumbnail access. A later turn may
+    # poll an old job for status, but that must never register its image.
+    jobs = getattr(turn, "image_jobs", None)
+    if (jobs is not None and bot_turn_state()[1] is turn
+            and isinstance(result, dict) and isinstance(result.get("ids"), list)
+            and not result.get("error") and not result.get("cancelled")
+            and result.get("submitted") is not False and result.get("generation_succeeded") is not False
+            and result.get("status") not in ("error", "failed", "cancelled", "unknown")):
+        for job in result["ids"]:
+            if isinstance(job, str) and job.strip():
+                jobs.setdefault(job, "")
     if packaging_run and isinstance(result, dict) and not result.get("cancelled"):
         # #963: image 1's returned shape is the anchor holder; wait_generation swaps in the placed shape.
         product_packaging.record_submitted(result)
@@ -682,10 +694,36 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
     return result
 
 
+def _record_image_jobs(jobs: dict, payload: dict) -> None:
+    """Keep only unambiguous, local image receipts before providers truncate tool output."""
+    rows = payload.get("results")
+    if not isinstance(rows, list):
+        return
+    for row in rows:
+        if not isinstance(row, dict) or row.get("status") == "running":
+            continue
+        job = row.get("id")
+        if not isinstance(job, str) or job not in jobs:
+            continue
+        urls = row.get("urls")
+        url = urls[0] if isinstance(urls, list) and len(urls) == 1 else None
+        if (row.get("status") != "done" or row.get("error") or row.get("placed") is not True
+                or row.get("generation_succeeded") is False or row.get("delivered", 1) != 1
+                or row.get("job_id", job) != job or not isinstance(url, str)
+                or not url.startswith("/api/view?")):
+            url = None
+        # Repeated polling is fine. Never choose the last of conflicting deliveries.
+        jobs[job] = url if jobs[job] in ("", url) else None
+
+
 async def _wait_generation(args: dict) -> dict:
     timeout = max(1, min(int(args.get("timeout_s") or WAIT_MAX_S), WAIT_MAX_S))
     from .. import product_packaging
+    _, turn = bot_turn_state()
     payload = await submit_command("wait_generation", {**args, "timeout_s": timeout}, PROJECT.get(), timeout + 15)
+    jobs = getattr(turn, "image_jobs", None)
+    if jobs is not None and bot_turn_state()[1] is turn and isinstance(payload, dict):
+        _record_image_jobs(jobs, payload)
     # #963: the placed anchor image shape (image 1 of a packaging turn) is what the plan gate binds to.
     product_packaging.record_wait(payload)
     from .. import multi_angle

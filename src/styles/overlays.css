@@ -255,6 +255,7 @@
   flex: none; width: 132px; height: 74px; object-fit: contain; object-position: center;
   border-radius: 8px; border: 1px solid #E5E5E5; background: #F5F5F5;
 }
+.ca-q__thumb[data-zoom] { cursor: zoom-in; }
 .ca-q__opt[data-thumb],
 .ca-q__opt:has(.ca-q__desc) {
   height: auto; min-height: var(--ca-opt-h, 28px);
@@ -289,10 +290,14 @@
   position: relative; background: var(--ca-field); overflow: hidden; overscroll-behavior: contain;
 }
 .ca-art-review__viewport[data-native] { overflow: auto; }
-.ca-art-review__media { position: absolute; inset: 0; padding: 12px; }
+.ca-art-review__media {
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%; padding: 12px;
+  border: 0; background: transparent; cursor: zoom-in;
+}
+.ca-art-review__media:focus-visible { outline: 2px solid var(--ca-blue); outline-offset: -2px; }
 .ca-art-review__media img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .ca-art-review__viewport[data-native] .ca-art-review__media {
-  position: static; display: grid; place-items: center; padding: 0;
+  position: static; display: grid; place-items: center; padding: 0; cursor: zoom-out;
   width: max-content; height: max-content; min-width: 100%; min-height: 100%;
 }
 .ca-art-review__viewport[data-native] img { width: auto; height: auto; max-width: none; max-height: none; }

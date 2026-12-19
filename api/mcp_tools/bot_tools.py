@@ -83,7 +83,7 @@ async def ask_user(args: dict) -> dict:
         if (output_of(skill) or {}).get("ask_allow_other"):
             args = strip_ask_preselect(args, skill)
     try:
-        spec = bot_asks.validate_spec(args)
+        spec = bot_asks.validate_spec(args, image_jobs=getattr(state, "image_jobs", None))
     except ValueError as e:
         # #960: keep the raw arguments and the reason for QA; nothing was rendered or recorded.
         log.warning("[ComfyArt/ask] ask_user rejected, no card rendered: args=%s error=%s",
@@ -156,10 +156,13 @@ async def maybe_ask_run_approval(action: str) -> dict | None:
             "kind": bot_asks.RUN_APPROVAL_KIND,
         }, timeout=bot_asks.RUN_APPROVAL_WAIT_S, keep_pending_on_timeout=True)
     selected = outcome.get("selected") or []
-    if outcome["status"] == "answered" and "always" in selected:
-        chat_store.update_chat(chat_id, run_mode="auto")
-        return None
-    if outcome["status"] == "answered" and "run" in selected:
+    if outcome["status"] == "answered" and ("always" in selected or "run" in selected):
+        # The same chat can have a new active turn while the approval card is open.
+        if bot_turn_state()[1] is not state:
+            return {"cancelled": True, "status": "expired", "started": False,
+                    "note": "The active turn changed while awaiting approval. Nothing ran."}
+        if "always" in selected:
+            chat_store.update_chat(chat_id, run_mode="auto")
         return None
     if outcome["status"] == "pending":
         return {"started": False, "pending_approval": True,
@@ -214,6 +217,9 @@ _ASK_OPTIONS_SCHEMA = {
             "label": {"type": "string"},
             "description": {"type": "string"},
             "recommended": {"type": "boolean"},
+            "image_job_id": {"type": "string", "minLength": 1,
+                             "description": "Use the id of a single-image job submitted and "
+                                            "completed via wait_generation in this turn. Omit image_url."},
             "image_url": {"type": "string",
                           "description": "Thumbnail for this option, e.g. the result URL of an image it names."},
         },

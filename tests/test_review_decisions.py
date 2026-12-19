@@ -158,8 +158,17 @@ async def test_review_inspection_and_multiline_reasons_do_not_submit(app_url, ag
             dialog = page.get_by_role("dialog", name="Review artboards")
             image = dialog.get_by_test_id("reviewed-artboard-image")
             await pw.expect(image).to_have_attribute("alt", "Amber")
+            # A tap near the left edge, then a pan, must survive a direction switch.
+            viewport = dialog.get_by_test_id("reviewed-artboard-viewport")
+            await image.click(position={"x": 18, "y": 300})
+            assert await viewport.get_attribute("data-native") == "true"
+            assert await viewport.evaluate("v => v.scrollLeft") == 0
+            await viewport.evaluate("v => v.scrollLeft = 32")
             await dialog.get_by_role("button", name="B. Paper", exact=True).click()
             await pw.expect(image).to_have_attribute("alt", "Paper")
+            assert await viewport.evaluate("v => v.scrollLeft") == 32
+            await image.click()
+            assert await viewport.get_attribute("data-native") is None
             png = await image.evaluate("async img => Array.from(new Uint8Array(await (await fetch(img.src)).arrayBuffer()))")
             assert sha256(bytes(png)).hexdigest() == exports["b"]["sha256"]
             await page.keyboard.press("Escape")
