@@ -693,11 +693,14 @@ async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch)
 
 @pytest.mark.parametrize("flag,count,has_size,batches", [
     ("ON", 1, True, (1,)),
-    ("ON", 7, True, (4, 3)),
-    ("ON", 8, True, (4, 4)),
-    ("ON", 13, True, (5, 4, 4)),
-    ("OFF", 2, True, ()),
-    ("", 2, True, ()),
+    ("ON", 6, True, (6,)),
+    ("ON", 7, True, (4, 4)),
+    ("ON", 8, True, (4, 5)),
+    ("ON", 11, True, (6, 6)),
+    ("ON", 12, True, (4, 5, 5)),
+    ("ON", 13, True, (5, 5, 5)),
+    ("OFF", 8, True, ()),
+    ("", 8, True, ()),
     ("ON", 2, False, ()),
 ])
 async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, flag, count, has_size, batches):
@@ -741,11 +744,18 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
     actions = [receipt["review_next"], *receipt.get("review_more", [])]
     assert ("review_more" in receipt) == (len(batches) > 1)
     assert tuple(len(step["arguments"]["ids"]) for step in actions) == batches
-    assert [sid for step in actions for sid in step["arguments"]["ids"]] == ids
-    for step in actions:
+    start = 0
+    for step, batch in zip(actions, batches, strict=True):
         assert step["name"] == "view_canvas"
         args = step["arguments"]
-        assert args.get("contact_sheet") is (True if len(args["ids"]) > 1 else None)
+        assert args["ids"] == ids[start:start + batch]
+        assert args.get("contact_sheet") is (True if batch > 1 else None)
+        if len(batches) > 1 and batch >= 5:
+            assert args["max_px"] == 1536
+        else:
+            assert "max_px" not in args
+        start += batch - 1
+    assert start == len(ids) - 1
 
 
 @pytest.mark.parametrize("count", [1, 8])
@@ -774,14 +784,12 @@ def test_job_id_without_canvas_output_is_never_a_reference():
     assert local_llm._append_wait_refs_hint(raw, review=True) == raw
 
 
-@pytest.mark.parametrize("lang", ["en", "zh"])
-@pytest.mark.parametrize("notices", [False, True])
-def test_eight_jobs_keep_receipts_and_review_at_normal_id_lengths(lang, notices):
+def _wait_receipt(count, lang="en", notices=False, review=True):
     from ComfyArt.bot.generation_bind import annotate_wait_generation_results
     from ComfyArt.bot.self_check import check
 
-    jobs = [f"shape:job{i:018d}" for i in range(8)]
-    shapes = [f"shape:out{i:018d}" for i in range(8)]
+    jobs = [f"shape:job{i:018d}" for i in range(count)]
+    shapes = [f"shape:out{i:018d}" for i in range(count)]
     rows = []
     for i, job in enumerate(jobs):
         w, h = (2048, 1152) if i % 2 else (1536, 2048)
@@ -795,22 +803,53 @@ def test_eight_jobs_keep_receipts_and_review_at_normal_id_lengths(lang, notices)
                             "with the image delivered. size_info is a neutral note you may pass on as is.")
         rows.append(row)
     raw = json.dumps(annotate_wait_generation_results(dict(status="done", results=rows), []))
-    text = local_llm._append_wait_refs_hint(raw, lang, review=True)
+    text = local_llm._append_wait_refs_hint(raw, lang, review=review)
     text = local_llm.cap_tool_result(text, "wait_generation", {}, lang)
     assert len(text) <= local_llm.TOOL_RESULT_CAP
     receipt = json.loads(text)
+    blocks = [{"type": "tool_use", "name": "generate_image", "input": {"count": count}},
+              {"type": "tool_result", "name": "generate_image", "text": json.dumps({"ids": jobs})},
+              {"type": "tool_result", "name": "wait_generation", "text": text}]
+    result = check(f"生成{count}张海报", blocks)
+    assert (result.generated, result.placed, result.pending) == (count, count, 0)
+    return receipt, shapes, rows
+
+
+@pytest.mark.parametrize("lang", ["en", "zh"])
+@pytest.mark.parametrize("notices", [False, True])
+def test_eight_jobs_keep_receipts_and_review_at_normal_id_lengths(lang, notices):
+    receipt, shapes, rows = _wait_receipt(8, lang, notices)
     assert receipt["review_next"] == {
         "name": "view_canvas", "arguments": {"ids": shapes[:4], "contact_sheet": True},
     }
-    assert receipt["review_more"] == [
-        {"name": "view_canvas", "arguments": {"ids": shapes[4:], "contact_sheet": True}},
-    ]
+    # Size notices leave room for the two original sheets without overlap.
+    following = ({"ids": shapes[4:], "contact_sheet": True} if notices else
+                 {"ids": shapes[3:], "contact_sheet": True, "max_px": 1536})
+    assert receipt["review_more"] == [{"name": "view_canvas", "arguments": following}]
     assert receipt.get("prompts_omitted") or all(row.get("prompt_omitted") for row in receipt["results"])
     for before, after in zip(rows, receipt["results"], strict=True):
         assert all(after[key] == val for key, val in before.items() if key not in ("prompt", "note"))
         assert after["job_id"] == before["id"] and after["shape_id"] == before["shapes"][0]
-    blocks = [{"type": "tool_use", "name": "generate_image", "input": {"count": 8}},
-              {"type": "tool_result", "name": "generate_image", "text": json.dumps({"ids": jobs})},
-              {"type": "tool_result", "name": "wait_generation", "text": text}]
-    result = check("生成八张海报", blocks)
-    assert (result.generated, result.placed, result.pending) == (8, 8, 0)
+
+
+@pytest.mark.parametrize("count, review", [(10, True), (11, True), (12, True), (12, False)])
+def test_long_wait_preserves_all_job_bindings_and_urls(count, review):
+    receipt, shapes, rows = _wait_receipt(count, review=review)
+    assert receipt["id_aliases"] == {"job_id": "id", "shape_id": "shapes[0]"}
+    for original, item in zip(rows, receipt["results"], strict=True):
+        assert receipt.get("prompts_omitted") or item.get("prompt_omitted")
+        restored = dict(item, job_id=item["id"], shape_id=item["shapes"][0])
+        assert all(restored[k] == v for k, v in original.items() if k != "prompt")
+    if count == 10:
+        steps = [receipt["review_next"], *receipt["review_more"]]
+        assert [s["arguments"]["ids"] for s in steps] == [shapes[:5], shapes[4:]]
+    elif review:
+        assert "view_canvas" in receipt["review_hint"]
+    else:
+        assert "review_next" not in receipt and "review_more" not in receipt
+
+
+def test_wait_aliases_must_match_every_original_id_and_single_output():
+    row = dict(id="job", job_id="job", shapes=["shape:a"], shape_id="shape:a")
+    for changes in ({"job_id": "other"}, {"shape_id": "shape:b"}, {"shapes": ["shape:a", "shape:b"]}):
+        assert local_llm._fold_wait_ids({"results": [row, {**row, **changes}]}) is None
