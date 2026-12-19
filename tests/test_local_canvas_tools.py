@@ -133,7 +133,7 @@ async def test_adjust_image_schema_is_shared():
               "vibrance", "temperature", "tint", "clarity", "vignette"}
     unsigned = {"sharpen", "grain", "bloom", "glamour"}
     properties = patch["properties"]
-    assert set(properties) == signed | unsigned | {"hue_range", "protect"}
+    assert set(properties) == signed | unsigned | {"hue_range", "protect", "region"}
     for name in signed | unsigned:
         field = properties[name]
         assert (field["type"], field["minimum"], field["maximum"]) == ("integer", -100 if name in signed else 0, 100)
@@ -146,16 +146,17 @@ async def test_adjust_image_schema_is_shared():
         field = hue_range["properties"][name]
         assert (field["type"], field["minimum"], field["maximum"]) == ("integer", minimum, maximum)
 
-    protect_branches = {field["type"]: field for field in properties["protect"]["anyOf"]}
-    assert set(protect_branches) == {"object", "null"}
-    protect = protect_branches["object"]
-    assert protect["additionalProperties"] is False
-    assert set(protect["required"]) == set(PROTECT)
-    assert set(protect["properties"]) == {*PROTECT, "feather"}
-    for name, field in protect["properties"].items():
-        assert (field["type"], field["minimum"], field["maximum"]) == (
-            "number", 0, 0.25 if name == "feather" else 1,
-        )
+    for mask in ("protect", "region"):
+        mask_branches = {field["type"]: field for field in properties[mask]["anyOf"]}
+        assert set(mask_branches) == {"object", "null"}
+        bounds = mask_branches["object"]
+        assert bounds["additionalProperties"] is False
+        assert set(bounds["required"]) == set(PROTECT)
+        assert set(bounds["properties"]) == {*PROTECT, "feather"}
+        for name, field in bounds["properties"].items():
+            assert (field["type"], field["minimum"], field["maximum"]) == (
+                "number", 0, 0.25 if name == "feather" else 1,
+            )
 
 
 @pytest.mark.parametrize("adjust", [
@@ -165,6 +166,8 @@ async def test_adjust_image_schema_is_shared():
     pytest.param({"hue_range": None, "protect": PROTECT}, id="clear-range-set-protection"),
     pytest.param({"protect": {**PROTECT, "feather": 0.25}}, id="feathered-protection"),
     pytest.param({"protect": None}, id="clear-protection"),
+    pytest.param({"region": {**PROTECT, "feather": 0.25}, "protect": PROTECT}, id="patch-region-and-protection"),
+    pytest.param({"region": None}, id="clear-region"),
     pytest.param(None, id="reset"),
 ])
 async def test_adjust_image_relays_patch_or_reset(monkeypatch, adjust):
@@ -195,7 +198,7 @@ async def test_adjust_image_relays_patch_or_reset(monkeypatch, adjust):
     {"hue_range": {"center": 0, "radius": 0}}, {"hue_range": {"center": 0, "radius": 181}},
     {"hue_range": {"center": True, "radius": 10}}, {"hue_range": {"center": 0, "radius": 1.5}},
     {"hue_range": {"center": 0, "radius": "10"}},
-    *({"protect": value} for value in (
+    *({field: value} for field in ("protect", "region") for value in (
         [PROTECT], {"left": 0}, {**PROTECT, "extra": 1},
         {**PROTECT, "left": -0.1}, {**PROTECT, "bottom": 1.1},
         {**PROTECT, "left": 0.75}, {**PROTECT, "top": 0.9, "bottom": 0.8},

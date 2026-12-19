@@ -80,6 +80,7 @@ AGENT_GUIDE = (
     "After tone edits, compare matching view_canvas crops with sample_color. A rise in black_pixels or "
     "white_pixels calls for a visual check of shadow or highlight detail, not an automatic correction. "
     "For a specific color, sample the source and use adjust.hue_range to limit all sliders by source hue. "
+    "If the same hue appears elsewhere, limit the edit with adjust.region and feather inside the target edges. "
     "Compare target and protected colors with the original before export. For same-hue details to keep, set adjust.protect on the uncropped source. "
     "Use a place_image copy for alternatives. Reset clears all sliders, including inherited ones. "
     "Keep originals untouched when exact colors are required. "

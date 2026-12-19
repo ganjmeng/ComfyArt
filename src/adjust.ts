@@ -8,8 +8,8 @@ export interface Sliders {
 }
 
 type HueRange = { center: number; radius: number }
-type ProtectedRect = { left: number; top: number; right: number; bottom: number; feather?: number }
-export type Adjust = Sliders & { hue_range?: HueRange | null; protect?: ProtectedRect | null }
+type AdjustmentRect = { left: number; top: number; right: number; bottom: number; feather?: number }
+export type Adjust = Sliders & { hue_range?: HueRange | null; region?: AdjustmentRect | null; protect?: AdjustmentRect | null }
 
 export const NO_ADJUST: Sliders = {
   exposure: 0, contrast: 0, highlights: 0, shadows: 0, whites: 0, blacks: 0,
@@ -35,11 +35,14 @@ function noise(i: number): number {
   return x - Math.floor(x) - 0.5
 }
 
-export function sameRange(a?: Adjust, b?: Adjust) {
-  const x = a?.protect, y = b?.protect
-  return a?.hue_range?.center === b?.hue_range?.center && a?.hue_range?.radius === b?.hue_range?.radius &&
-    x?.left === y?.left && x?.top === y?.top && x?.right === y?.right && x?.bottom === y?.bottom &&
+function sameRect(x?: AdjustmentRect | null, y?: AdjustmentRect | null) {
+  return x?.left === y?.left && x?.top === y?.top && x?.right === y?.right && x?.bottom === y?.bottom &&
     (x?.feather ?? 0) === (y?.feather ?? 0)
+}
+
+export function sameRange(a?: Adjust, b?: Adjust) {
+  return a?.hue_range?.center === b?.hue_range?.center && a?.hue_range?.radius === b?.hue_range?.radius &&
+    sameRect(a?.region, b?.region) && sameRect(a?.protect, b?.protect)
 }
 
 function smooth(t: number) {
@@ -59,9 +62,20 @@ function hueWeight(r: number, g: number, b: number, range: HueRange) {
   return smooth(2 * (1 - distance / range.radius)) * smooth((span - 8) / 32)
 }
 
+// Feather only inwards so a region never recolors neighbouring objects.
+function insideWeight(p: number, w: number, h: number, box: AdjustmentRect) {
+  const x = (p % w + 0.5) / w
+  const y = (Math.floor(p / w) + 0.5) / h
+  if (x < box.left || x >= box.right || y < box.top || y >= box.bottom) return 0
+  if (!box.feather) return 1
+  const dx = Math.min(x - box.left, box.right - x) * w
+  const dy = Math.min(y - box.top, box.bottom - y) * h
+  return smooth(Math.min(dx, dy) / (box.feather * Math.min(w, h)))
+}
+
 // Test pixel centers in the original orientation. Only feather outwards so
 // every pixel inside the protected rectangle survives even a strong edit.
-function outsideWeight(p: number, w: number, h: number, box: ProtectedRect) {
+function outsideWeight(p: number, w: number, h: number, box: AdjustmentRect) {
   const x = (p % w + 0.5) / w
   const y = (Math.floor(p / w) + 0.5) / h
   if (x >= box.left && x < box.right && y >= box.top && y < box.bottom) return 0
@@ -91,7 +105,8 @@ function applyAdjust(canvas: HTMLCanvasElement, a: Adjust) {
     let r = data[i]
     let g = data[i + 1]
     let b = data[i + 2]
-    let weight = a.hue_range ? hueWeight(r, g, b, a.hue_range) : 1
+    let weight = a.region ? insideWeight(p, w, h, a.region) : 1
+    if (weight && a.hue_range) weight *= hueWeight(r, g, b, a.hue_range)
     if (weight && a.protect) weight *= outsideWeight(p, w, h, a.protect)
     if (!weight) continue
     if (fine) {

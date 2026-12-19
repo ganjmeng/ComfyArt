@@ -252,13 +252,42 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 assert min(original_channel, graded_channel) <= soft_channel <= max(original_channel, graded_channel)
             assert feathered[2] not in (source_pixels[2], scoped_pixels[2])
 
+            # Region uses the original orientation and feathers inward by the source's short side.
+            region = {"left": 132 / 512, "top": 0.2, "right": 192 / 512, "bottom": 0.4}
+            assert await adjust({"region": region}) == {**protected, "region": region}
+            regional = await pixels(await layer())
+            assert regional[:2] == source_pixels[:2] and regional[4:] == source_pixels[4:]
+            assert regional[2:4] == feathered[2:4]
+            region = {**region, "feather": 0.04}
+            assert await adjust({"region": region}) == {**protected, "region": region}
+            regional_layer = await layer()
+            assert regional_layer["adjust"] == {**protected, "region": region}
+            soft_region = await pixels(regional_layer)
+            assert soft_region[:2] == source_pixels[:2] and soft_region[3:] == regional[3:]
+            assert soft_region[2] not in (source_pixels[2], regional[2])
+            assert all(min(a, b) <= channel <= max(a, b)
+                       for a, b, channel in zip(source_pixels[2], regional[2], soft_region[2], strict=True))
+
+            hole = {"left": 168 / 512, "top": 0.2, "right": 172 / 512, "bottom": 0.4}
+            assert await adjust({"protect": hole}) == {**scoped, "protect": hole, "region": region}
+            masked = await pixels(await layer())
+            assert masked[:2] == source_pixels[:2] and masked[3:] == source_pixels[3:]
+            # Only the inward fade now applies at x=140. The old protection fade no longer overlaps it.
+            assert scoped_pixels[2][2] < masked[2][2] < soft_region[2][2]
+            wrap = {"center": 1, "radius": 12}
+            assert await adjust({"hue_range": wrap}) == {**scoped, "hue_range": wrap, "protect": hole, "region": region}
+            assert await pixels(await layer()) == source_pixels
+            assert await adjust({"hue_range": hue_range, "protect": protect}) == {**protected, "region": region}
+            assert await adjust({"region": None}) == protected
+            protected_layer = await layer()
+            assert await pixels(protected_layer) == feathered
+
             placed_grade = await call("place_image", {**exact, "id": recrop_id})
             assert not placed_grade["isError"], placed_grade
             graded_clone_id = json.loads(placed_grade["content"][0]["text"])["id"]
             copied = await layer(graded_clone_id)
             assert copied["adjust"] == protected
             assert copied["url"] == protected_layer["url"]
-            wrap = {"center": 1, "radius": 12}
             assert await adjust({"hue_range": wrap}, graded_clone_id) == {**protected, "hue_range": wrap}
             wrapped = await pixels(await layer(graded_clone_id))
             assert wrapped[:4] == source_pixels[:4]

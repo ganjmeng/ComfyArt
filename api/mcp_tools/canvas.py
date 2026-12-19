@@ -81,13 +81,19 @@ _HUE_RANGE = {
 }
 
 
-_PROTECT_EDGES = ("left", "top", "right", "bottom")
-_PROTECT_FIELDS = {
+_ADJUST_RECT_EDGES = ("left", "top", "right", "bottom")
+_ADJUST_RECT_FIELDS = {
     k: {"type": "number", "minimum": 0, "maximum": 0.25 if k == "feather" else 1}
-    for k in (*_PROTECT_EDGES, "feather")
+    for k in (*_ADJUST_RECT_EDGES, "feather")
+}
+_REGION = {
+    "anyOf": [_schema(_ADJUST_RECT_FIELDS, list(_ADJUST_RECT_EDGES)), {"type": "null"}],
+    "description": "Apply all sliders only inside one rectangle on the full original image before cropping or flipping. "
+                   "Use ordered 0–1 bounds. Optional feather fades inward as a fraction of the shorter source side "
+                   "(default 0). Combines with hue_range and protect. Omit to keep, null to remove.",
 }
 _PROTECT = {
-    "anyOf": [_schema(_PROTECT_FIELDS, list(_PROTECT_EDGES)), {"type": "null"}],
+    "anyOf": [_schema(_ADJUST_RECT_FIELDS, list(_ADJUST_RECT_EDGES)), {"type": "null"}],
     "description": "Keep original pixels inside one rectangle. Use ordered 0–1 bounds on the full source "
                    "before cropping or flipping. Optional feather fades the adjustment in outside the box "
                    "as a fraction of the shorter source side (default 0). Omit to keep, null to remove.",
@@ -111,14 +117,14 @@ def _validate_adjustment(args: dict) -> None:
             ):
                 raise ValueError("hue_range requires integer center 0–359 and radius 1–180, or null")
             continue
-        if name == "protect":
+        if name in ("region", "protect"):
             if value is not None and (
-                not isinstance(value, dict) or not value.keys() >= set(_PROTECT_EDGES)
-                or any(k not in _PROTECT_FIELDS or type(v) not in (int, float)
-                       or not 0 <= v <= _PROTECT_FIELDS[k]["maximum"] for k, v in value.items())
+                not isinstance(value, dict) or not value.keys() >= set(_ADJUST_RECT_EDGES)
+                or any(k not in _ADJUST_RECT_FIELDS or type(v) not in (int, float)
+                       or not 0 <= v <= _ADJUST_RECT_FIELDS[k]["maximum"] for k, v in value.items())
                 or value["left"] >= value["right"] or value["top"] >= value["bottom"]
             ):
-                raise ValueError("protect requires ordered 0–1 source bounds and optional feather 0–0.25, or null")
+                raise ValueError(f"{name} requires ordered 0–1 source bounds and optional feather 0–0.25, or null")
             continue
         field = _ADJUST_FIELDS.get(name)
         if not field or type(value) is not int or not field["minimum"] <= value <= field["maximum"]:
@@ -1663,10 +1669,10 @@ SPECS: dict[str, dict] = {
     "adjust_image": _tool(
         "Apply local, reversible tone, color or detail adjustments to a static canvas image. "
         "Pass its shape id and only the sliders to change (absolute integer values). "
-        "Omitted sliders stay unchanged, 0 clears one, null for adjust resets all. hue_range and protect persist only with active sliders. "
+        "Omitted sliders stay unchanged, 0 clears one, null for adjust resets all. region, hue_range and protect persist only with active sliders. "
         "Preserves the source asset. No model call. Returns id and active settings.",
         {"id": _ID, "adjust": {"anyOf": [
-            {**_schema({**_ADJUST_FIELDS, "hue_range": _HUE_RANGE, "protect": _PROTECT}), "minProperties": 1}, {"type": "null"},
+            {**_schema({**_ADJUST_FIELDS, "hue_range": _HUE_RANGE, "region": _REGION, "protect": _PROTECT}), "minProperties": 1}, {"type": "null"},
         ]}}, ["id", "adjust"], timeout=SLOW_S),
     "place_image": _tool(
         "Place a new editable copy of an image inside a frame without changing its source. "

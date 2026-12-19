@@ -136,11 +136,12 @@ function activeAdjustments(adjust?: Adjust) {
   return {
     ...Object.fromEntries(active.map(key => [key, adjust[key]])),
     ...(adjust.hue_range ? { hue_range: adjust.hue_range } : {}),
+    ...(adjust.region ? { region: adjust.region } : {}),
     ...(adjust.protect ? { protect: adjust.protect } : {}),
   }
 }
 
-function validProtection(value: unknown) {
+function validAdjustmentRect(value: unknown) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const { left, top, right, bottom, feather = 0, ...extra } = value as Record<string, number>
   return !Object.keys(extra).length && [left, top, right, bottom, feather].every(Number.isFinite) &&
@@ -158,9 +159,9 @@ async function adjustImage(editor: Editor, args: Args) {
       throw new CanvasInputError('adjust must be a nonempty object or null to reset')
     }
     for (const [key, value] of Object.entries(adjust)) {
-      if (key === 'protect') {
+      if (key === 'protect' || key === 'region') {
         if (value === null) continue
-        if (!validProtection(value)) throw new CanvasInputError('protect requires ordered 0–1 source bounds and optional feather 0–0.25')
+        if (!validAdjustmentRect(value)) throw new CanvasInputError(`${key} requires ordered 0–1 source bounds and optional feather 0–0.25`)
         continue
       }
       if (key === 'hue_range') {
