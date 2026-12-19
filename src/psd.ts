@@ -1,6 +1,6 @@
 import { mediaAsset } from './jobs'
 import { writePsd, type Layer } from 'ag-psd'
-import type { Editor, TLShape } from 'tldraw'
+import { Box, isShapeId, type Editor, type TLShape } from 'tldraw'
 
 import { exportImage } from './shapes/ArtboardShape'
 
@@ -32,13 +32,27 @@ export async function downloadUrl(src: string, name: string) {
   download(await (await fetch(src)).blob(), name)
 }
 
+// A full-bleed selection can contain decoration outside the artboard. Keep the
+// layer canvases intact and move the document origin, including negative offsets.
+function documentBounds(editor: Editor, shapes: TLShape[], selection: Box) {
+  const parent = shapes[0]?.parentId
+  if (!isShapeId(parent) || !shapes.every(s => s.parentId === parent)) return selection
+  const frame = editor.getShape(parent)
+  if (frame?.type !== 'frame' || frame.rotation || frame.parentId !== editor.getCurrentPageId()) return selection
+  if (editor.getSortedChildIdsForParent(parent).length !== shapes.length) return selection
+  const bounds = editor.getShapePageBounds(frame)
+  return bounds && Box.ContainsApproximately(selection, bounds) ? bounds : selection
+}
+
 export async function exportPsd(editor: Editor, shapes: TLShape[], name: string) {
-  const bounds = editor.getSelectionPageBounds()!
+  const selection = editor.getSelectionPageBounds()!
+  const bounds = documentBounds(editor, shapes, selection)
   const density = Math.max(1, ...shapes.map((s) => {
     const asset = assetOf(editor, s)
     return asset ? asset.props.w / editor.getShapePageBounds(s)!.w : 1
   }))
-  const scale = Math.min(density, MAX_SIDE / Math.max(bounds.w, bounds.h))
+  // Limit the uncropped layers as well as the document.
+  const scale = Math.min(density, MAX_SIDE / Math.max(selection.w, selection.h))
   const [w, h] = [Math.round(bounds.w * scale), Math.round(bounds.h * scale)]
   const ordered = editor.getCurrentPageShapesSorted().filter((s) => shapes.some((x) => x.id === s.id))
   const children: Layer[] = []
@@ -64,8 +78,11 @@ export async function exportPsd(editor: Editor, shapes: TLShape[], name: string)
         bitmap.close()
       }
     }
+    // Batch rename writes meta.name even on frames. Single-frame rename uses props.name.
+    const customName = typeof shape.meta.name === 'string' && shape.meta.name
+    const frameName = shape.type === 'frame' && shape.props.name
     children.push({
-      name: asset?.props.name || shape.type,
+      name: customName || frameName || asset?.props.name || shape.type,
       left: Math.round((b.x - bounds.x) * scale),
       top: Math.round((b.y - bounds.y) * scale),
       canvas,

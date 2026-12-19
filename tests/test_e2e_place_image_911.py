@@ -146,28 +146,61 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
             assert source.ok and await source.body() == SOURCE
             # The two crops share a source but occupy different pixels in the PSD.
-            await page.evaluate("""([left, right]) => {
+            layer_name = "左侧裁切"
+            await page.evaluate("""([left, right, name]) => {
               const ed = window.__caEditor;
+              ed.updateShape({id: left, type: 'image', meta: {name}});
               ed.updateShape({id: right, type: 'image', props: {flipX: true}});
               ed.select(left, right);
               ed.zoomToSelection({animation: {duration: 0}});
-            }""", [new_id, recrop_id])
+            }""", [new_id, recrop_id, layer_name])
             snapshot = await call("get_canvas", {"ids": [original["image"]["id"], new_id, recrop_id]})
             layers = {s["id"]: s for s in json.loads(snapshot["content"][0]["text"])["shapes"]}
             assert "crop" not in layers[original["image"]["id"]]
             assert layers[new_id]["crop"] == exact["crop"] and "flip_x" not in layers[new_id]
             assert layers[recrop_id]["crop"] == {"left": 0, "top": 0.1, "right": 0.8, "bottom": 1}
             assert layers[recrop_id]["flip_x"] and "flip_y" not in layers[recrop_id]
-            await page.locator('.ca-toolbar button[title="Download"], .ca-toolbar button[title="下载"]').click()
-            async with page.expect_download() as pending:
-                await page.get_by_role("button", name=re.compile("PSD")).click()
-            psd = await (await pending.value).path()
-            with Image.open(psd) as image:
-                assert image.format == "PSD" and image.n_frames == 2
-                w, h = image.size
-                rgb = image.convert("RGB")
-                for x in (0.23, 0.86):
-                    assert rgb.getpixel((round(w * x), h // 3)) == (80, 130, 200)
+
+            async def export_layers(ids, expected_names):
+                await page.evaluate("""ids => {
+                  const ed = window.__caEditor;
+                  ed.select(...ids);
+                  ed.zoomToSelection({animation: {duration: 0}});
+                }""", ids)
+                toolbar = page.locator(".ca-toolbar")
+                await toolbar.get_by_role("button", name=re.compile("^(Download|下载)$")).click()
+                async with page.expect_download() as pending:
+                    await page.get_by_role("button", name=re.compile("PSD")).click()
+                path = Path(await (await pending.value).path())
+                data = path.read_bytes()
+                names = []
+                # The PSD luni block starts with a byte length and a UTF-16 code unit count.
+                for block in re.finditer(rb"8BIMluni.{4}(.{4})", data, re.DOTALL):
+                    count = int.from_bytes(block[1], "big")
+                    start = block.end()
+                    names.append(data[start:start + count * 2].decode("utf-16-be"))
+                assert sorted(names) == sorted(expected_names)
+                with Image.open(path) as image:
+                    assert image.format == "PSD" and image.n_frames == len(ids)
+                    return image.convert("RGB")
+
+            # A decorative layer extends past two edges. Preserve source density in both exports.
+            bleed = await page.evaluate("""parentId => {
+              const id = 'shape:bleed';
+              window.__caEditor.createShape({id, type: 'ca-shape', parentId, x: -20, y: -10,
+                props: {kind: 'rect', w: 40, h: 30, fill: '#aa3018', stroke: ''}});
+              return id;
+            }""", frame_id)
+            partial = await export_layers([bleed, new_id], ["ca-shape", layer_name])
+            assert partial.size == (576, 608)  # 180 × 190 at 512 / 160
+            rgb = await export_layers(
+                [bleed, new_id, recrop_id], ["ca-shape", layer_name, original["asset"]["props"]["name"]],
+            )
+            assert rgb.size == (1024, 576)  # 320 × 180 at the same scale
+            assert rgb.getpixel((12, 12)) == (170, 48, 24)
+            w, h = rgb.size
+            for x in (0.23, 0.86):
+                assert rgb.getpixel((round(w * x), h // 3)) == (80, 130, 200)
             await page.evaluate("""id => window.__caEditor.updateShape({
               id, type: 'image', props: {flipX: false, flipY: true}
             }) && true""", recrop_id)
