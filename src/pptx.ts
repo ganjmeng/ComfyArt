@@ -2,6 +2,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import PptxGenJS from 'pptxgenjs'
 import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLFrameShape, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
 
+import { pptxFontFace } from './fontName'
 import { alphaOf } from './palette'
 import { download } from './psd'
 import type { RichDoc } from './richText'
@@ -52,6 +53,10 @@ const dataUrl = (blob: Blob) => new Promise<string>((resolve) => {
 const hex = (color: string) => color.replace('#', '').slice(0, 6).toUpperCase()
 const transparency = (color: string) => Math.round((1 - alphaOf(color)) * 100)
 
+// pptxgenjs 4 writes fontFace directly into a double-quoted XML attribute.
+const slideFont = (font: string) => pptxFontFace(font)
+  .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
 function textRuns(doc: RichDoc, k: number): PptxGenJS.TextProps[] {
   const paragraphs = doc.content ?? []
   return paragraphs.flatMap((para, i) => {
@@ -63,7 +68,7 @@ function textRuns(doc: RichDoc, k: number): PptxGenJS.TextProps[] {
         text: n.type === 'hardBreak' ? '\n' : n.text ?? '',
         options: {
           ...(style.color ? { color: hex(style.color) } : {}),
-          ...(style.fontFamily ? { fontFace: String(style.fontFamily).replace(/['"]/g, '') } : {}),
+          ...(style.fontFamily?.trim() ? { fontFace: slideFont(style.fontFamily) } : {}),
           ...(size ? { fontSize: size * k * PT_PER_IN } : {}),
           ...(n.marks?.some((m) => m.type === 'bold') ? { bold: true } : {}),
           ...(n.marks?.some((m) => m.type === 'italic') ? { italic: true } : {}),
@@ -139,7 +144,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
   if (s.type === TEXT) {
     const p = (s as TextShape).props
     return slide.addText(p.rich ? textRuns(p.rich, k) : p.text, {
-      ...at, fontFace: p.font.split(',')[0].replace(/['"]/g, '').trim(), fontSize: p.size * k * PT_PER_IN,
+      ...at, fontFace: slideFont(p.font), fontSize: p.size * k * PT_PER_IN,
       color: hex(p.color), bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', margin: 0, fit: 'none',
     })
   }

@@ -121,7 +121,7 @@ export class VectorShapeUtil extends BaseBoxShapeUtil<VectorShape> {
     const { w, h, kind, fill, radius, sides, fillType, stops, image, blend, angle, stroke, strokeWidth, strokeAlign, dash, d } = shape.props
     const gid = `g-${shape.id.replace(/\W/g, '')}`
     const cid = `c-${shape.id.replace(/\W/g, '')}`
-    const paint = fillType === 'solid' || (fillType === 'image' && !image) ? fill : `url(#${gid})`
+    const paint = fillType === 'solid' || (fillType === 'image' && !image) ? (fill || 'none') : `url(#${gid})`
     const sw = stroke ? strokeWidth * (strokeAlign === 'center' ? 1 : 2) : 0
     const dashArray = dash === 'dashed' ? `${strokeWidth * 3} ${strokeWidth * 2}` : dash === 'dotted' ? `0 ${strokeWidth * 2}` : undefined
     const outline = kind === 'rect'

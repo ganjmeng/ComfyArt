@@ -174,3 +174,30 @@ async def test_editable_pptx_embeds_only_visible_frame_image_pixels(app_url):
                 assert title.find("{*}rPr/{*}solidFill/{*}srgbClr").get("val") == "224466"
         finally:
             await browser.close()
+
+
+async def test_outline_and_font_stay_consistent_with_editable_slides(app_url):
+    async with pw.async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page()
+            await page.goto(app_url + "?project=outline-fonts&new=1")
+            await page.wait_for_function("!!window.__caEditor && !new URL(location.href).searchParams.has('new')")
+            await page.evaluate("""() => {
+              const e = window.__caEditor;
+              e.createShape({type: 'ca-text', x: 40, y: 10, props: {text: 'Serifs', font: 'Georgia'}});
+              e.createShape({type: 'ca-shape', x: 40, y: 140, props: {
+                kind: 'ellipse', w: 70, h: 70, fill: '', stroke: '#673411', strokeWidth: 4
+              }});
+              e.zoomToFit({animation: {duration: 0}});
+            }""")
+            label = page.locator(".ca-text__box", has_text="Serifs")
+            stack = await label.evaluate("el => getComputedStyle(el).fontFamily")
+            assert stack.startswith("Georgia,") and stack.endswith(", serif")
+            ring = page.locator(".tl-shape svg g[stroke='#673411'] ellipse")
+            await ring.first.wait_for(state="attached")
+            assert await ring.first.evaluate("""el =>
+              [...el.closest('svg').querySelectorAll('g > ellipse')].every(r => getComputedStyle(r).fill === 'none')
+            """)
+        finally:
+            await browser.close()
