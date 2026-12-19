@@ -140,6 +140,18 @@ function nameOf(editor: Editor, shape: TLShape): string {
   return mediaAsset(editor, shape)?.props.name || (shape.props as { name?: string }).name || ''
 }
 
+// tldraw stores the crop in mirrored space. Both get_canvas and image generation
+// need the same bounds in the original asset's coordinate system.
+function originalCrop({ crop, flipX, flipY }: TLImageShape['props']) {
+  if (!crop) return null
+  return {
+    left: flipX ? 1 - crop.bottomRight.x : crop.topLeft.x,
+    top: flipY ? 1 - crop.bottomRight.y : crop.topLeft.y,
+    right: flipX ? 1 - crop.topLeft.x : crop.bottomRight.x,
+    bottom: flipY ? 1 - crop.topLeft.y : crop.bottomRight.y,
+  }
+}
+
 function describe(editor: Editor, shape: TLShape) {
   const b = editor.getShapePageBounds(shape)!
   const parent = editor.getShape(shape.parentId as TLShapeId)
@@ -148,8 +160,7 @@ function describe(editor: Editor, shape: TLShape) {
   const media = mediaAsset(editor, shape)
   const text = shape.type === TEXT ? (shape as TextShape).props : null
   const image = shape.type === 'image' ? shape.props : null
-  // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
-  const crop = image?.crop
+  const crop = image && originalCrop(image)
   return {
     id: shape.id,
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
@@ -158,12 +169,7 @@ function describe(editor: Editor, shape: TLShape) {
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
     ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
-    ...(crop ? { crop: {
-      left: image.flipX ? 1 - crop.bottomRight.x : crop.topLeft.x,
-      top: image.flipY ? 1 - crop.bottomRight.y : crop.topLeft.y,
-      right: image.flipX ? 1 - crop.topLeft.x : crop.bottomRight.x,
-      bottom: image.flipY ? 1 - crop.topLeft.y : crop.bottomRight.y,
-    } } : {}),
+    ...(crop ? { crop } : {}),
     ...(image?.flipX ? { flip_x: true } : {}),
     ...(image?.flipY ? { flip_y: true } : {}),
     ...(media?.props.src ? { url: media.props.src, pixels: `${media.props.w}x${media.props.h}` } : fileSrc(editor, shape) ? { url: fileSrc(editor, shape) } : {}),
@@ -240,15 +246,19 @@ function cropSource(editor: Editor, target: TLShape | undefined) {
       !Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {
     throw new CanvasInputError('crop requires an upright artboard or image with integer pixel dimensions')
   }
+  checkSourceSize(w, h, asset?.props.mimeType)
+  return { target, asset, w, h, e, f }
+}
+
+function checkSourceSize(w: number, h: number, mime?: string | null) {
   // A frame requires a full 1x render. A static raster can be sampled directly.
-  if (asset?.props.mimeType === 'image/jpeg' || asset?.props.mimeType === 'image/png') {
+  if (mime === 'image/jpeg' || mime === 'image/png') {
     if (w * h > 8192 * 8192 || Math.max(w, h) > 16384) {
       throw new CanvasInputError('image exceeds the crop source limit of 8192² pixels or 16384 pixels on one side')
     }
   } else {
     checkCropSize(w, h)
   }
-  return { target, asset, w, h, e, f }
 }
 
 function checkCropSize(w: number, h: number) {
@@ -342,6 +352,46 @@ async function viewSourceImage(args: Args) {
   }
 }
 
+async function decodeRaster(src: string, w: number, h: number) {
+  const source = new Image()
+  source.src = src
+  await source.decode()
+  if (source.naturalWidth !== w || source.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
+  return source
+}
+
+/** Resolve an image layer for an edit without exposing adjacent panels from its source sheet. */
+export async function layerReference(editor: Editor, shape: TLImageShape, slot: number) {
+  const { flipX, flipY } = shape.props
+  const crop = originalCrop(shape.props) ?? { left: 0, top: 0, right: 1, bottom: 1 }
+  if (!flipX && !flipY && crop.left === 0 && crop.top === 0 && crop.right === 1 && crop.bottom === 1) return null
+  const asset = mediaAsset(editor, shape)
+  if (asset?.type !== 'image' || asset.props.isAnimated || !isViewUrl(asset.props.src)) {
+    throw new CanvasInputError('cropped or flipped references require a static project image')
+  }
+  const { w, h, src, mimeType } = asset.props
+  checkSourceSize(w, h, mimeType)
+  // Keep whole source pixels only. The epsilon compensates for normalized integer edges.
+  const x = Math.ceil(crop.left * w - 1e-7)
+  const y = Math.ceil(crop.top * h - 1e-7)
+  const width = Math.floor(crop.right * w + 1e-7) - x
+  const height = Math.floor(crop.bottom * h + 1e-7) - y
+  previewCrop({ crop: { x, y, width, height } }, w, h)
+  checkCropSize(width, height)
+  const image = await decodeRaster(src, w, h)
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')!
+  ctx.setTransform(flipX ? -1 : 1, 0, 0, flipY ? -1 : 1, flipX ? width : 0, flipY ? height : 0)
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(image, x, y, width, height, 0, 0, width, height)
+  const blob = await canvasBlob(canvas)
+  const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
+  // Modes are keyed by URL. Keep slots distinct even when the two panels look identical.
+  return viewUrl(await uploadImage(blob, `reference-${slot}-${digest}.png`))
+}
+
 async function viewCanvasCrop(editor: Editor, args: Args) {
   const { ids } = args
   const { target, asset, w, h, e, f } = cropSource(editor,
@@ -355,12 +405,7 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   checkCropSize(width, height)
   let image: HTMLImageElement | ImageBitmap
   if (asset) {
-    const source = new Image()
-    source.src = asset.props.src
-    await source.decode()
-    if (source.naturalWidth !== w || source.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
-    // drawImage reads the requested source rectangle without a second full-size bitmap.
-    image = source
+    image = await decodeRaster(asset.props.src, w, h)
   } else {
     const { blob } = await exportImage(editor, [target.id], {
       format: 'png', scale: 1, pixelRatio: 1, background: false,

@@ -10,6 +10,7 @@ quote cards and real hover tips). Tracked docs/qa PNGs are not written.
 from __future__ import annotations
 
 import copy
+import io
 import json
 import os
 import re
@@ -78,10 +79,13 @@ async def mock_ws(monkeypatch, fresh_user_dir):
 
     async def upload(request):
         state["uploads"] += 1
+        name = f"up{state['uploads']}.png"
         reader = await request.multipart()
         async for part in reader:
-            await part.read()
-        return web.json_response({"code": 200, "data": {"download_url": str(request.url.with_path(f"/cdn/up{state['uploads']}.png").with_query(None))}})
+            data = await part.read()
+            if part.name == "file" and "capture_uploads" in state:
+                state["capture_uploads"][name] = bytes(data)
+        return web.json_response({"code": 200, "data": {"download_url": str(request.url.with_path(f"/cdn/{name}").with_query(None))}})
 
     async def submit(request):
         state["submits"].append((request.match_info["model"], await request.json()))
@@ -414,6 +418,80 @@ async def test_canvas_explicit_nano_banana_3_reference_routes(app_url, mock_ws):
             endpoint, vertical = mock_ws["submits"][-1]
             assert endpoint == model
             assert (vertical["aspect_ratio"], vertical["resolution"], vertical["output_format"]) == ("1:8", "8k", "png")
+        finally:
+            await browser.close()
+
+
+async def test_canvas_nano_banana_3_submits_native_base_and_reference_crops(app_url, mock_ws):
+    import folder_paths
+
+    model = "google/nano-banana-3/text-to-image"
+    source = Image.new("RGB", (80, 64))
+    for y in range(4):
+        for x in range(5):
+            source.paste((25 + 41 * x, 35 + 57 * y, 15 + 21 * (x + y)),
+                         (16 * x, 16 * y, 16 * (x + 1), 16 * (y + 1)))
+    filename = "native-crops-source.png"
+    source.save(folder_paths.STATE["base"] / "input" / filename)
+    mock_ws["capture_uploads"] = {}
+    boxes = [(8, 8, 48, 40), (32, 16, 72, 56), (0, 32, 64, 64)]
+
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page(viewport={"width": 1600, "height": 1000})
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en'); localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=native-crops&new=1")
+            await page.wait_for_function("(model) => window.__comfyartE2E?.listed().includes(model)", arg=model)
+
+            async def command(name, **args):
+                reply = await page.evaluate("([name, args]) => window.__comfyartE2E.command(name, args)", [name, args])
+                assert reply["ok"], reply
+                return reply["result"]
+
+            frame = (await command("create_frame", width=400, height=240))["id"]
+            original = await command("place_image", id="loose:0", frame=frame, x=0, y=0, width=80, height=64,
+                                     _attached_image=f"/api/view?filename={filename}&type=input",
+                                     crop=dict(left=0, top=0, right=1, bottom=1))
+            crop_ids = []
+            for i, ((left, top, right, bottom), scale) in enumerate(zip(boxes, (0.5, 2, 1), strict=True)):
+                width, height = right - left, bottom - top
+                placed = await command("place_image", id=original["id"], frame=frame, x=100 + i * 100, y=0,
+                                       width=width * scale, height=height * scale,
+                                       crop=dict(left=left / 80, top=top / 64, right=right / 80, bottom=bottom / 64))
+                assert (placed["crop_width_px"], placed["crop_height_px"]) == (width, height)
+                assert placed["scale_x"] == placed["scale_y"] == scale
+                crop_ids.append(placed["id"])
+
+            # tldraw stores crop coordinates in mirrored space. Reflect the whole source before slicing.
+            await page.evaluate("""id => window.__caEditor.updateShape({
+                id, type: 'image', props: {flipX: true, flipY: true}
+            })""", crop_ids[2])
+            async with page.expect_request("**/comfyart/wavespeed/run") as pending:
+                await command("generate_image", prompt="Restyle the subject and follow the layout.", model=model,
+                              base=crop_ids[0], refs=crop_ids[1:], ref_modes=["style", "composition"])
+            local_inputs = (await pending.value).post_data_json["inputs"]["images"]
+            assert len(local_inputs) == len(set(local_inputs)) == 3
+            [(endpoint, payload)] = mock_ws["submits"]
+            assert endpoint == "google/nano-banana-3/edit"
+            names = [url.rsplit("/", 1)[-1] for url in payload["images"]]
+            assert names == ["up1.png", "up2.png", "up3.png"]
+            assert "rendering of image 2" in payload["prompt"]
+            assert "composition of image 3" in payload["prompt"]
+            sheets = (source, source, source.transpose(Image.Transpose.ROTATE_180))
+            for name, sheet, box in zip(names, sheets, boxes, strict=True):
+                with Image.open(io.BytesIO(mock_ws["capture_uploads"][name])) as uploaded:
+                    expected = sheet.crop(box)
+                    assert uploaded.size == expected.size
+                    assert uploaded.convert("RGB").tobytes() == expected.tobytes()
+
+            # A subpixel selection must never fall back to sending the entire sheet.
+            tiny = await command("place_image", id=original["id"], frame=frame, x=0, y=100, width=1, height=1,
+                                 crop=dict(left=0, top=0, right=0.5 / 80, bottom=0.5 / 64))
+            rejected = await page.evaluate("args => window.__comfyartE2E.command('generate_image', args)",
+                                           {"model": model, "prompt": "Use this detail.", "refs": [tiny["id"]]})
+            assert not rejected["ok"] and "crop" in rejected["error"], rejected
+            assert mock_ws["uploads"] == 3 and len(mock_ws["submits"]) == 1
         finally:
             await browser.close()
 

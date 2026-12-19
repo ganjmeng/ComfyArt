@@ -7,7 +7,7 @@ import { clampMusicSeconds, musicMissing } from './music'
 import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
 import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
-import { CanvasInputError, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
+import { CanvasInputError, layerReference, LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate, nanoRefConflict, nanoReferenceModel, nearestRatio } from './generate'
 import { durationNote, extraImageRatios, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
@@ -97,14 +97,33 @@ async function toChat(editor: Editor, chat: string, holder: TLShapeId | undefine
   return result
 }
 
+function reference(editor: Editor, id: unknown) {
+  if (typeof id === 'string' && /^(\/|https?:)/.test(id)) return { src: id }
+  const shape = shapeOf(editor, id)
+  const src = fileSrc(editor, shape)
+  if (!src) throw new Error(`${id} has no image`)
+  return { src, shape, asset: mediaAsset(editor, shape) }
+}
+
 function refUrls(editor: Editor, refs: unknown): string[] {
-  if (!Array.isArray(refs)) return []
-  return refs.map((r) => {
-    if (typeof r === 'string' && /^(\/|https?:)/.test(r)) return r
-    const src = fileSrc(editor, shapeOf(editor, r))
-    if (!src) throw new Error(`${r} has no image`)
-    return src
-  })
+  return Array.isArray(refs) ? refs.map(id => reference(editor, id).src) : []
+}
+
+async function imageInputs(editor: Editor, args: Args) {
+  const ids: unknown[] = Array.isArray(args.refs) ? args.refs : []
+  const inputs = (args.base ? [args.base, ...ids] : ids).map(id => reference(editor, id))
+  const refs: string[] = []
+  // Serialize large decodes, keeping base first and the original reference order.
+  for (const { src, shape } of inputs) {
+    const layer = shape?.type === 'image' ? await layerReference(editor, shape, refs.length) : null
+    refs.push(layer ?? src)
+  }
+  for (const { shape, asset } of inputs) {
+    if (shape && (editor.getShape(shape.id) !== shape || mediaAsset(editor, shape) !== asset)) {
+      throw new CanvasInputError('reference changed while preparing the image')
+    }
+  }
+  return { base: args.base ? refs.shift() : undefined, refs }
 }
 
 function editOf(editor: Editor, args: Args): Edit {
@@ -226,7 +245,9 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const speech = video && args.speech_audio ? refUrls(editor, [args.speech_audio])[0] : null
   if ((motion || speech) && !args.first_frame) throw new Error(`${motion ? 'motion_video' : 'speech_audio'} needs first_frame: the image of the person`)
   const mode = motion ? 'motion' : speech ? 'lipsync' : media.length ? 'refs' : null
-  const refs = !video ? refUrls(editor, args.refs) : mode === 'refs' ? capRefs(media) : refUrls(editor, args.first_frame ? [args.first_frame] : [])
+  const { refs, base } = video
+    ? { refs: mode === 'refs' ? capRefs(media) : refUrls(editor, args.first_frame ? [args.first_frame] : []), base: undefined }
+    : await imageInputs(editor, args)
   const meta = {
     quiet: true,
     ...(userRatio ? { userRatio } : {}),
@@ -250,7 +271,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
     ...(!video && args.opaque_output ? { opaqueOutput: true } : {}),
     // #708: a skill-pinned edit model's tier (e.g. pose-fission → nano-banana-pro/edit at 2k)
     ...(!video && typeof imageResolution === 'string' ? { editResolution: imageResolution } : {}),
-    ...(!video && args.base ? { base: refUrls(editor, [args.base])[0], strength: Number(args.base_strength) || 60 } : {}),
+    ...(base ? { base, strength: Number(args.base_strength) || 60 } : {}),
     ...(video && !mode && args.last_frame ? { lastFrame: refUrls(editor, [args.last_frame])[0] } : {}),
     ...(video && typeof args.generate_audio === 'boolean' ? { generateAudio: args.generate_audio } : {}),
     ...(notes?.en ? { durationAsked: Number(args.duration) } : {}),
