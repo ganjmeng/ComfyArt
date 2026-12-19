@@ -1128,3 +1128,22 @@ async def test_assigned_title_correction_uses_existing_layer(monkeypatch, saved_
     assert not rig.paid_mcp() and rig.n == len(steps) + 1
     hints = [i for i, req in enumerate(rig.requests) if "update_shapes" in req[0]["content"] and FRAME in req[0]["content"]]
     assert hints == ([3, 5] if case == "unverified" else [3])
+
+
+@pytest.mark.parametrize("change", ["none", "moved", "another-frame", "outline", "same-id"])
+async def test_hidden_rectangles_prompt_one_visual_check(monkeypatch, change):
+    colors = ("#345678", "#AAAA33", "#AA5544", "#BBDDEE")
+    shapes = [dict(kind="rect", frame=FRAME, x=0, y=20, width=80, height=40, fill=c) for c in colors]
+    shapes[1].update({"moved": {"x": 1}, "another-frame": {"frame": "shape:other"},
+                      "outline": {"fill": "none"}}.get(change, {}))
+
+    def mcp(name, args, index):
+        return json.dumps({"id": "shape:one" if change == "same-id" else f"shape:{index}"})
+
+    rig = Rig(monkeypatch, [*(calls(("add_shape", a)) for a in shapes), reply("完成。")], mcp=mcp)
+    result, events = await rig.send("排列画板中的色块")
+    assert stop_of(result)["code"] == "done"
+    marker = "同一画板连续三个实色矩形"
+    hints = [i for i, req in enumerate(rig.requests) if marker in req[-1]["content"]]
+    assert hints == ([3] if change == "none" else [])
+    assert not any(marker in e.text for e in events)

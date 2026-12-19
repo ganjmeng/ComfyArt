@@ -40,6 +40,7 @@ from .run_budget import (
     StopReason,
     READONLY_LIMIT_NUDGE,
     TRY_ANOTHER_APPROACH,
+    _call_args,
     confirm_policy,
     message_tokens,
     messages_tokens,
@@ -649,6 +650,37 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
         kept.append(line)
         cap -= size
     return "\n".join([*reversed(answer_lines), *reversed(kept)])
+
+
+@dataclass
+class _RectStack:
+    """A new shape ID need not mean new visible content. Advisory only, local to this run."""
+    bounds: Optional[tuple] = None
+    ids: set[str] = field(default_factory=set)
+
+    def observe(self, obs: list[StepObservation]) -> bool:
+        if len(obs) != 1 or obs[0].tool != "add_shape" or obs[0].failed:
+            self.ids.clear()
+            return False
+        args = _call_args(obs[0])
+        shape = (_parse_json(obs[0].result) or {}).get("id")
+        frame = args.get("frame")
+        box = tuple(args.get(k) for k in ("x", "y", "width", "height"))
+        if (args.get("kind") != "rect" or "items" in args or args.get("gradient")
+                or not isinstance(frame, str) or not frame.startswith("shape:")
+                or not isinstance(shape, str) or not shape.startswith("shape:")
+                or not re.fullmatch(r"#[0-9a-fA-F]{6}", str(args.get("fill")))
+                or not all(type(v) in (int, float) for v in box) or min(box[2:]) <= 0):
+            self.ids.clear()
+            return False
+        bounds = (frame, *box)
+        if self.bounds != bounds:
+            self.ids.clear()
+            self.bounds = bounds
+        if shape in self.ids:
+            return False
+        self.ids.add(shape)
+        return len(self.ids) == 3
 
 
 def _shape_edit_hint(tracker: ProgressTracker, lang: str) -> str:
@@ -1349,6 +1381,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             "keep_screenshots": policy["keep_screenshots"], "identical": IdenticalCallGuard()}
     gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
     export_hint = verify_composition = False
+    stack = _RectStack()
+    stacked = False
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
         if resumed is None:
@@ -1423,6 +1457,13 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                             "and use export_artboard after edits. Do not call paid tools.")
                 system = request_messages[0]
                 request_messages = [{**system, "content": system["content"] + "\n\n" + hint}, *request_messages[1:]]
+            elif stacked:
+                hint = ("同一画板连续三个实色矩形位置和尺寸完全相同。先用 view_canvas 检查遮挡。"
+                        "若非刻意叠放，用 update_shapes 调整现有图层，不要继续原位叠加。" if ctx.lang == "zh" else
+                        "Three solid rectangles have identical bounds on the same artboard. Check for hidden layers "
+                        "with view_canvas. Unless intentional, reposition existing layers with update_shapes "
+                        "instead of stacking more rectangles there.")
+                request_messages = [*request_messages, {"role": "user", "content": hint}]
             elif edit_hint := _shape_edit_hint(ctx.tracker, ctx.lang):
                 # Keep the loop note beside the latest tool results, out of the checkpoint.
                 request_messages = [*request_messages, {"role": "user", "content": edit_hint}]
@@ -1598,6 +1639,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                            args_key=_call_key(str(b.get("name") or ""), u.get("input") or {}),
                                            result=str(b.get("text") or ""),
                                            failed=_result_failed(b)))
+            stacked = stack.observe(obs)
             for o in obs:
                 for a in sorted(o.artifacts()):
                     if a not in ctx.artifacts:
