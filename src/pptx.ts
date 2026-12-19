@@ -29,7 +29,7 @@ function leaves(editor: Editor, ids: TLShapeId[]): TLShape[] {
   const out: TLShape[] = []
   const walk = (id: TLShapeId) => {
     const s = editor.getShape(id)
-    if (!s || s.meta.hidden) return
+    if (!s || s.meta.hidden || s.opacity === 0) return
     if (CONTAINERS.includes(s.type)) editor.getSortedChildIdsForParent(id).forEach(walk)
     else out.push(s)
   }
@@ -111,6 +111,22 @@ async function render(editor: Editor, ids: TLShapeId[], scale: number) {
   return dataUrl((await editor.toImage(ids, { format: 'png', scale, background: false })).blob)
 }
 
+// Frame masks are convex. Equal bounding boxes alone miss rounded corners.
+// A corner on an edge is inside, so flush text and shapes stay editable.
+function clipsBounds(mask: { x: number; y: number }[], bounds: Box) {
+  return bounds.corners.some(p => {
+    let side = 0
+    for (let i = 0; i < mask.length; i++) {
+      const a = mask[i], b = mask[(i + 1) % mask.length]
+      const cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+      if (Math.abs(cross) < 1e-7) continue
+      if (side && side !== Math.sign(cross)) return true
+      side = Math.sign(cross)
+    }
+    return false
+  })
+}
+
 async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number) {
   if (s.rotation) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
@@ -185,7 +201,22 @@ export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boo
         })
       }
     }
-    for (const s of leaves(editor, group)) await addObject(editor, pptx, slide, s, place(editor.getShapePageBounds(s)!), k, scale)
+    for (const s of leaves(editor, group)) {
+      const bounds = editor.getShapePageBounds(s)
+      if (!bounds) continue
+      const mask = editor.getShapeMask(s)
+      if (mask) {
+        const visible = editor.getShapeMaskedPageBounds(s)
+        if (!visible || visible.w <= 0 || visible.h <= 0) continue
+        if (clipsBounds(mask, bounds)) {
+          // A slide crop still embeds the original asset. Render only the visible pixels.
+          const { blob } = await editor.toImage([s.id], { format: 'png', scale, background: false, bounds: visible, padding: 0 })
+          slide.addImage({ data: await dataUrl(blob), ...place(visible) })
+          continue
+        }
+      }
+      await addObject(editor, pptx, slide, s, place(bounds), k, scale)
+    }
   }
   const data = (await pptx.write({ outputType: 'uint8array' })) as Uint8Array
   download(new Blob([fixParagraphs(data) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${name}.pptx`)

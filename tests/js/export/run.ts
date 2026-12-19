@@ -36,6 +36,7 @@ const props: Record<string, Record<string, unknown>> = {
 }
 const toImageCalls: unknown[] = []
 const editor = {
+  getShapeMask: () => undefined,
   getShape: (id: string) => shapes[id] && { id, type: shapes[id].type, meta: {}, rotation: 0, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
   getShapePageBounds: (ref: string | { id: string }) => { const s = shapes[typeof ref === 'string' ? ref : ref.id]; return { x: s.x, y: s.y, w: s.w, h: s.h, maxX: s.x + s.w, maxY: s.y + s.h } },
   getSelectedShapeIds: () => [],

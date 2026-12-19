@@ -101,3 +101,76 @@ async def test_dark_board_pptx_preserves_fitted_fill_and_editable_white_text(app
                            for n in images)
         finally:
             await browser.close()
+
+
+async def test_editable_pptx_embeds_only_visible_frame_image_pixels(app_url):
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch()
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            page = await browser.new_page(accept_downloads=True)
+            await page.add_init_script("localStorage.setItem('comfyart.lang','zh')")
+            await page.goto(app_url + "?project=clipped-editable-slides&new=1")
+            await page.wait_for_function("!!window.__caEditor && !new URL(location.href).searchParams.has('new')")
+            await page.locator(".lm-loader").wait_for(state="hidden")
+            await page.keyboard.press("Escape")
+            await page.evaluate("""() => {
+              const editor = window.__caEditor;
+              const frameId = 'shape:clip-slide';
+              editor.createShape({id: frameId, type: 'frame', x: 300, y: 200,
+                props: {w: 320, h: 180}});
+              editor.createShape({type: 'ca-text', parentId: frameId, x: 20, y: 20,
+                props: {text: 'Editable title', color: '#224466', size: 24}});
+
+              const canvas = document.createElement('canvas');
+              canvas.width = 160;
+              canvas.height = 60;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#168052';
+              ctx.fillRect(0, 0, 80, 60);
+              ctx.fillStyle = '#ed2744';
+              ctx.fillRect(80, 0, 80, 60);
+              const assetId = 'asset:clip-slide-image';
+              editor.createAssets([{id: assetId, typeName: 'asset', type: 'image', meta: {},
+                props: {name: 'overflow.png', src: canvas.toDataURL(), w: 160, h: 60,
+                  mimeType: 'image/png', isAnimated: false}}]);
+              editor.createShape({type: 'image', parentId: frameId, x: 240, y: 80,
+                props: {assetId, w: 160, h: 60}});
+              editor.select(frameId);
+            }""")
+            await page.locator(".ca-top").get_by_role("button", name="导出", exact=True).click()
+            dialog = page.locator(".ca-modal").filter(has_text="导出选项")
+            await dialog.get_by_role("button", name="PPT（可编辑文本）", exact=True).click()
+            await dialog.get_by_role("button", name="1x", exact=True).click()
+            async with page.expect_download() as pending:
+                await dialog.get_by_role("button", name="导出", exact=True).click()
+            download = await pending.value
+
+            with ZipFile(await download.path()) as deck:
+                media = [name for name in deck.namelist() if name.startswith("ppt/media/") and not name.endswith("/")]
+                [image_name] = media
+                with Image.open(io.BytesIO(deck.read(image_name))) as exported:
+                    colors = {color for _, color in exported.convert("RGB").getcolors(maxcolors=exported.width * exported.height)}
+                    assert (22, 128, 82) in colors
+                    assert (237, 39, 68) not in colors
+                    assert exported.width / exported.height == pytest.approx(80 / 60)
+
+                size = ET.fromstring(deck.read("ppt/presentation.xml")).find("{*}sldSz")
+                slide = ET.fromstring(deck.read("ppt/slides/slide1.xml"))
+                [picture] = slide.findall(".//{*}spTree/{*}pic")
+                transform = picture.find("{*}spPr/{*}xfrm")
+                offset = transform.find("{*}off")
+                extent = transform.find("{*}ext")
+                slide_width = int(size.get("cx"))
+                slide_height = int(size.get("cy"))
+                assert int(offset.get("x")) == pytest.approx(slide_width * 240 / 320, abs=2)
+                assert int(offset.get("y")) == pytest.approx(slide_height * 80 / 180, abs=2)
+                assert int(extent.get("cx")) == pytest.approx(slide_width * 80 / 320, abs=2)
+                assert int(extent.get("cy")) == pytest.approx(slide_height * 60 / 180, abs=2)
+                [title] = slide.findall(".//{*}spTree/{*}sp/{*}txBody//{*}r")
+                assert title.find("{*}t").text == "Editable title"
+                assert title.find("{*}rPr/{*}solidFill/{*}srgbClr").get("val") == "224466"
+        finally:
+            await browser.close()
