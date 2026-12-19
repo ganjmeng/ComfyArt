@@ -706,7 +706,7 @@ async def test_contact_sheet_requires_exact_canvas_ids_before_render(monkeypatch
 
     monkeypatch.setattr(canvas, "submit_command", unexpected_render)
     view = canvas._relay("view_canvas")
-    for invalid in ("b", "loose:0", "https://example.org/ref", None):
+    for invalid in ("b", "loose:bad", "https://example.org/ref", None):
         with pytest.raises(ValueError, match=r"ids\[1\].*shape:") as err:
             await view({"contact_sheet": True, "ids": ["shape:a", invalid, "shape:c"]})
         assert "example.org" not in str(err.value)
