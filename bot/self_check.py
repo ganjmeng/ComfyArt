@@ -238,6 +238,7 @@ class Goal:
     count: int
     reviewed: bool = False
     layout_layers: dict[str, dict[str, str]] = field(default_factory=dict, repr=False)
+    motif_frame: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -246,6 +247,7 @@ class ArtboardState:
     content_revision: Optional[str] = None
     saved_png: Optional[tuple[str, str]] = field(default=None, compare=False)
     export_call: str = field(default="", compare=False, repr=False)
+    has_motif_layer: Optional[bool] = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -282,6 +284,7 @@ class SelfCheck:
     failed_placement_ids: list[str] = field(default_factory=list)
     failed_text_frame_ids: list[str] = field(default_factory=list)
     missing_preview_ids: list[str] = field(default_factory=list)
+    missing_motif_frame: Optional[str] = None
     by_kind: dict = field(default_factory=dict)
 
     @property
@@ -341,6 +344,8 @@ class SelfCheck:
             out["unavailable_export_ids"] = list(self.unavailable_export_ids)
         if self.missing_preview_ids:
             out["missing_preview_ids"] = self.missing_preview_ids
+        if self.missing_motif_frame:
+            out["missing_motif_frame"] = self.missing_motif_frame
         if self.failed_text_frame_ids:
             out["failed_text_frame_ids"] = list(self.failed_text_frame_ids)
         if self.failed_placement_ids:
@@ -877,6 +882,43 @@ def _composed_frames(blocks: list[dict], candidates: set[str]) -> dict[str, dict
     return composed
 
 
+def _motif_frame(text: str, blocks: list[dict], check: SelfCheck) -> Optional[str]:
+    """An explicit geometric subject on one newly authored board, not a general style preference."""
+    from .local_llm import _json_obj, _tool_base
+    from .skill_output import _explicit_native_request, own_user_text
+
+    if (len(check.artboard_exports) != 1 or check.generated or not check.goal
+            or check.goal.count != 1 or check.goal.reviewed):
+        return None
+    brief = _TEXT_LITERALS.sub(" ", own_user_text(text).partition("\n[Attached ")[0])
+    if not _explicit_native_request(brief):
+        return None
+    # Require a positive directive. A geometric font, a quoted title or a choice of
+    # editable medium alone tells us nothing about what the composition must contain.
+    if not any(_MOTIF.search(part) and not _MOTIF_EXCLUSION.search(part)
+               for part in re.split(r"[。！？.!?，,；;\n]", brief)):
+        return None
+    frame = next(iter(check.artboard_exports))
+    if re.fullmatch(_SHAPE_ID, frame) and any(
+        isinstance(b, dict) and b.get("type") == "tool_result" and b.get("status") == "success"
+        and _tool_base(str(b.get("name") or "")) == "create_frame"
+        and (_json_obj(str(b.get("text") or "")) or {}).get("id") == frame for b in blocks
+    ):
+        return frame
+    return None
+
+
+_MOTIF = re.compile(
+    r"(?:用|画|加入|需要|包含|添加|绘制|设计|制作).{0,32}几何(?:图案|图形|主体|主视觉|纹样)"
+    r"|\b(?:with|add|draw|include|using|use|compose|create|build|through|via)\b.{0,48}"
+    r"\bgeometric\s+(?:motif|pattern|illustration|symbol|rhythm|figure)s?\b", re.I,
+)
+_MOTIF_EXCLUSION = re.compile(
+    r"不|勿|别|禁|无需|没有|去掉|避免|可选|例如|"
+    r"\b(?:no|not|never|without|avoid|skip|remove|optional|example|don't|don’t|except|exclude|if|unless)\b", re.I,
+)
+
+
 def _same_placement(first: dict, retry: dict) -> bool:
     # One source can supply a background strip and a separate product photo.
     # Permit corrected dimensions, but require both centers to remain in the overlapping area.
@@ -1195,6 +1237,17 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
     result = _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids,
                            generated.generated if generated else 0, live_layers,
                            _failed_placements(blocks or [], exports), missing_copy)
+    if not deferred and (frame := _motif_frame(goal_text, blocks or [], result)):
+        native_goal.motif_frame = frame
+        if frame in result.placed_ids:
+            evidence = canvas_export_revisions[frame].has_motif_layer
+            if evidence is False:
+                result.missing_motif_frame = frame
+            if evidence is not True:
+                result.placed_ids.remove(frame)
+                result.placed = len(result.placed_ids)
+                if evidence is None:
+                    result.canvas_checked = False
     result.missing_preview_ids = missing_previews or []
     result.text_replacements = replacements
     result.unverified_text_ids = unverified
@@ -1401,6 +1454,10 @@ def missing_note(sc: SelfCheck, lang: str) -> str:
                     if lk == "zh" else
                     "Could not verify the requested wording on the artboard. Check the text, correct any errors "
                     "and export again.")
+        if sc.missing_motif_frame:
+            return ("未能核实画板内的几何主体。请核对图层，补齐后再导出。" if lk == "zh" else
+                    "Could not verify the requested geometric motif inside the artboard. "
+                    "Check its layers and export again once the motif is in place.")
         if sc.failed_placement_ids:
             return (f"画板导出核对未通过。已核实 {sc.placed} 张，仍缺 {sc.missing} 张。图片放置失败，请重新放置图片并再次导出画板。"
                     if lk == "zh" else

@@ -973,3 +973,75 @@ async def test_export_hint_is_transient_and_cannot_complete_a_read_loop(monkeypa
     assert json.loads(rig.requests[2][-1]["content"]) == receipt
     assert hint not in json.dumps(rig.store.get_run(result.run["run_id"])["state"], ensure_ascii=False)
     assert not any(event.t == "delta" or hint in event.text for event in events)
+
+
+@pytest.mark.parametrize("correct", [False, True], ids=["background-only", "reexport-with-motif"])
+async def test_native_geometry_export_requires_a_motif(monkeypatch, saved_export_png, correct):
+    goal = "Use only native shapes and editable text. Create a banner with a geometric motif. Export the artboard as a PNG."
+    frame_id, request = FRAME, REQUEST
+    frame = {**request, "type": "frame", "x": 0, "y": 0}
+    background = {"frame": frame_id, "kind": "rect", "x": 0, "y": 0, "width": 2048, "height": 1152}
+    title = {"frame": frame_id, "text": "Banner", "x": 64, "y": 64, "width": 320}
+    motif = {"frame": frame_id, "kind": "ellipse", "x": 900, "y": 400, "width": 240, "height": 240}
+    _, initial = saved_export_png()
+    _, updated = saved_export_png("with-motif.png", color="#A38E95")
+    receipts = [{**initial, **request}, {**updated, **request, "content_revision": "c" * 64}]
+    drawn = False
+
+    def mcp(name, args, _index):
+        nonlocal drawn
+        receipt = receipts[int(drawn)]
+        if name == TOOL:
+            assert args == request
+            return json.dumps(receipt)
+        if name == "get_canvas":
+            assert args == {"export_revisions_for": [frame_id], "_verify_motif": frame_id}
+            return json.dumps({"shapes": [frame], "export_revisions": {frame_id: {
+                **request, "content_revision": receipt["content_revision"], "has_motif_layer": drawn,
+            }}})
+        if name == "create_frame":
+            return json.dumps({"id": frame_id})
+        drawn |= name == "add_shape" and args["kind"] == "ellipse"
+        return json.dumps({"id": "shape:" + args.get("kind", "title")})
+
+    operations = [("create_frame", {key: frame[key] for key in ("x", "y", "width", "height")}),
+                  ("add_shape", background), ("add_text", title), (TOOL, request)]
+    if correct:
+        operations.extend([("add_shape", motif), (TOOL, request)])
+    closing = "The banner was exported as a PNG."
+    steps = [calls(operation) for operation in operations]
+    if correct:
+        steps[3] = calls(operations[3], ("view_canvas", {"ids": [frame_id]}))
+    rig = Rig(monkeypatch, [*steps, reply(closing)], mcp=mcp)
+    events = []
+
+    async def emit(event):
+        events.append(event)
+
+    turn = local_llm.TurnRequest(chat_id="c", user_text=goal, goal_text=goal, lang="en", model="m",
+                                 mcp_endpoint="http://x/mcp", run_mode="interactive")
+    result = await rig.p.send(turn, emit, local_llm.TurnHandle())
+    assert stop_of(result)["code"] == ("done" if correct else "stuck:self_check_failed")
+    assert result.run["self_check"]["self_check"] == ("pass" if correct else "fail")
+    assert [event.text for event in events if event.t == "delta"] == ([closing] if correct else [])
+    hint = rig.requests[4][0]["content"].removeprefix(rig.requests[3][0]["content"])
+    assert frame_id in hint and "add_shape" in hint and "export_artboard" in hint
+    assert ("get_canvas", {}) not in rig.mcp and not rig.paid_mcp()
+    if correct:
+        assert frame_id not in rig.requests[-1][0]["content"]
+    else:
+        assert result.run["self_check"]["missing_motif_frame"] == frame_id
+
+
+def test_motif_requires_explicit_subject_and_current_layer_evidence():
+    blocks = [{"type": "tool_result", "name": "create_frame", "status": "success", "text": json.dumps({"id": FRAME})}]
+    blocks += export_blocks()
+    goal = "只用原生画板的独立几何图层和可编辑文字。加入层叠的几何主体。导出画板为 PNG。"
+    unavailable = check(goal, blocks, canvas_export_revisions=LIVE)
+    assert not unavailable.passed and not unavailable.canvas_checked and not unavailable.missing_motif_frame
+    missing = {FRAME: ArtboardState(LIVE[FRAME].size, CURRENT_REVISION, has_motif_layer=False)}
+    assert check(goal, blocks, canvas_export_revisions=missing).missing_motif_frame == FRAME
+    for clause in ("不要加入几何主体", "使用几何字体", "Use a plain background without a geometric motif",
+                   "标题示例「加入层叠的几何主体」"):
+        assert check(goal.replace("加入层叠的几何主体", clause), blocks, canvas_export_revisions=missing).passed
+    assert check(goal, export_blocks(), canvas_export_revisions=missing).passed

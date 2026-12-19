@@ -307,6 +307,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             raise ValueError("tile_crops and tile_width require contact_sheet=true")
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
+            args.pop("_verify_motif", None)
         if action == "add_text":
             _validate_text_style(args)
         if action == "update_shapes" and isinstance(args.get("updates"), list):

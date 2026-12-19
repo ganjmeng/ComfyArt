@@ -975,7 +975,7 @@ def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
     if check.missing_preview_ids:
         return ("最新画板预览尚未核对，已暂停导出。" if lang == "zh" else
                 "The latest artboard preview is unverified. Export is on hold.")
-    if check.failed_placement_ids or check.failed_text_frame_ids:
+    if check.failed_placement_ids or check.failed_text_frame_ids or check.missing_motif_frame:
         return sc_mod.missing_note(check, lang)
     if check.exported_artboards and not check.canvas_checked:
         return ("暂时无法核对当前画板修订。画板连接恢复后可继续核对。" if lang == "zh"
@@ -1229,6 +1229,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
             return pre
         args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
+        if pre.goal.motif_frame:
+            args["_verify_motif"] = pre.goal.motif_frame
         if pre.text_replacements:
             args["_verify_texts"] = [
                 {"id": sid, "text": replacement.text,
@@ -1247,7 +1249,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         # A size-only canvas reply cannot attest to the contents of a saved PNG.
         revisions = data.get("export_revisions")
         states = {
-            frame: sc_mod.ArtboardState((item["width"], item["height"]), item["content_revision"])
+            frame: sc_mod.ArtboardState((item["width"], item["height"]), item["content_revision"],
+                                        has_motif_layer=item.get("has_motif_layer"))
             for frame, item in revisions.items()
             if isinstance(item, dict) and type(item.get("width")) is int and type(item.get("height")) is int
             and sc_mod.valid_content_revision(item.get("content_revision"))
@@ -1345,7 +1348,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "budget_loop": True, "run": ctx,
             "keep_screenshots": policy["keep_screenshots"], "identical": IdenticalCallGuard()}
     gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
-    export_hint = False
+    export_hint = motif_check = False
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
         if resumed is None:
@@ -1383,7 +1386,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 await emit(BotEvent(t="run_compress", input={"run_id": ctx.run_id, "count": ctx.compressions}))
             request_messages = prune_images(
                 _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
-            if export_hint and request_messages and request_messages[0].get("role") == "system":
+            frame = None
+            if motif_check and replay is None:
+                frame = (await goal_check()).missing_motif_frame
+            if (export_hint or frame) and request_messages and request_messages[0].get("role") == "system":
                 # One request only. Preserve the tool JSON, user messages and saved transcript.
                 hint = ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
                         "用用户的语言简短回复，遵循用户指定的回复格式、长度和必答内容，依据实际结果回答。若指定了格式，只输出所要求的内容，不另加导出确认、前言或结语。"
@@ -1396,12 +1402,20 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         "the requested content, without a separate export confirmation, preamble or sign-off. Skip the post-generation "
                         "review, Done and next-step template for native exports. Do not call get_canvas "
                         "or export again. The app checks the artboard revision. Otherwise continue or ask.")
+                if frame:
+                    hint = (f"画板 {frame} 还未核实简报要求的几何主体。铺满画板的矩形和文字不能代替主体。"
+                            "先核对画板图层，若缺失，用 add_shape 在同一画板内补齐，保留现有文案和底色。"
+                            "用 view_canvas 查看构图，修改后再用 export_artboard 导出。不要付费生成。" if ctx.lang == "zh" else
+                            f"The requested geometric motif is unverified on {frame}. A full-bleed rectangle and text "
+                            "alone do not supply it. Check the layers. If missing, use add_shape on the same board "
+                            "to compose the motif. Preserve the wording and background. Inspect with view_canvas "
+                            "and use export_artboard after edits. Do not call paid tools.")
                 system = request_messages[0]
                 request_messages = [{**system, "content": system["content"] + "\n\n" + hint}, *request_messages[1:]]
             elif edit_hint := _shape_edit_hint(ctx.tracker, ctx.lang):
                 # Keep the loop note beside the latest tool results, out of the checkpoint.
                 request_messages = [*request_messages, {"role": "user", "content": edit_hint}]
-            export_hint = False
+            export_hint = motif_check = False
             replaying = replay is not None
             try:
                 if replaying:
@@ -1636,9 +1650,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                               ctx.run_id, stall, ctx.budget.used.steps)
                 else:
                     return await finish(Stop(StopReason.STUCK, stall, step=ctx.budget.used.steps))
-            if len(tool_calls) == len(obs) == 1 and obs[0].tool == "export_artboard" and not obs[0].failed:
+            if any(o.tool == "export_artboard" and not o.failed for o in obs):
                 exports = sc_mod._artboard_exports(ctx.blocks[b_before:])
-                export_hint = bool(exports and any(state.content_revision for state in exports.values()))
+                if exports and any(state.content_revision for state in exports.values()):
+                    export_hint = len(tool_calls) == len(obs) == 1
+                    pre = sc_mod.check(ctx.goal, ctx.blocks)
+                    motif_check = bool(pre.goal and pre.goal.motif_frame)
             ctx.checkpoint(messages)
             await emit_budget()
     except LeaseLost:

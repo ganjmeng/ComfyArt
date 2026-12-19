@@ -553,6 +553,26 @@ function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
   return { id }
 }
 
+// Structural evidence for a requested native motif, collected synchronously with
+// its revision. A paginated page listing may omit the frame or its children.
+function hasMotifLayer(editor: Editor, frame: TLFrameShape): boolean {
+  for (const id of editor.getShapeAndDescendantIds([frame.id])) {
+    const shape = editor.getShape(id)
+    if (shape?.type !== VECTOR || editor.isShapeHidden(shape) || shape.opacity <= 0) continue
+    if (editor.getShapeAncestors(shape).some(parent => parent.opacity <= 0)) continue
+    const box = editor.getShapeMaskedPageBounds(shape)
+    if (!box || box.w <= 0 || box.h <= 0) continue
+    const { kind, fillType, fill, stroke, strokeWidth, w, h } = shape.props
+    if (fillType === 'solid' && (!fill || /^(?:transparent|#[\da-f]{6}00)$/i.test(fill)) &&
+        !(stroke && strokeWidth > 0)) continue
+    // A background alone cannot fulfill the brief, even if it extends past the crop.
+    if (kind === 'rect' && shape.parentId === frame.id && !shape.rotation &&
+        shape.x <= 0 && shape.y <= 0 && shape.x + w >= frame.props.w && shape.y + h >= frame.props.h) continue
+    return true
+  }
+  return false
+}
+
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
     const exportIds = Array.isArray(args.export_revisions_for) ? args.export_revisions_for : null
@@ -564,6 +584,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       })
       const exportRevisions = Object.fromEntries(frames.map((frame) => [frame.id, {
         width: frame.props.w, height: frame.props.h, content_revision: artboardContentRevision(editor, frame),
+        ...(args._verify_motif === frame.id ? { has_motif_layer: hasMotifLayer(editor, frame) } : {}),
       }]))
       return {
         export_revisions: exportRevisions,

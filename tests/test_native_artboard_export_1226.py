@@ -100,6 +100,18 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             batch = {"kind": "rect", "frame": frame, "fill": "#224466"}
             await call("add_shape", {**batch, "items": [tile, {**tile, "height": 0}]}, error="items[1]")
             await call("export_artboard", args, error="non-empty artboard")
+            # Motif evidence is private to the loop, scoped to the exported frame
+            # and returned alongside the revision even on a crowded page.
+            proof = {"export_revisions_for": [frame], "_verify_motif": frame}
+
+            async def motif():
+                scene = await canvas.submit_command("get_canvas", proof, project)
+                return scene["export_revisions"][frame]
+
+            assert "has_motif_layer" not in (await call("get_canvas", proof))["export_revisions"][frame]
+            bg = await call("add_shape", {**batch, "x": 0, "y": 0, "width": 220, "height": 205})
+            assert (await motif())["has_motif_layer"] is False
+            await call("delete_shapes", {"ids": [bg["id"]]})
             tiles = (await call("add_shape", {**batch, "items": [tile, {**tile, "x": 180, "fill": "#FF9900"}]}))["shapes"]
             assert len(set(tiles)) == 2
             child = (await call("add_shape", {
@@ -227,6 +239,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             query = {"export_revisions_for": [frame]}
             live = (await call("get_canvas", query))["export_revisions"][frame]
             assert live["content_revision"] == result["content_revision"]
+            assert await motif() == {**live, "has_motif_layer": True}
             await call("add_text", {"frame": frame, "text": "Revised title", "x": 10, "y": 10})
             revised = (await call("get_canvas", query))["export_revisions"][frame]
             assert revised["content_revision"] != live["content_revision"]
