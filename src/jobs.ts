@@ -1,6 +1,7 @@
 import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLParentId, type JsonValue, type TLAssetId, type TLImageAsset, type TLShape, type TLShapeId, type TLVideoAsset } from 'tldraw'
 
 import { cancelPrompt, CostDeclined, NeedKeyError, UncertainResultError, WaveSpeedHistoryError, mediaMeta, planBypassNow, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, type ImageRef } from './comfy'
+import { featurePicks } from './models'
 import { placedFile } from './gifFile'
 import { svgAsset } from './svgFile'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -221,6 +222,13 @@ function infoOf(holder: TLShape, job: Job): GenInfo {
   if (!prompt) return { tool: job.name }
   const refs = holder.meta.refs as string[] | undefined
   const inputs = Object.fromEntries(GEN_INPUTS.filter((k) => holder.meta[k] != null).map((k) => [k, holder.meta[k]!]))
+  // Remix and Regenerate rebuild the generator from these inputs. Keep the
+  // active edit selection without replaying hidden manual choices in Auto.
+  if (job.kind === 'image') {
+    const edit = featurePicks(p.workflow, holder.meta.featureModels).image_edit
+    if (typeof edit === 'string' && (refs?.length || holder.meta.base)) inputs.featureModels = { image_edit: edit }
+    if (holder.meta.rasterFormat === 'png' || holder.meta.rasterFormat === 'jpeg') inputs.rasterFormat = holder.meta.rasterFormat
+  }
   const modelChoice = holder.meta.modelChoice as import('./autoPill').ModelChoice | undefined
   return {
     tool: t('common.generate'), prompt, ratio: p.ratio, resolution: p.resolution, duration: p.duration, workflow: p.workflow,

@@ -122,6 +122,15 @@ export const nanoReferenceModel = (id?: string) => id === NANO_IMAGE || id === N
 const requestedEdit = (shape: GeneratorShape) =>
   featureModelsOf(shape).image_edit ?? (shape.props.workflow === NANO_IMAGE ? NANO_EDIT : undefined)
 
+// A generator's primary model is for text-to-image. A base or active reference
+// can select a different raster endpoint, including the configured edit default.
+function editRoute(shape: GeneratorShape, model: ModelDef) {
+  const askedEdit = requestedEdit(shape)
+  const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
+  const target = editModel ?? editModelOf(shape)?.id
+  return { editModel, target }
+}
+
 // The base occupies the first provider slot. Palette colors only enter the prompt.
 // Prefer the installed catalog, including when the editor is set on a separate tab.
 export function nanoRefConflict(workflow: string, edit: string | undefined, count: number): string {
@@ -173,10 +182,12 @@ export function imageReferencePlan(shape: GeneratorShape, selected: ModelDef) {
   const eligible = all.slice(0, refLimit(model))
   const controls = !base && !custom && eligible.some(r => r.mode.control)
   const offset = base && !custom ? 1 : 0
-  const cap = custom || controls || model.id === NANO_VECTOR ? null : refCap(editModelOf(shape), eligible.length + offset)
+  const raster = !custom && !controls && model.id !== NANO_VECTOR
+  const cap = raster ? refCap(editModelOf(shape), eligible.length + offset) : null
   const picked = controls ? eligible.filter(r => r.mode.control) : cap == null ? eligible : eligible.slice(0, cap - offset)
   const overflow = cap ?? (eligible.length < all.length ? eligible.length + offset : null)
-  return { picked, offset, overflow }
+  const route = raster && picked.length + offset > 0 ? editRoute(shape, model) : undefined
+  return { picked, offset, overflow, route }
 }
 
 export const negativeOf = (shape: GeneratorShape) => (shape.meta.negative as string | undefined) ?? ''
@@ -224,13 +235,14 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   const colors = isVideo(workflow) ? [] : colorsOf(shape)
   const conflict = cardRefConflict(shape)
   if (conflict) throw new Error(conflict)
-  const { picked, offset } = model ? imageReferencePlan(shape, model) : { picked: [], offset: 0 }
+  const { picked, offset, route } = model ? imageReferencePlan(shape, model) : { picked: [], offset: 0, route: undefined }
   const base = model && model.id !== CUSTOM_GENERATE ? baseOf(shape) : null
   const control = picked.find((ref) => ref.mode.control)
   if (control && (model?.id === NANO_VECTOR || requestedEdit(shape) === NANO_EDIT)) {
     throw new Error(t('wsErr.nanoStructure', control.mode.id))
   }
-  const head = [shape.props.prompt, suffix, transparent && (model?.id === NANO_IMAGE ? 'isolated subject on a transparent background' : 'isolated subject on a plain white background')].filter(Boolean).join(', ')
+  const nativeAlpha = route ? route.target === NANO_EDIT : model?.id === NANO_IMAGE
+  const head = [shape.props.prompt, suffix, transparent && (nativeAlpha ? 'isolated subject on a transparent background' : 'isolated subject on a plain white background')].filter(Boolean).join(', ')
   const hints = refHints(offset ? [undefined, ...picked] : picked).filter((hint) => hint && !head.includes(hint))
   const brandLead = head.startsWith('Use only the visual style') || head.startsWith('Use image 1 as the content reference')
   const prompt = [
@@ -325,14 +337,12 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
       return wsBuilt({ feature: 'structure_control', prompt, width, height, seed, png: transparent, controls: controls.map(({ src, ...knobs }) => ({ ...knobs, image: annotated(src) })), ...sizeLock })
     }
     const refPrep = base ? [null, ...prep] : prep
-    // reference images go to the image-edit feature; its default model is used unless the agent picked one
-    const askedEdit = requestedEdit(shape)
-    const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
+    const editModel = route?.editModel
     // Skill-pinned tier (edit_resolution) must be sent on both edit and t2i.
     // Sunburst has no size/width/height; the submitted fields are resolution + aspect_ratio.
-    const pinnedRes = imageTier(shape, images.length ? editModel : model.id)
+    const pinnedRes = imageTier(shape, route ? route.target : model.id)
     return images.length
-      ? wsBuilt({ feature: 'image_edit', model: editModel, prompt, images, width, height, ...pinnedRes, seed, negative_prompt, png: transparent, params: editModel === NANO_EDIT ? nanoRasterParams(shape) : undefined, prep: refPrep.some(Boolean) ? refPrep : undefined, ...sizeLock, ...opaque })
+      ? wsBuilt({ feature: 'image_edit', model: editModel, prompt, images, width, height, ...pinnedRes, seed, negative_prompt, png: transparent, params: nativeAlpha ? nanoRasterParams(shape) : undefined, prep: refPrep.some(Boolean) ? refPrep : undefined, ...sizeLock, ...opaque })
       : wsBuilt({ feature: 'text_to_image', model: model.auto ? undefined : model.id, prompt, params: imageParams(shape, model, null, svgSpec(shape.meta)), width, height, ...pinnedRes, seed: seedOf(shape) ?? undefined, negative_prompt, png: transparent, ...sizeLock, ...opaque })
   }
   // local diffusion models are gone: cloud image models are handled above
@@ -437,7 +447,7 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
   }
   const model = sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
   if (!model || !(model.cloud || isCloudModel(model.id))) return null
-  const { picked, offset } = imageReferencePlan(shape, model)
+  const { picked, offset, route } = imageReferencePlan(shape, model)
   if ((model.id === NANO_VECTOR || requestedEdit(shape) === NANO_EDIT) && picked.some(r => r.mode.control)) return null
   const [width, height] = pixelSizeOf(shape)
   const gif = gifSpec(shape.meta)
@@ -455,8 +465,6 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
     if (gifHasStill({ base: base?.src, refs })) return null
     return { feature: 'text_to_image', model: gifModelId(model.auto ? undefined : model.id), width, height, params: imageParams(shape, model, gif) }
   }
-  const askedEdit = requestedEdit(shape)
-  const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
   // The custom alias resolves only at submission. Never quote an unrelated edit model.
   if (model.id === CUSTOM_GENERATE) return null
   if (!offset && picked.some(r => r.mode.control)) {
@@ -465,9 +473,10 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
   }
   // Estimate by count only. Never put local paths in the price request.
   const images = Array.from({ length: picked.length + offset }, (_, i) => `ref-${i + 1}`)
-  const pinnedRes = imageTier(shape, images.length ? editModel : model.id)
+  const editModel = route?.editModel
+  const pinnedRes = imageTier(shape, route ? route.target : model.id)
   return images.length
-    ? { feature: 'image_edit', model: editModel, width, height, images, ...pinnedRes, ...(editModel === NANO_EDIT ? { params: nanoRasterParams(shape) } : {}) }
+    ? { feature: 'image_edit', model: editModel, width, height, images, ...pinnedRes, ...(route?.target === NANO_EDIT ? { params: nanoRasterParams(shape) } : {}) }
     : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
 }
 

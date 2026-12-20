@@ -252,7 +252,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const meta = {
     quiet: true,
     ...(userRatio ? { userRatio } : {}),
-    ...(!video && !gif && !svg && nanoReferenceModel(model.id) && (args.output_format === 'png' || args.output_format === 'jpeg')
+    ...(!video && !gif && !svg && nanoReferenceModel(lockId || edit?.id || model.id) && (args.output_format === 'png' || args.output_format === 'jpeg')
       ? { rasterFormat: args.output_format } : {}),
     ...(mode ? { videoMode: mode } : {}),
     ...(motion ? { motion } : {}),

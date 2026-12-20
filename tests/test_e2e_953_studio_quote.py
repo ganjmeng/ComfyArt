@@ -967,3 +967,78 @@ async def test_vector_same_source_keeps_layout_and_lighting_separate(app_url, mo
                 assert low < high
         finally:
             await browser.close()
+
+
+@pytest.mark.parametrize(("main_model", "edit_model", "background"), [
+    (GPT2, "google/nano-banana-3/edit", "transparent"),
+    ("google/nano-banana-3/text-to-image", "openai/gpt-image-2/edit", "plain white"),
+])
+async def test_studio_edit_transparency_follows_the_submitted_model(app_url, mock_ws, main_model, edit_model, background):
+    prompt = 'Keep the caption “Plain white background” verbatim. Refine the copper seal.'
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page(viewport={"width": 1440, "height": 960})
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en')")
+            await page.goto(app_url + "?project=edit-transparency&new=1")
+            await page.locator(".tl-canvas").wait_for()
+            await page.keyboard.press("Escape")
+            await page.locator(".ca-dock .ca-split .ca-bar__btn").first.click()
+            await page.locator(".ca-gen__prompt").fill(prompt)
+            model = page.locator(".ca-gen__foot [data-pill=model]")
+            menu = page.get_by_test_id("model-menu")
+            edit_tab = menu.get_by_role("button", name="Image edit", exact=True)
+            edit = menu.locator(f'button[title="{edit_model}"]')
+            await model.click()
+            auto = menu.get_by_role("switch")
+            if await auto.get_attribute("aria-checked") == "true":
+                await auto.click()
+            await menu.locator(f'button[title="{main_model}"]').click()
+            await model.click()
+            await edit_tab.click()
+            await edit.click()
+            await page.keyboard.press("Escape")
+            await page.locator(".ca-gen input[type=file]").set_input_files(str(SHOT / "mock-result.png"))
+            await pw.expect(page.locator(".ca-gen__ref")).to_be_visible()
+            settings = page.locator(".ca-gen__foot [data-pill=settings]")
+            await settings.click()
+            await page.get_by_role("checkbox", name="Transparent background").check()
+            await settings.click()
+            await page.locator(".ca-gen__send").click()
+            await page.locator(".ca-toolbar--image [title=More]").click()
+            await page.get_by_role("button", name="Remix", exact=True).click()
+            await model.click()
+            await edit_tab.click()
+            [(submitted, payload)] = mock_ws["submits"]
+            assert submitted == edit_model and len(payload["images"]) == 1
+            assert payload["output_format"] == "png"
+            assert payload.get("background") == ("transparent" if background == "transparent" else None)
+            assert payload["prompt"] == f"{prompt}, isolated subject on a {background} background"
+            await pw.expect(edit).to_have_attribute("data-on", "true")
+        finally:
+            await browser.close()
+
+
+async def test_agent_edit_format_survives_regeneration(app_url, mock_ws):
+    import folder_paths
+
+    name = "seal.png"
+    (folder_paths.STATE["base"] / "input" / name).write_bytes(mock_ws["png"])
+    edit = "google/nano-banana-3/edit"
+    args = {"prompt": "Keep the existing enamel finish.", "model": GPT2, "edit_model": edit,
+            "base": f"/api/view?filename={name}&type=input", "output_format": "jpeg"}
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page(viewport={"width": 1600, "height": 1100})
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en');localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=base-format&new=1")
+            await page.wait_for_function("id => window.__comfyartE2E?.listed().includes(id)", arg=GPT2)
+            result = await page.evaluate("a => window.__comfyartE2E.command('generate_image', a)", args)
+            assert result["ok"], result
+            await page.locator(".ca-toolbar--image [title=More]").press("Enter")
+            async with page.expect_response("**/comfyart/wavespeed/run"):
+                await page.get_by_role("button", name="Regenerate", exact=True).press("Enter")
+            assert [(m, body.get("output_format")) for m, body in mock_ws["submits"]] == [(edit, "jpeg")] * 2
+        finally:
+            await browser.close()
