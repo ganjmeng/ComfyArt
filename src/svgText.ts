@@ -11,6 +11,77 @@ function displayText(word: string, transform: string) {
   }
 }
 
+function appendRun(
+  text: SVGTextElement, metrics: CanvasRenderingContext2D, css: CSSStyleDeclaration,
+  spans: ReturnType<Editor['textMeasure']['measureTextSpans']>, dx = 0, dy = 0,
+  marks?: CSSStyleDeclaration,
+) {
+  metrics.font = `${css.fontStyle || 'normal'} ${css.fontWeight} ${css.fontSize} ${css.fontFamily}`
+  // tldraw gives us the top of each browser range. SVG expects the baseline.
+  const ascent = metrics.measureText('Mg').fontBoundingBoxAscent ?? parseFloat(css.fontSize)
+  let line: SVGTSpanElement | undefined
+  let top = -Infinity
+  for (const span of spans) {
+    if (!line || span.box.y !== top) {
+      line = text.ownerDocument.createElementNS(SVG, 'tspan')
+      top = span.box.y
+      line.setAttribute('x', String(dx + span.box.x))
+      line.setAttribute('y', String(dy + top + ascent))
+      if (marks) {
+        line.setAttribute('fill', css.color)
+        line.style.fontFamily = css.fontFamily
+        line.style.fontSize = css.fontSize
+        line.style.fontWeight = css.fontWeight
+        line.style.fontStyle = css.fontStyle
+        line.style.textDecoration = marks.textDecoration
+      }
+      text.append(line)
+    }
+    line.append(displayText(span.text.replaceAll('\n', ''), css.textTransform))
+  }
+}
+
+// Lay out all RichView runs together so mixed sizes share a baseline and wrap
+// at the same place as on canvas. Never mount markup from the downloaded SVG.
+function appendRichText(editor: Editor, box: HTMLElement, text: SVGTextElement, metrics: CanvasRenderingContext2D) {
+  const layout = document.createElement('div')
+  layout.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none'
+  for (const key of ['width', 'font-family', 'font-size', 'font-weight', 'color', 'text-align',
+    'line-height', 'letter-spacing', 'text-transform', 'white-space', 'word-break']) {
+    layout.style.setProperty(key, box.style.getPropertyValue(key))
+  }
+  for (const block of box.childNodes) {
+    if (!(block instanceof HTMLDivElement)) return false
+    const paragraph = document.createElement('div')
+    layout.append(paragraph)
+    for (const child of block.childNodes) {
+      if (child instanceof HTMLBRElement) paragraph.append(document.createElement('br'))
+      else if (child.textContent === '\u200b' && child.nodeType === Node.TEXT_NODE) paragraph.append(child.textContent)
+      else if (child instanceof HTMLSpanElement && !child.childElementCount) {
+        const run = document.createElement('span')
+        for (const key of ['font-family', 'font-size', 'font-weight', 'font-style', 'color', 'text-decoration']) {
+          run.style.setProperty(key, child.style.getPropertyValue(key))
+        }
+        run.textContent = child.textContent
+        paragraph.append(run)
+      } else return false
+    }
+  }
+
+  document.body.append(layout)
+  try {
+    const origin = layout.getBoundingClientRect()
+    for (const run of layout.querySelectorAll('span')) {
+      const rect = run.getBoundingClientRect()
+      const { spans } = editor.textMeasure.measureElementTextNodeSpans(run)
+      appendRun(text, metrics, getComputedStyle(run), spans, rect.left - origin.left, rect.top - origin.top, run.style)
+    }
+    return text.childElementCount > 0
+  } finally {
+    layout.remove()
+  }
+}
+
 // Work on the finished download so tldraw still handles trimming, embedded fonts
 // and bitmap rendering. Inkscape does not render HTML in a foreignObject.
 export async function portableSvgText(editor: Editor, blob: Blob): Promise<Blob> {
@@ -23,22 +94,21 @@ export async function portableSvgText(editor: Editor, blob: Blob): Promise<Blob>
   for (const foreign of doc.querySelectorAll<SVGForeignObjectElement>('foreignObject.tl-shape-foreign-object')) {
     const layer = foreign.querySelector<HTMLElement>(':scope > [data-shape-type="ca-text"]')
     const box = layer?.querySelector<HTMLElement>('.ca-text__box')
-    // RichView has child elements and inline marks. Never flatten those to plain text.
-    if (!layer || !box || box.childElementCount || !box.textContent) continue
+    if (!layer || !box?.textContent) continue
     const css = box.style
     const size = parseFloat(css.fontSize)
     const width = parseFloat(layer.style.width)
     if (!(size > 0 && width > 0) || !layer.style.transform.startsWith('matrix(')) continue
     const clip = layer.style.clipPath
     if (clip && clip !== 'none' && !clip.startsWith('polygon(')) continue
-    const spans = editor.textMeasure.measureTextSpans(box.textContent, {
+    const spans = box.childElementCount ? null : editor.textMeasure.measureTextSpans(box.textContent, {
       fontSize: size, fontFamily: css.fontFamily, fontWeight: css.fontWeight, fontStyle: 'normal',
       width, height: 0, padding: 0, overflow: 'wrap', lineHeight: parseFloat(css.lineHeight),
       textAlign: css.textAlign === 'center' ? 'middle' : css.textAlign === 'right' ? 'end' : 'start',
       otherStyles: { 'letter-spacing': css.letterSpacing, 'white-space': css.whiteSpace,
         'line-height': css.lineHeight, 'text-transform': css.textTransform, width: css.width },
     })
-    if (!spans.length) continue
+    if (spans && !spans.length) continue
     const group = doc.createElementNS(SVG, 'g')
     const origin = `translate(${foreign.getAttribute('x') || 0} ${foreign.getAttribute('y') || 0})`
     group.setAttribute('transform', `${origin} ${layer.style.transform}`)
@@ -66,22 +136,8 @@ export async function portableSvgText(editor: Editor, blob: Blob): Promise<Blob>
       text.style.strokeWidth = css.webkitTextStrokeWidth
       text.style.paintOrder = 'stroke fill'
     }
-    metrics.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`
-    // tldraw gives us the top of each browser range. SVG expects the baseline.
-    const ascent = metrics.measureText('Mg').fontBoundingBoxAscent ?? size
-    let line: SVGTSpanElement | undefined
-    let top = -Infinity
-    for (const span of spans) {
-      if (!line || span.box.y !== top) {
-        line = doc.createElementNS(SVG, 'tspan')
-        top = span.box.y
-        line.setAttribute('x', String(span.box.x))
-        line.setAttribute('y', String(top + ascent))
-        text.append(line)
-      }
-      const value = span.text.replaceAll('\n', '')
-      line.append(displayText(value, css.textTransform))
-    }
+    if (spans) appendRun(text, metrics, css, spans)
+    else if (!appendRichText(editor, box, text, metrics)) continue
     group.append(text)
     foreign.replaceWith(group)
     count++
