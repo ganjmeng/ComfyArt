@@ -2195,14 +2195,19 @@ def crop_around(region: dict, w: int, h: int) -> dict:
     return {"x": clamp(region["x"] + region["w"] / 2 - cw / 2, cw, w), "y": clamp(region["y"] + region["h"] / 2 - ch / 2, ch, h), "w": cw, "h": ch}
 
 
-def mask_array(data: bytes, size: tuple[int, int] | None = None):
-    """ComfyArt mask (white, target cut out) -> float mask 0..1, 1 = target (LoadImageMask channel alpha, inverted)."""
-    import numpy as np
+def _mask_alpha(data: bytes, size: tuple[int, int] | None = None):
+    """ComfyArt cuts the target out of a white mask. Callers invert alpha to get edit coverage."""
     from PIL import Image
-    img = Image.open(io.BytesIO(data)).convert("RGBA")
-    if size and img.size != size:
-        img = img.resize(size, Image.NEAREST)
-    return 1.0 - np.asarray(img.getchannel("A"), dtype=np.float32) / 255.0
+    with Image.open(io.BytesIO(data)) as image:
+        alpha = image.convert("RGBA").getchannel("A")
+    if size and alpha.size != size:
+        alpha = alpha.resize(size, Image.NEAREST)
+    return alpha
+
+
+def mask_array(data: bytes, size: tuple[int, int] | None = None):
+    import numpy as np
+    return 1.0 - np.asarray(_mask_alpha(data, size), dtype=np.float32) / 255.0
 
 
 def mask_png(m) -> bytes:
@@ -2342,6 +2347,11 @@ def move_erase_inputs(inputs: dict) -> dict:
     return {"feature": "erase_region", **({"confirmed": True} if inputs.get("confirmed") else {})}
 
 
+def _has_alpha(image) -> bool:
+    # Includes palette transparency and grayscale/RGB color keys.
+    return "A" in image.getbands() or "transparency" in image.info
+
+
 async def _submit_paste(inputs: dict) -> str:
     req, box, orig = await clipped_paste(inputs)  # 400 on an empty/out-of-bounds box, before anything is sent
     import numpy as np
@@ -2353,7 +2363,15 @@ async def _submit_paste(inputs: dict) -> str:
     mask = mask_png(m)
     from PIL import Image
     with Image.open(io.BytesIO(orig)) as img:
-        crop = img.convert("RGB").crop((box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"]))
+        region = img.crop((box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"]))
+        if _has_alpha(img):
+            # Only the temporary upload gets a white backing. Converting directly
+            # to RGB would reveal hidden colors, including in the context margin.
+            rgba = region.convert("RGBA")
+            crop = Image.new("RGB", region.size, "white")
+            crop.paste(rgba, mask=rgba.getchannel("A"))
+        else:
+            crop = region.convert("RGB")
         buf = io.BytesIO()
         crop.save(buf, format="PNG")
     sub = {**region_inputs(inputs, box), "image": _save_input(buf.getvalue(), "crop")}
@@ -2386,9 +2404,31 @@ async def _submit_move(inputs: dict) -> str:
 
 def paste_result(orig: bytes, mask: bytes, box: dict, result: bytes) -> bytes:
     """touchGraph: ImageScale(result -> crop size, bicubic) + ImageCompositeMasked(original, at crop, crop mask)."""
-    dest = _rgb(orig)
-    src = _rgb(result, (box["w"], box["h"]))
-    return _png(composite(dest, src, box["x"], box["y"], mask_array(mask, (box["w"], box["h"]))))
+    from PIL import Image
+    size = box["w"], box["h"]
+    pos = box["x"], box["y"]
+    with Image.open(io.BytesIO(orig)) as image:
+        transparent = _has_alpha(image)
+        dest = image.convert("RGBA" if transparent else "RGB")
+    coverage = _mask_alpha(mask, size).point(lambda a: 255 - a)
+    with Image.open(io.BytesIO(result)) as image:
+        patch = image.convert("RGBA" if _has_alpha(image) else "RGB")
+    if patch.size != size:
+        # Resize before dropping alpha so hidden colors cannot bleed into edges.
+        patch = patch.resize(size, Image.BICUBIC)
+    if patch.mode == "RGBA":
+        # Coverage is the product of the brush and returned opacity, rounded to 8 bits.
+        coverage = Image.composite(patch.getchannel("A"), Image.new("L", size, 0), coverage)
+        patch = patch.convert("RGB")
+    if transparent:
+        # Source-over prevents hidden RGB in clear pixels from tinting feathered edges.
+        patch.putalpha(coverage)
+        dest.alpha_composite(patch, dest=pos)
+    else:
+        dest.paste(patch, pos, coverage)
+    buf = io.BytesIO()
+    dest.save(buf, format="PNG")
+    return buf.getvalue()
 
 
 def move_result(orig: bytes, m, grown, box: dict, src_box: dict, to: dict, erased: bytes) -> bytes:
