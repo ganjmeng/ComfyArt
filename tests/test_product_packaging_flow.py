@@ -637,8 +637,13 @@ REVIEW_LOCALE = {
         "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
     },
 }
+REFERENCE_CROP_LOCALE = {
+    "zh": "未能准备裁切或镜像参考图，未发送消息或生成请求。请检查静态原图和当前对话。",
+    "en": "Could not prepare the cropped or flipped reference. No message or generation was sent. Check the static image and active chat.",
+}
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
+           "agent.referenceCropFailed": REFERENCE_CROP_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
            "wsErr.userRatioUnsupported": RATIO_REFUSAL_LOCALE_994[lang],
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
