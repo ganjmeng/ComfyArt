@@ -2165,6 +2165,22 @@ def _quote_call_keys(name: str, args: dict, model_args: dict | None, chat_id: st
     return key, raw_key
 
 
+def _video_batch_conflict(items: list[dict]) -> tuple[dict | None, dict | None]:
+    """Return the owning tool call and the first actionable video input error."""
+    for item in items:
+        if item["name"] == "generate_video":
+            if problem := video_input_error(item["args"]):
+                return item, problem
+        elif item["name"] == QUOTE_TOOL:
+            steps = item["args"].get("steps")
+            for step in steps if isinstance(steps, list) else ():
+                if (isinstance(step, dict) and step.get("tool") == "generate_video"
+                        and step.get("fallback") is not True and isinstance(step.get("arguments"), dict)):
+                    if problem := video_input_error(step["arguments"]):
+                        return item, problem
+    return None, None
+
+
 class _PlanGate:
     """#235: after the user presses 开始, only the quoted calls may run.
 
@@ -3368,8 +3384,25 @@ class LocalLlmProvider(AgentProvider):
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
                 viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
 
+        # Inspect the whole batch before a strict gate can filter out a bad
+        # call and let an already-approved sibling through.
+        conflict, problem = _video_batch_conflict(parsed)
+        if conflict is not None:
+            quote_item = None  # The blocked plan must never be priced or started.
+
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
+            if conflict is not None and (it["name"] == QUOTE_TOOL or it["name"] in PAID_TOOLS):
+                # One conflict is one failure for the loop's stall detector.
+                packet = problem if it is conflict else {
+                    "kind": "batchSkipped", "status": "skipped", "submitted": False,
+                    "charged": False, "fallback_blocked": True,
+                    "note": "Resolve the video input conflict before starting this batch.",
+                }
+                chunks[i] = await self._emit_result(
+                    it, json.dumps(packet, ensure_ascii=False), emit=emit, done=done,
+                    lang=lang, is_error=it is conflict, detail="" if it is conflict else "cancelled")
+                continue
             if it.get("reject"):
                 chunks[i] = await self._emit_result(
                     it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)
@@ -3438,22 +3471,8 @@ class LocalLlmProvider(AgentProvider):
         # for the same steps is what looped (Start -> same card). Anything outside the plan still is.
         covered = (quote_item is None and bool(paid) and gate.strict
                    and not any(gate.blocks(it["name"], it["args"], it.get("model_args")) for it in paid))
-        # A zero-unit refusal is not approval. Check both the plan and the calls in
-        # this message before starting any paid sibling or consuming a previous quote.
         steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, run) if quote_item else []
-        video_args = [it["args"] for it in paid if it["name"] == "generate_video"]
-        video_args.extend(st["arguments"] for st in steps if isinstance(st, dict)
-                          and st.get("tool") == "generate_video" and st.get("fallback") is not True
-                          and isinstance(st.get("arguments"), dict))
-        invalid = next((error for args in video_args if (error := video_input_error(args))), None)
-        if invalid:
-            # Return a tool error so the agent can clarify the conflicting request.
-            # This isn't a failed provider call or a reason to terminate the turn.
-            for i, it in enumerate(parsed):
-                if chunks[i] is None and (it["name"] == QUOTE_TOOL or it["name"] in PAID_TOOLS):
-                    chunks[i] = await self._emit_result(
-                        it, json.dumps(invalid, ensure_ascii=False), emit=emit, done=done, lang=lang, is_error=True)
-        elif covered:
+        if covered:
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (
                 single and (not gate.strict or paid[0].get("needs_image_confirmation"))):

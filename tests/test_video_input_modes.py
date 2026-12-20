@@ -113,24 +113,30 @@ async def test_valid_video_inputs_reach_quote_and_relay_unchanged(inputs, downst
     assert args == expected
 
 
-@pytest.mark.parametrize("explicit", [True, False], ids=["explicit-plan", "implicit-call"])
-async def test_invalid_video_inputs_stop_local_dispatch(explicit, monkeypatch):
+@pytest.mark.parametrize("mode", ["explicit-plan", "implicit-call", "strict-gate"])
+async def test_invalid_video_inputs_stop_local_dispatch(mode, monkeypatch):
     provider = LocalLlmProvider(base_url=lambda: "http://offline.invalid/v1")
     turn = TurnRequest(chat_id="video-input-test", user_text="Make a video", lang="en",
                        mcp_endpoint="http://offline.invalid/mcp", model="test")
     args = {"prompt": "Make a video", "last_frame": LAST}
-    valid = {"prompt": "Make another video"}
-    calls = [(ACTION, args)]
-    if explicit:
-        steps = [{"tool": ACTION, "arguments": params} for params in (args, valid)]
-        calls = [("quote_plan", {"steps": steps}), (ACTION, valid)]
+    siblings = [(ACTION, {"prompt": prompt}) for prompt in ("Pan left", "Pan right")]
+    fault = (ACTION, args)
+    if mode == "explicit-plan":
+        steps = [{"tool": name, "arguments": params} for name, params in [fault, *siblings]]
+        fault = ("quote_plan", {"steps": steps})
+    calls = [siblings[0], fault, siblings[1]]
     tools = [{"id": str(i), "function": {"name": name, "arguments": json.dumps(params)}}
              for i, (name, params) in enumerate(calls)]
     confirm, price, dispatch = AsyncMock(), AsyncMock(), AsyncMock()
     monkeypatch.setattr(provider, "_confirm_plan", confirm)
     monkeypatch.setattr(provider, "_price_one", price)
     monkeypatch.setattr(provider, "_emit_mcp", dispatch)
-    gate = _PlanGate(turn.chat_id)
+    strict = mode == "strict-gate"
+    gate = _PlanGate(turn.chat_id, scope={} if strict else None)
+    if strict:
+        monkeypatch.setattr(gate, "blocks", Mock(side_effect=lambda name, args, raw: "last_frame" in args))
+    allow = Mock()
+    monkeypatch.setattr(gate, "allow", allow)
     messages, done = [], []
     emit = AsyncMock()
 
@@ -143,15 +149,22 @@ async def test_invalid_video_inputs_stop_local_dispatch(explicit, monkeypatch):
     confirm.assert_not_called()
     price.assert_not_called()
     dispatch.assert_not_called()
-    assert not gate.strict
+    allow.assert_not_called()
     assert result is None
     assert not done
     assert [message["tool_call_id"] for message in messages] == [tool["id"] for tool in tools]
     for message in messages:
         assert message["role"] == "tool"
-        assert_blocked(json.loads(message["content"]))
+        packet = json.loads(message["content"])
+        if message["tool_call_id"] == "1":
+            assert_blocked(packet)
+        else:
+            assert packet["kind"] == "batchSkipped"
+            assert packet["status"] == "skipped"
+            assert packet["submitted"] is False
+            assert packet["charged"] is False
     events = [call.args[0] for call in emit.await_args_list]
     assert all(event.t != "delta" for event in events)
-    assert [event.id for event in events if event.t == "tool_result" and event.is_error] == [
-        tool["id"] for tool in tools
-    ]
+    assert {event.id: event.is_error for event in events if event.t == "tool_result"} == {
+        "0": False, "1": True, "2": False,
+    }
