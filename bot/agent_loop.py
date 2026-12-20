@@ -1181,7 +1181,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             return current_frames(turn.chat_id)
 
         pre = sc_mod.check(ctx.goal, ctx.blocks, review_frames=review_frames)
-        if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
+        if handle.stop_requested or not pre.applies or not (pre.placed_ids or pre.exported_artboards):
             return pre
         args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
         if not pre.from_native_export and pre.candidate_ids:
@@ -1216,13 +1216,13 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         verified = data.get("verified_text_ids")
         verified_ids = {sid for sid in verified if isinstance(sid, str)} if isinstance(verified, list) else None
         unavailable = None
-        if final and states:
+        if final and states and not handle.stop_requested:
             saved = {frame: export.saved_png for frame, export in pre.artboard_exports.items()
                      if export.saved_png is not None and states.get(frame) == export}
             if saved:
                 unavailable = await to_thread(_unavailable_saved_exports, saved)
         layers = None
-        if pre.from_native_export and (pre.generated or pre.goal.layout_layers):
+        if not handle.stop_requested and pre.from_native_export and (pre.generated or pre.goal.layout_layers):
             # The revision response only contains frames, not their children or generated images.
             try:
                 child_ids = [sid for children in pre.goal.layout_layers.values() for sid in children]
@@ -1243,9 +1243,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                             unavailable_export_ids=unavailable, review_frames=review_frames)
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
-                     closing_reply: str | None = None) -> TurnResult:
-        check = await goal_check(final=True)
-        if stop.code == "stuck:repeat" and handle.stop_requested:
+                     closing_reply: str | None = None, stopped_check: sc_mod.SelfCheck | None = None) -> TurnResult:
+        check = stopped_check or await goal_check(final=True)
+        # Stop can close the session or race a successful final canvas response.
+        if handle.stop_requested and stop.code in {"done", "stuck:repeat", "stuck:self_check_failed"}:
             stop = Stop(StopReason.USER_STOP, step=stop.step)
         if stop.reason == StopReason.DONE and (check.from_native_export or closing_reply is not None) and not check.passed:
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
@@ -1442,8 +1443,11 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 await rec_emit(BotEvent(t="delta", text=content))
             if not tool_calls:
                 check = await goal_check()
-                # Never stream a completion claim before checking counted deliveries.
-                defer = check.from_native_export or (check.applies and (check.counted_delivery or check.by_kind))
+                if handle.stop_requested:
+                    return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps), stopped_check=check)
+                # Legacy receipts with placements also require a second live check.
+                defer = check.from_native_export or (
+                    check.applies and bool(check.counted_delivery or check.by_kind or check.placed_ids))
                 if content and not defer:
                     await rec_emit(BotEvent(t="delta", text=content))
                 if check.applies and not check.passed:
