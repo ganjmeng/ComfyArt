@@ -242,3 +242,70 @@ async def test_unread_skill_does_not_spin_on_discarded_writes(monkeypatch):
     assert rig.mcp == [("skill", read)]
     assert result.run["stop"]["reason"] == "stuck"
     assert len(rig.requests) == 4
+
+
+@pytest.mark.parametrize("budget_loop", [True, False])
+async def test_native_follow_up_filters_catalog_and_rejects_stale_calls(bot_client, fake_provider, monkeypatch, budget_loop):
+    from ComfyArt.bot.providers import TurnHandle
+    from conftest import wait_bot_done
+    from test_bot_send import _chat
+
+    chat_id = (await _chat(bot_client))["id"]
+
+    async def send(text, **fields):
+        response = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/send", json={"text": text, **fields})
+        assert response.status == 200
+        await wait_bot_done(bot_client, chat_id)
+        return fake_provider.last_turn
+
+    await send("Design a stamp.", skill="Packaging", skill_id="stamp-kit")
+    turn = await send("只用原生图层。加上校验标记。")
+    assert "Output lock:" not in turn.user_text
+    edit = {"text": "OK"}
+    gen = {"prompt": "stamp"}
+    batch = calls(("quote_plan", {"steps": [{"tool": "generate_image", "arguments": gen}]}),
+                  ("generate_image", gen), ("add_text", edit))
+    rig = Rig(monkeypatch, lambda _, n: reply("OK") if n else batch, policy={"agent.budget_loop": budget_loop})
+    catalogs = []
+    request = rig.p._request_json
+
+    async def capture(*args, **kwargs):
+        body = kwargs.get("json_body") or {}
+        if "tools" in body:
+            catalogs.append({t["function"]["name"] for t in body["tools"]})
+        return await request(*args, **kwargs)
+
+    async def no_price(*args, **kwargs):
+        pytest.fail("native follow-up must not price a generation")
+
+    monkeypatch.setattr(rig.p, "_request_json", capture)
+    monkeypatch.setattr(rig.p, "_price_call", no_price)
+    monkeypatch.setattr(rig.p, "_price_one", no_price)
+    events = []
+
+    async def emit(event):
+        events.append(event)
+
+    turn.model = "m"
+    turn.mcp_endpoint = "http://x/mcp"
+    turn.project_id = "local"
+    res = await rig.p.send(turn, emit, TurnHandle())
+    assert not res.error
+    assert catalogs and all("add_text" in c and not c.intersection({"quote_plan", "generate_image"}) for c in catalogs)
+    assert rig.mcp == [("add_text", edit)] and not rig.confirms
+    stopped = {e.name for e in events if e.t == "tool_result" and e.detail == "cancelled" and e.not_dispatched}
+    assert stopped == {"quote_plan", "generate_image"}
+
+
+def test_native_follow_up_requires_current_instruction_and_eligible_selection():
+    from ComfyArt.bot.skill_output import native_follow_up
+
+    goal = "只用原生图层。加上校验标记。"
+    assert native_follow_up({"skill_id": "logo-abstract"}, goal)
+    assert native_follow_up({"name": "LinkedIn Banner"}, goal)
+    assert native_follow_up({"skill_id": "包装设计"}, goal)
+    assert not native_follow_up({"name": "包装设计"}, goal)
+    assert not native_follow_up({"skill_id": "meta-ads-creative-director"}, goal)
+    assert not native_follow_up(None, goal)
+    assert not native_follow_up(IMPORTED, "Create a new photo.")
+    assert not native_follow_up(IMPORTED, "标题是「只用原生图层」。")

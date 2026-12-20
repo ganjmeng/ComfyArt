@@ -38,6 +38,7 @@ class TurnRequest:
     owner_id: str = "local"
     workspace_id: str = "local"
     project_id: str = "local"   # #391: on agent_runs + run logs (locked naming)
+    native_follow_up: bool = False  # Explicit request in this turn on a previously selected skill.
 
 
 @dataclass

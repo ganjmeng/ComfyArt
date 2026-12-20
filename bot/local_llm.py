@@ -1005,6 +1005,11 @@ _KNOWN_TOOLS = frozenset((*CORE_MCP_TOOLS, QUOTE_TOOL))
 _NATIVE_EXCLUDED = PAID_TOOLS | {QUOTE_TOOL, "list_models", "wait_generation"}
 
 
+def _native_turn(turn: TurnRequest) -> bool:
+    return getattr(turn, "native_follow_up", False) or has_native_lock(
+        getattr(turn, "user_text", ""), getattr(turn, "goal_text", ""))
+
+
 def _known_tool(name: str) -> bool:
     return _tool_base(name) in _KNOWN_TOOLS
 
@@ -4175,7 +4180,7 @@ class LocalLlmProvider(AgentProvider):
         accepted_single = 0  # #707: a second generate in the same step is still the extra call
         run_for_plan = loop.get("run")
         chat_id = getattr(turn, "chat_id", "") or ""
-        native = has_native_lock(getattr(turn, "user_text", ""), getattr(turn, "goal_text", ""))
+        native = _native_turn(turn)
         # Every argument in a batch predates the user's answer, regardless of call order.
         asking = _batch_asks_user(tool_calls)
         reading = _reading_selected_skill(tool_calls, run_for_plan, skill_cache)
@@ -5051,7 +5056,7 @@ class LocalLlmProvider(AgentProvider):
 
                 tools = self._build_tools(
                     await self._mcp_list_tools(session, turn.mcp_endpoint)) if turn.mcp_endpoint else []
-                native = has_native_lock(turn.user_text, turn.goal_text)
+                native = _native_turn(turn)
                 if native:
                     tools = [t for t in tools if _tool_base(t["function"]["name"]) not in _NATIVE_EXCLUDED]
                 elif tools:  # #235 synthetic tool: not an MCP tool, so external agents never see it

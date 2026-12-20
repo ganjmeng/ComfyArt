@@ -30,6 +30,7 @@ class _TurnState:
         self.handle = handle
         self.chat_id = chat_id
         self.skill_id = ""
+        self.prior_skill: dict | None = None
         self.html_ids: set[str] = set()
         self.message_id = message_id
         self.blocks: list[dict] = []
@@ -324,13 +325,15 @@ def unverified_write_notice(blocks: list[dict]) -> dict | None:
 
 def _replay_history(chat_id: str, current_message_id: str, *, state: _TurnState | None = None) -> list[dict]:
     rows = _replay_uploads(chat_store.list_messages(chat_id))
+    current = next((r for r in rows if r["id"] == current_message_id), None)
     if state is not None:
         # Includes this turn's parent. A queued chip cannot change a live run,
         # and a later name-only chip must clear any previous exact ID.
-        state.skill_id = next((str(b.get("skill_id") or "").strip()
-                               for row in reversed(rows) if row["role"] == "user"
-                               for b in reversed(row["blocks"]) if b.get("type") == "skill"), "")
-    current = next((r for r in rows if r["id"] == current_message_id), None)
+        source, chip = next(((row["id"], b) for row in reversed(rows) if row["role"] == "user"
+                             for b in reversed(row["blocks"]) if b.get("type") == "skill"), (None, {}))
+        state.skill_id = str(chip.get("skill_id") or "").strip()
+        parent = current.get("parent_id") if current else None
+        state.prior_skill = chip if source and parent and source != parent else None
     skip = {current_message_id}
     if current and current.get("parent_id"):
         skip.add(current["parent_id"])
@@ -538,7 +541,7 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
 
     # #238: external CLIs keep their own resumed session, but a cold start still needs
     # this history so the same token budget can be applied. They ignore it when resuming.
-    from ..bot.skill_output import selected_skill_id
+    from ..bot.skill_output import native_follow_up, selected_skill_id
     history = _replay_history(chat_id, state.message_id, state=state)
 
     comfy_mcp_argv = _comfy_mcp_argv()
@@ -560,6 +563,7 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                 comfy_mcp_argv=comfy_mcp_argv,
                 lang=lang,
                 goal_text=text,
+                native_follow_up=not resume_run_id and native_follow_up(state.prior_skill, text),
                 run_mode=run_mode,
                 resume_run_id=resume_run_id,
                 lease_owner=lease_owner,

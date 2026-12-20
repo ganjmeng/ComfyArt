@@ -1939,6 +1939,23 @@ def _explicit_native_request(text: object) -> bool:
     return any(_NATIVE_ONLY.fullmatch(part.strip()) for part in re.split(r"[。！？.!?，,；;\n]", words))
 
 
+def _native_medium(sid: str | None, imported: bool, text: str, preset_id: str) -> str:
+    if imported:
+        return _IMPORTED_NATIVE_LOCK if _explicit_native_request(text) else ""
+    if sid and is_single(sid, preset_id) and _native_only(sid, text):
+        return _NATIVE_LOCK
+    return ""
+
+
+def native_follow_up(chip: dict | None, goal: str) -> bool:
+    """Reuse only the delivered selection. The medium must come from this turn's own words."""
+    if not chip:
+        return False
+    key = str(chip.get("skill_id") or "").strip().casefold()
+    sid = resolve(key or chip.get("name"))
+    return bool(_native_medium(sid, bool(key and key != sid), goal, chip.get("preset_id") or ""))
+
+
 def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
              preset_id: str = "", *, selected_by_id: bool = False) -> str:
     """Declared Output lock, plus an explicit PROVISIONAL note when design has not
@@ -1948,13 +1965,13 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
     # own explicit medium can override their recipe. Never infer a board count.
     selected_id = str(name or "").strip().casefold() if selected_by_id else ""
     imported = bool(selected_id and selected_id != sid)
+    lock = _native_medium(sid, imported, user_text, preset_id)
     if imported:
-        if not _explicit_native_request(user_text):
+        if not lock:
             return ""
         sid = None
-    if imported or (sid and is_single(sid, preset_id) and _native_only(sid, user_text)):
+    if lock:
         from .self_check import deferred_preview_export
-        lock = _IMPORTED_NATIVE_LOCK if imported else _NATIVE_LOCK
         hint = (lock + "Follow the skill's visual direction, "
                 "but use create_frame and editable layers instead of image generation. "
                 "Honor the requested dimensions and inspect with view_canvas. ")
