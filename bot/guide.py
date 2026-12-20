@@ -11,6 +11,8 @@ IMAGE_PROMPT_RULES = (
     "When framing varies, keep actions within the requested shot. Describe crop landmarks only if no shot preset sets them. "
     "For requested edge lighting, say which contours it should separate from the background. "
     "Keep the same frame_direction in the quote and the corresponding generation call. "
+    "Match requested_frame_direction to wait results by job ID, never by completion order. "
+    "It describes the request. Inspect the resulting images before claiming the composition matches. "
     "For a follow-up view, reuse the actual canvas image ID in refs even if no new image is attached. "
     "When the subject must stay the same, describe visible attachment points relative to fixed features. "
     "When using references, state each image's assigned role in reference order. Separate visible details "

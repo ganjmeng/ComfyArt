@@ -397,11 +397,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if product_packaging.applies(args):
                 args = product_packaging.lock_request(args)
             from ..skill_param_guard import apply_frame_direction
-            args = apply_frame_direction(args)
+            replay = {}
+            args = apply_frame_direction(args, replay=replay)
             if is_portrait:
                 # portrait-studio set (portrait_studio_plan): the card's outfit / scene and the light and lens
                 # the reply lists, written into this image's prompt (api/mcp_tools/portrait.py).
-                args = portrait_studio.apply_plan(args, str(BOT_CHAT_ID.get() or ""))
+                args = portrait_studio.apply_plan(args, str(BOT_CHAT_ID.get() or ""), replay=replay)
         fallback_for = str(args.pop("fallback_for", "") or "")
         if approval:
             label = str(args.get("prompt") or args.get("to") or "")[:80]
@@ -415,6 +416,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if (action == "generate_image" and replay and result.get("ids")
+                and not result.get("cancelled") and not result.get("multi_angle_replay")):
+            # The agent needs to distinguish jobs sharing a prompt, including single-image variants.
+            result["requested_frame_direction"] = replay["frame_direction"]
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:

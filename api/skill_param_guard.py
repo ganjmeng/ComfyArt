@@ -475,11 +475,13 @@ def _restore_locks(locks: dict, frozen: dict) -> None:
         locks[key] = item
 
 
-def apply_frame_direction(args: dict) -> dict:
-    """Fold one image's composition into the prompt after any set-wide locks."""
+def apply_frame_direction(args: dict, *, replay: dict | None = None) -> dict:
+    """Fold composition once, optionally retaining the structured input for a later variant."""
     direction = args.pop("frame_direction", None)
     if isinstance(direction, str) and direction.strip():
         detail = " ".join(direction.split())
+        if replay is not None:
+            replay["frame_direction"] = detail
         args["prompt"] = f"{str(args.get('prompt') or '').rstrip()}\nFor this image only: {detail}"
     return args
 
