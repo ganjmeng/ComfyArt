@@ -92,6 +92,7 @@ def flatten_opaque(data: bytes) -> bytes:
         return data
     from PIL import Image
     from ..bot.ref_orientation import display_pixels
+    from .image_color import srgb_pixels
 
     try:
         with Image.open(io.BytesIO(data)) as img:
@@ -101,7 +102,7 @@ def flatten_opaque(data: bytes) -> bytes:
                 return data
             if img.mode == "P" and "transparency" not in img.info:
                 return data
-            rgba = display_pixels(img).convert("RGBA")
+            rgba = srgb_pixels(display_pixels(img)).convert("RGBA")
             base = Image.new("RGB", rgba.size, (255, 255, 255))
             base.paste(rgba, mask=rgba.getchannel("A"))
     except Exception:
@@ -118,6 +119,7 @@ def audit_cover_file(data: bytes, requested: tuple[int, int], *, save_format: st
     """Fit an opted-in image after the shared ratio and minimum-size checks."""
     from PIL import Image
     from ..bot.ref_orientation import display_pixels
+    from .image_color import srgb_pixels
     from .skill_size import RATIO_MODE, audit_file, size_notice
 
     result = audit_file(data, requested, RATIO_MODE)
@@ -156,8 +158,10 @@ def audit_cover_file(data: bytes, requested: tuple[int, int], *, save_format: st
                 (scaled_w, scaled_h), Image.Resampling.LANCZOS
             )
             fitted = scaled.crop((left, top, left + target_w, top + target_h))
-            if save_format == "JPEG" and fitted.mode not in ("RGB", "L"):
-                fitted = fitted.convert("RGB")
+            if save_format == "JPEG":
+                fitted = srgb_pixels(fitted)
+                if fitted.mode not in ("RGB", "L"):
+                    fitted = fitted.convert("RGB")
             fitted.save(output, format=save_format)
     except (OSError, ValueError):
         notice = size_notice(requested, None)

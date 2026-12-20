@@ -8,6 +8,7 @@ from PIL import Image, ImageOps
 
 from ._common import app_path, routes, view_path
 from .bot_media import VIDEO_EXT, video_frames
+from .image_color import srgb_pixels
 from .svg_image import isolated_admit, read_limited
 
 SIZES = (256, 512, 1024)
@@ -26,7 +27,7 @@ def thumb_for(url: str, max_edge: int) -> str:
     size = _size(max_edge)
     video = src.lower().endswith(VIDEO_EXT)
     st = os.stat(src)
-    key = hashlib.sha1(f"{src}|{st.st_size}|{st.st_mtime_ns}|{size}".encode()).hexdigest()
+    key = hashlib.sha1(f"srgb-v1|{src}|{st.st_size}|{st.st_mtime_ns}|{size}".encode()).hexdigest()
     dest = app_path("thumbs", f"{key}.webp")
     if os.path.isfile(dest):
         return dest
@@ -34,6 +35,7 @@ def thumb_for(url: str, max_edge: int) -> str:
         if not video and not getattr(im, "is_animated", False) and max(im.size) <= size * SKIP_FACTOR:
             return src
         im = ImageOps.exif_transpose(im)
+        im = srgb_pixels(im, preview_edge=size)
         im = im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
         im.thumbnail((size, size), Image.LANCZOS)
         os.makedirs(os.path.dirname(dest), exist_ok=True)

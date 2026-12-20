@@ -1,0 +1,95 @@
+import base64
+import io
+import struct
+
+import pytest
+from PIL import Image
+
+from ComfyArt.api.bot_media import planner_jpeg
+from ComfyArt.api.thumbs import thumb_for
+
+
+def _swapped_primaries():
+    """An RGB profile with the red and green primaries interchanged, built offline."""
+    cms = pytest.importorskip("PIL.ImageCms")
+    profile = bytearray(cms.ImageCmsProfile(cms.createProfile("sRGB")).tobytes())
+    count, = struct.unpack_from(">I", profile, 128)
+    tags = {bytes(profile[i:i+4]): i + 4 for i in range(132, 132 + 12 * count, 12)}
+    r, g = tags[b"rXYZ"], tags[b"gXYZ"]
+    profile[r:r+8], profile[g:g+8] = profile[g:g+8], profile[r:r+8]
+    return bytes(profile)
+
+
+@pytest.mark.parametrize("ext,alpha", [("jpg", 255), ("png", 128)])
+def test_reference_previews_use_display_colors(fresh_user_dir, ext, alpha):
+    path = fresh_user_dir / "output" / f"study.{ext}"
+    path.parent.mkdir(exist_ok=True)
+    source = Image.new("RGBA", (480, 360), (210, 62, 37, alpha))
+    exif = Image.Exif()
+    exif[274] = 6
+    if ext == "jpg":
+        source = source.convert("RGB")
+    source.save(path, icc_profile=_swapped_primaries(), exif=exif, quality=100)
+    original = path.read_bytes()
+    planned = planner_jpeg(original)
+    target = (62, 210, 37)
+    with Image.open(io.BytesIO(base64.b64decode(planned["data"]))) as preview:
+        assert preview.size == (360, 480)
+        matte = tuple(round((v * alpha + 229 * (255 - alpha)) / 255) for v in target)
+        assert preview.getpixel((100, 100)) == pytest.approx(matte, abs=6)
+        assert not preview.info.get("icc_profile")
+    with Image.open(thumb_for(f"/api/view?filename={path.name}&type=output", 256)) as thumb:
+        assert thumb.size == (192, 256)
+        assert thumb.convert("RGBA").getpixel((96, 128)) == pytest.approx((*target, alpha), abs=6)
+        assert not thumb.info.get("icc_profile")
+    assert path.read_bytes() == original
+
+
+def test_unreadable_profile_keeps_the_ordinary_preview():
+    def encode(profile):
+        buf = io.BytesIO()
+        Image.new("RGB", (80, 60), "#2f7a86").save(buf, "PNG", icc_profile=profile)
+        return planner_jpeg(buf.getvalue())
+
+    assert encode(b"not an ICC profile") == encode(None)
+
+
+def test_delivery_converts_before_white_matte_and_jpeg_encoding():
+    from ComfyArt.api.image_delivery import audit_cover_file, flatten_opaque
+
+    profile = _swapped_primaries()
+    buf = io.BytesIO()
+    Image.new("RGBA", (480, 360), (210, 62, 37, 128)).save(buf, "PNG", icc_profile=profile)
+    with Image.open(io.BytesIO(flatten_opaque(buf.getvalue()))) as flat:
+        assert flat.mode == "RGB"
+        assert flat.getpixel((0, 0)) == pytest.approx((158, 232, 146), abs=3)
+    buf = io.BytesIO()
+    Image.new("RGB", (480, 360), (210, 62, 37)).save(buf, "PNG", icc_profile=profile)
+    source = buf.getvalue()
+    assert flatten_opaque(source) == source
+    fitted = audit_cover_file(source, (240, 180), save_format="JPEG")["fitted"]
+    with Image.open(io.BytesIO(fitted)) as cover:
+        assert cover.size == (240, 180)
+        assert cover.getpixel((120, 90)) == pytest.approx((62, 210, 37), abs=6)
+
+
+def test_color_control_uses_visible_oriented_reference():
+    from ComfyArt.api.refprep import process_bytes
+
+    exif = Image.Exif()
+    exif[274] = 6
+    profile = _swapped_primaries()
+    outputs = []
+    for hidden in ("#00ff00", "#000000"):
+        img = Image.new("RGBA", (384, 256), hidden)
+        img.putalpha(0)
+        img.paste((210, 62, 37, 255), (0, 0, 192, 256))
+        buf = io.BytesIO()
+        img.save(buf, "PNG", icc_profile=profile, exif=exif)
+        outputs.append(process_bytes(buf.getvalue(), "color", res=384))
+    assert outputs[0] == outputs[1]
+    with Image.open(io.BytesIO(outputs[0])) as control:
+        assert control.size == (256, 384)
+        assert control.getpixel((64, 64)) == pytest.approx((62, 210, 37), abs=3)
+        assert control.getpixel((64, 320)) == (229, 229, 229)
+        assert not control.info.get("icc_profile")
