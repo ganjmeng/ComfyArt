@@ -6,6 +6,8 @@ console.log(JSON.stringify({
   spec: gifSpec({ gif: { output_format: 'gif', frame_count: 4, frame_duration_ms: 40 } }),
   none: gifSpec({}),
   gif: placedFile('ws_abc_0.gif', 'poster', false),
+  webp: placedFile('clip.webp', 'motion', false),
+  mp4: placedFile('clip.mp4', 'motion.MP4', true),
   png: placedFile('ws_abc_0.png', 'poster', false),
   jpg: placedFile('photo.jpg', 'poster', false),
   jpeg: placedFile('photo.JPEG', 'poster', false),

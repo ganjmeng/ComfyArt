@@ -56,8 +56,9 @@ export function placedFile(filename: string, name: string, video: boolean): { na
   const svg = !video && lower.endsWith('.svg')
   const webp = !video && lower.endsWith('.webp')
   const jpeg = !video && (lower.endsWith('.jpg') || lower.endsWith('.jpeg'))
+  const suffix = gif ? '.gif' : webp ? '.webp' : video && lower.endsWith('.mp4') ? '.mp4' : ''
   return {
-    name: gif && !name.toLowerCase().endsWith('.gif') ? `${name}.gif` : name,
+    name: suffix && !name.toLowerCase().endsWith(suffix) ? name + suffix : name,
     mimeType: video ? 'video/mp4' : gif ? 'image/gif' : svg ? 'image/svg+xml' : webp ? 'image/webp' : jpeg ? 'image/jpeg' : 'image/png',
     isAnimated: video || gif || webp,
   }
