@@ -1116,3 +1116,40 @@ async def test_agent_edit_format_survives_regeneration(app_url, mock_ws):
             assert [(m, body.get("output_format")) for m, body in mock_ws["submits"]] == [(edit, "jpeg")] * 2
         finally:
             await browser.close()
+
+
+@pytest.mark.parametrize("with_ref", [False, True], ids=["text-to-image", "edit"])
+async def test_agent_nano_banana_3_transparent_background(app_url, mock_ws, with_ref):
+    import folder_paths
+
+    model = "google/nano-banana-3/text-to-image"
+    prompt = "Render a copper enamel seal."
+    args = {"prompt": prompt, "model": model, "background": "transparent"}
+    expected_model = model
+    if with_ref:
+        name = "alpha-seal.png"
+        (folder_paths.STATE["base"] / "input" / name).write_bytes(mock_ws["png"])
+        args["refs"] = [f"/api/view?filename={name}&type=input"]
+        expected_model = "google/nano-banana-3/edit"
+
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page()
+            await page.add_init_script("localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=agent-native-alpha&new=1")
+            await page.locator(".tl-canvas").wait_for()
+            await page.wait_for_function("model => window.__comfyartE2E?.listed().includes(model)", arg=model)
+            result = await page.evaluate("args => window.__comfyartE2E.command('generate_image', args)", args)
+            assert result["ok"], result
+            [(submitted_model, payload)] = mock_ws["submits"]
+            assert submitted_model == expected_model
+            if with_ref:
+                assert len(payload["images"]) == 1
+            assert payload["output_format"] == "png"
+            assert payload["background"] == "transparent"
+            assert prompt in payload["prompt"]
+            assert "white background" not in payload["prompt"].lower()
+            assert "opaque background" not in payload["prompt"].lower()
+        finally:
+            await browser.close()

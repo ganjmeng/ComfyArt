@@ -592,6 +592,8 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
         if isinstance(maybe, dict):
             choice = maybe
         inputs = {**inputs, **{k: v for k, v in payload.items() if k in _PRICE_KEYS or k in ("images", "width", "height")}}
+        if tool == "generate_image" and payload.get("background") == "transparent":
+            inputs["background"] = "transparent"
         # #956 / #957: units follow the validated args (e.g. packaging/portrait lock count to 1).
         if "count" in payload or "n" in payload:
             units = units_of(tool, {**args, **{k: payload[k] for k in ("count", "n") if k in payload}})

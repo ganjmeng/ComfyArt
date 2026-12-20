@@ -629,6 +629,11 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if (row.get("still_delivery") == RATIO_COVER and row.get("media", "image") == "image"
                 and args.get("size_lock") and not args.get("exact_size_pin")):
             args["size_lock_mode"] = RATIO_COVER
+    if action == "generate_image" and args.get("background") == "transparent":
+        target = (choice or {}).get("edit_model") or (choice or {}).get("model")
+        if conflict := _transparent_conflict(args, target):
+            return conflict
+        args = {**args, "output_format": "png"}
     # #825: page stashes model_choice on the gen card / GenInfo (Auto · name + hover reason).
     if choice and isinstance(choice, dict):
         args = {**args, "model_choice": {**choice, "note": note(choice) if choice.get("model") else (choice.get("fallback_reason") or {}).get("en", "")}}
@@ -1022,6 +1027,24 @@ def _current_user_text() -> str:
     return str((guard.goal_text if guard else "") or "")
 
 
+def _transparent_conflict(args: dict, model: str | None) -> dict | None:
+    """A fallback or skill pin must not turn a requested cutout into a flat image."""
+    if args.get("background") != "transparent":
+        return None
+    from ...bot.skill_output import output_of
+    target = _NANO_EDIT if _edit_image_count(args) else _NANO_T2I
+    if args.get("opaque_output") or (output_of(args.get("skill")) or {}).get("opaque"):
+        message = "当前交付要求不透明背景，请先确认是否更改要求。 / This delivery requires an opaque background. Confirm a change first."
+    elif args.get("output_format") not in (None, "png"):
+        message = "透明背景需要 PNG，请确认文件格式。 / A transparent background requires PNG. Confirm the file format."
+    elif model != target:
+        message = "当前模型不支持此透明背景选项，请先确认模型。 / This option requires Nano Banana 3 image generation or editing. Confirm the model first."
+    else:
+        return None
+    return {"status": "failed", "kind": "transparentBackgroundConflict", "submitted": False,
+            "generation_succeeded": False, "error": message, "user_message": message}
+
+
 def _edit_image_count(args: dict) -> int:
     """The page sends the base first, followed by the nonempty references."""
     return int(bool(args.get("base"))) + sum(bool(ref) for ref in args.get("refs") or [])
@@ -1236,6 +1259,10 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         if size_block is not None:
             return "", {"param_blocked": size_block}
     inputs = {k: v for k, v in clean.items() if k not in ("refs", "base", "ref_modes", "model", "auto_model", "edit_model")}
+    if action == "generate_image" and clean.get("background") == "transparent":
+        if conflict := _transparent_conflict(clean, model):
+            return "", {"param_blocked": conflict}
+        inputs["output_format"] = "png"
     if action == "edit_image" and model == _NANO_EDIT:
         # Quick edit has no source pixels at quote time. Use the same default on the page.
         inputs.setdefault("resolution", "1k")
@@ -1446,6 +1473,9 @@ SPECS: dict[str, dict] = {
                               "required": ["subject", "purpose", "subject_geometry", "appearance", "panels"]},
          "shot": {"type": "string", "enum": ["closeup", "half", "three_quarter", "full"],
                   "description": "portrait-studio only: the shot size of this one image"},
+         "background": {"type": "string", "enum": ["transparent"], "description":
+             "Only for a requested transparent PNG on Nano Banana 3 text-to-image or edit. "
+             "Omit for ordinary PNGs, opaque deliveries and other models."},
          "output_format": {"type": "string", "enum": ["png", "jpeg", "webp", "gif", "svg"]},
          "frame_count": {"type": "integer"}, "frame_duration_ms": {"type": "integer"},
          "complexity": {"type": "string", "enum": ["low", "medium", "high"]},

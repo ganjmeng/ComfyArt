@@ -220,13 +220,24 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   // Accept the requested ratio on this route only. Keep pixel-size inference unchanged.
   const edit = !video && (wantsRefs || args.base) && args.edit_model
     ? FEATURE_MODELS.image_edit?.find((m) => m.id === args.edit_model) : undefined
-  if (!video && wantsRefs) {
-    const conflict = nanoRefConflict(model.id, lockId || edit?.id, args.refs.length + Number(!!args.base))
+  const transparent = !video && args.background === 'transparent'
+  if (transparent && (gif || svg || args.opaque_output || (args.output_format && args.output_format !== 'png'))) {
+    throw new CanvasInputError(lang === 'zh' ? '透明背景需要 PNG，且不能同时要求不透明底。' : 'Transparent background requires PNG without opaque output.')
+  }
+  if (transparent && !wantsRefs && !args.base && model.id !== 'google/nano-banana-3/text-to-image') {
+    throw new CanvasInputError(lang === 'zh' ? '此透明背景选项需要使用 Nano Banana 3。' : 'Transparent background requires Nano Banana 3.')
+  }
+  if (!video && (wantsRefs || (transparent && args.base))) {
+    const selected = wantsRefs ? args.refs : []
+    const conflict = nanoRefConflict(model.id, lockId || edit?.id, selected.length + Number(!!args.base))
     if (conflict) throw new CanvasInputError(conflict)
     const target = lockId || (model.auto ? undefined : args.edit_model)
-    const plan = planImageInputs(model, args.refs, modes, !!args.base, target)
+    const plan = planImageInputs(model, selected, modes, !!args.base, target)
+    if (transparent && plan.route?.target !== 'google/nano-banana-3/edit') {
+      throw new CanvasInputError(lang === 'zh' ? '此透明背景选项需要使用 Nano Banana 3 Edit。' : 'Transparent background requires Nano Banana 3 Edit.')
+    }
     if (plan.overflow != null) {
-      throw new CanvasInputError(t('wsErr.editCapacity', plan.overflow, args.refs.length + plan.offset))
+      throw new CanvasInputError(t('wsErr.editCapacity', plan.overflow, selected.length + plan.offset))
     }
   }
   const nativeRatio = !video && typeof args.ratio === 'string' && extraImageRatios(edit ?? model).includes(args.ratio)
@@ -245,7 +256,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const imageResolution = args.edit_resolution ?? args.resolution
   const props = video
     ? { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? ratios[0], duration, resolution: videoResolution(args.resolution == null ? '' : String(args.resolution), model.resolutions, model.defaults?.resolution) }
-    : { prompt: String(args.prompt), workflow: model.id, ratio: imageRatio, ...(typeof imageResolution === 'string' && model.id.startsWith('google/nano-banana-3/') ? { resolution: imageResolution.toUpperCase() } : {}), count: svg ? 1 : Math.min(4, Math.max(1, Number(args.count) || 1)), ...(exactW && exactH ? { resolution: 'custom' as const, cw: exactW, ch: exactH } : {}) }
+    : { prompt: String(args.prompt), workflow: model.id, ratio: imageRatio, ...(transparent ? { transparent } : {}), ...(typeof imageResolution === 'string' && model.id.startsWith('google/nano-banana-3/') ? { resolution: imageResolution.toUpperCase() } : {}), count: svg ? 1 : Math.min(4, Math.max(1, Number(args.count) || 1)), ...(exactW && exactH ? { resolution: 'custom' as const, cw: exactW, ch: exactH } : {}) }
   const media = video ? [...refUrls(editor, args.reference_images), ...refUrls(editor, args.reference_videos), ...refUrls(editor, args.reference_audios)] : []
   const motion = video && args.motion_video ? refUrls(editor, [args.motion_video])[0] : null
   const speech = video && args.speech_audio ? refUrls(editor, [args.speech_audio])[0] : null

@@ -193,3 +193,30 @@ def test_single_output_requires_independent_compositions(refs):
     assert block["kind"] == "singleOutput" and block["submitted"] is False
     assert "count=1" in block["error"] and args["count"] == 3
     assert canvas.quote_route("generate_image", args, catalog=CATALOG) == ("", {"param_blocked": block})
+
+
+async def test_transparent_png_reaches_pricing_and_dispatch(monkeypatch):
+    from ComfyArt.api.mcp_tools import canvas
+    from ComfyArt.bot.plan_quote import build_quote
+
+    args = dict(model=PREFIX + "text-to-image", prompt="An enamel pin", background="transparent")
+    planned, sent = [], []
+
+    async def price(model, fields):
+        planned.append((model, fields["background"], fields["output_format"]))
+        return 0.05
+
+    async def capture(action, fields, *args, **kwargs):
+        sent.append((fields.get("edit_model") or fields["model"], fields["background"], fields["output_format"]))
+        return {"ids": ["shape:result"]}
+
+    monkeypatch.setattr(canvas, "submit_command", capture)
+    cases = [args, dict(args, refs=["shape:base"]), dict(args, output_format="jpeg"), dict(args, opaque_output=True)]
+    quote = await build_quote([{"tool": "generate_image", "arguments": case} for case in cases],
+                              "en", threshold=0, pricer=price, router=canvas.quote_route, models_for=lambda _: [])
+    assert quote.units == 2
+    for case in cases:
+        result = await canvas._relay_run("generate_image", dict(case), "", 1)
+        if case in cases[2:]:
+            assert result["kind"] == "transparentBackgroundConflict" and not result["submitted"]
+    assert sent == planned == [(PREFIX + endpoint, "transparent", "png") for endpoint in ("text-to-image", "edit")]
