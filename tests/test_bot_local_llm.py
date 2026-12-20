@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import json
+import pytest
 
 from ComfyArt.bot import lms
 from ComfyArt.bot.guide import CORE_MCP_TOOLS
@@ -141,9 +142,11 @@ class TestWaitLoop:
 
 
 class TestAgentLoop:
-    async def test_parallel_canvas_crops_send_tool_replies_before_images(self, monkeypatch):
+    @pytest.mark.parametrize("split_batch", [False, True], ids=["same-batch", "across-batches"])
+    async def test_parallel_canvas_crops_send_tool_replies_before_images(self, monkeypatch, split_batch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
         requests = []
+        mcp_widths = []
         crops = [{"ids": ["shape:board"], "max_px": width,
                   "crop": {"x": 10, "y": 10, "width": 400, "height": 100}}
                  for width in (280, 320, 390)]
@@ -153,19 +156,22 @@ class TestAgentLoop:
             for args in crops
         ]
 
+        retry = [dict(call, id="retry-" + call["id"]) for call in calls[:2]]
+        batches = [calls[:2], calls[2:]] if split_batch else [calls]
+        responses = iter(batches + [retry, []])
+
         async def fake_request(session, method, url, *, headers, json_body=None, timeout=120):
             if not url.endswith("/chat/completions"):
                 return {"result": {"tools": [{"name": "view_canvas"}]}}
             requests.append(json_body)
-            if len(requests) == 1:
-                return {"choices": [{"message": {"content": "", "tool_calls": calls}}]}
-            if len(requests) == 2:
-                retry = [dict(call, id="retry-" + call["id"]) for call in calls[:2]]
-                return {"choices": [{"message": {"content": "", "tool_calls": retry}}]}
+            tool_calls = next(responses)
+            if tool_calls:
+                return {"choices": [{"message": {"content": "", "tool_calls": tool_calls}}]}
             return {"choices": [{"message": {"content": "three crops reviewed"}}]}
 
         async def fake_call(session, endpoint, name, arguments):
             width = arguments["max_px"]
+            mcp_widths.append(width)
             return json.dumps({"width": width}), [f"https://example.com/crop-{width}.jpg"]
 
         monkeypatch.setattr(provider, "_request_json", fake_request)
@@ -176,18 +182,31 @@ class TestAgentLoop:
             _collect([]), TurnHandle())
 
         assert result.error == ""
-        first, second, third = requests
-        assert [message["role"] for message in first["messages"]] == ["system", "user"]
-        batch = second["messages"][2:]
-        assert [message["role"] for message in batch] == ["assistant"] + ["tool"] * 3 + ["user"] * 3
-        assert [message["tool_call_id"] for message in batch[1:4]] == ["crop-280", "crop-320", "crop-390"]
-        assert batch[4]["content"][1]["text"] == "[older screenshot omitted]"
-        assert [message["content"][1]["image_url"]["url"] for message in batch[5:]] == [
+        assert len(requests) == len(batches) + 2
+        assert [message["role"] for message in requests[0]["messages"]] == ["system", "user"]
+        messages = requests[-2]["messages"]
+        offset = 2
+        for calls_in_batch in batches:
+            count = len(calls_in_batch)
+            batch = messages[offset:offset + 1 + 2 * count]
+            assert [message["role"] for message in batch] == ["assistant"] + ["tool"] * count + ["user"] * count
+            assert [message["tool_call_id"] for message in batch[1:1 + count]] == [
+                call["id"] for call in calls_in_batch
+            ]
+            offset += len(batch)
+
+        screenshots = [message["content"][1] for message in messages[2:] if message["role"] == "user"]
+        assert screenshots[0]["text"] == "[older screenshot omitted]"
+        assert [part["image_url"]["url"] for part in screenshots[1:]] == [
             "https://example.com/crop-320.jpg", "https://example.com/crop-390.jpg"]
         # Only the omitted crop can be retried. The visible 320px one still deduplicates.
-        assert third["messages"][-1]["role"] == "user"
-        assert third["messages"][-1]["content"][1]["image_url"]["url"] == "https://example.com/crop-280.jpg"
-        assert "[unchanged]" in third["messages"][-2]["content"]
+        retried, unchanged, screenshot = requests[-1]["messages"][-3:]
+        assert [message["role"] for message in (retried, unchanged, screenshot)] == ["tool", "tool", "user"]
+        assert retried["tool_call_id"] == "retry-crop-280"
+        assert unchanged["tool_call_id"] == "retry-crop-320"
+        assert "[unchanged]" in unchanged["content"]
+        assert screenshot["content"][1]["image_url"]["url"] == "https://example.com/crop-280.jpg"
+        assert sorted(mcp_widths) == [280, 280, 320, 390]
 
     async def test_tool_call_then_answer(self, monkeypatch):
         provider = LocalLlmProvider(base_url=lambda: "http://x/v1")

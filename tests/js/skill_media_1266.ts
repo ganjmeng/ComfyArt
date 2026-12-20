@@ -87,7 +87,8 @@ async function main() {
   const args = { skill_image: result.skill_image, frame: frame.id, x: 4, y: 6, width: 50, height: 100,
     crop: { left: 0, top: 0, right: .5, bottom: 1 } }
   const place = async (input: object) => LAYOUT_HANDLERS.place_image(editor, input, () => {}, '') as { id: string }
-  const { id } = await measure('place', () => place(args))
+  const { id, ...receipt } = await measure('place', () => place(args))
+  assert.deepEqual(receipt, { crop_width_px: 1, crop_height_px: 2, scale_x: 50, scale_y: 50 })
   assert.equal(shapes.size, 2)
   assert.equal(assets.size, 1)
   const shape = shapes.get(id)
@@ -151,6 +152,14 @@ async function main() {
   assert.match(stale?.reason.message, /destination frame changed/)
   assert.equal(shapes.size, raceShapes + 1)
   assert.equal(assets.size, raceAssets + 1)
+
+  const { id: attachmentId, ...attachmentReceipt } = await place({
+    id: 'loose:0', _attached_image: asset.props.src, frame: frame.id,
+    x: 4, y: 6, width: 75.25, height: 120,
+    crop: { left: .125, top: 0, right: .75, bottom: 1 },
+  })
+  assert.ok(shapes.has(attachmentId))
+  assert.deepEqual(attachmentReceipt, { crop_width_px: 1.25, crop_height_px: 2, scale_x: 60.2, scale_y: 60 })
 
   const writes = shapes.size
   const assetCount = assets.size

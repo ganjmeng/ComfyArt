@@ -1,4 +1,4 @@
-/** Canvas-relative placement for panels and selection toolbars. */
+/** Expand-panel placement after the scale slider is released (#868 follow-up). */
 
 export const SIDE_GAP = 16
 export const CLEAR = 12
@@ -64,15 +64,23 @@ export function maxBottom(left: number, w: number, host: Host, obstacles: Rect[]
   return bottom
 }
 
-export function placeMediaToolbar(rect: Rect, { w, h }: Size, host: Host, obstacles: Rect[]) {
+// Zoom to selection normally leaves 64px above the content. A 44px bar and
+// 16px label fit there if we reduce the padding instead of hiding the name.
+export const selectionLabelGap = (top: number) => top < EDGE + 44 + 22 ? 18 : 22
+
+/** Prefer above the selection, falling back below only if the dock leaves room. */
+export function selectionToolbarPosition(container: HTMLElement, rect: Rect, { w, h }: Size) {
   const gap = 22
+  const host = container.getBoundingClientRect()
   const left = Math.max(EDGE, Math.min((rect.l + rect.r - w) / 2, host.width - w - EDGE))
-  const floor = maxBottom(left, w, host, obstacles, EDGE) - h
+  const floor = maxBottom(left, w, host, obstacleRects(container, host), EDGE) - h
   const above = rect.t - gap - h
   const below = rect.b + gap
-  // If neither side fits, keep the controls accessible inside the canvas.
-  const preferred = above < EDGE && below <= floor ? below : above
-  return { left, top: Math.max(EDGE, Math.min(preferred, floor)) }
+  if (above >= EDGE) return { left, top: Math.max(EDGE, Math.min(above, floor)) }
+  if (below <= floor) return { left, top: below }
+  const compact = rect.t - selectionLabelGap(rect.t) - h
+  // When even the compact row cannot fit, inset the lower row above the dock.
+  return { left, top: Math.max(0, compact >= 0 ? Math.min(compact, floor) : floor) }
 }
 
 function pickTop(preferredTop: number, left: number, size: Size, host: Host, obstacles: Rect[], edge: number): number | null {

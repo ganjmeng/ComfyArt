@@ -324,3 +324,59 @@ async def test_audio_only_turn_does_not_claim_images(bot_client, fake_provider, 
     prompt = fake_provider.last_turn.user_text
     assert "warm amber light" in prompt and "attached images" not in prompt
     assert ("selected skill" in prompt) == bool(skill)
+
+
+async def test_kit_preview_positions_count_document_pages_and_skip_missing_images(monkeypatch):
+    monkeypatch.setattr(bot_send, "ATTACH_MAX_COUNT", 4)
+    monkeypatch.setattr(bot_send, "read_document", lambda _: ("brief", 1, [{"data": "page"}]))
+    reads = []
+
+    def render(src):
+        reads.append(src)
+        if src == "missing":
+            raise FileNotFoundError(src)
+        return {"data": src}
+
+    monkeypatch.setattr(bot_send, "render_attachment", render)
+    refs = bot_send.parse_refs([{"src": "pose"}])
+    kits = bot_send.parse_kits([{"name": "A", "images": ["missing"]},
+                                {"name": "B", "images": ["outfit", "extra"]}])
+    images, lines = await bot_send.prepare_attachments(refs, kits, [{"name": "brief", "src": "doc"}])
+    assert reads == ["pose", "missing", "outfit"]
+    assert [im["data"] for im in images] == ["pose", "page", "outfit"]
+    assert "could not be attached: missing" in lines[-2]
+    assert "attached image 3: outfit" in lines[-1]
+    assert "not attached (limit): extra" in lines[-1]
+
+
+@pytest.mark.parametrize(("seconds", "fps", "times"), [
+    (2, 10, [1.8, 1.9, 0.0, 0.1]), (2, 1, [1.0, 0.0]), (3, 1, [2.0, 0.0, 1.0]),
+])
+async def test_loop_boundary_shows_actual_tail_then_head(fresh_user_dir, seconds, fps, times):
+    import base64
+    import io
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    args = {"url": _video(fresh_user_dir, seconds=seconds, fps=fps), "loop_boundary": True}
+    result = await view(args)
+    assert result["frames_at_s"] == times
+    assert result["loop_cut_after"] == len(times) // 2
+    with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as sheet:
+        w, h = sheet.width // 2, sheet.height // ((len(times) + 1) // 2)
+        for i, t in enumerate(times):
+            red = sheet.getpixel(((i % 2) * w + w // 2, (i // 2) * h + h // 2))[0]
+            assert red == pytest.approx(t * fps * 10, abs=6)
+    with pytest.raises(ValueError, match="loop_boundary"):
+        await view({**args, "start": 0})
+
+
+def test_loop_change_locates_a_local_jump_and_ignores_a_steady_ramp():
+    from ComfyArt.api.bot_media import loop_change
+
+    frames = [(i, Image.new("L", (80, 64), 10 * i)) for i in range(4)]
+    assert loop_change(frames) is None
+    for _, im in frames[2:]:
+        im.paste(210, (30, 16, 40, 24))
+    assert loop_change(frames) == {"box_px": [30, 16, 40, 24], "source_px": [80, 64],
+                                   "before": 10, "cut": 200, "after": 0}

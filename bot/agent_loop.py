@@ -1437,7 +1437,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             if not tool_calls:
                 check = await goal_check()
                 if check.applies and not check.passed:
-                    if not ctx.selfcheck_nudged and (not check.from_native_export or check.failed_placement_ids):
+                    # Never request a new paid generation to repair a paired delivery.
+                    # An existing in-flight job can still be awaited.
+                    if (not ctx.selfcheck_nudged and (not check.by_kind or check.in_flight)
+                            and (not check.from_native_export or check.failed_placement_ids)):
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
                         messages.append(_assistant_history_message(message, content or ""))

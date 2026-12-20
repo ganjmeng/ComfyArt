@@ -18,6 +18,53 @@ def test_missing_inputs_do_not_request_images():
     assert parse_goal("设计一张线框图").count == 1
 
 
+def test_reference_inputs_do_not_set_delivery_count():
+    assert parse_goal("用三张参考图生成一张海报").count == 1
+    assert parse_goal("Using three reference images, generate two posters.").count == 2
+    assert parse_goal("请生成三张参考图").count == 3
+    assert parse_goal("用三张参考图，仅交付 HTML 截图") == parse_goal("生成一张截图")
+    assert parse_goal("先检查品牌规范，再写两条文案") == parse_goal("写两条文案")
+    assert parse_goal("对照三张参考检查成品，不要生成视频，再生成两张海报").count == 2
+
+
+@pytest.mark.parametrize("brief", [
+    "核对画布上的印样。只审图，不生成、修改或上传。原简报如下。制作一张海报。",
+    "核对画布上的印样。只审图，不生成、修改或上传。",
+    "对照三张参考检查成品，不要生成",
+    "检查画布上的两张海报，不要生成图片。",
+    "Compare three reference images with the poster. Do not generate images.",
+    "只审图，检查插画的设计，不要生成。",
+    "只审图，检查画面是否清晰，不生成图片，写出改进建议。",
+    "Review only. Check the poster design. Do not generate images.",
+    "Review only. Original brief: Create one poster and one video.",
+])
+def test_review_only_skips_generation_check(brief):
+    assert parse_goal(brief) is None
+    assert not check(brief, []).applies
+
+
+@pytest.mark.parametrize("brief", [
+    "先审图，再生成两张海报",
+    "不要只审图，请执行原简报：制作两张海报。",
+    "只审图，不生成。然后生成两张海报",
+    "只审图，不生成。原简报：制作一张海报。\n本轮要求：请生成两张海报。",
+    "Review only. Original brief: Create one poster. Current request: Design two posters.",
+])
+def test_explicit_generation_after_review_is_checked(brief):
+    goal = parse_goal(brief)
+    assert goal is not None and (goal.kind, goal.count) == ("image", 2)
+    assert check(brief, []).missing == 2
+
+
+def test_review_with_explicit_export_or_html_delivery_is_checked():
+    png = check("只审图，不生成。原简报：制作一张海报。原简报结束。导出画板为 PNG。", [])
+    assert png.from_native_export and png.missing == 1
+
+    brief = "只审图。原简报：设计一张海报。\n本轮只交付 HTML。"
+    assert parse_goal(brief).kind == "html"
+    assert check(brief, []).missing == 1
+
+
 def test_explicit_html_delivery_requires_a_live_page():
     brief = "设计图评审平台，仅交付可离线操作的 HTML，包含两个视图。"
     placed = [{"type": "tool_result", "name": "place_html", "text": '{"id":"shape:h"}'}]
@@ -145,3 +192,36 @@ def test_user_cancel_is_skip():
               {"type": "tool_result", "name": "generate_image", "text": json.dumps({"cancelled": True})}]
     d = check("画 4 张猫", blocks).to_dict()
     assert d["self_check"] == "skip" and d["reason"] == "user_cancelled"
+
+
+@pytest.mark.parametrize("brief", [
+    "做一张竖版动态海报。已确认：3:4，6 秒静音循环。请按以上确认内容交付静帧和动态视频。",
+    "生成一张海报，再生成一段视频，两者均需交付。",
+    "Generate an image and a video.",
+])
+def test_still_and_video_delivery(brief):
+    image = gen_blocks(1)
+    video = [{"type": "tool_use", "name": "generate_video", "input": {}},
+             {"type": "tool_result", "name": "generate_video", "text": '{"ids":["v"]}'}]
+    done = {"type": "tool_result", "name": "wait_generation",
+            "text": '{"results":[{"id":"v","status":"done","shapes":["shape:v"]}]}'}
+    failed = dict(done, text='{"results":[{"id":"v","status":"error","error":"failed"}]}')
+    for blocks in (image, image + video + [failed], image + video + [done]):
+        sc = check(brief, blocks, ids(1))
+        assert sc.goal.kind == "video" and sc.missing == 1 and not sc.passed
+    timeout = {"type": "tool_result", "name": "wait_generation", "status": "error"}
+    pending = check(brief, video + image + [timeout], ids(1))
+    assert pending.in_flight and pending.pending_ids == ["v"]
+    both = image + video + [done]
+    other = dict(done, text='{"results":[{"id":"x","status":"done","shapes":["shape:x"]}]}')
+    assert not check(brief, both + [other], ids(1) | {"shape:x"}).passed
+    assert check(brief, both, {"shape:v"}).goal.kind == "image"
+    sc = check(brief, both, ids(1) | {"shape:v"})
+    assert sc.passed and sc.generated == 1 and sc.to_dict()["by_kind"]["video"]["placed_ids"] == ["shape:v"]
+
+
+def test_single_output_video_and_cover():
+    assert check("让选中的图动起来做成视频", []).goal.kind == "video"
+    assert check("为一段视频做一张封面图", gen_blocks(1)).passed
+    for brief in ("无需生成图片和视频，只交付 HTML", "Create an image and a video script"):
+        assert not check(brief, []).by_kind

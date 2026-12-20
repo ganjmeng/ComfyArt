@@ -1,6 +1,6 @@
 import {
   CLEAR, EDGE, PANEL_NARROW_W, PANEL_W, SIDE_GAP, VIEW_CLEAR,
-  expandBox, overlaps, placeExpandPanel, placeMediaToolbar, rightHandle, type Rect,
+  expandBox, overlaps, placeExpandPanel, rightHandle, type Rect,
 } from '../../src/ui/panelPlace'
 
 const box = (l: number, t: number, r: number, b: number): Rect => ({ l, t, r, b })
@@ -9,11 +9,6 @@ const host = { width: 1440, height: 900 }
 const tools: Rect = { l: 1440 - 16 - 200, t: 900 - 64 - 44, r: 1440 - 16, b: 900 - 64 }
 const dock: Rect = { l: 1440 / 2 - 260, t: 900 - 16 - 44, r: 1440 / 2 + 260, b: 900 - 16 }
 const obstacles = [tools, dock]
-
-// A tall selection used to flip the download button behind the bottom dock.
-const mediaBar = { w: 600, h: 54 }
-const toolbarTop = (bottom: number) => placeMediaToolbar(box(200, 10, 1000, bottom), mediaBar, host, obstacles).top
-if (toolbarTop(822) !== EDGE || toolbarTop(500) !== 522) throw new Error('Media toolbar placement')
 
 const roomy = box(500, 200, 740, 520)
 const leftOnly = box(400, 120, 1300, 700)

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useEditor, useValue, type TLImageShape, type TLShapeId } from 'tldraw'
 
 import { thumbUrl } from '../comfy'
@@ -11,12 +11,11 @@ import { FieldSelect } from './FieldSelect'
 import { FontPicker } from './FontPicker'
 import { Icons } from './icons'
 import { Popover } from './Popover'
-import { useOnlySelected, useSelectionRect } from './selection'
+import { selectionToolbarPosition } from './panelPlace'
+import { useElementSize, useOnlySelected, useSelectionRect } from './selection'
 import { Chips } from './Chips'
 import { t } from '../i18n'
 
-const GAP = 22
-const EDGE = 8
 const WEIGHTS: [number, string][] = [[100, 'Thin'], [300, 'Light'], [400, 'Regular'], [500, 'Medium'], [600, 'SemiBold'], [700, 'Bold'], [900, 'Black']]
 const SIZES = [12, 14, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128, 160, 200]
 const SIZE_NAMES: Record<number, string> = { 12: t('styleToolbars.small'), 16: t('common.default'), 20: t('styleToolbars.regular'), 32: t('styleToolbars.large'), 48: t('styleToolbars.xLarge'), 64: t('styleToolbars.xxLarge'), 96: t('styleToolbars.huge') }
@@ -45,16 +44,10 @@ export function Section({ title, icon, children }: { title: string; icon: ReactN
 function useBar(rect: ReturnType<typeof useSelectionRect>) {
   const editor = useEditor()
   const bar = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
-  useLayoutEffect(() => {
-    if (bar.current && bar.current.offsetWidth !== width) setWidth(bar.current.offsetWidth)
-  })
+  const barSize = useElementSize(bar, { w: 0, h: 44 })
   if (!rect) return { bar, style: {} }
-  const host = editor.getContainer().getBoundingClientRect()
-  const left = Math.min(Math.max((rect.l + rect.r) / 2 - width / 2, EDGE), host.width - width - EDGE)
-  let top = rect.t - GAP - 44
-  if (top < EDGE) top = rect.b + GAP
-  return { bar, style: { left, top } }
+  const style = selectionToolbarPosition(editor.getContainer(), rect, barSize)
+  return { bar, style }
 }
 
 export function Pick<T extends string | number>({ value, options, label, onPick, width }: { value: T; options: [T, string][]; label: ReactNode; onPick: (v: T) => void; width?: number }) {

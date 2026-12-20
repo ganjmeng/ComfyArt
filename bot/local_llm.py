@@ -393,35 +393,39 @@ _NON_CANVAS_WRITE_TOOLS = frozenset({
 
 
 def _view_canvas_key(name: str, args: dict) -> str:
-    """Track zoom for single targets and exact regions for pixel crops."""
+    """Track whole-view zoom and exact regions for pixel crops."""
     if _tool_base(name) != "view_canvas":
         return ""
     ids = args.get("ids") if isinstance(args, dict) else None
     # Installed files can change independently of the page, including under the same id and path.
     if isinstance(args, dict) and "skill_image" in args:
         return ""
+    if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args)
+            and args.get("contact_sheet") is not True):
+        return ""
     if isinstance(args, dict) and args.get("contact_sheet"):
         limit = args.get("max_px", 1024)
-        if type(limit) is not int or set(args) - {"ids", "max_px", "contact_sheet"}:
+        if type(limit) is not int or set(args) - {"ids", "max_px", "contact_sheet", "tile_crops", "tile_width"}:
             return ""
-        return "sheet:" + json.dumps([ids, min(limit, 2048)], separators=(",", ":"))
+        key = [ids, min(limit, 2048)]
+        if "tile_crops" in args:
+            key.append(args["tile_crops"])
+        if "tile_width" in args:
+            key.append({"tile_width": args["tile_width"]})
+        return "sheet:" + json.dumps(key, sort_keys=True, separators=(",", ":"))
     if isinstance(args, dict) and "crop" in args:
         return "crop:" + json.dumps(
             [ids, args["crop"], args.get("max_px", 1024)], sort_keys=True, separators=(",", ":"),
         )
-    if isinstance(ids, list):
-        norm = sorted({str(i).strip() for i in ids if str(i).strip()})
-        if len(norm) == 1:
-            limit = args.get("max_px")
-            size = max(1, min(2048, limit)) if type(limit) is int and limit else 1024
-            return f"single:{size}:{norm[0]}"
-        if norm:
-            return "ids:" + ",".join(norm)
-    return "page"
+    # Whole-page and grouped exports use the same long-side limit as a single shape.
+    targets = sorted({str(i).strip() for i in ids if str(i).strip()}) if isinstance(ids, list) else []
+    limit = args.get("max_px") if isinstance(args, dict) else None
+    size = max(1, min(2048, limit)) if type(limit) is int and limit else 1024
+    return f"view:{size}:" + json.dumps(targets, separators=(",", ":"))
 
 
-def _crop_fingerprint(args: dict, reply: dict, image: str):
-    """Only compare full-resolution pixels, before planner image compression."""
+def _crop_readback(args: dict, reply: dict, image: str):
+    """Validate source geometry at any preview size. Fingerprint only full-resolution pixels."""
     from PIL import Image
 
     crop = args.get("crop")
@@ -432,14 +436,22 @@ def _crop_fingerprint(args: dict, reply: dict, image: str):
     rect = {k: crop.get(k) for k in ("x", "y", "width", "height")}
     x, y, w, h = rect.values()
     sw, sh = reply.get("source_width"), reply.get("source_height")
-    if (not all(type(n) is int for n in (x, y, w, h, sw, sh))
-            or min(x, y) < 0 or min(w, h) < 1 or max(w, h) > 2048 or x + w > sw or y + h > sh
-            or reply.get("crop") != rect or (reply.get("width"), reply.get("height")) != (w, h)):
+    limit = args.get("max_px", 1024)
+    if (not all(type(n) is int and 0 <= n < 2**53 for n in (x, y, w, h, sw, sh, limit))
+            or min(w, h, limit) < 1 or x + w > sw or y + h > sh or reply.get("crop") != rect):
+        return None
+    # Match previewPixels in the browser, including Math.round on half pixels.
+    scale = min(1, min(limit, 2048) / max(w, h))
+    size = tuple(max(1, int(n * scale + 0.5)) for n in (w, h))
+    if (reply.get("width"), reply.get("height")) != size:
         return None
     try:
         with Image.open(io.BytesIO(base64.b64decode(image.split(",", 1)[1], validate=True)), formats=["PNG"]) as png:
-            if png.size == (w, h):
-                return (target, sw, sh, x, y, w, h), hashlib.sha256(png.convert("RGBA").tobytes()).digest()
+            if png.size != size:
+                return None
+            png.load()
+            digest = hashlib.sha256(png.convert("RGBA").tobytes()).digest() if size == (w, h) else None
+            return (target, sw, sh, x, y, w, h), digest
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return None
 
@@ -450,18 +462,18 @@ def _already_viewed(key: str, viewed: Optional[set]) -> bool:
         return False
     if key in viewed:
         return True
-    if not key.startswith("single:"):
+    if not key.startswith("view:"):
         return False
     _, size, target = key.split(":", 2)
     for previous in viewed:
-        if previous.startswith("single:"):
+        if previous.startswith("view:"):
             _, prior, other = previous.split(":", 2)
             if target == other and int(size) < 2 * int(prior) and int(prior) < 2 * int(size):
                 return True
     return False
 
 
-def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
+def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) -> str:
     """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
     try:
         data = json.loads(raw)
@@ -470,13 +482,23 @@ def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
     if not isinstance(data, dict) or data.get("status") != "done" or data.get("refs_hint"):
         return raw
     placed: list[str] = []
+    images: list[str] = []
     for item in data.get("results") or []:
         if not isinstance(item, dict):
             continue
         if (item.get("status") != "done" or item.get("placed") is False
                 or item.get("generation_succeeded") is False):
             continue
-        raw_ids = item.get("shapes") if (isinstance(item.get("shapes"), list) and item.get("shapes")) else (
+        # waitResults only supplies delivered_size for confirmed raster image assets.
+        # A task ID can help identify a job but is not a preview target.
+        shapes = item.get("shapes")
+        size = item.get("delivered_size")
+        if (review and item.get("placed") is True and isinstance(shapes, list)
+                and isinstance(size, dict) and all(type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))):
+            for sid in shapes:
+                if isinstance(sid, str) and re.fullmatch(r"shape:\S+", sid) and sid not in images:
+                    images.append(sid)
+        raw_ids = shapes if isinstance(shapes, list) and shapes else (
             [item["id"]] if isinstance(item.get("id"), str) and item.get("id") else []
         )
         for sid in raw_ids:
@@ -502,6 +524,26 @@ def _append_wait_refs_hint(raw: str, lang: str = "en") -> str:
         f"back panel, detail shot, or scene extension of this design, pass the placed shape id "
         f"(e.g. {placed[0]}) in arguments.refs so visual identity stays consistent."
     )
+    if images:
+        args: dict = {"ids": images[:6]}
+        if len(images) > 1:
+            args["contact_sheet"] = True
+        data["review_next"] = {"name": "view_canvas", "arguments": args}
+        receipt_hint = data["review_hint"]
+        data["review_hint"] += (
+            " 如允许且尚未看到成品，先用 review_next 只读核对简报。超过六张分批检查。"
+            if lang == "zh" else
+            " If permitted and not yet seen, use review_next to check the brief before reporting. "
+            "Review remaining images in batches of up to six."
+        )
+        # Never truncate an otherwise usable receipt to fit optional guidance.
+        suggested = json.dumps(data, ensure_ascii=False)
+        if len(suggested) <= TOOL_RESULT_CAP:
+            return suggested
+        if packed := _compact_wait_result(suggested):
+            return packed
+        del data["review_next"]
+        data["review_hint"] = receipt_hint
     return json.dumps(data, ensure_ascii=False)
 
 
@@ -532,6 +574,9 @@ def _canvas_page(text: str, offset: int) -> str | None:
     def encode(data):
         return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
+    # On oversized replies prioritize complete shape records over cross-record hints.
+    # Pagination can remove one side of a pair.
+    scene.pop("text_box_overlaps", None)
     shapes = scene.pop("shapes")
     # Large selections or page lists must not crowd out the first layer.
     first_page = {**scene, "shapes": shapes[:1]}
@@ -559,6 +604,24 @@ def _canvas_page(text: str, offset: int) -> str | None:
     return out if len(out) <= TOOL_RESULT_CAP else None
 
 
+def _compact_wait_result(text: str) -> Optional[str]:
+    """Keep the whole batch parseable for model, placement and goal checks."""
+    data = _json_obj(text)
+    if not data or not isinstance(data.get("results"), list):
+        return None
+    packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    if len(packed) <= TOOL_RESULT_CAP:
+        return packed
+    # The original prompts are already in the tool calls. Keep labels, job/shape
+    # bindings, failures, review hints and delivered sizes for every result.
+    for item in data["results"]:
+        if isinstance(item, dict) and isinstance(item.get("prompt"), str):
+            del item["prompt"]
+            item["prompt_omitted"] = True
+    packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    return packed if len(packed) <= TOOL_RESULT_CAP else None
+
+
 def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     """#960: keep the head, but say the tail is missing and how to fetch it.
 
@@ -567,6 +630,10 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     """
     if len(text) <= TOOL_RESULT_CAP:
         return text
+    if _tool_base(name) == "wait_generation":
+        packed = _compact_wait_result(text)
+        if packed is not None:
+            return packed
     if _tool_base(name) == "get_canvas":
         page = _canvas_page(text, (args or {}).get("offset", 0))
         if page is not None:
@@ -1547,12 +1614,11 @@ def truncate_to_tokens(text: str, limit: int) -> str:
 
 
 def _content_tokens(content: object) -> int:
-    if isinstance(content, str):
-        return count_tokens(content)
     if isinstance(content, list):
-        return sum(count_tokens(str(part.get("text") or ""))
-                   for part in content
-                   if isinstance(part, dict) and part.get("type") == "text")
+        # Reserve the same image allowance on initial fit and overflow retry.
+        # Counting serialized Base64 can evict a reference that fits beside its preview.
+        from .run_budget import content_tokens
+        return content_tokens(content)
     return count_tokens(str(content or ""))
 
 
@@ -1819,7 +1885,7 @@ def _render_turns(turns: list[list[dict]]) -> list[dict]:
     return out
 
 
-def _summarize_turns(turns: list[list[dict]]) -> str:
+def _summarize_turns(turns: list[list[dict]], *, failures_first: bool = False) -> str:
     """Goals, requirements, decisions, image refs, shapes and failures. Nothing else."""
     goals: list[str] = []
     reqs: list[str] = []
@@ -1880,12 +1946,16 @@ def _summarize_turns(turns: list[list[dict]]) -> str:
     # Failures stay ahead of the shape list so the summary_token_cap() limit drops extra
     # shapes before it drops a failed attempt.
     if failures:
-        lines.append("Failures:")
+        failure_lines = ["Failures:"]
         for fail in failures:
             attempt = str(fail.get("attempt") or "tool")
             reason = _one_sentence(_strip_screenshots(str(fail.get("reason") or "")), 160)
             if attempt or reason:
-                lines.append(f"- {attempt}: {reason}")
+                failure_lines.append(f"- {attempt}: {reason}")
+        if failures_first:
+            lines[1:1] = failure_lines
+        else:
+            lines.extend(failure_lines)
     if shapes:
         lines.append("Shapes:")
         lines.extend("- " + _shape_line(s) for s in shapes)
@@ -1909,7 +1979,7 @@ def refit_messages(messages: list[dict], window: int, max_input: int = 0) -> lis
 
 
 def _message_tokens(messages: list[dict]) -> int:
-    return sum(count_tokens(str(m.get("content") or "")) for m in messages)
+    return sum(_content_tokens(m.get("content")) for m in messages)
 
 
 def _owner_kw(turn) -> dict:
@@ -1920,24 +1990,67 @@ def _owner_kw(turn) -> dict:
             "project_id": str(getattr(turn, "project_id", "") or LOCAL_PROJECT_ID)}
 
 
+def _separate_reference_notes(head: list[list[dict]]) -> list[tuple[dict, dict]]:
+    """#1442: detach user annotations from both summarizers, on grouped copies only."""
+    from ..api.bot_turns import format_ref_lines
+
+    records = []
+    for turn in head:
+        msg = turn[0]
+        refs = msg.get("refs") or []
+        if msg["role"] != "user" or not any(isinstance(r, dict) and r.get("notes") for r in refs):
+            continue
+        # blocks_text appends these lines. Remove only the canonical suffix,
+        # never a user-written mention of an attachment in the brief.
+        suffix = "\n".join(format_ref_lines(refs))
+        msg["text"] = _strip_screenshots(_THINK_RE.sub("", msg["text"].removesuffix(suffix))).strip()
+        msg["refs"] = [{**r, "notes": ""} for r in refs if isinstance(r, dict)]
+        images = []
+        for index, ref in enumerate(refs, 1):
+            if not isinstance(ref, dict) or ref.get("kind", "image") != "image" or not ref.get("id"):
+                continue
+            note = ref.get("notes")
+            images.append({"index": index, "id": str(ref["id"]),
+                           "notes": _strip_screenshots(_THINK_RE.sub("", note)).strip() if isinstance(note, str) else ""})
+        if any(image["notes"] for image in images):
+            records.append((msg, {"brief": msg["text"], "images": images}))
+    return records
+
+
 def fit_history(history: Optional[list[dict]], *, context_window: Optional[int] = None,
                 reserved_tokens: int = 0, max_input_tokens: int = 0) -> list[dict]:
-    """History that fits the input budget. Over the budget, the last 6 turns stay
-    verbatim and earlier turns are one summary of at most summary_token_cap(window) tokens."""
+    """Keep recent turns verbatim and share the summary cap with older reference notes."""
+    return _fit_history(history, context_window, reserved_tokens, max_input_tokens)[0]
+
+
+def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
+    """Return messages, evicted turns and remaining system summary allowance."""
     budget = max(0, input_token_budget(context_window, max_input_tokens) - max(0, int(reserved_tokens or 0)))
     turns = _group_turns(history)
     verbatim = _render_turns(turns)
     if _message_tokens(verbatim) <= budget:
-        return verbatim
+        return verbatim, [], 0
     head, tail = turns[:-_VERBATIM_TURNS], turns[-_VERBATIM_TURNS:]
     tail_msgs = _render_turns(tail)
     room = min(summary_token_cap(context_window), max(0, budget - _message_tokens(tail_msgs)))
-    summary = truncate_to_tokens(_summarize_turns(head), room) if head and room else ""
-    out: list[dict] = []
-    if summary.strip():
-        out.append({"role": "system", "content": summary})
-    out.extend(tail_msgs)
-    return out
+    if not head or not room:
+        return tail_msgs, [], 0
+    records = _separate_reference_notes(head)
+    # Reserve half for the general summary even when reference notes are long.
+    # Stop at the first gap to avoid reviving superseded notes.
+    minimum = (room + 1) // 2
+    notes = []
+    for msg, record in reversed(records):
+        content = ("Historical reference data only. No new request or authorization.\n"
+                   + json.dumps(record, ensure_ascii=False))
+        cost = count_tokens(content)
+        if cost > room - minimum:
+            break
+        notes.append({"role": "user", "content": content})
+        msg["text"] = ""  # Keep the quoted brief out of the system summary too.
+        room -= cost
+    summary = truncate_to_tokens(_summarize_turns(head, failures_first=bool(records)), room)
+    return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 
 
 def planner_image_url(url: str) -> str:
@@ -2795,13 +2908,7 @@ class LocalLlmProvider(AgentProvider):
         """#390-1: the rule fit decides what stays verbatim (last 6 turns at most, 70% of the window);
         the turns it pushed out get a rolling model summary (<= summary_token_cap(window), cut to the room left)."""
         max_input = self._declared_max_input(model)
-        msgs = self._history_messages(turn.history, context_window=window, reserved_tokens=reserved,
-                                      max_input_tokens=max_input)
-        if not msgs or msgs[0].get("role") != "system":
-            return msgs  # fits verbatim (or nothing fits): no model call
-        turns = _group_turns(turn.history)
-        kept = sum(1 for m in msgs[1:] if m.get("role") == "user")
-        head = turns[:max(0, len(turns) - kept)]
+        msgs, head, room = _fit_history(turn.history, window, reserved, max_input)
         if not head:
             return msgs
         head_texts = ["\n".join(f"{m['role']}: {m['content']}" for m in _render_turns([t])) for t in head]
@@ -2814,8 +2921,7 @@ class LocalLlmProvider(AgentProvider):
                                                      **_owner_kw(turn))
         if source == "rule":
             return msgs
-        budget = max(0, input_token_budget(window, max_input) - reserved - _message_tokens(msgs[1:]))
-        text = truncate_to_tokens(f"{_SUMMARY_HEADER}\n{text}", min(summary_token_cap(window), budget))
+        text = truncate_to_tokens(f"{_SUMMARY_HEADER}\n{text}", room)
         return [{"role": "system", "content": text}, *msgs[1:]] if text else msgs[1:]
 
     def _threshold(self) -> float:
@@ -3034,7 +3140,9 @@ class LocalLlmProvider(AgentProvider):
                 elif name == "wait_generation":
                     result_text = await self._wait_stage_done(
                         session, turn.mcp_endpoint, args, llm_model, handle)
-                    result_text = _append_wait_refs_hint(result_text, lang)
+                    result_text = _append_wait_refs_hint(
+                        result_text, lang, review=turn.user_text.startswith("[Review: ON]\n\n"),
+                    )
                 else:
                     result_text, images = await self._mcp_call_tool(
                         session, turn.mcp_endpoint, name, args)
@@ -3053,15 +3161,18 @@ class LocalLlmProvider(AgentProvider):
         successful_tool = not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]"))
         if (crop_baselines is not None and successful_tool and view_key.startswith("crop:")
                 and len(images) == 1 and (reply := _json_obj(result_text))):
-            sample = await asyncio.to_thread(_crop_fingerprint, args, reply, images[0])
+            sample = await asyncio.to_thread(_crop_readback, args, reply, images[0])
             if sample is not None:
                 key, digest = sample
+                from ..api.mcp_tools.canvas import crop_measurements
+                reply.update(crop_measurements(*key[1:]))
                 # A canvas edit invalidates preview deduplication, but keep the first sample this turn.
-                if key not in crop_baselines:
-                    crop_baselines[key] = digest
-                    reply["crop_pixels"] = "baseline"
-                else:
-                    reply["crop_pixels"] = "unchanged" if crop_baselines[key] == digest else "changed"
+                if digest is not None:
+                    if key not in crop_baselines:
+                        crop_baselines[key] = digest
+                        reply["crop_pixels"] = "baseline"
+                    else:
+                        reply["crop_pixels"] = "unchanged" if crop_baselines[key] == digest else "changed"
                 result_text = json.dumps(reply, ensure_ascii=False)
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
@@ -3233,6 +3344,14 @@ class LocalLlmProvider(AgentProvider):
         ran: list[int] = []
 
         viewed_canvas = loop.setdefault("viewed_canvas", set())
+        # Compression can remove a preview even before the screenshot cap does.
+        # Match the retained parts by identity, never by equal image bytes.
+        previews = loop.setdefault("canvas_previews", [])
+        if previews:
+            retained = {id(part) for message in messages for part in _tool_image_parts(message) or ()
+                        if part.get("type") == "image_url"}
+            previews[:] = [(key, part) for key, part in previews if id(part) in retained]
+            viewed_canvas.intersection_update(key for key, _ in previews)
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
@@ -3597,9 +3716,8 @@ class LocalLlmProvider(AgentProvider):
                     line_key = next((ln.key for p_it, ln in zip(paid, quote.lines) if p_it is it), None)
                 loop.setdefault("submitted", set()).add(line_key or plan_key)
 
-        # Only previews that survive this batch's screenshot cap count as seen.
-        # All tool images share the cap. Never re-add views invalidated by a write.
-        previews = []
+        # All tools and batches share one screenshot cap. Only intersect:
+        # a retained screenshot must never restore a view invalidated by a write.
         for item, ch in zip(parsed, chunks):
             if ch:
                 messages.extend(ch)
@@ -3607,10 +3725,11 @@ class LocalLlmProvider(AgentProvider):
                     parts = _tool_image_parts(message)
                     if parts:
                         key = _view_canvas_key(item["name"], item["args"])
-                        previews.extend(key for part in parts if part.get("type") == "image_url")
+                        previews.extend((key, part) for part in parts if part.get("type") == "image_url")
         keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
-        if keep and len(previews) > keep:
-            viewed_canvas.difference_update(set(previews[:-keep]) - set(previews[-keep:]))
+        if len(previews) > keep:
+            del previews[:len(previews) - keep]
+            viewed_canvas.intersection_update(key for key, _ in previews)
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"

@@ -8,7 +8,7 @@ import { AUDIO, HTML, LOTTIE, MODEL, snapshots, type HtmlShape, type ModelShape 
 import { ColorPicker } from './ColorPicker'
 import { htmlDownload, HtmlEmbedFrame } from './HtmlEmbedFrame'
 import { Icons } from './icons'
-import { obstacleRects, placeMediaToolbar } from './panelPlace'
+import { selectionToolbarPosition } from './panelPlace'
 import { useElementSize, useSelectionRect } from './selection'
 import { t } from '../i18n'
 
@@ -39,9 +39,7 @@ export function EmbedToolbar({ onError }: { onError: (msg: string) => void }) {
   const bar = useRef<HTMLDivElement>(null)
   const size = useElementSize(bar, { w: 0, h: 44 })
   if (!shape || !rect) return null
-  const container = editor.getContainer()
-  const host = container.getBoundingClientRect()
-  const { left, top } = placeMediaToolbar(rect, size, host, obstacleRects(container, host))
+  const { left, top } = selectionToolbarPosition(editor.getContainer(), rect, size)
   const p = shape.props as { name: string; src?: string }
   const fail = (e: unknown) => onError(errorText(e))
 

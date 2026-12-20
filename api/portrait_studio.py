@@ -184,13 +184,13 @@ SHOT_LINE = {  # crops from notes.txt (7fc60c86): 头肩 / 大腿上缘以上 / 
     "full": "Shot size: full body, head to feet in frame.",
 }
 # Shared posing from notes.txt (7fc60c86): S 型脊柱 + 一肩微高一肩微低 + 下巴前伸微低拉紧下颌线；手部统一走
-# "插兜 / 自然垂落侧手"路线，规避手指畸变，腰侧保留负空间. Every shot uses all of it; each line only says
-# what that framing shows. Nothing else is added.
-POSE_SHARED = ("S-curve spine, one shoulder slightly higher than the other, chin slightly forward and down "
-               "to tighten the jawline, hands in pockets or hanging naturally at the sides (avoid finger "
-               "distortion), negative space kept at the sides of the waist.")
+# "插兜 / 自然垂落侧手"路线，规避手指畸变，腰侧保留负空间.
+# Only describe visible posture. Lower-body directions can pull a close-up back to a wide shot.
+SHOULDER_POSE = "one shoulder slightly higher than the other, chin slightly forward and down to tighten the jawline"
+POSE_SHARED = (f"S-curve spine, {SHOULDER_POSE}, hands in pockets or hanging naturally at the sides "
+               "(avoid finger distortion), negative space kept at the sides of the waist.")
 POSE_LINE = {
-    "closeup": "Pose: " + POSE_SHARED + " In this framing only the shoulders, chin and jawline show.",
+    "closeup": f"Pose: {SHOULDER_POSE}. Leave natural headroom and frame the face, shoulders and neckline.",
     "half": "Pose: " + POSE_SHARED + " In this framing the spine curve, shoulders, hands and waist show.",
     "three_quarter": "Pose: " + POSE_SHARED + " In this framing the S-curve down to the legs, the hands and waist show.",
     "full": "Pose: " + POSE_SHARED + " In this framing the whole S-curve stance shows, head to feet.",
@@ -282,7 +282,7 @@ LIGHT = {
     "prompt": "Light: loop lighting, a large softbox high from camera-left at 30 degrees, a soft hair light for rim separation.",
 }
 LIGHT_SHORT = {"zh": "Loop 环形光 + 柔光", "en": "Loop lighting + softbox"}
-POSE = {  # the posing lock_request writes on every shot (POSE_SHARED); zh is Lovart's line verbatim
+POSE = {  # the posing summary for the full set; zh is Lovart's line verbatim
     "zh": "S 型脊柱 + 一肩微高一肩微低 + 下巴前伸微低拉紧下颌线；手部统一走\"插兜 / 自然垂落侧手\"路线，规避手指畸变，腰侧保留负空间",
     "en": "S-curve spine, one shoulder slightly higher, chin slightly forward and down to tighten the jawline; hands in pockets or hanging naturally at the sides, avoiding finger distortion, with negative space at the sides of the waist",
 }
@@ -293,7 +293,8 @@ ECHO = {
     "en": {PS_OUTFIT: {"A": "keep the original casual look", "B": "switch to business formal", "C": "simple smart casual"},
            PS_SCENE: {"A": "solid-color studio backdrop", "B": "modern office space", "C": "keep the architectural space from the reference"}},
 }
-PROMPT_OUTFIT = {"A": "Outfit: exactly the same outfit as in the reference photo.",
+PROMPT_OUTFIT = {"A": ("Outfit: exactly the same outfit as in the reference photo. "
+                       "Preserve visible accessories and layering within this framing."),
                  "B": "Outfit: business formal wear.", "C": "Outfit: simple smart casual wear."}
 PROMPT_SCENE = {"A": "Background: seamless solid-color studio backdrop.", "B": "Background: modern office space.",
                 "C": "Background: the architectural space from the reference photo."}
@@ -594,6 +595,11 @@ def apply_plan(args: dict, chat_id: str) -> dict:
     shot = current_shot()
     follow = args.pop("ps_followup", None)
     extra = plan_lines(plan, shot)
+    # A plan can outlive its turn. Keep wardrobe notes with the matching photo only.
+    if _outfit_kept(plan) and args.get("refs") == plan["refs"]:
+        details = " ".join(plan["outfit_desc"].split())
+        if details and details not in args["prompt"]:
+            extra += f"\nWardrobe reference (only where visible in this crop): {details}"
     if isinstance(follow, dict) and follow.get("kind") == "background" and follow.get("color") in FOLLOWUP_COLORS:
         color_line = FOLLOWUP_COLORS[follow["color"]]["prompt"]
         rebuilt = []

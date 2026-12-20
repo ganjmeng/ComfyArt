@@ -5,6 +5,7 @@ import { autoPillLabel, autoPillTooltip } from '../autoPill'
 import { GENERATOR } from '../shapes/GeneratorShape'
 import { isVideo } from '../models'
 import { Icons } from './icons'
+import { selectionLabelGap } from './panelPlace'
 import { useSelectionRect } from './selection'
 import { lang, t } from '../i18n'
 
@@ -38,7 +39,7 @@ export function SelectionLabel() {
   }, [editor])
   if (!rect || !info) return null
   return (
-    <div className="ca-label" style={{ left: rect.l, top: rect.t - 22, width: rect.r - rect.l }}>
+    <div className="ca-label" style={{ left: rect.l, top: rect.t - selectionLabelGap(rect.t), width: rect.r - rect.l }}>
       <span className="ca-label__icon">{info.video ? Icons.video : Icons.image}</span>
       <span className="ca-label__name">{info.name}</span>
       {info.model && <span className="ca-label__model" data-testid="auto-model-label" aria-label={info.modelTitle || undefined}>{info.model}</span>}

@@ -79,7 +79,15 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
     throw new Error('the destination aspect ratio must match the cropped image')
   }
   const crop = { topLeft: { x: left, y: top }, bottomRight: { x: right, y: bottom } }
-  return { frame, x, y, props: { w: width, h: height, crop } }
+  // Keep subpixel crops intact. Round only the receipt to suppress floating-point noise at 1:1.
+  const metrics = {
+    crop_width_px: Number(cropWidth.toPrecision(10)),
+    crop_height_px: Number(cropHeight.toPrecision(10)),
+    scale_x: Number((width / cropWidth).toPrecision(10)),
+    scale_y: Number((height / cropHeight).toPrecision(10)),
+  }
+  const valid = Object.values(metrics).every(value => Number.isFinite(value) && value > 0)
+  return { frame, x, y, props: { w: width, h: height, crop }, metrics: valid ? metrics : undefined }
 }
 
 function checkAttachedImage(args: Args, id: unknown) {
@@ -112,7 +120,7 @@ async function placeSourceImage(editor: Editor, args: Args) {
     shapeId = placeMedia(editor, media, attached !== undefined ? ref.filename : path.split('/').pop() || ref.filename, placed.x, placed.y, placed.props.w, placed.frame.id)
     editor.updateShape<TLImageShape>({ id: shapeId, type: 'image', props: placed.props })
   })
-  return { id: shapeId }
+  return { id: shapeId, ...placed.metrics }
 }
 
 const MAX_SHAPES = 300
@@ -297,20 +305,22 @@ async function viewSourceImage(args: Args) {
   const limit = previewLimit(args)
   const attached = args._attached_image
   const { id, path } = args.skill_image ?? {}
-  const image = new Image()
+  let src: string
   if (attached !== undefined) {
     checkAttachedImage(args, Array.isArray(args.ids) && args.ids.length === 1 ? args.ids[0] : undefined)
     if (args.crop !== undefined && /\.(gif|webp|svg)$/i.test(refFromUrl(attached).filename)) {
       throw new CanvasInputError('crop requires a static raster image')
     }
-    image.src = attached
+    src = attached
   } else {
     if (args.ids !== undefined || args.crop !== undefined || typeof id !== 'string' || !id ||
         typeof path !== 'string' || !path) {
       throw new CanvasInputError('preview an installed skill_image with id and path alone')
     }
-    image.src = viewUrl(await skillImageSource(id, path))
+    src = viewUrl(await skillImageSource(id, path))
   }
+  const image = new Image()
+  image.src = src
   try {
     await image.decode()
   } catch {
@@ -689,13 +699,13 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     const source = typeof args.id === 'string' ? editor.getShape(args.id as TLShapeId) : undefined
     const asset = source?.type === 'image' && source.props.assetId ? editor.getAsset(source.props.assetId) : undefined
     if (source?.type !== 'image' || asset?.type !== 'image' || !asset.props.src) throw new Error('source must be an image with an available canvas asset')
-    const { frame, x, y, props } = imagePlacement(editor, args, asset.props)
+    const { frame, x, y, props, metrics } = imagePlacement(editor, args, asset.props)
     const id = createShapeId()
     editor.createShape<TLImageShape>({
       id, type: 'image', parentId: frame.id, x, y,
       props: { ...props, assetId: asset.id, altText: source.props.altText },
     })
-    return { id }
+    return { id, ...metrics }
   },
   export_artboard: (editor, args, _onError, chat) => {
     if ('_verified_reviewed_artboard' in args) {
