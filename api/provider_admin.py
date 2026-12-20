@@ -1616,12 +1616,23 @@ def install() -> None:
         from dataclasses import replace
 
         _llm_orig_probe = provider.probe
+        _llm_orig_list_models = provider.list_models
 
         async def probe():
             route = llm_route()
-            if route is not None and not _env_configured(route["secret_env"]):
-                return ProviderStatus(available=False, detail=OFFICIAL_NO_KEY_ERROR)
-            return await _llm_orig_probe()
+            if route is None:
+                return await _llm_orig_probe()
+            # A pinned model is configured locally. Never probe a dormant custom
+            # endpoint or report a verified login from the presence of a key.
+            ready = _env_configured(route["secret_env"])
+            return ProviderStatus(available=ready, version=route["model"],
+                                  detail="" if ready else OFFICIAL_NO_KEY_ERROR)
+
+        async def list_models():
+            route = llm_route()
+            if route is not None:
+                return [route["model"]]
+            return await _llm_orig_list_models()
 
         async def send(turn, emit, handle):
             source = llm_source()
@@ -1672,6 +1683,7 @@ def install() -> None:
         provider._request_json = _request_json
         provider.send = send
         provider.probe = probe
+        provider.list_models = list_models
     install.done = True
 
 

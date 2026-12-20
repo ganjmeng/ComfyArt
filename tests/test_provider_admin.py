@@ -745,3 +745,63 @@ async def test_poll_replicate_succeeded_without_output_is_failure(monkeypatch):
     assert entry["generation_succeeded"] is False
     assert entry["outputs"] == {}
     assert entry["status"]["messages"][0][1]["ws_kind"] == "noOutput"
+
+
+@pytest.mark.parametrize("key_configured", [False, True], ids=["missing-key", "configured-key"])
+async def test_official_agent_status_ignores_saved_endpoint(client, monkeypatch, key_configured):
+    from conftest import write_settings
+    from ComfyArt.api import bot
+    from ComfyArt.bot import get_provider
+
+    write_settings(**{
+        "bot-provider": "local-llm",
+        "llm_mode": "official",
+        "bot-local-llm-url": "http://127.0.0.1:1/v1",
+        "bot-model-local-llm": "saved-local-model",
+    })
+    route = provider_admin.llm_route()
+    assert route and route["secret_env"] == "DEEPSEEK_API_KEY"
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    if key_configured:
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test-not-a-real-deepseek-key")
+
+    provider = get_provider("local-llm")
+    requests = []
+
+    async def request_json(session, method, url, **kwargs):
+        requests.append((method, url))
+        return {"data": [{"id": "saved-local-model"}]}
+
+    monkeypatch.setattr(provider, "_request_json", request_json)
+    monkeypatch.setattr(bot, "list_providers", lambda: [provider])
+    response = await client.get("/comfyart/bot/status?refresh=1")
+    assert response.status == 200
+    body = await response.json()
+    assert body["llm"]["source"] == "default"
+    assert body["llm"]["provider"] == route["provider"]
+    entry, = body["providers"]
+    assert requests == []
+    assert entry["available"] is key_configured
+    assert entry["version"] == route["model"]
+    assert entry["models"] == [route["model"]]
+    assert entry["logged_in"] is not True
+
+
+async def test_official_agent_complete_does_not_fall_back_without_key(client, monkeypatch, fake_provider):
+    from conftest import write_settings
+    from ComfyArt.api import bot_complete
+
+    # No usable saved endpoint and a ready fallback agent.
+    write_settings(**{"bot-provider": "local-llm", "llm_mode": "official", "bot-local-llm-url": ""})
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.setattr(bot_complete, "list_providers", lambda: [fake_provider])
+
+    response = await client.post("/comfyart/bot/complete", json={"text": "hello"})
+    assert fake_provider.last_turn is None
+    assert response.status == 400
+    assert "error" in await response.json()
+
+    write_settings(llm_mode="custom")
+    response = await client.post("/comfyart/bot/complete", json={"text": "hello"})
+    assert response.status == 200
+    assert (await response.json())["provider"] == fake_provider.id
