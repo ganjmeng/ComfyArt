@@ -58,8 +58,10 @@ export async function decodeRaster(src: string, w: number, h: number) {
 export function transformedRegion(shape: TLImageShape) {
   const { flipX, flipY } = shape.props
   const crop = originalCrop(shape.props) ?? { left: 0, top: 0, right: 1, bottom: 1 }
-  if (!flipX && !flipY && crop.left === 0 && crop.top === 0 && crop.right === 1 && crop.bottom === 1) return null
-  return { crop, flipX, flipY }
+  const circle = shape.props.crop?.isCircle
+  if (!circle && !flipX && !flipY && crop.left === 0 && crop.top === 0 && crop.right === 1 && crop.bottom === 1) return null
+  // Omit the flag on rectangles to preserve existing project reference keys.
+  return { crop, flipX, flipY, ...(circle ? { circle: true } : {}) }
 }
 
 /** Canvas copies share the file, but only identical views can share a prepared card. */
@@ -114,6 +116,10 @@ export async function layerReference(editor: Editor, shape: TLImageShape, slot?:
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')!
+  if (region.circle) {
+    ctx.ellipse(width / 2, height / 2, width / 2, height / 2, 0, 0, 2 * Math.PI)
+    ctx.clip()
+  }
   ctx.setTransform(flipX ? -1 : 1, 0, 0, flipY ? -1 : 1, flipX ? width : 0, flipY ? height : 0)
   ctx.imageSmoothingEnabled = false
   ctx.drawImage(image, x, y, width, height, 0, 0, width, height)

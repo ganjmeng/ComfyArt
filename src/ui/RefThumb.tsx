@@ -20,7 +20,7 @@ export function RefThumb({ editor, s }: { editor: Editor; s: RefShape }) {
   return (
     <svg aria-hidden width="100%" height="100%" overflow="hidden" preserveAspectRatio="xMidYMid slice"
       viewBox={`${crop.left * fullW} ${crop.top * fullH} ${w} ${h}`}
-      style={{ borderRadius: 'inherit', transform: `scale(${flipX ? -1 : 1}, ${flipY ? -1 : 1})` }}>
+      style={{ borderRadius: region.circle ? '50%' : 'inherit', transform: `scale(${flipX ? -1 : 1}, ${flipY ? -1 : 1})` }}>
       <image href={imageUrl(src)} width={fullW} height={fullH} preserveAspectRatio="none" />
     </svg>
   )
