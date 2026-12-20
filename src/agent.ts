@@ -20,7 +20,7 @@ import { COMMENT, type CommentShape } from './shapes/CommentShape'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { blockHiddenSkill, selectedPresetPrompt, type Skill } from './skills'
 import { t } from './i18n'
-import { addProjectReferences, projectReferences, referenceKey, referenceName, type ProjectReference } from './projectReferences'
+import { addProjectReferences, projectReferences, referenceKey, referenceName, referenceNotes, type ProjectReference } from './projectReferences'
 import { referenceSourceKey } from './refDedupe'
 
 export type AgentMode = 'agent' | 'image' | 'video'
@@ -193,7 +193,7 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   }))
   const loose = looseDraft.map((l, i) => {
     const ref = l.referenceKey ? prepared.find((item) => referenceKey(item) === l.referenceKey && item.src === l.src) : undefined
-    const notes = ref?.notes ?? l.notes
+    const notes = (ref && referenceNotes(ref)) ?? l.notes
     return { id: `loose:${i}` as TLShapeId, src: l.src, name: ref ? referenceName(ref) : l.name,
       kind: 'image' as const, ...(notes ? { notes } : {}) }
   })

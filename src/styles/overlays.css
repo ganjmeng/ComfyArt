@@ -391,6 +391,9 @@
 .ca-project-refs__name { font-size: 12px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ca-project-refs__note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; border: none; padding: 0; background: none; color: var(--ca-text-2); text-align: start; font: 400 12px/18px var(--ca-font); overflow-wrap: anywhere; cursor: pointer; }
 .ca-project-refs__input { box-sizing: border-box; width: 100%; min-height: 64px; resize: vertical; padding: 6px; border: 1px solid var(--ca-border); border-radius: 7px; background: var(--ca-field); color: var(--ca-text); font: 400 12px/18px var(--ca-font); }
+.ca-project-refs__analysis { font: 400 12px/18px var(--ca-font); color: var(--ca-text-2); overflow-wrap: anywhere; }
+.ca-project-refs__analysis summary { cursor: pointer; color: var(--ca-text); }
+.ca-project-refs__analysis div { max-height: 144px; overflow-y: auto; white-space: pre-wrap; user-select: text; }
 .ca-project-refs__grid .ca-panel__input { min-width: 0; }
 
 .ca-frame__name { width: 120px; height: 32px; padding: 0 8px; border: none; border-radius: 8px; background: var(--ca-field); font: inherit; color: inherit; outline: none; }

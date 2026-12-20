@@ -9,12 +9,18 @@ export interface ProjectReference {
   src: string
   name?: string
   notes?: string
+  analysis?: { label: string; text: string }
   source?: ReferenceSource
   time?: number
   key?: string
 }
 
 export const referenceKey = (ref: ProjectReference) => ref.key ?? ref.src
+
+// An explicit clear is also a decision. Only untouched cards inherit analysis.
+export function referenceNotes({ notes, analysis }: ProjectReference) {
+  return notes ?? (analysis ? `${analysis.label}\n${analysis.text}` : undefined)
+}
 
 export function referenceName(ref: ProjectReference) {
   if (ref.name) return ref.name
