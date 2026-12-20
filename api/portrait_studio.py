@@ -679,10 +679,14 @@ def redo_args(plan: dict, slot: int, fix: str = "") -> dict:
     """The ONE generate_image call that redoes a slot: same reference, same shot, same subject / outfit /
     scene / light / lens (lock_request + apply_plan rebuild the same prompt), next to the original."""
     subject = plan.get("subject") or plan["prompt"]
-    if fix:
-        subject = f"{subject.rstrip()} Correction for this redo: {fix.strip()}."
+    replay = dict(_slot_sent(plan, slot).get("replay", {}))
+    if fix.strip():
+        if replay.get("frame_direction"):
+            replay["frame_direction"] += f" — Correction for this redo (takes precedence over conflicting details): {fix.strip()}"
+        else:
+            subject = f"{subject.rstrip()} Correction for this redo: {fix.strip()}."
     out = {"prompt": subject, "shot": plan["shots"][slot - 1], "refs": list(plan["refs"]), "skill": SKILL, "count": 1}
-    out.update(_slot_sent(plan, slot).get("replay", {}))
+    out.update(replay)
     near = plan["images"].get(slot)
     if near:
         out["near"] = near

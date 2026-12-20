@@ -645,14 +645,16 @@ def test_portrait_variants_keep_only_the_selected_frame_direction(relay):
     correction = "Relax the jaw"
     redo_result = _tool("portrait_studio_redo", {"slot": 1, "fix": correction}, "en", chat)
     assert redo_result["near"] == images[0]
-    assert redo_result["requested_frame_direction"] == directions[0]
+    receipt = redo_result["requested_frame_direction"]
+    assert receipt.count(directions[0]) == 1
+    assert receipt.count(correction) == 1
     assert _tool("portrait_studio_followup", {"slot": 2, "kind": "background", "color": "ivory"},
                  "en", chat)["near"] == images[1]
     assert _tool("portrait_studio_followup", {"slot": 3, "kind": "landscape"}, "en", chat)["near"] == images[2]
     assert [action for action, _ in SENT] == ["generate_image"] * (len(images) + 3)
     requests = [args for _, args in SENT]
     redo, background, landscape = requests[-3:]
-    assert correction in redo["prompt"]
+    assert receipt in redo["prompt"]
     assert all(correction not in args["prompt"] for args in (background, landscape))
     assert ps.FOLLOWUP_COLORS["ivory"]["prompt"] in background["prompt"]
     assert landscape["ratio"] == ps.FOLLOWUP_LANDSCAPE_RATIO
@@ -673,3 +675,23 @@ def test_generate_image_reports_its_requested_frame_direction(relay):
         assert result["requested_frame_direction"] == " ".join(direction.split())
     assert len(SENT) == 2
     assert all("frame_direction" not in args and "requested_frame_direction" not in args for _, args in SENT)
+
+
+def test_redo_correction_takes_precedence_over_saved_frame_direction(relay):
+    chat = f"ps-{uuid.uuid4().hex}"
+    refs = ["shape:synthetic-person"]
+    subject = "Portrait of a person in a navy jacket."
+    plan = _tool("portrait_studio_plan", {"refs": refs, "locked": ["short hair"], "prompt": subject, "shots": "C"},
+                 "en", chat)
+    assert plan["status"] == "planned"
+    assert _tool("generate_image", dict(prompt=subject, refs=refs, skill="portrait-studio",
+                                        shot=plan["slots"][0]["shot"], frame_direction="Look left"), "en", chat).get("ids")
+    assert _tool("portrait_studio_done", {"images": ["shape:synthetic-original"]}, "en", chat)["status"] == "done"
+
+    assert _tool("portrait_studio_redo", {"slot": 1, "fix": "Look right"}, "en", chat).get("ids")
+    assert _tool("portrait_studio_redo", {"slot": 1}, "en", chat).get("ids")
+    original, corrected, clean = (args["prompt"] for _, args in SENT)
+    before_fix, fix, _ = corrected.partition("Look right")
+    assert fix and corrected.count(fix) == 1
+    assert "takes precedence" in before_fix.split("Look left", 1)[1].lower()
+    assert clean == original
