@@ -268,7 +268,7 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     // Sunburst has no size/width/height; the submitted fields are resolution + aspect_ratio.
     const pinnedRes = typeof shape.meta.editResolution === 'string' ? { resolution: shape.meta.editResolution } : {}
     return images.length
-      ? wsBuilt({ feature: 'image_edit', model: editModel, prompt, images, width, height, ...pinnedRes, seed, negative_prompt, png: transparent, prep: refPrep.some(Boolean) ? refPrep : undefined, ...sizeLock, ...opaque })
+      ? wsBuilt({ feature: 'image_edit', model: editModel, prompt, images, width, height, ...pinnedRes, seed, negative_prompt, png: transparent, params: complexityParams(shape, editModelOf(shape)), prep: refPrep.some(Boolean) ? refPrep : undefined, ...sizeLock, ...opaque })
       : wsBuilt({ feature: 'text_to_image', model: model.auto ? undefined : model.id, prompt, params: imageParams(shape, model, null, svgSpec(shape.meta)), width, height, ...pinnedRes, seed: seedOf(shape) ?? undefined, negative_prompt, png: transparent, ...sizeLock, ...opaque })
   }
   // local diffusion models are gone: cloud image models are handled above
@@ -377,15 +377,22 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
   const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
   const useRefs = !!(model.refs || model.control)
   const pinnedRes = typeof shape.meta?.editResolution === 'string' ? { resolution: shape.meta.editResolution } : {}
-  return (useRefs && refs.length) || baseOf(shape) ? { feature: 'image_edit', model: editModel, width, height, ...pinnedRes } : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
+  return (useRefs && refs.length) || baseOf(shape)
+    ? { feature: 'image_edit', model: editModel, width, height, ...pinnedRes, params: complexityParams(shape, editModelOf(shape)) }
+    : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
+}
+
+// Editing shares the detail control, but must not inherit a text-to-image quality tier.
+function complexityParams(shape: GeneratorShape, model?: { complexities?: string[] } | null) {
+  const complexity = shape.meta.complexity
+  const allowed = model?.complexities ?? ['low', 'medium', 'high']
+  return typeof complexity === 'string' && allowed.includes(complexity) ? { complexity } : undefined
 }
 
 function imageParams(shape: GeneratorShape, model: { qualities?: string[]; complexities?: string[] } | null | undefined, gif: GifSpec | null, svg: SvgSpec | null = null): Record<string, unknown> | undefined {
-  const params: Record<string, unknown> = {}
+  const params: Record<string, unknown> = { ...complexityParams(shape, model) }
   // #189: quality is sent only when the user picked a tier the schema lists. 'standard' (the card default) is not a tier.
   if (model?.qualities?.includes(shape.props.quality)) params.quality = shape.props.quality
-  const complexity = shape.meta.complexity
-  if (typeof complexity === 'string' && complexity && (model?.complexities?.includes(complexity) || ['low', 'medium', 'high'].includes(complexity))) params.complexity = complexity
   if (gif) Object.assign(params, gif)
   if (svg) params.output_format = 'svg'
   return Object.keys(params).length ? params : undefined
