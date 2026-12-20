@@ -212,3 +212,20 @@ def test_multi_selection_downloads_original_svg_and_png(browser, fixture_page):
         }
     finally:
         page.close()
+
+
+def test_multi_selection_checks_all_files_before_downloading(browser, fixture_page):
+    page = browser.new_page(viewport={"width": 1200, "height": 760})
+    downloads = []
+    try:
+        page.goto(f"{fixture_page}/?multi")
+        page.on("download", lambda download: downloads.append(download))
+        original = b'<svg xmlns="http://www.w3.org/2000/svg"><title>First</title></svg>'
+        page.route("**/comfyart/svg_download?*", lambda r: r.fulfill(body=original, content_type="image/svg+xml"))
+        page.route("**/path.png", lambda r: r.fulfill(status=404) if r.request.resource_type == "fetch" else r.continue_())
+        page.locator(".ca-toolbar").get_by_title("下载", exact=True).click()
+        with page.expect_console_message(predicate=lambda msg: "请求失败（Mark.png）" in msg.text):
+            page.locator(".ca-menu--bar").get_by_role("button", name="下载", exact=True).click()
+        assert not downloads
+    finally:
+        page.close()
