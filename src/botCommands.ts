@@ -13,7 +13,7 @@ import { capRefs, createGenerator, generate, nanoRefConflict, nanoReferenceModel
 import { durationNote, extraImageRatios, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModelId } from './gifFile'
 import { NANO_VECTOR, svgModelId } from './svgFile'
-import { t, tl } from './i18n'
+import { lang, t, tl } from './i18n'
 import { VIDEO_TARGETS } from './videoGraphs'
 import { type ErrorSink, errorText, fileSrc, GAP, mediaAsset, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
 import { agentModels, FEATURE_MODELS, IMAGE_MODELS, modelPrefsAtom, type ModelDef } from './models'
@@ -387,7 +387,9 @@ const toolModel = (args: Args) => typeof args.model === 'string' && args.model.i
 function checkUpscaleTarget(editor: Editor, shape: TLImageShape, args: Args, factor: number) {
   const asset = mediaAsset(editor, shape)
   if (asset?.type !== 'image' || ![asset.props.w, asset.props.h].every(n => Number.isFinite(n) && n > 0)) {
-    throw new CanvasInputError(t('wsErr.upscaleSource'))
+    throw new CanvasInputError(lang === 'zh'
+      ? `无法核实原图尺寸，未提交放大任务。请检查原图。`
+      : `Could not verify the original dimensions. Check the source image. Nothing was submitted.`)
   }
   const edge = Math.max(asset.props.w, asset.props.h)
   const tier = String(args.resolution ?? actions.defaultUpscaleResolution(factor)).toLowerCase()
@@ -397,8 +399,12 @@ function checkUpscaleTarget(editor: Editor, shape: TLImageShape, args: Args, fac
   if (target && target[1] >= required) return
   const next = actions.UPSCALE_TARGETS.find(([, pixels]) => pixels >= required)
   throw new CanvasInputError(next
-    ? t('wsErr.upscaleTier', edge, tier, next[0])
-    : t('wsErr.upscaleLimit', edge))
+    ? (lang === 'zh'
+      ? `原图长边为 ${edge} 像素，${tier} 无法完成所需放大。未提交。请按 ${next[0]} 重新报价并确认。`
+      : `The original long edge is ${edge} px. The ${tier} tier cannot deliver this enlargement. Nothing was submitted. Quote ${next[0]} and confirm before proceeding.`)
+    : (lang === 'zh'
+      ? `原图长边为 ${edge} 像素，放大目标超出 8K 上限。未提交。请确认新的目标尺寸。`
+      : `The original long edge is ${edge} px. The enlargement exceeds the 8K limit. Nothing was submitted. Confirm a different target size.`))
 }
 
 const HANDLERS: Record<string, Handler> = {
