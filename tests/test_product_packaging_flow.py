@@ -512,7 +512,7 @@ PINNED_SHA256 = {
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
     "bot/skill_output.py": "a977713d9119e01e0f1cedd58d0aab7f56311e06707320963c49eb1866d49a75",  # #1659 native follow-ups and exact IDs for installed bundles
     "api/portrait_studio.py": "05c27e78001f95098b97bc432d6a90c71d64a5db23de713b9cd97c59e70c4c1c",  # #1368 reference framing
-    "bot/self_check.py": "d083561e85c6983cc885883382c4ae4ca8a0d5b015d6a61cbe4e09d70544c467",  # #1659 native delivery checks, including exports after proofreading
+    "bot/self_check.py": "5d70ba5125fd7d51f63d9bd67e66107177ae1357a01752cfd052cb4eb55b2604",  # #1659 native delivery checks including guillemet-delimited titles
 }
 
 
