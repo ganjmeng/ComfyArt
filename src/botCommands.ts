@@ -360,6 +360,7 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
         return {
           id, status: 'done', placed: r.srcs.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
           urls: r.srcs, shapes: shapes.map((shape) => shape.id),
+          ...(r.alpha_geometry ? { alpha_geometry: r.alpha_geometry } : {}),
           ...(deliveredSize ? { delivered_size: deliveredSize } : {}),
           ...(r.notice ? { size_info: r.notice, note: `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
         }

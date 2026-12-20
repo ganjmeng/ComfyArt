@@ -2231,6 +2231,8 @@ async def submit(inputs: dict) -> str:
     job = {"model": model, "feature": feature, "started": time.time(), "next_poll": time.time() + POLL_MIN,
            "inputs": _price_inputs(inputs), "quoted": quoted}
     cover_size = None
+    if payload.get("background") == "transparent":
+        job["transparent_output"] = True
     if model_choice:
         job["model_choice"] = model_choice
     if svg_image.requests_svg(inputs):
@@ -3010,6 +3012,15 @@ async def _poll_once(task: str, job: dict, now: float) -> dict:
     # P1 hotfix (#911): the job completed, so it was charged. A failed size check never drops the
     # image: it is delivered as returned, logged, and carries a zh/en size_notice for the user.
     audit = _audit_locked_files(job, refs)
+    if job.get("transparent_output") and len(refs) == 1:
+        # Measure only the final file. Optional review data cannot fail a paid delivery.
+        try:
+            from .image_delivery import alpha_geometry
+            geometry = await asyncio.to_thread(lambda: alpha_geometry(_ref_bytes(refs[0])))
+            if geometry:
+                refs[0]["alpha_geometry"] = geometry
+        except Exception:
+            log.debug("Optional alpha measurement unavailable", exc_info=True)
     job["done"] = True
     job["result"] = _history(task, "completed", [], {"ws": {"images": refs}})
     if audit is not None:

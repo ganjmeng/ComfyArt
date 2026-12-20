@@ -166,3 +166,74 @@ def audit_cover_file(data: bytes, requested: tuple[int, int], *, save_format: st
         "crop_px": {"width": scaled_w - target_w, "height": scaled_h - target_h},
         "fitted": output.getvalue(),
     }
+
+
+def _largest_hole(alpha) -> int | None:
+    """Area of the largest enclosed 4-connected fully clear region, in pixels."""
+    import re
+
+    # Join overlapping clear spans in adjacent rows. Bound work on noisy masks
+    # without downsampling away a narrow opening to the outside.
+    clear = re.compile(b"\x00+")
+    w, h = alpha.size
+    pixels = alpha.tobytes()
+    previous = []
+    parents, areas = [], []
+
+    def root(i):
+        while parents[i] != i:
+            parents[i] = parents[parents[i]]
+            i = parents[i]
+        return i
+
+    for y in range(h):
+        row = pixels[y * w:(y + 1) * w]
+        current = []
+        cursor = 0
+        for match in clear.finditer(row):
+            left, right = match.span()
+            i = len(parents)
+            if i >= 100_000:
+                return None
+            parents.append(i)
+            # A component touching the frame is exterior, even after a merge.
+            areas.append(None if y in (0, h - 1) or left == 0 or right == w else right - left)
+            while cursor < len(previous) and previous[cursor][1] <= left:
+                cursor += 1
+            j = cursor
+            while j < len(previous) and previous[j][0] < right:
+                other = root(previous[j][2])
+                if other != i:
+                    parents[other] = i
+                    areas[i] = None if areas[i] is None or areas[other] is None else areas[i] + areas[other]
+                j += 1
+            current.append((left, right, i))
+        previous = current
+    return max((area for i, area in enumerate(areas) if parents[i] == i and area), default=0)
+
+
+def alpha_geometry(data: bytes) -> dict | None:
+    """Measure the delivered mask, never infer the subject or intent from it."""
+    from PIL import Image
+
+    with Image.open(io.BytesIO(data)) as image:
+        w, h = image.size
+        if image.format != "PNG" or w * h > 4096**2 or max(w, h) > 16384 or image.is_animated:
+            return None
+        if "A" not in image.getbands() and "transparency" not in image.info:
+            return {"status": "opaque"}
+        alpha = (image if image.mode == "RGBA" else image.convert("RGBA")).getchannel("A")
+    low, high = alpha.getextrema()
+    if high == 0:
+        return {"status": "empty"}
+    if low == 255:
+        return {"status": "opaque"}
+    if low > 0 or high < 128:
+        return {"status": "translucent"}
+    x, y, right, bottom = alpha.point(lambda a: 255 if a >= 128 else 0).getbbox()
+    result = {"status": "cutout", "bounds_px": [x, y, right - x, bottom - y],
+              "width_pct": round(100 * (right - x) / w, 3), "height_pct": round(100 * (bottom - y) / h, 3)}
+    hole = _largest_hole(alpha)
+    if hole is not None:
+        result["largest_hole_pct"] = round(100 * hole / (w * h), 3)
+    return result

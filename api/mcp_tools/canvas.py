@@ -1886,7 +1886,11 @@ TOOLS["wait_generation"] = {
         "Wait for generations started by generate_image, generate_video and the edit tools. ids are the "
         "ids those tools returned. Returns status done with the placed shape ids and URLs of each "
         "result (or its error), or status running when timeout_s (max 170) passed first — then call "
-        "it again."),
+        "it again. For transparent outputs compare optional alpha_geometry with the brief before claiming "
+        "a match. Flag empty, opaque or translucent results. cutout bounds_px [x,y,w,h] use alpha >=128, "
+        "width_pct and height_pct use full image dimensions, largest_hole_pct is the largest enclosed "
+        "zero-alpha region as a percent of full image area. Missing metrics are unknown. Check visually "
+        "what the mask represents. Report deviations without automatically regenerating."),
     "inputSchema": _schema({"ids": _IDS, "timeout_s": {"type": "integer"}}, ["ids"]),
     "handler": _wait_generation,
 }

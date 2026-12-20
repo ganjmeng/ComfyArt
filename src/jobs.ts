@@ -101,7 +101,7 @@ function logJobResponse(jobId: string, kind: string) {
 }
 const placers: Record<string, Placer> = {}
 
-export interface JobResult { srcs: string[]; error?: string; pending?: boolean; /** P1 #911: zh/en size notice for a delivered image */ notice?: string }
+export interface JobResult { srcs: string[]; alpha_geometry?: ImageRef['alpha_geometry']; error?: string; pending?: boolean; /** P1 #911: zh/en size notice for a delivered image */ notice?: string }
 export const resultsAtom = atom<Record<string, JobResult>>('job results', {})
 // #282/#408: e2e tip shoots set the card banner without a live waiter
 if (typeof window !== 'undefined') (window as unknown as { __caResultsAtom?: typeof resultsAtom }).__caResultsAtom = resultsAtom
@@ -337,7 +337,9 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
       console.warn('[size-lock] charged job %s delivered despite size check (%s): want %o got %o', job.id, sized.mode, sized.want, sized.got)
     }
     // Notice rides on the result (resultsAtom). The UI layer shows the info toast; jobs.ts stays UI-free.
-    report(holderId, { srcs: media.map((m) => m.src), ...(notice ? { notice } : {}) })
+    const geometry = media.length === 1 ? media[0].ref.alpha_geometry : undefined
+    report(holderId, { srcs: media.map((m) => m.src), ...(notice ? { notice } : {}),
+      ...(geometry ? { alpha_geometry: geometry } : {}) })
   } catch (e) {
     const seq = logJobResponse(job.id, 'error')
     const prior = terminals.get(job.id)
