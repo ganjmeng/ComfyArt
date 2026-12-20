@@ -21,6 +21,7 @@ import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { blockHiddenSkill, selectedPresetPrompt, type Skill } from './skills'
 import { t } from './i18n'
 import { addProjectReferences, projectReferences, referenceKey, referenceName, type ProjectReference } from './projectReferences'
+import { DraftUploads } from './draftUploads'
 import { referenceSourceKey } from './refDedupe'
 
 export type AgentMode = 'agent' | 'image' | 'video'
@@ -83,27 +84,48 @@ function mediaName(editor: Editor, shape: RefShape): string {
 const REF_LONG = 512
 const isDoc = (f: File) => DOC_ACCEPT.split(',').some((ext) => f.name.toLowerCase().endsWith(ext))
 
-export async function uploadRefs(editor: Editor, files: File[]) {
+// Both the empty-chat button and Composer attach to the same draft.
+const uploadsByEditor = new WeakMap<Editor, Map<string | null, DraftUploads>>()
+
+export function draftUploads(editor: Editor) {
+  const chat = chatIdAtom.get()
+  let drafts = uploadsByEditor.get(editor)
+  if (!drafts) uploadsByEditor.set(editor, drafts = new Map())
+  let uploads = drafts.get(chat)
+  if (!uploads) drafts.set(chat, uploads = new DraftUploads())
+  return uploads
+}
+
+/** New Chat may replace an unbound draft with another one (both have null ids). */
+export function discardUnboundUploads(editor: Editor) {
+  const drafts = uploadsByEditor.get(editor)
+  const old = drafts?.get(null)
+  drafts?.delete(null)
+  old?.state.set({ pending: false })
+}
+
+export async function uploadRefs(editor: Editor, files: File[], onError: (error: unknown) => void) {
   const prepareImages = agentModeAtom.get() === 'agent'
   const project = currentProject()
   const user = readLocal('Comfy.userId')
-  const chat = chatIdAtom.get()
+  const uploads = draftUploads(editor)
   const sameProject = () => !editor.isDisposed && currentProject() === project && readLocal('Comfy.userId') === user
+  const sameDraft = () => sameProject() && draftUploads(editor) === uploads
   let prepared = false
-  for (const f of files) {
+  const attach = async (f: File) => {
     const kind = f.type.startsWith('video/') ? 'video' : f.type.startsWith('image/') ? 'image' : f.type.startsWith('audio/') ? 'audio' : null
-    if (!kind && !isDoc(f)) continue
+    if (!kind && !isDoc(f)) return
     const ref = await uploadImage(f, f.name)
-    if (!sameProject()) return false
+    if (!sameProject()) return
     if (!kind) {
-      if (chatIdAtom.get() === chat) docsAtom.set([...docsAtom.get(), { src: viewUrl(ref), name: f.name }])
-      continue
+      if (sameDraft()) docsAtom.set([...docsAtom.get(), { src: viewUrl(ref), name: f.name }])
+      return
     }
     if (kind === 'image' && prepareImages) {
       const [item] = addProjectReferences(editor, [{ src: viewUrl(ref), name: f.name, source: 'upload' }])
-      if (chatIdAtom.get() === chat) attachProjectReference(item)
+      if (sameDraft()) attachProjectReference(item)
       prepared = true
-      continue
+      return
     }
     const center = editor.getViewportPageBounds().center
     let id: TLShapeId
@@ -112,13 +134,20 @@ export async function uploadRefs(editor: Editor, files: File[]) {
       editor.createShape({ id, type: AUDIO, x: center.x - AUDIO_SIZE[0] / 2, y: center.y - AUDIO_SIZE[1] / 2, props: { src: viewUrl(ref), name: f.name } })
     } else {
       const m = await toMedia(ref, kind)
-      if (!sameProject()) return false
+      if (!sameProject()) return
       const w = Math.min(m.w, REF_LONG)
       id = placeMedia(editor, m, f.name, center.x - w / 2, center.y - w * m.h / m.w / 2, w)
     }
-    if (chatIdAtom.get() === chat) extraRefsAtom.set([...extraRefsAtom.get().filter((x) => x !== id), id])
+    if (sameDraft()) extraRefsAtom.set([...extraRefsAtom.get().filter((x) => x !== id), id])
   }
-  return prepared
+  return uploads.enqueue(async () => {
+    for (const file of files) {
+      if (!sameProject()) return false
+      // An invalid file must not silently discard later selections.
+      try { await attach(file) } catch (error) { if (sameDraft()) onError(error) }
+    }
+    return prepared && sameDraft()
+  })
 }
 
 

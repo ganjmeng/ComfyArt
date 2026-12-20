@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { atom, useValue, type Editor, type TLShapeId } from 'tldraw'
 
-import { draftAtom, isRefShape, sendToAgent, uploadRefs, type RefShape } from '../agent'
+import { discardUnboundUploads, draftAtom, isRefShape, sendToAgent, uploadRefs, type RefShape } from '../agent'
 import { BUILTIN_AGENT, NO_KEY_DETAIL, botEnabledAtom, branchFrom, chatIdAtom, chatsAtom, deleteChat, messagesAtom, openChat, providersAtom, type BotMessage } from '../bot'
 import { chatFrameOf, locateChatFrame } from '../chatFrame'
 import { errorText } from '../jobs'
@@ -167,7 +167,7 @@ export function AgentPanel({ editor, projectId, max, onMax, onCollapse, onError 
       <ProjectHeader editor={editor} projectId={projectId}>
         <div className="ca-split">
           <button type="button" className="ca-bar__btn ca-bar__btn--icon" title={t('agentPanel.createChat')}
-            onClick={() => { discardUnboundReferenceDraft(projectId); void openChat(null) }}>
+            onClick={() => { discardUnboundUploads(editor); discardUnboundReferenceDraft(projectId); void openChat(null) }}>
             <span className="ca-icon">{Icons.page}</span>
           </button>
           <History onError={onError} />
@@ -213,7 +213,7 @@ export function AgentPanel({ editor, projectId, max, onMax, onCollapse, onError 
                 </>
               )}
             <div className="ca-chat__starts">
-              <button type="button" className="ca-chat__start" onClick={() => pickFiles((files) => void uploadRefs(editor, files).then(revealPreparedReferences).catch(fail))}><span className="ca-icon">{Icons.upload}</span>{t(creating ? 'agentPanel.creatorAddReference' : 'agentPanel.uploadReference')}</button>
+              <button type="button" className="ca-chat__start" onClick={() => pickFiles((files) => void uploadRefs(editor, files, fail).then(revealPreparedReferences).catch(fail))}><span className="ca-icon">{Icons.upload}</span>{t(creating ? 'agentPanel.creatorAddReference' : 'agentPanel.uploadReference')}</button>
               <button type="button" className="ca-chat__start" onClick={() => { draftAtom.set('/'); (document.querySelector('.ca-composer__input') as HTMLTextAreaElement | null)?.focus() }}><span className="ca-icon">{Icons.skill}</span>{t(creating ? 'agentPanel.creatorStartFromSkill' : 'agentPanel.startFromSkill')}</button>
               <button type="button" className="ca-chat__start" onClick={() => { if (max) onMax(); libraryTabAtom.set('brand'); sideAtom.set('assets') }}><span className="ca-icon">{Icons.assets}</span>{t(creating ? 'agentPanel.creatorAddBrandKit' : 'agentPanel.useBrandKit')}</button>
             </div>
