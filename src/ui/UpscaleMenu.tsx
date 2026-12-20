@@ -82,7 +82,7 @@ const STYLES: [string, string][] = [
   [t('common.illustration'), 'artistic illustration'],
   [t('common.3d'), '3D render'],
 ]
-const TARGETS: [actions.UpscaleResolution, number][] = [['2k', 2048], ['4k', 4096], ['8k', 8192]]
+const TARGETS = actions.UPSCALE_TARGETS
 
 /** asPanel (#570 home handoff): the same controls inside the ToolPanel at the image's right — mode as the shared Seg, resolution as the app's Pick dropdown, height follows content, 取消 / 立即使用 ⚡n. */
 export function UpscaleMenu({ editor, shape, w, h, onDone, onError, asPanel }: { editor: Editor; shape: TLImageShape; w: number; h: number; onDone: () => void; onError: (msg: string) => void; asPanel?: boolean }) {

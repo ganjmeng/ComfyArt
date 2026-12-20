@@ -1499,7 +1499,11 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "prompt": {"type": "string"}, "loop": {"type": "boolean"}}, ["id", "prompt"],
         approval="动态图片"),
     "upscale_image": _tool(
-        "Upscale an image shape by factor 2 or 4. creative=true re-renders details (style optional).",
+        "Upscale an image shape by factor 2 or 4. creative=true re-renders details (style optional). "
+        "For Nano Banana 3 Upscale, read get_canvas pixels (original, not display size) before quoting. "
+        "Set resolution to the smallest long-edge tier covering original long edge × factor "
+        "(2048 × 2 needs 4k, 4096 × 2 needs 8k). For a named tier alone omit factor. "
+        "If the target exceeds 8k ask for a different target. Requote and confirm before changing tiers.",
         {"id": _ID, "factor": {"type": "integer", "enum": [2, 4]}, "creative": {"type": "boolean"},
          "style": {"type": "string"}, "resolution": {"type": "string", "enum": ["2k", "4k", "8k"]}}, ["id"], approval="放大"),
     "remove_background": _tool(

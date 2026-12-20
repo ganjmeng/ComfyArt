@@ -382,6 +382,25 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
 // Explicit cloud choices bypass the user's custom workflow. Auto keeps the existing tool default.
 const toolModel = (args: Args) => typeof args.model === 'string' && args.model.includes('/') ? args.model.trim() : undefined
 
+// Nano takes an absolute long-edge tier. The quoted fallback (2× → 2K,
+// 4× → 4K) must never downsize the asset or silently buy a higher tier.
+function checkUpscaleTarget(editor: Editor, shape: TLImageShape, args: Args, factor: number) {
+  const asset = mediaAsset(editor, shape)
+  if (asset?.type !== 'image' || ![asset.props.w, asset.props.h].every(n => Number.isFinite(n) && n > 0)) {
+    throw new CanvasInputError(t('wsErr.upscaleSource'))
+  }
+  const edge = Math.max(asset.props.w, asset.props.h)
+  const tier = String(args.resolution ?? actions.defaultUpscaleResolution(factor)).toLowerCase()
+  const target = actions.UPSCALE_TARGETS.find(([key]) => key === tier)
+  // A resolution-only request does not imply an additional 2× requirement.
+  const required = args.resolution && args.factor == null ? edge + 1 : edge * factor
+  if (target && target[1] >= required) return
+  const next = actions.UPSCALE_TARGETS.find(([, pixels]) => pixels >= required)
+  throw new CanvasInputError(next
+    ? t('wsErr.upscaleTier', edge, tier, next[0])
+    : t('wsErr.upscaleLimit', edge))
+}
+
 const HANDLERS: Record<string, Handler> = {
   ...LAYOUT_HANDLERS,
   // list_models is answered by the backend (api/mcp_tools/canvas.py _list_models: paged, under the 4000-char cap);
@@ -398,6 +417,7 @@ const HANDLERS: Record<string, Handler> = {
     const factor = args.factor === 4 ? 4 : 2
     const shape = imageOf(editor, args.id)
     const model = toolModel(args)
+    if (model === 'google/nano-banana-3/upscale') checkUpscaleTarget(editor, shape, args, factor)
     return started(editor, args.creative
       ? actions.creativeUpscale(editor, shape, factor, String(args.style ?? ''), 0.3, onError, args.resolution, model)
       : actions.upscale(editor, shape, factor, onError, args.resolution, model))

@@ -533,6 +533,43 @@ async def test_canvas_nano_banana_3_submits_native_base_and_reference_crops(app_
             await browser.close()
 
 
+async def test_agent_upscale_requires_native_resolution_for_scaled_image(app_url, mock_ws):
+    import folder_paths
+
+    model = "google/nano-banana-3/upscale"
+    filename = "native-upscale-source.png"
+    Image.new("RGB", (2048, 1024), (32, 96, 64)).save(folder_paths.STATE["base"] / "input" / filename)
+
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page()
+            await page.route(re.compile(r"^https?://(?!127\.0\.0\.1:)"), lambda route: route.abort())
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en'); localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=native-upscale&new=1")
+            await page.wait_for_function("id => window.__comfyartE2E?.listed().includes(id)", arg=GPT2)
+            command = "([name, args]) => window.__comfyartE2E.command(name, args)"
+            frame = await page.evaluate(command, ["create_frame", {"width": 400, "height": 240}])
+            placed = await page.evaluate(command, ["place_image", {
+                "id": "loose:0", "frame": frame["result"]["id"], "x": 0, "y": 0, "width": 256, "height": 128,
+                "_attached_image": f"/api/view?filename={filename}&type=input",
+                "crop": {"left": 0, "top": 0, "right": 1, "bottom": 1},
+            }])
+            assert placed["ok"], placed
+            assert placed["result"]["scale_x"] == placed["result"]["scale_y"] == 0.125
+            args = {"id": placed["result"]["id"], "model": model, "factor": 2}
+            rejected = await page.evaluate(command, ["upscale_image", args])
+            assert not rejected["ok"] and "4k" in rejected["error"].lower(), (rejected, mock_ws["submits"])
+            assert not mock_ws["submits"] and mock_ws["uploads"] == 0
+
+            started = await page.evaluate(command, ["upscale_image", {**args, "resolution": "4k"}])
+            assert started["ok"], started
+            [(endpoint, payload)] = mock_ws["submits"]
+            assert (endpoint, payload["resolution"]) == (model, "4k")
+        finally:
+            await browser.close()
+
+
 async def test_studio_manual_gpt_image_2_is_the_submitted_model(app_url, mock_ws):
     """Full App Studio: Auto off, GPT Image 2 checked → that id is the sole submit."""
     SHOT.mkdir(parents=True, exist_ok=True)

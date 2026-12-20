@@ -53,7 +53,8 @@ const cloud = (b: Built) => Promise.resolve(b)
 const keep = 'Keep everything else in the image unchanged.'
 
 export type UpscaleResolution = '2k' | '4k' | '8k'
-const defaultUpscaleResolution = (factor: number): UpscaleResolution => factor === 4 ? '4k' : '2k'
+export const UPSCALE_TARGETS: readonly [UpscaleResolution, number][] = [['2k', 2048], ['4k', 4096], ['8k', 8192]]
+export const defaultUpscaleResolution = (factor: number): UpscaleResolution => factor === 4 ? '4k' : '2k'
 
 export const upscale = (e: Editor, s: TLImageShape, factor: number, err: ErrorSink, resolution = defaultUpscaleResolution(factor), model?: string) =>
   run(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({
