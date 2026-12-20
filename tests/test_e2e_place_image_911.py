@@ -1,4 +1,4 @@
-"""MCP image edits create new editable placements without altering the source."""
+"""MCP image edits, including crops, edge keys, and perspective, create editable placements without altering the source."""
 
 import json
 from base64 import b64decode
@@ -236,6 +236,82 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
                 assert png.getpixel((193, 223)) == (255, 255, 255, 255)
                 assert png.getpixel((100, 100)) == (80, 130, 200, 255)
 
+            perspective = {
+                **exact, "x": 14, "y": 20, "width": 112, "height": 72,
+                "crop": {"left": 112 / 512, "top": 112 / 512, "right": 208 / 512, "bottom": 240 / 512},
+                "perspective": {"quad": [0.15, 0.12, 0.9, 0.05, 0.8, 0.9, 0.2, 0.75], "feather_px": 1},
+            }
+            before_projection = await page.evaluate(children, frame_id)
+            for invalid in (
+                {"edge_key": edge_key},
+                {"perspective": {"quad": [0, 0, 1, 1, 1, 0, 0, 1], "feather_px": 1}},
+            ):
+                assert (await call("place_image", {**perspective, **invalid}))["isError"]
+            assert await page.evaluate(children, frame_id) == before_projection
+
+            projected = await call("place_image", perspective)
+            assert not projected["isError"], projected["content"]
+            projection = json.loads(projected["content"][0]["text"])
+            assert "scale_x" not in projection and "scale_y" not in projection
+            warped = await page.evaluate("""([sourceId, warpedId]) => {
+              const editor = window.__caEditor;
+              const image = editor.getShape(sourceId);
+              const shape = editor.getShape(warpedId);
+              return {image, asset: editor.getAsset(image.props.assetId), shape,
+                      warpedAsset: editor.getAsset(shape.props.assetId)};
+            }""", [original["image"]["id"], projection["id"]])
+            assert warped["image"] == original["image"] and warped["asset"] == original["asset"]
+            shape = warped["shape"]
+            assert (shape["type"], shape["parentId"], shape["x"], shape["y"]) == ("image", frame_id, 14, 20)
+            props = shape["props"]
+            assert (props["w"], props["h"], props["crop"]) == (112, 72, None)
+            assert props["assetId"] != original["asset"]["id"]
+            projected_src = warped["warpedAsset"]["props"]["src"]
+            assert "/view?" in projected_src
+            projected_file = await page.request.get(urljoin(page.url, projected_src))
+            assert projected_file.ok
+            with Image.open(BytesIO(await projected_file.body())) as png:
+                assert (png.format, png.mode, png.size) == ("PNG", "RGBA", (112, 72))
+                assert png.getpixel((56, 36)) == (80, 130, 200, 255)
+                # The white mark centered at (193.5, 223.5) projects to (77.53, 56.67).
+                assert png.getpixel((77, 56)) == (255, 255, 255, 255)
+                assert all(png.getpixel(corner)[3] == 0 for corner in ((0, 0), (111, 0), (111, 71), (0, 71)))
+                histogram = png.getchannel("A").histogram()
+                assert sum(histogram[1:255]) > 0
+                assert projection["projected_pixels"] == sum(histogram[1:])
+
+            cylinder = {"sweep_deg": 120, "bow": 0.2, "shade": 0.6}
+            wrap = {"quad": [0, 0, 1, 0, 1, 1, 0, 1], "feather_px": 1, "cylinder": cylinder}
+            before_wrap = await page.evaluate(children, frame_id)
+            for invalid in (
+                {"sweep_deg": 120, "bow": 0.2},
+                {**cylinder, "sweep_deg": 181},
+                {**cylinder, "bow": -0.26},
+                {**cylinder, "shade": 1.01},
+            ):
+                rejected = await call("place_image", {**perspective, "perspective": {**wrap, "cylinder": invalid}})
+                assert rejected["isError"]
+            assert await page.evaluate(children, frame_id) == before_wrap
+
+            wrapped = await call("place_image", {**perspective, "perspective": wrap})
+            assert not wrapped["isError"], wrapped["content"]
+            wrapped_id = json.loads(wrapped["content"][0]["text"])["id"]
+            wrapped_src = await page.evaluate("""id => {
+              const editor = window.__caEditor;
+              return editor.getAsset(editor.getShape(id).props.assetId).props.src;
+            }""", wrapped_id)
+            wrapped_file = await page.request.get(urljoin(page.url, wrapped_src))
+            assert wrapped_file.ok
+            with Image.open(BytesIO(await wrapped_file.body())) as png:
+                assert (png.mode, png.size) == ("RGBA", (112, 72))
+                assert png.getpixel((56, 5))[3] == png.getpixel((5, 66))[3] == 0
+                assert png.getpixel((5, 5))[3] == png.getpixel((56, 66))[3] == 255
+                center, edge = (png.getpixel((x, 36)) for x in (56, 5))
+                assert center == (80, 130, 200, 255)
+                # Arc length, not linear x, maps this shaded point to the white source mark.
+                assert png.getpixel((98, 57)) == (180, 180, 180, 255)
+                assert edge[3] == 255 and all(e < c for e, c in zip(edge[:3], center[:3]))
+
             async def overlap(first, second):
                 result = await call("get_canvas", {"image_overlap": [first, second]})
                 assert not result["isError"]
@@ -404,6 +480,100 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
 
             source = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
             assert source.ok and await source.body() == SOURCE
+            assert not mock_ws["submits"] and not mock_ws["quotes"]
+        finally:
+            await browser.close()
+
+
+async def test_place_image_mcp_projects_transparent_png(app_url, mock_ws, ws_forward):
+    color = (255, 85, 0)
+    clear = (0, 0, 255, 0)
+    image = Image.new("RGBA", (24, 24), clear)
+    image.paste((*color, 255), (4, 3, 22, 21))
+    image.paste((*color, 153), (8, 4, 16, 7))
+    image.paste(clear, (8, 8, 16, 17))
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    source_bytes = buffer.getvalue()
+
+    write_settings(**{"enable-mcp": True})
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            context = await browser.new_context()
+            await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
+            page = await context.new_page()
+            await page.goto(app_url + "?project=transparent-perspective-911&new=1")
+            await page.locator(".ca-composer__mode").wait_for()
+            await page.locator(".lm-loader").wait_for(state="hidden")
+            await page.keyboard.press("Escape")
+            project, _ = await _bind_open_project(page)
+
+            async def call(name, arguments):
+                reply = await page.request.post(urljoin(page.url, f"/api/comfyart/mcp?project={project}"), data={
+                    "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                    "params": {"name": name, "arguments": arguments},
+                })
+                assert reply.ok
+                return (await reply.json())["result"]
+
+            await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files([
+                {"name": "transparent-source.png", "mimeType": "image/png", "buffer": source_bytes},
+            ])
+            await page.wait_for_function("""() => window.__caEditor.getCurrentPageShapes().some(
+              shape => shape.type === 'image' && window.__caEditor.getAsset(shape.props.assetId)?.props.src.includes('/view?'))""")
+            image_state = """id => {
+              const editor = window.__caEditor;
+              const shape = id ? editor.getShape(id) : editor.getCurrentPageShapes().find(shape => shape.type === 'image');
+              return {shape, asset: editor.getAsset(shape.props.assetId)};
+            }"""
+            original = await page.evaluate(image_state)
+            source_id = original["shape"]["id"]
+            frame = await call("create_frame", {"name": "Alpha projection", "width": 160, "height": 100})
+            assert not frame["isError"], frame["content"]
+            frame_id = json.loads(frame["content"][0]["text"])["id"]
+            quad = {"quad": [0.10, 0.08, 0.90, 0.08, 0.96, 0.92, 0.04, 0.92], "feather_px": 0}
+            place = {
+                "id": source_id, "frame": frame_id, "x": 0, "y": 0, "width": 69, "height": 63,
+                "crop": {"left": 0, "top": 0, "right": 1, "bottom": 1}, "perspective": quad,
+            }
+            empty = await call("place_image", {**place, "crop": {**place["crop"], "right": 1 / 8}})
+            assert empty["isError"] and "transparent" in empty["content"][0]["text"], empty["content"]
+            assert await page.evaluate("id => window.__caEditor.getSortedChildIdsForParent(id)", frame_id) == []
+
+            curved = {**quad, "cylinder": {"sweep_deg": 120, "bow": 0.12, "shade": 0}}
+            masks = []
+            for x, perspective in ((0, quad), (75, curved)):
+                result = await call("place_image", {**place, "x": x, "perspective": perspective})
+                assert not result["isError"], result["content"]
+                receipt = json.loads(result["content"][0]["text"])
+                projected = await page.evaluate(image_state, receipt["id"])
+                shape, asset = projected["shape"], projected["asset"]
+                assert (shape["type"], shape["parentId"], shape["x"]) == ("image", frame_id, x)
+                assert asset["id"] != original["asset"]["id"]
+                response = await page.request.get(urljoin(page.url, asset["props"]["src"]))
+                assert response.ok
+                with Image.open(BytesIO(await response.body())) as png:
+                    assert (png.format, png.mode, png.size) == ("PNG", "RGBA", (69, 63))
+                    assert png.getpixel((34, 34))[3] == 0  # Interior hole, away from the projected perimeter.
+                    alpha = png.getchannel("A")
+                    masks.append(alpha.tobytes())
+                    histogram = alpha.histogram()
+                    assert histogram[153] > 0 and histogram[255] > 0
+                    assert receipt["projected_pixels"] == sum(histogram[1:])
+                    # Partial alpha other than the source's 153 comes from bilinear sampling.
+                    edge_colors = [
+                        (r, g, b) for r, g, b, a in iter_unpack("4B", png.tobytes()) if 40 <= a <= 215 and a != 153
+                    ]
+                    assert edge_colors and all(rgb == pytest.approx(color, abs=4) for rgb in edge_colors)
+
+            assert masks[0] != masks[1]
+            assert await page.evaluate(image_state, source_id) == original
+            response = await page.request.get(urljoin(page.url, original["asset"]["props"]["src"]))
+            assert response.ok and await response.body() == source_bytes
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()
