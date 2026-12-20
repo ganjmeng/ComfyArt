@@ -326,6 +326,10 @@ class RunContext:
     # Quote id or unquoted attempts -> frame outcomes, including pending transfers.
     quote_submit_charge: dict = field(default_factory=dict)
 
+    # Free writes have completed but their tool messages are still buffered
+    # when a later paid call checkpoints the unfinished assistant batch.
+    batch_writes: dict[str, str] = field(default_factory=dict)
+
     # -- persistence -------------------------------------------------------------
     def state(self, messages: Optional[list] = None) -> dict:
         sent = {}
@@ -340,6 +344,7 @@ class RunContext:
         except (TypeError, ValueError):
             gens = 0
         return {"messages_compact": self.messages if messages is None else messages,
+                "batch_writes": dict(self.batch_writes),
                 "run_summary_indices": self.summary_indices, "artifacts": self.artifacts, "paid": self.paid,
                 "blocks": self.blocks[-400:], "done": self.done, "budget": self.budget.snapshot(),
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,
@@ -1285,6 +1290,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         messages = list(st.get("messages_compact") or messages)
         ctx.summary_indices = _restore_summary_indices(st, messages, resumed["goal"])
         replay = _dangling_tool_calls(messages)
+        if replay is not None and isinstance(st.get("batch_writes"), dict):
+            ctx.batch_writes = dict(st["batch_writes"])
         if turn.user_text.strip():
             messages.append({"role": "user", "content": turn.user_text})
     else:
@@ -1754,6 +1761,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             finally:
                 if pure_wait:
                     ctx.budget.resume_wall()
+            # The transcript now owns these receipts. A later step may reuse
+            # the same call IDs, even with identical arguments.
+            ctx.batch_writes.clear()
             reason_next = reasoning_boost.wrote_memory(ctx.blocks[b_before:])
             # Tool results are charged as input of the next request (they are re-sent with it).
             ctx.budget.end_step()

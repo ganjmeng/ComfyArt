@@ -4392,6 +4392,9 @@ class LocalLlmProvider(AgentProvider):
                     retained.update(k for keys, _ in previews if len(keys) > 1 for k in keys)
                 viewed_canvas.intersection_update(retained)
 
+        # Only an unfinished batch restores these receipts. Keep the original
+        # call slot, even if two writes have identical arguments or no call ID.
+        writes = getattr(run_for_plan, "batch_writes", None)
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
             if it.get("deferred"):
@@ -4451,7 +4454,17 @@ class LocalLlmProvider(AgentProvider):
                 chunks[i] = await self._emit_result(it, it["skip"], emit=emit, done=done, lang=lang)
                 continue
             if it["name"] not in PAID_TOOLS and it["name"] != QUOTE_TOOL:
+                base = _tool_base(it["name"])
+                # Refresh reads and job status on resume. Do not repeat a canvas
+                # mutation whose receipt was saved with a later paid checkpoint.
+                write = writes is not None and base not in _NON_CANVAS_WRITE_TOOLS and base != "wait_generation"
+                key = f"{i}:{it['name']}:{it['id']}"
+                if write and isinstance(writes.get(key), str):
+                    chunks[i] = [{"role": "tool", "tool_call_id": it["id"] or it["name"], "content": writes[key]}]
+                    continue
                 await run_mcp(i)
+                if write and len(chunks[i]) == 1:
+                    writes[key] = chunks[i][0]["content"]
 
         paid = [it for i, it in enumerate(parsed)
                 if chunks[i] is None and it["name"] in PAID_TOOLS and not it.get("refuse")]
