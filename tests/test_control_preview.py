@@ -139,13 +139,14 @@ async def test_generate_after_reextract_uses_new_map(maps, monkeypatch):
     assert wavespeed._map_steps(_job(ref, "depth")) == []
     await wavespeed.submit(_job(ref, "depth"))
     assert [m for m, _ in maps["submits"]].count(DEPTH) == 2
-    assert seen[-1] is seen[1] and seen[-1] is wavespeed._map_cache[(ref, "depth", 512)]
+    key = wavespeed._map_key({"image": ref, "mode": "depth", "res": 512})
+    assert seen[-1] is seen[1] and seen[-1] is wavespeed._map_cache[key]
 
 
 def test_reextract_estimate_includes_extraction(maps):
     ref = _photo()
     q = {"image": ref, "mode": "depth", "res": 512}
-    wavespeed._map_cache[(ref, "depth", 512)] = b"old"
+    wavespeed._map_cache[wavespeed._map_key(q)] = b"old"
     assert wavespeed.preview_estimate(q) == []
     assert wavespeed.preview_estimate({**q, "fresh": True}) == [refprep.CLOUD_MAP["depth"][0]]
 

@@ -62,7 +62,9 @@ SUBFOLDER = "wavespeed"
 
 _catalog: dict = {"at": 0.0, "models": {}}
 _jobs: dict[str, dict] = {}
-_uploaded: dict[tuple[str, int, int], str] = {}
+_FileStamp = tuple[int, int, int, int, int]
+_SourceKey = tuple[str, _FileStamp | None]
+_uploaded: dict[tuple[str, _FileStamp], str] = {}
 
 # #425: WaveSpeed catalog `base_price` is sometimes the cheapest tier, not the schema-default
 # run. pruna-ai/p-image/ideogram lists $0.003 (thinking="very low") while schema default
@@ -787,10 +789,29 @@ def _local_path(value: str) -> str | None:
     return None
 
 
+def _file_stamp(path: str) -> _FileStamp:
+    # A replacement can preserve both the length and the modification time.
+    st = os.stat(path)
+    return st.st_dev, st.st_ino, st.st_ctime_ns, st.st_mtime_ns, st.st_size
+
+
+def _source_key(image: str) -> _SourceKey:
+    try:
+        path = _local_path(image)
+        return image, _file_stamp(path) if path else None
+    except (OSError, ValueError):
+        # An unavailable local file must not match a previously readable revision.
+        return image, None
+
+
+def _check_source(source: _SourceKey) -> None:
+    if _source_key(source[0]) != source:
+        raise WaveSpeedError("Reference changed during processing. Review the updated image before continuing.", 409)
+
+
 async def _upload(session: aiohttp.ClientSession, path: str, data: bytes | None = None, name: str | None = None) -> str:
     if data is None:
-        stat = os.stat(path)
-        cache = (path, stat.st_mtime_ns, stat.st_size)
+        cache = (path, _file_stamp(path))
         if cache in _uploaded:
             return _uploaded[cache]
         data = _read(path)
@@ -807,6 +828,12 @@ async def _upload(session: aiohttp.ClientSession, path: str, data: bytes | None 
     if not url:
         raise WaveSpeedError(f"WaveSpeed upload of {name} returned no URL")
     if cache:
+        try:
+            current = _file_stamp(path)
+        except OSError:
+            current = None
+        if current != cache[1]:
+            raise WaveSpeedError("Reference changed during upload. Review the updated image before continuing.", 409)
         _uploaded[cache] = url
     return url
 
@@ -1856,32 +1883,44 @@ def _map_steps(inputs: dict) -> list[str]:
 
 SEG_NONE = "No segmentable objects found; only the one recognition call was charged"  # zh: jobs.segNone
 SEG_ALL_BLACK = "Only classes with the same color as the background were found, so the map would be all black; stopped, only the recognition call was charged"  # zh: jobs.segAllBlack
-_seg_cats: dict[str, list[str]] = {}
+_seg_cats: dict[_SourceKey, list[str]] = {}
 # #138: one sam3 mask per (image, class); a retry reruns only the classes that have no mask yet
-_seg_masks: dict[tuple[str, str], bytes] = {}
+_seg_masks: dict[tuple[_SourceKey, str], bytes] = {}
 
 
 def _seg_steps(image: str) -> list[str]:
     """Paid calls a seg map still needs. Before recognition: caption + SEG_MAX_CLASSES sam3 (upper bound).
     After (e.g. a retry): only the classes whose mask is not cached yet, no second caption."""
-    if image in _seg_cats:
-        return ["segment"] * sum(1 for l in _seg_cats[image] if (image, l) not in _seg_masks)
+    key = _source_key(image)
+    if key in _seg_cats:
+        return ["segment"] * sum(1 for label in _seg_cats[key] if (key, label) not in _seg_masks)
     return ["caption"] + ["segment"] * refprep.SEG_MAX_CLASSES
+
+
+def _drop_segments(image: str) -> None:
+    for source in [k for k in _seg_cats if k[0] == image]:
+        del _seg_cats[source]
+    for key in [k for k in _seg_masks if k[0][0] == image]:
+        del _seg_masks[key]
 
 
 async def _seg_categories(image: str) -> list[str]:
     """#135: COCO classes in the image, from one captioner call (cached per image). Only called after the
     user confirmed: nothing is charged before the confirm dialog. None found -> SEG_NONE before any sam3
     call is made, so only the captioner was charged."""
-    if image not in _seg_cats:
+    key = _source_key(image)
+    if key not in _seg_cats:
         text = await run_text({"feature": "caption", "image": image, "confirmed": True})
-        _seg_cats[image] = refprep.seg_categories(text)
-    if not _seg_cats[image]:
+        _check_source(key)
+        if key not in _seg_cats:
+            _drop_segments(image)
+            _seg_cats[key] = refprep.seg_categories(text)
+    if not _seg_cats[key]:
         raise WaveSpeedError(SEG_NONE, 422)
-    if all(refprep.SEG_COLORS[l] == (0, 0, 0) for l in _seg_cats[image]):
+    if all(refprep.SEG_COLORS[l] == (0, 0, 0) for l in _seg_cats[key]):
         # upstream palette unchanged: class 0 (person) is black like unlabeled, so the map would be all black
         raise WaveSpeedError(SEG_ALL_BLACK, 422)
-    return _seg_cats[image]
+    return _seg_cats[key]
 
 
 
@@ -1894,22 +1933,27 @@ def _seg_max_splits(inputs: dict) -> int | None:
 
 async def _semantic_map(image: str) -> bytes:
     """Upstream OneFormer COCO seg map rebuilt in the cloud: caption -> sam3 per class -> upstream palette."""
+    source = _source_key(image)
     masks = []
     for label in await _seg_categories(image):
-        if (image, label) not in _seg_masks:
-            _seg_masks[(image, label)] = await _cloud_map("segment", {"apply_mask": False, "output_format": "png"}, image, refprep.seg_name(label))
-        masks.append((label, _seg_masks[(image, label)]))
+        _check_source(source)
+        key = (source, label)
+        if key not in _seg_masks:
+            mask = await _cloud_map("segment", {"apply_mask": False, "output_format": "png"}, image, refprep.seg_name(label))
+            _check_source(source)
+            _seg_masks[key] = mask
+        masks.append((label, _seg_masks[key]))
     return refprep.to_png(refprep.semantic_map(masks))
 
 
 # #81: cloud maps (depth / normal / seg) already extracted for a preview, keyed on (src, mode, res), so the
 # job that follows reuses the map with no second extraction or charge while those three are unchanged.
-_map_cache: dict[tuple[str, str, int], bytes] = {}
+_map_cache: dict[tuple[_SourceKey, str, int], bytes] = {}
 _MAP_CACHE_MAX = 32
 
 
-def _map_key(c: dict, res_default: int = 1024) -> tuple[str, str, int]:
-    return (str(c.get("image") or ""), str(c.get("mode") or ""), int(c.get("res") or res_default))
+def _map_key(c: dict, res_default: int = 1024) -> tuple[_SourceKey, str, int]:
+    return (_source_key(str(c.get("image") or "")), str(c.get("mode") or ""), int(c.get("res") or res_default))
 
 
 async def _steps_price(inputs: dict) -> float | None:
@@ -1959,6 +2003,7 @@ async def _control_map(c: dict, size, res_default: int = 1024, fresh: bool = Fal
         if data is None:
             feature, params = refprep.CLOUD_MAP[mode]
             data = await _semantic_map(str(c["image"])) if mode == "seg" else await _cloud_map(feature, params, str(c["image"]), str(c.get("prompt") or "").strip() if feature == "segment" else "")
+            _check_source(key[0])
             _map_cache.pop(key, None)  # the new map replaces the old entry
             if len(_map_cache) >= _MAP_CACHE_MAX:
                 _map_cache.pop(next(iter(_map_cache)))
@@ -1971,8 +2016,8 @@ async def _control_map(c: dict, size, res_default: int = 1024, fresh: bool = Fal
 
 def preview_estimate(inputs: dict) -> list[str]:
     """Map-call features a preview request would pay for: none when cached, unless `fresh` (re-extract)."""
-    image, mode, res = str(inputs.get("image") or ""), str(inputs.get("mode") or ""), int(inputs.get("res") or 1024)
-    if mode not in refprep.CLOUD_MAP or (not inputs.get("fresh") and (image, mode, res) in _map_cache):
+    image, mode = str(inputs.get("image") or ""), str(inputs.get("mode") or "")
+    if mode not in refprep.CLOUD_MAP or (not inputs.get("fresh") and _map_key(inputs) in _map_cache):
         return []
     if mode == "seg":
         return ["caption"] + ["segment"] * refprep.SEG_MAX_CLASSES if inputs.get("fresh") else _seg_steps(image)
@@ -1989,15 +2034,14 @@ async def control_preview(inputs: dict) -> bytes:
         raise WaveSpeedError("image and mode are required", 400)
     res = int(inputs.get("res") or 1024)
     # #81: `fresh` is 「重新提取」 — skip the cache, re-run (and re-confirm) the paid extraction
+    source = _source_key(image)
     fresh = bool(inputs.get("fresh"))
     # #109: one rule — preview_estimate says which map calls this request pays for (none when cached, unless fresh)
     prompt = str(inputs.get("prompt") or "").strip()
     if fresh and mode == "seg":
         # #138: re-extract drops recognition + per-class masks *before* the quote, so it always re-confirms
         # at the upper bound (the retry-only-missing-classes cache is for retries after a failure)
-        _seg_cats.pop(image, None)
-        for k in [k for k in _seg_masks if k[0] == image]:
-            _seg_masks.pop(k)
+        _drop_segments(image)
     paid = [] if inputs.get("confirmed") else preview_estimate({"image": image, "mode": mode, "res": res, "fresh": fresh})
     splits = paid.count("segment") if paid and mode == "seg" else None
     capped = "caption" in paid
@@ -2009,6 +2053,7 @@ async def control_preview(inputs: dict) -> bytes:
         price = None if price is None else round(price, 6)
         if price is not None and needs_confirm(price):
             raise WaveSpeedError(f"control map preview costs about ${price}; confirm to continue", 409, confirm=float(price), seg_splits=splits, seg_capped=capped)
+    _check_source(source)
     if mode in refprep.COLOR:
         return refprep.process_bytes(await _source_bytes(image), mode, res)
     return refprep.to_png(await _control_map({"image": image, "mode": mode, "res": res, "prompt": prompt}, None, fresh=fresh))
@@ -2060,6 +2105,7 @@ async def submit(inputs: dict) -> str:
         return await _submit_scenes(inputs)
     if inputs.get("feature") == "mockup_surface":
         return await _submit_surface(inputs)
+    control_sources = [_source_key(str(c["image"])) for c in _controls(inputs) if c.get("image")]
     inputs = await route_gif_live(dict(inputs))
     routed = svg_image.route(inputs)
     if isinstance(routed, dict) and routed.get("svg_error"):
@@ -2107,7 +2153,11 @@ async def submit(inputs: dict) -> str:
         inputs["prompt"] = final
         inputs.pop("ref_hints", None)
     async with aiohttp.ClientSession(headers=_headers()) as session:
+        for reference in control_sources:
+            _check_source(reference)
         payload = await build_payload(session, _schema(meta), await _prepare(session, model, inputs), model)
+        for reference in control_sources:
+            _check_source(reference)
         _submits.append(time.time())
         # never auto-retry a submit: a retry could be charged twice
         try:
