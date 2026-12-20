@@ -75,9 +75,9 @@ def reference_ratio(data: bytes) -> str | None:
 
 
 def first_image_bytes(attachments) -> bytes | None:
-    """Bytes of the first image attachment of a chat turn (base64 'data' as sent to the model)."""
+    """First still image for sizing. A video frame sheet is only a preview."""
     for a in attachments or []:
-        if not isinstance(a, dict) or not a.get("data"):
+        if not isinstance(a, dict) or a.get("video_sheet") or not a.get("data"):
             continue
         if not str(a.get("media_type") or "image/").startswith("image/"):
             continue
