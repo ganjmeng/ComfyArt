@@ -1731,6 +1731,7 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
     """#234: one record per turn — each placed shape (id, type, model, one-sentence
     prompt) and each failed attempt. Raw tool JSON and screenshots are not kept."""
     pending: list[dict] = []
+    jobs: dict[str, dict] = {}
     shapes: list[dict] = []
     failures: list[dict] = []
     seen: set[str] = set()
@@ -1747,64 +1748,95 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
             "prompt": _one_sentence(_strip_screenshots(prompt), 120),
         })
 
-    def slot_for(job: str) -> Optional[dict]:
-        if job:
-            for slot in reversed(pending):
-                if job in slot["ids"]:
-                    return slot
-        for slot in reversed(pending):
-            if slot["tool"] in _SHAPE_TYPE:
-                return slot
-        return None
+    def take_call(tool: str, call_id: str) -> Optional[dict]:
+        # Parallel calls can finish out of order. A missing ID in older
+        # transcripts permits FIFO pairing, a conflicting ID never does.
+        anonymous = None
+        for i, slot in enumerate(pending):
+            if slot["tool"] != tool:
+                continue
+            if not call_id or slot["call_id"] == call_id:
+                return pending.pop(i)
+            if not slot["call_id"] and anonymous is None:
+                anonymous = i
+        return pending.pop(anonymous) if anonymous is not None else None
 
     for block in blocks or []:
         if not isinstance(block, dict):
             continue
         kind = block.get("type")
         name = _tool_base(str(block.get("name") or ""))
+        call_id = str(block.get("id") or "")
         if kind == "tool_use":
+            if name not in _SHAPE_TYPE:
+                continue
             args = block.get("input") if isinstance(block.get("input"), dict) else {}
             prompt = str(args.get("prompt") or args.get("text") or args.get("to") or "")
             model = str(args.get("model") or args.get("edit_model") or "")
-            pending.append({"tool": name, "prompt": prompt, "model": model, "ids": []})
+            pending.append({"tool": name, "prompt": prompt, "model": model, "call_id": call_id})
             continue
         if kind != "tool_result":
             continue
+        slot = take_call(name, call_id) if name in _SHAPE_TYPE else None
         text = str(block.get("text") or "")
         data = _json_obj(text)
         status = str(block.get("status") or "")
         failed = (status in ("error", "cancelled")
                   or text.startswith("[tool error]") or text.startswith("[error]")
                   or (isinstance(data, dict) and (
-                      data.get("cancelled") or data.get("status") in ("error", "declined", "cancelled"))))
+                      data.get("cancelled") or data.get("status") in ("error", "failed", "declined", "cancelled"))))
         if failed:
             failures.append({"attempt": name or "tool", "reason": _failure_reason(text, data)})
             continue
         if not isinstance(data, dict):
             continue
         model = str(data.get("model") or "")
-        slot = next((s for s in reversed(pending) if s["tool"] == name), None)
         if slot is not None:
             if model and not slot["model"]:
                 slot["model"] = model
-            slot["ids"] = [str(i) for i in (data.get("ids") or []) if i]
+            ids = data.get("ids")
+            if (_SHAPE_TYPE[name] in ("image", "video", "audio", "model3d") and isinstance(ids, list)
+                    and not data.get("error") and data.get("submitted") is not False):
+                for job in ids:
+                    if job:
+                        jobs.setdefault(str(job), slot)
         if name == "wait_generation":
             for res in data.get("results") or []:
                 if not isinstance(res, dict):
                     continue
-                if res.get("status") in ("error", "declined", "cancelled") or res.get("error") or res.get("cancelled"):
+                job = str(res.get("id") or res.get("job_id") or "")
+                # A wait can query earlier turns. Don't attach their layers or
+                # failures to this turn, even if they arrive before ours.
+                if job and jobs and job not in jobs:
+                    continue
+                if (res.get("status") in ("error", "failed", "declined", "cancelled")
+                        or res.get("error") or res.get("cancelled")):
                     failures.append({
                         "attempt": name,
                         "reason": _failure_reason(str(res.get("error") or res.get("status") or ""), res),
                     })
                     continue
-                job = str(res.get("id") or "")
-                owner = slot_for(job)
-                kind_name = _SHAPE_TYPE.get((owner or {}).get("tool") or "", "shape")
-                model_name = (owner or {}).get("model") or ""
-                prompt = (owner or {}).get("prompt") or ""
+                if (res.get("status") in ("running", "unknown id") or res.get("placed") is False
+                        or res.get("generation_succeeded") is False):
+                    continue
+                # An anonymous legacy wait may name its holder as a shape.
+                # Keep a shared media type, but don't guess between prompts.
+                owner = jobs.get(job)
+                media = "shape"
+                if not job and jobs:
+                    first = next(iter(jobs.values()))
+                    if all(slot is first for slot in jobs.values()):
+                        owner = first
+                    else:
+                        kinds = {_SHAPE_TYPE[slot["tool"]] for slot in jobs.values()}
+                        if len(kinds) == 1:
+                            media = kinds.pop()
                 for sid in _shape_ids(res.get("shapes")):
-                    add_shape(sid, kind_name, model_name, prompt)
+                    source = owner if job else jobs.get(sid, owner)
+                    if source is None:
+                        add_shape(sid, media, "", "")
+                    else:
+                        add_shape(sid, _SHAPE_TYPE[source["tool"]], source["model"], source["prompt"])
             continue
         if name in _SHAPE_TYPE:
             owner = slot or {}

@@ -156,6 +156,54 @@ def test_each_turn_records_shape_id_and_model():
     assert "prompt=a watercolor cat." in msgs[1]["content"]
 
 
+def test_parallel_generation_history_keeps_only_current_jobs_with_matching_call_ids():
+    blocks = [
+        {"type": "tool_use", "name": "generate_image", "id": f"call:{subject}",
+         "input": {"prompt": f"Draw a {subject}"}}
+        for subject in ("cat", "dog")
+    ]
+    blocks.extend(
+        {"type": "tool_result", "name": "generate_image", "id": f"call:{subject}", "status": "success",
+         "text": json.dumps({"ids": [f"job:{subject}"], "model": f"model/{subject}"})}
+        for subject in ("dog", "cat")
+    )
+    blocks.extend([
+        {"type": "tool_use", "name": "wait_generation", "id": "call:wait",
+         "input": {"ids": ["job:old", "job:dog", "job:cat"]}},
+        {"type": "tool_result", "name": "wait_generation", "id": "call:wait", "status": "success",
+         "text": json.dumps({"status": "done", "results": [
+             {"id": f"job:{subject}", "status": "done", "shapes": [f"shape:{subject}"]}
+             for subject in ("old", "dog", "cat")
+         ]})},
+    ])
+
+    recorded = turn_result_from_blocks(blocks)
+    history = LocalLlmProvider._history_messages([{"role": "assistant", "text": "done", "result": recorded}])
+    assert "shape:old" not in history[0]["content"]
+    assert {shape["id"]: (shape["type"], shape["prompt"], shape["model"]) for shape in recorded["shapes"]} == {
+        "shape:cat": ("image", "Draw a cat", "model/cat"),
+        "shape:dog": ("image", "Draw a dog", "model/dog"),
+    }
+
+
+def test_history_and_delivery_distinguish_job_alias_from_anonymous_wait():
+    from ComfyArt.bot.self_check import check
+
+    submit = [{"type": "tool_use", "name": "generate_image", "input": {"prompt": "Blue iris"}},
+              {"type": "tool_result", "name": "generate_image", "text": '{"ids":["iris"]}'}]
+
+    def wait(**ids):
+        return {"type": "tool_result", "name": "wait_generation",
+                "text": json.dumps({"results": [dict(ids, status="done", shapes=["shape:flower"])]})}
+
+    old = submit + [wait(job_id="previous")]
+    assert turn_result_from_blocks(old) is None
+    assert check("Make one image", old).pending_ids == ["iris"]
+    for receipt in (wait(job_id="iris"), wait()):
+        assert turn_result_from_blocks(submit + [receipt])["shapes"][0]["prompt"] == "Blue iris"
+    assert turn_result_from_blocks([wait(job_id="previous")])["shapes"][0]["type"] == "shape"
+
+
 def test_replay_attaches_the_turn_result():
     from ComfyArt.api import chat_store
     from ComfyArt.api.bot_turns import _replay_history

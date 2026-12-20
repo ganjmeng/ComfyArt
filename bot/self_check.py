@@ -1057,7 +1057,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
                     sc.counted_delivery = True
                 if r.get("status") == "running":
                     continue
-                rid = str(r.get("id") or "")
+                rid = str(r.get("id") or r.get("job_id") or "")
                 if (rid and rid in settled) or (not rid and shapes and all(s in placed for s in shapes)):
                     continue  # a later poll must not settle the next job
                 job = rid if rid in submitted else None
