@@ -36,6 +36,7 @@ def _llm_status() -> dict:
     from .provider_admin import llm_route, llm_settings_host, llm_source
     from .settings import OFFICIAL_LLM_DISPLAY_NAME, OFFICIAL_LLM_MODEL, get_setting, official_llm_ready
     source = llm_source()
+    route = llm_route()
     url = str(get_setting("bot-local-llm-url") or "")
     out = {
         "source": source,
@@ -43,10 +44,9 @@ def _llm_status() -> dict:
         "official_model": OFFICIAL_LLM_MODEL,
         "official_display_name": OFFICIAL_LLM_DISPLAY_NAME,
         "official_ready": official_llm_ready(),
-        "provider": infer_llm_provider(url, str(get_setting("llm_provider") or "")),
+        "provider": route["provider"] if route else infer_llm_provider(url, str(get_setting("llm_provider") or "")),
     }
     if source == "admin":
-        route = llm_route()
         if route:
             out["url"] = route.get("base_url") or ""
             out["model"] = route.get("catalog_model") or route.get("model") or ""

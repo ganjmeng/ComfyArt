@@ -17,9 +17,15 @@ OUTSIDE_PROJECT_PREFIX = "oneshot-outside:"
 
 
 async def default_provider():
-    saved = get_provider(str(get_setting("bot-provider")))
+    from .provider_admin import llm_route
+
+    selected = str(get_setting("bot-provider"))
+    saved = get_provider(selected)
     if saved is not None and (await saved.probe()).available:
         return saved
+    if selected == "local-llm" and llm_route() is not None:
+        # A missing official key is not consent to pass a brief to another agent.
+        return None
     for provider in list_providers():
         if (await provider.probe()).available:
             return provider
