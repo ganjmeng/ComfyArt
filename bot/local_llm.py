@@ -2129,11 +2129,23 @@ def _user_content(text: str, attachments: Optional[list[dict]]):
     return [{"type": "text", "text": text}, *images]
 
 
+def _user_message(text: str, attachments: Optional[list[dict]]) -> dict:
+    content = _user_content(text, attachments)
+    message = {"role": "user", "content": content}
+    if isinstance(content, list):
+        # Both references and tool previews use role=user. Keep their origin
+        # through JSON checkpoints even when the brief quotes a tool label.
+        message["_user_attachments"] = True
+    return message
+
+
 KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM each round
 _TOOL_IMAGES_PREFIX = "Images returned by "
 
 
 def _tool_image_parts(message: dict) -> list[dict] | None:
+    if message.get("_user_attachments"):
+        return None
     content = message.get("content")
     if (message.get("role") == "user" and isinstance(content, list) and content and isinstance(content[0], dict)
             and str(content[0].get("text", "")).startswith(_TOOL_IMAGES_PREFIX)):
@@ -2146,7 +2158,11 @@ def _group_tool_replies(messages: list[dict]) -> list[dict]:
     ordered = []
     for replies, group in groupby(messages, lambda m: m.get("role") == "tool" or _tool_image_parts(m) is not None):
         if not replies:
-            ordered.extend(group)
+            for message in group:
+                if "_user_attachments" in message:
+                    message = message.copy()
+                    del message["_user_attachments"]
+                ordered.append(message)
             continue
         followups = []
         for message in group:
@@ -4013,15 +4029,15 @@ class LocalLlmProvider(AgentProvider):
                 if tools:  # #235 synthetic tool: not an MCP tool, so external agents never see it
                     tools = [*tools, _QUOTE_PLAN_TOOL]
                 system = (system_prompt_for_turn(turn.goal_text, turn.lang) if tools else "")
-                user_msg = _user_content(turn.user_text, turn.attachments)
+                user_msg = _user_message(turn.user_text, turn.attachments)
                 window = await self._context_window(session, model)
                 history_msgs = await self._history_with_model_summary(
                     session, base, model, turn, window,
-                    reserved=_content_tokens(system) + _content_tokens(user_msg))
+                    reserved=_content_tokens(system) + _content_tokens(user_msg["content"]))
                 messages: list[dict] = [
                     *([{"role": "system", "content": system}] if system else []),
                     *history_msgs,
-                    {"role": "user", "content": user_msg},
+                    user_msg,
                 ]
 
                 usage: Optional[dict] = None
