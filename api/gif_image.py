@@ -102,11 +102,27 @@ def gif_params(frame_count=None, frame_duration_ms=None) -> dict:
     }
 
 
+# Only matched, labelled lettering is copy. Quoted format choices ("export as
+# 'GIF'") and directives outside the lettering must still reach both routers.
+_PRINTED_COPY = re.compile(
+    r"(?:标题|標題|文案|标语|標語|文字|写上|写着|印上|印着"
+    r"|\b(?:headline|title|subtitle|caption|slogan|text|lettering|reads)\b)"
+    r"(?:[ \t]*(?:逐字写(?:上)?|[写改](?:成|为)?|为|是|reads?|says?|is))?(?:[ \t]*[:：])?[ \t]*"
+    r'''(?:「[^」\r\n]*」|『[^』\r\n]*』|“[^”\r\n]*”|"[^"\r\n]*"'''
+    r"|‘[^\r\n]*?’(?![a-z])|'[^\r\n]*?'(?![a-z]))",
+    re.I,
+)
+
+
+def format_instructions(text: str) -> str:
+    """For format detection only. Keep the original prompt for rendering."""
+    return _PRINTED_COPY.sub(" ", text or "")
+
+
 def prompt_wants_gif(text: str) -> bool:
-    """User asked for a GIF / 动图. 'gift' does not count."""
-    if any(w in text for w in ("动图", "动态图")):
-        return True
-    return _GIF_RE.search(text or "") is not None
+    """User asked for a GIF / 动图. 'gift' and 活动图 do not count."""
+    intent = format_instructions(text)
+    return bool(_GIF_RE.search(intent) or re.search(r"(?<![活移])动图|动态图", intent))
 
 
 def _fmt(inputs: dict) -> str:

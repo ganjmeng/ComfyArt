@@ -435,6 +435,35 @@ def test_agent_svg_picks_26_and_plain_auto_keeps_configured_default():
     assert "count=1" in canvas.SPECS["generate_image"]["description"] or "count to 1" in canvas.SPECS["generate_image"]["description"]
 
 
+@pytest.mark.parametrize(("wording", "output_format", "wants_svg"), [
+    ("所有文字边缘如矢量排版般利落", None, False),
+    ("像矢量图一样清晰", None, False),
+    ("仅用实黑与纯白，扁平矢量感", None, False),
+    ("边缘像 SVG 一样清晰", None, False),
+    ("矢量风格，导出矢量图", None, True),
+    ("所有文字边缘如矢量排版般利落，另外导出 SVG", None, True),
+    ("所有文字边缘如矢量排版般利落，另外生成矢量标志", None, True),
+    ("所有文字边缘如矢量排版般利落，另外交付可编辑路径", None, True),
+    ("所有文字边缘如矢量排版般利落", "svg", True),
+])
+def test_reference_edit_distinguishes_vector_style_from_svg_delivery(wording, output_format, wants_svg):
+    args = {"prompt": f"保留参考图的构图，{wording}。", "refs": ["shape:1"]}
+    if output_format is not None:
+        args["output_format"] = output_format
+
+    choice = canvas.select_model("generate_image", args)
+    # The quote also reads the step label, which is absent from the generation call.
+    [step] = plan_quote.normalize_steps([{"tool": "generate_image", "text": "矢量风格", "arguments": args}])
+    assert svg_image.requests_svg(args) is wants_svg
+    if wants_svg:
+        assert choice["svg_error"]["kind"] == "svgEdit"
+        assert step["svg_blocked"]["kind"] == "svgEdit"
+    else:
+        assert choice["model"] == _configured_default("image_edit")
+        assert "svg_blocked" not in step
+        assert step["arguments"].get("output_format") != "svg"
+
+
 def test_plan_quote_prices_one_svg_and_blocks_edit():
     assert plan_quote.feature_of_step("generate_image", {"output_format": "svg", "refs": ["a"]}) == "text_to_image"
     assert plan_quote.units_of("generate_image", {"output_format": "svg", "count": 4}) == 1
@@ -449,6 +478,49 @@ def test_plan_quote_prices_one_svg_and_blocks_edit():
         "tool": "generate_image", "arguments": {"prompt": "svg", "refs": ["shape:1"], "output_format": "svg", "count": 3},
     }])
     assert blocked[0]["svg_blocked"]["kind"] == "svgEdit"
+
+
+@pytest.mark.parametrize(
+    ("prompt", "text"),
+    [
+        ("按参考图设计海报，主标题逐字写「GIF 与 SVG 工作坊」", "设计海报"),
+        ("Design a poster from the reference.", "Use the headline 'SVG DESIGN'."),
+        ("移动图层，保留市集活动图", ""),
+        ("Headline: 'Maker’s GIF'", ""),
+        ("Headline: 'Please don't remove GIF'", ""),
+    ],
+    ids=["chinese-prompt", "english-plan-text", "layer-copy", "curly-apostrophe", "straight-apostrophe"],
+)
+def test_plan_quote_preserves_quoted_format_words_as_poster_copy(prompt, text):
+    args = {"prompt": prompt, "refs": ["shape:poster-reference"]}
+    [step] = plan_quote.normalize_steps([{"tool": "generate_image", "text": text, "arguments": args}])
+    assert "svg_blocked" not in step
+    assert step["arguments"] == args
+    assert step["text"] == text
+    assert plan_quote.feature_of_step(step["tool"], step["arguments"]) == "image_edit"
+    assert canvas.select_model(step["tool"], step["arguments"])["model"] == _configured_default("image_edit")
+
+
+@pytest.mark.parametrize(
+    ("prompt", "text", "explicit_format", "expected_format"),
+    [
+        ("Export as 'GIF' with the headline 'SVG DESIGN'.", "Export the poster", None, "gif"),
+        ("Export as 'SVG' with the headline 'GIF WORKSHOP'.", "Export the poster", None, "svg"),
+        ("Use the headline 'GIF WORKSHOP'.", "", "svg", "svg"),
+        ("Use the headline 'SVG DESIGN'.", "", "gif", "gif"),
+        ("导出图像 SVG", "一般尺寸", None, "svg"),
+        ("Headline: ‘Edit", "GIF’", None, "gif"),
+    ],
+    ids=["gif-request", "svg-request", "explicit-svg", "explicit-gif", "separate-style", "separate-quotes"],
+)
+def test_plan_quote_honors_format_requests_alongside_poster_copy(prompt, text, explicit_format, expected_format):
+    args = {"prompt": prompt}
+    if explicit_format:
+        args["output_format"] = explicit_format
+    [step] = plan_quote.normalize_steps([{"tool": "generate_image", "text": text, "arguments": args}])
+    assert step["arguments"]["output_format"] == expected_format
+    assert step["arguments"]["prompt"] == prompt
+    assert plan_quote.feature_of_step(step["tool"], step["arguments"]) == "text_to_image"
 
 
 def test_download_saves_svg_and_png_and_rejects_script(fresh_user_dir):

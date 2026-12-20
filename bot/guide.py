@@ -3,6 +3,8 @@ from .bot_asks import DELIVERY_NOTE
 
 # Shared image-prompt rules. Not a brand brief and not an output lock.
 IMAGE_PROMPT_RULES = (
+    "Keep format words in quoted headlines and visible copy verbatim. They do not set output_format. "
+    "A vector look (矢量感 or 矢量风格) describes style. Request SVG output only for vector delivery. "
     "Do not invent hex or other color values when none were provided. "
     "Titles follow the user's language; use Chinese/English side by side when needed "
     "(e.g. 标志 / LOGO). "
