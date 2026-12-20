@@ -96,10 +96,11 @@ def flatten_opaque(data: bytes) -> bytes:
 
     try:
         with Image.open(io.BytesIO(data)) as img:
-            # Any alpha channel becomes opaque RGB on white, including an
-            # all-255 alpha that would otherwise stay RGBA.
+            # PNG tRNS can mark a color transparent without an alpha band.
+            # A zero key is valid. Keep animated inputs on the original path.
             if img.mode in ("RGB", "L", "1"):
-                return data
+                if "transparency" not in img.info or getattr(img, "is_animated", False):
+                    return data
             if img.mode == "P" and "transparency" not in img.info:
                 return data
             rgba = srgb_pixels(display_pixels(img)).convert("RGBA")

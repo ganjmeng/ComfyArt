@@ -93,3 +93,27 @@ def test_color_control_uses_visible_oriented_reference():
         assert control.getpixel((64, 64)) == pytest.approx((62, 210, 37), abs=3)
         assert control.getpixel((64, 320)) == (229, 229, 229)
         assert not control.info.get("icc_profile")
+
+
+@pytest.mark.parametrize(
+    "mode,key,visible,expected",
+    [
+        ("RGB", (12, 34, 56), (12, 34, 57), (12, 34, 57)),
+        ("L", 0, 73, (73, 73, 73)),
+        ("1", 255, 0, (0, 0, 0)),
+    ],
+)
+def test_delivery_flattens_png_transparency_key(mode, key, visible, expected):
+    from ComfyArt.api.image_delivery import flatten_opaque
+
+    source = Image.new(mode, (2, 1), key)
+    source.putpixel((1, 0), visible)
+    buf = io.BytesIO()
+    source.save(buf, "PNG", transparency=key)
+
+    with Image.open(io.BytesIO(flatten_opaque(buf.getvalue()))) as flat:
+        assert flat.format == "PNG"
+        assert flat.mode == "RGB"
+        assert "transparency" not in flat.info
+        assert flat.getpixel((0, 0)) == (255, 255, 255)
+        assert flat.getpixel((1, 0)) == expected
