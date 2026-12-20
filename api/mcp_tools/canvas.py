@@ -1225,6 +1225,8 @@ SPECS: dict[str, dict] = {
         "flip_x/flip_y when mirrored, generation prompt, the text of "
         "imported PDF pages), the selection, the linked "
         "brand kit and running generations. page selects another page by id or name. "
+        "visible=false marks hidden, zero-opacity or fully clipped layers. Check placement and visibility "
+        "before delivery. Reuse the existing file instead of regenerating it. "
         "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "

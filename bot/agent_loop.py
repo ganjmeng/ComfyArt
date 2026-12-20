@@ -1204,7 +1204,6 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 # Keep generated counts, but do not certify URL-backed placements from IDs alone.
                 return sc_mod.check(ctx.goal, ctx.blocks, canvas_urls={}, review_frames=review_frames)
             return pre
-        shapes = [s for s in shapes if isinstance(s, dict) and s.get("id")]
         # A size-only canvas reply cannot attest to the contents of a saved PNG.
         revisions = data.get("export_revisions")
         states = {
@@ -1221,8 +1220,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                      if export.saved_png is not None and states.get(frame) == export}
             if saved:
                 unavailable = await to_thread(_unavailable_saved_exports, saved)
-        layers = None
-        if not handle.stop_requested and pre.from_native_export and (pre.generated or pre.goal.layout_layers):
+        check_layers = pre.from_native_export and (pre.generated or pre.goal.layout_layers)
+        if not handle.stop_requested and check_layers:
             # The revision response only contains frames, not their children or generated images.
             try:
                 child_ids = [sid for children in pre.goal.layout_layers.values() for sid in children]
@@ -1234,11 +1233,15 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 return pre
             if not isinstance(shapes, list):
                 return pre
-            layers = {s["id"]: (s["frame"], s["type"]) for s in shapes if isinstance(s, dict)
-                      and all(isinstance(s.get(k), str) for k in ("id", "frame", "type"))}
-        return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes if isinstance(s, dict) and s.get("id")},
-                            canvas_urls={str(s["id"]): s["url"] for s in shapes if isinstance(s, dict)
-                                         and s.get("id") and isinstance(s.get("url"), str)},
+        # get_canvas keeps hidden layers addressable for edits. Only visible copies
+        # can satisfy delivery. Older editors omit the visibility field.
+        visible = [s for s in shapes if isinstance(s, dict) and s.get("id") and s.get("visible") is not False]
+        layers = None
+        if check_layers:
+            layers = {s["id"]: (s["frame"], s["type"]) for s in visible
+                      if all(isinstance(s.get(k), str) for k in ("id", "frame", "type"))}
+        return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in visible},
+                            canvas_urls={str(s["id"]): s["url"] for s in visible if isinstance(s.get("url"), str)},
                             canvas_export_revisions=states, verified_text_ids=verified_ids, live_layers=layers,
                             unavailable_export_ids=unavailable, review_frames=review_frames)
 
@@ -1445,16 +1448,19 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 check = await goal_check()
                 if handle.stop_requested:
                     return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps), stopped_check=check)
-                # Legacy receipts with placements also require a second live check.
-                defer = check.from_native_export or (
-                    check.applies and bool(check.counted_delivery or check.by_kind or check.placed_ids))
+                # Even legacy jobs can have produced every requested file while
+                # none of their layers are visible. Don't prompt another purchase.
+                generated_set = (check.canvas_checked and check.goal and check.candidate_ids
+                                 and check.generated >= check.goal.count)
+                protected = check.counted_delivery or check.by_kind or generated_set
+                defer = check.from_native_export or (check.applies and bool(protected or check.placed_ids))
                 if content and not defer:
                     await rec_emit(BotEvent(t="delta", text=content))
                 if check.applies and not check.passed:
                     # Never request another purchase to repair a paired or counted delivery.
                     # An existing in-flight job can still be awaited.
                     if (not ctx.selfcheck_nudged
-                            and (check.in_flight or not (check.by_kind or check.counted_delivery))
+                            and (check.in_flight or not protected)
                             and (not check.from_native_export or check.failed_placement_ids)):
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
