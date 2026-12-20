@@ -102,6 +102,37 @@ async def test_region_edit_sends_only_the_crop_to_sunburst_and_keeps_outside_pix
     assert (out[inside, 3] == 255).all()
 
 
+async def test_edit_region_ignores_hidden_rgb_and_composites_returned_alpha(curated):
+    source = np.empty((40, 40, 4), dtype=np.uint8)
+    source[:, :16] = (31, 47, 211, 0)
+    source[:, 16:] = (0, 200, 0, 255)
+    patch = np.empty((24, 24, 4), dtype=np.uint8)
+    patch[...] = (243, 53, 79, 0)
+    patch[:, 4:6] = (37, 127, 201, 255)
+    patch[:, 12:16] = (200, 0, 0, 128)
+    curated["cdn"] = png(patch)
+
+    group = await wavespeed.submit({
+        "feature": auto_models.tool_feature("edit_region"),
+        "image": put("foreground.png", png(source)),
+        "mask": put("foreground_mask.png", comfy_mask(24, 24, (4, 4, 16, 16))),
+        "paste": {"x": 8, "y": 8, "w": 24, "h": 24},
+        "prompt": "repaint the selected foreground",
+    })
+    history = await finish(group)
+    assert history["status"]["completed"]
+    ref = history["outputs"]["ws"]["images"][0]
+    expected = source.copy()
+    expected[12:28, 12:14] = (37, 127, 201, 255)
+    expected[12:28, 20:24] = (100, 100, 0, 255)
+    with Image.open(wavespeed._ref_path(ref)) as image:
+        assert (image.format, image.mode) == ("PNG", "RGBA")
+        np.testing.assert_array_equal(np.asarray(image), expected)
+    [crop_path] = Path(folder_paths.get_input_directory()).glob("ws_crop_*.png")
+    with Image.open(crop_path) as image:
+        assert (np.asarray(image)[:, :8] == 255).all()
+
+
 async def test_user_model_wins_and_mask_free_edit_keeps_flare(curated):
     base = {"feature": "image_edit", "image": put("o.png", png(noise(64, 64))), "mask": put("m.png", comfy_mask(64, 64, (0, 0, 8, 8))),
             "paste": {"x": 0, "y": 0, "w": 64, "h": 64}, "prompt": "x"}

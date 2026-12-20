@@ -2347,6 +2347,11 @@ def move_erase_inputs(inputs: dict) -> dict:
     return {"feature": "erase_region", **({"confirmed": True} if inputs.get("confirmed") else {})}
 
 
+def _has_alpha(image) -> bool:
+    # Includes palette transparency and grayscale/RGB color keys.
+    return "A" in image.getbands() or "transparency" in image.info
+
+
 async def _submit_paste(inputs: dict) -> str:
     req, box, orig = await clipped_paste(inputs)  # 400 on an empty/out-of-bounds box, before anything is sent
     import numpy as np
@@ -2358,7 +2363,15 @@ async def _submit_paste(inputs: dict) -> str:
     mask = mask_png(m)
     from PIL import Image
     with Image.open(io.BytesIO(orig)) as img:
-        crop = img.convert("RGB").crop((box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"]))
+        region = img.crop((box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"]))
+        if _has_alpha(img):
+            # Only the temporary upload gets a white backing. Converting directly
+            # to RGB would reveal hidden colors, including in the context margin.
+            rgba = region.convert("RGBA")
+            crop = Image.new("RGB", region.size, "white")
+            crop.paste(rgba, mask=rgba.getchannel("A"))
+        else:
+            crop = region.convert("RGB")
         buf = io.BytesIO()
         crop.save(buf, format="PNG")
     sub = {**region_inputs(inputs, box), "image": _save_input(buf.getvalue(), "crop")}
@@ -2395,10 +2408,18 @@ def paste_result(orig: bytes, mask: bytes, box: dict, result: bytes) -> bytes:
     size = box["w"], box["h"]
     pos = box["x"], box["y"]
     with Image.open(io.BytesIO(orig)) as image:
-        transparent = "A" in image.getbands() or "transparency" in image.info
+        transparent = _has_alpha(image)
         dest = image.convert("RGBA" if transparent else "RGB")
-    patch = Image.fromarray(_rgb(result, size))
     coverage = _mask_alpha(mask, size).point(lambda a: 255 - a)
+    with Image.open(io.BytesIO(result)) as image:
+        patch = image.convert("RGBA" if _has_alpha(image) else "RGB")
+    if patch.size != size:
+        # Resize before dropping alpha so hidden colors cannot bleed into edges.
+        patch = patch.resize(size, Image.BICUBIC)
+    if patch.mode == "RGBA":
+        # Coverage is the product of the brush and returned opacity, rounded to 8 bits.
+        coverage = Image.composite(patch.getchannel("A"), Image.new("L", size, 0), coverage)
+        patch = patch.convert("RGB")
     if transparent:
         # Source-over prevents hidden RGB in clear pixels from tinting feathered edges.
         patch.putalpha(coverage)
