@@ -14,6 +14,7 @@ here) and are listed as open questions in the #982 PR.
 from __future__ import annotations
 
 import re
+from contextvars import ContextVar
 
 # images: how many separate generate_image calls the skill is built for.
 # A single-image skill is exactly one call. pose-fission is one call per shot.
@@ -659,9 +660,17 @@ _BY_NAME.update({name.casefold(): MULTI_ANGLE for name in
 _DETOUR = frozenset({"list_models", "expand_image", "create_frame"})
 
 
+# Display aliases are valid personal folder IDs. Only the ID of the selected
+# chip gets exact matching. Old chats and calls to other skills retain aliases.
+selected_skill_id: ContextVar[str] = ContextVar("comfyart_selected_skill_id", default="")
+
+
 def resolve(name: object) -> str | None:
     key = str(name or "").strip().casefold()
-    return _BY_NAME.get(key)
+    sid = _BY_NAME.get(key)
+    if sid and sid != key and key == selected_skill_id.get().casefold():
+        return None
+    return sid
 
 
 def output_of(name: object) -> dict | None:
@@ -1882,12 +1891,96 @@ def _run_hint_declared(name: object, user_text: str = "", ref_image: bytes | Non
     )
 
 
+# A request for a vector *look* still uses the image model. Only a direct
+# instruction about the delivery medium overrides a static one-shot default.
+_NATIVE_MEDIUM_EN = r"native\s+(?:artboards?|shapes?|layers?)(?:\s+and\s+editable\s+text)?"
+_NATIVE_ONLY = re.compile(
+    r"(?:(?:补充描述|Additional Details)[:：]\s*)?"
+    r"(?:(?:请\s*)?[仅只](?:使用|用)\s*"
+    r"(?:原生画板(?:的(?:独立)?(?:几何)?图层)?|原生形状|(?:原生|可编辑)图层)"
+    r"(?:\s*[和与及]\s*可编辑文[字本])?(?:排版|排字)?"
+    rf"|(?:please\s+)?(?:(?:only\s+use|use\s+only)\s+{_NATIVE_MEDIUM_EN}"
+    rf"|(?:use\s+)?{_NATIVE_MEDIUM_EN}\s+only))",
+    re.I,
+)
+
+
+_NATIVE_LOCK = "Output lock: one native editable artboard. "
+_IMPORTED_NATIVE_LOCK = "Output lock: native editable layers. "
+_NATIVE_HEADERS = (_NATIVE_LOCK, _IMPORTED_NATIVE_LOCK)
+
+
+def has_native_lock(provider_text: str, goal: str) -> bool:
+    """Only select the shorter guide for an actual skill header before the user's own brief."""
+    if not goal or not any(lock in provider_text for lock in _NATIVE_HEADERS):
+        return False
+    prefix, separator, _ = provider_text.rpartition("\n\n" + goal)
+    # Template text is user-editable. It cannot select the guide.
+    prefix = TEMPLATE_BLOCK_RE.sub("", prefix).rstrip()
+    header = prefix.rsplit("\n\n", 1)[-1]
+    return bool(separator and header.startswith("Use the ComfyArt skill ")
+                and header.partition("\n")[2].startswith(_NATIVE_HEADERS)
+                and _explicit_native_request(goal))
+
+
+def _native_only(sid: str, text: object) -> bool:
+    # Capped agent plans have their own per-row approvals and delivery rules.
+    if OUTPUTS[sid].get("agent_plan"):
+        return False
+    return _explicit_native_request(text)
+
+
+def _explicit_native_request(text: object) -> bool:
+    from .self_check import _TEXT_LITERALS
+
+    words = _TEXT_LITERALS.sub(" ", own_user_text(text).partition("\n[Attached ")[0])
+    # Require the entire clause, so “use native shapes only when sketching”
+    # does not change the delivery medium of the final image.
+    return any(_NATIVE_ONLY.fullmatch(part.strip()) for part in re.split(r"[。！？.!?，,；;\n]", words))
+
+
+def _native_medium(sid: str | None, imported: bool, text: str, preset_id: str) -> str:
+    if imported:
+        return _IMPORTED_NATIVE_LOCK if _explicit_native_request(text) else ""
+    if sid and is_single(sid, preset_id) and _native_only(sid, text):
+        return _NATIVE_LOCK
+    return ""
+
+
+def native_follow_up(chip: dict | None, goal: str) -> bool:
+    """Reuse only the delivered selection. The medium must come from this turn's own words."""
+    if not chip:
+        return False
+    key = str(chip.get("skill_id") or "").strip().casefold()
+    sid = resolve(key or chip.get("name"))
+    return bool(_native_medium(sid, bool(key and key != sid), goal, chip.get("preset_id") or ""))
+
+
 def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
-             preset_id: str = "") -> str:
+             preset_id: str = "", *, selected_by_id: bool = False) -> str:
     """Declared Output lock, plus an explicit PROVISIONAL note when design has not
     finished visual review (#982 design 6874380577)."""
-    hint = _run_hint_declared(name, user_text, ref_image, preset_id)
     sid = resolve(name)
+    # Installed bundles have no OUTPUTS row. Only a selected ID plus the user's
+    # own explicit medium can override their recipe. Never infer a board count.
+    selected_id = str(name or "").strip().casefold() if selected_by_id else ""
+    imported = bool(selected_id and selected_id != sid)
+    lock = _native_medium(sid, imported, user_text, preset_id)
+    if imported:
+        if not lock:
+            return ""
+        sid = None
+    if lock:
+        from .self_check import deferred_preview_export
+        hint = (lock + "Follow the skill's visual direction, "
+                "but use create_frame and editable layers instead of image generation. "
+                "Honor the requested dimensions and inspect with view_canvas. ")
+        if deferred_preview_export(own_user_text(user_text)):
+            hint += "Show the preview and wait for user approval. Do not export yet."
+        else:
+            hint += "Use export_artboard only if the user requests a PNG now."
+    else:
+        hint = _run_hint_declared(name, user_text, ref_image, preset_id)
     note = str((OUTPUTS.get(sid) or {}).get("provisional") or "") if sid else ""
     if hint and note:
         hint += f" PROVISIONAL: {note}; visual review pending, do not treat it as final."
@@ -1895,7 +1988,7 @@ def run_hint(name: object, user_text: str = "", ref_image: bytes | None = None,
 
 
 def single_image_skip(tool: str, skill: object, lang: str, generated: int,
-                      preset_id: object = "") -> str | None:
+                      preset_id: object = "", *, user_text: str = "") -> str | None:
     """Canned result for a detour or a second generate on a single-image skill. None = run the tool.
 
     The text is a normal tool result, not a non-retryable error, so the model can finish.
@@ -1904,16 +1997,21 @@ def single_image_skip(tool: str, skill: object, lang: str, generated: int,
     sid = resolve(skill)
     if not sid or not is_single(sid, preset_id):
         return None
+    base = tool.split(".")[-1]
+    if base != "generate_image" and base not in _DETOUR:
+        return None
+    if _native_only(sid, user_text):
+        if base == "create_frame":
+            return None
+        return ("用户只要求原生可编辑图层。请在画板内创作，不要生成图片。" if lang == "zh" else
+                "Native editable layers only. Compose the artboard without image generation.")
+    if base == "generate_image" and generated < 1:
+        return None
     row = OUTPUTS[sid]
     plan = plan_for(sid, preset_id) if sid in PRESET_PLAN_SKILLS else None
     width = plan["width"] if plan else row["width"]
     height = plan["height"] if plan else row["height"]
     size = f"{width}x{height}"
-    base = tool.split(".")[-1]
-    if base == "generate_image" and generated < 1:
-        return None
-    if base != "generate_image" and base not in _DETOUR:
-        return None
     if lang == "zh":
         if base == "generate_image":
             return (

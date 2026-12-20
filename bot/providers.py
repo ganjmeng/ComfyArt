@@ -38,6 +38,7 @@ class TurnRequest:
     owner_id: str = "local"
     workspace_id: str = "local"
     project_id: str = "local"   # #391: on agent_runs + run logs (locked naming)
+    native_follow_up: bool = False  # Explicit request in this turn on a previously selected skill.
 
 
 @dataclass
@@ -49,6 +50,7 @@ class BotEvent:
     detail: str = ""
     id: str = ""
     is_error: bool = False
+    not_dispatched: bool = False  # Show the declined request without counting it as execution.
 
 
 @dataclass

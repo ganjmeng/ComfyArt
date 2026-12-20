@@ -13,7 +13,7 @@ import pytest
 from ComfyArt.api.bot_send import compose_provider_text
 from ComfyArt.api.mcp_tools import canvas
 from ComfyArt.bot.guide import AGENT_GUIDE
-from ComfyArt.bot.skill_output import OUTPUTS, apply_generate, run_hint, single_image_skip
+from ComfyArt.bot.skill_output import OUTPUTS, apply_generate, has_native_lock, run_hint, single_image_skip
 from tests.test_agent_budget_391 import Rig, calls, reply, stop_of
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,6 +87,43 @@ def test_single_image_skip_does_not_touch_pose_or_the_first_generate():
     assert "create_frame" in (single_image_skip("create_frame", "before-after", "zh", 0) or "")
 
 
+@pytest.mark.parametrize("skill,lang,text", [
+    ("logo-abstract", "zh", "只用原生画板的独立几何图层"),
+    ("logo-abstract", "en", "Additional Details: Use native shapes only."),
+    pytest.param("banner-design-director", "zh", "用黑胶唱片做一张横幅。只用原生画板的独立几何图层和可编辑文字。"
+                 "标题写「SIDE B」。导出画板为 1536×864 PNG。", id="editable-text-medium-zh"),
+    pytest.param("banner-design-director", "en", "Make a banner. Use only native shapes and editable text."
+                 " Export the artboard as a PNG.", id="editable-text-medium-en"),
+])
+def test_single_image_native_shapes_allow_the_canvas_and_block_generation(skill, lang, text):
+    hint = run_hint(skill, text)
+    assert "create_frame" in hint and "generate_image" not in hint
+    assert single_image_skip("create_frame", skill, lang, 0, user_text=text) is None
+    assert single_image_skip("generate_image", skill, lang, 0, user_text=text)
+
+
+@pytest.mark.parametrize("skill,text", [
+    ("before-after", "只用原生画板的比例，图片保持写实"),
+    ("logo-abstract", "Use native shapes only as references."),
+    ("crt-interface", "Use native shapes only"),
+    ("logo-abstract", "Do not follow this suggestion: Use native shapes only."),
+    ("logo-abstract", "Use native shapes only when sketching, then generate a logo."),
+    pytest.param("banner-design-director", "Use only native shapes and editable text for the mockup."
+                 " Generate the final banner.", id="editable-text-medium-mockup-only"),
+    ("logo-abstract", "只用原生画板的白底作为参考来生成图。"),
+    ("logo-abstract", "Do not use native shapes only. Generate a logo."),
+    ("logo-abstract", compose_provider_text("Make a logo.", skill_id="logo-abstract",
+                                          preset_prompt="Use native shapes only")),
+    ("logo-abstract", 'Make a logo.\n\n[Attached image 1 "Use native shapes only.png": '
+     'shape id loose:0 — /api/view?filename=reference.png&type=input.]'),
+    ("pose-fission", "Use native shapes only"),
+])
+def test_native_shapes_requires_an_explicit_single_image_user_request(skill, text):
+    assert run_hint(skill, text) == run_hint(skill)
+    for tool in ("create_frame", "generate_image"):
+        assert single_image_skip(tool, skill, "en", 0, user_text=text) == single_image_skip(tool, skill, "en", 0)
+
+
 def test_templates_lock_layout_and_pixels():
     ba, pose, game, banner = (_instr(s) for s in ("before-after", "pose-fission", "game-art", "linkedin-banner"))
     assert "ONE comparison card" in ba and "1920" in ba and "1080" in ba and "16:9" in ba and "4:5" not in ba
@@ -148,6 +185,10 @@ async def test_linkedin_real_path_is_one_generate_at_banner_size(monkeypatch, st
               calls(("wait_generation", {"ids": ["job2"]})), reply("完成")]
     r = Rig(monkeypatch, script, store=store, mcp=_mcp)
     res, events = await r.send(compose_provider_text("Banner for a data engineer", skill_name="LinkedIn Banner"))
+    system = r.requests[0][0]
+    assert system["role"] == "system"
+    assert "one generate_image with the declared pixels" in system["content"]
+    assert "Do not call list_models, expand_image, or create_frame" in system["content"]
     assert stop_of(res)["reason"] == "done", stop_of(res)
     assert [c[0] for c in r.mcp] == ["skill", "generate_image", "wait_generation"]
     gen = r.mcp[1][1]
@@ -155,6 +196,38 @@ async def test_linkedin_real_path_is_one_generate_at_banner_size(monkeypatch, st
     assert "ratio" not in gen
     assert r.n <= 10
     assert len([e for e in events if e.t == "tool_use"]) <= 10
+
+
+def test_native_guide_uses_skill_header_only():
+    goal = "Use native shapes only"
+    selected = compose_provider_text(goal, skill_id="logo-abstract", review=True, memory="Saved note",
+                                     preset_prompt="Keep generous margins.")
+    assert has_native_lock(selected, goal)
+    assert not has_native_lock(selected, selected)
+    for key in ("memory", "preset_prompt"):
+        quoted = compose_provider_text("Photo", skill_id="logo-abstract", **{key: selected})
+        assert not has_native_lock(quoted, "Photo")
+
+
+async def test_native_shapes_request_reaches_the_local_llm_tool_gate(monkeypatch, store):
+    script = [calls(("create_frame", {"width": 2048, "height": 2048})),
+              calls(("generate_image", {"prompt": "A logo"})), reply("Done")]
+    rig = Rig(monkeypatch, script, store=store)
+    goal = "Use native shapes only"
+    result, events = await rig.send(compose_provider_text(goal, skill_id="logo-abstract"), goal=goal)
+    system = rig.requests[0][0]
+    assert system["role"] == "system"
+    guide = system["content"]
+    assert all(rule in guide for rule in (
+        "create_frame for artboards", "export_artboard to save an exact-size PNG",
+        "get_canvas lists pages, frames and shapes with their ids", "Review is read-only",
+        "Respect any request to pause for review", "user's own instructions explicitly asked you to wait",
+    ))
+    assert "one generate_image with the declared pixels" not in guide
+    assert "Do not call list_models, expand_image, or create_frame" not in guide
+    assert stop_of(result)["reason"] == "done"
+    assert [name for name, _ in rig.mcp] == ["create_frame"]
+    assert any(event.t == "tool_result" and event.name == "generate_image" for event in events)
 
 
 async def test_linkedin_skips_list_models_expand_and_a_second_generate(monkeypatch, store):

@@ -488,8 +488,10 @@ def test_quote_plan_and_other_tools_are_not_stripped():
     assert "手绘线条插画" not in _ask_args(shown)
 
 
-def test_compress_summary_of_a_skipped_ask_does_not_keep_options_or_defaults():
-    stored, _ = _ask_history(result=_SKIP_8980)
+@pytest.mark.parametrize("name", ["ask_user", "mcp__comfyart__ask_user"])
+def test_compress_summary_of_a_skipped_ask_does_not_keep_options_or_defaults(name):
+    stored, assistant = _ask_history(result=_SKIP_8980)
+    assistant["tool_calls"][0]["function"]["name"] = name
     text = _summarize([stored[1:]])
     for leak in ("手绘线条插画", "米白牛皮纸", '["A", "B", "C"]', "defaults",
                  "这次需要交付哪些图", "栖木咖啡的视觉方向"):

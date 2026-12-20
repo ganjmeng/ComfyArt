@@ -575,6 +575,36 @@ async def test_restart_resume_is_idempotent_no_duplicate_paid(monkeypatch, store
     assert len(tool_msgs) == 2 and "shape:g1" in str(tool_msgs[0].get("content"))
 
 
+async def test_crash_after_free_write_reuses_receipt_without_redispatch(monkeypatch, store):
+    add = ("add_text", {"text": "North"})
+    gen = ("generate_image", {"prompt": "cat", "model": "m"})
+    batch = calls(add, gen)
+    add_id, gen_id = [call["id"] for call in batch["choices"][0]["message"]["tool_calls"]]
+
+    def mcp(name, args, index):
+        return Crash() if name == "generate_image" else json.dumps({"id": "shape:original-title"})
+
+    first = Rig(monkeypatch, [batch], store=store, prices={"generate_image": 0.5}, mcp=mcp)
+    with pytest.raises(Crash):
+        await first.send("加字并生成图片", goal="")
+    assert [name for name, _ in first.mcp] == ["add_text", "generate_image"]
+    (run,) = store.list_runs(chat_id="c")
+    expire_leases(store)
+    assert store.mark_interrupted() == 1
+
+    # A later assistant step can intentionally use the very same slot, ID and arguments.
+    resumed = Rig(monkeypatch, [calls(add), reply("好了")], store=store, prices={"generate_image": 0.5})
+    result, _ = await resumed.send("", resume=run["id"])
+
+    assert stop_of(result)["reason"] == "done"
+    assert resumed.mcp == [add]  # just the new step, no replay of the write or pending generation
+    receipts = [msg for msg in resumed.requests[0] if msg["role"] == "tool"]
+    assert [msg["tool_call_id"] for msg in receipts] == [add_id, gen_id]
+    assert json.loads(receipts[0]["content"])["id"] == "shape:original-title"
+    assert "wait_generation" in receipts[1]["content"]
+    assert not store.get_run(run["id"])["state"].get("batch_writes")
+
+
 async def test_crash_during_paid_call_never_recalls(monkeypatch, store):
     gen = ("generate_image", {"prompt": "cat", "model": "m"})
     r = Rig(monkeypatch, [calls(gen)], store=store, prices={"generate_image": 0.5},
