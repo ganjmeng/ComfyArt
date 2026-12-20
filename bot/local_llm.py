@@ -3166,6 +3166,11 @@ class LocalLlmProvider(AgentProvider):
                     await emit(BotEvent(t="notify", text=notice))
                 return [{"role": "tool", "tool_call_id": tc_id or name, "content": shown}]
         await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
+        if handle.stop_requested and name not in PAID_TOOLS:
+            # The row is visible but the canvas command has not been sent.
+            text = json.dumps({"status": "cancelled", "submitted": False})
+            await emit(BotEvent(t="tool_result", name=name, text=text, id=tc_id, detail="cancelled"))
+            return [{"role": "tool", "tool_call_id": tc_id or name, "content": text}]
         tool_failed = False
         images: list[str] = []
         from .agent_loop import lease_heartbeat
@@ -3282,9 +3287,35 @@ class LocalLlmProvider(AgentProvider):
         chat_id = getattr(turn, "chat_id", "") or ""
         has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
+        chunks: list[Optional[list]] = [None] * len(tool_calls)
+
+        def keep_answered_calls() -> None:
+            # A deliberate stop is not a crash. A dangling call makes resume replay
+            # the entire batch, including canvas mutations that already succeeded.
+            row = messages[-1] if messages else {}
+            calls = row.get("tool_calls")
+            if row.get("role") != "assistant" or not calls:
+                return
+            answered = [call for call, chunk in zip(calls, chunks) if chunk]
+            if answered:
+                messages[-1] = {**row, "tool_calls": answered}
+            elif row.get("content"):
+                messages[-1] = {k: v for k, v in row.items() if k != "tool_calls"}
+            else:
+                messages.pop()
+
+        def stopped_batch() -> TurnResult:
+            keep_answered_calls()
+            # Pair tool replies before any accompanying preview messages.
+            messages.extend(chunk[0] for chunk in chunks if chunk)
+            for chunk in chunks:
+                if chunk:
+                    messages.extend(chunk[1:])
+            return TurnResult(aborted=True, usage=usage)
+
         for tool_call in tool_calls:
             if handle.stop_requested:
-                return TurnResult(aborted=True, usage=usage)
+                return stopped_batch()
             fn = tool_call.get("function") or {}
             name = str(fn.get("name") or "")
             tc_id = str(tool_call.get("id") or "")
@@ -3387,7 +3418,6 @@ class LocalLlmProvider(AgentProvider):
             if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
         quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
-        chunks: list[Optional[list]] = [None] * len(parsed)
 
         ran: list[int] = []
 
@@ -3417,6 +3447,8 @@ class LocalLlmProvider(AgentProvider):
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
+            if handle.stop_requested:
+                return stopped_batch()
             if it.get("reject"):
                 chunks[i] = await self._emit_result(
                     it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)
@@ -3464,6 +3496,8 @@ class LocalLlmProvider(AgentProvider):
             if it["name"] not in PAID_TOOLS and it["name"] != QUOTE_TOOL:
                 await run_mcp(i)
 
+        if handle.stop_requested:
+            return stopped_batch()
         paid = [it for i, it in enumerate(parsed)
                 if chunks[i] is None and it["name"] in PAID_TOOLS and not it.get("refuse")]
         decision = ""
@@ -3508,6 +3542,8 @@ class LocalLlmProvider(AgentProvider):
                 if requires_start:
                     quote_options["force_confirm"] = True
                 quote = await self._quote_steps(steps, lang, **quote_options)
+                if handle.stop_requested:
+                    return stopped_batch()
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
                 quote_error = f"[error] {type(e).__name__}: {e}"
@@ -3542,7 +3578,7 @@ class LocalLlmProvider(AgentProvider):
                             choice = "error"
                         confirmation_id = str(spec.get("confirmation_id") or "")
                         if handle.stop_requested:
-                            return TurnResult(aborted=True, usage=usage)
+                            return stopped_batch()
                         if choice == "expired" and requotes < MAX_REQUOTES:
                             # The card outlived its lifetime. The same frozen steps are priced again
                             # and a new live card replaces it; the expired Start approved nothing.
@@ -3625,6 +3661,8 @@ class LocalLlmProvider(AgentProvider):
                                                     Stop(StopReason.AWAITING_CONFIRM, "not_approved", step=step))
                         break
 
+        if handle.stop_requested:
+            return stopped_batch()
         if quote is not None and decision == "start":
             # #909: no whole-group count in the user's message -> the plan the card
             # showed sets the paid-guard cap (an explicit "做 3 张" still wins).
@@ -3685,6 +3723,8 @@ class LocalLlmProvider(AgentProvider):
 
         lang_key = "zh" if lang == "zh" else "en"
         for i, it in enumerate(parsed):
+            if handle.stop_requested:
+                return stopped_batch()
             if chunks[i] is not None:
                 continue
             name = it["name"]
@@ -3715,8 +3755,6 @@ class LocalLlmProvider(AgentProvider):
                 continue
             if name in PAID_TOOLS and decision == "cancel":
                 continue  # do not emit a paid row: the user stopped before anything ran
-            if name in PAID_TOOLS and handle.stop_requested:
-                continue  # #419: stopped before this step was submitted: skip it, no row, no charge, no placeholder
             if name in PAID_TOOLS and gate.blocks(name, it["args"], it.get("model_args")):
                 chunks[i] = await self._emit_result(
                     it, _PLAN_REFUSE[lang_key], emit=emit, done=done, lang=lang, is_error=True)
@@ -3763,6 +3801,12 @@ class LocalLlmProvider(AgentProvider):
                 if quote is not None and len(paid) == len(quote.lines):
                     line_key = next((ln.key for p_it, ln in zip(paid, quote.lines) if p_it is it), None)
                 loop.setdefault("submitted", set()).add(line_key or plan_key)
+
+        if handle.stop_requested:
+            return stopped_batch()
+        if decision == "cancel" and run_for_plan is not None and getattr(
+                run_for_plan.pending_stop, "code", "") == "user_stop:quote_declined":
+            keep_answered_calls()
 
         # All tools and batches share one screenshot cap. Only intersect:
         # a retained screenshot must never restore a view invalidated by a write.
