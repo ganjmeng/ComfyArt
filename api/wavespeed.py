@@ -1604,6 +1604,27 @@ def media_seconds(inputs: dict) -> int | None:
     return None
 
 
+def reference_capacity(props: dict) -> int | None:
+    """Match build_payload: an images list takes precedence over a single image field."""
+    if "images" not in props:
+        return 1 if "image" in props else None
+    limit = (props["images"] or {}).get("maxItems")
+    return limit if type(limit) is int and limit > 0 else None
+
+
+def _check_edit_capacity(props: dict, inputs: dict) -> None:
+    # The live schema can differ from the cached one used by the Agent or page.
+    if inputs.get("feature") != "image_edit" or inputs.get("custom"):
+        return
+    limit = reference_capacity(props)
+    count = int(bool(inputs.get("image"))) + sum(bool(v) for v in inputs.get("images") or [])
+    if limit and count > limit:
+        raise WaveSpeedError(
+            f"本次编辑含底图共 {count} 张，模型最多支持 {limit} 张。未提交。 / "
+            f"Edit needs {count} images including the base. The model accepts {limit}. Nothing submitted.",
+            400, kind="tooManyReferences")
+
+
 def ref_count(props: dict, inputs: dict) -> int:
     """#192: how many reference images build_payload sends in `images` (image + images, capped at maxItems)."""
     if "images" not in props:
@@ -1620,6 +1641,7 @@ async def priced_inputs(model: str, inputs: dict) -> dict:
     except (WaveSpeedError, aiohttp.ClientError, asyncio.TimeoutError, AttributeError):
         props = {}
     inputs = _banana_inputs(model, props, inputs)
+    _check_edit_capacity(props, inputs)
     out = _submitted_tier(props, inputs, _price_inputs(inputs, model))
     if (model or "").startswith("google/nano-banana-3/"):
         if "num_layers" in props:
@@ -2158,6 +2180,7 @@ async def submit(inputs: dict) -> str:
     _check_limits()
     meta = (await catalog()).get(model)
     validate_user_ratio(_schema(meta), inputs, model)
+    _check_edit_capacity(_schema(meta).get("properties") or {}, inputs)
     if meta and needs_voice_sample(model, feature, _schema(meta), inputs):
         raise WaveSpeedError(VOICE_SAMPLE_MISSING, 400)
     lora_payload(_schema(meta).get("properties") or {}, inputs)  # #202: bad URL / unsupported model fails before any quote

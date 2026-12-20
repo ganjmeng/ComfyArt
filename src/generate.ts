@@ -124,11 +124,13 @@ const requestedEdit = (shape: GeneratorShape) =>
 
 // A generator's primary model is for text-to-image. A base or active reference
 // can select a different raster endpoint, including the configured edit default.
-function editRoute(shape: GeneratorShape, model: ModelDef) {
-  const askedEdit = requestedEdit(shape)
-  const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
-  const target = editModel ?? editModelOf(shape)?.id
-  return { editModel, target }
+function editRoute(askedEdit: string | undefined, model: ModelDef) {
+  const list = FEATURE_MODELS.image_edit ?? []
+  const row = list.find(m => m.id === askedEdit)
+  const editModel = row?.id ?? modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
+  // An off-dropdown size lock has no local row. Never borrow another endpoint's capacity.
+  const endpoint = editModel ? row : defaultOf('image_edit', list)
+  return { editModel, target: editModel ?? endpoint?.id, endpoint }
 }
 
 // The base occupies the first provider slot. Palette colors only enter the prompt.
@@ -166,27 +168,27 @@ function nanoRasterParams(shape: GeneratorShape) {
   return format === 'png' || format === 'jpeg' ? { output_format: format } : undefined
 }
 
-/** The image-edit model reference images go to: the user's pick on that tab, else the feature default (#134: backend `default`). */
-export const editModelOf = (shape: GeneratorShape) => {
-  const list = FEATURE_MODELS.image_edit ?? []
-  return list.find((m) => m.id === requestedEdit(shape)) ?? defaultOf('image_edit', list)
-}
 // The edit endpoint receives the base first. Custom workflows bind @base
 // separately, and an unbased structure job sends only control maps.
 export function imageReferencePlan(shape: GeneratorShape, selected: ModelDef) {
   const base = baseOf(shape)
   const model = sizeLockModel(shape) ?? selected
   const refs = refsOf(shape)
-  const all = usableRefs(model, refs, refModesOf(shape, refs))
+  return planImageInputs(model, refs, refModesOf(shape, refs), !!base, requestedEdit(shape))
+}
+
+// Agent preflight uses the same slots as the card, before decoding or uploading any layers.
+export function planImageInputs(model: ModelDef, refs: string[], modes: string[], base: boolean, edit = model.id === NANO_IMAGE ? NANO_EDIT : undefined) {
+  const all = usableRefs(model, refs, modes)
   const custom = model.id === CUSTOM_GENERATE
   const eligible = all.slice(0, refLimit(model))
   const controls = !base && !custom && eligible.some(r => r.mode.control)
   const offset = base && !custom ? 1 : 0
   const raster = !custom && !controls && model.id !== NANO_VECTOR
-  const cap = raster ? refCap(editModelOf(shape), eligible.length + offset) : null
+  const route = raster && eligible.length + offset > 0 ? editRoute(edit, model) : undefined
+  const cap = refCap(route?.endpoint, eligible.length + offset)
   const picked = controls ? eligible.filter(r => r.mode.control) : cap == null ? eligible : eligible.slice(0, cap - offset)
   const overflow = cap ?? (eligible.length < all.length ? eligible.length + offset : null)
-  const route = raster && picked.length + offset > 0 ? editRoute(shape, model) : undefined
   return { picked, offset, overflow, route }
 }
 

@@ -367,6 +367,43 @@ async def test_studio_native_reference_limit(app_url, mock_ws):
             await browser.close()
 
 
+async def test_agent_preserves_all_requested_edit_references(app_url, mock_ws):
+    import folder_paths
+
+    model = "openai/gpt-image-2/text-to-image"
+    edit = "alibaba/qwen-image-3.0/edit"  # Catalog allows three inputs including the base.
+    names = ["subject", "style", "layout", "emblem"]
+    urls = []
+    for name in names:
+        file = folder_paths.STATE["base"] / "input" / f"{name}.png"
+        _label_png(file, 144, 96, (34, 75, 71), name)
+        urls.append(f"/api/view?filename={file.name}&type=input")
+    args = {"prompt": "Keep the original object and emblem.", "model": model, "edit_model": edit,
+            "base": urls[0], "refs": urls[1:], "ref_modes": ["style", "composition", "content"]}
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page()
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en'); localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=agent-capacity&new=1")
+            await page.locator(".tl-canvas").wait_for()
+            await page.wait_for_function("(model) => window.__comfyartE2E?.listed().includes(model)", arg=model)
+            command = "(args) => window.__comfyartE2E.command('generate_image', args)"
+            attempts = []
+            page.on("request", lambda r: attempts.append(r.post_data_json["inputs"]["images"])
+                    if r.url.endswith("/comfyart/wavespeed/run") else None)
+            result = await page.evaluate(command, args)
+            assert not result["ok"] and "3" in result["error"] and "4" in result["error"], result
+            assert not attempts and mock_ws["uploads"] == 0 and not mock_ws["submits"]
+            short = {**args, "refs": urls[2:], "ref_modes": ["composition", "content"]}
+            started = await page.evaluate(command, short)
+            assert started["ok"], started
+            assert attempts == [["subject.png [input]", "layout.png [input]", "emblem.png [input]"]]
+            assert mock_ws["submits"][0][0] == edit
+        finally:
+            await browser.close()
+
+
 async def test_canvas_explicit_nano_banana_3_reference_routes(app_url, mock_ws):
     import folder_paths
 

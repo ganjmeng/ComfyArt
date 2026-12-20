@@ -654,6 +654,10 @@ LOCALE_EXTRAS = {
                "zh": "Nano Banana 3 含底图最多支持 {0} 张，当前 {1} 张。请减少图片或切换模型。",
            }[lang],
            "wsErr.nanoStructure": NANO_STRUCTURE_LOCALE[lang],
+           "wsErr.editCapacity": {
+               "en": "This route accepts {0} images. You supplied {1}. Nothing was submitted. Confirm which images to keep or switch models.",
+               "zh": "当前方式最多可用 {0} 张图，已提供 {1} 张。未提交。请确认保留哪些图片或切换模型。",
+           }[lang],
            "wsErr.userRatioUnsupported": RATIO_REFUSAL_LOCALE_994[lang],
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],

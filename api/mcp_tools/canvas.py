@@ -1030,18 +1030,24 @@ def select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict
     # Apply the limit after routing. A skill pin or Auto can change the endpoint.
     model = choice.get("edit_model") or choice.get("model")
     inputs = choice.get("_exact_args") or args
-    if model in (_NANO_EDIT, NANO_VECTOR):
+    refs = inputs.get("refs") or []
+    count = int(bool(inputs.get("base"))) + sum(bool(ref) for ref in refs)
+    if count:
         from .. import wavespeed
-        count = int(bool(inputs.get("base"))) + sum(bool(ref) for ref in inputs.get("refs") or [])
+        from ..refprep import CLOUD_MAP, EXTRACTED, FILTERED
+        native = model in (_NANO_EDIT, NANO_VECTOR)
         schema = wavespeed._schema((catalog or wavespeed.cached_models()).get(model))
-        images = (schema.get("properties") or {}).get("images") or {}
-        limit = images.get("maxItems")
-        if not isinstance(limit, int) or limit < 1:
-            limit = 14
-        if count > limit:
-            message = (f"Nano Banana 3 含底图最多支持 {limit} 张，当前 {count} 张。请减少图片或切换模型。"
-                       f" / Nano Banana 3 accepts {limit} images including the base. Got {count}. "
-                       "Remove images or switch models.")
+        limit = wavespeed.reference_capacity(schema.get("properties") or {}) or (14 if native else None)
+        # Without a base, an all-control job runs on structure_control, not the edit endpoint.
+        modes = inputs.get("ref_modes") or []
+        controls = (not inputs.get("base") and isinstance(modes, list) and len(modes) >= len(refs)
+                    and all(isinstance(m, str) and (m in FILTERED or m in CLOUD_MAP or m in EXTRACTED)
+                            for m in modes[:len(refs)]))
+        if limit and count > limit and (native or not controls):
+            label = "Nano Banana 3" if native else model
+            message = (f"{label} 含底图最多支持 {limit} 张，当前 {count} 张。未提交。请先确认要保留的图片或切换模型。"
+                       f" / {label} accepts {limit} images including the base. Got {count}. Nothing submitted. "
+                       "Confirm which images to keep or switch models before continuing.")
             return {"category": "reference_limit", "auto": False, "block": {
                 "status": "failed", "kind": "tooManyReferences", "submitted": False,
                 "generation_succeeded": False, "error": message, "user_message": message}}

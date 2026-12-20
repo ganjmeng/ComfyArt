@@ -9,7 +9,7 @@ import { bakeToImage, createMockup } from './mockup'
 import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
 import { LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
-import { capRefs, createGenerator, generate, nanoRefConflict, nanoReferenceModel, nearestRatio } from './generate'
+import { capRefs, createGenerator, generate, nanoRefConflict, nanoReferenceModel, nearestRatio, planImageInputs } from './generate'
 import { durationNote, extraImageRatios, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModelId } from './gifFile'
 import { NANO_VECTOR, svgModelId } from './svgFile'
@@ -223,6 +223,11 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   if (!video && wantsRefs) {
     const conflict = nanoRefConflict(model.id, lockId || edit?.id, args.refs.length + Number(!!args.base))
     if (conflict) throw new CanvasInputError(conflict)
+    const target = lockId || (model.auto ? undefined : args.edit_model)
+    const plan = planImageInputs(model, args.refs, modes, !!args.base, target)
+    if (plan.overflow != null) {
+      throw new CanvasInputError(t('wsErr.editCapacity', plan.overflow, args.refs.length + plan.offset))
+    }
   }
   const nativeRatio = !video && typeof args.ratio === 'string' && extraImageRatios(edit ?? model).includes(args.ratio)
   const ratios = video ? VIDEO_RATIOS : nativeRatio ? [...RATIOS, args.ratio] : RATIOS
