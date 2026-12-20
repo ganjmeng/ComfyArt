@@ -960,7 +960,8 @@
 .ca-toolbar .ca-panel__chip[data-on] { background: var(--ca-hover); border: none; color: var(--ca-text); }
 .ca-toolbar:has(.ca-frame__name) .ca-tools__dot { width: 16px; height: 16px; border-radius: 4px !important; box-shadow: inset 0 0 0 1px var(--ca-border), 0 0 0 .5px rgba(255,255,255,.14); }
 .ca-toolbar .ca-frame__name { width: 88px; padding: 0 6px; }
-.ca-toolbar .ca-num, .ca-toolbar .ca-num input { max-width: 56px; }
+.ca-toolbar--frame .ca-num { max-width: 56px; }
+.ca-toolbar:not(.ca-toolbar--frame) > .ca-num { flex: none; }
 .ca-toolbar .ca-num input { padding: 0 4px; }
 .ca-toolbar .ca-bar__btn:not(.ca-bar__btn--icon) { padding: 0 8px; }
 .ca-toolbar .ca-bar__btn--icon { width: 32px; }

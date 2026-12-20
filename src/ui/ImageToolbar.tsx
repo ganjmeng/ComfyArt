@@ -23,15 +23,14 @@ import { enterMode, modeAtom, type Mode } from './mode'
 import { HOME_LANDING, homeToolAtom } from '../home/handoff'
 import { Popover } from './Popover'
 import { To3dPanel, UpscaleMenu } from './UpscaleMenu'
-import { useSelectedImage, useSelectionRect } from './selection'
+import { EDGE, selectionToolbarPosition } from './panelPlace'
+import { useElementSize, useSelectedImage, useSelectionRect } from './selection'
 import { readLocal, writeLocal } from '../localPrefs'
 import { t } from '../i18n'
 import { copyText } from '../clipboard'
 import { isEnter } from './keys'
 import { useEscape } from './escape'
 
-const GAP = 22
-const EDGE = 8
 const AUTO_LAYERS = 4
 const BAR_KEY = 'comfyart.toolbar'
 function readPrefs(): BarPrefs { return migratePrefs(readLocal(BAR_KEY)) }
@@ -118,7 +117,7 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
   const rect = useSelectionRect()
   const mode = useValue(modeAtom)
   const bar = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
+  const barSize = useElementSize(bar, { w: 0, h: 44 })
   const [menu, setMenu] = useState<string | null>(null)
   const [inMore, setInMore] = useState<string | null>(null)
   const [customize, setCustomize] = useState(false)
@@ -156,10 +155,6 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
     }
   }, [shape?.id, pendingHome])
 
-  useLayoutEffect(() => {
-    if (bar.current) setWidth(bar.current.offsetWidth)
-  })
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Tab' || !shape || modeAtom.get()) return
@@ -182,10 +177,7 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
   const saveName = svgDownload ? svgName : name
   const svgState = typeof asset.meta?.svgState === 'string' ? asset.meta.svgState : ''
 
-  const host = editor.getContainer().getBoundingClientRect()
-  const left = Math.min(Math.max((rect.l + rect.r) / 2 - width / 2, EDGE), host.width - width - EDGE)
-  let top = rect.t - GAP - 44
-  if (top < EDGE) top = rect.b + GAP
+  const { left, top } = selectionToolbarPosition(editor.getContainer(), rect, barSize)
 
   const close = (fn: () => void) => () => { setMenu(null); fn() }
   const openSwap = (id: string) => { setMenu(null); setInMore(null); setMoreTools(false); setPanel(null); setSwap(id) }
@@ -267,9 +259,9 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
   const menuItem = (t: Tool) => <Item key={t.id} icon={t.icon} label={t.label} onClick={t.swap ? () => openSwap(t.id) : t.panel ? () => openPanel(t.id) : t.menu ? () => setInMore(t.id) : close(t.run!)} />
   const groups = [MENU_MAIN, MENU_GEN].map((ids) => unpinned.filter((t) => ids.includes(t.id)))
   const moreList = unpinned.filter((t) => MORE_TOOLS.includes(t.id))
-  const host$ = host
-  const panelLeft = Math.min(rect.r + 6, host$.width - 172 - EDGE)
-  const panelTop = Math.max(EDGE, Math.min(rect.t, host$.height - 346 - EDGE))
+  const host = editor.getContainer().getBoundingClientRect()
+  const panelLeft = Math.min(rect.r + 6, host.width - 172 - EDGE)
+  const panelTop = Math.max(EDGE, Math.min(rect.t, host.height - 346 - EDGE))
   const panelEl = panel && (
     <div className="ca-toolpanel-host" style={{ left: panelLeft, top: panelTop }} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
       {panel === 'to3d'

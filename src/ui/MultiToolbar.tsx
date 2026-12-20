@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useActions, useEditor, useValue, type Editor, type TLImageShape, type TLShape } from 'tldraw'
 
 import { MAX_VIEWS, viewsTo3d } from '../assetGen'
@@ -12,11 +12,10 @@ import { exportAtom } from './ExportDialog'
 import { Icons } from './icons'
 import { modeAtom } from './mode'
 import { Popover } from './Popover'
-import { useSelectionRect } from './selection'
+import { selectionToolbarPosition } from './panelPlace'
+import { useElementSize, useSelectionRect } from './selection'
 import { t } from '../i18n'
 
-const GAP = 22
-const EDGE = 8
 const ARRANGE_GAP = 40
 
 type Menu = 'align' | 'distribute' | 'download' | 'boolean' | null
@@ -58,19 +57,12 @@ export function MultiToolbar({ onError }: { onError: (msg: string) => void }) {
     return s.length > 1 ? s : null
   }, [editor])
   const bar = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
+  const barSize = useElementSize(bar, { w: 0, h: 44 })
   const [menu, setMenu] = useState<Menu>(null)
-
-  useLayoutEffect(() => {
-    if (bar.current) setWidth(bar.current.offsetWidth)
-  })
 
   if (!shapes || !rect || mode) return null
   const ids = shapes.map((s) => s.id)
-  const host = editor.getContainer().getBoundingClientRect()
-  const left = Math.min(Math.max((rect.l + rect.r) / 2 - width / 2, EDGE), host.width - width - EDGE)
-  let top = rect.t - GAP - 44
-  if (top < EDGE) top = rect.b + GAP
+  const { left, top } = selectionToolbarPosition(editor.getContainer(), rect, barSize)
   const pick = (m: Exclude<Menu, null>) => (o: boolean) => setMenu(o ? m : null)
   const act = (fn: () => unknown) => () => { setMenu(null); Promise.resolve(fn()).catch((e) => onError(errorText(e))) }
   const name = (editor.getDocumentSettings().name || 'comfyart').replace(/[\\/:*?"<>|]/g, '_')

@@ -1,5 +1,5 @@
 import { zipSync } from 'fflate'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useActions, useEditor, useValue, type Box, type Editor, type JsonObject, type TLFrameShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { openChat } from '../bot'
@@ -17,12 +17,11 @@ import { exportAtom } from './ExportDialog'
 import { slideshowAtom } from './Slideshow'
 import { Icons } from './icons'
 import { Popover } from './Popover'
-import { useOnlySelected, useSelectionRect } from './selection'
+import { EDGE, selectionToolbarPosition } from './panelPlace'
+import { useElementSize, useOnlySelected, useSelectionRect } from './selection'
 import { Num, Section } from './StyleToolbars'
 import { t } from '../i18n'
 
-const GAP = 22
-const EDGE = 8
 const PAD = 24
 const GEN_LONG = 1536
 const SIZE_PRESETS: [string, number, number][] = [
@@ -176,19 +175,12 @@ export function FrameToolbar({ onError }: { onError: (msg: string) => void }) {
   const frame = useOnlySelected<TLFrameShape>('frame')
   const rect = useSelectionRect()
   const bar = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
+  const barSize = useElementSize(bar, { w: 0, h: 44 })
   const [presets, setPresets] = useState(false)
   const linked = useValue('ref linked', () => refLinkedOf(editor), [editor])
-  useLayoutEffect(() => {
-    if (bar.current && bar.current.offsetWidth !== width) setWidth(bar.current.offsetWidth)
-  })
   if (!frame || !rect) return null
-  const host = editor.getContainer().getBoundingClientRect()
-  // #283: keep the whole bar on screen: clamp right edge first, then left, so a bar wider than the host starts at EDGE (scrolls) instead of being cut on the left
-  const left = Math.max(EDGE, Math.min((rect.l + rect.r) / 2 - width / 2, host.width - width - EDGE))
-  let top = rect.t - GAP - 44
-  if (top < EDGE) top = rect.b + GAP
-  top = Math.max(EDGE, Math.min(top, host.height - 44 - EDGE))
+  const { left, top } = selectionToolbarPosition(editor.getContainer(), rect, barSize)
+  const maxWidth = editor.getContainer().clientWidth - 2 * EDGE
   const size = (key: 'w' | 'h', v: number) => v >= 16 && editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', props: { [key]: v } })
   const ratio = frame.meta.ratio as number | undefined
   const lock = () => editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...frame.meta, ratio: ratio ? null : frame.props.w / frame.props.h } })
@@ -209,7 +201,7 @@ export function FrameToolbar({ onError }: { onError: (msg: string) => void }) {
   }
 
   return (
-    <div ref={bar} className="ca-bar ca-toolbar ca-toolbar--frame" style={{ left, top, maxWidth: host.width - 2 * EDGE }} onPointerDown={(e) => e.stopPropagation()}>
+    <div ref={bar} className="ca-bar ca-toolbar ca-toolbar--frame" style={{ left, top, maxWidth }} onPointerDown={(e) => e.stopPropagation()}>
       {typeof frame.meta.chatId === 'string' && (
         <button type="button" className="ca-bar__btn" title={t('chatFrame.locateChatTip')} onClick={() => { chatViewAtom.set('open'); openChat(frame.meta.chatId as string).catch((e) => onError(errorText(e))) }}>
           <span className="ca-icon">{Icons.agent}</span><span>{t('chatFrame.locateChat')}</span>

@@ -178,3 +178,46 @@ async def test_tall_selection_controls_clear_dock(app_url, fake_tools, kind):  #
             await bar.get_by_title("Download", exact=True).click(trial=True, timeout=3000)
         finally:
             await browser.close()
+
+
+async def test_tall_image_edit_and_multi_download(app_url, fake_tools):  # noqa: F811
+    """#1356: fit to selection must leave both the asset label and actions accessible."""
+    async with pw.async_playwright() as p:
+        browser, pg = await _page(p, app_url, "en", "light")
+        try:
+            await _dismiss(pg)
+            await pg.set_viewport_size({"width": 1400, "height": 930})
+            await pg.wait_for_function("window.__caEditor.getViewportScreenBounds().height > 830")
+            await pg.evaluate(MAKE_IMAGE)
+            await pg.evaluate("""() => {
+              const ed = window.__caEditor
+              ed.updateShape({ id: ed.getOnlySelectedShape().id, type: 'image', props: { h: 960 } })
+              ed.zoomToSelection({ animation: { duration: 0 } })
+            }""")
+            bar = pg.locator(".ca-toolbar")
+            await pg.wait_for_function("window.__caEditor.getCameraState() === 'idle'")
+            await bar.get_by_role("button", name="More", exact=True).click(timeout=3000)
+            await pg.locator(".ca-menu--image").wait_for(timeout=3000)
+            assert await bar.evaluate("""bar => {
+              const label = document.querySelector('.ca-label').getBoundingClientRect()
+              const rect = bar.getBoundingClientRect()
+              return rect.bottom <= label.top || label.bottom <= rect.top
+            }""")
+            await pg.keyboard.press("Escape")
+            await pg.evaluate("""() => {
+              const ed = window.__caEditor, image = ed.getOnlySelectedShape()
+              ed.createShape({ id: 'shape:extra', type: 'ca-shape', x: 660, y: 200, props: { w: 80, h: 80 } })
+              ed.select(image.id, 'shape:extra')
+              ed.zoomToSelection({ animation: { duration: 0 } })
+            }""")
+            await bar.get_by_text("Tidy Up", exact=True).wait_for(timeout=3000)
+            await pg.wait_for_function("window.__caEditor.getCameraState() === 'idle'")
+            await bar.get_by_role("button", name="Download", exact=True).click(timeout=3000)
+            await pg.locator(".ca-menu--bar").get_by_text("Export PSD", exact=True).wait_for(timeout=3000)
+            await pg.keyboard.press("Escape")
+            await pg.evaluate("() => { window.__caEditor.select('shape:extra') }")
+            radius = bar.get_by_label("Corner radius", exact=True)
+            await radius.click(timeout=3000)
+            assert await radius.evaluate("el => document.activeElement === el")
+        finally:
+            await browser.close()
