@@ -666,8 +666,56 @@ def prune_images(messages: list[dict], keep: int) -> list[dict]:
     return _prune_screenshots(messages, keep)
 
 
+def _design_reads(groups, folded, active_skill, available, image_tokens):
+    """Keep complete read exchanges under their original tool role, never as user instructions.
+
+    Recent reads supersede folded reads. Only standalone calls qualify, so an
+    unrelated edit, a parallel call or an image cannot be pulled back in.
+    """
+    if not active_skill or available <= 0:
+        return set()
+    keep = set()
+    seen = set()
+    for index in reversed(range(len(groups))):
+        group = groups[index]
+        calls = group[0].get("tool_calls") or []
+        for call in reversed(calls):
+            fn = call.get("function") or {}
+            if fn.get("name") != "skill":
+                continue
+            args = _parse_json(fn.get("arguments")) or {}
+            if args.get("action") == "save":
+                return keep
+            if args.get("action") != "read" or args.get("id") != active_skill:
+                continue
+            path = args.get("path") or ""
+            if path not in ("", "DESIGN.md", "design-contract.md") or (not path and args.get("offset")):
+                continue
+            if path in seen:
+                continue
+            seen.add(path)
+            if index >= folded or len(group) != 2 or len(calls) != 1:
+                continue
+            reply = group[1]
+            if reply.get("role") != "tool" or not call.get("id") or reply.get("tool_call_id") != call["id"]:
+                continue
+            data = _parse_json(reply.get("content")) or {}
+            if data.get("id") != active_skill:
+                continue
+            if path:
+                if data.get("path") != path or not isinstance(data.get("content"), str):
+                    continue
+            elif not isinstance(data.get("design_review"), dict):
+                continue
+            cost = messages_tokens(group, image_tokens)
+            if cost <= available:
+                keep.add(index)
+                available -= cost
+    return keep
+
+
 def compress(messages: list[dict], *, window: int, policy: RunPolicy,
-             summary_indices: Optional[list[int]] = None) -> tuple[list[dict], bool]:
+             summary_indices: Optional[list[int]] = None, active_skill: str = "") -> tuple[list[dict], bool]:
     """Return (messages, compressed). Keeps system/goal/history head, the plan, and the last
     `verbatim_steps` steps verbatim; older steps fold into one summary. Images beyond the newest
     `keep_screenshots` become placeholders; image tokens are counted with `image_tokens`.
@@ -698,6 +746,13 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
         row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
         # Even a huge retained tool result should leave room for a record of prior steps.
         reserve = max(answer_room, min(_SUMMARY_RESERVE, limit // 10))
+        # User decisions and the latest steps take priority over visual references.
+        retained = _design_reads(groups, len(old), active_skill, min(limit // 4, room - reserve), img)
+        if retained:
+            reads = [m for i, group in enumerate(old) if i in retained for m in group]
+            old = [group for i, group in enumerate(old) if i not in retained]
+            tail = reads + tail
+            room -= messages_tokens(reads, img)
         cap = min(_SUMMARY_CAP, max(room, reserve) - message_tokens(row, img))
         if cap > 0:
             condensed = _summarize(old, previous=previous, cap=cap)
@@ -1154,7 +1209,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     first_tokens = ctx.budget.used.tokens
 
     def fit_request(messages: list[dict], window: int) -> list[dict]:
-        fitted, _ = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices.copy())
+        fitted, _ = compress(messages, window=window, policy=policy, active_skill=ctx.current_skill, summary_indices=ctx.summary_indices.copy())
         return prune_images(fitted, policy["keep_screenshots"])
 
     async def rec_emit(ev: BotEvent) -> None:
@@ -1326,7 +1381,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                                  step=ctx.budget.used.steps), remaining=remaining)
                     return await finish(Stop(StopReason.BUDGET, "paused", dimension=dim,
                                              step=ctx.budget.used.steps), remaining=remaining)
-            new_messages, did = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)
+            new_messages, did = compress(messages, window=window, policy=policy, active_skill=ctx.current_skill, summary_indices=ctx.summary_indices)
             if did:
                 ctx.compressions += 1
                 messages[:] = new_messages
@@ -1399,7 +1454,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 # #493: the model stated a smaller window; later steps compress against it. The failed
                 # request is not charged and adds no step (only this one response is counted below).
                 window = ctx.window = fitted
-                messages[:] = compress(messages, window=window, policy=policy, summary_indices=ctx.summary_indices)[0]
+                messages[:] = compress(messages, window=window, policy=policy, active_skill=ctx.current_skill, summary_indices=ctx.summary_indices)[0]
             usage = merge_usage(usage, data.get("usage"))
             message = (data.get("choices") or [{}])[0].get("message") or {}
             content = provider._extract_text(message.get("content") or "")
