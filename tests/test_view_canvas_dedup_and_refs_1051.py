@@ -853,3 +853,40 @@ def test_wait_aliases_must_match_every_original_id_and_single_output():
     row = dict(id="job", job_id="job", shapes=["shape:a"], shape_id="shape:a")
     for changes in ({"job_id": "other"}, {"shape_id": "shape:b"}, {"shapes": ["shape:a", "shape:b"]}):
         assert local_llm._fold_wait_ids({"results": [row, {**row, **changes}]}) is None
+
+
+def test_long_mixed_wait_preserves_refund_and_ordered_deliveries():
+    from ComfyArt.bot.generation_bind import annotate_wait_generation_results
+    from ComfyArt.bot.self_check import check
+
+    jobs = [f"shape:rT6QkCFvS7H8dn3x5{i:04d}" for i in range(11)]
+    failure = dict(id=jobs[5], job_id=jobs[5], status="error",
+                   error="Image provider timed out. The charge was refunded.", charged=True, refunded=True)
+    rows = []
+    deliveries = []
+    for i, job in enumerate(jobs):
+        if i == 5:
+            rows.append(dict(failure))
+            continue
+        shape = f"shape:mX9abT4FvS7cKg2J6{i:04d}"
+        url = f"/api/view?filename=9a6b379fa4354106bc663074{i:08x}.png&subfolder=wavespeed%2F2026-06-17&type=output"
+        deliveries.append(([shape], [url]))
+        rows.append(dict(id=job, status="done", placed=True, generation_succeeded=True, delivered=1,
+                         shapes=[shape], urls=[url], delivered_size=dict(width=1536, height=2048),
+                         label=f"Editorial poster composition {i + 1}",
+                         prompt="Photograph a folded paper sculpture against a muted blue studio backdrop."))
+
+    blocks = [{"type": "tool_use", "name": "generate_image", "input": {"count": len(jobs)}},
+              {"type": "tool_result", "name": "generate_image", "text": json.dumps({"ids": jobs})}]
+    raw = json.dumps(annotate_wait_generation_results({"status": "done", "results": rows}, blocks))
+    hinted = local_llm._append_wait_refs_hint(raw, "en", review=True)
+    text = local_llm.cap_tool_result(hinted, "wait_generation", {}, "en")
+    received = json.loads(text)["results"]
+    assert len(text) <= local_llm.TOOL_RESULT_CAP
+    assert [row["id"] for row in received] == jobs
+    assert received[5] == failure
+    assert [(row["shapes"], row["urls"]) for row in received if row["status"] == "done"] == deliveries
+
+    blocks.append({"type": "tool_result", "name": "wait_generation", "text": text})
+    result = check("生成11张海报", blocks)
+    assert (result.generated, result.placed, result.missing, result.pending) == (10, 10, 1, 0)

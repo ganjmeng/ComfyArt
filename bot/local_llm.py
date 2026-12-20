@@ -680,14 +680,27 @@ def _fold_wait_ids(data: dict) -> Optional[dict]:
     rows = data["results"]
     if len(rows) < 2 or "id_aliases" in data:
         return None
+    folded = []
+    shapeless = 0
     for row in rows:
         if not (isinstance(row, dict) and isinstance(row.get("id"), str) and row["id"]
-                and row.get("job_id") == row["id"]
-                and isinstance(row.get("shape_id"), str) and row["shape_id"].startswith("shape:")
+                and row.get("job_id") == row["id"]):
+            return None
+        # waitResults sends no layer for an in-flight or unsuccessful job.
+        # Keep its entire receipt, including charge/refund flags, in order.
+        if (row.get("status") in ("running", "unknown id", "error", "declined", "cancelled", "failed")
+                and "shape_id" not in row and row.get("shapes") in (None, [])):
+            folded.append(row)
+            shapeless += 1
+            continue
+        if not (isinstance(row.get("shape_id"), str) and row["shape_id"].startswith("shape:")
                 and row.get("shapes") == [row["shape_id"]]):
             return None
-    return {**data, "id_aliases": {"job_id": "id", "shape_id": "shapes[0]"},
-            "results": [{k: v for k, v in row.items() if k not in ("job_id", "shape_id")} for row in rows]}
+        folded.append({k: v for k, v in row.items() if k not in ("job_id", "shape_id")})
+    if shapeless == len(rows):
+        return None
+    alias = "shapes[0] if present" if shapeless else "shapes[0]"
+    return {**data, "id_aliases": {"job_id": "id", "shape_id": alias}, "results": folded}
 
 
 def _compact_wait_result(text: str, *, fold_ids: bool = False) -> Optional[str]:
