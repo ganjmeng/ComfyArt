@@ -131,14 +131,20 @@ def process_bytes(data: bytes, mode: str, res: int = 1024, size: tuple[int, int]
     return out
 
 
+def _visible_reference(data: bytes, res: int) -> Image.Image:
+    """Resolve hidden colors and camera orientation before extracting features or fitting."""
+    with Image.open(io.BytesIO(data)) as source:
+        source.load()
+        return ImageOps.exif_transpose(reference_pixels(source, res)).convert("RGB")
+
+
 def process_image(data: bytes, mode: str, res: int = 1024, size: tuple[int, int] | None = None, resize: str = "crop") -> Image.Image:
     """`data` is the raw ref for filtered modes, or the cloud map (depth / sam3 mask) for CLOUD_MAP modes."""
-    with Image.open(io.BytesIO(data)) as source:
-        if mode in COLOR:
-            # Match the reference the user and planner saw. Depth and segmentation maps are data.
-            source.load()
-            img = ImageOps.exif_transpose(reference_pixels(source, res))
-        else:
+    if mode in COLOR or mode in FILTERED:
+        img = _visible_reference(data, res)
+    else:
+        # Depth and segmentation values are data, not display colors.
+        with Image.open(io.BytesIO(data)) as source:
             img = source.convert("RGB")
     if mode in CLOUD_MAP:
         scale = min(1.0, res / max(img.size))
@@ -154,7 +160,7 @@ def process_image(data: bytes, mode: str, res: int = 1024, size: tuple[int, int]
 
 def scale_fit(data: bytes, res: int = 1024, size: tuple[int, int] | None = None, resize: str = "crop") -> Image.Image:
     """Raw ref downscaled to `res` on its long side, then fit to the generation size (no map extraction)."""
-    img = Image.open(io.BytesIO(data)).convert("RGB")
+    img = _visible_reference(data, res)
     scale = min(1.0, res / max(img.size))
     if scale < 1:
         img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.LANCZOS)

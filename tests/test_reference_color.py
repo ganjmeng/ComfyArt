@@ -117,3 +117,36 @@ def test_delivery_flattens_png_transparency_key(mode, key, visible, expected):
         assert "transparency" not in flat.info
         assert flat.getpixel((0, 0)) == (255, 255, 255)
         assert flat.getpixel((1, 0)) == expected
+
+
+@pytest.mark.parametrize("path", ["canny", "pose_fallback", "pose"])
+def test_structure_control_uses_visible_oriented_reference(path):
+    from ComfyArt.api import refprep
+
+    exif = Image.Exif()
+    exif[274] = 6
+
+    def encode(image, **options):
+        buf = io.BytesIO()
+        image.save(buf, "PNG", **options)
+        return buf.getvalue()
+
+    def preprocess(data):
+        if path == "pose":
+            return refprep.scale_fit(data, res=61)
+        mode = refprep.POSE_FALLBACK if path == "pose_fallback" else path
+        return refprep.process_image(data, mode, res=61)
+
+    for hidden in [(12, 29, 43, 0), (252, 225, 171, 0)]:
+        upright = Image.new("RGBA", (49, 83), hidden)
+        upright.paste((12, 29, 43, 255), (8, 12, 18, 66))
+        upright.paste((112, 64, 24, 128), (18, 45, 38, 66))
+        stored = upright.transpose(Image.Transpose.ROTATE_90)
+        actual = preprocess(encode(stored, exif=exif))
+
+        matte = Image.new("RGBA", upright.size, "#e5e5e5")
+        visible = Image.alpha_composite(matte, upright).convert("RGB")
+        expected = preprocess(encode(visible))
+        assert actual.mode == expected.mode == "RGB"
+        assert actual.size == expected.size == (36, 61)
+        assert actual.tobytes() == expected.tobytes()
