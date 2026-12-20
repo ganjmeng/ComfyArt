@@ -935,7 +935,26 @@ _MOTIF_EXCLUSION = re.compile(
 )
 
 
+def _source_crop(args: dict) -> tuple[float, float, float, float] | None:
+    crop = args.get("crop")
+    if not isinstance(crop, dict):
+        return None
+    left, top, right, bottom = (crop.get(k) for k in ("left", "top", "right", "bottom"))
+    if (all(type(v) in (int, float) for v in (left, top, right, bottom))
+            and 0 <= left < right <= 1 and 0 <= top < bottom <= 1):
+        return left, top, right, bottom
+    return None
+
+
 def _same_placement(first: dict, retry: dict) -> bool:
+    # A sheet can supply both the backdrop and the product at the same center.
+    # Allow small adjustments, but each valid selection must retain the other's center.
+    # Invalid or legacy crops can still be corrected using the destination alone.
+    a, b = _source_crop(first), _source_crop(retry)
+    if a and b:
+        for lo, hi in ((0, 2), (1, 3)):
+            if not (a[lo] < (b[lo] + b[hi]) / 2 < a[hi] and b[lo] < (a[lo] + a[hi]) / 2 < b[hi]):
+                return False
     # One source can supply a background strip and a separate product photo.
     # Permit corrected dimensions, but require both centers to remain in the overlapping area.
     for axis, dim in (("x", "width"), ("y", "height")):

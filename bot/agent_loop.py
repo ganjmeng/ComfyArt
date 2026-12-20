@@ -93,11 +93,13 @@ _PREVIEW_NUDGE = {
           "listed ID in ids. Then wait for approval. Do not edit, export, generate or pay.",
 }
 _PLACEMENT_NUDGE = {
-    "zh": "画板（{ids}）上的 place_image 失败，导出的 PNG 可能缺图。请核对报错和画板图层，用同一来源修正放置，"
+    "zh": "画板（{ids}）上的 place_image 失败，导出的 PNG 可能缺图。请核对报错和画板图层，用同一来源修正放置。"
+          "若原图包含多份素材，核对失败的裁切区域，补回对应素材。"
           "检查层序和完整画板，再重新导出。不要生成新图或付费。无法修复时请说明缺失内容。",
     "en": "A place_image call failed on artboard(s) {ids}. The exported PNG may be missing an image. "
-          "Check the error and layers, correct the placement using the same source, inspect stacking and "
-          "the full board, then export again. Do not generate or pay for images. If blocked, explain what is missing.",
+          "Check the error and layers. Use the same source. If it contains several items, restore the one "
+          "from the failed crop. Inspect stacking and the full board, then export again. "
+          "Do not generate or pay for images. If blocked, explain what is missing.",
 }
 _SELF_CHECK_NUDGE = {
     "zh": "系统核对：目标要求 {exp} 个{kind}，目前只有 {placed} 个落到画布。请继续把缺的 {miss} 个做完并放到画布上，不要只回复文字。",
