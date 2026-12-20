@@ -266,3 +266,59 @@ async def test_e2e_725_last_link_wins_plain_home_then_project(app_url, mock_ws, 
         assert after["loose"] == 0 and after["chip"] == 0, after
         await _shot(pg, "06-skill-then-home-project-refresh2")
         await browser.close()
+
+
+async def test_e2e_725_preset_survives_reload_before_first_send(app_url, mock_ws, fake_agent, monkeypatch):  # noqa: F811
+    from urllib.parse import parse_qs, urlencode, urlsplit
+
+    from ComfyArt.api import bot
+
+    monkeypatch.setattr(bot, "list_providers", lambda: [fake_agent])
+    skill_id, preset_id = "character-sheet-design", "outfit"
+    old_value = "Cellist in a charcoal coat."
+    new_value = "Cellist in a plum raincoat."
+    old_draft = f"Character information: {old_value}"
+    new_draft = f"Character information: {new_value}"
+    query = urlencode({
+        "project": "p725outfit", "new": "1", "skill": skill_id, "preset": preset_id, "ask": old_draft,
+    })
+    origin = urlsplit(app_url).netloc
+
+    def is_send(request):
+        return request.method == "POST" and urlsplit(request.url).path.endswith("/send")
+
+    async with pw.async_playwright() as p:
+        browser = await p.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+            await context.route("**/*", lambda route: route.continue_()
+                                if urlsplit(route.request.url).netloc == origin else route.abort())
+            pg = await context.new_page()
+            await pg.add_init_script("localStorage.setItem('comfyart.lang','en')")
+            sends = []
+            pg.on("request", lambda request: sends.append(request) if is_send(request) else None)
+            composer = pg.locator(".ca-composer__input")
+            await pg.goto(f"{app_url}?{query}")
+            await pw.expect(composer).to_have_value(old_draft, timeout=30_000)
+            assert "preset" not in parse_qs(urlsplit(pg.url).query)
+
+            await pg.reload(wait_until="domcontentloaded")
+            await pg.locator(".lm-loader").wait_for(state="hidden", timeout=30_000)
+            await pw.expect(pg.get_by_test_id("composer-skill-chip")).to_be_visible(timeout=30_000)
+            await pw.expect(composer).to_have_value(old_draft)
+            await composer.fill(new_draft)
+            send = pg.locator('button[data-slot="send"]')
+            await pw.expect(send).to_be_enabled(timeout=12_000)
+            assert sends == []
+            async with pg.expect_request(is_send) as sent:
+                await send.click()
+            payload = (await sent.value).post_data_json
+            assert payload["skill_id"] == skill_id
+            assert payload["text"] == new_draft
+            assert payload["preset"]["id"] == preset_id
+            prompt = payload["preset"]["prompt"]
+            assert "variant sheet" in prompt and new_value in prompt
+            assert old_value not in prompt and "{{" not in prompt
+            assert mock_ws["quotes"] == mock_ws["submits"] == []
+        finally:
+            await browser.close()

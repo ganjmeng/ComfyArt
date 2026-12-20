@@ -4,7 +4,7 @@ import { refFromUrl, refKind } from '../comfy'
 import { currentProject } from '../notices'
 import { referenceKey, referenceName, type ProjectReference } from '../projectReferences'
 import { t } from '../i18n'
-import { attachSkill, hiddenSkillNotice, loadSkills, skillAtom, skillNoticeAtom, type Skill } from '../skills'
+import { attachSkill, hiddenSkillNotice, loadSkills, skillAtom, skillNoticeAtom, withPreset, type Skill } from '../skills'
 import {
   clearAllSkillLinkRestores,
   clearSkillLinkRestore,
@@ -63,10 +63,12 @@ export function looseRefsFromHandoff(urls: string[]) {
 }
 
 function capture(): SkillLinkRestore {
+  const skill = skillAtom.get()
   return {
     draft: draftAtom.get(),
     refs: dedupeLooseRefs(looseRefsAtom.get()),
-    skillId: skillAtom.get()?.id ?? (skillNoticeAtom.get() ? hiddenSkillId : null),
+    skillId: skill?.id ?? (skillNoticeAtom.get() ? hiddenSkillId : null),
+    presetId: skill?.activePreset,
   }
 }
 
@@ -125,12 +127,32 @@ export async function applyPersistedSkillLinkRestore() {
     clearSkillLinkRestore(s, project)
     return
   }
-  persistReady = true
-  markSkillLinkRestoreActive(s, project)
-  if (state.draft) draftAtom.set(state.draft)
-  looseRefsAtom.set(dedupeLooseRefs(state.refs))
-  if (state.skillId) {
-    const found = (await loadSkills()).find((x) => x.id === state.skillId) ?? null
-    if (found) attachSkillForLink(found)
+  // Do not expose a sendable draft or persist an empty selector during catalog loading.
+  persistReady = false
+  const initial = { draft: draftAtom.get(), refs: looseRefsAtom.get(), skill: skillAtom.get() }
+  const current = () => currentProject() === project && !persistReady && readSkillLinkRestore(s, project)
+  const restoreDraft = () => {
+    if (state.draft && initial.draft === draftAtom.get()) draftAtom.set(state.draft)
+    if (initial.refs === looseRefsAtom.get()) looseRefsAtom.set(dedupeLooseRefs(state.refs))
   }
+  let found: Skill | undefined
+  try {
+    if (state.skillId) found = (await loadSkills()).find((x) => x.id === state.skillId)
+  } catch (error) {
+    // Keep the saved selection for a later refresh if the catalog is unavailable.
+    if (current()) restoreDraft()
+    throw error
+  }
+  if (!current()) return
+  markSkillLinkRestoreActive(s, project)
+  if (initial.skill === skillAtom.get() && found) {
+    const selected = withPreset(found, state.presetId)
+    if (state.presetId && selected.activePreset !== state.presetId) {
+      skillNoticeAtom.set(t('agentPanel.presetUnavailable'))
+    } else {
+      attachSkillForLink(selected)
+    }
+  }
+  restoreDraft()
+  persistReady = true
 }
