@@ -316,6 +316,8 @@ class RunContext:
     single_image_gens: int = 0
     # Quote id or unquoted attempts -> frame outcomes, including pending transfers.
     quote_submit_charge: dict = field(default_factory=dict)
+    # A completed set failed only the final visibility check. Continue is read-only.
+    recheck_images: int = 0
 
     # -- persistence -------------------------------------------------------------
     def state(self, messages: Optional[list] = None) -> dict:
@@ -339,7 +341,8 @@ class RunContext:
                 "quote_submit_charge": json.loads(json.dumps(charge, default=str)),
                 "confirmed_image_quote": self.confirmed_image_quote,
                 "confirmed_image_rows": self.confirmed_image_rows,
-                "confirmed_plan_scope": self.confirmed_plan_scope}
+                "confirmed_plan_scope": self.confirmed_plan_scope,
+                "recheck_images": self.recheck_images}
 
     def load_persisted_counters(self, state: Optional[dict]) -> None:
         """Restore quote-attempt counters from a checkpoint. A missing key stays 0.
@@ -1003,6 +1006,13 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
             body = f"已导出 {n} 张画板。" if lk == "zh" else f"Exported {n} {board}."
         elif check.from_native_export and key == "stuck:self_check_failed":
             body = _native_export_pause_note(check, lk)
+        elif ctx.recheck_images and key == "stuck:self_check_failed":
+            title = (f"已生成 {ctx.recheck_images} 张图，画布上核实 {n} 张" if lk == "zh" else
+                     f"Verified {n} of {ctx.recheck_images} images on the canvas")
+            body = ("请确认原图层已显示且在画板内。重新核对不会再次生成。"
+                    if lk == "zh" else "Show the original layers and check their placement. "
+                    "Rechecking won't generate new images.")
+            primary = "重新核对" if lk == "zh" else "Recheck canvas"
         out[lk] = {"title": title, "body": body,
                    "primary": primary, "secondary": secondary}
         if (stop.reason in (StopReason.BUDGET, StopReason.STUCK) and key not in ("budget", "stuck")
@@ -1113,6 +1123,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         # #1144: a fresh RunContext starts the quote counters at 0. Copy them from
         # the checkpoint or the same confirmed quote is submitted again.
         ctx.load_persisted_counters(st)
+        if not turn.user_text.strip() and type(st.get("recheck_images")) is int and st["recheck_images"] > 0:
+            ctx.recheck_images = st["recheck_images"]
         messages = list(st.get("messages_compact") or messages)
         ctx.summary_indices = _restore_summary_indices(st, messages, resumed["goal"])
         replay = _dangling_tool_calls(messages)
@@ -1173,7 +1185,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def emit_budget() -> None:
         await emit(BotEvent(t="run_budget", input={"run_id": ctx.run_id, **ctx.budget.ui()}))
 
-    async def goal_check(*, final: bool = False) -> sc_mod.SelfCheck:
+    async def goal_check(*, final: bool = False, offer_recheck: bool = False) -> sc_mod.SelfCheck:
         """Verify tool receipts against the live canvas without adding a chat block."""
         def review_frames():
             from ..api.reviewed_artboard import current_frames
@@ -1200,6 +1212,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             data = None
         shapes = data.get("shapes") if isinstance(data, dict) else None
         if not isinstance(shapes, list):
+            if ctx.recheck_images:
+                return sc_mod.check(ctx.goal, ctx.blocks, set(), canvas_urls={}, review_frames=review_frames)
             if pre.counted_delivery and pre.goal and pre.goal.count > 1:
                 # Keep generated counts, but do not certify URL-backed placements from IDs alone.
                 return sc_mod.check(ctx.goal, ctx.blocks, canvas_urls={}, review_frames=review_frames)
@@ -1240,14 +1254,28 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         if check_layers:
             layers = {s["id"]: (s["frame"], s["type"]) for s in visible
                       if all(isinstance(s.get(k), str) for k in ("id", "frame", "type"))}
-        return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in visible},
-                            canvas_urls={str(s["id"]): s["url"] for s in visible if isinstance(s.get("url"), str)},
-                            canvas_export_revisions=states, verified_text_ids=verified_ids, live_layers=layers,
-                            unavailable_export_ids=unavailable, review_frames=review_frames)
+        checked = sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in visible},
+                               canvas_urls={str(s["id"]): s["url"] for s in visible if isinstance(s.get("url"), str)},
+                               canvas_export_revisions=states, verified_text_ids=verified_ids, live_layers=layers,
+                               unavailable_export_ids=unavailable, review_frames=review_frames)
+        # Only offer a visibility recheck if the same live files would otherwise
+        # satisfy the entire request. A partial generation still needs the agent.
+        if (offer_recheck and not handle.stop_requested and not checked.passed and pre.passed and not pre.failures
+                and not pre.from_native_export and not pre.by_kind and not pre.pending
+                and pre.goal.kind == "image" and pre.counted_delivery and pre.generated == pre.goal.count
+                and any(isinstance(s, dict) and s.get("visible") is False for s in shapes)):
+            files = {s["id"]: s["url"] for s in shapes if isinstance(s, dict)
+                     and isinstance(s.get("id"), str) and isinstance(s.get("url"), str) and s["url"]}
+            # An ID-only legacy receipt can't detect a replacement at the same ID.
+            if (sc_mod.check(ctx.goal, ctx.blocks, set(files), canvas_urls=files, review_frames=review_frames).passed
+                    and not sc_mod.check(ctx.goal, ctx.blocks, set(files), canvas_urls={}, review_frames=review_frames).placed):
+                ctx.recheck_images = pre.goal.count
+        return checked
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
                      closing_reply: str | None = None, stopped_check: sc_mod.SelfCheck | None = None) -> TurnResult:
-        check = stopped_check or await goal_check(final=True)
+        check = stopped_check or await goal_check(
+            final=True, offer_recheck=stop.code in ("done", "stuck:self_check_failed"))
         # Stop can close the session or race a successful final canvas response.
         if handle.stop_requested and stop.code in {"done", "stuck:repeat", "stuck:self_check_failed"}:
             stop = Stop(StopReason.USER_STOP, step=stop.step)
@@ -1300,7 +1328,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             return TurnResult(usage=usage, aborted=True, run=run_info)
         if stop.reason == StopReason.AWAITING_CONFIRM:  # #418: not approved ends normally, never a user stop
             return TurnResult(usage=usage, run=run_info)
-        if stop.code == "budget:paused" or stop.code == "stuck:timeout":
+        # The actionable card already reports the placement count. Don't append
+        # a second generic error suggesting the files are missing.
+        if stop.code in ("budget:paused", "stuck:timeout") or (ctx.recheck_images and stop.code == "stuck:self_check_failed"):
             return TurnResult(usage=usage, run=run_info)
         text = extra_error or stop_text(stop, ctx.lang, ctx.done, ctx.budget.limits.hard_steps, check)
         return TurnResult(usage=usage, error=text, run=run_info)
@@ -1313,6 +1343,17 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     export_hint = False
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
+        if ctx.recheck_images:
+            # A retry of this card must never enter the model/tool loop, even
+            # after a disconnect or if a layer now points at a different file.
+            check = await goal_check(final=True)
+            n = ctx.recheck_images
+            if (handle.stop_requested or not check.applies or not check.canvas_checked or not check.passed
+                    or check.goal.kind != "image" or check.goal.count != n or check.generated != n or check.from_native_export):
+                return await finish(Stop(StopReason.STUCK, "self_check_failed", step=first_step), stopped_check=check)
+            note = (f"已重新核对，画布上可见本次生成的 {n} 张图。" if ctx.lang == "zh"
+                    else f"Canvas rechecked. Generated images visible: {n}.")
+            return await finish(Stop(StopReason.DONE, step=first_step), closing_reply=note, stopped_check=check)
         if resumed is None:
             from .shot_plan import run_plan_card
             plan_stop = await run_plan_card(ctx, turn, handle, messages)

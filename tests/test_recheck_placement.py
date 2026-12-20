@@ -1,0 +1,109 @@
+"""Regression for #1635: Continue verifies persisted delivery on the live canvas."""
+import json
+
+import pytest
+
+from test_agent_budget_391 import Rig, calls, card, reply, stop_of, store  # noqa: F401
+
+
+@pytest.mark.parametrize("obstacle", [None, "disconnected", "replaced"])
+async def test_continue_rechecks_hidden_poster_without_model(monkeypatch, store, obstacle):
+    ids = ["shape:a", "shape:b"]
+    urls = ["/api/view?filename=poster-a.png", "/api/view?filename=poster-b.png"]
+    claim = "两张海报已完成"
+    canvas = "visible"
+
+    def read_canvas(name, args, index):
+        assert name == "get_canvas"
+        if canvas == "disconnected":
+            return ConnectionError("canvas disconnected")
+        shapes = [{"id": sid, "type": "image", "url": url} for sid, url in zip(ids, urls)]
+        if canvas == "hidden":
+            shapes[1]["visible"] = False
+        elif canvas == "replaced":
+            shapes[1]["url"] = "/api/view?filename=replacement.png"
+        return json.dumps({"shapes": shapes})
+
+    def initial_mcp(name, args, index):
+        nonlocal canvas
+        if name == "generate_image":
+            return json.dumps({"ids": ["job"]})
+        if name == "wait_generation":
+            return json.dumps({"results": [{
+                "id": "job", "status": "done", "delivered": 2, "shapes": ids, "urls": urls,
+            }]})
+        if index == 4:
+            canvas = "hidden"
+        return read_canvas(name, args, index)
+
+    initial = Rig(monkeypatch, [
+        calls(("generate_image", {"prompt": "spring", "model": "m", "count": 2})),
+        calls(("wait_generation", {"ids": ["job"]})),
+        reply(claim),
+    ], store=store, mcp=initial_mcp, prices={"generate_image": 0.01})
+    result, events = await initial.send("生成两张海报")
+    run_id = result.run["run_id"]
+    assert len(initial.requests) == 3
+    assert card(events)["copy"]["zh"]["primary"] == "重新核对"
+    assert card(events)["copy"]["en"]["primary"] == "Recheck canvas"
+    assert [name for name, _ in initial.mcp] == [
+        "generate_image", "wait_generation", "get_canvas", "get_canvas",
+    ]
+
+    def check_turn(result, events, placed):
+        status, code = ("done", "done") if placed == ids else ("paused", "stuck:self_check_failed")
+        assert result.run["run_id"] == run_id
+        assert stop_of(result)["code"] == code
+        assert result.run["status"] == status
+        check = result.run["self_check"]
+        assert (check["generated"], check["placed_ids"], check["missing"]) == (2, placed, 2 - len(placed))
+        saved = store.get_run(run_id)
+        assert (saved["status"], saved["stop"]["code"]) == (status, code)
+        deltas = [e.text for e in events if e.t == "delta"]
+        assert not result.error
+        if placed == ids:
+            assert len(deltas) == 1 and "2 张图" in deltas[0] and claim not in deltas[0]
+        else:
+            assert not deltas
+        assert claim not in json.dumps(saved["state"]["blocks"], ensure_ascii=False)
+
+    check_turn(result, events, ids[:1])
+
+    async def continue_run(state, placed):
+        nonlocal canvas
+        canvas = state
+        restarted = Rig(monkeypatch, [], store=store, mcp=read_canvas)
+        result, events = await restarted.send("", resume=run_id)
+        assert restarted.requests == []
+        assert [name for name, _ in restarted.mcp] == ["get_canvas"]
+        check_turn(result, events, placed)
+
+    await continue_run("hidden", ids[:1])
+    if obstacle:
+        await continue_run(obstacle, [] if obstacle == "disconnected" else ids[:1])
+    await continue_run("visible", ids)
+
+
+@pytest.mark.parametrize("issue", ["short", "no-urls", "wrong-source"])
+async def test_recheck_not_offered_for_unverified_files(monkeypatch, store, issue):
+    def mcp(name, args, index):
+        if name == "generate_image":
+            return '{"ids":["job"]}'
+        if name == "wait_generation":
+            job = dict(id="job", status="done", delivered=1 if issue == "short" else 2,
+                       shapes=["shape:a", "shape:b"])
+            if issue != "no-urls":
+                job["urls"] = ["a.png", "b.png"]
+            return json.dumps({"results": [job]})
+        assert name == "get_canvas"
+        return json.dumps({"shapes": [
+            {"id": "shape:a", "url": "a.png"},
+            {"id": "shape:b", "url": "c.png" if issue == "wrong-source" else "b.png", "visible": False},
+        ]})
+
+    rig = Rig(monkeypatch, [calls(("generate_image", {"prompt": "pair", "count": 2})),
+                            calls(("wait_generation", {"ids": ["job"]})), reply("done")], store=store, mcp=mcp)
+    result, events = await rig.send("生成两张海报")
+    assert stop_of(result)["code"] == "stuck:self_check_failed"
+    assert not store.get_run(result.run["run_id"])["state"].get("recheck_images")
+    assert card(events)["copy"]["zh"]["primary"] == "继续"
