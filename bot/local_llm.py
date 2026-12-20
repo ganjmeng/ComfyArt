@@ -24,6 +24,7 @@ from . import robustness as _rb
 from .agent_host import AgentHost
 from .guide import AGENT_GUIDE, CORE_MCP_TOOLS, PAID_TOOLS, resolve_host  # noqa: F401
 from .plan_quote import CANCEL_TEXT, MAX_REQUOTES, QUOTE_TOOL, canon_key
+from .video_inputs import video_input_error
 from .skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START
 from .llm_call_guard import chat_timeout_s as _chat_timeout_s
 from .ratio_display import ratio_refusal_display
@@ -3437,14 +3438,26 @@ class LocalLlmProvider(AgentProvider):
         # for the same steps is what looped (Start -> same card). Anything outside the plan still is.
         covered = (quote_item is None and bool(paid) and gate.strict
                    and not any(gate.blocks(it["name"], it["args"], it.get("model_args")) for it in paid))
-        if covered:
+        # A zero-unit refusal is not approval. Check both the plan and the calls in
+        # this message before starting any paid sibling or consuming a previous quote.
+        steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, run) if quote_item else []
+        video_args = [it["args"] for it in paid if it["name"] == "generate_video"]
+        video_args.extend(st["arguments"] for st in steps if isinstance(st, dict)
+                          and st.get("tool") == "generate_video" and st.get("fallback") is not True
+                          and isinstance(st.get("arguments"), dict))
+        invalid = next((error for args in video_args if (error := video_input_error(args))), None)
+        if invalid:
+            # Return a tool error so the agent can clarify the conflicting request.
+            # This isn't a failed provider call or a reason to terminate the turn.
+            for i, it in enumerate(parsed):
+                if chunks[i] is None and (it["name"] == QUOTE_TOOL or it["name"] in PAID_TOOLS):
+                    chunks[i] = await self._emit_result(
+                        it, json.dumps(invalid, ensure_ascii=False), emit=emit, done=done, lang=lang, is_error=True)
+        elif covered:
             decision = "start"
         elif quote_item is not None or len(paid) >= 2 or (
                 single and (not gate.strict or paid[0].get("needs_image_confirmation"))):
-            if quote_item is not None:
-                steps = self._prepared_plan_steps(quote_item["args"].get("steps"), turn, loop.get("run"))
-            else:
-                steps = []
+            if quote_item is None:
                 for it in paid:
                     st = self._implicit_step(it, lang)
                     st["_raw_key"] = canon_key(it["name"], it.get("model_args") or it["args"], plan=True)
@@ -3825,7 +3838,7 @@ class LocalLlmProvider(AgentProvider):
                                       fb_args: dict, target: str) -> bool:
         """True when the fallback submit may go: a fresh quote card got Start, or the fresh quote
         needs no card. A quote that fails, no live turn, Cancel or expiry do not submit."""
-        if turn is None:
+        if turn is None or (tool == "generate_video" and video_input_error(fb_args)):
             return False
         step = self._implicit_step({"name": tool, "args": fb_args}, lang)
         step["model"] = target
