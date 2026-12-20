@@ -2583,13 +2583,25 @@ def _ext(url: str, default: str) -> str:
 
 
 def output_ext(url: str, data: bytes = b"", content_type: str = "") -> str:
-    """#825: a GIF body is saved as .gif even when the CDN url has no extension.
-    #826: SVG bytes are named .svg. Admission still decides whether they may be stored."""
+    """The canvas selects playback and thumbnails by filename. CDN paths may be opaque."""
     if svg_image.looks_like_svg(data, content_type, url):
         return ".svg"
-    if data.startswith((b"GIF87a", b"GIF89a")) or "image/gif" in (content_type or "").lower():
+    ext = _ext(url, ".png")
+    mime = (content_type or "").partition(";")[0].strip().lower()
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return ".webp"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return ext if ext in (".jpg", ".jpeg") else ".jpg"
+    # Only known video brands. Audio and AVIF also use the ISO base media container.
+    if data[4:8] == b"ftyp" and data[8:12] in (b"isom", b"iso2", b"mp41", b"mp42", b"avc1"):
+        if mime == "audio/mp4" or ext == ".m4a":
+            return ".m4a"
+        return ".mp4"
+    if data.startswith((b"GIF87a", b"GIF89a")) or mime == "image/gif":
         return ".gif"
-    return _ext(url, ".png")
+    return ext
 
 
 async def _download(session: aiohttp.ClientSession, task: str, index: int, url: str) -> dict:

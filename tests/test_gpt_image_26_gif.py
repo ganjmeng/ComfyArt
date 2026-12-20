@@ -341,6 +341,8 @@ def test_frontend_gif_file_names_and_clamps(tmp_path):
     assert got["spec"] == {"output_format": "gif", "frame_count": 4, "frame_duration_ms": 40}
     assert got["none"] is None
     assert got["gif"] == {"name": "poster.gif", "mimeType": "image/gif", "isAnimated": True}
+    assert got["webp"] == {"name": "motion.webp", "mimeType": "image/webp", "isAnimated": True}
+    assert got["mp4"] == {"name": "motion.MP4", "mimeType": "video/mp4", "isAnimated": True}
     assert got["png"]["mimeType"] == "image/png" and got["png"]["isAnimated"] is False
     assert got["jpg"] == got["jpeg"] == {"name": "poster", "mimeType": "image/jpeg", "isAnimated": False}
     assert got["flare"] == FLARE_26
