@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
+import { useValue } from 'tldraw'
+import { DraftUploads } from '../draftUploads'
 import type { AgentMode } from '../agent'
 import { botEnabledAtom, loadProviders, loadSettings, providerLabel } from '../bot'
 import { thumbUrl, uploadImage, viewUrl } from '../comfy'
@@ -171,7 +173,10 @@ export function Home() {
   const [modeMenu, setModeMenu] = useState(false)
   const [example, setExample] = useState(0)
   const [skills, setSkills] = useState<Skill[]>([])
-  const [uploading, setUploading] = useState(false)
+  const [uploads] = useState(() => new DraftUploads())
+  const uploadState = useValue(uploads.state)
+  const [toolUploading, setToolUploading] = useState(false)
+  const uploading = toolUploading || uploadState.pending
   const [error, setError] = useState('')
   const [drop, setDrop] = useState(false)
   const [composing, setComposing] = useState(false)
@@ -226,10 +231,11 @@ export function Home() {
 
   // #278: keep the draft until the new project is created; on failure it stays and an error shows
   const send = async () => {
-    if (!hasContent || uploading || sending) return
+    if (!hasContent || uploading || sending || uploads.state.get() !== uploadState) return
     // #305: guide once; keep the ask in the box when Key is missing
     let key = keyStatusAtom.get()
     if (!key) key = await refreshKeyStatus()
+    if (uploads.state.get() !== uploadState) return
     if (keyMissing(key)) { keySettingsOpenAtom.set(true); return }
     setSending(true)
     setError('')
@@ -246,18 +252,20 @@ export function Home() {
       setSending(false)
     }
   }
-  const upload = async (files: FileList | null) => {
-    setUploading(true)
-    try {
-      for (const f of Array.from(files ?? []).filter((x) => x.type.startsWith('image/'))) {
-        const src = viewUrl(await uploadImage(f, f.name))
-        setRefs((r) => (r.includes(src) ? r : [...r, src]))
+  const upload = (files: FileList | null) => {
+    // Copy before the input is cleared or the drop event returns.
+    const images = Array.from(files ?? []).filter((x) => x.type.startsWith('image/'))
+    if (!images.length || sending) return
+    return uploads.enqueue(async () => {
+      for (const f of images) {
+        try {
+          const src = viewUrl(await uploadImage(f, f.name))
+          setRefs((r) => (r.includes(src) ? r : [...r, src]))
+        } catch (e) {
+          setError(errorText(e))
+        }
       }
-    } catch (e) {
-      setError(errorText(e))
-    } finally {
-      setUploading(false)
-    }
+    })
   }
   /** #537: pick file → upload → new project with tool=; cancel leaves home (no project). Never auto-runs. */
   const pickTool = (tool: ToolCard) => {
@@ -272,14 +280,14 @@ export function Home() {
     const tool = pendingTool.current
     pendingTool.current = ''
     if (!f || !tool) return
-    setUploading(true)
+    setToolUploading(true)
     setMoreTools(false)
     setError('')
     try {
       newProject({ ref: viewUrl(await uploadImage(f, f.name)), tool })
     } catch (e) {
       setError(errorText(e))
-      setUploading(false)
+      setToolUploading(false)
     }
   }
   const modeInfo = modeOf(mode)
@@ -510,7 +518,7 @@ export function Home() {
           <ComposerSlot showSend={slotSend} setVoice={setVoice} canSend={(hasContent || compact) && !uploading && !sending} onSend={() => void send()} onError={setError}
             onText={(v) => setText((cur) => `${cur}${cur ? ' ' : ''}${v}`)} />
         </div>
-        <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { void upload(e.target.files); e.target.value = '' }} />
+        <input ref={file} type="file" accept="image/*" multiple hidden disabled={sending} onChange={(e) => { void upload(e.target.files); e.target.value = '' }} />
       </div>
       </div>
       {importing && (

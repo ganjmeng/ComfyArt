@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useValue, type Editor, type TLShapeId } from 'tldraw'
 
-import { agentModeAtom, attachProjectReference, availableDraftReferences, DOC_ACCEPT, docsAtom, draftAtom, eachLine, eachRuns, extraRefsAtom, looseRefsAtom, generateDirect, isRefShape, kitsAtom, refKindOf, sendToAgent, srcOf, uploadRefs, type RefShape } from '../agent'
+import { agentModeAtom, attachProjectReference, availableDraftReferences, DOC_ACCEPT, docsAtom, draftAtom, draftUploads, eachLine, eachRuns, extraRefsAtom, looseRefsAtom, generateDirect, isRefShape, kitsAtom, refKindOf, sendToAgent, srcOf, uploadRefs, type RefShape } from '../agent'
 
 import { keyMissing, keySettingsOpenAtom, keyStatusAtom, refreshKeyStatus } from '../wavespeedKey'
 import { EachButton, EachRole, useEach } from './EachToggle'
@@ -93,6 +93,7 @@ function useFootFit(dep: unknown) {
 export function Composer({ editor, busy, onError }: { editor: Editor; busy: boolean; onError: (msg: string) => void }) {
   const started = useValue('chat started', () => messagesAtom.get().length > 0, [])
   const draft = useValue(draftAtom)
+  const uploads = useValue('current draft uploads', () => draftUploads(editor).state.get(), [editor])
   const mode = useValue(agentModeAtom)
   const enabled = useValue(botEnabledAtom)
   const agentOff = mode === 'agent' && enabled === false
@@ -182,7 +183,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const useSkill = (s: Skill) => { skillNoticeAtom.set(null); skillAtom.set(s); setMenu(null); if (slash) draftAtom.set('') }
 
   const fail = (e: unknown) => onError(errorText(e))
-  const upload = (files: File[]) => uploadRefs(editor, files).then(revealPreparedReferences).catch(fail)
+  const upload = (files: File[]) => uploadRefs(editor, files, fail).then(revealPreparedReferences).catch(fail)
   const pickAsset = async (item: AssetItem) => {
     if (mode === 'agent' && item.kind === 'image') {
       const original = prepareLibraryReference(editor, item)
@@ -195,8 +196,12 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const openReferences = () => { setMenu(null); sideAtom.set('references') }
   const imageFiles = (list: DataTransfer) => Array.from(list.files)
   const { showSend, setVoice } = useSlot(content || refs.length > 0 || loose.length > 0, composing)
+  // Provider discovery and key checks can outlive the selection that started them.
+  const draftChanged = () => uploads.pending || uploads !== draftUploads(editor).state.get()
+    || draft !== draftAtom.get() || draftRefs !== looseRefsAtom.get()
   const send = () => {
     const text = draft.trim()
+    if (draftChanged()) return
     if ((!text && !refs.length && !loose.length) || agentOff || agentLoading) return  // #268: an image with no text counts as content
     // #294: after a failed Agent-list load, every agent-mode send re-loads the list once first.
     // Still failing → toast the real error and keep the draft; succeeded → send as normal.
@@ -209,7 +214,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
     const go = async () => {
       let key = keyStatusAtom.get()
       if (!key) key = await refreshKeyStatus()
-      if (referenceRecovery && !referenceRecovery.isCurrent()) return
+      if (draftChanged() || (referenceRecovery && !referenceRecovery.isCurrent())) return
       if (keyMissing(key)) {
         keySettingsOpenAtom.set(true)
         return
@@ -578,8 +583,8 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
         {refs.length > 1 && <EachButton compact on={each.on} onChange={each.setOn} />}
         {mode === 'agent' && !agentOff && <RefFrameButton editor={editor} />}
         {mode === 'agent' && <ModelPrefs onError={onError} />}
-        <ComposerSlot showSend={showSend} setVoice={setVoice} canSend={(content || refs.length > 0 || loose.length > 0) && !agentOff && !agentLoading} onSend={send}
-          title={agentLoading ? t('bot.agentListLoading') : busy && mode === 'agent' ? t('composer.sendQueuedAfterTheCurrent') : t('composer.send')} onError={onError}
+        <ComposerSlot showSend={showSend} setVoice={setVoice} canSend={(content || refs.length > 0 || loose.length > 0) && !agentOff && !agentLoading && !uploads.pending} onSend={send}
+          title={uploads.pending ? t('skillRun.uploading') : agentLoading ? t('bot.agentListLoading') : busy && mode === 'agent' ? t('composer.sendQueuedAfterTheCurrent') : t('composer.send')} onError={onError}
           onStop={busy ? () => void stopTurn().catch((e) => onError(errorText(e))) : undefined}
           onText={(t) => draftAtom.set(`${draftAtom.get()}${draftAtom.get() ? ' ' : ''}${t}`)} />
       </div>

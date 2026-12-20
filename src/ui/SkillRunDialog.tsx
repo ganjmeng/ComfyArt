@@ -135,9 +135,12 @@ export function SkillRunDialog({ skill: baseSkill, presetId, onClose, run = newP
   const skill = baseSkill.defaultInputs && !preset
     ? { ...templated, inputs: baseSkill.defaultInputs, activePreset: undefined }
     : templated
-  const [values, setValues] = useState(() => skillDefaults(skill))
-  const [uploading, setUploading] = useState<string | null>(null)
-  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [{ values, uploads }, setForm] = useState(() => ({
+    values: skillDefaults(skill),
+    uploads: new Map<string, Promise<string> | 'failed'>(),
+  }))
+  // Hidden preset fields keep their values, but cannot hold up this form.
+  const uploading = skill.inputs?.some((f) => f.type === 'image' && uploads.has(f.key))
   const [runError, setRunError] = useState(false)
   // #687: required-field errors appear only after 开始制作 is clicked, never on open
   const [tried, setTried] = useState(false)
@@ -151,7 +154,24 @@ export function SkillRunDialog({ skill: baseSkill, presetId, onClose, run = newP
   const desc = skillDescription(skill)
   const metaBase = skillMeta(skill)
   const [zoom, setZoom] = useState<string | null>(null)
-  const set = (key: string, v: string) => setValues((cur) => ({ ...cur, [key]: v }))
+  const set = (key: string, value: string) => setForm((cur) => {
+    const next = new Map(cur.uploads)
+    next.delete(key)
+    return { uploads: next, values: { ...cur.values, [key]: value } }
+  })
+  const upload = (key: string, file: File) => {
+    const request = uploadSkillImage(file, skill.id)
+    setForm((cur) => ({ ...cur, uploads: new Map(cur.uploads).set(key, request) }))
+    const finish = (src?: string) => setForm((cur) => {
+      // A later choice or removal owns this field, even if its upload finished first.
+      if (cur.uploads.get(key) !== request) return cur
+      const next = new Map(cur.uploads)
+      if (!src) return { ...cur, uploads: next.set(key, 'failed') }
+      next.delete(key)
+      return { uploads: next, values: { ...cur.values, [key]: src } }
+    })
+    void request.then(finish, () => finish())
+  }
   const stop = (e: React.KeyboardEvent) => e.stopPropagation()
   const onShare = () => {
     const link = skillShareUrl(skill.id)
@@ -271,15 +291,17 @@ export function SkillRunDialog({ skill: baseSkill, presetId, onClose, run = newP
               const id = `skill-run-${f.key}`
               const label = <label className="ca-skillform__label" htmlFor={id}>{loc(f.label)}{f.required && <span className="ca-skillrun__req" aria-hidden="true"> *</span>}</label>
               const ph = f.placeholder ? loc(f.placeholder) : ''
-              const invalid = tried && missing.includes(f.key)
+              const status = uploads.get(f.key)
+              const invalid = tried && missing.includes(f.key) && !status
               const common = { id, 'data-testid': 'skill-run-field', 'data-key': f.key, 'data-type': f.type, required: f.required, 'aria-required': f.required || undefined, 'aria-invalid': invalid || undefined, ...(f.maxLength ? { 'data-maxlength': f.maxLength } : {}) }
               const max = f.maxLength ? { maxLength: f.maxLength } : {}
               const fieldError = invalid ? (
                 <p className="ca-skillrun__fielderr" role="alert" data-testid="skill-run-field-error" data-key={f.key}>{t('skillRun.fieldRequired', loc(f.label))}</p>
-              ) : uploadError === f.key ? (
+              ) : status === 'failed' ? (
                 <p className="ca-skillrun__fielderr" role="alert" data-testid="skill-run-upload-error" data-key={f.key}>
                   {t('skillRun.uploadFailed')}{' '}
-                  <button type="button" data-testid="skill-run-upload-retry" onClick={() => setUploadError(null)}>{t('skillRun.retry')}</button>
+                  <button type="button" data-testid="skill-run-upload-retry" onClick={() => document.getElementById(id)?.click()}>{t('skillRun.retry')}</button>
+                  {!f.required && <button type="button" onClick={() => set(f.key, '')}>{t('common.remove')}</button>}
                 </p>
               ) : null
               if (f.type === 'select') return (
@@ -304,13 +326,10 @@ export function SkillRunDialog({ skill: baseSkill, presetId, onClose, run = newP
                   <div className="ca-gen__refs ca-skillrun__uploadwrap" {...common} id={undefined} data-accept={f.accept ?? 'image'}>
                     {values[f.key]
                       ? <span className="ca-gen__ref">{f.accept === 'video' ? <video src={values[f.key]} muted playsInline /> : <img src={values[f.key]} alt="" />}<button type="button" title={t('common.remove')} onClick={() => set(f.key, '')}>{Icons.close}</button></span>
-                      : <label className="ca-skillrun__upload" data-testid="skill-run-upload"><span className="ca-icon">{Icons.uploadArrow}</span><span>{uploading === f.key ? t('skillRun.uploading') : t('skillRun.uploadHint')}</span>
+                      : <label className="ca-skillrun__upload" data-testid="skill-run-upload"><span className="ca-icon">{Icons.uploadArrow}</span><span>{status && status !== 'failed' ? t('skillRun.uploading') : t('skillRun.uploadHint')}</span>
                           <input id={id} type="file" accept={f.accept === 'video' ? 'video/*' : 'image/*'} hidden onChange={(e) => {
                             const file = e.target.files?.[0]; e.target.value = ''
-                            if (!file) return
-                            setUploading(f.key)
-                            setUploadError(null)
-                            void uploadSkillImage(file, skill.id).then((src) => set(f.key, src)).catch(() => setUploadError(f.key)).finally(() => setUploading(null))
+                            if (file) upload(f.key, file)
                           }} /></label>}
                   </div>
                   {fieldError}
