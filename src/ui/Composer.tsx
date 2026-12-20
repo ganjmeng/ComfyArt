@@ -8,6 +8,8 @@ import { EachButton, EachRole, useEach } from './EachToggle'
 import { RefFrameButton } from './RefFrameButton'
 import { listAssets, placeAsset, prepareLibraryReference, type AssetItem } from '../assets'
 import { imageUrl } from '../comfy'
+import { canvasReferenceKey, ReferenceScopeChanged } from '../canvasReference'
+import { RefThumb } from './RefThumb'
 import { BUILTIN_AGENT, botEnabledAtom, llmSourceAtom, loadProviders, loadSettings, messagesAtom, providerLabel, providersStateAtom, settingsAtom, stopTurn } from '../bot'
 import { errorText } from '../jobs'
 import { KIND_LABELS, libraryAtom } from '../library'
@@ -60,12 +62,6 @@ function imageName(editor: Editor, s: RefShape) {
 function truncateLabel(name: string, max = 8) {
   const chars = [...name]
   return chars.length > max ? `${chars.slice(0, max).join('')}…` : name
-}
-
-function RefThumb({ editor, s }: { editor: Editor; s: RefShape }) {
-  const kind = refKindOf(s)
-  if (kind === 'audio') return <span className="ca-icon">{Icons.music}</span>
-  return kind === 'video' ? <video src={srcOf(editor, s) ?? ''} muted preload="metadata" /> : <img src={imageUrl(srcOf(editor, s) ?? '')} alt="" />
 }
 
 /** #250: how far the composer bar has to fold so +, voice and send stay inside it.
@@ -129,7 +125,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const looseSources = new Set(loose.map((item) => referenceSourceKey(item.src)))
   const hasLooseSource = (shape: RefShape) => {
     const src = srcOf(editor, shape)
-    return src !== null && looseSources.has(referenceSourceKey(src))
+    return src !== null && looseSources.has(canvasReferenceKey(shape, src))
   }
   const refs = mergeRefIds(selected.map((s) => s.id), hidden, extra)
     .map((id) => selected.find((s) => s.id === id) ?? editor.getShape(id))
@@ -241,7 +237,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
       } catch (e) {
         // restore composer content if the send never reached the chat / job
         if (referenceRecovery) referenceRecovery.restore()
-        else {
+        else if (!(e instanceof ReferenceScopeChanged)) {
           draftAtom.set(text || draftAtom.get())
           if (keptLoose.length) looseRefsAtom.set(keptLoose)
         }
@@ -325,11 +321,8 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
               {atProject.slice(0, atAllProject ? undefined : AT_GROUP_LIMIT).map((s) => (
                 <button key={`s-${s.id}`} type="button" className="ca-menu__item ca-at-menu__row" onClick={() => { addRef(s.id); clearAt() }}>
                   <span className="ca-at-menu__thumb">
-                    {refKindOf(s) === 'audio'
-                      ? <span className="ca-icon">{Icons.music}</span>
-                      : refKindOf(s) === 'video'
-                        ? <><video src={srcOf(editor, s) ?? ''} muted preload="metadata" /><span className="ca-at-menu__play">{Icons.play}</span></>
-                        : <img src={imageUrl(srcOf(editor, s) ?? '')} alt="" />}
+                    <RefThumb editor={editor} s={s} />
+                    {refKindOf(s) === 'video' && <span className="ca-at-menu__play">{Icons.play}</span>}
                   </span>
                   <span className="ca-menu__grow">{imageName(editor, s)}</span>
                 </button>

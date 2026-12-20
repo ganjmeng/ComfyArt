@@ -166,3 +166,58 @@ async def test_project_reference_and_linked_frame_keep_one_copy_of_original(app_
             assert receipt["supplier_quotes"] == receipt["supplier_jobs"] == 0
         finally:
             await browser.close()
+
+
+async def test_canvas_crops_reach_agent_as_distinct_pixels(app_url, mock_ws, local_agent):
+    """Two windows on one asset must bind to their own visible pixels, even when mirrored."""
+    from ComfyArt.api.bot_turns import resolve_loose_refs
+    from test_a_class_fullapp_e2e_911 import _wait
+
+    source = Image.new("RGB", (72, 88), "#124642")
+    draw = ImageDraw.Draw(source)
+    draw.rectangle((0, 0, 35, 54), fill="#ce5335")
+    draw.ellipse((43, 5, 68, 30), fill="#efab55")
+    data = io.BytesIO()
+    source.save(data, "PNG")
+    async with pw.async_playwright() as p:
+        browser = await p.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": 1440, "height": 900})
+            await page.goto(app_url)
+            await page.get_by_test_id("rail-new").click()
+            await page.wait_for_function("!!window.__caEditor")
+            upload = await page.request.post(urljoin(app_url, "/api/upload/image"), multipart={
+                "image": {"name": "study.png", "mimeType": "image/png", "buffer": data.getvalue()},
+            })
+            url = "/api/view?filename=" + (await upload.json())["name"] + "&type=input"
+            await page.evaluate("""src => {
+              const ed = window.__caEditor, assetId = 'asset:study'
+              ed.createAssets([{ id: assetId, typeName: 'asset', type: 'image', meta: {},
+                props: { name: 'study.png', src, w: 72, h: 88, mimeType: 'image/png', isAnimated: false } }])
+              for (const i of [0, 1]) {
+                ed.createShape({ id: 'shape:crop' + i, type: 'image', x: i * 340, y: 0,
+                  props: { assetId, w: 288, h: 440, flipX: !i, crop: {
+                    topLeft: { x: 0, y: 0 }, bottomRight: { x: .5, y: .625 } } } })
+              }
+              ed.select('shape:crop0', 'shape:crop1')
+              ed.zoomToSelection({ animation: { duration: 0 } })
+            }""", url)
+            draft = page.locator(".ca-composer__input")
+            await draft.fill("Compare these two cropped details.")
+            async with page.expect_request("**/bot/chats/*/send") as sent:
+                await draft.press("Enter")
+            refs = (await sent.value).post_data_json["refs"]
+            expected = [source.crop((36, 0, 72, 55)).transpose(Image.Transpose.FLIP_LEFT_RIGHT),
+                        source.crop((0, 0, 36, 55))]
+            for ref, pixels in zip(refs, expected, strict=True):
+                response = await page.request.get(urljoin(app_url, ref["src"]))
+                actual = Image.open(io.BytesIO(await response.body())).convert("RGB")
+                assert actual.size == pixels.size
+                assert actual.tobytes() == pixels.tobytes()
+            ids = [ref["id"] for ref in refs]
+            assert ids == ["loose:0", "loose:1"]
+            chat = await _wait(lambda: local_agent[1]["chat"], timeout=5)
+            assert resolve_loose_refs({"refs": ids}, chat)["refs"] == [ref["src"] for ref in refs]
+            assert not mock_ws["submits"]
+        finally:
+            await browser.close()

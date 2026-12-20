@@ -21,6 +21,7 @@ import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { blockHiddenSkill, selectedPresetPrompt, type Skill } from './skills'
 import { t } from './i18n'
 import { addProjectReferences, projectReferences, referenceKey, referenceName, type ProjectReference } from './projectReferences'
+import { canvasReferenceKey, ReferenceScopeChanged, referenceWindow, snapshotReference } from './canvasReference'
 import { referenceSourceKey } from './refDedupe'
 
 export type AgentMode = 'agent' | 'image' | 'video'
@@ -144,6 +145,25 @@ export function canvasNodesFromEditor(editor: Editor): { nodes: SnapshotNode[]; 
   return { nodes, selection }
 }
 
+// Freeze transformed images once per send, before any direct jobs are started.
+// Process sequentially so a multi-selection doesn't decode all originals at once.
+async function prepareWindows(editor: Editor, shapes: RefShape[]) {
+  const chat = chatIdAtom.get(), project = currentProject(), user = readLocal('Comfy.userId')
+  const snapshots = new Map<TLShapeId, string>()
+  const checkScope = () => {
+    if (editor.isDisposed || currentProject() !== project || chatIdAtom.get() !== chat || readLocal('Comfy.userId') !== user) {
+      throw new ReferenceScopeChanged(t('agent.referenceCropFailed'))
+    }
+  }
+  for (const shape of shapes) {
+    if (shape.type !== 'image' || !referenceWindow(shape) || snapshots.has(shape.id)) continue
+    const src = await snapshotReference(editor, shape, srcOf(editor, shape) ?? '', checkScope)
+    checkScope()
+    snapshots.set(shape.id, src)
+  }
+  return { snapshots, checkScope }
+}
+
 export async function sendToAgent(editor: Editor, text: string, refs: RefShape[], skill: Skill | null, kits: LibraryItem[] = [], docs: ChatDoc[] = [], context = '', opts?: { runMode?: 'interactive' | 'unattended'; chip?: string; loose?: LooseRef[] }) {
   // #673 safety net: a hidden (deferred) skill never starts a run — no request at all; the composer shows the notice.
   if (blockHiddenSkill(skill)) return
@@ -153,6 +173,7 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   const looseDraft = availableDraftReferences(opts?.loose ?? [], prepared)
   const resolveCanvasRef = (shape: RefShape) => {
     const src = srcOf(editor, shape)
+    if (!src && referenceWindow(shape)) throw new Error(t('agent.referenceCropFailed'))
     return src ? [{ shape, src, kind: refKindOf(shape) }] : []
   }
   const canvas = refs.flatMap(resolveCanvasRef)
@@ -162,16 +183,16 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     const attached = looseDraft.length + canvas.length
     const originalPositions = new Map(looseDraft.map((ref, index) => [referenceSourceKey(ref.src), index + 1]))
     const chosenPositions = new Map(canvas.map(({ shape }, index) => [shape.id, looseDraft.length + index + 1]))
-    for (const [index, { src, kind }] of canvas.entries()) {
+    for (const [index, { shape, src, kind }] of canvas.entries()) {
       if (kind !== 'image') continue
-      const source = referenceSourceKey(src)
+      const source = canvasReferenceKey(shape, src)
       if (!originalPositions.has(source)) originalPositions.set(source, looseDraft.length + index + 1)
     }
     const reused = new Set<number>()
     for (const item of media.filter(isRefShape).flatMap(resolveCanvasRef)) {
       // Chosen items keep their order. Only images added by the linked frame are deduplicated.
       const { shape, src, kind } = item
-      const source = kind === 'image' ? referenceSourceKey(src) : null
+      const source = kind === 'image' ? canvasReferenceKey(shape, src) : null
       const position = chosenPositions.get(shape.id) ?? (source !== null ? originalPositions.get(source) : undefined)
       if (position !== undefined) {
         if (position <= attached) reused.add(position)
@@ -187,10 +208,15 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     const said = notes.length ? ` Notes in it: ${notes.map((n) => `"${n}"`).join('; ')}.` : ''
     if (items || existing || said) context = [context, `[Linked reference frame "${frame.props.name}" (${frame.id}): follow it as the reference for this work.${items}${existing}${said}]`].filter(Boolean).join('\n')
   }
-  const canvasRefs = await Promise.all(canvas.map(async ({ shape, src, kind }) => {
+  const { snapshots, checkScope } = await prepareWindows(editor, canvas.map(({ shape }) => shape))
+  const canvasRefs = await Promise.all(canvas.map(async ({ shape, src, kind }, index) => {
+    const snapshot = snapshots.get(shape.id)
+    // A shape id would re-resolve to the full source in generate_image and place_image.
+    if (snapshot) return { id: `loose:${looseDraft.length + index}` as TLShapeId, src: snapshot, name: mediaName(editor, shape), kind }
     const transcript = kind === 'audio' ? await transcribeFile(src).catch(() => '') : ''
     return { id: shape.id, src, name: mediaName(editor, shape), kind, ...(transcript ? { transcript } : {}) }
   }))
+  if (snapshots.size) checkScope()
   const loose = looseDraft.map((l, i) => {
     const ref = l.referenceKey ? prepared.find((item) => referenceKey(item) === l.referenceKey && item.src === l.src) : undefined
     const notes = ref?.notes ?? l.notes
@@ -259,14 +285,14 @@ export interface DirectRun { refs: RefShape[]; prompt: string; near?: TLShapeId;
 
 const RESULT_GAP = 40
 
-function startDirect(editor: Editor, run: DirectRun, video: boolean, onError: ErrorSink): BotBlock {
+function startDirect(editor: Editor, run: DirectRun, video: boolean, onError: ErrorSink, snapshots: Map<TLShapeId, string>): BotBlock {
   const refs = run.refs.filter((r): r is TLImageShape => r.type === 'image')
   const settings = directSettings(video ? 'video' : 'image')
   const picked = settings.ratio ?? (video ? VIDEO_RATIOS[0] : '1:1')
   const ratio = video && refs[0] ? nearestRatio(refs[0].props.w / refs[0].props.h, VIDEO_RATIOS) : picked
   const media = video && run.refs.some((r) => r.type !== 'image')
-  const own = run.refs.flatMap((r) => srcOf(editor, r) ?? [])
-  const srcs = media ? capRefs([...own, ...(run.loose ?? [])]) : [...refs.flatMap((r) => srcOf(editor, r) ?? []), ...(run.loose ?? [])].slice(0, video ? 1 : undefined)
+  const source = (r: RefShape) => snapshots.get(r.id) ?? srcOf(editor, r) ?? []
+  const srcs = media ? capRefs([...run.refs.flatMap(source), ...(run.loose ?? [])]) : [...refs.flatMap(source), ...(run.loose ?? [])].slice(0, video ? 1 : undefined)
   const near = run.near && editor.getShapePageBounds(run.near)
   const holder = createGenerator(editor, video, { ...settings, prompt: run.prompt, ratio }, false, near ? [near.x, near.maxY + RESULT_GAP] : undefined)
   if (srcs.length) editor.updateShape<GeneratorShape>({ id: holder, type: GENERATOR, meta: { refs: srcs, ...(media ? { videoMode: 'refs' } : {}) } })
@@ -289,7 +315,8 @@ export function eachRuns(refs: RefShape[], targets: RefShape[], promptFor: (runR
 }
 
 export async function generateDirect(editor: Editor, text: string, runs: DirectRun[], video: boolean, onError: ErrorSink) {
-  const blocks = runs.map((run) => startDirect(editor, run, video, onError))
+  const { snapshots } = await prepareWindows(editor, runs.flatMap((run) => run.refs))
+  const blocks = runs.map((run) => startDirect(editor, run, video, onError, snapshots))
   if (botEnabledAtom.get()) await logDirect(text, blocks)
 }
 

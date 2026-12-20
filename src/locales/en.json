@@ -47,6 +47,7 @@
   "adjustPanel.xOffset": "X Offset",
   "adjustPanel.yOffset": "Y Offset",
   "agent.directLabel": "{0} · {1}",
+  "agent.referenceCropFailed": "Could not prepare the cropped or flipped reference. No message or generation was sent. Check the static image and active chat.",
   "agent.smartStoryboardFailedPleaseTry": "Smart storyboard failed. Please try again.",
   "agentPanel.agentIsNotEnabledYet": "Agent is not enabled yet",
   "agentPanel.chatHistory": "Chat History",

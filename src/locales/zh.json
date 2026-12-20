@@ -47,6 +47,7 @@
   "adjustPanel.xOffset": "X偏移",
   "adjustPanel.yOffset": "Y偏移",
   "agent.directLabel": "{0} · {1}",
+  "agent.referenceCropFailed": "未能准备裁切或镜像参考图，未发送消息或生成请求。请检查静态原图和当前对话。",
   "agent.smartStoryboardFailedPleaseTry": "智能分镜失败，请重试",
   "agentPanel.agentIsNotEnabledYet": "Agent 还没有开启",
   "agentPanel.chatHistory": "历史对话",
