@@ -71,6 +71,10 @@ def _multi_angle_preflight(name: str, arguments: dict, chat_id: str) -> tuple[di
     if name != "generate_image":
         return arguments, None
     from . import multi_angle
+    from .skill_param_guard import check_base_strength
+    blocked = check_base_strength(arguments)
+    if blocked is not None:
+        return arguments, blocked
     prepared, result = multi_angle.prepare(arguments, chat_id)
     if result is None:
         multi_angle.allow_selected_cap(prepared, chat_id)

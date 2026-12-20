@@ -1630,6 +1630,13 @@ async def paid_gate(ctx: RunContext, name: str, args: dict, emit_confirm,
         # neither asked about nor called. Exactly one quote per decline.
         why = f"{ctx.pending_stop.reason.value}:{ctx.pending_stop.sub}"
         return "skip", (_STOP_TEXT.get(why) or {}).get(lk, ""), 0.0
+    # Report an unsupported edit instruction directly, before the pricer
+    # converts it to a generic price error or a delivery slot is reserved.
+    if name == "generate_image":
+        from ..api.skill_param_guard import check_base_strength
+        blocked = check_base_strength(args, lk)
+        if blocked is not None:
+            return "skip", "[error] " + blocked["error"], 0.0
     price = 0.0
     if ctx.pricer is not None:
         try:

@@ -2,7 +2,7 @@
 the tool result says which model and why (zh + en). All mocked: no page, no WaveSpeed call."""
 import asyncio
 import uuid
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -120,6 +120,28 @@ def test_edit_table_and_one_ref():
 def test_one_base_image_uses_edit_default():
     choice = run("generate_image", prompt="make it blue", base="shape:b")["model_choice"]
     assert choice["model"] == default("image_edit") and "edit_model" not in SENT[-1][1]
+
+
+@pytest.mark.parametrize("strength", [0, 90])
+def test_base_strength_is_refused_before_quote_or_submit(monkeypatch, strength):
+    approval = AsyncMock(return_value=None)
+    monkeypatch.setattr(canvas, "maybe_ask_run_approval", approval)
+    args = {"prompt": "Make it blue", "base": "shape:b", "base_strength": strength}
+
+    # Stage preparation can drop base_strength, so it must never run here.
+    monkeypatch.setattr("ComfyArt.api.bot_asks.card_lang", lambda: "zh")
+    prepare = Mock()
+    monkeypatch.setattr("ComfyArt.api.multi_angle.prepare", prepare)
+    quoted = canvas.quote_route("generate_image", args)
+    result = run("generate_image", **args)
+    prepare.assert_not_called()
+
+    assert quoted == ("", {"param_blocked": result})
+    assert result["kind"] == "unsupportedBaseStrength" and result["fallback_blocked"]
+    assert "base_strength" in result["error"]
+    assert result["submitted"] is result["generation_succeeded"] is False
+    approval.assert_not_called()
+    assert not SENT
 
 
 @pytest.mark.parametrize("options", [{}, {"model": " AUTO ", "size_lock": True}])

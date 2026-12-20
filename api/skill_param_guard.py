@@ -418,6 +418,25 @@ def missing_params(args: dict, ctx: GenContext | None = None, *, chat_id: str = 
     return missing
 
 
+def check_base_strength(args: dict, lang: str | None = None) -> dict | None:
+    """Standard generate_image edits have no numeric strength input. Check before
+    stage preparation can discard it. Custom workflow @strength is independent.
+    """
+    if args.get("base_strength") is None:
+        return None
+    lang = lang if lang in ("zh", "en") else _lang()
+    text = {
+        "zh": "generate_image 不支持用 base_strength 指定底图改动强度，未提交。"
+              "可保留底图，用文字说明哪些部分不变、哪些需要修改。如果用户指定了数值，改用文字前须征得同意。",
+        "en": "generate_image cannot apply numeric base_strength. Nothing was submitted. "
+              "Keep the base and describe what to preserve and what to change. "
+              "If the user specified a value, ask before switching to a text instruction.",
+    }[lang]
+    return {"status": "failed", "kind": "unsupportedBaseStrength", "submitted": False,
+            "generation_succeeded": False, "fallback_blocked": True, "charged": False,
+            "error": text, "user_message": text}
+
+
 def refuse_result(missing: list[str], lang: str | None = None, *, task: str = "") -> dict:
     lang = lang if lang in ("zh", "en") else _lang()
     names = set(missing)

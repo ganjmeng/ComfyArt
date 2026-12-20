@@ -365,6 +365,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
         if action == "generate_image":
+            from ..skill_param_guard import check_base_strength, preflight
+            blocked = check_base_strength(args)
+            if blocked is not None:
+                return blocked
             # youtube-channel-banner: dry-run 精确排版 copy before any paid base call; then
             # one 16:9 2k image per step + the stage's fixed clause (no-text base etc.).
             from ..banner_compose import preflight_base_text, stage_args
@@ -386,7 +390,6 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             # #956 / #957: required skill params (portrait skill/shot, packaging refs)
             # are inferred from the current skill and answered cards, then checked
             # against the agent args. Missing params are refused here: no submit, no charge.
-            from ..skill_param_guard import preflight
             blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
             if blocked_params is not None:
                 return blocked_params
@@ -1167,7 +1170,10 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if action == "generate_image":
         # #956 / #957: same validation as the tool; quotes use validated actual params.
         from ..bot_turns import resolve_loose_refs
-        from ..skill_param_guard import prepare_for_quote
+        from ..skill_param_guard import check_base_strength, prepare_for_quote
+        blocked = check_base_strength(clean)
+        if blocked is not None:
+            return "", {"param_blocked": blocked}
         try:
             clean = resolve_loose_refs(clean, BOT_CHAT_ID.get() or "")
         except ValueError as exc:
@@ -1395,7 +1401,9 @@ SPECS: dict[str, dict] = {
         "tile (structure guides also work on models with control instead of refs, e.g. Qwen Image 2512). "
         "When base is set it is image 1 and refs start at image 2. Do not assign a ref_mode to base. "
         "Nano Banana 3 accepts content, style and composition references but not structure controls. "
-        "base: an image shape id to transform (image-to-image) with base_strength 0-100 (higher changes more). "
+        "base: an image shape id to edit. In prompt, name what must stay fixed and what should change. "
+        "Omit base_strength. If the user requires a numeric edit strength, explain the limitation and "
+        "ask before proceeding without it. "
         "skill: the id of the skill you are running (e.g. pose-fission); a skill with a registered model runs on it. "
         "GIF / 动图: set output_format to gif (frame_count is clamped to 2-16, default 9; frame_duration_ms 20-2000, default 200). "
         "Omit model unless the user named one; an omitted model and Auto use GPT Image 2.6 Flare, the image default. "
@@ -1410,7 +1418,8 @@ SPECS: dict[str, dict] = {
         {"prompt": {"type": "string"}, "model": _MODEL_AUTO, "ratio": {"type": "string"}, "resolution": _IMAGE_RESOLUTION,
          "width": {"type": "integer"}, "height": {"type": "integer"},
          "count": {"type": "integer"}, "refs": _IDS, "ref_modes": {"type": "array", "items": {"type": "string"}}, "base": {"type": "string"},
-         "base_strength": {"type": "integer"}, "skill": {"type": "string"},
+         "base_strength": {"type": "integer", "description": "Unsupported by generate_image. Omit this field."},
+         "skill": {"type": "string"},
          "preset": {"type": "string",
                     "description": "template id the skill run selected (e.g. packaging-design-director's eco/gold/"
                                    "playful/panels/shelf). The output contract is per template; omit only when the "
