@@ -692,3 +692,47 @@ async def test_counted_delivery_checked_before_closing(monkeypatch, store, deliv
     assert res.run["self_check"]["missing"] == 4 - delivered
     assert stop_of(res)["code"] == ("done" if delivered == 4 else "stuck:self_check_failed")
     assert [e.text for e in events if e.t == "delta" and claim in e.text] == ([claim] if delivered == 4 else [])
+
+
+@pytest.mark.parametrize("final_canvas", ["distinct-sources", "replaced-source", "unavailable"])
+async def test_closing_rechecks_live_sources_for_each_output(monkeypatch, store, final_canvas):
+    first = "/api/view?filename=poster-a.png"
+    second = "/api/view?filename=poster-b.png"
+    shapes = ["shape:a", "shape:a-copy", "shape:b"]
+    canvas_reads = 0
+
+    def mcp(name, args, n):
+        nonlocal canvas_reads
+        if name == "generate_image":
+            return '{"ids":["job"]}'
+        if name == "wait_generation":
+            return json.dumps({"results": [
+                dict(id="job", status="done", delivered=2, urls=[first, second], shapes=shapes)
+            ]})
+        assert name == "get_canvas"
+        canvas_reads += 1
+        if canvas_reads == 2 and final_canvas == "unavailable":
+            raise aiohttp.ClientConnectionError("canvas connection lost")
+        last = first if canvas_reads == 2 and final_canvas == "replaced-source" else second
+        return json.dumps({"shapes": [
+            {"id": sid, "url": url} for sid, url in zip(shapes, [first, first, last])
+        ]})
+
+    claim = "两张海报已完成"
+    rig = Rig(monkeypatch, [calls(("generate_image", {"prompt": "spring", "count": 2})),
+                            calls(("wait_generation", {"ids": ["job"]})), reply(claim)], store=store, mcp=mcp)
+    res, events = await rig.send("生成两张海报")
+
+    expected_ids = {
+        "distinct-sources": [shapes[0], shapes[2]],
+        "replaced-source": [shapes[0]],
+        "unavailable": [],
+    }[final_canvas]
+    passed = final_canvas == "distinct-sources"
+    assert canvas_reads == 2
+    assert len(rig.paid_mcp()) == 1 and len(rig.requests) == 3
+    assert stop_of(res)["code"] == ("done" if passed else "stuck:self_check_failed")
+    assert res.run["self_check"]["generated"] == 2
+    assert res.run["self_check"]["missing"] == 2 - len(expected_ids)
+    assert res.run["self_check"]["placed_ids"] == expected_ids
+    assert [e.text for e in events if e.t == "delta" and claim in e.text] == ([claim] if passed else [])

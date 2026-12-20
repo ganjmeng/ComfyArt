@@ -920,6 +920,7 @@ _STILL_AND_VIDEO = re.compile(
 
 
 def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, *,
+          canvas_urls: Optional[dict[str, str]] = None,
           canvas_artboards: Optional[dict[str, tuple[int, int]]] = None,
           canvas_export_revisions: Optional[dict[str, ArtboardState]] = None,
           verified_text_ids: Optional[set[str]] = None,
@@ -940,7 +941,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
         if pair:
             zh_i, zh_v, en_i, en_v = pair.groups()
             goals = (Goal("image", _num(zh_i or en_i or "1")), Goal("video", _num(zh_v or en_v or "1")))
-            checks = [_generation_check(g, blocks, canvas_ids, paired=True) for g in goals]
+            checks = [_generation_check(g, blocks, canvas_ids, canvas_urls, paired=True) for g in goals]
             # Keep the existing single-goal notice and retry contract. Surface a
             # missing output before a pending one, and retain both receipts.
             generated = min(checks, key=lambda sc: (sc.passed, sc.in_flight))
@@ -951,7 +952,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
             # use a confirmed image plan, never infer a purchase from the brief.
             if not goal and _requests_generation(goal_text) and confirmed_plan_count(blocks, "image"):
                 goal = Goal("image", 1)
-            generated = _generation_check(goal, blocks, canvas_ids)
+            generated = _generation_check(goal, blocks, canvas_ids, canvas_urls)
         if not (generated.applies and generated.passed and goal.kind == "image"):
             return generated
         # A completed image cannot stand in for a separately requested PNG.
@@ -1000,7 +1001,8 @@ def _export_check(native_goal, exports, required, canvas_export_revisions, unava
     return sc
 
 
-def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Optional[set], *, paired: bool = False) -> SelfCheck:
+def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Optional[set],
+                      canvas_urls: Optional[dict[str, str]], *, paired: bool = False) -> SelfCheck:
     from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
     planned = 0
     if goal:
@@ -1018,6 +1020,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
     asked_input = attempted = False
     attempt_tools = _attempt_tools()
     placed: dict[str, None] = {}
+    placed_urls: set[str] = set()
     wait_shapes: set[str] = set()
     settled: set[str] = set()
     known: set[str] = set()
@@ -1074,7 +1077,29 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
                 generated += count
                 if r.get("placed") is not False:
                     live = [sid for sid in shapes if sid not in placed and (canvas_ids is None or sid in canvas_ids)]
-                    placed.update(dict.fromkeys(live[:count]))
+                    urls = r.get("urls")
+                    if not isinstance(urls, list) or not urls:
+                        placed.update(dict.fromkeys(live[:count]))  # legacy receipt
+                        continue
+                    # One file may appear in several jobs and on several layers.
+                    # shapesWithSrc flattens copies, so never zip shapes with urls.
+                    sources = dict.fromkeys(u for u in urls if isinstance(u, str) and u)
+                    if canvas_urls is None:
+                        # Receipt-only estimate. The live check considers all layers again.
+                        remaining = [u for u in sources if u not in placed_urls]
+                        limit = min(len(remaining), len(live), count)
+                        placed.update(dict.fromkeys(live[:limit]))
+                        placed_urls.update(remaining[:limit])
+                        continue
+                    for sid in live:
+                        url = canvas_urls.get(sid)
+                        if not url or url not in sources or url in placed_urls:
+                            continue
+                        placed[sid] = None
+                        placed_urls.add(url)
+                        count -= 1
+                        if not count:
+                            break
         if isinstance(data, dict) and name != "wait_generation" and \
                 (data.get("cancelled") is True or data.get("status") == "declined"):
             if not paired or _SHAPE_TYPE.get(name) in (None, "image", "video"):

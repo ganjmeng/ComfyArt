@@ -1193,10 +1193,13 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         try:
             raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", args)
             data = json.loads(raw)
-        except Exception:  # noqa: BLE001 - fall back to the tool-reported shapes
-            return pre
+        except Exception:  # noqa: BLE001 - a lost canvas read cannot verify distinct outputs
+            data = None
         shapes = data.get("shapes") if isinstance(data, dict) else None
         if not isinstance(shapes, list):
+            if pre.counted_delivery and pre.goal and pre.goal.count > 1:
+                # Keep generated counts, but do not certify URL-backed placements from IDs alone.
+                return sc_mod.check(ctx.goal, ctx.blocks, canvas_urls={}, review_frames=review_frames)
             return pre
         shapes = [s for s in shapes if isinstance(s, dict) and s.get("id")]
         # A size-only canvas reply cannot attest to the contents of a saved PNG.
@@ -1228,6 +1231,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             layers = {s["id"]: (s["frame"], s["type"]) for s in shapes if isinstance(s, dict)
                       and all(isinstance(s.get(k), str) for k in ("id", "frame", "type"))}
         return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes if isinstance(s, dict) and s.get("id")},
+                            canvas_urls={str(s["id"]): s["url"] for s in shapes if isinstance(s, dict)
+                                         and s.get("id") and isinstance(s.get("url"), str)},
                             canvas_export_revisions=states, verified_text_ids=verified_ids, live_layers=layers,
                             unavailable_export_ids=unavailable, review_frames=review_frames)
 

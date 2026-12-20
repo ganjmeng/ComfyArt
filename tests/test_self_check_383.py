@@ -269,3 +269,21 @@ def test_confirmed_count_cannot_override_review_only_or_accept_foreign_job():
     no_job[-1] = blocks[-1]
     sc = check("画一张图", no_job)
     assert sc.counted_delivery and not sc.passed
+
+
+def test_separate_jobs_cannot_deliver_the_same_file_twice():
+    blocks = gen_blocks(2)
+    first_layers = ["shape:a", "shape:a-copy"]
+    second_layers = ["shape:b", "shape:b-copy"]
+    first = {"id": "j0", "status": "done", "delivered": 1,
+             "urls": ["/api/view?filename=poster-a.png"], "shapes": first_layers}
+    second = dict(first, id="j1")
+    blocks[-1]["text"] = json.dumps({"results": [first, second]})
+
+    duplicate = check("画两张海报", blocks, set(first_layers))
+    assert (duplicate.passed, duplicate.placed, duplicate.missing) == (False, 1, 1)
+
+    second.update(urls=["/api/view?filename=poster-b.png"], shapes=second_layers)
+    blocks[-1]["text"] = json.dumps({"results": [first, second]})
+    distinct = check("画两张海报", blocks, set(first_layers + second_layers))
+    assert (distinct.passed, distinct.placed, distinct.missing) == (True, 2, 0)
