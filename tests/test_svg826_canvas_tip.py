@@ -161,3 +161,71 @@ def test_three_product_states_are_local_fixtures(browser, fixture_page, tmp_path
 
     page.close()
     assert not errors, errors
+
+
+def test_frame_downloads_original_svg(browser, fixture_page):
+    from zipfile import ZipFile
+
+    page = browser.new_page(viewport={"width": 1200, "height": 760})
+    page.goto(f"{fixture_page}/?frame")
+    original = (ROOT / "tests/fixtures/svg826/path.svg").read_bytes()
+    page.route("**/comfyart/svg_download?*", lambda route: route.fulfill(body=original, content_type="image/svg+xml"))
+    with page.expect_download() as batch:
+        page.get_by_title("批量下载", exact=True).click()
+    with page.expect_download() as archive:
+        page.get_by_title("打包下载", exact=True).click()
+    with ZipFile(archive.value.path()) as z:
+        assert z.namelist() == ["path.svg"]
+        assert z.read("path.svg") == original
+    assert batch.value.suggested_filename == "path.svg"
+    assert batch.value.path().read_bytes() == original
+    # Grouping layers for layout must not remove originals or collide on unzip.
+    page.goto(f"{fixture_page}/?frame&groups")
+    png = page.request.get(f"{fixture_page}/path.png").body()
+    with page.expect_download() as grouped:
+        page.get_by_title("打包下载", exact=True).click()
+    with ZipFile(grouped.value.path()) as z:
+        assert z.namelist() == ["path.svg", "Mark.png", "mark-2.png"]
+        assert [z.read(n) for n in z.namelist()] == [original, png, png]
+    page.route("**/comfyart/svg_download?*", lambda route: route.fulfill(status=404, body="missing"))
+    with page.expect_console_message(predicate=lambda msg: "请求失败（path.svg）" in msg.text):
+        page.get_by_title("打包下载", exact=True).click()
+    page.close()
+
+
+def test_multi_selection_downloads_original_svg_and_png(browser, fixture_page):
+    original = (ROOT / "tests/fixtures/svg826/path.svg").read_bytes()
+    page = browser.new_page(viewport={"width": 1200, "height": 760})
+    try:
+        page.route("**/comfyart/svg_download?*", lambda route: route.fulfill(body=original, content_type="image/svg+xml"))
+        page.goto(f"{fixture_page}/?multi")
+        png = page.request.get(f"{fixture_page}/path.png").body()
+        page.locator(".ca-toolbar").get_by_title("下载", exact=True).click()
+        downloads = []
+        page.on("download", lambda download: downloads.append(download))
+        with page.expect_event("download", predicate=lambda _: len(downloads) == 2):
+            page.locator(".ca-menu--bar").get_by_role("button", name="下载", exact=True).click()
+        assert sorted(download.suggested_filename for download in downloads) == ["Mark.png", "path.svg"]
+        assert {download.suggested_filename: download.path().read_bytes() for download in downloads} == {
+            "path.svg": original,
+            "Mark.png": png,
+        }
+    finally:
+        page.close()
+
+
+def test_multi_selection_checks_all_files_before_downloading(browser, fixture_page):
+    page = browser.new_page(viewport={"width": 1200, "height": 760})
+    downloads = []
+    try:
+        page.goto(f"{fixture_page}/?multi")
+        page.on("download", lambda download: downloads.append(download))
+        original = b'<svg xmlns="http://www.w3.org/2000/svg"><title>First</title></svg>'
+        page.route("**/comfyart/svg_download?*", lambda r: r.fulfill(body=original, content_type="image/svg+xml"))
+        page.route("**/path.png", lambda r: r.fulfill(status=404) if r.request.resource_type == "fetch" else r.continue_())
+        page.locator(".ca-toolbar").get_by_title("下载", exact=True).click()
+        with page.expect_console_message(predicate=lambda msg: "请求失败（Mark.png）" in msg.text):
+            page.locator(".ca-menu--bar").get_by_role("button", name="下载", exact=True).click()
+        assert not downloads
+    finally:
+        page.close()

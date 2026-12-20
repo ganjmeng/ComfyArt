@@ -1,4 +1,5 @@
-import { mediaAsset } from './jobs'
+import { t } from './i18n'
+import { mediaAsset, type MediaAsset } from './jobs'
 import { writePsd, type Layer } from 'ag-psd'
 import type { Editor, TLShape } from 'tldraw'
 
@@ -26,6 +27,22 @@ export function download(blob: Blob, name: string) {
   a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
+export async function originalMedia(asset: MediaAsset) {
+  // SVG props.src is only a raster preview. Use the same attachment as ImageToolbar.
+  const svg = typeof asset.meta.svgDownload === 'string' ? asset.meta.svgDownload : ''
+  const name = (svg && typeof asset.meta.svgName === 'string' && asset.meta.svgName) || asset.props.name || 'download'
+  const failed = () => new Error(t('err.requestFailed', name))
+  if (svg && !svg.startsWith('/comfyart/svg_download?')) throw failed()
+  const response = await fetch(svg || asset.props.src)
+  if (!response.ok) throw failed()
+  const blob = await response.blob()
+  const type = blob.type.split(';')[0]
+  if (!blob.size || (svg && type !== 'image/svg+xml')) throw failed()
+  const mime = !type || type === 'application/octet-stream' ? asset.props.mimeType || '' : type
+  if (!svg && !mime.startsWith(asset.type + '/')) throw failed()
+  return { name, blob, mime }
 }
 
 export async function downloadUrl(src: string, name: string) {
