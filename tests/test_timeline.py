@@ -236,3 +236,20 @@ def test_text_motion_curves():
 def test_rejects_paths_outside_comfy_folders(fresh_user_dir):
     with pytest.raises(ValueError):
         media_path("../../secret.mp4 [output]")
+
+
+@pytest.mark.parametrize("speed", [2, 0.5])
+def test_tempo_preserves_stereo_pitch(speed):
+    from ComfyArt.timeline.audio import RATE, _tempo
+
+    tones = np.array([440, 660])
+    time = np.arange(RATE) / RATE
+    samples = (0.3 * np.sin(2 * np.pi * tones[:, None] * time)).astype(np.float32)
+    result = _tempo(samples, speed)
+    channels, length = result.shape
+    assert channels == 2
+    assert length == pytest.approx(RATE / speed, abs=0.05 * RATE)
+
+    spectrum = np.abs(np.fft.rfft(result * np.hanning(length), axis=1))
+    peaks = np.fft.rfftfreq(length, 1 / RATE)[spectrum.argmax(axis=1)]
+    np.testing.assert_allclose(peaks, tones, atol=5, rtol=0)
