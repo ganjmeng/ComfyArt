@@ -1,9 +1,10 @@
 import type { Box, Editor, TLImageShape, TLVideoShape } from 'tldraw'
 
+import { CanvasInputError, layerFile } from './layerReference'
 import { loadImage } from './adjust'
 import { queuePrompt, uploadImage, viewUrl, waitForImages } from './comfy'
 import type { CommentShape } from './shapes/CommentShape'
-import { resultsAtom, spawnHolder, startJob, type ErrorSink, type MediaKind } from './jobs'
+import { resultsAtom, mediaAsset, spawnHolder, startJob, type ErrorSink, type MediaKind } from './jobs'
 import { notify } from './notices'
 import { angleParams, annotated, layersGraph, samGraph, type Built, type Crop } from './workflows'
 import { nearestRatio } from './generate'
@@ -49,6 +50,31 @@ function run(
   return holder
 }
 
+// Whole-image actions consume the same visible pixels as generate_image.
+// Keep preparation inside run's build promise so the submit gate opens synchronously.
+function runImageEdit(
+  editor: Editor, shape: TLImageShape, label: string, onError: ErrorSink,
+  build: (src: Source, style?: string) => Promise<Built>,
+  styleRef?: string | TLImageShape | null,
+) {
+  return run(editor, shape, label, onError, async (original) => {
+    const style = typeof styleRef === 'object' ? styleRef : null
+    const inputs = style && style !== shape ? [shape, style] : [shape]
+    const assets = inputs.map(input => mediaAsset(editor, input))
+    const layer = await layerFile(editor, shape)
+    const sample = style === shape ? layer : style && await layerFile(editor, style)
+    if (editor.isDisposed || inputs.some((input, i) =>
+      editor.getShape(input.id) !== input || mediaAsset(editor, input) !== assets[i])) {
+      throw new CanvasInputError('reference changed while preparing the image')
+    }
+    const src = layer ? { ...original, image: annotated(layer.src), w: layer.w, h: layer.h } : original
+    const ref = style ? (sample ? annotated(sample.src) : source(editor, style)?.image)
+      : styleRef && typeof styleRef === 'string' ? annotated(styleRef) : undefined
+    if (style && !ref) throw new CanvasInputError('style reference has no image')
+    return build(src, ref)
+  })
+}
+
 const cloud = (b: Built) => Promise.resolve(b)
 const keep = 'Keep everything else in the image unchanged.'
 
@@ -73,17 +99,17 @@ export const creativeUpscale = (e: Editor, s: TLImageShape, factor: number, styl
   })))
 
 export const cutout = (e: Editor, s: TLImageShape, err: ErrorSink) =>
-  run(e, s, t('common.removeBackground'), err, (src) => cloud(wsBuilt({ feature: 'remove_background', custom: 'cutout', image: src.image, png: true })))
+  runImageEdit(e, s, t('common.removeBackground'), err, (src) => cloud(wsBuilt({ feature: 'remove_background', custom: 'cutout', image: src.image, png: true })))
 
 export const quickEdit = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSink, model?: string, resolution?: string) =>
-  run(e, s, t('common.quickEdit'), err, (src) => cloud(wsBuilt({ feature: 'image_edit', model, resolution: resolution ?? (model === 'google/nano-banana-3/edit' ? '1k' : undefined), custom: model ? undefined : 'edit', image: src.image, prompt, width: src.w, height: src.h })))
+  runImageEdit(e, s, t('common.quickEdit'), err, (src) => cloud(wsBuilt({ feature: 'image_edit', model, resolution: resolution ?? (model === 'google/nano-banana-3/edit' ? '1k' : undefined), custom: model ? undefined : 'edit', image: src.image, prompt, width: src.w, height: src.h })))
 
 export const editText = (e: Editor, s: TLImageShape, edits: [string, string][], err: ErrorSink) =>
-  run(e, s, t('common.editText'), err, (src) => cloud(wsBuilt({ feature: 'image_edit', custom: 'edit', image: src.image, width: src.w, height: src.h, prompt:
+  runImageEdit(e, s, t('common.editText'), err, (src) => cloud(wsBuilt({ feature: 'image_edit', custom: 'edit', image: src.image, width: src.w, height: src.h, prompt:
     `${edits.map(([from, to]) => (to ? `Change the text "${from}" to "${to}" in the same font, color, size and position` : `Remove the text "${from}" and fill its area with the surrounding background`)).join('. ')}. Keep everything else in the image unchanged.` })))
 
 export const angles = (e: Editor, s: TLImageShape, h: number, v: number, z: number, err: ErrorSink) =>
-  run(e, s, t('common.multiAngle'), err, (src) => cloud(wsBuilt({ feature: 'change_angle', custom: 'angles', image: src.image, params: angleParams(h, v, z) })))
+  runImageEdit(e, s, t('common.multiAngle'), err, (src) => cloud(wsBuilt({ feature: 'change_angle', custom: 'angles', image: src.image, params: angleParams(h, v, z) })))
 
 export const expand = (e: Editor, s: TLImageShape, pads: Pads, prompt: string, err: ErrorSink) => {
   const src = source(e, s)
@@ -97,7 +123,7 @@ export const editVideo = (e: Editor, s: TLVideoShape, edit: Edit, err: ErrorSink
   run(e, s, t('common.edit'), err, (src) => timelineGraph(edit, src.w, src.h), { kind: 'video', runOn: 'local' })
 
 export const animate = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSink, loop = true) =>
-  run(e, s, t('common.animateImage'), err, (src) => cloud(wsBuilt({ feature: 'image_to_video', custom: 'animate', image: src.image, last_image: loop ? src.image : undefined, prompt: prompt || 'Subtle seamless motion. Keep the composition, text and layout unchanged.', duration: 3, ratio: nearestRatio(src.w / src.h, VIDEO_RATIOS) })))
+  runImageEdit(e, s, t('common.animateImage'), err, (src) => cloud(wsBuilt({ feature: 'image_to_video', custom: 'animate', image: src.image, last_image: loop ? src.image : undefined, prompt: prompt || 'Subtle seamless motion. Keep the composition, text and layout unchanged.', duration: 3, ratio: nearestRatio(src.w / src.h, VIDEO_RATIOS) })))
 
 /** #825: the toolbar still is a reference. Still-to-GIF is refused before estimate, confirm, and submit. */
 export const toGif = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSink, frames = 9, ms = 200) => {
@@ -114,9 +140,9 @@ export const cutoutVideo = (e: Editor, s: TLVideoShape, err: ErrorSink) =>
 export const extendVideo =(e: Editor, s: TLVideoShape, prompt: string, duration: number, err: ErrorSink) =>
   run(e, s, t('common.extendVideo'), err, (src) => cloud(wsBuilt({ feature: 'extend_video', custom: 'extend', video: src.image, prompt: prompt || 'Continue the shot naturally.', duration })), { kind: 'video' })
 
-export const styleTransfer = (e: Editor, s: TLImageShape, style: string, ref: string | null, err: ErrorSink) =>
-  run(e, s, t('common.styleTransfer'), err, (src) => cloud(wsBuilt({ feature: 'image_edit', custom: 'style', image: src.image, images: ref ? [annotated(ref)] : undefined, width: src.w, height: src.h,
-    prompt: `Redraw this image in ${style || 'the style of the second image'}${ref && style ? ', matching the style of the second image' : ''}. Keep the composition and subject.` })))
+export const styleTransfer = (e: Editor, s: TLImageShape, style: string, styleRef: string | TLImageShape | null, err: ErrorSink) =>
+  runImageEdit(e, s, t('common.styleTransfer'), err, (src, ref) => cloud(wsBuilt({ feature: 'image_edit', custom: 'style', image: src.image, images: ref ? [ref] : undefined, width: src.w, height: src.h,
+    prompt: `Redraw this image in ${style || 'the style of the second image'}${ref && style ? ', matching the style of the second image' : ''}. Keep the composition and subject.` })), styleRef)
 
 export const splitLayers = (e: Editor, s: TLImageShape, layers: number, prompt: string, err: ErrorSink, model?: string, resolution?: string) =>
   run(e, s, t('common.splitLayers'), err, (src) => layersGraph(src.image, layers, prompt, model, resolution),

@@ -91,7 +91,7 @@ async function decodeWebp(src: string, w: number, h: number) {
 }
 
 /** Resolve an image layer for an edit without exposing adjacent panels from its source sheet. */
-export async function layerReference(editor: Editor, shape: TLImageShape, slot?: number) {
+export async function layerFile(editor: Editor, shape: TLImageShape, slot?: number) {
   const region = transformedRegion(shape)
   if (!region) return null
   const { crop, flipX, flipY } = region
@@ -121,7 +121,11 @@ export async function layerReference(editor: Editor, shape: TLImageShape, slot?:
   const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
   // Modes are keyed by URL. Keep slots distinct even when the two panels look identical.
   const key = slot ?? layerKey(shape, src).slice('layer:'.length)
-  return viewUrl(await uploadImage(blob, `reference-${key}-${digest}.png`))
+  return { src: viewUrl(await uploadImage(blob, `reference-${key}-${digest}.png`)), w: width, h: height }
+}
+
+export async function layerReference(editor: Editor, shape: TLImageShape, slot?: number) {
+  return (await layerFile(editor, shape, slot))?.src ?? null
 }
 
 /** Resolve transformed images once per batch before the chat or direct job can start. */

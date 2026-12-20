@@ -453,7 +453,11 @@ const HANDLERS: Record<string, Handler> = {
     const target = args.object ? { text: String(args.object) } : { x: Number(args.x), y: Number(args.y) }
     return started(editor, actions.moveTarget(editor, imageOf(editor, args.id), target, Number(args.dx) || 0, Number(args.dy) || 0, onError))
   },
-  style_transfer: (editor, args, onError) => started(editor, actions.styleTransfer(editor, imageOf(editor, args.id), String(args.style ?? ''), args.ref ? refUrls(editor, [args.ref])[0] : null, onError)),
+  style_transfer: (editor, args, onError) => {
+    const ref = args.ref ? reference(editor, args.ref) : null
+    const style = ref?.shape?.type === 'image' ? ref.shape : ref?.src ?? null
+    return started(editor, actions.styleTransfer(editor, imageOf(editor, args.id), String(args.style ?? ''), style, onError))
+  },
   vectorize_image: async (editor, args) => ({ id: await vectorize(editor, imageOf(editor, args.id)) }),
   extend_video: (editor, args, onError) => started(editor, actions.extendVideo(editor, videoOf(editor, args.id), String(args.prompt), fitDuration(args.duration), onError)),
   upscale_video: (editor, args, onError) => {
