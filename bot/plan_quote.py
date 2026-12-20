@@ -435,10 +435,19 @@ def normalize_steps(raw: object) -> list[dict]:
         args = step.get("arguments") if isinstance(step.get("arguments"), dict) else {}
         args = {k: v for k, v in args.items() if k not in ("fallback", "fallback_model")}
         model = str(step.get("model") or args.get("model") or "")
-        blob = f"{args.get('prompt') or ''} {step.get('text') or ''}"
-        merged = {**args, "prompt": blob}
-        if tool == "generate_image" and _svg().requests_svg(merged):
-            blocked = _svg().block_reason(merged)
+        # Parse each field independently. A copy label or an opening quote in
+        # one must not hide a format request in the other. GIF still wins ties.
+        label = {**args, "prompt": str(step.get("text") or "")}
+        gif = tool == "generate_image" and (_gif().requests_gif(args) or _gif().requests_gif(label))
+        if gif:
+            base = {**args, "prompt": args.get("prompt") or label["prompt"], "output_format": "gif"}
+            _gif().refuse_still_gif(base)  # before ensure/price: no quote for a still GIF
+            args = _gif().ensure_args(base)
+            model = _gif().pick_t2i(model)
+            args["model"] = model
+        elif tool == "generate_image" and (_svg().requests_svg(args) or _svg().requests_svg(label)):
+            base = {**args, "prompt": args.get("prompt") or label["prompt"], "output_format": "svg"}
+            blocked = _svg().block_reason(base)
             if blocked:
                 out.append({
                     "text": str(step.get("text") or "").strip(),
@@ -448,20 +457,8 @@ def normalize_steps(raw: object) -> list[dict]:
                     "svg_blocked": blocked,
                 })
                 continue
-            if not merged.get("prompt"):
-                merged["prompt"] = str(step.get("text") or "")
-            args = _svg().ensure_args(merged)
+            args = _svg().ensure_args(base)
             model = _svg().pick_t2i(model)
-            args["model"] = model
-        elif tool == "generate_image" and _gif().requests_gif({**args, "prompt": blob}):
-            base = dict(args)
-            if not base.get("prompt"):
-                base["prompt"] = str(step.get("text") or "")
-            if not _gif().requests_gif(base):
-                base["output_format"] = "gif"
-            _gif().refuse_still_gif(base)  # before ensure/price: no quote for a still GIF
-            args = _gif().ensure_args(base)
-            model = _gif().pick_t2i(model)
             args["model"] = model
         out.append({
             "text": str(step.get("text") or "").strip(),

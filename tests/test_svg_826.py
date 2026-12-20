@@ -480,6 +480,49 @@ def test_plan_quote_prices_one_svg_and_blocks_edit():
     assert blocked[0]["svg_blocked"]["kind"] == "svgEdit"
 
 
+@pytest.mark.parametrize(
+    ("prompt", "text"),
+    [
+        ("按参考图设计海报，主标题逐字写「GIF 与 SVG 工作坊」", "设计海报"),
+        ("Design a poster from the reference.", "Use the headline 'SVG DESIGN'."),
+        ("移动图层，保留市集活动图", ""),
+        ("Headline: 'Maker’s GIF'", ""),
+        ("Headline: 'Please don't remove GIF'", ""),
+    ],
+    ids=["chinese-prompt", "english-plan-text", "layer-copy", "curly-apostrophe", "straight-apostrophe"],
+)
+def test_plan_quote_preserves_quoted_format_words_as_poster_copy(prompt, text):
+    args = {"prompt": prompt, "refs": ["shape:poster-reference"]}
+    [step] = plan_quote.normalize_steps([{"tool": "generate_image", "text": text, "arguments": args}])
+    assert "svg_blocked" not in step
+    assert step["arguments"] == args
+    assert step["text"] == text
+    assert plan_quote.feature_of_step(step["tool"], step["arguments"]) == "image_edit"
+    assert canvas.select_model(step["tool"], step["arguments"])["model"] == _configured_default("image_edit")
+
+
+@pytest.mark.parametrize(
+    ("prompt", "text", "explicit_format", "expected_format"),
+    [
+        ("Export as 'GIF' with the headline 'SVG DESIGN'.", "Export the poster", None, "gif"),
+        ("Export as 'SVG' with the headline 'GIF WORKSHOP'.", "Export the poster", None, "svg"),
+        ("Use the headline 'GIF WORKSHOP'.", "", "svg", "svg"),
+        ("Use the headline 'SVG DESIGN'.", "", "gif", "gif"),
+        ("导出图像 SVG", "一般尺寸", None, "svg"),
+        ("Headline: ‘Edit", "GIF’", None, "gif"),
+    ],
+    ids=["gif-request", "svg-request", "explicit-svg", "explicit-gif", "separate-style", "separate-quotes"],
+)
+def test_plan_quote_honors_format_requests_alongside_poster_copy(prompt, text, explicit_format, expected_format):
+    args = {"prompt": prompt}
+    if explicit_format:
+        args["output_format"] = explicit_format
+    [step] = plan_quote.normalize_steps([{"tool": "generate_image", "text": text, "arguments": args}])
+    assert step["arguments"]["output_format"] == expected_format
+    assert step["arguments"]["prompt"] == prompt
+    assert plan_quote.feature_of_step(step["tool"], step["arguments"]) == "text_to_image"
+
+
 def test_download_saves_svg_and_png_and_rejects_script(fresh_user_dir):
     import folder_paths
     root = Path(folder_paths.get_output_directory()) / "wavespeed"

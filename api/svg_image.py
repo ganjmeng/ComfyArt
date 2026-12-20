@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 
-from .gif_image import FLARE_T2I, SUNBURST_T2I, documented_usd
+from .gif_image import FLARE_T2I, SUNBURST_T2I, documented_usd, format_instructions
 from .svg_raster import (
     LIMITS, PREVIEW_FAILED, REJECTED, admit, isolated_admit, looks_like_svg, raster_audit, read_limited,
 )
@@ -68,7 +68,7 @@ def _fmt(inputs: dict) -> str:
 
 
 def prompt_wants_svg(text: str) -> bool:
-    intent = _VECTOR_STYLE.sub(" ", text or "")
+    intent = _VECTOR_STYLE.sub(" ", format_instructions(text))
     return any(w in intent for w in ("矢量", "可编辑路径", "可編輯路徑")) or bool(_SVG_RE.search(intent))
 
 
