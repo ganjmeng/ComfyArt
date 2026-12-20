@@ -82,13 +82,69 @@ function appendRichText(editor: Editor, box: HTMLElement, text: SVGTextElement, 
   }
 }
 
+// Some renderers only show italics when the font ships an italic face.
+// Use an explicit shear only if it reproduces the browser's glyphs exactly.
+// Keep native italics on other engines, genuine faces and ambiguous matches.
+const shear = 0.25
+function syntheticItalic(ctx: CanvasRenderingContext2D, line: SVGTSpanElement) {
+  const value = line.textContent?.trim() || ''
+  if (!value || line.style.fontStyle !== 'italic') return false
+  const font = `${line.style.fontWeight} 48px ${line.style.fontFamily}`
+  ctx.font = font
+  const width = Math.ceil(ctx.measureText(value).width) + 48
+  if (width > 4096) return false
+  if (ctx.canvas.width < width) ctx.canvas.width = width
+  function mask(italic: boolean) {
+    ctx.clearRect(0, 0, width, 96)
+    ctx.save()
+    ctx.font = italic ? 'italic ' + font : font
+    ctx.translate(24, 64)
+    if (!italic) ctx.transform(1, 0, -shear, 1, 0, 0)
+    try {
+      ctx.fillText(value, 0, 0)
+    } finally {
+      ctx.restore()
+    }
+    return ctx.getImageData(0, 0, width, 96).data
+  }
+  try {
+    const italic = mask(true)
+    const tilted = mask(false)
+    return italic.some(Boolean) && italic.every((v, i) => v === tilted[i])
+  } catch {
+    // Browsers can disable canvas readback. Leave the font style intact.
+    return false
+  }
+}
+
+// Inkscape needs the transform on <text>, not on <tspan>. Keep each
+// affected line anchored at its own baseline and preserve reading order.
+function appendEditableText(group: SVGGElement, text: SVGTextElement, ctx: CanvasRenderingContext2D) {
+  let block = text.cloneNode(false) as SVGTextElement
+  for (const line of Array.from(text.children) as SVGTSpanElement[]) {
+    if (!syntheticItalic(ctx, line)) {
+      block.append(line)
+      continue
+    }
+    if (block.childElementCount) group.append(block)
+    const slanted = text.cloneNode(false) as SVGTextElement
+    const baseline = Number(line.getAttribute('y'))
+    slanted.setAttribute('transform', `matrix(1 0 ${-shear} 1 ${baseline * shear} 0)`)
+    line.style.fontStyle = 'normal'
+    slanted.append(line)
+    group.append(slanted)
+    block = text.cloneNode(false) as SVGTextElement
+  }
+  if (block.childElementCount) group.append(block)
+}
+
 // Work on the finished download so tldraw still handles trimming, embedded fonts
 // and bitmap rendering. Inkscape does not render HTML in a foreignObject.
 export async function portableSvgText(editor: Editor, blob: Blob): Promise<Blob> {
   const source = await blob.text()
   if (!source.includes('ca-text__box')) return blob
   const doc = new DOMParser().parseFromString(source, 'image/svg+xml')
-  const metrics = document.createElement('canvas').getContext('2d')
+  const metrics = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
   if (!metrics) return blob
   let count = 0
   for (const foreign of doc.querySelectorAll<SVGForeignObjectElement>('foreignObject.tl-shape-foreign-object')) {
@@ -138,7 +194,8 @@ export async function portableSvgText(editor: Editor, blob: Blob): Promise<Blob>
     }
     if (spans) appendRun(text, metrics, css, spans)
     else if (!appendRichText(editor, box, text, metrics)) continue
-    group.append(text)
+    if (spans) group.append(text)
+    else appendEditableText(group, text, metrics)
     foreign.replaceWith(group)
     count++
   }
