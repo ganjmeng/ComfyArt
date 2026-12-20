@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Awaitable, Callable, Optional
 
 from .guide import PAID_TOOLS
+from .video_inputs import video_input_error
 
 
 def _gif():
@@ -555,6 +556,10 @@ async def _price_step(step: dict, pricer: Pricer, models_for: ModelsFor,
     #968: the pricer's source is carried through; an `estimate` line is marked 约 and an explicit
     `unpriced` answer never borrows another model's number."""
     tool, args, model = step["tool"], step["arguments"], step["model"]
+    if tool == "generate_video":
+        invalid = video_input_error(args)
+        if invalid:
+            return _StepPrice(None, True, "", None, invalid, 0, SOURCE_UNPRICED, "param_blocked")
     inputs = price_inputs(args)
     units = units_of(tool, args)
     feature = feature_of_step(tool, args)

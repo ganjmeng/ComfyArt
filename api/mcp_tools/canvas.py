@@ -13,6 +13,7 @@ from PIL import Image
 from .._common import view_path
 from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
 from ...bot.guide import IMAGE_PROMPT_RULES
+from ...bot.video_inputs import REFERENCE_LIMITS, video_input_error
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
 from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
@@ -336,6 +337,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if "items" in args:
                 raise ValueError("gradient requires a single shape without items")
             _validate_gradient(args["gradient"])
+        if action == "generate_video":
+            invalid = video_input_error(args)
+            if invalid:
+                return invalid
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
@@ -1082,6 +1087,10 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if not isinstance(args, dict):
         return None
     clean = dict(args)
+    if action == "generate_video":
+        invalid = video_input_error(clean)
+        if invalid:
+            return "", {"param_blocked": invalid}
     multi_meta = None
     quoted_plan = None
     quoted_snapshot = None
@@ -1359,7 +1368,9 @@ SPECS: dict[str, dict] = {
         "Generate a video, including loops with a requested duration. For a loop from a still, use the same "
         "placed image ID for first_frame and last_frame and pass duration in seconds. If the still is pending, "
         "wait for its shape ID before quoting or starting this step. Returns ids at once; call wait_generation with them. first_frame / "
-        "last_frame are image shape ids. References make a video that follows characters, products, scenes, "
+        "last_frame are image shape ids. last_frame requires first_frame. Use only one mode: frames, "
+        "references, first_frame with motion_video, or first_frame with speech_audio. Never discard "
+        "requested inputs to change mode without confirmation. References make a video that follows characters, products, scenes, "
         "motion or sound instead of starting from a frame: reference_images (up to 9 image shape ids, "
         "<Picture 1>…), reference_videos (up to 3 video shape ids, <Video 1>…), reference_audios (up to 3 "
         "audio shape ids, <Audio 1>…). With references, first say what each one is and what it does "
@@ -1373,7 +1384,7 @@ SPECS: dict[str, dict] = {
         {"prompt": {"type": "string"}, "model": {"type": "string"}, "ratio": {"type": "string"},
          "generate_audio": {"type": "boolean"},
          "duration": {"type": "integer"}, "first_frame": {"type": "string"}, "last_frame": {"type": "string"},
-         "reference_images": _IDS, "reference_videos": _IDS, "reference_audios": _IDS,
+         **{key: {**_IDS, "maxItems": limit} for key, limit in REFERENCE_LIMITS.items()},
          "motion_video": {"type": "string"}, "speech_audio": {"type": "string"}, **_PLACE},
         ["prompt"], approval="生成视频"),
     "edit_image": _tool(
