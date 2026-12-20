@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict'
+import { strToU8, zipSync } from 'fflate'
+import { importZip, skillTool } from '../../../src/skills'
+import { setLang } from '../i18n_stub'
+
+setLang('zh')
+async function install(files: Record<string, string>) {
+  const entries = { 'SKILL.md': 'Create a print. ' + '𠮷'.repeat(1900), ...files }
+  const zip = zipSync(Object.fromEntries(Object.entries(entries).map(([p, s]) => [p, strToU8(s)])))
+  const { skill } = await importZip(new File([zip], 'print.zip'))
+  return async (args = {}) => {
+    const result: any = await skillTool({ action: 'read', id: skill.id, ...args })
+    assert(JSON.stringify(result, null, 1).length <= 3650)
+    return result
+  }
+}
+
+const path = 'DESIGN.md'
+const short = 'Use one spot ink. No gradient.'
+const read = await install({ [path]: short, 'examples/DESIGN.md': 'irrelevant' })
+const first = await read()
+assert.equal(first.design_review?.text, short)
+assert.equal(first.content + (await read({ offset: first.next_offset })).content, 'Create a print. ' + '𠮷'.repeat(1900))
+assert.equal((await read({ path })).content, short)
+
+const end = '## 9. Anti-patterns\r\nNever tint photographs.'
+const long = '## Tone\n' + '🎨'.repeat(3200) + '\r\n' + end
+const other = await install({ [path]: long, ...Object.fromEntries(Array.from({ length: 230 }, (_, i) => [`references/${i}.md`, 'x'])) })
+const page = await other()
+assert(page.resources_note)
+assert.equal(page.design_review.text, undefined)
+const last = page.design_review.sections.at(-1)
+assert.equal(last.offset, long.indexOf(end))
+assert.equal((await other({ path, offset: last.offset })).content, end)
+assert.equal((await read()).design_review.text, short)
+assert.equal((await (await install({ 'example/DESIGN.md': short }))()).design_review, undefined)

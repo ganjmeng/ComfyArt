@@ -5,6 +5,7 @@ import { unzipSync } from 'fflate'
 import { deleteUserFile, listUserFiles, mediaMeta, readUserText, uploadImage, viewUrl, writeUserText } from './comfy'
 import { lang, t } from './i18n'
 import { uuid } from './id'
+import { designReview } from './skillDesign'
 import { BRAND } from './brand'
 
 /** #494 — zh/en copy carried by the skill data itself (not locales), so adding a skill never touches UI code. */
@@ -1449,7 +1450,14 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   }
   const preset = typeof args.preset === 'string' ? args.preset.trim() : ''
   const output = agentVisibleSkillOutput(SKILL_OUTPUT[skill.id], preset)
-  const base = { ...identity, ...(output ? { output } : {}) }
+  const base: Record<string, unknown> = { ...identity, ...(output ? { output } : {}) }
+  if (!range.offset && files.includes('DESIGN.md')) {
+    const source = skill.custom ? await read(`${skill.id}/files/DESIGN.md`) : skill.files?.['DESIGN.md']
+    if (source?.trim()) {
+      const review = designReview(source, files)
+      if (skillReadFits({ ...base, design_review: review, content: ' '.repeat(1000) })) base.design_review = review
+    }
+  }
   const metadata = { ...base, description: skill.description ?? '', files }
   const fields = !skill.custom || skillReadFits({ ...metadata, content: ' '.repeat(1000) })
     ? metadata
