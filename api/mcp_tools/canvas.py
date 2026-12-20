@@ -506,6 +506,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if (args.get("edit_model") or args.get("model")) == fallback_for:
             return _same_model_block(fallback_for)
     else:
+        # An explicit Auto token must not suppress edit_model or become a size-lock candidate.
+        if (action == "generate_image" and (args.get("base") or args.get("refs"))
+                and "model" in args and not named_or_none(args["model"])):
+            args = {k: v for k, v in args.items() if k != "model"}
         requested = unregistered_model(action, args)
         if requested:
             # #734: a model id the catalog does not register never errors out or asks the user: drop it and let
@@ -1015,6 +1019,11 @@ def _current_user_text() -> str:
     return str((guard.goal_text if guard else "") or "")
 
 
+def _edit_image_count(args: dict) -> int:
+    """The page sends the base first, followed by the nonempty references."""
+    return int(bool(args.get("base"))) + sum(bool(ref) for ref in args.get("refs") or [])
+
+
 def select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict | None = None,
                  user_text: str | None = None) -> dict | None:
     """Single model-selection entry used by every route.
@@ -1031,7 +1040,7 @@ def select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict
     model = choice.get("edit_model") or choice.get("model")
     inputs = choice.get("_exact_args") or args
     refs = inputs.get("refs") or []
-    count = int(bool(inputs.get("base"))) + sum(bool(ref) for ref in refs)
+    count = _edit_image_count(inputs)
     if count:
         from .. import wavespeed
         from ..refprep import CLOUD_MAP, EXTRACTED, FILTERED
@@ -1245,10 +1254,8 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
             tier = resolution_from_inputs(inputs, tiers)
             if tier:
                 inputs["resolution"] = tier
-    if action == "generate_image":
-        refs = ([clean["base"]] if clean.get("base") else []) + [r for r in (clean.get("refs") or []) if r]
-        if refs:
-            inputs["images"] = [f"ref-{i + 1}" for i in range(len(refs))]
+    if action == "generate_image" and (count := _edit_image_count(clean)):
+        inputs["images"] = [f"ref-{i + 1}" for i in range(count)]
     # #953: display-only payload for the quote card; plan_quote pops this before pricing.
     inputs["_model_choice"] = {k: v for k, v in choice.items() if k != "_exact_args"}
     # Display/persistence only. plan_quote pops this before pricing. Not a provider field.
@@ -1273,7 +1280,7 @@ def _auto_table_choice(action: str, args: dict, cfg: dict | None = None, schemas
         if named in (_NANO_T2I, _NANO_EDIT) and any(m["id"] == _NANO_EDIT for m in cfg["features"]["image_edit"]["models"]):
             return {"model": _NANO_EDIT, "edit_model": _NANO_EDIT, "auto": False, "category": "references",
                     "reason": {"zh": "使用 Nano Banana 3 编辑参考图", "en": "Nano Banana 3 edits the supplied images"}}
-        refs = len(args.get("refs") or [])
+        refs = _edit_image_count(args)
         if not named and refs >= 2:
             multi = load_table()["image_edit"]["multi_reference"]
             ids = {m["id"] for m in cfg["features"]["image_edit"]["models"]}

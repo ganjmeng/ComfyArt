@@ -2,6 +2,7 @@
 the tool result says which model and why (zh + en). All mocked: no page, no WaveSpeed call."""
 import asyncio
 import uuid
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -119,6 +120,23 @@ def test_edit_table_and_one_ref():
 def test_one_base_image_uses_edit_default():
     choice = run("generate_image", prompt="make it blue", base="shape:b")["model_choice"]
     assert choice["model"] == default("image_edit") and "edit_model" not in SENT[-1][1]
+
+
+@pytest.mark.parametrize("options", [{}, {"model": " AUTO ", "size_lock": True}])
+def test_base_and_style_ref_auto_use_multi_reference_in_quote_and_submit(options, monkeypatch):
+    monkeypatch.setattr("ComfyArt.api.wavespeed.catalog", AsyncMock(return_value={}))
+    args = dict(prompt="Restyle the base image", base="shape:b", refs=["shape:r"], ref_modes=["style"], **options)
+    expected = auto_models.load_table()["image_edit"]["multi_reference"]["model"]
+    quoted, inputs = canvas.quote_route("generate_image", args)
+    choice = run("generate_image", **args)["model_choice"]
+    sent = SENT[-1][1]
+
+    assert quoted == expected and len(inputs["images"]) == 2
+    assert "model" not in sent
+    assert choice["auto"] and choice["category"] == "multi_reference"
+    assert choice["model"] == sent["edit_model"] == quoted
+    assert "2 reference images" in choice["note"]
+    assert (sent["base"], sent["refs"], sent["ref_modes"]) == (args["base"], args["refs"], args["ref_modes"])
 
 
 def test_size_locked_one_ref_passes_the_edit_model_to_the_page():
