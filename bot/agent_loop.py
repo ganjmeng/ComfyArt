@@ -1184,6 +1184,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
             return pre
         args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
+        if not pre.from_native_export and pre.candidate_ids:
+            # Filter before the canvas page limit, including every copy, not just estimated placements.
+            args["ids"] = pre.candidate_ids
         if pre.text_replacements:
             args["_verify_texts"] = [
                 {"id": sid, "text": replacement.text,
@@ -1222,7 +1225,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         if pre.from_native_export and (pre.generated or pre.goal.layout_layers):
             # The revision response only contains frames, not their children or generated images.
             try:
-                full, _ = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
+                child_ids = [sid for children in pre.goal.layout_layers.values() for sid in children]
+                ids = list(dict.fromkeys([*pre.candidate_ids, *child_ids]))
+                full, _ = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas",
+                                                        {"ids": ids} if ids else {})
                 shapes = json.loads(full)["shapes"]
             except Exception:
                 return pre

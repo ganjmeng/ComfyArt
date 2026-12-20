@@ -276,6 +276,8 @@ class SelfCheck:
     unavailable_export_ids: list[str] = field(default_factory=list)
     failed_placement_ids: list[str] = field(default_factory=list)
     by_kind: dict = field(default_factory=dict)
+    # The first layer for a file may be off-page. Keep alternatives out of the delivery count.
+    candidate_ids: list[str] = field(default_factory=list, repr=False)
 
     @property
     def from_native_export(self) -> bool:
@@ -946,6 +948,7 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
             # missing output before a pending one, and retain both receipts.
             generated = min(checks, key=lambda sc: (sc.passed, sc.in_flight))
             generated.by_kind = {sc.goal.kind: sc.to_dict() for sc in checks}
+            generated.candidate_ids = list(dict.fromkeys(sid for sc in checks for sid in sc.candidate_ids))
             goal = generated.goal
         else:
             # A brief like "设计一套移动端界面" may name no media kind. Only
@@ -962,6 +965,8 @@ def check(goal_text: str, blocks: list[dict], canvas_ids: Optional[set] = None, 
             return generated
     result = _export_check(native_goal, exports, required, canvas_export_revisions, unavailable_export_ids,
                            generated.generated if generated else 0, live_layers, _failed_placements(blocks or [], exports))
+    if generated:
+        result.candidate_ids = generated.candidate_ids
     result.text_replacements = replacements
     result.unverified_text_ids = [sid for sid in replacements if sid not in (verified_text_ids or ())]
     return result
@@ -1020,6 +1025,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
     asked_input = attempted = False
     attempt_tools = _attempt_tools()
     placed: dict[str, None] = {}
+    candidates: dict[str, None] = {}
     placed_urls: set[str] = set()
     wait_shapes: set[str] = set()
     settled: set[str] = set()
@@ -1076,6 +1082,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
                     continue
                 generated += count
                 if r.get("placed") is not False:
+                    candidates.update(dict.fromkeys(shapes))
                     live = [sid for sid in shapes if sid not in placed and (canvas_ids is None or sid in canvas_ids)]
                     urls = r.get("urls")
                     if not isinstance(urls, list) or not urls:
@@ -1132,6 +1139,8 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
     if canvas_ids is not None:
         ids = [i for i in ids if i in canvas_ids]
         sc.canvas_checked = True
+    candidates.update(dict.fromkeys(ids))
+    sc.candidate_ids = list(candidates)
     sc.placed_ids = ids
     sc.placed = len(ids)
     sc.generated = text_out if goal.kind == "text" else generated

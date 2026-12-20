@@ -736,3 +736,28 @@ async def test_closing_rechecks_live_sources_for_each_output(monkeypatch, store,
     assert res.run["self_check"]["missing"] == 2 - len(expected_ids)
     assert res.run["self_check"]["placed_ids"] == expected_ids
     assert [e.text for e in events if e.t == "delta" and claim in e.text] == ([claim] if passed else [])
+
+
+async def test_delivery_reads_all_candidate_layers_beyond_first_canvas_page(monkeypatch, store):
+    a, copy, b = "shape:a", "shape:copy", "shape:b"
+    urls = ["/api/view?filename=a.png", "/api/view?filename=b.png"]
+    # The original moved to another page. Its copy and B follow 300 unrelated layers.
+    page = [{"id": f"shape:note{i}"} for i in range(300)] + [
+        {"id": copy, "url": urls[0]}, {"id": b, "url": urls[1]}]
+
+    def mcp(name, args, n):
+        if name == "generate_image":
+            return '{"ids":["pair"]}'
+        if name == "wait_generation":
+            return json.dumps({"results": [dict(id="pair", status="done", delivered=2,
+                                                urls=urls, shapes=[a, copy, b])]})
+        assert name == "get_canvas"
+        return json.dumps({"shapes": [s for s in page if "ids" not in args or s["id"] in args["ids"]][:300]})
+
+    rig = Rig(monkeypatch, [calls(("generate_image", {"prompt": "menu", "count": 2})),
+                            calls(("wait_generation", {"ids": ["pair"]})), reply("Ready")], store=store, mcp=mcp)
+    result, events = await rig.send("Generate two images for the menu")
+    assert result.run["self_check"]["placed_ids"] == [copy, b]
+    assert [set(args["ids"]) for name, args in rig.mcp if name == "get_canvas"] == [{a, copy, b}] * 2
+    assert len(rig.paid_mcp()) == 1 and stop_of(result)["code"] == "done"
+    assert [e.text for e in events if e.t == "delta"] == ["Ready"]
