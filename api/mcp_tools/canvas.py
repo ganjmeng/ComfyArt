@@ -336,6 +336,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if "items" in args:
                 raise ValueError("gradient requires a single shape without items")
             _validate_gradient(args["gradient"])
+        # #956 / #957: missing skill/shot/refs must return structured
+        # missingSkillParams before loose-ref resolution can fail as prose.
+        if action == "generate_image":
+            from ..skill_param_guard import preflight
+            blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
+            if blocked_params is not None:
+                return blocked_params
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
@@ -376,28 +383,26 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             args, blocked_multi = multi_angle.prepare(args)
             if blocked_multi is not None:
                 return blocked_multi
-            # #956 / #957: required skill params (portrait skill/shot, packaging refs)
-            # are inferred from the current skill and answered cards, then checked
-            # against the agent args. Missing params are refused here: no submit, no charge.
-            from ..skill_param_guard import preflight
-            blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
-            if blocked_params is not None:
-                return blocked_params
             # portrait-studio (reference run 7fc60c86): no reference photo -> ask for one; no approval, no submit.
             from .. import portrait_studio
             if portrait_studio.missing_reference(args):
                 return portrait_studio.needs_reference_result()
-            if portrait_studio.applies(args):
+            is_portrait = portrait_studio.applies(args)
+            if is_portrait:
                 # One call per image: same reference + person/outfit/background text; only shot size and pose differ.
                 args = portrait_studio.lock_request(args)
-                # portrait-studio set (portrait_studio_plan): the card's outfit / scene and the light and lens
-                # the reply lists, written into this image's prompt (api/mcp_tools/portrait.py).
-                args = portrait_studio.apply_plan(args, str(BOT_CHAT_ID.get() or ""))
             args.pop("shot", None)  # portrait-studio only
             # product-to-packaging (reference run e304e2fa): one call per image; image 1 3:4, later images 4:3.
             from .. import product_packaging
             if product_packaging.applies(args):
                 args = product_packaging.lock_request(args)
+            from ..skill_param_guard import apply_frame_direction
+            replay = {}
+            args = apply_frame_direction(args, replay=replay)
+            if is_portrait:
+                # portrait-studio set (portrait_studio_plan): the card's outfit / scene and the light and lens
+                # the reply lists, written into this image's prompt (api/mcp_tools/portrait.py).
+                args = portrait_studio.apply_plan(args, str(BOT_CHAT_ID.get() or ""), replay=replay)
         fallback_for = str(args.pop("fallback_for", "") or "")
         if approval:
             label = str(args.get("prompt") or args.get("to") or "")[:80]
@@ -411,6 +416,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if (action == "generate_image" and replay and result.get("ids")
+                and not result.get("cancelled") and not result.get("multi_angle_replay")):
+            # The agent needs to distinguish jobs sharing a prompt, including single-image variants.
+            result["requested_frame_direction"] = replay["frame_direction"]
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:
@@ -1333,6 +1342,10 @@ SPECS: dict[str, dict] = {
                                                             "content": {"type": "string", "description": "Required on every new plan. Give every panel one (max 200 characters): only the structures this composition shows, for finals (e.g. 'earcup depth, yokes, headband curve'); no left/right, camera or direction words (rejected). Not used by the preview. A prompt string cannot replace this field."}},
                                                                   "required": ["id", "name", "description", "geometry", "appearance", "content"]}}},
                               "required": ["subject", "purpose", "subject_geometry", "appearance", "panels"]},
+         "frame_direction": {"type": "string", "description":
+             "Optional per-image composition in a set. Keep shared appearance and lighting in prompt. "
+             "Keep the viewpoint, gaze and action within this frame. Do not repeat preset crop boundaries. "
+             "Do not change identity, references or shot size."},
          "shot": {"type": "string", "enum": ["closeup", "half", "three_quarter", "full"],
                   "description": "portrait-studio only: the shot size of this one image"},
          "output_format": {"type": "string", "enum": ["png", "jpeg", "webp", "gif", "svg"]},

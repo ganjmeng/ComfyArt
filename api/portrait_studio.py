@@ -586,7 +586,7 @@ def current_shot() -> str:
     return shots[-1] if shots else SHOT_KEYS[0]
 
 
-def apply_plan(args: dict, chat_id: str) -> dict:
+def apply_plan(args: dict, chat_id: str, *, replay: dict | None = None) -> dict:
     """After lock_request: add the plan's lines to this image's prompt and remember the call for a redo."""
     plan = PLANS.get(chat_id)
     if not plan:
@@ -628,7 +628,12 @@ def apply_plan(args: dict, chat_id: str) -> dict:
         slot = plan["shots"].index(shot) + 1
         if plan.get("subject") is None:
             plan["subject"] = _turn_lock()["subject"]
-        plan["slot_args"][slot] = {k: v for k, v in args.items() if k not in ("near", "frame")}
+        if slot not in plan["images"]:
+            snapshot = {k: v for k, v in args.items() if k not in ("near", "frame")}
+            # Keep structured inputs local. Never parse or resubmit the expanded prompt.
+            if replay and args.get("refs") == plan["refs"]:
+                snapshot["replay"] = replay
+            plan["slot_args"][slot] = snapshot
     return args
 
 
@@ -674,9 +679,14 @@ def redo_args(plan: dict, slot: int, fix: str = "") -> dict:
     """The ONE generate_image call that redoes a slot: same reference, same shot, same subject / outfit /
     scene / light / lens (lock_request + apply_plan rebuild the same prompt), next to the original."""
     subject = plan.get("subject") or plan["prompt"]
-    if fix:
-        subject = f"{subject.rstrip()} Correction for this redo: {fix.strip()}."
+    replay = dict(_slot_sent(plan, slot).get("replay", {}))
+    if fix.strip():
+        if replay.get("frame_direction"):
+            replay["frame_direction"] += f" — Correction for this redo (takes precedence over conflicting details): {fix.strip()}"
+        else:
+            subject = f"{subject.rstrip()} Correction for this redo: {fix.strip()}."
     out = {"prompt": subject, "shot": plan["shots"][slot - 1], "refs": list(plan["refs"]), "skill": SKILL, "count": 1}
+    out.update(replay)
     near = plan["images"].get(slot)
     if near:
         out["near"] = near
