@@ -275,6 +275,7 @@ def test_image_instructions_do_not_invent_color_dates_or_the_title_language():
         assert "in reference order" in text and "assigned role" in text
         assert "requested colors and materials" in text and "surface texture" in text
         assert "scene continuity" in text and "subject or style alone" in text
+        assert "style-only reference" in text and "negative space" in text and "source motifs" in text
         assert "count and placement where visible" in text and "guess hidden details" in text
         assert "keep key details clear of crop edges" in text
         assert "recognize at a glance" in text and "supporting copy" in text

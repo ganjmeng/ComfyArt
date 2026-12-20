@@ -424,7 +424,7 @@ def _view_canvas_key(name: str, args: dict) -> str:
     return f"view:{size}:" + json.dumps(targets, separators=(",", ":"))
 
 
-def _crop_readback(args: dict, reply: dict, image: str):
+def _crop_readback(args: dict, reply: dict, image: str, *, review: bool):
     """Validate source geometry at any preview size. Fingerprint only full-resolution pixels."""
     from PIL import Image
 
@@ -450,8 +450,13 @@ def _crop_readback(args: dict, reply: dict, image: str):
             if png.size != size:
                 return None
             png.load()
-            digest = hashlib.sha256(png.convert("RGBA").tobytes()).digest() if size == (w, h) else None
-            return (target, sw, sh, x, y, w, h), digest
+            key = (target, sw, sh, x, y, w, h)
+            if size != (w, h):
+                return key, None, None
+            from ..api.bot_media import similar_marks
+
+            rgba = png.convert("RGBA")
+            return key, hashlib.sha256(rgba.tobytes()).digest(), similar_marks(rgba, x, y) if review else None
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return None
 
@@ -499,7 +504,91 @@ def _review_batches(images: list[str], *, overlap: bool = True) -> list[dict]:
     return steps
 
 
-def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) -> str:
+# Only retain the canvas handles sent in this turn. A role describes a request,
+# not proof that the provider used a particular image or preserved its contents.
+_ReviewInputs = dict[str, tuple[list[str], list[str]] | None]
+
+
+def _canvas_handle(value: object) -> bool:
+    return isinstance(value, str) and bool(re.fullmatch(r"shape:[A-Za-z0-9_-]{1,128}", value))
+
+
+def _remember_review_inputs(index: _ReviewInputs, args: dict, raw: str) -> None:
+    data = _json_obj(raw) or {}
+    jobs = data.get("ids")
+    if not isinstance(jobs, list) or len(jobs) != 1 or not _canvas_handle(jobs[0]):
+        return
+    job = jobs[0]
+    # Never reassign a recycled job ID, even when the second call had no refs.
+    duplicate = job in index
+    index[job] = None
+    if (duplicate or data.get("error") or data.get("cancelled") or data.get("submitted") is False
+            or data.get("started") is False or data.get("generation_succeeded") is False
+            or data.get("status") not in (None, "submitted", "running", "done")):
+        return
+    refs = args.get("refs", [])
+    modes = args.get("ref_modes", [])
+    if not isinstance(refs, list) or not isinstance(modes, list) or len(refs) > 5:
+        return
+    if modes and (len(modes) != len(refs) or any(m not in ("content", "style", "composition") for m in modes)):
+        return
+    ids = ([args["base"]] if args.get("base") else []) + refs
+    if (not 1 <= len(ids) <= 5 or not all(map(_canvas_handle, ids))
+            or job in ids or len(set(ids)) != len(ids)):
+        return
+    roles = (["base"] if args.get("base") else []) + (modes or ["reference"] * len(refs))
+    index[job] = ids, roles
+
+
+def _review_comparison(data: dict, index: _ReviewInputs, outputs: list[str], lang: str) -> str | None:
+    """One shared reference set, one distinct placed image per submitted job."""
+    rows = data["results"]
+    if len(rows) != len(outputs) or not 1 <= len(outputs) <= 5:
+        return None
+    # outputs are deduplicated in receipt order. Reject ambiguous joins rather
+    # than guessing a source from submission order or the first visible shape.
+    jobs = set()
+    shared = None
+    for row, output in zip(rows, outputs):
+        if not isinstance(row, dict):
+            return None
+        job = row.get("id")
+        if (not _canvas_handle(job) or job in jobs or row.get("job_id", job) != job
+                or type(row.get("delivered")) is not int or row["delivered"] != 1
+                or row.get("generation_succeeded") is not True or row.get("cancelled") or row.get("error")
+                or row.get("shapes") != [output] or row.get("shape_id", output) != output
+                or not _canvas_handle(output)):
+            return None
+        inputs = index.get(job)
+        if not inputs or (shared and shared != inputs):
+            return None
+        jobs.add(job)
+        shared = inputs
+    ids, roles = shared
+    tiles = ids + outputs
+    if len(tiles) > 6 or len(set(tiles)) != len(tiles) or not jobs.isdisjoint(tiles):
+        return None
+    args = {"ids": tiles, "contact_sheet": True}
+    if len(tiles) > 4:
+        args["max_px"] = 1536  # Three columns, same per-tile budget as review_next.
+    hint = (
+        " 需对照时可改用 review_compare，按 review_roles 核对当前画布。用途来自请求，非保真证明。"
+        "延展前逐张对照原件与设计稿，分清必须保留的细节和允许的变化。核对可见连接、间距和方向，"
+        "不要把反复出现的偏差当作保真。美感另评。看不到参考时仅查成品，保真待验。"
+        if lang == "zh" else
+        " If comparison is needed, use review_compare instead. review_roles are requested uses, not proof. "
+        "Before extending, compare each output to its sources. Separate required features from allowed changes. "
+        "Check visible connections, gaps and orientation. Repeated drift is not fidelity. Judge aesthetics separately. "
+        "If references are unavailable, inspect only the output and leave fidelity unverified."
+    )
+    compared = dict(data, review_hint=data["review_hint"] + hint, review_roles=roles + ["output"] * len(outputs),
+                    review_compare={"name": "view_canvas", "arguments": args})
+    packed = json.dumps(compared, ensure_ascii=False, separators=(",", ":"))
+    return packed if len(packed) <= TOOL_RESULT_CAP else None
+
+
+def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False,
+                           review_inputs: Optional[_ReviewInputs] = None) -> str:
     """#1051: when wait_generation places new shapes on canvas, attach a general refs_hint in JSON."""
     try:
         data = json.loads(raw)
@@ -568,12 +657,17 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             " If allowed, check unseen outputs against the brief in order using review_next "
             "then review_more if present. Flag unverified items."
         )
-        # Never truncate an otherwise usable receipt to fit optional guidance.
+        # Establish the normal delivery receipt first. Long prompts may already
+        # have been omitted, but never drop extra fields to fit a comparison.
         suggested = json.dumps(data, ensure_ascii=False)
-        if len(suggested) <= TOOL_RESULT_CAP:
+        if len(suggested) > TOOL_RESULT_CAP:
+            suggested = _compact_wait_result(suggested)
+            if suggested and review_inputs:
+                data = json.loads(suggested)
+        if suggested:
+            if review_inputs and (comparison := _review_comparison(data, review_inputs, images, lang)):
+                return comparison
             return suggested
-        if packed := _compact_wait_result(suggested):
-            return packed
         if len(images) > 1:
             # The action and the actual job bindings matter more than the long examples.
             brief = dict(data, refs_hint=(
@@ -2222,6 +2316,52 @@ def _user_content(text: str, attachments: Optional[list[dict]]):
 
 KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM each round
 _TOOL_IMAGES_PREFIX = "Images returned by "
+_VIEW_CALL_ID = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
+
+
+def _view_call_label(call_id: str, position: int) -> str:
+    """After grouping and pruning, not every tool reply has a matching image."""
+    if isinstance(call_id, str) and _VIEW_CALL_ID.fullmatch(call_id):
+        return f"tool_call_id={call_id}"
+    return f"Tool call #{position} in this batch."
+
+
+def _crop_label(key: tuple) -> str | None:
+    target, _, _, x, y, w, h = key
+    return f"{target} ({x},{y}) {w}x{h}" if _canvas_handle(target) else None
+
+
+def _review_sheet(items: list[dict]) -> dict | None:
+    """Bind each crop to its shape and source origin, even for two reads of one shape."""
+    from ..api.bot_media import planner_crop_sheet
+
+    labels, pixels = [], []
+    grids = {}
+    for item in items:
+        key, image = item["review_crop"]
+        label = _crop_label(key)
+        if not label or grids.setdefault(key[0], key[1:3]) != key[1:3]:
+            return None
+        labels.append(label)
+        pixels.append(base64.b64decode(image.split(",", 1)[1]))
+    try:
+        sheet = planner_crop_sheet(*pixels)
+    except (OSError, MemoryError):
+        return None  # Individual previews remain available.
+    if sheet is None:
+        return None
+    order, url, sizes = sheet
+    # The same region may be requested at different scales. Label the pixels
+    # reaching the model, including any planner-side reduction.
+    for i, (width, height) in enumerate(sizes):
+        if (width, height) != items[i]["review_crop"][0][-2:]:
+            labels[i] += f" at {width}x{height}"
+    calls = ", ".join(_view_call_label(item["id"], i) for i, item in enumerate(items, 1))
+    caption = f"{_TOOL_IMAGES_PREFIX}view_canvas, {order} ({calls}) by source (x,y): " + ", ".join(labels)
+    return {"role": "user", "content": [
+        {"type": "text", "text": caption},
+        {"type": "image_url", "image_url": {"url": url}},
+    ]}
 
 
 def _tool_image_parts(message: dict) -> list[dict] | None:
@@ -2230,6 +2370,63 @@ def _tool_image_parts(message: dict) -> list[dict] | None:
             and str(content[0].get("text", "")).startswith(_TOOL_IMAGES_PREFIX)):
         return content
     return None
+
+
+def _prior_crops(pending, messages, previews, viewed, current):
+    """Extend only the last visible 1:1 sheet. An edit, refit or intervening tool breaks the chain."""
+    if not pending or not previews or len(messages) < 2:
+        return []
+    part, prior = pending
+    keys, latest = previews[-1]
+    previous = _tool_image_parts(messages[-2])  # Immediately before this assistant's tool call.
+    if (latest is not part or not viewed.issuperset(keys)
+            or not previous or len(previous) != 2 or previous[1] is not part):
+        return []
+    key = current["review_crop"][0]
+    for entry in prior:
+        other = entry["review_crop"][0]
+        # Each shape has its own source grid. Reject a changed grid even on A → B → A.
+        if other[0] == key[0] and other[1:3] != key[1:3]:
+            return []
+        if other == key or entry["id"] == current["id"]:
+            return []
+    return prior
+
+
+def _retain_comparison_crop(parsed, chunks, messages, previews, keep, lang):
+    """A fresh crop would evict its requested partner. Move the original preview as a unit."""
+    if len(previews) != keep or keep < 2 or not any("review_crop" in item for item in parsed):
+        return
+    # Interleaved context must neither edit the canvas nor consume an image slot.
+    views = []
+    for item, chunk in zip(parsed, chunks):
+        name = _tool_base(item["name"])
+        if name == "view_canvas":
+            views.append((item, chunk))
+        elif name not in _NON_CANVAS_WRITE_TOOLS or not chunk or len(chunk) != 1:
+            return
+    if len(views) != 2:
+        return
+    cached = next(((item["cached_crop"], ch) for item, ch in views if "cached_crop" in item), None)
+    if not cached:
+        return
+    key, replies = cached
+    keys, part = previews[0]
+    if key not in keys or any(key in newer for newer, _ in previews[1:]):
+        return
+    # Reuse the exact caption and pixels, including the other members of a crop sheet.
+    # The screenshot cap omits the old occurrence without changing earlier requests.
+    for message in reversed(messages):
+        parts = _tool_image_parts(message)
+        if parts and len(parts) == 2 and parts[1] is part:
+            position = f"{keys.index(key) + 1}/{len(keys)}"
+            replies[0]["content"] = (
+                f"[unchanged] 已复用下方第一张预览中的第 {position} 个局部。" if lang == "zh"
+                else f"[unchanged] Reused crop {position} in the first preview below."
+            )
+            messages.append(message)
+            previews.append(previews.pop(0))
+            return
 
 
 def _group_tool_replies(messages: list[dict]) -> list[dict]:
@@ -3202,7 +3399,8 @@ class LocalLlmProvider(AgentProvider):
     async def _emit_mcp(self, item: dict, *, session, turn, emit, handle,
                         done: list, lang: str, skill_cache: dict, llm_model: str,
                         run=None, cache_hits: int = 0,
-                        viewed_canvas: Optional[set] = None, crop_baselines: Optional[dict] = None) -> list[dict]:
+                        viewed_canvas: Optional[set] = None, crop_baselines: Optional[dict] = None,
+                        review_inputs: Optional[_ReviewInputs] = None) -> list[dict]:
         """Run one real MCP tool and return the chat messages for it. Emits the tool row."""
         name, args, tc_id = item["name"], item["args"], item["id"]
         skill_key = item["skill_key"]
@@ -3247,6 +3445,9 @@ class LocalLlmProvider(AgentProvider):
         if name == "skill" and args.get("action") == "save":
             # A save can change a name alias or update storage before its reply arrives.
             skill_cache.clear()
+        if viewed_canvas is not None and _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
+            # A write may land even if its receipt times out. Keep the pixel baseline for comparison.
+            viewed_canvas.clear()
         try:
             async with lease_heartbeat(run if (run is not None and not cached and not view_unchanged) else None):
                 if cached:
@@ -3257,7 +3458,8 @@ class LocalLlmProvider(AgentProvider):
                     note = _CACHED_SKILL_NOTE["zh" if lang == "zh" else "en"]
                     result_text = note + skill_cache[skill_key]
                 elif view_unchanged:
-                    # Skip repeat views at a scale already inspected.
+                    if view_key.startswith("crop:"):
+                        item["cached_crop"] = view_key
                     _log.info("[ComfyArt/agent] view_canvas unchanged, skipping image attach: %s", view_key)
                     result_text = _VIEW_CANVAS_UNCHANGED_NOTE["zh" if lang == "zh" else "en"]
                 elif name == "wait_generation":
@@ -3265,6 +3467,7 @@ class LocalLlmProvider(AgentProvider):
                         session, turn.mcp_endpoint, args, llm_model, handle)
                     result_text = _append_wait_refs_hint(
                         result_text, lang, review=turn.user_text.startswith("[Review: ON]\n\n"),
+                        review_inputs=review_inputs,
                     )
                 else:
                     result_text, images = await self._mcp_call_tool(
@@ -3282,11 +3485,21 @@ class LocalLlmProvider(AgentProvider):
             result_text, user_notice = explained
             tool_failed = True
         successful_tool = not tool_failed and not result_text.lstrip().startswith(("[tool error]", "[error]"))
+        if (name == "generate_image" and successful_tool and review_inputs is not None
+                and turn.user_text.startswith("[Review: ON]\n\n")):
+            _remember_review_inputs(review_inputs, args, result_text)
         if (crop_baselines is not None and successful_tool and view_key.startswith("crop:")
                 and len(images) == 1 and (reply := _json_obj(result_text))):
-            sample = await asyncio.to_thread(_crop_readback, args, reply, images[0])
+            review = turn.user_text.startswith("[Review: ON]\n\n")
+            sample = await asyncio.to_thread(_crop_readback, args, reply, images[0], review=review)
             if sample is not None:
-                key, digest = sample
+                key, digest, marks = sample
+                if review:
+                    item["review_crop"] = (key, images[0])
+                    from ..api.bot_media import PLANNER_LONG_EDGE
+                    item["native_crop"] = digest is not None and max(key[-2:]) <= PLANNER_LONG_EDGE
+                    if marks:
+                        reply["similar_marks"] = marks
                 from ..api.mcp_tools.canvas import crop_measurements
                 reply.update(crop_measurements(*key[1:]))
                 # A canvas edit invalidates preview deduplication, but keep the first sample this turn.
@@ -3299,11 +3512,8 @@ class LocalLlmProvider(AgentProvider):
                 result_text = json.dumps(reply, ensure_ascii=False)
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
-        if viewed_canvas is not None and successful_tool and not view_unchanged:
-            if view_key and images:
-                viewed_canvas.add(view_key)
-            elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
-                viewed_canvas.clear()
+        if viewed_canvas is not None and successful_tool and view_key and images:
+            viewed_canvas.add(view_key)
         if not cached:
             done.append(_step_label(name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)
@@ -3324,8 +3534,12 @@ class LocalLlmProvider(AgentProvider):
             await emit(BotEvent(t="notify", text=user_notice))
         out = [{"role": "tool", "tool_call_id": tc_id or name, "content": result_text}]
         if images:
+            caption = f"{_TOOL_IMAGES_PREFIX}{name}:"
+            if (item.get("native_crop") and isinstance(tc_id, str) and _VIEW_CALL_ID.fullmatch(tc_id)
+                    and (label := _crop_label(item["review_crop"][0]))):
+                caption += f" tool_call_id={tc_id}, source (x,y) {label}"
             out.append({"role": "user", "content": [
-                {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
+                {"type": "text", "text": caption},
                 *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
             ]})
         return out
@@ -3473,8 +3687,8 @@ class LocalLlmProvider(AgentProvider):
         if previews:
             retained = {id(part) for message in messages for part in _tool_image_parts(message) or ()
                         if part.get("type") == "image_url"}
-            previews[:] = [(key, part) for key, part in previews if id(part) in retained]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            previews[:] = [(keys, part) for keys, part in previews if id(part) in retained]
+            viewed_canvas.intersection_update(key for keys, _ in previews for key in keys)
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
@@ -3488,7 +3702,8 @@ class LocalLlmProvider(AgentProvider):
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
-                viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
+                viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}),
+                review_inputs=loop.setdefault("review_inputs", {}))
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
@@ -3841,18 +4056,45 @@ class LocalLlmProvider(AgentProvider):
 
         # All tools and batches share one screenshot cap. Only intersect:
         # a retained screenshot must never restore a view invalidated by a write.
-        for item, ch in zip(parsed, chunks):
-            if ch:
-                messages.extend(ch)
-                for message in ch:
-                    parts = _tool_image_parts(message)
-                    if parts:
-                        key = _view_canvas_key(item["name"], item["args"])
-                        previews.extend((key, part) for part in parts if part.get("type") == "image_url")
+        pending = loop.pop("serial_crops", None)
+        series, prior_keys, sheet = [], (), None
+        if (len(parsed) == 1 and parsed[0].get("native_crop")
+                and isinstance(parsed[0]["id"], str) and _VIEW_CALL_ID.fullmatch(parsed[0]["id"])):
+            current = {"id": parsed[0]["id"], "review_crop": parsed[0]["review_crop"]}
+            prior = _prior_crops(pending, messages, previews, viewed_canvas, current)
+            series = [current]
+            if prior:
+                # Rebuild from the validated PNGs, never from a re-encoded sheet.
+                sheet = await asyncio.to_thread(_review_sheet, prior + series)
+                if sheet:
+                    series = prior + series
+                    prior_keys, _ = previews.pop()
+                    # Keep all tool receipts and indices intact. Do not mutate a sent message.
+                    note = f"{_TOOL_IMAGES_PREFIX}view_canvas: included in the next crop sheet."
+                    messages[-2] = {"role": "user", "content": [{"type": "text", "text": note}]}
+        elif len(parsed) in (2, 3) and all("review_crop" in item for item in parsed):
+            sheet = await asyncio.to_thread(_review_sheet, parsed)
         keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
+        if sheet:
+            messages.extend(ch[0] for ch in chunks)
+            messages.append(sheet)
+            batch = tuple(_view_canvas_key(item["name"], item["args"]) for item in parsed)
+            previews.append((prior_keys + batch, sheet["content"][1]))
+        else:
+            _retain_comparison_crop(parsed, chunks, messages, previews, keep, lang)
+            for item, ch in zip(parsed, chunks):
+                if ch:
+                    messages.extend(ch)
+                    for message in ch:
+                        parts = _tool_image_parts(message)
+                        if parts:
+                            key = _view_canvas_key(item["name"], item["args"])
+                            previews.extend(((key,), part) for part in parts if part.get("type") == "image_url")
         if len(previews) > keep:
             del previews[:len(previews) - keep]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            viewed_canvas.intersection_update(key for keys, _ in previews for key in keys)
+        if previews and 0 < len(series) < 3:
+            loop["serial_crops"] = (previews[-1][1], series)
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"
