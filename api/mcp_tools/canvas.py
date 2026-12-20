@@ -1337,7 +1337,10 @@ SPECS: dict[str, dict] = {
                   "description": "portrait-studio only: the shot size of this one image"},
          "output_format": {"type": "string", "enum": ["png", "jpeg", "webp", "gif", "svg"]},
          "frame_count": {"type": "integer"}, "frame_duration_ms": {"type": "integer"},
-         "complexity": {"type": "string", "enum": ["low", "medium", "high"]},
+         "complexity": {"type": "string", "enum": ["low", "medium", "high"],
+                        "description": "GPT Image 2.6 planning effort before drawing or editing. "
+                                       "Leave unset for the model default unless the user specifies effort. "
+                                       "Describe visual simplicity or detail in the prompt."},
          "banner_stage": {"type": "string", "enum": ["board", "base", "direct"],
                           "description": "youtube-channel-banner only: board (three-direction board), base (text-free "
                                          "base for compose_banner_text) or direct (model draws the text). "
