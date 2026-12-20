@@ -3,6 +3,7 @@ import { FrameShapeUtil, Vec, type Editor, type SvgExportContext, type TLFrameSh
 
 import { t } from '../i18n'
 import { canvasBlob } from '../canvasBlob'
+import { portableSvgText } from '../svgText'
 
 export interface ArtboardStyle { fill?: string; stroke?: string; radius?: number }
 
@@ -16,6 +17,12 @@ type ImageOpts = NonNullable<Parameters<Editor['toImage']>[1]>
 const MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' } as const
 
 export async function exportImage(editor: Editor, ids: TLShapeId[], opts: ImageOpts) {
+  const result = await renderImage(editor, ids, opts)
+  if (opts.format !== 'svg') return result
+  return { ...result, blob: await portableSvgText(editor, result.blob) }
+}
+
+async function renderImage(editor: Editor, ids: TLShapeId[], opts: ImageOpts) {
   const frame = ids.length === 1 ? editor.getShape(ids[0]) : null
   const style = frame?.type === 'frame' ? artboardStyle(frame as TLFrameShape) : {}
   if (!frame || (!style.fill && !style.stroke && !style.radius)) return editor.toImage(ids, opts)
