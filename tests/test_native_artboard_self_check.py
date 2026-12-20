@@ -1049,11 +1049,18 @@ def test_motif_requires_explicit_subject_and_current_layer_evidence():
     assert check(goal, export_blocks(), canvas_export_revisions=missing).passed
 
 
+FRENCH_TITLE_PROMPT = (
+    "仅用原生形状和可编辑文字。制作一张横幅，画面只用法语。标题写«\u202fNuit d’été\u202f»。导出画板为 1× PNG。"
+)
+
+
 @pytest.mark.parametrize(("prompt", "created", "attempt", "passed"), [
     pytest.param('Use only native shapes and editable text. Create one banner. Title: "Juniper Signal". '
                  "Export the artboard as a 1× PNG.", True, None, False, id="missing-english-title"),
     pytest.param("仅用原生形状和可编辑文字。制作一张横幅。标题写「雨杉信标」。"
                  "导出画板为 1× PNG。", True, "雨衫信标", False, id="misspelled-chinese-title"),
+    pytest.param(FRENCH_TITLE_PROMPT, True, "夏夜", False, id="french-guillemet-title-translated"),
+    pytest.param(FRENCH_TITLE_PROMPT, True, "Nuit d’été", True, id="french-guillemet-title-verified"),
     pytest.param('Use only native shapes and editable text. Create one banner. Title example: "Juniper Signal". '
                  "Export the artboard as a 1× PNG.", True, None, True, id="quoted-example"),
     pytest.param('Use only native shapes and editable text. Title: "A" or "B". Export the artboard as PNG.',
@@ -1065,6 +1072,7 @@ def test_motif_requires_explicit_subject_and_current_layer_evidence():
 ])
 def test_native_export_requires_an_assigned_editable_title(prompt, created, attempt, passed):
     blocks = []
+    title_id = "shape:assigned-title"
     if created:
         blocks.extend([
             {"type": "tool_use", "name": "create_frame", "id": "create",
@@ -1076,11 +1084,14 @@ def test_native_export_requires_an_assigned_editable_title(prompt, created, atte
         blocks.extend([
             {"type": "tool_use", "name": "add_text", "id": "title", "input": {"frame": FRAME, "text": attempt}},
             {"type": "tool_result", "name": "add_text", "id": "title", "status": "success",
-             "text": json.dumps({"id": "shape:misspelled-title"})},
+             "text": json.dumps({"id": title_id})},
         ])
-    result = check(prompt, blocks + export_blocks(), canvas_export_revisions=LIVE)
+    verified = {title_id} if passed and attempt is not None else None
+    result = check(prompt, blocks + export_blocks(), canvas_export_revisions=LIVE, verified_text_ids=verified)
     assert result.from_native_export and result.exported_artboards == 1 and result.canvas_checked
     assert (result.failed_text_frame_ids, result.passed) == ([] if passed else [FRAME], passed)
+    if verified:
+        assert result.text_replacements == {title_id: TextReplacement(attempt, FRAME)}
 
 
 @pytest.mark.parametrize("case", ["ignored", "not-reexported", "unverified", "corrected"])

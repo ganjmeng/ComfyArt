@@ -1,13 +1,19 @@
 from .agent_host import COMFY_MCP_ALLOWED_TOOLS, AgentHost  # noqa: F401  (re-exported)
 from .bot_asks import DELIVERY_NOTE
 
+_ARTWORK_COPY = (
+    "For visible text, the requested artwork language overrides chat and skill defaults. "
+    "Preserve supplied copy, including accents, unless asked to translate or revise it. "
+    "For new copy with no language specified, follow the user's language. "
+    "Only pair languages (e.g. 标志 / LOGO) when the brief calls for it. "
+)
+
 # Shared image-prompt rules. Not a brand brief and not an output lock.
 IMAGE_PROMPT_RULES = (
     "Do not invent hex or other color values when none were provided. "
-    "Titles follow the user's language; use Chinese/English side by side when needed "
-    "(e.g. 标志 / LOGO). "
-    "Do not invent dates or other facts that were not provided. "
-    "Preserve supplied copy. Leave space for missing contact details or QR artwork instead of "
+    + _ARTWORK_COPY
+    + "Do not invent dates or other facts that were not provided. "
+    "Leave space for missing contact details or QR artwork instead of "
     "inventing them. Clearly mark any requested sample data. "
     "For a follow-up view, reuse the actual canvas image ID in refs even if no new image is attached. "
     "When preserving a subject, inspect the reference before drafting. Name small distinctive fittings, "
@@ -145,7 +151,7 @@ _MEDIA_TOOLS = (
     "Do not resubmit a paid tool on the same model after that call fails.\n"
     "- Create: list_models gives model ids; generate_image / generate_video "
     "return ids right away, then call wait_generation with those ids to get the "
-    "placed image or video shape ids. Write generation prompts in detailed "
+    "placed image or video shape ids. Describe the scene in detailed "
     "English. " + IMAGE_PROMPT_RULES + " Pass refs (image shape ids) when the result must follow existing "
     "images — including follow-up views, back panels, detail shots, or lifestyle and scene extensions of a "
     "design already generated on the canvas, pass the hero design's image shape id in refs so brand marks, "
@@ -299,7 +305,8 @@ _GENERATION_REVIEW = (
     "For 实质审图, first inspect the delivered output once if its pixels are not already visible "
     "and inspection is permitted: view_canvas with ids from the result's shapes for images, "
     "or view_video with the returned video URL. Compare visible details with the brief, including "
-    "framing, text and requested proportions. "
+    "framing, text and requested proportions. Check visible copy for wrong languages, missing accents "
+    "or unrequested translations. "
     "For a seamless loop, check the transition with view_video(url, loop_boundary=true). "
     "Compare the last and first frames against their neighbors for jumps in text, light and position. "
     "Still samples alone cannot confirm smooth playback. "
@@ -431,8 +438,9 @@ NATIVE_ARTBOARD_GUIDE = (
     "then the frame in ids. Use each source’s own pixel coordinates. Fix discrepancies and recheck. "
     "Apply the visual guidance. Do not quote, generate or call paid tools. "
     "Create each frame at the requested size, then use its returned id as frame on every child layer. "
-    "Use coordinates relative to that frame. Preserve the requested wording exactly. "
-    "Build a clear visual hierarchy with deliberate alignment, contrast and negative space. "
+    "Use coordinates relative to that frame. "
+    + _ARTWORK_COPY
+    + "Build a clear visual hierarchy with deliberate alignment, contrast and negative space. "
     "Check the layout with get_canvas and inspect the current frame with view_canvas. "
     "For a small-size proof, use thumbnail_width or thumbnail_max_width with the whole frame. "
     "For exact colors, include sample_points in overview pixels. Compare with the reference, "

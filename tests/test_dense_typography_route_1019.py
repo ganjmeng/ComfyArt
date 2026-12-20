@@ -20,7 +20,7 @@ from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID, GUARD_CHAT_ID
 from ComfyArt.api.mcp_tools.canvas import SPECS, quote_route, select_model
 from ComfyArt.api.skill_size import RATIO_MODE
 from ComfyArt.api.wavespeed import load_config
-from ComfyArt.bot.guide import AGENT_GUIDE, IMAGE_PROMPT_RULES
+from ComfyArt.bot.guide import AGENT_GUIDE, IMAGE_PROMPT_RULES, NATIVE_ARTBOARD_GUIDE
 from ComfyArt.bot.plan_quote import build_quote
 from ComfyArt.bot.skill_output import OUTPUTS, apply_generate
 
@@ -265,7 +265,8 @@ def test_submit_uses_the_same_model_the_quote_priced(monkeypatch):
 def test_image_instructions_do_not_invent_color_dates_or_the_title_language():
     for text in (IMAGE_PROMPT_RULES, AGENT_GUIDE, SPECS["generate_image"]["description"]):
         assert "Do not invent hex or other color values when none were provided." in text
-        assert "标志 / LOGO" in text
+        assert "requested artwork language overrides chat and skill defaults" in text
+        assert "标志 / LOGO" in text and "when the brief calls for it" in text
         assert "Do not invent dates or other facts that were not provided." in text
         assert "missing contact details or QR artwork" in text and "requested sample data" in text
         assert "distinct views" in text and "action fully visible" in text
@@ -284,6 +285,7 @@ def test_image_instructions_do_not_invent_color_dates_or_the_title_language():
         assert "preserves identifying colors unless the user asked to change them" in text
         assert "reserved space by edge and extent, using confirmed proportions" in text
         assert "width fraction times height fraction" in text and "check all four margins" in text
+    assert "requested artwork language overrides chat and skill defaults" in NATIVE_ARTBOARD_GUIDE
     # These lines are the shared prompt, not a brand brief or a lock.
     assert "STRUCTURE LOCK" not in IMAGE_PROMPT_RULES
     assert "brand-identity" not in IMAGE_PROMPT_RULES
