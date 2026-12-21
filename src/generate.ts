@@ -344,7 +344,7 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     // Sunburst has no size/width/height; the submitted fields are resolution + aspect_ratio.
     const pinnedRes = imageTier(shape, route ? route.target : model.id)
     return images.length
-      ? wsBuilt({ feature: 'image_edit', model: editModel, prompt, images, width, height, ...pinnedRes, seed, negative_prompt, png: transparent, params: nativeAlpha ? nanoRasterParams(shape) : undefined, prep: refPrep.some(Boolean) ? refPrep : undefined, ...sizeLock, ...opaque })
+      ? wsBuilt({ feature: 'image_edit', model: editModel, prompt, images, width, height, ...pinnedRes, seed, negative_prompt, png: transparent, params: editParams(shape, route), prep: refPrep.some(Boolean) ? refPrep : undefined, ...sizeLock, ...opaque })
       : wsBuilt({ feature: 'text_to_image', model: model.auto ? undefined : model.id, prompt, params: imageParams(shape, model, null, svgSpec(shape.meta)), width, height, ...pinnedRes, seed: seedOf(shape) ?? undefined, negative_prompt, png: transparent, ...sizeLock, ...opaque })
   }
   // local diffusion models are gone: cloud image models are handled above
@@ -478,17 +478,32 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
   const editModel = route?.editModel
   const pinnedRes = imageTier(shape, route ? route.target : model.id)
   return images.length
-    ? { feature: 'image_edit', model: editModel, width, height, images, ...pinnedRes, ...(route?.target === NANO_EDIT ? { params: nanoRasterParams(shape) } : {}) }
+    ? { feature: 'image_edit', model: editModel, width, height, images, ...pinnedRes, params: editParams(shape, route) }
     : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
 }
 
-function imageParams(shape: GeneratorShape, model: { qualities?: string[]; complexities?: string[] } | null | undefined, gif: GifSpec | null, svg: SvgSpec | null = null): Record<string, unknown> | undefined {
-  const params: Record<string, unknown> = {}
-  if (!gif && !svg && shape.props.workflow === NANO_IMAGE) Object.assign(params, nanoRasterParams(shape))
+// A skill can pin a GPT 2.6 endpoint outside the installed picker. Prefer its
+// declared levels whenever present, including an explicitly empty list.
+function complexityParams(shape: GeneratorShape, model?: ModelDef, target = model?.id) {
+  const value = shape.meta.complexity
+  const levels = model?.complexities ?? (target?.startsWith('openai/gpt-image-2.6-') ? ['low', 'medium', 'high'] : [])
+  return typeof value === 'string' && levels.includes(value) ? { complexity: value } : undefined
+}
+
+// Use the actual edit endpoint for both estimate and submit. Do not inherit
+// the primary generator's quality tier or a different model's raster settings.
+function editParams(shape: GeneratorShape, route: ReturnType<typeof editRoute> | undefined) {
+  return route?.target === NANO_EDIT ? nanoRasterParams(shape) : complexityParams(shape, route?.endpoint, route?.target)
+}
+
+function imageParams(shape: GeneratorShape, model: ModelDef, gif: GifSpec | null, svg: SvgSpec | null = null): Record<string, unknown> | undefined {
+  const target = gif ? gifModelId(model.id) : svg ? svgModelId(model.id) : model.id
+  const endpoint = model.auto && !gif && !svg ? defaultOf('text_to_image', FEATURE_MODELS.text_to_image ?? [])
+    : target === model.id ? model : modelOf(target)
+  const params: Record<string, unknown> = { ...complexityParams(shape, endpoint, endpoint?.id ?? target) }
+  if (target === NANO_IMAGE) Object.assign(params, nanoRasterParams(shape))
   // #189: quality is sent only when the user picked a tier the schema lists. 'standard' (the card default) is not a tier.
   if (model?.qualities?.includes(shape.props.quality)) params.quality = shape.props.quality
-  const complexity = shape.meta.complexity
-  if (typeof complexity === 'string' && complexity && (model?.complexities?.includes(complexity) || ['low', 'medium', 'high'].includes(complexity))) params.complexity = complexity
   if (gif) Object.assign(params, gif)
   if (svg) params.output_format = 'svg'
   return Object.keys(params).length ? params : undefined
