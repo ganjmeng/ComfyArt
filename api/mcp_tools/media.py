@@ -79,6 +79,8 @@ async def _view_video(args: dict) -> dict:
         result["loop_cut_after"] = len(frames) // 2
         if region := await asyncio.to_thread(loop_change, frames):
             result["loop_change"] = region
+        if color := await asyncio.to_thread(loop_change, frames, chroma=True):
+            result["loop_color_change"] = color
     return result
 
 
@@ -99,6 +101,8 @@ TOOLS: dict[str, dict] = {
             "Optional loop_change locates the 8x8 grid cell with the largest increase over both neighbors "
             "(left/top/right/bottom in full-resolution displayed pixels after quarter turns and mirrors, "
             "mean absolute luma changes 0-255 before/cut/after). "
+            "Optional loop_color_change independently locates the largest such jump in Cb or Cr "
+            "(same fields, channel names the measured chroma band). Inspect this box even if luma is steady. "
             "For suspected single-frame flicker use transient=true with url and optional crop only "
             "(3-900 frames). Scan all interior frames for a local change that immediately reverses. "
             "Returns before/candidate/after, frames_scanned, strongest 8x8 grid box_px on the full frame "
@@ -106,7 +110,7 @@ TOOLS: dict[str, dict] = {
             "For any mode, inspect the whole frame first. source_px gives its displayed width and height "
             "when constant. Optional crop selects the same detail before resizing, in those pixels from "
             "the top left. crop_px gives left/top/right/bottom, right and bottom exclusive. "
-            "loop_change always measures full frames and can fall outside the crop. "
+            "Both loop measurements use full frames and can fall outside the crop. "
             "Check the pixels: motion can also cause a change."),
         "inputSchema": {"type": "object", "properties": {
             "url": {"type": "string"}, "loop_boundary": {"type": "boolean"}, "frames": {"type": "integer"},

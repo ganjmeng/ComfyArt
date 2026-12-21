@@ -319,25 +319,32 @@ def _webp_cycle(im, boundary, transient, count, start, end, at_s):
     return frames, elapsed / 1000, candidate, {"cycle_frames": im.n_frames, "preview_matte": "#e5e5e5"}
 
 
-def loop_change(frames: list[tuple[float, Image.Image]]) -> dict | None:
+def loop_change(frames: list[tuple[float, Image.Image]], *, chroma: bool = False) -> dict | None:
     """Locate a local change at the cut above both neighboring transitions, without grading motion."""
     if len(frames) != 4 or len({im.size for _, im in frames}) != 1:
         return None
     w, h = frames[0][1].size
     if min(w, h) < 8:
         return None
-    gray = [im.convert("L") for _, im in frames]
-    changes = [ImageChops.difference(a, b) for a, b in zip(gray, gray[1:])]
+    # A hue jump can have zero luma contrast. Compare each chroma channel
+    # against its own neighbors, keeping the original L measurement separate.
+    mode = "YCbCr" if chroma else "L"
     largest, region = 0.0, None
     for row in range(8):
         for col in range(8):
             box = (col * w // 8, row * h // 8, (col + 1) * w // 8, (row + 1) * h // 8)
-            before, cut, after = [ImageStat.Stat(d.crop(box)).mean[0] for d in changes]
-            excess = cut - max(before, after)
-            if excess > largest:
-                largest = excess
-                region = {"box_px": list(box), "source_px": [w, h],
-                          "before": round(before, 3), "cut": round(cut, 3), "after": round(after, 3)}
+            # Convert one cell at a time rather than holding four extra full-size frames.
+            cells = [im.crop(box).convert(mode) for _, im in frames]
+            changes = [ImageStat.Stat(ImageChops.difference(a, b)).mean for a, b in zip(cells, cells[1:])]
+            for band in ((1, 2) if chroma else (0,)):
+                before, cut, after = (change[band] for change in changes)
+                excess = cut - max(before, after)
+                if excess > largest:
+                    largest = excess
+                    region = {"box_px": list(box), "source_px": [w, h],
+                              "before": round(before, 3), "cut": round(cut, 3), "after": round(after, 3)}
+                    if chroma:
+                        region["channel"] = cells[0].getbands()[band]
     return region
 
 

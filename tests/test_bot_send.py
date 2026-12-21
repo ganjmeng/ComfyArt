@@ -553,3 +553,35 @@ def test_loop_change_locates_a_local_jump_and_ignores_a_steady_ramp():
         im.paste(210, (30, 16, 40, 24))
     assert loop_change(frames) == {"box_px": [30, 16, 40, 24], "source_px": [80, 64],
                                    "before": 10, "cut": 200, "after": 0}
+
+
+async def test_view_video_loop_boundary_locates_equal_luma_color_change(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    size = (32, 24)
+    color_box = (4, 3, 8, 6)
+    gray_box = (24, 15, 28, 18)
+    colors = [(255, 0, 0), (235, 10, 1), (20, 90, 152), (0, 100, 153)]
+    swatches = [Image.new("RGB", (1, 1), color) for color in colors]
+    assert {swatch.convert("L").getpixel((0, 0)) for swatch in swatches} == {76}
+    frames = []
+    for color, gray in zip(colors, (235, 215, 40, 50)):
+        frame = Image.new("RGB", size, (128, 128, 128))
+        frame.paste(color, color_box)
+        frame.paste((gray, gray, gray), gray_box)
+        frames.append(frame)
+    folder = fresh_user_dir / "output" / "comfyart"
+    folder.mkdir(parents=True, exist_ok=True)
+    frames[0].save(folder / "color-loop.webp", save_all=True, append_images=frames[1:],
+                   lossless=True, duration=100, loop=0)
+
+    view = TOOLS["view_video"]["handler"]
+    url = "/api/view?filename=color-loop.webp&subfolder=comfyart&type=output"
+    result = await view({"url": url, "loop_boundary": True})
+    assert result["frames_at_s"] == [0.2, 0.3, 0, 0.1]
+    assert result["loop_change"] == {"box_px": list(gray_box), "source_px": list(size),
+                                     "before": 10, "cut": 185, "after": 20}
+    cr = [swatches[i].convert("YCbCr").getpixel((0, 0))[2] for i in (2, 3, 0, 1)]
+    before, cut, after = [abs(a - b) for a, b in zip(cr, cr[1:])]
+    assert result["loop_color_change"] == {"box_px": list(color_box), "source_px": list(size),
+                                           "before": before, "cut": cut, "after": after, "channel": "Cr"}
