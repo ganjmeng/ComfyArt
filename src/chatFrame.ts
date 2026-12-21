@@ -50,8 +50,22 @@ export function createRefFrame(editor: Editor): TLFrameShape {
   return frame
 }
 
+// Only canvas layers contribute automatically. Explicit file attachments are independent.
+export function visibleToChat(editor: Editor, shape: TLShape) {
+  return shape.opacity > 0 && !editor.isShapeHidden(shape)
+    && !editor.getShapeAncestors(shape).some(parent => parent.opacity === 0)
+}
+
 export function refFrameContents(editor: Editor, frame: TLFrameShape) {
-  const shapes = editor.getSortedChildIdsForParent(frame.id).map((id) => editor.getShape(id)).filter((s): s is TLShape => !!s)
+  const shapes: TLShape[] = []
+  // Grouping keeps the same references in layer order. A nested artboard is a separate scope.
+  editor.visitDescendants(frame.id, id => {
+    const shape = editor.getShape(id)
+    if (!shape || !visibleToChat(editor, shape)) return false
+    if (shape.type === 'group') return
+    shapes.push(shape)
+    return false
+  })
   return {
     media: shapes.filter((s) => fileSrc(editor, s)),
     notes: shapes.filter((s): s is TextShape => s.type === TEXT).map((s) => s.props.text.trim()).filter(Boolean),
