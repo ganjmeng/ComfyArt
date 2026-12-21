@@ -2,12 +2,15 @@
 import asyncio
 from urllib.parse import urljoin
 
+import pytest
+
 from conftest import write_settings
 from test_e2e_comment_edit import app_url, mock_ws, pw, pytestmark  # noqa: F401
 from test_e2e_project_reference_canvas_1196 import _controls
 
 
-async def test_purpose_survives_analysis_and_reopen(app_url, mock_ws, fake_provider, monkeypatch):
+@pytest.mark.parametrize("manual", [True, False], ids=["authored", "automatic"])
+async def test_purpose_survives_analysis_and_reopen(app_url, mock_ws, fake_provider, monkeypatch, manual):
     from ComfyArt.api import bot
 
     monkeypatch.setattr(bot, "list_providers", lambda: [fake_provider])
@@ -46,11 +49,13 @@ async def test_purpose_survives_analysis_and_reopen(app_url, mock_ws, fake_provi
 
             await open_project(url + "&new=1")
             await shelf.get_by_test_id("project-reference-file").set_input_files(_controls()[0])
-            await edit("Palette only.")
+            if manual:
+                await edit("Palette only.")
             await card.get_by_test_id("project-reference-menu").click()
             async with page.expect_request("**/comfyart/llm/complete"):
                 await page.get_by_role("button", name="Style Analysis", exact=True).click()
-            await edit(purpose)
+            if manual:
+                await edit(purpose)
             release.set()
             await pw.expect(card).to_contain_text(observation)
             saved_url = urljoin(app_url, "/api/comfyart/projects/analysis-purpose")
@@ -69,6 +74,11 @@ async def test_purpose_survives_analysis_and_reopen(app_url, mock_ws, fake_provi
             async with page.expect_request("**/bot/chats/*/send") as sent:
                 await composer.press("Enter")
             ref, = (await sent.value).post_data_json["refs"]
+            if not manual:
+                assert ref["note_source"] == "analysis"
+                assert observation in ref["notes"]
+                return
+            assert "note_source" not in ref
             assert ref["notes"] == purpose
             await pw.expect(note).to_have_text(purpose)
             await card.locator("summary").click()

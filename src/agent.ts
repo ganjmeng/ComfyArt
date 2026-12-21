@@ -1,7 +1,7 @@
 import { atom, createShapeId, type Editor, type TLImageShape, type TLShape, type TLShapeId, type TLVideoShape } from 'tldraw'
 
 import { commentTarget } from './actions'
-import { botEnabledAtom, chatIdAtom, logDirect, sendMessage, settingsAtom, type BotBlock } from './bot'
+import { botEnabledAtom, chatIdAtom, logDirect, sendMessage, settingsAtom, type BotBlock, type ReferenceNote } from './bot'
 import { capRefs, createGenerator, generate, genInfoOf, nearestRatio } from './generate'
 import { DURATIONS, VIDEO_RATIOS } from './genOptions'
 import { uploadImage, viewUrl, type RefKind } from './comfy'
@@ -28,7 +28,7 @@ export type AgentMode = 'agent' | 'image' | 'video'
 export const draftAtom = atom('agent draft', '')
 export const extraRefsAtom = atom<TLShapeId[]>('agent refs', [])
 /** #644/#725: composer-only reference images (no canvas shape) — an old ?skill= link (visible or hidden) restores its refs here. */
-export interface LooseRef { src: string; name: string; notes?: string; referenceKey?: string }
+export interface LooseRef extends ReferenceNote { src: string; name: string; referenceKey?: string }
 export const looseRefsAtom = atom<LooseRef[]>('composer loose refs', [])
 export const agentModeAtom = atom<AgentMode>('agent mode', 'agent')
 export const kitsAtom = atom<LibraryItem[]>('agent kits', [])
@@ -144,6 +144,15 @@ export function canvasNodesFromEditor(editor: Editor): { nodes: SnapshotNode[]; 
   return { nodes, selection }
 }
 
+// Only an untouched card inherits an observation. Editing or clearing it
+// takes precedence, including when a previous turn is sent again.
+function attachmentNote(ref?: ProjectReference, saved?: ReferenceNote): ReferenceNote {
+  const current = ref && referenceNotes(ref)
+  if (current == null) return saved?.notes ? { notes: saved.notes, note_source: saved.note_source } : {}
+  if (!current) return {}
+  return ref?.notes == null ? { notes: current, note_source: 'analysis' } : { notes: current }
+}
+
 export async function sendToAgent(editor: Editor, text: string, refs: RefShape[], skill: Skill | null, kits: LibraryItem[] = [], docs: ChatDoc[] = [], context = '', opts?: { runMode?: 'interactive' | 'unattended'; chip?: string; loose?: LooseRef[] }) {
   // #673 safety net: a hidden (deferred) skill never starts a run — no request at all; the composer shows the notice.
   if (blockHiddenSkill(skill)) return
@@ -195,15 +204,13 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     const ref = kind === 'image' && typeof key === 'string'
       ? prepared.find((r) => referenceKey(r) === key && referenceSourceKey(r.src) === referenceSourceKey(src))
       : undefined
-    const notes = ref && referenceNotes(ref)
     return { id: shape.id, src, name: mediaName(editor, shape), kind,
-      ...(notes ? { notes } : {}), ...(transcript ? { transcript } : {}) }
+      ...attachmentNote(ref), ...(transcript ? { transcript } : {}) }
   }))
   const loose = looseDraft.map((l, i) => {
     const ref = l.referenceKey ? prepared.find((item) => referenceKey(item) === l.referenceKey && item.src === l.src) : undefined
-    const notes = (ref && referenceNotes(ref)) ?? l.notes
     return { id: `loose:${i}` as TLShapeId, src: l.src, name: ref ? referenceName(ref) : l.name,
-      kind: 'image' as const, ...(notes ? { notes } : {}) }
+      kind: 'image' as const, ...attachmentNote(ref, l) }
   })
   // #911-A2/#971: composer-only (loose) refs are numbered image-1..N before canvas refs (refChipLabel),
   // so they must be sent first too. Appending them swapped image-1/image-2 for the server and the model.

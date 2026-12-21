@@ -95,7 +95,7 @@ async function resend(editor: Editor, m: BotMessage) {
   const kits = libraryAtom.get().filter((k) => m.blocks.some((b) => b.type === 'kit' && b.name === k.name))
   const docs = m.blocks.filter((b) => b.type === 'file' && b.url).map((b) => ({ src: b.url!, name: b.name ?? '' }))
   const loose = m.blocks.flatMap((b) => b.type === 'image' && b.shape?.startsWith('loose:') && b.url
-    ? [{ src: b.url, name: b.name || t('common.reference'), ...(b.notes ? { notes: b.notes } : {}) }] : [])
+    ? [{ src: b.url, name: b.name || t('common.reference'), ...(b.notes ? { notes: b.notes, note_source: b.note_source } : {}) }] : [])
   await sendToAgent(editor, textOf(m), refsOf(editor, m), skill, kits, docs, '', { loose })
 }
 

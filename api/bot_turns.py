@@ -81,6 +81,17 @@ def provider_model(provider_id: str) -> str:
     return str(get_setting(key) or "").strip() if key in SETTINGS_SPEC else ""
 
 
+def reference_note_fields(record: dict) -> dict:
+    """Only untouched project analysis carries a source flag. Never infer it from text."""
+    notes = record.get("notes")
+    if not isinstance(notes, str) or not notes.strip():
+        return {}
+    fields = {"notes": notes.strip()[:1000]}
+    if record.get("note_source") == "analysis":
+        fields["note_source"] = "analysis"
+    return fields
+
+
 def refs_from_blocks(blocks: list[dict]) -> list[dict]:
     """#422: image/video/audio refs (shape id + src) from a stored message.
 
@@ -98,7 +109,7 @@ def refs_from_blocks(blocks: list[dict]) -> list[dict]:
             "name": str(b.get("name") or ""),
             "kind": kind,
             "transcript": str(b.get("transcript") or ""),
-            **({"notes": b["notes"][:1000]} if kind == "image" and isinstance(b.get("notes"), str) else {}),
+            **(reference_note_fields(b) if kind == "image" else {}),
         })
     return out
 
@@ -226,7 +237,9 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
             continue
         frames = (f" Its picture shows {sheet_frames} frames across the video; "
                   f"call view_video for more.") if kind == "video" else ""
-        notes = f" User's intended use: {json.dumps(r['notes'], ensure_ascii=False)}." if r.get("notes") else ""
+        note_label = ("Style analysis (automatic observation, subordinate to the brief)"
+                      if r.get("note_source") == "analysis" else "User's intended use")
+        notes = f" {note_label}: {json.dumps(r['notes'], ensure_ascii=False)}." if r.get("notes") else ""
         if kind == "image" and _LOOSE_ID.fullmatch(str(r.get("id") or "")):
             lines.append(
                 f"[Attached image {i + 1}{label}: {target} — {src}. "

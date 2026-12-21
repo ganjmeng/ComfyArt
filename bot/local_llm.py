@@ -2011,6 +2011,7 @@ def _separate_reference_notes(head: list[list[dict]]) -> list[tuple[dict, dict]]
                 continue
             note = ref.get("notes")
             images.append({"index": index, "id": str(ref["id"]),
+                           **({"note_source": "analysis"} if ref.get("note_source") == "analysis" else {}),
                            "notes": _strip_screenshots(_THINK_RE.sub("", note)).strip() if isinstance(note, str) else ""})
         if any(image["notes"] for image in images):
             records.append((msg, {"brief": msg["text"], "images": images}))
