@@ -189,7 +189,15 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   }
   const canvasRefs = await Promise.all(canvas.map(async ({ shape, src, kind }) => {
     const transcript = kind === 'audio' ? await transcribeFile(src).catch(() => '') : ''
-    return { id: shape.id, src, name: mediaName(editor, shape), kind, ...(transcript ? { transcript } : {}) }
+    // A single image may have separate palette and composition cards. Resolve the
+    // placed card at send time, and ignore the link if the artwork was replaced.
+    const key = shape.meta.projectReferenceKey
+    const ref = kind === 'image' && typeof key === 'string'
+      ? prepared.find((r) => referenceKey(r) === key && referenceSourceKey(r.src) === referenceSourceKey(src))
+      : undefined
+    const notes = ref && referenceNotes(ref)
+    return { id: shape.id, src, name: mediaName(editor, shape), kind,
+      ...(notes ? { notes } : {}), ...(transcript ? { transcript } : {}) }
   }))
   const loose = looseDraft.map((l, i) => {
     const ref = l.referenceKey ? prepared.find((item) => referenceKey(item) === l.referenceKey && item.src === l.src) : undefined
