@@ -416,40 +416,31 @@ class LeaseLost(RuntimeError):
     pass
 
 
-class lease_heartbeat:
-    """#391: renew the run lease in the background while one (possibly long, e.g. video) tool call
-    runs, so a call longer than lease_s never lets another instance take the run over."""
+async def call_with_lease(ctx: Optional[RunContext], call):
+    """Renew during a tool call. Losing ownership stops this caller, not an already submitted job."""
+    if ctx is None or ctx.store is None:
+        return await call
 
-    def __init__(self, ctx: Optional["RunContext"]) -> None:
-        self.ctx = ctx
-        self.task: Optional[asyncio.Task] = None
-        self.renewals = 0
-        self.lost = False
-
-    async def _beat(self) -> None:
-        ctx = self.ctx
-        while True:
-            await asyncio.sleep(ctx.heartbeat_s())
-            ok = ctx.store.renew_lease(ctx.run_id, ctx.lease_owner, ctx.policy["lease_s"])
-            self.renewals += 1
-            if not ok:
-                self.lost = True
-                _log.warning("[ComfyArt/agent] lease lost for %s during a tool call", ctx.run_id)
-                return
-
-    async def __aenter__(self):
-        if self.ctx is not None and self.ctx.store is not None:
-            self.task = asyncio.create_task(self._beat())
-        return self
-
-    async def __aexit__(self, *exc):
-        if self.task is not None:
-            self.task.cancel()
+    task = asyncio.create_task(call)
+    try:
+        while not task.done():
+            await asyncio.wait({task}, timeout=ctx.heartbeat_s())
+            if task.done():
+                break
             try:
-                await self.task
-            except (asyncio.CancelledError, Exception):  # noqa: BLE001
-                pass
-        return False
+                renewed = ctx.store.renew_lease(ctx.run_id, ctx.lease_owner, ctx.policy["lease_s"])
+            except Exception as exc:
+                # Ownership is unknown. Never retry the tool or finish a pending charge here.
+                _log.exception("[ComfyArt/agent] cannot renew lease for %s", ctx.run_id)
+                raise LeaseLost(ctx.run_id) from exc
+            if not renewed:
+                _log.warning("[ComfyArt/agent] lease lost for %s during a tool call", ctx.run_id)
+                raise LeaseLost(ctx.run_id)
+        return task.result()
+    finally:
+        if not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
 
 # ---------------------------------------------------------------------------
@@ -1255,8 +1246,10 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     return await finish(Stop(StopReason.STUCK, stall, step=ctx.budget.used.steps))
             ctx.checkpoint(messages)
             await emit_budget()
-    except LeaseLost:
-        return TurnResult(usage=usage, error="this run was taken over by another continue request",
+    except LeaseLost as exc:
+        message = ("could not renew the run lease" if exc.__cause__ is not None
+                   else "this run was taken over by another continue request")
+        return TurnResult(usage=usage, error=message,
                           run={"run_id": ctx.run_id, "status": "lease_lost"})
     except (aiohttp.ClientError, ConnectionError, OSError) as e:
         if handle.stop_requested:
