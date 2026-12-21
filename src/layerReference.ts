@@ -23,7 +23,15 @@ export function originalCrop({ crop, flipX, flipY }: TLImageShape['props']) {
   }
 }
 
+// Measure the source crop before rotation, then use the raster dimensions for
+// both the resolution picker and the Agent's long-edge check.
 export function layerPixelBounds(shape: TLImageShape, w: number, h: number) {
+  const source = sourcePixelBounds(shape, w, h)
+  const rotation = transformedRegion(shape)?.rotation ?? 0
+  return rotatedSize(source.width, source.height, rotation)
+}
+
+function sourcePixelBounds(shape: TLImageShape, w: number, h: number) {
   const crop = originalCrop(shape.props)
   if (!crop) return { x: 0, y: 0, width: w, height: h }
   // Keep whole source pixels only. The epsilon compensates for normalized integer edges.
@@ -66,11 +74,25 @@ export async function decodeRaster(src: string, w: number, h: number) {
   return source
 }
 
+// Only the image's own orientation is part of its reference. A containing
+// artboard can be arranged independently without changing the source image.
+export function rotatedSize(w: number, h: number, rotation: number) {
+  const c = Math.abs(Math.cos(rotation))
+  const s = Math.abs(Math.sin(rotation))
+  // Absorb floating-point noise at right angles before rounding outwards.
+  return { width: Math.ceil(w * c + h * s - 1e-7), height: Math.ceil(w * s + h * c - 1e-7) }
+}
+
 export function transformedRegion(shape: TLImageShape) {
   const { flipX, flipY } = shape.props
   const crop = originalCrop(shape.props) ?? { left: 0, top: 0, right: 1, bottom: 1 }
-  if (!flipX && !flipY && crop.left === 0 && crop.top === 0 && crop.right === 1 && crop.bottom === 1) return null
-  return { crop, flipX, flipY }
+  const circle = shape.props.crop?.isCircle
+  // Canonical turns keep equivalent orientations together in linked references.
+  const turns = Math.round(shape.rotation / (2 * Math.PI) * 1e9) % 1e9
+  const rotation = ((turns + 1e9) % 1e9) / 1e9 * 2 * Math.PI
+  if (!rotation && !circle && !flipX && !flipY && crop.left === 0 && crop.top === 0 && crop.right === 1 && crop.bottom === 1) return null
+  // Omit inactive transforms to preserve existing project reference keys.
+  return { crop, flipX, flipY, ...(circle ? { circle: true } : {}), ...(rotation ? { rotation } : {}) }
 }
 
 /** Canvas copies share the file, but only identical views can share a prepared card. */
@@ -91,7 +113,7 @@ async function decodeWebp(src: string, w: number, h: number) {
   const kind = tag(12)
   if (header.length < 21 || tag(0) !== 'RIFF' || tag(8) !== 'WEBP' ||
       !(kind === 'VP8 ' || kind === 'VP8L' || (kind === 'VP8X' && !(header[20] & 2)))) {
-    throw new CanvasInputError('cropped or flipped references require a static WebP')
+    throw new CanvasInputError('transformed references require a static WebP')
   }
   const url = URL.createObjectURL(blob)
   try {
@@ -109,21 +131,31 @@ export async function layerFile(editor: Editor, shape: TLImageShape, slot?: numb
   const asset = mediaAsset(editor, shape)
   if (asset?.type !== 'image' || !isViewUrl(asset.props.src) ||
       (asset.props.isAnimated && asset.props.mimeType !== 'image/webp')) {
-    throw new CanvasInputError('cropped or flipped references require a static project image')
+    throw new CanvasInputError('transformed references require a static project image')
   }
   const { w, h, src, mimeType } = asset.props
   checkSourceSize(w, h, mimeType)
-  const { x, y, width, height } = layerPixelBounds(shape, w, h)
-  validateCrop(x, y, width, height, w, h)
+  const { x, y, width: sw, height: sh } = sourcePixelBounds(shape, w, h)
+  validateCrop(x, y, sw, sh, w, h)
+  checkCropSize(sw, sh)
+  const rotation = region.rotation ?? 0
+  const { width, height } = rotatedSize(sw, sh, rotation)
   checkCropSize(width, height)
   const image = mimeType === 'image/webp' ? await decodeWebp(src, w, h) : await decodeRaster(src, w, h)
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')!
-  ctx.setTransform(flipX ? -1 : 1, 0, 0, flipY ? -1 : 1, flipX ? width : 0, flipY ? height : 0)
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(image, x, y, width, height, 0, 0, width, height)
+  ctx.translate(width / 2, height / 2)
+  ctx.rotate(rotation)
+  ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1)
+  if (region.circle) {
+    ctx.ellipse(0, 0, sw / 2, sh / 2, 0, 0, 2 * Math.PI)
+    ctx.clip()
+  }
+  // Interpolation must not sample outside a selected source region.
+  ctx.imageSmoothingEnabled = sw === w && sh === h && rotation % (Math.PI / 2) !== 0
+  ctx.drawImage(image, x, y, sw, sh, -sw / 2, -sh / 2, sw, sh)
   const blob = await canvasBlob(canvas)
   const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
   // Modes are keyed by URL. Keep slots distinct even when the two panels look identical.

@@ -200,9 +200,12 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   }
   const chat = chatIdAtom.get()
   const images = await prepareLayers(editor, canvas.map(item => item.shape))
-  const canvasRefs = await Promise.all(canvas.map(async ({ shape, src, kind }) => {
+  const canvasRefs = await Promise.all(canvas.map(async ({ shape, src, kind }, index) => {
+    // Bind the exact pixels the planner saw. Looking up a live layer later can reveal a different crop.
+    const snapshot = images.get(shape)
+    if (snapshot) return { id: `loose:${looseDraft.length + index}` as TLShapeId, src: snapshot, name: mediaName(editor, shape), kind }
     const transcript = kind === 'audio' ? await transcribeFile(src).catch(() => '') : ''
-    return { id: shape.id, src: images.get(shape) ?? src, name: mediaName(editor, shape), kind, ...(transcript ? { transcript } : {}) }
+    return { id: shape.id, src, name: mediaName(editor, shape), kind, ...(transcript ? { transcript } : {}) }
   }))
   const loose = looseDraft.map((l, i) => {
     const ref = l.referenceKey ? prepared.find((item) => referenceKey(item) === l.referenceKey && item.src === l.src) : undefined

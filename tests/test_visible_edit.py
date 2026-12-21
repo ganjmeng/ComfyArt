@@ -110,3 +110,58 @@ async def test_upscale_uses_native_pixels_of_middle_crop(app_url, mock_ws, fresh
                 assert actual.convert("RGB").tobytes() == expected.tobytes()
         finally:
             await browser.close()
+
+
+@pytest.mark.skipif(not (Path(__file__).parents[1] / "dist/index.html").is_file(), reason="needs built dist/")
+async def test_upscale_checks_rotated_pixel_bounds_and_submits_rotated_input(app_url, mock_ws, fresh_user_dir):
+    import re
+
+    filename = "upscale-rotated.png"
+    Image.new("RGB", (900, 700), "#26776a").save(fresh_user_dir / "input" / filename)
+    mock_ws["capture_uploads"] = {}
+
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page()
+            await page.route(re.compile(r"^https?://(?!127\.0\.0\.1:)"), lambda route: route.abort())
+            await page.add_init_script("localStorage.setItem('comfyart.e2e', '1')")
+            await page.goto(app_url + "?project=upscale-rotated&new=1")
+            await page.wait_for_function("() => window.__comfyartE2E?.listed().length")
+
+            async def command(name, **args):
+                return await page.evaluate(
+                    "([name, args]) => window.__comfyartE2E.command(name, args)", [name, args]
+                )
+
+            frame = await command("create_frame", width=1400, height=1400)
+            assert frame["ok"], frame
+            image = await command(
+                "place_image", id="loose:0", frame=frame["result"]["id"], x=500, y=0,
+                width=900, height=700, crop=dict(left=0, top=0, right=1, bottom=1),
+                _attached_image=f"/api/view?filename={filename}&type=input",
+            )
+            assert image["ok"], image
+            image_id = image["result"]["id"]
+            rotated = await command("update_shapes", updates=[dict(id=image_id, rotation=45)])
+            assert rotated["ok"], rotated
+
+            model = "google/nano-banana-3/upscale"
+            args = dict(id=image_id, model=model, factor=2)
+            rejected = await command("upscale_image", resolution="2k", **args)
+            assert not rejected["ok"], rejected
+            assert all(part in rejected["error"].lower() for part in ("1132", "2k", "4k")), rejected
+            assert mock_ws["submits"] == []
+
+            accepted = await command("upscale_image", resolution="4k", **args)
+            assert accepted["ok"], accepted
+            [(endpoint, payload)] = mock_ws["submits"]
+            assert (endpoint, payload["resolution"]) == (model, "4k")
+            upload = mock_ws["capture_uploads"][payload["image"].rsplit("/", 1)[-1]]
+            with Image.open(io.BytesIO(upload)) as actual:
+                assert actual.size == (1132, 1132)
+                rgba = actual.convert("RGBA")
+                assert rgba.getpixel((0, 0))[3] == 0
+                assert rgba.getpixel((566, 566)) == (38, 119, 106, 255)
+        finally:
+            await browser.close()
