@@ -34,3 +34,19 @@ assert.equal(last.offset, long.indexOf(end))
 assert.equal((await other({ path, offset: last.offset })).content, end)
 assert.equal((await read()).design_review.text, short)
 assert.equal((await (await install({ 'example/DESIGN.md': short }))()).design_review, undefined)
+
+const visualDesign = [
+  '## Visual references',
+  '🎨'.repeat(3200),
+  '![First](./a/leaf%20red.png)',
+  '![Second](<b/leaf red.png>)',
+  '![Repeated](<a/leaf red.png>)',
+  '![Remote](https://example.com/a/remote.png)',
+  '![Traversal](../a/outside.png)',
+  '![Missing](a/missing.png)',
+].join('\n')
+const readVisualDesign = await install({
+  'DESIGN.md': visualDesign, 'a/leaf red.png': 'a', 'b/leaf red.png': 'b',
+  'a/remote.png': 'remote decoy', 'a/outside.png': 'traversal decoy',
+})
+assert.deepEqual((await readVisualDesign()).design_review?.image_paths, ['a/leaf red.png', 'b/leaf red.png'])

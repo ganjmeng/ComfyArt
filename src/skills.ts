@@ -5,7 +5,7 @@ import { unzipSync } from 'fflate'
 import { deleteUserFile, listUserFiles, mediaMeta, readUserText, uploadImage, viewUrl, writeUserText } from './comfy'
 import { lang, t } from './i18n'
 import { uuid } from './id'
-import { designReview } from './skillDesign'
+import { designReview, linkedDesignImages } from './skillDesign'
 import { BRAND } from './brand'
 
 /** #494 — zh/en copy carried by the skill data itself (not locales), so adding a skill never touches UI code. */
@@ -1427,7 +1427,8 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   }
   const paths = skill.custom ? folders.get(skill.id) ?? [] : []
   const files = skill.custom ? skillTextPaths(paths) : Object.keys(skill.files ?? {})
-  const images = () => skill.custom ? readSkillImages(skill.id, paths) : Promise.resolve(skill.images ?? {})
+  let imageIndex: Promise<Record<string, string>> | undefined
+  const images = () => imageIndex ??= skill.custom ? readSkillImages(skill.id, paths) : Promise.resolve(skill.images ?? {})
   if (args.action === 'resources') return skillResourcePage(skill, files, await images(), args)
   const range = skillReadRange(args)
   const identity = { id: skill.id, name: skill.name }
@@ -1455,7 +1456,22 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     const source = skill.custom ? await read(`${skill.id}/files/DESIGN.md`) : skill.files?.['DESIGN.md']
     if (source?.trim()) {
       const review = designReview(source, files)
-      if (skillReadFits({ ...base, design_review: review, content: ' '.repeat(1000) })) base.design_review = review
+      const fits = (candidate: typeof review) => skillReadFits({ ...base, design_review: candidate, content: ' '.repeat(1000) })
+      if (fits(review)) {
+        base.design_review = review
+        if (source.includes('![')) {
+          const paths = linkedDesignImages(source, await images())
+          const guidance = review.guidance + ' Preview relevant image_paths with skill(action="read", id, path) then view_canvas(skill_image). Use resources for more.'
+          while (paths.length) {
+            const visual = { ...review, guidance, image_paths: paths }
+            if (fits(visual)) {
+              base.design_review = visual
+              break
+            }
+            paths.pop()
+          }
+        }
+      }
     }
   }
   const metadata = { ...base, description: skill.description ?? '', files }

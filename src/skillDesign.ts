@@ -23,3 +23,22 @@ export function designReview(source: string, files: string[]) {
       + 'Offsets point into the original file. Follow next_offset for more text.',
   }
 }
+
+// Inline Markdown images only. Resolve against this installed bundle, never a URL or a basename.
+export function linkedDesignImages(source: string, images: Record<string, string>) {
+  const paths = new Set<string>()
+  const inline = /!\[[^\]\r\n]{0,256}\]\([ \t]*(?:<([^<>\r\n]{1,768})>|([^\s<>()]{1,768}))[ \t]*\)/g
+  for (const match of source.matchAll(inline)) {
+    let path: string
+    try {
+      path = decodeURIComponent(match[1] ?? match[2]).replace(/^\.\//, '')
+    } catch {
+      continue
+    }
+    if (path.length > 192 || /[:\\?#\x00-\x1f]/.test(path)) continue
+    if (path.split('/').some(part => !part || part === '.' || part === '..')) continue
+    if (Object.hasOwn(images, path)) paths.add(path)
+    if (paths.size === 6) break
+  }
+  return [...paths]
+}
