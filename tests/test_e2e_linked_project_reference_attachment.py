@@ -313,3 +313,57 @@ async def test_canvas_crops_reach_agent_as_distinct_pixels(app_url, mock_ws, loc
             assert not mock_ws["submits"]
         finally:
             await browser.close()
+
+
+async def test_canvas_rotation_sends_clockwise_pixels_and_keeps_original(app_url, mock_ws, local_agent):
+    source = Image.new("RGBA", (7, 4))
+    source.putdata([(32 * x, 64 * y, 13 * (x + y), 255) for y in range(4) for x in range(7)])
+    data = io.BytesIO()
+    source.save(data, "PNG")
+
+    async with pw.async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": 1440, "height": 900})
+            await page.goto(app_url)
+            await page.get_by_test_id("rail-new").click()
+            await page.wait_for_function("!!window.__caEditor")
+            upload = await page.request.post(urljoin(app_url, "/api/upload/image"), multipart={
+                "image": {"name": "rotation-study.png", "mimeType": "image/png", "buffer": data.getvalue()},
+            })
+            assert upload.ok
+            src = "/api/view?filename=" + (await upload.json())["name"] + "&type=input"
+            await page.evaluate("""src => {
+                const editor = window.__caEditor;
+                const assetId = 'asset:rotation-study';
+                editor.createAssets([{ id: assetId, typeName: 'asset', type: 'image', meta: {},
+                    props: { name: 'rotation-study.png', src, w: 7, h: 4, mimeType: 'image/png', isAnimated: false }
+                }]);
+                const props = { assetId, w: 140, h: 80 };
+                editor.createShapes([
+                    { id: 'shape:rotated-study', type: 'image', x: 80, y: 0, rotation: Math.PI / 2, props },
+                    { id: 'shape:original-study', type: 'image', x: 180, y: 0, rotation: 0, props },
+                ]);
+                editor.select('shape:rotated-study', 'shape:original-study');
+                editor.zoomToSelection({ animation: { duration: 0 } });
+            }""", src)
+            draft = page.locator(".ca-composer__input")
+            await draft.fill("Compare these two orientations.")
+            async with page.expect_request("**/bot/chats/*/send") as sent:
+                await draft.press("Enter")
+            request = await sent.value
+            refs = request.post_data_json["refs"]
+            assert [ref["id"] for ref in refs] == ["loose:0", "shape:original-study"]
+            expected = [source.transpose(Image.Transpose.ROTATE_270), source]
+            for ref, pixels in zip(refs, expected, strict=True):
+                response = await page.request.get(urljoin(app_url, ref["src"]))
+                assert response.ok
+                with Image.open(io.BytesIO(await response.body())) as image:
+                    assert image.size == pixels.size
+                    assert image.convert("RGBA").tobytes() == pixels.tobytes()
+            response = await request.response()
+            assert response is not None and response.ok
+            await response.finished()
+            assert not mock_ws["quotes"] and not mock_ws["submits"]
+        finally:
+            await browser.close()
