@@ -1444,7 +1444,22 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     }
     if (!files.includes(path)) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${files.join(', ') || '(none)'}`)
     const content = skill.custom ? (await read(`${skill.id}/files/${path}`)) ?? '' : skill.files![path]
-    const fields = { ...identity, path: args.path }
+    const fields: Record<string, unknown> = { ...identity, path }
+    // Keep Markdown intact for pagination. A local link can shadow a different root image.
+    if (!range.offset && /\.md$/i.test(path) && content.includes('![')) {
+      const paths = linkedDesignImages(content, await images(), path)
+      while (paths.length) {
+        const index = {
+          image_paths: paths,
+          image_note: 'First local images in this document. Read these exact bundle paths with skill(action="read", id, path).',
+        }
+        if (skillReadFits({ ...fields, ...index, content: ' '.repeat(1000) })) {
+          Object.assign(fields, index)
+          break
+        }
+        paths.pop()
+      }
+    }
     const whole = { ...fields, content }
     if (!range.explicit && content.length <= SKILL_READ_PAGE && skillReadFits(whole)) return whole
     return skillReadPage(content, range, fields)

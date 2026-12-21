@@ -50,3 +50,24 @@ const readVisualDesign = await install({
   'a/remote.png': 'remote decoy', 'a/outside.png': 'traversal decoy',
 })
 assert.deepEqual((await readVisualDesign()).design_review?.image_paths, ['a/leaf red.png', 'b/leaf red.png'])
+
+const guidePath = 'styles/night/guide.md'
+const guide = [
+  'Use these marks inline ![Mark](mark.png) and ![Accent](accents/blue%20ink.png).',
+  '![External](https://example.com/remote.png)',
+  '![Parent](../outside.png)',
+  '![Missing](missing.png)',
+].join('\n')
+const readGuide = await install({
+  [guidePath]: guide,
+  'styles/night/mark.png': 'local mark',
+  'styles/night/accents/blue ink.png': 'local accent',
+  'mark.png': 'root mark',
+  'accents/blue ink.png': 'root accent',
+  'styles/night/remote.png': 'remote decoy',
+  'styles/outside.png': 'parent decoy',
+  'missing.png': 'root fallback decoy',
+})
+const guideResult = await readGuide({ path: guidePath })
+assert.equal(guideResult.content, guide)
+assert.deepEqual(guideResult.image_paths, ['styles/night/mark.png', 'styles/night/accents/blue ink.png'])

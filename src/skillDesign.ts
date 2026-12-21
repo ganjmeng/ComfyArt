@@ -25,7 +25,8 @@ export function designReview(source: string, files: string[]) {
 }
 
 // Inline Markdown images only. Resolve against this installed bundle, never a URL or a basename.
-export function linkedDesignImages(source: string, images: Record<string, string>) {
+export function linkedDesignImages(source: string, images: Record<string, string>, documentPath = '') {
+  const directory = documentPath.slice(0, documentPath.lastIndexOf('/') + 1)
   const paths = new Set<string>()
   const inline = /!\[[^\]\r\n]{0,256}\]\([ \t]*(?:<([^<>\r\n]{1,768})>|([^\s<>()]{1,768}))[ \t]*\)/g
   for (const match of source.matchAll(inline)) {
@@ -35,6 +36,7 @@ export function linkedDesignImages(source: string, images: Record<string, string
     } catch {
       continue
     }
+    path = directory + path
     if (path.length > 192 || /[:\\?#\x00-\x1f]/.test(path)) continue
     if (path.split('/').some(part => !part || part === '.' || part === '..')) continue
     if (Object.hasOwn(images, path)) paths.add(path)
