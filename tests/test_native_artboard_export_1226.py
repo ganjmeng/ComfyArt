@@ -301,3 +301,66 @@ async def test_editor_svg_exports_ellipses_with_distinct_gradient_and_clip_ids(a
             assert result["gap"][3] == 0
         finally:
             await browser.close()
+
+
+async def test_editor_svg_exports_scaled_doodle_and_single_point(app_url, mock_ws):
+    if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file():
+        pytest.skip("needs built dist")
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            page = await browser.new_page()
+            await page.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
+            await page.goto(app_url + "?project=native-doodle-svg&new=1")
+            await page.wait_for_function("() => Boolean(window.__caEditor)")
+            result = await page.evaluate("""async () => {
+                const editor = window.__caEditor
+                editor.setCamera({ x: 0, y: 0, z: 1 })
+                const ids = ['shape:svg-doodle-curve', 'shape:svg-doodle-dot']
+                editor.createShapes([
+                    { id: ids[0], type: 'doodle', x: 20, y: 40, props: {
+                        w: 96, h: 30, nw: 48, nh: 60,
+                        points: '0,0 23,60 48,36', color: '#2468ac', size: 5,
+                    } },
+                    { id: ids[1], type: 'doodle', x: 145, y: 64, props: {
+                        w: 1, h: 1, nw: 1, nh: 1,
+                        points: '0,0', color: '#df572a', size: 9,
+                    } },
+                ])
+                const { svg } = await editor.getSvgString(ids, { padding: 16, background: false })
+                const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+                if (doc.querySelector('foreignObject')) return null
+                const root = document.importNode(doc.documentElement, true)
+                document.body.append(root)
+                try {
+                    return [...root.querySelectorAll('path')].map(path => {
+                        const style = getComputedStyle(path)
+                        const length = path.getTotalLength()
+                        const matrix = root.getCTM().inverse().multiply(path.getCTM())
+                        const at = t => path.getPointAtLength(length * t).matrixTransform(matrix)
+                        return { color: style.stroke, cap: style.strokeLinecap, length,
+                            dx: at(1).x - at(0).x, dy: at(1).y - at(0).y, rise: at(0.5).y - at(0).y }
+                    })
+                } finally {
+                    root.remove()
+                }
+            }""")
+            dot = page.locator('[data-shape-id="shape:svg-doodle-dot"] svg path')
+            offset = await dot.evaluate("""path => {
+                const start = path.getPointAtLength(0).matrixTransform(path.getScreenCTM())
+                return start.y - window.__caEditor.pageToScreen({ x: 145, y: 64 }).y
+            }""")
+            assert abs(offset) < 0.5
+        finally:
+            await browser.close()
+    assert result is not None, "Doodles must render without HTML support"
+    assert len(result) == 2
+    paths = {path["color"]: path for path in result}
+    curve, dot = paths["rgb(36, 104, 172)"], paths["rgb(223, 87, 42)"]
+    assert (curve["dx"], curve["dy"]) == pytest.approx((96, 18))
+    assert curve["rise"] > 14
+    assert curve["cap"] == dot["cap"] == "round"
+    assert dot["length"] > 0

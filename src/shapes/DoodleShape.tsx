@@ -44,6 +44,10 @@ function pathOf(points: string): string {
   return `${d}L${lx},${ly}`
 }
 
+function strokePath({ points, color, size }: DoodleShape['props']) {
+  return <path d={pathOf(points)} fill="none" stroke={color} strokeWidth={size} strokeLinecap="round" strokeLinejoin="round" />
+}
+
 export class DoodleShapeUtil extends BaseBoxShapeUtil<DoodleShape> {
   static override type = DOODLE
   static override props: RecordProps<DoodleShape> = {
@@ -65,14 +69,22 @@ export class DoodleShapeUtil extends BaseBoxShapeUtil<DoodleShape> {
   }
 
   override component(shape: DoodleShape) {
-    const { w, h, nw, nh, color, size, points } = shape.props
+    const { w, h, nw, nh } = shape.props
     return (
       <HTMLContainer style={{ overflow: 'visible', pointerEvents: 'none' }}>
-        <svg width={w} height={h} viewBox={`0 0 ${nw} ${nh}`} preserveAspectRatio="none" style={{ overflow: 'visible' }}>
-          <path d={pathOf(points)} fill="none" stroke={color} strokeWidth={size} strokeLinecap="round" strokeLinejoin="round" />
+        {/* Inline baseline alignment shifts dots and short strokes below the pointer. */}
+        <svg width={w} height={h} viewBox={`0 0 ${nw} ${nh}`} preserveAspectRatio="none" style={{ display: 'block', overflow: 'visible' }}>
+          {strokePath(shape.props)}
         </svg>
       </HTMLContainer>
     )
+  }
+
+  override toSvg(shape: DoodleShape) {
+    const { w, h, nw, nh } = shape.props
+    // Match preserveAspectRatio="none" without needing an HTML container.
+    if (nw <= 0 || nh <= 0) return <g />
+    return <g transform={`scale(${w / nw} ${h / nh})`}>{strokePath(shape.props)}</g>
   }
 
   override getIndicatorPath(shape: DoodleShape) {
