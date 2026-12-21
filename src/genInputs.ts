@@ -4,7 +4,7 @@ import { mediaMeta, refKind, type RefKind } from './comfy'
 import { capRefs, nearestRatio, refsOf, targetSize, videoModeOf } from './generate'
 import { DURATIONS, VIDEO_RATIOS } from './genOptions'
 import { agentModels, isVideo, modelOf } from './models'
-import { refLimit } from './refModes'
+import { filterRefs, refLimit } from './refModes'
 import { MAX_VIDEO_REF_KINDS } from './videoGraphs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 
@@ -33,7 +33,12 @@ export async function fillTarget(editor: Editor, id: TLShapeId, to: Target, srcs
   if (to === 'ref') {
     const refs = refsOf(shape)
     const added = srcs.filter((x) => !refs.includes(x) && acceptsKind(shape, to, refKind(x)))
-    return setMeta({ refs: isMediaRefs(shape) ? capRefs([...refs, ...added]) : [...refs, ...added].slice(-maxRefsOf(shape)) })
+    const all = [...refs, ...added]
+    if (isMediaRefs(shape)) return setMeta({ refs: capRefs(all) })
+    const next = all.slice(-maxRefsOf(shape))
+    // When adding a ref evicts the first occurrence, keep the surviving roles.
+    if (isVideo(shape.props.workflow) || next.length === all.length) return setMeta({ refs: next })
+    return setMeta(filterRefs(shape, all, (_, i) => i >= all.length - next.length))
   }
   if (!src) return
   if (to === 'motion') {

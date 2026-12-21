@@ -2472,6 +2472,260 @@
 "model_id": "google/nano-banana-2/text-to-image",
 "name": "google/nano-banana-2/text-to-image"
 },
+"google/nano-banana-3/edit": {
+"api_schema": {
+"api_schemas": [
+{
+"request_schema": {
+"properties": {
+"aspect_ratio": {
+"enum": [
+"1:1",
+"3:2",
+"2:3",
+"3:4",
+"4:3",
+"4:5",
+"5:4",
+"9:16",
+"16:9",
+"21:9",
+"1:4",
+"4:1",
+"1:8",
+"8:1"
+]
+},
+"background": {
+"default": "auto",
+"enum": [
+"auto",
+"transparent",
+"opaque"
+]
+},
+"enable_image_search": {
+"default": false
+},
+"enable_web_search": {
+"default": false
+},
+"images": {
+"maxItems": 14
+},
+"mask_image": {},
+"output_format": {
+"default": "png",
+"enum": [
+"png",
+"jpeg"
+]
+},
+"prompt": {},
+"resolution": {
+"default": "1k",
+"enum": [
+"1k",
+"2k",
+"4k",
+"8k"
+]
+}
+},
+"required": [
+"prompt",
+"images"
+]
+}
+}
+]
+},
+"base_price": 0.04,
+"description": "Google Nano Banana 3 Edit is the latest Nano Banana image editing model, built for precise creative control: up to 14 reference images, 1K to 8K output and transparent backgrounds. Ready-to-use REST inference API, best performance, no cold starts, affordable pricing.",
+"model_id": "google/nano-banana-3/edit",
+"name": "google/nano-banana-3/edit"
+},
+"google/nano-banana-3/layer-decomposition": {
+"api_schema": {
+"api_schemas": [
+{
+"request_schema": {
+"properties": {
+"image": {},
+"num_layers": {
+"default": 4,
+"maximum": 6,
+"minimum": 3,
+"type": "integer"
+},
+"prompt": {},
+"resolution": {
+"default": "1k",
+"enum": [
+"1k",
+"2k",
+"4k"
+]
+}
+},
+"required": [
+"image"
+]
+}
+}
+]
+},
+"base_price": 0.04,
+"description": "Google Nano Banana 3 Layer Decomposition splits one image into a filled-in background and transparent full-canvas PNG layers, one per object, aligned with the original. Ready-to-use REST inference API, best performance, no cold starts, affordable pricing.",
+"model_id": "google/nano-banana-3/layer-decomposition",
+"name": "google/nano-banana-3/layer-decomposition"
+},
+"google/nano-banana-3/text-to-image": {
+"api_schema": {
+"api_schemas": [
+{
+"request_schema": {
+"properties": {
+"aspect_ratio": {
+"default": "1:1",
+"enum": [
+"1:1",
+"3:2",
+"2:3",
+"3:4",
+"4:3",
+"4:5",
+"5:4",
+"9:16",
+"16:9",
+"21:9",
+"1:4",
+"4:1",
+"1:8",
+"8:1"
+]
+},
+"background": {
+"default": "auto",
+"enum": [
+"auto",
+"transparent",
+"opaque"
+]
+},
+"enable_image_search": {
+"default": false
+},
+"enable_web_search": {
+"default": false
+},
+"output_format": {
+"default": "png",
+"enum": [
+"png",
+"jpeg"
+]
+},
+"prompt": {},
+"resolution": {
+"default": "1k",
+"enum": [
+"1k",
+"2k",
+"4k",
+"8k"
+]
+}
+},
+"required": [
+"prompt"
+]
+}
+}
+]
+},
+"base_price": 0.04,
+"description": "Google's Nano Banana 3 is the latest Nano Banana text-to-image model, built for precise creative control: 1K to 8K output, transparent backgrounds and optional web and image search grounding. Ready-to-use REST inference API, best performance, no cold starts, affordable pricing.",
+"model_id": "google/nano-banana-3/text-to-image",
+"name": "google/nano-banana-3/text-to-image"
+},
+"google/nano-banana-3/text-to-vector": {
+"api_schema": {
+"api_schemas": [
+{
+"request_schema": {
+"properties": {
+"aspect_ratio": {
+"default": "1:1",
+"enum": [
+"1:1",
+"3:2",
+"2:3",
+"3:4",
+"4:3",
+"4:5",
+"5:4",
+"9:16",
+"16:9",
+"21:9",
+"1:4",
+"4:1",
+"1:8",
+"8:1"
+]
+},
+"images": {
+"maxItems": 14
+},
+"prompt": {}
+},
+"required": [
+"prompt"
+]
+}
+}
+]
+},
+"base_price": 0.12,
+"description": "Google Nano Banana 3 Text to Vector turns a prompt into a layered, editable SVG with live text and grouped layers, ready for Figma, Illustrator and the web. Ready-to-use REST inference API, best performance, no cold starts, affordable pricing.",
+"model_id": "google/nano-banana-3/text-to-vector",
+"name": "google/nano-banana-3/text-to-vector"
+},
+"google/nano-banana-3/upscale": {
+"api_schema": {
+"api_schemas": [
+{
+"request_schema": {
+"properties": {
+"image": {},
+"output_format": {
+"default": "png",
+"enum": [
+"png",
+"jpeg"
+]
+},
+"resolution": {
+"default": "2k",
+"enum": [
+"2k",
+"4k",
+"8k"
+]
+}
+},
+"required": [
+"image"
+]
+}
+}
+]
+},
+"base_price": 0.05,
+"description": "Google Nano Banana 3 Upscale enlarges an image to 2K, 4K or 8K with the detail of Google's newest image model, keeping transparency. Ready-to-use REST inference API, best performance, no cold starts, affordable pricing.",
+"model_id": "google/nano-banana-3/upscale",
+"name": "google/nano-banana-3/upscale"
+},
 "google/nano-banana-pro/edit": {
 "api_schema": {
 "api_schemas": [

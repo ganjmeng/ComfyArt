@@ -508,8 +508,8 @@ def test_self_check_still_reports_a_failed_set(lang, goal, warn):
 PINNED_SHA256 = {
     "api/auto_models.json": "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944",
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
-    "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
-    "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
+    "api/curated_models.json": "cebaa465db2c8991c7f3bd75fc1a09372e9411555158079f549d5d86495ae564",  # #1632 Nano Banana 3, existing defaults unchanged
+    "api/wavespeed_models.json": "e0f23821e71f234e407136e5c16c677432fc2908349e3a15d7e23e73f6f78676",  # #1632 Nano Banana 3, existing defaults unchanged
     "bot/skill_output.py": "d4fc2bf28fe835fb15c5ec4fe94bb52175aa8139525830d94ce623b8027238bc",  # #1089 Taobao agent plan
     "api/portrait_studio.py": "05c27e78001f95098b97bc432d6a90c71d64a5db23de713b9cd97c59e70c4c1c",  # #1368 reference framing
     "bot/self_check.py": "f4525ff3a08d1ab3375087d205723625a1bb1367a837cb352d3f674743513431",  # #1452 standalone exports and coordinated exclusions
@@ -637,9 +637,27 @@ REVIEW_LOCALE = {
         "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
     },
 }
+EDIT_SIZE_LOCALE = {
+    "en": "The edit model cannot use {0}. Change the size, switch models or remove the reference.",
+    "zh": "编辑模型不支持 {0}。请调整尺寸、切换模型或移除参考图。"
+}
+NANO_STRUCTURE_LOCALE = {
+    "zh": "Nano Banana 3 不支持结构参考「{0}」。请改用内容、风格或构图参考，或切换到自动选择以使用结构控制。",
+    "en": "Nano Banana 3 does not support the {0} structure control. Use a content, style or composition reference, or switch to Auto for structure control.",
+}
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
+           "genPanel.editSize": EDIT_SIZE_LOCALE[lang],
+           "genPanel.nanoLimit": {
+               "en": "Nano Banana 3 accepts {0} images including the base. You have {1}. Remove an image or switch models.",
+               "zh": "Nano Banana 3 含底图最多支持 {0} 张，当前 {1} 张。请减少图片或切换模型。",
+           }[lang],
+           "wsErr.nanoStructure": NANO_STRUCTURE_LOCALE[lang],
+           "wsErr.editCapacity": {
+               "en": "This route accepts {0} images. You supplied {1}. Nothing was submitted. Confirm which images to keep or switch models.",
+               "zh": "当前方式最多可用 {0} 张图，已提供 {1} 张。未提交。请确认保留哪些图片或切换模型。",
+           }[lang],
            "wsErr.userRatioUnsupported": RATIO_REFUSAL_LOCALE_994[lang],
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],

@@ -11,6 +11,7 @@ import re
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -53,6 +54,15 @@ def _ctx(pricer):
     return SimpleNamespace(paid={}, lang="en", pending_stop=None, pricer=pricer,
                            budget=SimpleNamespace(used=SimpleNamespace(steps=0),
                                                   can_afford=lambda p: True), mode="interactive")
+
+
+async def test_unsupported_edit_strength_reports_instruction_before_pricing():
+    ctx = _ctx(AsyncMock())
+    args = {"model": "google/nano-banana-3/text-to-image", "base": "shape:b", "base_strength": 0}
+    action, text, price = await agent_loop.paid_gate(ctx, "generate_image", args, None, call_id="base")
+    assert action == "skip" and price == 0.0 and not ctx.paid
+    assert text.startswith("[error]") and "base_strength" in text and "ask before" in text
+    ctx.pricer.assert_not_called()
 
 
 async def test_paid_gate_fails_closed_when_pricing_raises():

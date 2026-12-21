@@ -11,6 +11,7 @@ import { placeHtml } from './embeds'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
+import { CanvasInputError, checkCropSize, checkSourceSize, decodeRaster, originalCrop, validateCrop } from './layerReference'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
 import { plainOf } from './richText'
@@ -27,7 +28,6 @@ import { t } from './i18n'
 
 export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
-export class CanvasInputError extends Error {}
 
 function addVectorBatch(editor: Editor, args: Args) {
   const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
@@ -125,7 +125,6 @@ async function placeSourceImage(editor: Editor, args: Args) {
 
 const MAX_SHAPES = 300
 const VIEW_MAX_PX = 1024
-const CROP_SOURCE_MAX_PIXELS = 4096 * 4096
 const PAGE_TEXT_CAP = 3000
 
 export function shapeOf(editor: Editor, id: unknown): TLShape {
@@ -148,8 +147,7 @@ function describe(editor: Editor, shape: TLShape) {
   const media = mediaAsset(editor, shape)
   const text = shape.type === TEXT ? (shape as TextShape).props : null
   const image = shape.type === 'image' ? shape.props : null
-  // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
-  const crop = image?.crop
+  const crop = image && originalCrop(image)
   return {
     id: shape.id,
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
@@ -158,12 +156,7 @@ function describe(editor: Editor, shape: TLShape) {
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
     ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
-    ...(crop ? { crop: {
-      left: image.flipX ? 1 - crop.bottomRight.x : crop.topLeft.x,
-      top: image.flipY ? 1 - crop.bottomRight.y : crop.topLeft.y,
-      right: image.flipX ? 1 - crop.topLeft.x : crop.bottomRight.x,
-      bottom: image.flipY ? 1 - crop.topLeft.y : crop.bottomRight.y,
-    } } : {}),
+    ...(crop ? { crop } : {}),
     ...(image?.flipX ? { flip_x: true } : {}),
     ...(image?.flipY ? { flip_y: true } : {}),
     ...(media?.props.src ? { url: media.props.src, pixels: `${media.props.w}x${media.props.h}` } : fileSrc(editor, shape) ? { url: fileSrc(editor, shape) } : {}),
@@ -240,14 +233,8 @@ function cropSource(editor: Editor, target: TLShape | undefined) {
       !Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {
     throw new CanvasInputError('crop requires an upright artboard or image with integer pixel dimensions')
   }
-  checkCropSize(w, h)
+  checkSourceSize(w, h, asset?.props.mimeType)
   return { target, asset, w, h, e, f }
-}
-
-function checkCropSize(w: number, h: number) {
-  if (w * h > CROP_SOURCE_MAX_PIXELS || Math.max(w, h) > 8192) {
-    throw new CanvasInputError('1x crop source exceeds the preview limit of 16 megapixels or 8192 pixels on one side')
-  }
 }
 
 function previewSource(editor: Editor, shape: TLShape) {
@@ -269,10 +256,7 @@ function previewLimit(args: Args) {
 
 function previewCrop(args: Args, w: number, h: number) {
   const { x, y, width, height } = args.crop ?? {}
-  if (![x, y, width, height].every(Number.isSafeInteger) || x < 0 || y < 0 || width <= 0 ||
-      height <= 0 || x + width > w || y + height > h) {
-    throw new CanvasInputError('crop must be an integer-pixel rectangle inside the artboard or image')
-  }
+  validateCrop(x, y, width, height, w, h)
   const paper = args.crop.contrast_against
   if (paper !== undefined && (typeof paper !== 'string' || !/^#[0-9a-f]{6}$/i.test(paper))) {
     throw new CanvasInputError('crop.contrast_against must be a #RRGGBB color')
@@ -344,13 +328,11 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   const crop = previewCrop(args, w, h)
   const { x, y, width, height } = crop
   const limit = previewLimit(args)
-  let image: ImageBitmap
+  // Keep the original per-read budget even when the raster itself is larger.
+  checkCropSize(width, height)
+  let image: HTMLImageElement | ImageBitmap
   if (asset) {
-    const source = new Image()
-    source.src = asset.props.src
-    await source.decode()
-    if (source.naturalWidth !== w || source.naturalHeight !== h) throw new CanvasInputError('image dimensions changed')
-    image = await createImageBitmap(source)
+    image = await decodeRaster(asset.props.src, w, h)
   } else {
     const { blob } = await exportImage(editor, [target.id], {
       format: 'png', scale: 1, pixelRatio: 1, background: false,
@@ -358,7 +340,7 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
     image = await createImageBitmap(blob)
   }
   try {
-    if (image.width !== w || image.height !== h) throw new CanvasInputError('crop source does not match its pixel dimensions')
+    if (!asset && (image.width !== w || image.height !== h)) throw new CanvasInputError('crop source does not match its pixel dimensions')
     const sx = target.props.w / w, sy = target.props.h / h
     return {
       id: target.id, source_width: w, source_height: h,
@@ -368,7 +350,7 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
         : { x: Math.round(e + x), y: Math.round(f + y), width, height },
     }
   } finally {
-    image.close()
+    if ('close' in image) image.close()
   }
 }
 

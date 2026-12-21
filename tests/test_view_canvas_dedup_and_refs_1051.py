@@ -434,6 +434,12 @@ async def test_quote_plan_with_refs_back_panel_and_scene_routes_edit_model_ratio
     assert q2.total_credits == 18
 
 
+def test_single_pixel_at_8k_corner_keeps_nonzero_area():
+    result = canvas.crop_measurements(8192, 8192, 8191, 8191, 1, 1)
+    assert result["crop_area_percent"] == pytest.approx(100 / 8192**2)
+    assert result["crop_margins_px"] == dict(left=8191, top=8191, right=0, bottom=0)
+
+
 async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeypatch):
     import base64
     import io

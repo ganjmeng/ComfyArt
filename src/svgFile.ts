@@ -1,5 +1,6 @@
 /** #826: canvas shows a PNG preview. The .svg file is only an attachment download. */
 
+export const NANO_VECTOR = 'google/nano-banana-3/text-to-vector'
 export const SVG_FLARE = 'openai/gpt-image-2.6-flare/text-to-image'
 export const SVG_SUNBURST = 'openai/gpt-image-2.6-sunburst/text-to-image'
 
@@ -21,6 +22,7 @@ export interface SvgRef {
 }
 
 export function svgModelId(id?: string): string {
+  if (id === NANO_VECTOR) return id
   return id && id.includes('2.6-sunburst') && !id.endsWith('/edit') ? SVG_SUNBURST : SVG_FLARE
 }
 

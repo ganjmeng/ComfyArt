@@ -182,6 +182,8 @@ export function adjustForModel(p: GenProps, model: ModelDef | undefined, video: 
     const res = fit(p.resolution, model.resolutions, d.resolution)
     if (res !== undefined) out.resolution = res
   }
+  if (!video && (p.resolution === '4K' || p.resolution === '8K') &&
+      !model.resolutions?.some((tier) => tier.toUpperCase() === p.resolution)) out.resolution = '1K'
   const q = fit(p.quality, model.qualities, d.quality)
   if (q !== undefined) out.quality = q
   // Upstream samples this model at 2048. WaveSpeed prices 1k and 2k the same, so a 1K card moves to 2K.
@@ -190,4 +192,8 @@ export function adjustForModel(p: GenProps, model: ModelDef | undefined, video: 
 }
 
 /** How many reference images this model takes; extra ones are dropped (with a notice) rather than failing the paid job. */
-export const refCap = (model: ModelDef | undefined, n: number) => (model?.maxImages && n > model.maxImages ? model.maxImages : null)
+export function refCap(model: ModelDef | undefined, n: number) {
+  const fields = model?.inputs
+  const limit = fields?.includes('image') && !fields.includes('images') ? 1 : model?.maxImages
+  return limit && n > limit ? limit : null
+}

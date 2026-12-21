@@ -10,6 +10,7 @@ quote cards and real hover tips). Tracked docs/qa PNGs are not written.
 from __future__ import annotations
 
 import copy
+import io
 import json
 import os
 import re
@@ -78,10 +79,13 @@ async def mock_ws(monkeypatch, fresh_user_dir):
 
     async def upload(request):
         state["uploads"] += 1
+        name = f"up{state['uploads']}.png"
         reader = await request.multipart()
         async for part in reader:
-            await part.read()
-        return web.json_response({"code": 200, "data": {"download_url": str(request.url.with_path(f"/cdn/up{state['uploads']}.png").with_query(None))}})
+            data = await part.read()
+            if part.name == "file" and "capture_uploads" in state:
+                state["capture_uploads"][name] = bytes(data)
+        return web.json_response({"code": 200, "data": {"download_url": str(request.url.with_path(f"/cdn/{name}").with_query(None))}})
 
     async def submit(request):
         state["submits"].append((request.match_info["model"], await request.json()))
@@ -249,6 +253,321 @@ class ChoiceProvider(FakeProvider):
             self.results.append(await call("wait_generation", {"ids": gen["ids"], "timeout_s": 30}, 2))
         await emit(BotEvent(t="delta", text="MOCK #953: image placed."))
         return self.result
+
+
+async def test_studio_native_image_ratios(app_url, mock_ws):
+    model = "google/nano-banana-3/text-to-image"
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page(viewport={"width": 1440, "height": 960})
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en')")
+            await page.goto(app_url + "?project=native-ratios&new=1")
+            await page.locator(".tl-canvas").wait_for()
+            await page.keyboard.press("Escape")
+            await page.locator(".ca-dock .ca-split .ca-bar__btn").first.click()
+            await page.locator(".ca-gen__foot [data-pill=model]").click()
+            menu = page.get_by_test_id("model-menu")
+            switch = menu.get_by_role("switch")
+            if await switch.get_attribute("aria-checked") == "true":
+                await switch.click()
+            await menu.locator(f'button[title="{model}"]').click()
+            settings = page.locator(".ca-gen__foot [data-pill=settings]")
+            await settings.click()
+            panel = page.locator(".ca-gen__settings")
+            await panel.get_by_text("8K", exact=True).click()
+            ratios = await panel.locator(".ca-gen__ratio").all_text_contents()
+            if os.getenv("CA_953_SHOTS"):
+                await panel.screenshot(path=SHOT / "native-ratios.png", animations="disabled")
+            assert {"1:4", "4:1", "1:8", "8:1"} <= set(ratios)
+            assert "9:21" not in ratios and len(ratios) == len(set(ratios))
+            await panel.get_by_text("1:8", exact=True).click()
+            await settings.click()
+            await page.locator(".ca-gen__prompt").fill("A long vertical scroll of lotus flowers")
+            await settings.click()
+            # Reference edits have a separate catalog row. The same card must
+            # switch to the edit options and back without changing its main model.
+            await settings.click()
+            await page.locator(".ca-gen__foot [data-pill=model]").click()
+            await menu.locator(".ca-panel__chip").nth(1).click()
+            await menu.locator('button[title="openai/gpt-image-2/edit"]').click()
+            await page.keyboard.press("Escape")
+            await page.locator(".ca-gen input[type=file]").set_input_files(str(SHOT / "mock-result.png"))
+            ref = page.locator(".ca-gen__ref")
+            await pw.expect(ref).to_be_visible()
+            await settings.click()
+            await pw.expect(panel.get_by_text("1:3", exact=True)).to_be_visible()
+            await pw.expect(panel.get_by_text("1:8", exact=True)).to_have_count(0)
+            await settings.click()
+            send = page.locator(".ca-gen__send")
+            if os.getenv("CA_953_SHOTS"):
+                await page.locator(".ca-gen").screenshot(path=SHOT / "reference-size.png", animations="disabled")
+            await pw.expect(send).to_be_disabled(timeout=1500)
+            notice = page.get_by_test_id("gen-notice")
+            await pw.expect(notice).to_contain_text("8K")
+            await pw.expect(notice).to_contain_text("1:8")
+            await page.locator(".ca-gen__prompt").press("Enter")
+            await ref.hover()
+            await ref.get_by_role("button", name="Remove", exact=True).click()
+            await pw.expect(send).to_be_enabled()
+            await pw.expect(settings).to_contain_text("8K · 1:8")
+            assert not mock_ws["submits"]
+        finally:
+            await browser.close()
+
+
+async def test_studio_native_reference_limit(app_url, mock_ws):
+    import folder_paths
+
+    model = "google/nano-banana-3/text-to-image"
+    files = [f"tile-{i}.png" for i in range(15)]
+    for i, name in enumerate(files):
+        Image.new("RGB", (64, 64), (28 + i * 13, 96, 191 - 8 * i)).save(folder_paths.STATE["base"] / "input" / name)
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page(viewport={"width": 1440, "height": 960})
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en')")
+            await page.goto(app_url + "?project=native-limit&new=1")
+            await page.locator(".tl-canvas").wait_for()
+            await page.keyboard.press("Escape")
+            await page.locator(".ca-dock .ca-split .ca-bar__btn").first.click()
+            prompt = page.locator(".ca-gen__prompt")
+            await prompt.fill("Compose a textile collection from all the supplied samples")
+            await page.evaluate("""([workflow, files]) => {
+                const e = window.__caEditor
+                const s = e.getOnlySelectedShape()
+                const [base, ...refs] = files.map(filename => '/api/view?filename=' + filename + '&type=input')
+                e.updateShape({id:s.id, type:s.type, props:{workflow},
+                    meta:{...s.meta, base, refs, colors:['#002266'], refModes:{[refs.at(-1)]:'style'}}})
+            }""", [model, files])
+            refs = page.locator(".ca-gen__ref").filter(has=page.locator(".ca-gen__refnum"))
+            send = page.locator(".ca-gen__send")
+            await pw.expect(refs).to_have_count(14)
+            await pw.expect(page.get_by_test_id("gen-notice")).to_contain_text("14")
+            if os.getenv("CA_953_SHOTS"):
+                await page.locator(".ca-gen").screenshot(path=SHOT / "reference-limit.png", animations="disabled")
+            await pw.expect(send).to_be_disabled(timeout=1500)
+            assert await page.locator(".ca-gen__refs").evaluate("""row => {
+                const cards = [...row.querySelectorAll('.ca-gen__ref')]
+                return cards.length === 15 && cards.every(el => el.offsetWidth >= 56)
+                    && row.scrollWidth <= row.clientWidth
+            }""")
+            await prompt.press("Enter")
+            await pw.expect(refs).to_have_count(14)
+            await refs.first.hover()
+            await refs.first.get_by_role("button", name="Remove", exact=True).click()
+            await pw.expect(send).to_be_enabled()
+            async with page.expect_request("**/comfyart/wavespeed/run") as pending:
+                await send.click()
+            inputs = (await pending.value).post_data_json["inputs"]
+            assert inputs["images"] == [f"{name} [input]" for name in [files[0], *files[2:]]]
+            assert "rendering of image 14" in inputs["prompt"] and "#002266" in inputs["prompt"]
+        finally:
+            await browser.close()
+
+
+async def test_agent_preserves_all_requested_edit_references(app_url, mock_ws):
+    import folder_paths
+
+    model = "openai/gpt-image-2/text-to-image"
+    edit = "alibaba/qwen-image-3.0/edit"  # Catalog allows three inputs including the base.
+    names = ["subject", "style", "layout", "emblem"]
+    urls = []
+    for name in names:
+        file = folder_paths.STATE["base"] / "input" / f"{name}.png"
+        _label_png(file, 144, 96, (34, 75, 71), name)
+        urls.append(f"/api/view?filename={file.name}&type=input")
+    args = {"prompt": "Keep the original object and emblem.", "model": model, "edit_model": edit,
+            "base": urls[0], "refs": urls[1:], "ref_modes": ["style", "composition", "content"]}
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page()
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en'); localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=agent-capacity&new=1")
+            await page.locator(".tl-canvas").wait_for()
+            await page.wait_for_function("(model) => window.__comfyartE2E?.listed().includes(model)", arg=model)
+            command = "(args) => window.__comfyartE2E.command('generate_image', args)"
+            attempts = []
+            page.on("request", lambda r: attempts.append(r.post_data_json["inputs"]["images"])
+                    if r.url.endswith("/comfyart/wavespeed/run") else None)
+            result = await page.evaluate(command, args)
+            assert not result["ok"] and "3" in result["error"] and "4" in result["error"], result
+            assert not attempts and mock_ws["uploads"] == 0 and not mock_ws["submits"]
+            short = {**args, "refs": urls[2:], "ref_modes": ["composition", "content"]}
+            started = await page.evaluate(command, short)
+            assert started["ok"], started
+            assert attempts == [["subject.png [input]", "layout.png [input]", "emblem.png [input]"]]
+            assert mock_ws["submits"][0][0] == edit
+        finally:
+            await browser.close()
+
+
+async def test_canvas_explicit_nano_banana_3_reference_routes(app_url, mock_ws):
+    import folder_paths
+
+    model = "google/nano-banana-3/text-to-image"
+    inputs = folder_paths.STATE["base"] / "input"
+    for name, color in (("base.png", "red"), ("style.png", "blue")):
+        Image.new("RGB", (64, 64), color).save(inputs / name)
+    base = "/api/view?filename=base.png&type=input"
+    ref = "/api/view?filename=style.png&type=input"
+    args = {"prompt": "Render this subject in the reference style.", "model": model,
+            "resolution": "4k", "ratio": "8:1", "output_format": "jpeg", "refs": [ref]}
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page(viewport={"width": 1600, "height": 1000})
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en'); localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=ref-order&new=1")
+            await page.locator(".tl-canvas").wait_for()
+            await page.wait_for_function("(model) => window.__comfyartE2E?.listed().includes(model)", arg=model)
+
+            command = "(args) => window.__comfyartE2E.command('generate_image', args)"
+            async with page.expect_request("**/comfyart/wavespeed/run") as pending:
+                started = await page.evaluate(command, {**args, "base": base, "ref_modes": ["style"]})
+                assert started["ok"], started
+            assert (await pending.value).post_data_json["inputs"]["images"] == ["base.png [input]", "style.png [input]"]
+            [(submitted_model, payload)] = mock_ws["submits"]
+            assert submitted_model == "google/nano-banana-3/edit"
+            assert payload["resolution"] == "4k"
+            assert payload["aspect_ratio"] == "8:1"
+            assert payload["output_format"] == "jpeg"
+            assert [url.rsplit("/", 1)[-1] for url in payload["images"]] == ["up1.png", "up2.png"]
+            assert "rendering of image 2" in payload["prompt"]
+            assert "rendering of image 1" not in payload["prompt"]
+
+            rejected = await page.evaluate(command, {**args, "ref_modes": ["canny"]})
+            assert not rejected["ok"], rejected
+            assert "Nano Banana 3" in rejected["error"], rejected
+            assert "canny" in rejected["error"].lower(), rejected
+            rejected = await page.evaluate(command, {**args, "base": base, "refs": [ref] * 14})
+            assert not rejected["ok"] and "14" in rejected["error"], rejected
+            assert mock_ws["uploads"] == 2
+            panorama = {"prompt": "Vertical ink scroll", "model": model, "resolution": "8k", "output_format": "png"}
+            rejected = await page.evaluate(command, {**panorama, "ratio": "1:13"})
+            assert not rejected["ok"], rejected
+            assert mock_ws["submits"] == [(submitted_model, payload)]
+            started = await page.evaluate(command, {**panorama, "ratio": "1:8"})
+            assert started["ok"], started
+            assert len(mock_ws["submits"]) == 2
+            endpoint, vertical = mock_ws["submits"][-1]
+            assert endpoint == model
+            assert (vertical["aspect_ratio"], vertical["resolution"], vertical["output_format"]) == ("1:8", "8k", "png")
+        finally:
+            await browser.close()
+
+
+async def test_canvas_nano_banana_3_submits_native_base_and_reference_crops(app_url, mock_ws):
+    import folder_paths
+
+    model = "google/nano-banana-3/text-to-image"
+    source = Image.new("RGB", (80, 64))
+    for y in range(4):
+        for x in range(5):
+            source.paste((25 + 41 * x, 35 + 57 * y, 15 + 21 * (x + y)),
+                         (16 * x, 16 * y, 16 * (x + 1), 16 * (y + 1)))
+    filename = "native-crops-source.png"
+    source.save(folder_paths.STATE["base"] / "input" / filename)
+    mock_ws["capture_uploads"] = {}
+    boxes = [(8, 8, 48, 40), (32, 16, 72, 56), (0, 32, 64, 64)]
+
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page(viewport={"width": 1600, "height": 1000})
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en'); localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=native-crops&new=1")
+            await page.wait_for_function("(model) => window.__comfyartE2E?.listed().includes(model)", arg=model)
+
+            async def command(name, **args):
+                reply = await page.evaluate("([name, args]) => window.__comfyartE2E.command(name, args)", [name, args])
+                assert reply["ok"], reply
+                return reply["result"]
+
+            frame = (await command("create_frame", width=400, height=240))["id"]
+            original = await command("place_image", id="loose:0", frame=frame, x=0, y=0, width=80, height=64,
+                                     _attached_image=f"/api/view?filename={filename}&type=input",
+                                     crop=dict(left=0, top=0, right=1, bottom=1))
+            crop_ids = []
+            for i, ((left, top, right, bottom), scale) in enumerate(zip(boxes, (0.5, 2, 1), strict=True)):
+                width, height = right - left, bottom - top
+                placed = await command("place_image", id=original["id"], frame=frame, x=100 + i * 100, y=0,
+                                       width=width * scale, height=height * scale,
+                                       crop=dict(left=left / 80, top=top / 64, right=right / 80, bottom=bottom / 64))
+                assert (placed["crop_width_px"], placed["crop_height_px"]) == (width, height)
+                assert placed["scale_x"] == placed["scale_y"] == scale
+                crop_ids.append(placed["id"])
+
+            # tldraw stores crop coordinates in mirrored space. Reflect the whole source before slicing.
+            await page.evaluate("""id => window.__caEditor.updateShape({
+                id, type: 'image', props: {flipX: true, flipY: true}
+            })""", crop_ids[2])
+            async with page.expect_request("**/comfyart/wavespeed/run") as pending:
+                await command("generate_image", prompt="Restyle the subject and follow the layout.", model=model,
+                              base=crop_ids[0], refs=crop_ids[1:], ref_modes=["style", "composition"])
+            local_inputs = (await pending.value).post_data_json["inputs"]["images"]
+            assert len(local_inputs) == len(set(local_inputs)) == 3
+            [(endpoint, payload)] = mock_ws["submits"]
+            assert endpoint == "google/nano-banana-3/edit"
+            names = [url.rsplit("/", 1)[-1] for url in payload["images"]]
+            assert names == ["up1.png", "up2.png", "up3.png"]
+            assert "rendering of image 2" in payload["prompt"]
+            assert "composition of image 3" in payload["prompt"]
+            sheets = (source, source, source.transpose(Image.Transpose.ROTATE_180))
+            for name, sheet, box in zip(names, sheets, boxes, strict=True):
+                with Image.open(io.BytesIO(mock_ws["capture_uploads"][name])) as uploaded:
+                    expected = sheet.crop(box)
+                    assert uploaded.size == expected.size
+                    assert uploaded.convert("RGB").tobytes() == expected.tobytes()
+
+            # A subpixel selection must never fall back to sending the entire sheet.
+            tiny = await command("place_image", id=original["id"], frame=frame, x=0, y=100, width=1, height=1,
+                                 crop=dict(left=0, top=0, right=0.5 / 80, bottom=0.5 / 64))
+            rejected = await page.evaluate("args => window.__comfyartE2E.command('generate_image', args)",
+                                           {"model": model, "prompt": "Use this detail.", "refs": [tiny["id"]]})
+            assert not rejected["ok"] and "crop" in rejected["error"], rejected
+            assert mock_ws["uploads"] == 3 and len(mock_ws["submits"]) == 1
+        finally:
+            await browser.close()
+
+
+async def test_agent_upscale_requires_native_resolution_for_scaled_image(app_url, mock_ws):
+    import folder_paths
+
+    model = "google/nano-banana-3/upscale"
+    filename = "native-upscale-source.png"
+    Image.new("RGB", (2048, 1024), (32, 96, 64)).save(folder_paths.STATE["base"] / "input" / filename)
+
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page()
+            await page.route(re.compile(r"^https?://(?!127\.0\.0\.1:)"), lambda route: route.abort())
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en'); localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=native-upscale&new=1")
+            await page.wait_for_function("id => window.__comfyartE2E?.listed().includes(id)", arg=GPT2)
+            command = "([name, args]) => window.__comfyartE2E.command(name, args)"
+            frame = await page.evaluate(command, ["create_frame", {"width": 400, "height": 240}])
+            placed = await page.evaluate(command, ["place_image", {
+                "id": "loose:0", "frame": frame["result"]["id"], "x": 0, "y": 0, "width": 256, "height": 128,
+                "_attached_image": f"/api/view?filename={filename}&type=input",
+                "crop": {"left": 0, "top": 0, "right": 1, "bottom": 1},
+            }])
+            assert placed["ok"], placed
+            assert placed["result"]["scale_x"] == placed["result"]["scale_y"] == 0.125
+            args = {"id": placed["result"]["id"], "model": model, "factor": 2}
+            rejected = await page.evaluate(command, ["upscale_image", args])
+            assert not rejected["ok"] and "4k" in rejected["error"].lower(), (rejected, mock_ws["submits"])
+            assert not mock_ws["submits"] and mock_ws["uploads"] == 0
+
+            started = await page.evaluate(command, ["upscale_image", {**args, "resolution": "4k"}])
+            assert started["ok"], started
+            [(endpoint, payload)] = mock_ws["submits"]
+            assert (endpoint, payload["resolution"]) == (model, "4k")
+        finally:
+            await browser.close()
 
 
 async def test_studio_manual_gpt_image_2_is_the_submitted_model(app_url, mock_ws):
@@ -685,3 +1004,152 @@ async def test_agent_quote_and_history_agree(app_url, mock_ws, monkeypatch, case
             assert choice.get("model") == submitted
             assert "你指定了这个模型" not in str(choice.get("reason"))
         await browser.close()
+
+
+async def test_vector_same_source_keeps_layout_and_lighting_separate(app_url, mock_ws):
+    """The first copy stays intact and only the second copy becomes a lighting map."""
+    import folder_paths
+
+    model = "google/nano-banana-3/text-to-vector"
+    src = "/api/view?filename=lantern.png&type=input"
+    raw = _label_png(folder_paths.STATE["base"] / "input/lantern.png", 96, 96, (198, 68, 43), "LIGHT")
+    mock_ws["capture_uploads"] = {}
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page()
+            await page.add_init_script("localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=vector-roles&new=1")
+            await page.wait_for_function("(id) => window.__comfyartE2E?.listed().includes(id)", arg=model)
+            args = {"model": model, "prompt": "Paper lantern, vector mark", "refs": [src, src],
+                    "ref_modes": ["composition", "brightness"]}
+            async with page.expect_request("**/comfyart/wavespeed/run") as pending:
+                result = await page.evaluate("args => window.__comfyartE2E.command('generate_image', args)", args)
+                assert result["ok"], result
+            job = (await pending.value).post_data_json["inputs"]
+            [(endpoint, payload)] = mock_ws["submits"]
+            assert endpoint == model
+            assert job.get("prep") == [None, "brightness"]
+            assert "composition of image 1" in payload["prompt"]
+            assert "brightness distribution of image 2" in payload["prompt"]
+            first, second = [mock_ws["capture_uploads"][url.rsplit("/", 1)[-1]] for url in payload["images"]]
+            assert first == raw
+            with Image.open(io.BytesIO(second)) as guide:
+                red, green, blue = guide.convert("RGB").split()
+                assert red.tobytes() == green.tobytes() == blue.tobytes()
+                low, high = red.getextrema()
+                assert low < high
+        finally:
+            await browser.close()
+
+
+@pytest.mark.parametrize(("main_model", "edit_model", "background"), [
+    (GPT2, "google/nano-banana-3/edit", "transparent"),
+    ("google/nano-banana-3/text-to-image", "openai/gpt-image-2/edit", "plain white"),
+])
+async def test_studio_edit_transparency_follows_the_submitted_model(app_url, mock_ws, main_model, edit_model, background):
+    prompt = 'Keep the caption “Plain white background” verbatim. Refine the copper seal.'
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page(viewport={"width": 1440, "height": 960})
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en')")
+            await page.goto(app_url + "?project=edit-transparency&new=1")
+            await page.locator(".tl-canvas").wait_for()
+            await page.keyboard.press("Escape")
+            await page.locator(".ca-dock .ca-split .ca-bar__btn").first.click()
+            await page.locator(".ca-gen__prompt").fill(prompt)
+            model = page.locator(".ca-gen__foot [data-pill=model]")
+            menu = page.get_by_test_id("model-menu")
+            edit_tab = menu.get_by_role("button", name="Image edit", exact=True)
+            edit = menu.locator(f'button[title="{edit_model}"]')
+            await model.click()
+            auto = menu.get_by_role("switch")
+            if await auto.get_attribute("aria-checked") == "true":
+                await auto.click()
+            await menu.locator(f'button[title="{main_model}"]').click()
+            await model.click()
+            await edit_tab.click()
+            await edit.click()
+            await page.keyboard.press("Escape")
+            await page.locator(".ca-gen input[type=file]").set_input_files(str(SHOT / "mock-result.png"))
+            await pw.expect(page.locator(".ca-gen__ref")).to_be_visible()
+            settings = page.locator(".ca-gen__foot [data-pill=settings]")
+            await settings.click()
+            await page.get_by_role("checkbox", name="Transparent background").check()
+            await settings.click()
+            await page.locator(".ca-gen__send").click()
+            await page.locator(".ca-toolbar--image [title=More]").click()
+            await page.get_by_role("button", name="Remix", exact=True).click()
+            await model.click()
+            await edit_tab.click()
+            [(submitted, payload)] = mock_ws["submits"]
+            assert submitted == edit_model and len(payload["images"]) == 1
+            assert payload["output_format"] == "png"
+            assert payload.get("background") == ("transparent" if background == "transparent" else None)
+            assert payload["prompt"] == f"{prompt}, isolated subject on a {background} background"
+            await pw.expect(edit).to_have_attribute("data-on", "true")
+        finally:
+            await browser.close()
+
+
+async def test_agent_edit_format_survives_regeneration(app_url, mock_ws):
+    import folder_paths
+
+    name = "seal.png"
+    (folder_paths.STATE["base"] / "input" / name).write_bytes(mock_ws["png"])
+    edit = "google/nano-banana-3/edit"
+    args = {"prompt": "Keep the existing enamel finish.", "model": GPT2, "edit_model": edit,
+            "base": f"/api/view?filename={name}&type=input", "output_format": "jpeg"}
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page(viewport={"width": 1600, "height": 1100})
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en');localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=base-format&new=1")
+            await page.wait_for_function("id => window.__comfyartE2E?.listed().includes(id)", arg=GPT2)
+            result = await page.evaluate("a => window.__comfyartE2E.command('generate_image', a)", args)
+            assert result["ok"], result
+            await page.locator(".ca-toolbar--image [title=More]").press("Enter")
+            async with page.expect_response("**/comfyart/wavespeed/run"):
+                await page.get_by_role("button", name="Regenerate", exact=True).press("Enter")
+            assert [(m, body.get("output_format")) for m, body in mock_ws["submits"]] == [(edit, "jpeg")] * 2
+        finally:
+            await browser.close()
+
+
+@pytest.mark.parametrize("with_ref", [False, True], ids=["text-to-image", "edit"])
+async def test_agent_nano_banana_3_transparent_background(app_url, mock_ws, with_ref):
+    import folder_paths
+
+    model = "google/nano-banana-3/text-to-image"
+    prompt = "Render a copper enamel seal."
+    args = {"prompt": prompt, "model": model, "background": "transparent"}
+    expected_model = model
+    if with_ref:
+        name = "alpha-seal.png"
+        (folder_paths.STATE["base"] / "input" / name).write_bytes(mock_ws["png"])
+        args["refs"] = [f"/api/view?filename={name}&type=input"]
+        expected_model = "google/nano-banana-3/edit"
+
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page()
+            await page.add_init_script("localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url + "?project=agent-native-alpha&new=1")
+            await page.locator(".tl-canvas").wait_for()
+            await page.wait_for_function("model => window.__comfyartE2E?.listed().includes(model)", arg=model)
+            result = await page.evaluate("args => window.__comfyartE2E.command('generate_image', args)", args)
+            assert result["ok"], result
+            [(submitted_model, payload)] = mock_ws["submits"]
+            assert submitted_model == expected_model
+            if with_ref:
+                assert len(payload["images"]) == 1
+            assert payload["output_format"] == "png"
+            assert payload["background"] == "transparent"
+            assert prompt in payload["prompt"]
+            assert "white background" not in payload["prompt"].lower()
+            assert "opaque background" not in payload["prompt"].lower()
+        finally:
+            await browser.close()

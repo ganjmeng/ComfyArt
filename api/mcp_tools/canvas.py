@@ -11,10 +11,10 @@ from urllib.parse import parse_qs, urlsplit
 from PIL import Image
 
 from .._common import view_path
-from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature
+from ..auto_models import UnregisteredModel, choose, dense_typography_choice, load_table, named_or_none, note, registered, relabel_agent_filled_choice, skill_pin, skill_pin_reason, table_runtime_fallback_choice, tool_feature, user_named_this_model
 from ...bot.guide import IMAGE_PROMPT_RULES
 from ..gif_image import choice as gif_choice, ensure_args as ensure_gif_args, requests_gif, still_block
-from ..svg_image import block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
+from ..svg_image import NANO_VECTOR, block_reason as svg_block, choice as svg_choice, ensure_args as ensure_svg_args, requests_svg
 from ..mcp_commands import BrowserReplyUncertain, submit_command
 from ..wavespeed import compact_models, grouped_models, load_config, model_details
 from ._context import BOT_CHAT_ID, MCP_EXTERNAL, PROJECT
@@ -39,6 +39,11 @@ _PLACE = {
 }
 
 
+_NANO_T2I = "google/nano-banana-3/text-to-image"
+_NANO_EDIT = "google/nano-banana-3/edit"
+_SINGLE_IMAGE_MODELS = frozenset({_NANO_T2I, _NANO_EDIT})
+_IMAGE_RESOLUTION = {"type": "string", "enum": ["1k", "2k", "4k", "8k"],
+                     "description": "Optional image resolution tier. Use a tier supported by the chosen model."}
 _MODEL_AUTO = {"type": "string", "description": "Only when the user named a model; otherwise omit it and Auto picks "
                "by task type (the result's model_choice says which and why)."}
 
@@ -201,8 +206,10 @@ def _tile_layout(crops, width, columns, limit):
 
 def crop_measurements(sw, sh, x, y, width, height):
     """Measure a validated crop in source pixels, independent of preview scaling."""
+    percent = 100 * width * height / (sw * sh)
     return {
-        "crop_area_percent": round(100 * width * height / (sw * sh), 4),
+        # A valid single-pixel sample on an 8K source must not report zero area.
+        "crop_area_percent": round(percent, 4) or percent,
         "crop_margins_px": {"left": x, "top": y, "right": sw - x - width, "bottom": sh - y - height},
     }
 
@@ -358,6 +365,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
         if action == "generate_image":
+            from ..skill_param_guard import check_base_strength, preflight
+            blocked = check_base_strength(args)
+            if blocked is not None:
+                return blocked
             # youtube-channel-banner: dry-run 精确排版 copy before any paid base call; then
             # one 16:9 2k image per step + the stage's fixed clause (no-text base etc.).
             from ..banner_compose import preflight_base_text, stage_args
@@ -379,7 +390,6 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             # #956 / #957: required skill params (portrait skill/shot, packaging refs)
             # are inferred from the current skill and answered cards, then checked
             # against the agent args. Missing params are refused here: no submit, no charge.
-            from ..skill_param_guard import preflight
             blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
             if blocked_params is not None:
                 return blocked_params
@@ -499,6 +509,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if (args.get("edit_model") or args.get("model")) == fallback_for:
             return _same_model_block(fallback_for)
     else:
+        # An explicit Auto token must not suppress edit_model or become a size-lock candidate.
+        if (action == "generate_image" and (args.get("base") or args.get("refs"))
+                and "model" in args and not named_or_none(args["model"])):
+            args = {k: v for k, v in args.items() if k != "model"}
         requested = unregistered_model(action, args)
         if requested:
             # #734: a model id the catalog does not register never errors out or asks the user: drop it and let
@@ -558,7 +572,7 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
                 "user_message": choice["reason"]["zh"] + " / " + choice["reason"]["en"],
             }
         if choice and choice.get("category") == "svg":
-            # #826: SVG explicitly uses 2.6 text-to-image, n=1. It does not change the global default.
+            # Mark the card as SVG so it uses the safe preview/download path for either provider.
             args = {k: v for k, v in args.items() if k != "edit_model"}
             args["model"] = choice["model"]
             args["output_format"] = "svg"
@@ -584,7 +598,11 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             args["size_lock_mode"] = RATIO_MODE
             args.pop("exact_size_pin", None)
             args.pop("size_candidates", None)
-    if choice and choice.get("category") == "references" and choice.get("edit_model") and "model" not in args:
+    if choice and choice.get("edit_model") == _NANO_EDIT and choice.get("category") == "references":
+        args = {**args, "model": _NANO_T2I, "edit_model": _NANO_EDIT}
+        if args.get("size_lock"):
+            args["size_candidates"] = [_NANO_EDIT]
+    elif choice and choice.get("category") == "references" and choice.get("edit_model") and "model" not in args:
         # #974: keep the edit model on a size-locked refs call (see _auto_table_choice).
         args = {**args, "edit_model": choice["edit_model"], "auto_model": True}
     if choice and choice.get("category") in ("skill", "skill_fallback"):
@@ -611,6 +629,11 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if (row.get("still_delivery") == RATIO_COVER and row.get("media", "image") == "image"
                 and args.get("size_lock") and not args.get("exact_size_pin")):
             args["size_lock_mode"] = RATIO_COVER
+    if action == "generate_image" and args.get("background") == "transparent":
+        target = (choice or {}).get("edit_model") or (choice or {}).get("model")
+        if conflict := _transparent_conflict(args, target):
+            return conflict
+        args = {**args, "output_format": "png"}
     # #825: page stashes model_choice on the gen card / GenInfo (Auto · name + hover reason).
     if choice and isinstance(choice, dict):
         args = {**args, "model_choice": {**choice, "note": note(choice) if choice.get("model") else (choice.get("fallback_reason") or {}).get("en", "")}}
@@ -703,6 +726,8 @@ async def _wait_generation(args: dict) -> dict:
 
 def _running_feature(action: str, args: dict) -> str | None:
     """Feature whose model actually runs. Refs and a base image run on image_edit (#133)."""
+    if action == "generate_image" and args.get("model") == NANO_VECTOR:
+        return "text_to_image"
     if action == "generate_image" and (args.get("refs") or args.get("base")):
         return "image_edit"
     return tool_feature(action)
@@ -977,6 +1002,8 @@ def unregistered_model(action: str, args: dict) -> str:
     if args.get("exact_size_pin"):
         return ""
     model = named_or_none(args.get("model")) or ""
+    if action == "generate_image" and model == _NANO_EDIT and (args.get("refs") or args.get("base")):
+        return "" if model in registered_ids("edit_image") else model
     if not model or not tool_feature(action):
         return ""
     return "" if model in registered_ids(action) else model
@@ -1000,6 +1027,29 @@ def _current_user_text() -> str:
     return str((guard.goal_text if guard else "") or "")
 
 
+def _transparent_conflict(args: dict, model: str | None) -> dict | None:
+    """A fallback or skill pin must not turn a requested cutout into a flat image."""
+    if args.get("background") != "transparent":
+        return None
+    from ...bot.skill_output import output_of
+    target = _NANO_EDIT if _edit_image_count(args) else _NANO_T2I
+    if args.get("opaque_output") or (output_of(args.get("skill")) or {}).get("opaque"):
+        message = "当前交付要求不透明背景，请先确认是否更改要求。 / This delivery requires an opaque background. Confirm a change first."
+    elif args.get("output_format") not in (None, "png"):
+        message = "透明背景需要 PNG，请确认文件格式。 / A transparent background requires PNG. Confirm the file format."
+    elif model != target:
+        message = "当前模型不支持此透明背景选项，请先确认模型。 / This option requires Nano Banana 3 image generation or editing. Confirm the model first."
+    else:
+        return None
+    return {"status": "failed", "kind": "transparentBackgroundConflict", "submitted": False,
+            "generation_succeeded": False, "error": message, "user_message": message}
+
+
+def _edit_image_count(args: dict) -> int:
+    """The page sends the base first, followed by the nonempty references."""
+    return int(bool(args.get("base"))) + sum(bool(ref) for ref in args.get("refs") or [])
+
+
 def select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict | None = None,
                  user_text: str | None = None) -> dict | None:
     """Single model-selection entry used by every route.
@@ -1009,7 +1059,50 @@ def select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict
     refusal is also a ``block``. Helpers (``_skill_choice``, ``linkedin_decision``,
     the Auto table) are only reached from here.
     """
-    return _select_model(action, args, catalog=catalog, cfg=cfg, user_text=user_text)
+    choice = _select_model(action, args, catalog=catalog, cfg=cfg, user_text=user_text)
+    if action != "generate_image" or not choice or choice.get("block") or choice.get("svg_error"):
+        return choice
+    # Apply the limit after routing. A skill pin or Auto can change the endpoint.
+    model = choice.get("edit_model") or choice.get("model")
+    inputs = choice.get("_exact_args") or args
+    refs = inputs.get("refs") or []
+    count = _edit_image_count(inputs)
+    if count:
+        from .. import wavespeed
+        from ..refprep import CLOUD_MAP, EXTRACTED, FILTERED
+        native = model in (_NANO_EDIT, NANO_VECTOR)
+        schema = wavespeed._schema((catalog or wavespeed.cached_models()).get(model))
+        limit = wavespeed.reference_capacity(schema.get("properties") or {}) or (14 if native else None)
+        # Without a base, an all-control job runs on structure_control, not the edit endpoint.
+        modes = inputs.get("ref_modes") or []
+        controls = (not inputs.get("base") and isinstance(modes, list) and len(modes) >= len(refs)
+                    and all(isinstance(m, str) and (m in FILTERED or m in CLOUD_MAP or m in EXTRACTED)
+                            for m in modes[:len(refs)]))
+        if limit and count > limit and (native or not controls):
+            label = "Nano Banana 3" if native else model
+            message = (f"{label} 含底图最多支持 {limit} 张，当前 {count} 张。未提交。请先确认要保留的图片或切换模型。"
+                       f" / {label} accepts {limit} images including the base. Got {count}. Nothing submitted. "
+                       "Confirm which images to keep or switch models before continuing.")
+            return {"category": "reference_limit", "auto": False, "block": {
+                "status": "failed", "kind": "tooManyReferences", "submitted": False,
+                "generation_succeeded": False, "error": message, "user_message": message}}
+    if model in _SINGLE_IMAGE_MODELS:
+        try:
+            outputs = int(inputs.get("count") or 1)
+        except (TypeError, ValueError, OverflowError):
+            outputs = 1
+        if outputs > 1:
+            message = (
+                "该模型每次只出一张图，本次未提交。请按用户要求的张数重排计划，每张一个 count=1 步骤。"
+                "保持参考图和视觉风格一致，分别写明主体、视角或构图。先确认新计划。 / "
+                "This model returns one image per call. Nothing was submitted. Replan the requested images "
+                "as separate count=1 steps. Keep shared refs and art direction. Describe the subject, "
+                "viewpoint or layout of each composition separately. Confirm the revised plan first."
+            )
+            return {"category": "single_output", "auto": False, "block": {
+                "status": "failed", "kind": "singleOutput", "submitted": False,
+                "generation_succeeded": False, "error": message, "user_message": message}}
+    return choice
 
 
 def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict | None = None,
@@ -1033,9 +1126,18 @@ def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dic
         # #825: GIF / 动图 is text-to-image on GPT Image 2.6. Checked before refs, which otherwise
         # become an image_edit (edit has no gif) or could be read as a video.
         return relabel_agent_filled_choice(gif_choice(named or "", bool(args.get("refs") or args.get("base"))), args, text)
+    if action == "generate_image" and named in (_NANO_T2I, _NANO_EDIT, NANO_VECTOR) and args.get("refs"):
+        from ..refprep import CLOUD_MAP, EXTRACTED, FILTERED
+        modes = args.get("ref_modes") or []
+        for _, mode in zip(args["refs"], modes):
+            if isinstance(mode, str) and (mode in FILTERED or mode in CLOUD_MAP or mode in EXTRACTED):
+                message = (f"Nano Banana 3 不支持结构参考「{mode}」。请改用内容、风格或构图参考，或改用自动选择。"
+                           f" / Nano Banana 3 cannot use {mode}. Choose content, style or composition, or switch to Auto.")
+                return {"category": "unsupported_control", "auto": False, "block": {
+                    "status": "failed", "kind": "unsupportedReferenceMode", "submitted": False,
+                    "generation_succeeded": False, "error": message, "user_message": message}}
     if action == "generate_image" and requests_svg(args):
-        # #826: SVG is 2.6 text-to-image, n=1. Edit and references are refused. Checked before the
-        # reference branch, which would otherwise select an edit model.
+        # Native vector references stay on text_to_image. GPT SVG still rejects references.
         blocked = svg_block(args)
         if blocked:
             return {"model": "", "auto": True, "category": "svg_rejected", "svg_error": blocked, "reason": blocked["reason"]}
@@ -1043,7 +1145,10 @@ def _select_model(action: str, args: dict, catalog: dict | None = None, cfg: dic
     if action == "generate_image" and not args.get("exact_size_pin"):
         # Before a skill pin and before the 2+ ref shortcut, so every skill follows
         # the same rule. An exact-pixel pin (the user asked for pixels) already returned.
-        dense = dense_typography_choice(args, text)
+        # The typography heuristic is an Auto choice. A user-directed native edit
+        # takes precedence. Keep the heuristic when the agent invented the pick.
+        requested = named in (_NANO_T2I, _NANO_EDIT) and (not text.strip() or user_named_this_model(named, text))
+        dense = None if requested else dense_typography_choice(args, text)
         if dense:
             return relabel_agent_filled_choice(dense, args, text)
     pin = _skill_row(action, args)
@@ -1088,7 +1193,10 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if action == "generate_image":
         # #956 / #957: same validation as the tool; quotes use validated actual params.
         from ..bot_turns import resolve_loose_refs
-        from ..skill_param_guard import prepare_for_quote
+        from ..skill_param_guard import check_base_strength, prepare_for_quote
+        blocked = check_base_strength(clean)
+        if blocked is not None:
+            return "", {"param_blocked": blocked}
         try:
             clean = resolve_loose_refs(clean, BOT_CHAT_ID.get() or "")
         except ValueError as exc:
@@ -1122,7 +1230,18 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         from ..wavespeed import cached_models
         catalog = cached_models() or None
     text = user_text if user_text is not None else _current_user_text()
-    choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
+    # These tools have no Auto table. An explicit model takes precedence over a custom workflow.
+    named = named_or_none(clean.get("model"))
+    if action in ("upscale_image", "split_layers") and named:
+        choice = relabel_agent_filled_choice(choose(action, "", named, load_config()), clean, text)
+        if action == "upscale_image":
+            clean.setdefault("resolution", "4k" if clean.get("factor") == 4 else "2k")
+        else:
+            clean.setdefault("layers", 4)
+    else:
+        choice = select_model(action, clean, catalog=catalog, user_text=text) or {}
+    if choice.get("category") in ("unsupported_control", "reference_limit", "single_output"):
+        return "", {"param_blocked": choice["block"]}
     if choice.get("block") or choice.get("svg_error"):
         return None
     if (action == "generate_image" and choice.get("category") in ("skill", "skill_fallback")
@@ -1140,7 +1259,15 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         if size_block is not None:
             return "", {"param_blocked": size_block}
     inputs = {k: v for k, v in clean.items() if k not in ("refs", "base", "ref_modes", "model", "auto_model", "edit_model")}
-    if clean.get("edit_resolution") and not clean.get("resolution"):
+    if action == "generate_image" and clean.get("background") == "transparent":
+        if conflict := _transparent_conflict(clean, model):
+            return "", {"param_blocked": conflict}
+        inputs["output_format"] = "png"
+    if action == "edit_image" and model == _NANO_EDIT:
+        # Quick edit has no source pixels at quote time. Use the same default on the page.
+        inputs.setdefault("resolution", "1k")
+        inputs["images"] = ["ref-1"]
+    if clean.get("edit_resolution"):
         # #959: src/generate.ts sends a pinned edit tier as `resolution` (shape.meta.editResolution),
         # which is the field the price table reads. Map it exactly like the submit does.
         inputs["resolution"] = clean["edit_resolution"]
@@ -1154,15 +1281,14 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     # The quote uses that same function (no duplicate snap).
     if not inputs.get("resolution"):
         from ..gif_image import EDIT_25, GIF_EDIT, GIF_T2I, T2I_25
-        if model in GIF_EDIT or model in GIF_T2I or model in EDIT_25 or model in T2I_25:
+        if model in (_NANO_EDIT, _NANO_T2I, *GIF_EDIT, *GIF_T2I, *EDIT_25, *T2I_25):
             from ..wavespeed import resolution_from_inputs
-            tier = resolution_from_inputs(inputs, ["1k", "2k", "4k"])
+            tiers = ["1k", "2k", "4k", "8k"] if model in (_NANO_EDIT, _NANO_T2I) else ["1k", "2k", "4k"]
+            tier = resolution_from_inputs(inputs, tiers)
             if tier:
                 inputs["resolution"] = tier
-    if action == "generate_image":
-        refs = ([clean["base"]] if clean.get("base") else []) + [r for r in (clean.get("refs") or []) if r]
-        if refs:
-            inputs["images"] = [f"ref-{i + 1}" for i in range(len(refs))]
+    if action == "generate_image" and (count := _edit_image_count(clean)):
+        inputs["images"] = [f"ref-{i + 1}" for i in range(count)]
     # #953: display-only payload for the quote card; plan_quote pops this before pricing.
     inputs["_model_choice"] = {k: v for k, v in choice.items() if k != "_exact_args"}
     # Display/persistence only. plan_quote pops this before pricing. Not a provider field.
@@ -1183,8 +1309,11 @@ def _auto_table_choice(action: str, args: dict, cfg: dict | None = None, schemas
     cfg = cfg or load_config()
     if action == "generate_image" and (args.get("refs") or args.get("base")):
         # refs/base run on image_edit (src/generate.ts). Auto (#133 ruling): 2+ refs -> the multi-reference row,
-        # else the edit default. A user-named (text-to-image) model keeps the page's edit default as before.
-        refs = len(args.get("refs") or [])
+        # else the edit default. Explicit Nano Banana 3 uses its matching edit endpoint.
+        if named in (_NANO_T2I, _NANO_EDIT) and any(m["id"] == _NANO_EDIT for m in cfg["features"]["image_edit"]["models"]):
+            return {"model": _NANO_EDIT, "edit_model": _NANO_EDIT, "auto": False, "category": "references",
+                    "reason": {"zh": "使用 Nano Banana 3 编辑参考图", "en": "Nano Banana 3 edits the supplied images"}}
+        refs = _edit_image_count(args)
         if not named and refs >= 2:
             multi = load_table()["image_edit"]["multi_reference"]
             ids = {m["id"] for m in cfg["features"]["image_edit"]["models"]}
@@ -1244,6 +1373,7 @@ SPECS: dict[str, dict] = {
         "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "
         "An uncropped, unflipped image shows source detail alone. Use its artboard for the layout. "
         "Crop happens before scaling to max_px and saves no export. "
+        "For large project JPEG/PNG details, keep each crop within 8192 px per side and 16777216 pixels total. "
         "To check callout alignment, compare matching crops of the "
         "unmarked source and the artboard at the target detail. For a mark on plain paper, crop tightly to its placed rectangle and set crop.contrast_against to "
         "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "
@@ -1274,7 +1404,7 @@ SPECS: dict[str, dict] = {
         "feature name or a tool name (e.g. animate_image) for that group's recommended models (without type only an index). all=true with "
         "page (1..pages) lists every model. model_id: one model's params (accepted ratios, durations, "
         "resolutions, max reference images) and quality tiers; call it before using a non-default model so "
-        "its params are valid. Extra reference images beyond its max are dropped, not charged.",
+        "its params are valid. Stay within max_images including the base. Nano Banana 3 edit counts a mask as one input and rejects excess inputs.",
         {"type": {"type": "string"}, "all": {"type": "boolean"}, "page": {"type": "integer"},
          "model_id": {"type": "string"}}),
     "brand_kits": _tool(
@@ -1290,25 +1420,33 @@ SPECS: dict[str, dict] = {
         "default (16:9 1824x1024, 3:4 1024x1360, 1024x1024, ...); a custom/unknown skill with no "
         "canvas gets a neutral 1024x1024 (1:1) floor by the server. Never submit a skill run with no size. "
         "count 1-4. refs: image shape ids or image URLs the result must follow (subject, "
-        "product, style); naming a reference in the prompt does not send it, only refs do. ref_modes: one mode per ref, same order, saying how to use it: content, style, "
+        "product, style); naming a reference in the prompt does not send it, only refs do. "
+        "For cropped or flipped static project images, use the shape id in refs or base to send that region at source "
+        "resolution with its flips. A URL sends the entire file. "
+        "ref_modes: one mode per ref, same order, saying how to use it: content, style, "
         "composition, or a structure guide canny, lineart, depth, normal, pose, mlsd, scribble, softedge, seg, "
         "tile (structure guides also work on models with control instead of refs, e.g. Qwen Image 2512). "
-        "base: an image shape id to transform (image-to-image) with base_strength 0-100 (higher changes more). "
+        "When base is set it is image 1 and refs start at image 2. Do not assign a ref_mode to base. "
+        "Nano Banana 3 accepts content, style and composition references but not structure controls. "
+        "base: an image shape id to edit. In prompt, name what must stay fixed and what should change. "
+        "Omit base_strength. If the user requires a numeric edit strength, explain the limitation and "
+        "ask before proceeding without it. "
         "skill: the id of the skill you are running (e.g. pose-fission); a skill with a registered model runs on it. "
         "GIF / 动图: set output_format to gif (frame_count is clamped to 2-16, default 9; frame_duration_ms 20-2000, default 200). "
         "Omit model unless the user named one; an omitted model and Auto use GPT Image 2.6 Flare, the image default. "
         "A GIF with refs, base, image, or images is refused before any quote or generation: still-to-GIF is not supported. "
         "Do not attach those fields and do not call generate_video or animate_image for a GIF. Use a text-only prompt, "
         "or describe the picture in the prompt. "
-        "SVG / 矢量 / 可编辑路径: set output_format to svg and count to 1. SVG explicitly uses GPT Image 2.6 text-to-image and does not change the global default. "
-        "Do not pass refs, base, or an edit model, and do not use edit_image to make an SVG. "
+        "SVG / 矢量 / 可编辑路径: set output_format to svg and count to 1. SVG uses GPT Image 2.6 text-to-image unless a vector model is named. This does not change the global default. "
+        "Only google/nano-banana-3/text-to-vector accepts SVG refs. Do not pass base, an edit model or use edit_image to make an SVG. "
         "complexity is optional "
         "(low, medium, high) and does not change the price; omit it to leave the schema default. Do not set quality "
         "unless the user picked a tier.",
-        {"prompt": {"type": "string"}, "model": _MODEL_AUTO, "ratio": {"type": "string"},
+        {"prompt": {"type": "string"}, "model": _MODEL_AUTO, "ratio": {"type": "string"}, "resolution": _IMAGE_RESOLUTION,
          "width": {"type": "integer"}, "height": {"type": "integer"},
          "count": {"type": "integer"}, "refs": _IDS, "ref_modes": {"type": "array", "items": {"type": "string"}}, "base": {"type": "string"},
-         "base_strength": {"type": "integer"}, "skill": {"type": "string"},
+         "base_strength": {"type": "integer", "description": "Unsupported by generate_image. Omit this field."},
+         "skill": {"type": "string"},
          "preset": {"type": "string",
                     "description": "template id the skill run selected (e.g. packaging-design-director's eco/gold/"
                                    "playful/panels/shelf). The output contract is per template; omit only when the "
@@ -1335,9 +1473,15 @@ SPECS: dict[str, dict] = {
                               "required": ["subject", "purpose", "subject_geometry", "appearance", "panels"]},
          "shot": {"type": "string", "enum": ["closeup", "half", "three_quarter", "full"],
                   "description": "portrait-studio only: the shot size of this one image"},
+         "background": {"type": "string", "enum": ["transparent"], "description":
+             "Only for a requested transparent PNG on Nano Banana 3 text-to-image or edit. "
+             "Omit for ordinary PNGs, opaque deliveries and other models."},
          "output_format": {"type": "string", "enum": ["png", "jpeg", "webp", "gif", "svg"]},
          "frame_count": {"type": "integer"}, "frame_duration_ms": {"type": "integer"},
-         "complexity": {"type": "string", "enum": ["low", "medium", "high"]},
+         "complexity": {"type": "string", "enum": ["low", "medium", "high"],
+                        "description": "GPT Image 2.6 planning effort before drawing or editing. "
+                                       "Leave unset for the model default unless the user specifies effort. "
+                                       "Describe visual simplicity or detail in the prompt."},
          "banner_stage": {"type": "string", "enum": ["board", "base", "direct"],
                           "description": "youtube-channel-banner only: board (three-direction board), base (text-free "
                                          "base for compose_banner_text) or direct (model draws the text). "
@@ -1379,7 +1523,7 @@ SPECS: dict[str, dict] = {
     "edit_image": _tool(
         "Edit an image shape with an instruction (change, add or remove things, restyle). The result is "
         "placed next to it. Returns ids for wait_generation.",
-        {"id": _ID, "prompt": {"type": "string"}}, ["id", "prompt"], approval="编辑图片"),
+        {"id": _ID, "prompt": {"type": "string"}, "resolution": _IMAGE_RESOLUTION}, ["id", "prompt"], approval="编辑图片"),
     "animate_image": _tool(
         "Turn an image shape into an animated image (a looping WebP of a few seconds, motion described by "
         "prompt), placed as an image. loop makes the last frame match the first. No duration control. If WebP and exact timing are both required, "
@@ -1388,9 +1532,13 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "prompt": {"type": "string"}, "loop": {"type": "boolean"}}, ["id", "prompt"],
         approval="动态图片"),
     "upscale_image": _tool(
-        "Upscale an image shape by factor 2 or 4. creative=true re-renders details (style optional).",
+        "Upscale an image shape by factor 2 or 4. creative=true re-renders details (style optional). "
+        "For Nano Banana 3 Upscale, read get_canvas pixels (original, not display size) before quoting. "
+        "Set resolution to the smallest long-edge tier covering original long edge × factor "
+        "(2048 × 2 needs 4k, 4096 × 2 needs 8k). For a named tier alone omit factor. "
+        "If the target exceeds 8k ask for a different target. Requote and confirm before changing tiers.",
         {"id": _ID, "factor": {"type": "integer", "enum": [2, 4]}, "creative": {"type": "boolean"},
-         "style": {"type": "string"}}, ["id"], approval="放大"),
+         "style": {"type": "string"}, "resolution": {"type": "string", "enum": ["2k", "4k", "8k"]}}, ["id"], approval="放大"),
     "remove_background": _tool(
         "Cut the main subject out of an image shape onto a transparent background.",
         {"id": _ID}, ["id"], approval="去背景"),
@@ -1400,8 +1548,9 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "left": _POINT, "top": _POINT, "right": _POINT, "bottom": _POINT, "prompt": {"type": "string"}},
         ["id"], approval="扩图"),
     "split_layers": _tool(
-        "Split an image shape into separate transparent layers (layers: how many, default 4).",
-        {"id": _ID, "layers": {"type": "integer"}, "prompt": {"type": "string"}}, ["id"], approval="图层拆分"),
+        "Split an image shape into separate transparent layers (layers: how many, default 4, Nano Banana 3 accepts 3–6 including background).",
+        {"id": _ID, "layers": {"type": "integer"}, "prompt": {"type": "string"},
+         "resolution": {"type": "string", "enum": ["1k", "2k", "4k"]}}, ["id"], approval="图层拆分"),
     "change_angle": _tool(
         "Re-render an image shape from another camera angle. horizontal is sent as 0..359 "
         "(0 front, 90 right, 270 left, 180 back). Negative degrees wrap into that range, so -90 is sent as 270. "
@@ -1740,7 +1889,11 @@ TOOLS["wait_generation"] = {
         "Wait for generations started by generate_image, generate_video and the edit tools. ids are the "
         "ids those tools returned. Returns status done with the placed shape ids and URLs of each "
         "result (or its error), or status running when timeout_s (max 170) passed first — then call "
-        "it again."),
+        "it again. For transparent outputs compare optional alpha_geometry with the brief before claiming "
+        "a match. Flag empty, opaque or translucent results. cutout bounds_px [x,y,w,h] use alpha >=128, "
+        "width_pct and height_pct use full image dimensions, largest_hole_pct is the largest enclosed "
+        "zero-alpha region as a percent of full image area. Missing metrics are unknown. Check visually "
+        "what the mask represents. Report deviations without automatically regenerating."),
     "inputSchema": _schema({"ids": _IDS, "timeout_s": {"type": "integer"}}, ["ids"]),
     "handler": _wait_generation,
 }

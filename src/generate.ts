@@ -1,6 +1,6 @@
 import { createShapeId, type Editor, type TLShape, type TLShapeId } from 'tldraw'
 
-import { defaultTarget, refKind, uploadImage, validTarget, viewUrl, type PromptGraph, type RefKind } from './comfy'
+import { defaultTarget, refKind, validTarget, type PromptGraph, type RefKind } from './comfy'
 import { supportsLora, type LoraPick } from './loras'
 import { freeSpot, spawnHolder, startJob, type ErrorSink, type GenInfo } from './jobs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -8,13 +8,13 @@ import { agentModels, AUTO_IMAGE, AUTO_VIDEO, defaultOf, FEATURE_MODELS, feature
 import { CUSTOM_GENERATE } from './customWorkflows'
 import { modelIn, WS_NODE, wsBuilt } from './wavespeed'
 import { t } from './i18n'
-import { PALETTE_MODE, applyRefs, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
-import { paletteImage, palettePrompt } from './palette'
+import { applyRefs, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
+import { palettePrompt } from './palette'
 import { annotated, randomSeed, type Built } from './workflows'
 import { MAX_VIDEO_REF_KINDS, VIDEO_AREAS, videoSize, type Scene } from './videoGraphs'
 import { durationNote, videoSeconds, SHOTS, STYLES, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, gifHasStill, gifModelId, gifSpec, type GifSpec } from './gifFile'
-import { svgModelId, svgSpec, type SvgSpec } from './svgFile'
+import { NANO_VECTOR, svgModelId, svgSpec, type SvgSpec } from './svgFile'
 
 export function scenesOf(shape: GeneratorShape): Scene[] {
   return (shape.meta.scenes as Scene[] | undefined) ?? []
@@ -31,7 +31,7 @@ export const videoModeOf = (shape: GeneratorShape): VideoMode => (VIDEO_MODES.in
 export const motionOf = (shape: GeneratorShape) => (shape.meta.motion as string | undefined) ?? null
 export const speechOf = (shape: GeneratorShape) => (shape.meta.speech as string | undefined) ?? null
 
-const SHORT_SIDE: Record<string, number> = { '1K': 1024, '2K': 2048 }
+const SHORT_SIDE: Record<string, number> = { '1K': 1024, '2K': 2048, '4K': 4096, '8K': 8192 }
 
 function ratioOf(ratio: string): number {
   const [a, b] = ratio.split(':').map(Number)
@@ -116,13 +116,82 @@ export function colorsOf(shape: GeneratorShape): string[] {
 /** User picks for the secondary tabs of the model menu (image_edit, image_to_video); empty while Auto is on. */
 // Auto on: never reuse an earlier manual pick (#95 product ruling) -- the agent's pick or the feature default
 export const featureModelsOf = (shape: GeneratorShape) => featurePicks(shape.props.workflow, shape.meta.featureModels)
-/** The image-edit model reference images go to: the user's pick on that tab, else the feature default (#134: backend `default`). */
-export const editModelOf = (shape: GeneratorShape) => {
+const NANO_IMAGE = 'google/nano-banana-3/text-to-image'
+const NANO_EDIT = 'google/nano-banana-3/edit'
+export const nanoReferenceModel = (id?: string) => id === NANO_IMAGE || id === NANO_EDIT || id === NANO_VECTOR
+const requestedEdit = (shape: GeneratorShape) =>
+  featureModelsOf(shape).image_edit ?? (shape.props.workflow === NANO_IMAGE ? NANO_EDIT : undefined)
+
+// A generator's primary model is for text-to-image. A base or active reference
+// can select a different raster endpoint, including the configured edit default.
+function editRoute(askedEdit: string | undefined, model: ModelDef) {
   const list = FEATURE_MODELS.image_edit ?? []
-  return list.find((m) => m.id === featureModelsOf(shape).image_edit) ?? defaultOf('image_edit', list)
+  const row = list.find(m => m.id === askedEdit)
+  const editModel = row?.id ?? modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
+  // An off-dropdown size lock has no local row. Never borrow another endpoint's capacity.
+  const endpoint = editModel ? row : defaultOf('image_edit', list)
+  return { editModel, target: editModel ?? endpoint?.id, endpoint }
 }
-/** Input images beyond what the edit model accepts (#95): null when all fit, else how many are sent. */
-export const refOverflow = (shape: GeneratorShape) => refCap(editModelOf(shape), (baseOf(shape) ? 1 : 0) + refsOf(shape).length)
+
+// The base occupies the first provider slot. Palette colors only enter the prompt.
+// Prefer the installed catalog, including when the editor is set on a separate tab.
+export function nanoRefConflict(workflow: string, edit: string | undefined, count: number): string {
+  const vector = workflow === NANO_VECTOR
+  if (!vector && ![NANO_IMAGE, NANO_EDIT].includes(edit ?? workflow)) return ''
+  const model = vector ? modelOf(NANO_VECTOR) : FEATURE_MODELS.image_edit?.find(m => m.id === NANO_EDIT)
+  const limit = model?.maxImages || 14
+  return count > limit ? t('genPanel.nanoLimit', limit, count) : ''
+}
+
+export function cardRefConflict(shape: GeneratorShape) {
+  if (isVideo(shape.props.workflow)) return ''
+  const model = sizeLockModel(shape) ?? modelOf(shape.props.workflow)
+  if (!model?.refs && !model?.control) return ''
+  return nanoRefConflict(model.id, requestedEdit(shape), refsOf(shape).length + Number(!!baseOf(shape)))
+}
+
+// A preset is a provider tier, not the long edge of the canvas. A portrait
+// at the 1K preset must not become a 2K charge on either the quote or the job.
+function imageTier(shape: GeneratorShape, id?: string) {
+  const pinned = shape.meta?.editResolution
+  if (typeof pinned === 'string') return { resolution: pinned }
+  const tier = shape.props.resolution
+  return (id === NANO_IMAGE || id === NANO_EDIT) && tier in SHORT_SIDE && !shape.meta?.pixelSize
+    ? { resolution: tier.toLowerCase() } : {}
+}
+
+// Keep the Agent's file choice through estimate, submit and a reopened card.
+// An explicit transparent background always needs PNG.
+function nanoRasterParams(shape: GeneratorShape) {
+  const format = shape.meta.rasterFormat
+  if (shape.props.transparent) return { background: 'transparent', output_format: 'png' }
+  return format === 'png' || format === 'jpeg' ? { output_format: format } : undefined
+}
+
+// The edit endpoint receives the base first. Custom workflows bind @base
+// separately, and an unbased structure job sends only control maps.
+export function imageReferencePlan(shape: GeneratorShape, selected: ModelDef) {
+  const base = baseOf(shape)
+  const model = sizeLockModel(shape) ?? selected
+  const refs = refsOf(shape)
+  return planImageInputs(model, refs, refModesOf(shape, refs), !!base, requestedEdit(shape))
+}
+
+// Agent preflight uses the same slots as the card, before decoding or uploading any layers.
+export function planImageInputs(model: ModelDef, refs: string[], modes: string[], base: boolean, edit = model.id === NANO_IMAGE ? NANO_EDIT : undefined) {
+  const all = usableRefs(model, refs, modes)
+  const custom = model.id === CUSTOM_GENERATE
+  const eligible = all.slice(0, refLimit(model))
+  const controls = !base && !custom && eligible.some(r => r.mode.control)
+  const offset = base && !custom ? 1 : 0
+  const raster = !custom && !controls && model.id !== NANO_VECTOR
+  const route = raster && eligible.length + offset > 0 ? editRoute(edit, model) : undefined
+  const cap = refCap(route?.endpoint, eligible.length + offset)
+  const picked = controls ? eligible.filter(r => r.mode.control) : cap == null ? eligible : eligible.slice(0, cap - offset)
+  const overflow = cap ?? (eligible.length < all.length ? eligible.length + offset : null)
+  return { picked, offset, overflow, route }
+}
+
 export const negativeOf = (shape: GeneratorShape) => (shape.meta.negative as string | undefined) ?? ''
 /** #201: the negative prompt for this model, or undefined when its schema has no negative_prompt. */
 export const negativeFor = (shape: GeneratorShape, model: ModelDef | null | undefined) => (hasNegative(model) && negativeOf(shape).trim()) || undefined
@@ -166,13 +235,17 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   const refs = refsOf(shape)
   const model = isVideo(workflow) ? null : sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
   const colors = isVideo(workflow) ? [] : colorsOf(shape)
-  const picked = model ? usableRefs(model, refs, refModesOf(shape)).slice(0, refLimit(model)) : []
-  const palette = colors.length && model?.refs && model.id !== CUSTOM_GENERATE && picked.length < refLimit(model)
-    ? viewUrl(await uploadImage(await paletteImage(colors), `palette-mosaic-${colors.join('').replace(/#/g, '')}.png`))
-    : null
-  const used = palette ? [...picked, { src: palette, mode: PALETTE_MODE }] : picked
-  const head = [shape.props.prompt, suffix, transparent && 'isolated subject on a plain white background'].filter(Boolean).join(', ')
-  const hints = refHints(used).filter((hint) => hint && !head.includes(hint))
+  const conflict = cardRefConflict(shape)
+  if (conflict) throw new Error(conflict)
+  const { picked, offset, route } = model ? imageReferencePlan(shape, model) : { picked: [], offset: 0, route: undefined }
+  const base = model && model.id !== CUSTOM_GENERATE ? baseOf(shape) : null
+  const control = picked.find((ref) => ref.mode.control)
+  if (control && (model?.id === NANO_VECTOR || requestedEdit(shape) === NANO_EDIT)) {
+    throw new Error(t('wsErr.nanoStructure', control.mode.id))
+  }
+  const nativeAlpha = route ? route.target === NANO_EDIT : model?.id === NANO_IMAGE
+  const head = [shape.props.prompt, suffix, transparent && (nativeAlpha ? 'isolated subject on a transparent background' : 'isolated subject on a plain white background')].filter(Boolean).join(', ')
+  const hints = refHints(offset ? [undefined, ...picked] : picked).filter((hint) => hint && !head.includes(hint))
   const brandLead = head.startsWith('Use only the visual style') || head.startsWith('Use image 1 as the content reference')
   const prompt = [
     ...(brandLead ? hints : []),
@@ -221,10 +294,9 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     })
   }
   if (model && (model.cloud || isCloudModel(model.id))) {
-    const base = baseOf(shape)
     // #868: models without refs/control (Krea 2 Turbo) keep leftover chips greyed and stay on t2i
-    const images = [...(base ? [base.src] : []), ...(model.refs || model.control ? refs : [])].map(annotated)
-    const { controls, prep } = applyRefs(picked, refStrengthsOf(shape), refControlsOf(shape))
+    const images = [...(base ? [base.src] : []), ...picked.map(r => r.src)].map(annotated)
+    const { controls, prep } = applyRefs(picked, refStrengthsOf(shape, refs), refControlsOf(shape, refs))
     const seed = seedOf(shape) ?? undefined
     const negative_prompt = negativeFor(shape, model)
     const sizeLockMode = shape.meta?.sizeLockMode
@@ -238,9 +310,18 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     const opaque = shape.meta?.opaqueOutput ? { opaque_output: true as const } : {}
     const gif = gifSpec(shape.meta)
     const svg = svgSpec(shape.meta)
+    if (model.id === NANO_VECTOR) {
+      if (base) throw new Error(t('wsErr.svgEdit'))
+      if (shape.props.count !== 1) throw new Error(t('wsErr.svgCount'))
+      return wsBuilt({
+        feature: 'text_to_image', model: NANO_VECTOR, prompt, width, height,
+        images: images.length ? images : undefined, prep: prep.some(Boolean) ? prep : undefined, ...sizeLock,
+      })
+    }
     if (svg) {
       // #826: SVG stays on 2.6 text-to-image, n=1. References and edit are refused.
-      if (images.length || shape.props.count !== 1) throw new Error(images.length ? t('wsErr.svgEdit') : t('wsErr.svgCount'))
+      if (refs.length || base) throw new Error(t('wsErr.svgEdit'))
+      if (shape.props.count !== 1) throw new Error(t('wsErr.svgCount'))
       return wsBuilt({
         feature: 'text_to_image', model: svgModelId(model.auto ? undefined : model.id), prompt, width, height,
         seed, negative_prompt, params: imageParams(shape, model, null, svg), ...sizeLock,
@@ -257,18 +338,13 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
       // structure refs (canny/depth/pose/...): a WaveSpeed control model follows their maps, like upstream ControlNet
       return wsBuilt({ feature: 'structure_control', prompt, width, height, seed, png: transparent, controls: controls.map(({ src, ...knobs }) => ({ ...knobs, image: annotated(src) })), ...sizeLock })
     }
-    const prepOf = new Map(picked.map((r, i) => [r.src, prep[i]]))
-    const cap = refOverflow(shape) ?? images.length
-    const refPrep = [...(base ? [null] : []), ...refs.map((r) => prepOf.get(r) ?? null)].slice(0, cap)
-    images.splice(cap)
-    // reference images go to the image-edit feature; its default model is used unless the agent picked one
-    const askedEdit = featureModelsOf(shape).image_edit
-    const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
+    const refPrep = base ? [null, ...prep] : prep
+    const editModel = route?.editModel
     // Skill-pinned tier (edit_resolution) must be sent on both edit and t2i.
     // Sunburst has no size/width/height; the submitted fields are resolution + aspect_ratio.
-    const pinnedRes = typeof shape.meta.editResolution === 'string' ? { resolution: shape.meta.editResolution } : {}
+    const pinnedRes = imageTier(shape, route ? route.target : model.id)
     return images.length
-      ? wsBuilt({ feature: 'image_edit', model: editModel, prompt, images, width, height, ...pinnedRes, seed, negative_prompt, png: transparent, prep: refPrep.some(Boolean) ? refPrep : undefined, ...sizeLock, ...opaque })
+      ? wsBuilt({ feature: 'image_edit', model: editModel, prompt, images, width, height, ...pinnedRes, seed, negative_prompt, png: transparent, params: editParams(shape, route), prep: refPrep.some(Boolean) ? refPrep : undefined, ...sizeLock, ...opaque })
       : wsBuilt({ feature: 'text_to_image', model: model.auto ? undefined : model.id, prompt, params: imageParams(shape, model, null, svgSpec(shape.meta)), width, height, ...pinnedRes, seed: seedOf(shape) ?? undefined, negative_prompt, png: transparent, ...sizeLock, ...opaque })
   }
   // local diffusion models are gone: cloud image models are handled above
@@ -277,11 +353,23 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
 
 /** The price-relevant part of a generator's cloud job, without uploading any media (for the cost estimate). */
 export function estimateInputsOf(shape: GeneratorShape): Record<string, unknown> | null {
+  if (cardRefConflict(shape)) return null
   const inputs = estimateBase(shape)
   const loras = lorasOf(shape)
   // #202: quoted with the LoRAs it is submitted with, so the quote is the charge
   const priced = inputs && loras.length ? { ...inputs, loras } : inputs
   return priced ? attachModelChoice(shape, priced) : priced
+}
+
+/** Only apply edit constraints to an explicit edit route. Auto can choose
+ * at submit time, and structure controls without a base use a separate job. */
+export function editSizeModel(shape: GeneratorShape, inputs: Record<string, unknown> | null) {
+  if (inputs?.feature !== 'image_edit' || !inputs.model) return
+  const model = sizeLockModel(shape) ?? modelOf(shape.props.workflow) ?? agentModels(false)[0]
+  const refs = refsOf(shape)
+  if (model && !baseOf(shape) && usableRefs(model, refs, refModesOf(shape, refs))
+    .slice(0, refLimit(model)).some((ref) => ref.mode.control)) return
+  return FEATURE_MODELS.image_edit?.find((m) => m.id === inputs.model)
 }
 
 /** #953: the routed model_choice record cached on a card (Auto / skill / user pick). */
@@ -361,9 +449,15 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
   }
   const model = sizeLockModel(shape) ?? modelOf(workflow) ?? agentModels(false)[0]
   if (!model || !(model.cloud || isCloudModel(model.id))) return null
+  const { picked, offset, route } = imageReferencePlan(shape, model)
+  if ((model.id === NANO_VECTOR || requestedEdit(shape) === NANO_EDIT) && picked.some(r => r.mode.control)) return null
   const [width, height] = pixelSizeOf(shape)
   const gif = gifSpec(shape.meta)
   const svg = svgSpec(shape.meta)
+  if (model.id === NANO_VECTOR) {
+    if (baseOf(shape) || shape.props.count !== 1) return null
+    return { feature: 'text_to_image', model: NANO_VECTOR, width, height, images: picked.map(() => 'ref') }
+  }
   if (svg) {
     if (refs.length || baseOf(shape) || shape.props.count !== 1) return null
     return { feature: 'text_to_image', model: svgModelId(model.auto ? undefined : model.id), width, height, params: imageParams(shape, model, null, svg) }
@@ -373,19 +467,43 @@ function estimateBase(shape: GeneratorShape): Record<string, unknown> | null {
     if (gifHasStill({ base: base?.src, refs })) return null
     return { feature: 'text_to_image', model: gifModelId(model.auto ? undefined : model.id), width, height, params: imageParams(shape, model, gif) }
   }
-  const askedEdit = featureModelsOf(shape).image_edit
-  const editModel = modelIn('image_edit', askedEdit) ?? (askedEdit && askedEdit === model.id ? askedEdit : undefined)
-  const useRefs = !!(model.refs || model.control)
-  const pinnedRes = typeof shape.meta?.editResolution === 'string' ? { resolution: shape.meta.editResolution } : {}
-  return (useRefs && refs.length) || baseOf(shape) ? { feature: 'image_edit', model: editModel, width, height, ...pinnedRes } : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
+  // The custom alias resolves only at submission. Never quote an unrelated edit model.
+  if (model.id === CUSTOM_GENERATE) return null
+  if (!offset && picked.some(r => r.mode.control)) {
+    const { controls } = applyRefs(picked, refStrengthsOf(shape, refs), refControlsOf(shape, refs))
+    return { feature: 'structure_control', width, height, controls: controls.map(({ src: _, ...c }) => ({ ...c, image: 'ref' })) }
+  }
+  // Estimate by count only. Never put local paths in the price request.
+  const images = Array.from({ length: picked.length + offset }, (_, i) => `ref-${i + 1}`)
+  const editModel = route?.editModel
+  const pinnedRes = imageTier(shape, route ? route.target : model.id)
+  return images.length
+    ? { feature: 'image_edit', model: editModel, width, height, images, ...pinnedRes, params: editParams(shape, route) }
+    : { feature: 'text_to_image', model: model.auto ? undefined : model.id, width, height, ...pinnedRes, params: imageParams(shape, model, null) }
 }
 
-function imageParams(shape: GeneratorShape, model: { qualities?: string[]; complexities?: string[] } | null | undefined, gif: GifSpec | null, svg: SvgSpec | null = null): Record<string, unknown> | undefined {
-  const params: Record<string, unknown> = {}
+// A skill can pin a GPT 2.6 endpoint outside the installed picker. Prefer its
+// declared levels whenever present, including an explicitly empty list.
+function complexityParams(shape: GeneratorShape, model?: ModelDef, target = model?.id) {
+  const value = shape.meta.complexity
+  const levels = model?.complexities ?? (target?.startsWith('openai/gpt-image-2.6-') ? ['low', 'medium', 'high'] : [])
+  return typeof value === 'string' && levels.includes(value) ? { complexity: value } : undefined
+}
+
+// Use the actual edit endpoint for both estimate and submit. Do not inherit
+// the primary generator's quality tier or a different model's raster settings.
+function editParams(shape: GeneratorShape, route: ReturnType<typeof editRoute> | undefined) {
+  return route?.target === NANO_EDIT ? nanoRasterParams(shape) : complexityParams(shape, route?.endpoint, route?.target)
+}
+
+function imageParams(shape: GeneratorShape, model: ModelDef, gif: GifSpec | null, svg: SvgSpec | null = null): Record<string, unknown> | undefined {
+  const target = gif ? gifModelId(model.id) : svg ? svgModelId(model.id) : model.id
+  const endpoint = model.auto && !gif && !svg ? defaultOf('text_to_image', FEATURE_MODELS.text_to_image ?? [])
+    : target === model.id ? model : modelOf(target)
+  const params: Record<string, unknown> = { ...complexityParams(shape, endpoint, endpoint?.id ?? target) }
+  if (target === NANO_IMAGE) Object.assign(params, nanoRasterParams(shape))
   // #189: quality is sent only when the user picked a tier the schema lists. 'standard' (the card default) is not a tier.
   if (model?.qualities?.includes(shape.props.quality)) params.quality = shape.props.quality
-  const complexity = shape.meta.complexity
-  if (typeof complexity === 'string' && complexity && (model?.complexities?.includes(complexity) || ['low', 'medium', 'high'].includes(complexity))) params.complexity = complexity
   if (gif) Object.assign(params, gif)
   if (svg) params.output_format = 'svg'
   return Object.keys(params).length ? params : undefined

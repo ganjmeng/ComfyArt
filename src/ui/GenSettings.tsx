@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { DURATIONS, QUALITIES, RATIOS, RESOLUTIONS, SHOTS, STYLES, VIDEO_RATIOS, VIDEO_RESOLUTIONS, videoResolution } from '../genOptions'
+import { DURATIONS, extraImageRatios, QUALITIES, RATIOS, RESOLUTIONS, SHOTS, STYLES, VIDEO_RATIOS, VIDEO_RESOLUTIONS, videoResolution } from '../genOptions'
 import { clampFrameCount, clampFrameMs, type GifSpec } from '../gifFile'
 import type { SvgSpec } from '../svgFile'
 import { FEATURE_MODELS, IMAGE_FEATURES, type ModelDef, VIDEO_FEATURES } from '../models'
@@ -12,6 +12,23 @@ import { Popover } from './Popover'
 import { Tip } from './Tip'
 
 const COUNTS = [1, 2, 3, 4]
+const imageResolutions = (model?: ModelDef) => {
+  const tiers = model?.resolutions?.map((tier) => tier.toUpperCase())
+  return tiers?.includes('8K') ? [...tiers.filter((t) => /^[1248]K$/.test(t)), 'custom'] : RESOLUTIONS
+}
+
+// A fallback menu is not a provider constraint. Only declared presets can
+// conflict when a temporary reference changes the edit model.
+export function unsupportedEditSize(p: GeneratorShape['props'], edit?: ModelDef) {
+  if (!edit || p.resolution === 'custom') return ''
+  const tiers = edit.resolutions?.map((r) => r.toUpperCase()).filter((r) => /^[1248]K$/.test(r))
+  const ratios = edit.ratios?.filter((r) => /^[1-9]\d*:[1-9]\d*$/.test(r))
+  return [
+    tiers?.length && !tiers.includes(p.resolution) && p.resolution,
+    ratios?.length && !ratios.includes(p.ratio) && p.ratio,
+  ].filter(Boolean).join(' · ')
+}
+
 const RES_LABELS: Record<string, string> = { '1K': '1K', '2K': '2K', custom: t('common.custom') }
 
 function Dim({ label, value, onCommit }: { label: string; value: number; onCommit: (v: number) => void }) {
@@ -138,7 +155,7 @@ function GifFrames({ gif, onGif }: { gif: GifSpec; onGif: (next: GifSpec | null)
 export function GenSettings({ p, video, quality, tiers, caps, update, complexities, complexity = '', onComplexity, gif, onGif, svg, onSvg }: { p: GeneratorShape['props']; video: boolean; quality: boolean; tiers?: string[]; caps?: ModelDef; update: Update; complexities?: string[]; complexity?: string; onComplexity?: (v: string) => void; gif?: GifSpec | null; onGif?: (next: GifSpec | null) => void; svg?: SvgSpec | null; onSvg?: (next: SvgSpec | null) => void }) {
   // only what the selected model's schema accepts (#95); no enum in the schema means the full list
   const only = <T,>(all: T[], ok?: T[]) => (ok?.length ? all.filter((v) => ok.map(String).includes(String(v))) : all)
-  const ratios = only(video ? VIDEO_RATIOS : RATIOS, caps?.ratios)
+  const ratios = only(video ? VIDEO_RATIOS : [...RATIOS, ...extraImageRatios(caps)], caps?.ratios)
   const shownRatios = ratios.length ? ratios : (video ? VIDEO_RATIOS : RATIOS)
   const durations = only(DURATIONS, caps?.durations)
   return (
@@ -147,7 +164,7 @@ export function GenSettings({ p, video, quality, tiers, caps, update, complexiti
       {!video && (
         <>
           <div className="ca-gen__label">{t('genSettings.resolution')}</div>
-          <Chips value={p.resolution} options={RESOLUTIONS.map((r) => [r, RES_LABELS[r]] as [string, string])} onPick={(r) => update({ resolution: r })} gen />
+          <Chips value={p.resolution} options={imageResolutions(caps).map((r) => [r, RES_LABELS[r] ?? r] as [string, string])} onPick={(r) => update({ resolution: r })} gen />
           {p.resolution === 'custom' && (
             <div className="ca-style__row">
               <Dim label="W" value={p.cw} onCommit={(cw) => update({ cw })} />

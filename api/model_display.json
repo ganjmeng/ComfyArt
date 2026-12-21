@@ -2,10 +2,40 @@
  "_comment": "#95 picker rows like Lovart: display name + one-line zh/en description per model family. Keys are matched as substrings of the WaveSpeed model id, first match wins (specific keys first). The raw id is only shown in the hover tooltip. lovart_order: Lovart's in-app dropdown order (#95 comments by EL 09:29 for image, 6355690165 for video; 'Seedance 2.5 Turbo' is a WaveSpeed-only variant placed after Seedance 2.5). The picker shows the feature default first, then this order.",
  "families": [
   [
+   "nano-banana-3/text-to-vector",
+   "Nano Banana 3 SVG",
+   "生成可编辑的矢量图形和文字",
+   "Editable SVG with grouped layers and live text"
+  ],
+  [
+   "nano-banana-3/upscale",
+   "Nano Banana 3 Upscale",
+   "放大至 2K、4K 或 8K，保留透明背景",
+   "Upscale to 2K, 4K or 8K with transparency"
+  ],
+  [
+   "nano-banana-3/layer-decomposition",
+   "Nano Banana 3 Layers",
+   "将画面拆为 3 至 6 层",
+   "Separate an image into 3 to 6 aligned layers"
+  ],
+  [
+   "nano-banana-3/edit",
+   "Nano Banana 3",
+   "支持蒙版编辑，最多 14 张参考图，最高 8K",
+   "Masked edits with up to 14 references, up to 8K"
+  ],
+  [
+   "nano-banana-3/text-to-image",
+   "Nano Banana 3",
+   "支持透明背景，最高 8K",
+   "Up to 8K with transparent backgrounds"
+  ],
+  [
    "nano-banana-2.1",
    "Nano Banana 2.1",
-   "谷歌最新一代，画质与指令理解兼顾",
-   "Google's latest: strong quality and prompt following"
+   "兼顾画质与指令理解",
+   "Strong image quality and prompt following"
   ],
   [
    "nano-banana-pro",
@@ -388,10 +418,12 @@
  ],
  "lovart_order": {
   "image": [
+   "Nano Banana 3",
    "Nano Banana 2.1",
    "Nano Banana Pro",
    "Nano Banana 2",
    "Nano Banana 2 Lite",
+   "Nano Banana 3 SVG",
    "GPT Image 2",
    "GPT Image 2.6 Flare",
    "GPT Image 2.6 Sunburst",

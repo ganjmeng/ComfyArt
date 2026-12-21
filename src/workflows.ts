@@ -63,8 +63,8 @@ export function anglePrompt(horizontal: number, vertical: number, zoom: number):
   return `<qma> ${azKw} ${elKw} ${distKw}`
 }
 
-export async function layersGraph(image: string, layers: number, prompt: string): Promise<Built> {
-  return wsBuilt({ feature: 'split_layers', custom: 'layers', image, prompt, layers, png: true })
+export async function layersGraph(image: string, layers: number, prompt: string, model?: string, resolution?: string): Promise<Built> {
+  return wsBuilt({ feature: 'split_layers', model, resolution, custom: model ? undefined : 'layers', image, prompt, layers, png: true })
 }
 
 export type SamTarget = { text: string } | { x: number; y: number } | { points: { x: number; y: number }[] } | { box: Crop }

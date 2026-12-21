@@ -3,11 +3,13 @@
   "features": {
     "text_to_image": {"needs": ["prompt"], "default": "openai/gpt-image-2.6-flare/text-to-image", "models": [
       "openai/gpt-image-2/text-to-image",
+      "google/nano-banana-3/text-to-image",
       "google/nano-banana-2.1/text-to-image",
       "bytedance/seedream-v5.0-pro",
       "openai/gpt-image-2.5-sunburst/text-to-image",
       "openai/gpt-image-2.5-flare/text-to-image",
       "alibaba/qwen-image-3.0/text-to-image"], "more": [
+      "google/nano-banana-3/text-to-vector",
       "google/nano-banana-pro/text-to-image",
       "google/nano-banana-2/text-to-image",
       "google/nano-banana-2-lite/text-to-image",
@@ -33,6 +35,7 @@
       "minimax/h3-image/text-to-image"]},
     "image_edit": {"needs": ["prompt"], "default": "openai/gpt-image-2.6-flare/edit", "models": [
       "openai/gpt-image-2/edit",
+      "google/nano-banana-3/edit",
       "google/nano-banana-2.1/edit",
       "bytedance/seedream-v5.0-pro/edit",
       "openai/gpt-image-2.5-sunburst/edit",

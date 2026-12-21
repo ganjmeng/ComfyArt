@@ -40,24 +40,56 @@ export const REF_MODES: RefMode[] = [
 
 export const DEFAULT_STRENGTH = 80
 
-export interface RefControl { start: number; end: number; res: number; resize: 'crop' | 'stretch' }
+export type RefControl = { start: number; end: number; res: number; resize: 'crop' | 'stretch' }
 export const DEFAULT_CONTROL: RefControl = { start: 0, end: 100, res: RES, resize: 'crop' }
 export const CONTROL_RESOLUTIONS = [512, 1024, 2048]
-
-export function refControlsOf(shape: GeneratorShape): Record<string, RefControl> {
-  return (shape.meta.refControls as Record<string, RefControl> | undefined) ?? {}
-}
 
 export const PALETTE_MODE: RefMode = { id: 'palette', label: '', group: '', hint: 'Image {n} is only a color swatch: use its colors as the palette and ignore its layout, shapes and pattern.' }
 
 export const modeOf = (id: string | undefined) => REF_MODES.find((m) => m.id === id) ?? REF_MODES[0]
 
-export function refModesOf(shape: GeneratorShape): Record<string, string> {
-  return (shape.meta.refModes as Record<string, string> | undefined) ?? {}
+// Keep the original per-source value for single refs and old projects. Only
+// repeated sources need a list, in occurrence order, to retain distinct roles.
+type RefValues<T> = Record<string, T | T[]>
+
+function unpackRefs<T>(refs: string[], stored: RefValues<T> | undefined, fallback: T): T[] {
+  const seen = new Map<string, number>()
+  return refs.map(src => {
+    const value = stored?.[src]
+    if (!Array.isArray(value)) return value ?? fallback
+    const i = seen.get(src) ?? 0
+    seen.set(src, i + 1)
+    return value[i] ?? fallback
+  })
 }
 
-export function refStrengthsOf(shape: GeneratorShape): Record<string, number> {
-  return (shape.meta.refStrengths as Record<string, number> | undefined) ?? {}
+export const refModesOf = (shape: GeneratorShape, refs: string[]) =>
+  unpackRefs<string>(refs, shape.meta.refModes as RefValues<string>, '')
+export const refStrengthsOf = (shape: GeneratorShape, refs: string[]) =>
+  unpackRefs<number>(refs, shape.meta.refStrengths as RefValues<number>, DEFAULT_STRENGTH)
+export const refControlsOf = (shape: GeneratorShape, refs: string[]) =>
+  unpackRefs<RefControl>(refs, shape.meta.refControls as RefValues<RefControl>, DEFAULT_CONTROL)
+
+export function packRefs<T>(refs: string[], values: T[]): RefValues<T> {
+  const groups = new Map<string, T[]>()
+  refs.forEach((src, i) => {
+    const group = groups.get(src) ?? []
+    group.push(values[i])
+    groups.set(src, group)
+  })
+  return Object.fromEntries(Array.from(groups, ([src, group]) => [src, group.length === 1 ? group[0] : group]))
+}
+
+// A removed or evicted duplicate must not donate its role or controls to the next copy.
+export function filterRefs(shape: GeneratorShape, refs: string[], keep: (src: string, i: number) => boolean) {
+  const next = refs.filter(keep)
+  const select = <T>(values: T[]) => packRefs(next, values.filter((_, i) => keep(refs[i], i)))
+  return {
+    refs: next,
+    ...(shape.meta.refModes && { refModes: select(refModesOf(shape, refs)) }),
+    ...(shape.meta.refStrengths && { refStrengths: select(refStrengthsOf(shape, refs)) }),
+    ...(shape.meta.refControls && { refControls: select(refControlsOf(shape, refs)) }),
+  }
 }
 
 const QWEN_EDIT_IMAGES = 16
@@ -107,22 +139,22 @@ export async function previewControl(src: string, mode: RefMode, res: number): P
   return url
 }
 
-export interface UsedRef { src: string; mode: RefMode }
+export interface UsedRef { src: string; mode: RefMode; index: number }
 
 export function refModeFor(model: ModelDef, picked: string | undefined): RefMode | null {
   const available = modesFor(model)
   return picked ? available.find((m) => m.id === picked) ?? null : available[0] ?? null
 }
 
-export function usableRefs(model: ModelDef, refs: string[], picked: Record<string, string>): UsedRef[] {
-  return refs.flatMap((src) => {
-    const mode = refModeFor(model, picked[src])
-    return mode ? [{ src, mode }] : []
+export function usableRefs(model: ModelDef, refs: string[], picked: string[]) {
+  return refs.flatMap((src, index) => {
+    const mode = refModeFor(model, picked[index])
+    return mode ? [{ src, mode, index }] : []
   })
 }
 
-export function refHints(used: UsedRef[]): string[] {
-  return used.map(({ mode }, i) => mode.hint.replace('{n}', String(i + 1))).filter(Boolean)
+export function refHints(used: (UsedRef | undefined)[]): string[] {
+  return used.map((ref, i) => ref?.mode.hint.replace('{n}', String(i + 1)) ?? '').filter(Boolean)
 }
 
 
@@ -137,11 +169,11 @@ export interface CloudControl { src: string; mode: string; strength: number; sta
  * strength / start / end / resolution / crop (upstream chained one ControlNetApplyAdvanced per ref; the backend
  * composites their maps into the one control_image the cloud model takes). Color refs are preprocessed before image_edit.
  */
-export function applyRefs(used: UsedRef[], strengths: Record<string, number>, controls: Record<string, RefControl>): { controls: CloudControl[]; prep: (string | null)[] } {
+export function applyRefs(used: UsedRef[], strengths: number[], controls: RefControl[]): { controls: CloudControl[]; prep: (string | null)[] } {
   return {
-    controls: used.filter(({ mode }) => mode.control).map(({ src, mode }) => {
-      const c = controls[src] ?? DEFAULT_CONTROL
-      return { src, mode: mode.id, strength: strengths[src] ?? DEFAULT_STRENGTH, start: c.start, end: c.end, res: c.res, resize: c.resize }
+    controls: used.filter(({ mode }) => mode.control).map(({ src, mode, index }) => {
+      const c = controls[index] ?? DEFAULT_CONTROL
+      return { src, mode: mode.id, strength: strengths[index] ?? DEFAULT_STRENGTH, start: c.start, end: c.end, res: c.res, resize: c.resize }
     }),
     prep: used.map(({ mode }) => (mode.node && !mode.control ? mode.id : null)),
   }

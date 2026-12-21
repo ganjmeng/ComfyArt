@@ -1,11 +1,14 @@
 import { useEffect } from 'react'
-import { defaultHandleExternalFileContent, useEditor, useToasts, useTranslation, type Editor, type TLShape } from 'tldraw'
+import { defaultHandleExternalFileAsset, defaultHandleExternalFileContent, notifyIfFileNotAllowed, useEditor, useToasts, useTranslation, type Editor, type TLShape } from 'tldraw'
 
 import { placeEmbed } from '../embeds'
 import { errorText } from '../jobs'
 import { isPdf, placePdf } from '../pdf'
 
 const GAP = 20
+// Portrait 8K JPEGs can exceed tldraw's 10 MiB default. Keep the default for other media.
+const MAX_RASTER_BYTES = 20 * 1024 * 1024
+const isLargeRasterType = (file: File) => file.type === 'image/jpeg' || file.type === 'image/png'
 
 export function importFiles(editor: Editor, accept: string) {
   const input = document.createElement('input')
@@ -37,6 +40,10 @@ export function DropHandlers({ onError }: { onError: (msg: string) => void }) {
   const msg = useTranslation()
 
   useEffect(() => {
+    // tldraw validates twice, once for the batch and again for each asset upload.
+    editor.registerExternalAssetHandler('file', (asset) => defaultHandleExternalFileAsset(editor, asset, {
+      toasts, msg, maxAssetSize: isLargeRasterType(asset.file) ? MAX_RASTER_BYTES : undefined,
+    }))
     editor.registerExternalContentHandler('files', async ({ point, files }) => {
       const rest: File[] = []
       for (const file of files) {
@@ -49,7 +56,9 @@ export function DropHandlers({ onError }: { onError: (msg: string) => void }) {
       }
       if (!rest.length) return
       const before = new Set(editor.getCurrentPageShapeIds())
-      await defaultHandleExternalFileContent(editor, { point, files: rest }, { toasts, msg })
+      const allowed = rest.filter(file => isLargeRasterType(file) || notifyIfFileNotAllowed(editor, file, { toasts, msg }))
+      if (!allowed.length) return
+      await defaultHandleExternalFileContent(editor, { point, files: allowed }, { toasts, msg, maxAssetSize: MAX_RASTER_BYTES })
       const added = editor.getCurrentPageShapes().filter((s) => !before.has(s.id) && s.parentId === editor.getCurrentPageId())
       if (added.length > 1) lineUp(editor, added)
     })

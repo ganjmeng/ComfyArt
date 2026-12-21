@@ -39,7 +39,11 @@ export class WaveSpeedHistoryError extends Error {}
 
 export type PromptGraph = Record<string, { class_type: string; inputs: Record<string, unknown>; _meta?: { title?: string } }>
 
-export interface ImageRef { filename: string; subfolder: string; type: string; metadata?: { width?: number; height?: number }; svg_preview?: string; svg_state?: string; svg_message?: string }
+type AlphaGeometry =
+  | { status: 'empty' | 'opaque' | 'translucent' }
+  | { status: 'cutout'; bounds_px: [number, number, number, number]; width_pct: number; height_pct: number; largest_hole_pct?: number }
+
+export interface ImageRef { alpha_geometry?: AlphaGeometry; filename: string; subfolder: string; type: string; metadata?: { width?: number; height?: number }; svg_preview?: string; svg_state?: string; svg_message?: string }
 
 function comfyUser(): string | null {
   return readLocal('Comfy.userId')

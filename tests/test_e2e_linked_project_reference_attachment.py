@@ -31,6 +31,92 @@ def _image(name, base, accent):
     return {"name": name, "mimeType": "image/png", "buffer": buffer.getvalue()}
 
 
+async def test_project_reference_and_linked_frame_keep_distinct_crops(app_url, mock_ws, local_agent):
+    import folder_paths
+
+    filename = "linked-frame-crop-mosaic.webp"
+    source = Image.new("RGB", (80, 64))
+    for y in range(4):
+        for x in range(5):
+            source.paste((21 + 43 * x, 32 + 54 * y, 11 + 27 * (x + y)),
+                         (16 * x, 16 * y, 16 * (x + 1), 16 * (y + 1)))
+    source.save(folder_paths.STATE["base"] / "input" / filename, lossless=True)
+    boxes = [(8, 8, 48, 40), (32, 16, 72, 56)]
+    expected = sorted((part.size, part.tobytes()) for part in map(source.crop, boxes))
+
+    async with pw.async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+            origin = urlsplit(app_url).netloc
+            await context.route("**/*", lambda route: route.continue_()
+                                if urlsplit(route.request.url).netloc == origin else route.abort())
+            page = await context.new_page()
+            await page.add_init_script("localStorage.setItem('comfyart.lang','en');localStorage.setItem('comfyart.e2e','1')")
+            await page.goto(app_url)
+            await page.get_by_test_id("rail-new").click()
+            draft = page.locator(".ca-composer__input")
+            await pw.expect(draft).to_be_visible()
+            frame_toggle = page.locator(".ca-composer__foot .ca-refbtn")
+            await frame_toggle.click()
+            await pw.expect(frame_toggle).to_have_attribute("data-on", "true")
+            await page.wait_for_function("() => window.__comfyartE2E && window.__caEditor?.getCurrentPageShapes()"
+                                         ".some(shape => shape.type === 'frame' && shape.meta.refFrame)")
+            linked = await page.evaluate("() => window.__caEditor.getCurrentPageShapes()"
+                                         ".find(shape => shape.type === 'frame' && shape.meta.refFrame).id")
+
+            async def command(name, **args):
+                reply = await page.evaluate("([name, args]) => window.__comfyartE2E.command(name, args)", [name, args])
+                assert reply["ok"], reply
+                return reply["result"]["id"]
+
+            frame = await command("create_frame", width=400, height=240)
+            original = await command("place_image", id="loose:0", frame=frame, x=0, y=0, width=80, height=64,
+                                     _attached_image=f"/api/view?filename={filename}&type=input",
+                                     crop=dict(left=0, top=0, right=1, bottom=1))
+            selected = []
+            for i, (left, top, right, bottom) in enumerate(boxes):
+                selected.append(await command("place_image", id=original, frame=frame, x=100 + 100 * i, y=0,
+                                              width=2 * (right - left), height=2 * (bottom - top),
+                                              crop=dict(left=left / 80, top=top / 64, right=right / 80, bottom=bottom / 64)))
+            await page.evaluate("([frame, linked, crops]) => { const editor = window.__caEditor; "
+                                "editor.reparentShapes(crops, linked); editor.deleteShapes([frame]); "
+                                "editor.setSelectedShapes(crops); }", [frame, linked, selected])
+
+            panel = page.get_by_test_id("project-references")
+            if not await panel.is_visible():
+                await page.get_by_test_id("project-reference-toggle").click()
+            await panel.get_by_test_id("project-reference-add").click()
+            await page.get_by_role("button", name="Add 2 selected image(s)", exact=True).click()
+            cards = panel.get_by_test_id("project-reference-card")
+            await pw.expect(cards).to_have_count(2)
+
+            async def pixels(src):
+                url = urljoin(app_url, src)
+                assert urlsplit(url).netloc == origin
+                response = await page.request.get(url)
+                assert response.ok
+                with Image.open(io.BytesIO(await response.body())) as image:
+                    return image.size, image.convert("RGB").tobytes()
+
+            sources = await cards.locator("img").evaluate_all("images => images.map(image => image.src)")
+            assert len(set(sources)) == 2
+            assert sorted([await pixels(src) for src in sources]) == expected
+            await cards.first.get_by_test_id("project-reference-attach").click()
+            await pw.expect(cards.first.get_by_test_id("project-reference-draft-position")).to_have_text("1")
+            await pw.expect(page.locator('[data-testid="composer-capsule"]:not([data-loose])')).to_have_count(1)
+            await page.evaluate("() => { window.__caEditor.selectNone(); }")
+            await draft.fill("Use both cropped references.")
+            async with page.expect_request(lambda req: req.method == "POST" and req.url.endswith("/send")) as sent:
+                await draft.press("Enter")
+            refs = (await sent.value).post_data_json["refs"]
+            assert len(refs) == 2 and refs[0]["id"] == "loose:0"
+            assert sorted([await pixels(ref["src"]) for ref in refs]) == expected
+            assert not mock_ws["quotes"] and not mock_ws["submits"]
+        finally:
+            await browser.close()
+
+
 @pytest.mark.parametrize("alias", [False, True], ids=["same-url", "legacy-alias"])
 async def test_project_reference_and_linked_frame_keep_one_copy_of_original(app_url, mock_ws, local_agent, alias):
     originals = [_image(FILES[0], "#132b43", "#dbcbb2"), _image(FILES[1], "#f0e0bd", "#a84f2d")]
