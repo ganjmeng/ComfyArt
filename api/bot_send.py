@@ -71,11 +71,14 @@ async def prepare_attachments(refs: list[dict], kits: list[dict], docs: list[dic
     attachments = []
     for r in visual_refs(refs)[:ATTACH_MAX_COUNT]:
         try:
-            attachments.append(await asyncio.to_thread(render_attachment, r["src"]))
+            preview = await asyncio.to_thread(render_attachment, r["src"])
+            # A video sheet is visible to the planner but cannot set the still canvas ratio.
+            attachments.append({**preview, "video_sheet": True} if r["kind"] == "video" else preview)
         except (ImageUnreadable, PlannerPixelOverflow):
             raise
         except MEDIA_ERRORS as e:
             raise ValueError(f"could not read {r['src']} ({e})") from e
+    lines = format_ref_lines(refs, sheet_frames=SHEET_FRAMES, preview_count=len(attachments))
     doc_lines = []
     for d in docs:
         try:
@@ -83,11 +86,10 @@ async def prepare_attachments(refs: list[dict], kits: list[dict], docs: list[dic
         except DOC_ERRORS as e:
             raise ValueError(f"could not read {d['name']} ({e})") from e
         images = images[:max(0, ATTACH_MAX_COUNT - len(attachments))] if page_images else []
-        attachments += images
+        attachments.extend({**page, "preview_only": True} for page in images)
         doc_lines.append(document_line(d["name"], d["src"], text, pages, len(images)))
-    lines = format_ref_lines(refs, sheet_frames=SHEET_FRAMES)
     if len(visual_refs(refs)) > ATTACH_MAX_COUNT:
-        lines.append(f"[Only the first {ATTACH_MAX_COUNT} visual references are attached; look at the rest with view_canvas.]")
+        lines.append(f"[Only the first {ATTACH_MAX_COUNT} visual references have previews. Inspect remaining images with view_canvas and videos with view_video.]")
     lines += doc_lines
     # Limit decode attempts even when an asset fails. Number only actual previews.
     attempts_left = ATTACH_MAX_COUNT - len(attachments)
@@ -99,11 +101,12 @@ async def prepare_attachments(refs: list[dict], kits: list[dict], docs: list[dic
                 continue
             attempts_left -= 1
             try:
-                attachments.append(await asyncio.to_thread(render_attachment, src))
+                preview = await asyncio.to_thread(render_attachment, src)
+                attachments.append({**preview, "preview_only": True})
             except (ImageUnreadable, PlannerPixelOverflow, *MEDIA_ERRORS):
                 entries.append(f"  - could not be attached: {src}")
             else:
-                entries.append(f"  - attached image {len(attachments)}: {src}")
+                entries.append(f"  - asset preview {len(attachments)}: {src}")
         lines.append("\n".join(entries))
     return attachments, lines
 
