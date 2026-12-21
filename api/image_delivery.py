@@ -155,10 +155,13 @@ def audit_cover_file(data: bytes, requested: tuple[int, int], *, save_format: st
                 }
                 return {**result, "match": False, "notice": notice, "error": f"{notice['zh']} / {notice['en']}"}
             image = display_pixels(image)
-            scaled = image if (scaled_w, scaled_h) == image.size else image.resize(
-                (scaled_w, scaled_h), Image.Resampling.LANCZOS
-            )
-            fitted = scaled.crop((left, top, left + target_w, top + target_h))
+            if (scaled_w, scaled_h) != image.size:
+                # Resolve PNG color keys before filtering to avoid opaque fringes.
+                # Indexed images also force nearest-neighbor until expanded.
+                if image.mode in ("1", "L", "P", "RGB") and "transparency" in image.info:
+                    image = image.convert("LA" if image.mode in ("1", "L") else "RGBA")
+                image = image.resize((scaled_w, scaled_h), Image.Resampling.LANCZOS)
+            fitted = image.crop((left, top, left + target_w, top + target_h))
             if save_format == "JPEG":
                 fitted = srgb_pixels(fitted)
                 if fitted.mode not in ("RGB", "L"):

@@ -150,3 +150,37 @@ def test_structure_control_uses_visible_oriented_reference(path):
         assert actual.mode == expected.mode == "RGB"
         assert actual.size == expected.size == (36, 61)
         assert actual.tobytes() == expected.tobytes()
+
+
+@pytest.mark.parametrize("mode", ["RGB", "P", "RGBA"])
+def test_cover_downscale_preserves_png_transparency_and_edge_colors(mode):
+    from ComfyArt.api.image_delivery import audit_cover_file
+
+    size, target = (36, 24), (12, 8)
+    key = (0, 255, 0)
+    colors = [(238, 37, 19), (28, 61, 231)]
+    indexed = Image.new("P", size)
+    indexed.putpalette([*key, *colors[0], *colors[1]])
+    rgba = Image.new("RGBA", size, (255, 0, 255, 0))
+    for index, (box, color) in enumerate(
+        zip([(7, 3, 9, 20), (10, 5, 14, 17)], colors), start=1
+    ):
+        indexed.paste(index, box)
+        rgba.paste((*color, 255), box)
+
+    images = {"RGB": indexed.convert("RGB"), "P": indexed, "RGBA": rgba}
+    options = {"RGB": {"transparency": key}, "P": {"transparency": 0}}
+    buf = io.BytesIO()
+    images[mode].save(buf, "PNG", **options.get(mode, {}))
+
+    expected = rgba.resize(target, Image.Resampling.LANCZOS)
+    expected_alpha = expected.getchannel("A").tobytes()
+    assert any(0 < alpha < 255 for alpha in expected_alpha)
+
+    result = audit_cover_file(buf.getvalue(), target)
+    assert result["match"]
+    with Image.open(io.BytesIO(result["fitted"])) as fitted:
+        actual = fitted.convert("RGBA")
+    assert actual.size == target
+    assert actual.getchannel("A").tobytes() == expected_alpha
+    assert actual.convert("RGBa").tobytes() == expected.convert("RGBa").tobytes()
