@@ -18,7 +18,7 @@ import { VIDEO_TARGETS } from './videoGraphs'
 import { type ErrorSink, errorText, fileSrc, GAP, mediaAsset, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
 import { agentModels, FEATURE_MODELS, IMAGE_MODELS, modelPrefsAtom, type ModelDef } from './models'
 import { pickSizeModel, SIZE_LOCK_REFUSED } from './sizeLockPref'
-import { CanvasInputError, layerReference } from './layerReference'
+import { CanvasInputError, layerPixelBounds, layerReference } from './layerReference'
 import { modesFor, packRefs } from './refModes'
 import { AUDIO } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -403,7 +403,8 @@ function checkUpscaleTarget(editor: Editor, shape: TLImageShape, args: Args, fac
       ? `无法核实原图尺寸，未提交放大任务。请检查原图。`
       : `Could not verify the original dimensions. Check the source image. Nothing was submitted.`)
   }
-  const edge = Math.max(asset.props.w, asset.props.h)
+  const { width, height } = layerPixelBounds(shape, asset.props.w, asset.props.h)
+  const edge = Math.max(width, height)
   const tier = String(args.resolution ?? actions.defaultUpscaleResolution(factor)).toLowerCase()
   const target = actions.UPSCALE_TARGETS.find(([key]) => key === tier)
   // A resolution-only request does not imply an additional 2× requirement.

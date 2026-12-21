@@ -23,6 +23,17 @@ export function originalCrop({ crop, flipX, flipY }: TLImageShape['props']) {
   }
 }
 
+export function layerPixelBounds(shape: TLImageShape, w: number, h: number) {
+  const crop = originalCrop(shape.props)
+  if (!crop) return { x: 0, y: 0, width: w, height: h }
+  // Keep whole source pixels only. The epsilon compensates for normalized integer edges.
+  const x = Math.ceil(crop.left * w - 1e-7)
+  const y = Math.ceil(crop.top * h - 1e-7)
+  const width = Math.floor(crop.right * w + 1e-7) - x
+  const height = Math.floor(crop.bottom * h + 1e-7) - y
+  return { x, y, width, height }
+}
+
 export function validateCrop(x: number, y: number, width: number, height: number, w: number, h: number) {
   if (![x, y, width, height].every(Number.isSafeInteger) || x < 0 || y < 0 || width <= 0 ||
       height <= 0 || x + width > w || y + height > h) {
@@ -94,7 +105,7 @@ async function decodeWebp(src: string, w: number, h: number) {
 export async function layerFile(editor: Editor, shape: TLImageShape, slot?: number) {
   const region = transformedRegion(shape)
   if (!region) return null
-  const { crop, flipX, flipY } = region
+  const { flipX, flipY } = region
   const asset = mediaAsset(editor, shape)
   if (asset?.type !== 'image' || !isViewUrl(asset.props.src) ||
       (asset.props.isAnimated && asset.props.mimeType !== 'image/webp')) {
@@ -102,11 +113,7 @@ export async function layerFile(editor: Editor, shape: TLImageShape, slot?: numb
   }
   const { w, h, src, mimeType } = asset.props
   checkSourceSize(w, h, mimeType)
-  // Keep whole source pixels only. The epsilon compensates for normalized integer edges.
-  const x = Math.ceil(crop.left * w - 1e-7)
-  const y = Math.ceil(crop.top * h - 1e-7)
-  const width = Math.floor(crop.right * w + 1e-7) - x
-  const height = Math.floor(crop.bottom * h + 1e-7) - y
+  const { x, y, width, height } = layerPixelBounds(shape, w, h)
   validateCrop(x, y, width, height, w, h)
   checkCropSize(width, height)
   const image = mimeType === 'image/webp' ? await decodeWebp(src, w, h) : await decodeRaster(src, w, h)

@@ -59,3 +59,54 @@ async def test_edit_uses_selected_panel(app_url, mock_ws, fresh_user_dir):
             assert_panel(style, 0)
         finally:
             await browser.close()
+
+
+@pytest.mark.skipif(not (Path(__file__).parents[1] / "dist/index.html").is_file(), reason="needs built dist/")
+async def test_upscale_uses_native_pixels_of_middle_crop(app_url, mock_ws, fresh_user_dir):
+    import re
+
+    model = "google/nano-banana-3/upscale"
+    filename = "upscale-triptych.png"
+    left, middle, right = "#9b3f6d", "#26776a", "#e2ad47"
+    sheet = Image.new("RGB", (2400, 800), left)
+    draw = ImageDraw.Draw(sheet)
+    draw.rectangle((800, 0, 1599, 799), fill=middle)
+    draw.rectangle((1600, 0, 2399, 799), fill=right)
+    draw.polygon([(878, 114), (1193, 280), (976, 638)], fill=left)
+    draw.rectangle((1326, 472, 1508, 550), fill=right)
+    sheet.save(fresh_user_dir / "input" / filename)
+    expected = sheet.crop((800, 0, 1600, 800))
+    mock_ws["capture_uploads"] = {}
+
+    async with pw.async_playwright() as p:
+        browser = await _launch(p)
+        try:
+            page = await browser.new_page()
+            await page.route(re.compile(r"^https?://(?!127\.0\.0\.1:)"), lambda route: route.abort())
+            await page.add_init_script("localStorage.setItem('comfyart.e2e', '1')")
+            await page.goto(app_url + "?project=upscale-middle-crop&new=1")
+            await page.wait_for_function("() => window.__comfyartE2E?.listed().length")
+
+            async def command(name, **args):
+                response = await page.evaluate(
+                    "([name, args]) => window.__comfyartE2E.command(name, args)", [name, args]
+                )
+                assert response["ok"], response
+                return response["result"]
+
+            frame = await command("create_frame", width=400, height=300)
+            panel = await command(
+                "place_image", id="loose:0", frame=frame["id"], x=0, y=0, width=200, height=200,
+                _attached_image=f"/api/view?filename={filename}&type=input",
+                crop=dict(left=1 / 3, top=0, right=2 / 3, bottom=1),
+            )
+            await command("upscale_image", id=panel["id"], model=model, factor=2, resolution="2k")
+
+            [(endpoint, payload)] = mock_ws["submits"]
+            assert (endpoint, payload["resolution"]) == (model, "2k")
+            upload = mock_ws["capture_uploads"][payload["image"].rsplit("/", 1)[-1]]
+            with Image.open(io.BytesIO(upload)) as actual:
+                assert actual.size == expected.size
+                assert actual.convert("RGB").tobytes() == expected.tobytes()
+        finally:
+            await browser.close()

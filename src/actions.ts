@@ -83,7 +83,7 @@ export const UPSCALE_TARGETS: readonly [UpscaleResolution, number][] = [['2k', 2
 export const defaultUpscaleResolution = (factor: number): UpscaleResolution => factor === 4 ? '4k' : '2k'
 
 export const upscale = (e: Editor, s: TLImageShape, factor: number, err: ErrorSink, resolution = defaultUpscaleResolution(factor), model?: string) =>
-  run(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({
+  runImageEdit(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({
     feature: 'upscale_image', model, custom: model ? undefined : 'upscale', image: src.image,
     resolution: model ? resolution : undefined,
     params: {
@@ -93,7 +93,7 @@ export const upscale = (e: Editor, s: TLImageShape, factor: number, err: ErrorSi
   })))
 
 export const creativeUpscale = (e: Editor, s: TLImageShape, factor: number, style: string, strength: number, err: ErrorSink, resolution = defaultUpscaleResolution(factor), model?: string) =>
-  run(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({
+  runImageEdit(e, s, t('common.upscale'), err, (src) => cloud(wsBuilt({
     feature: 'upscale_image', model: model || 'recraft-ai/recraft-creative-upscale', resolution: model ? resolution : undefined, image: src.image, prompt: style,
     params: { creativity: strength, target_resolution: resolution },
   })))
