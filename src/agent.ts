@@ -191,6 +191,9 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     return src ? [{ shape, src, kind: refKindOf(shape) }] : []
   }
   const canvas = refs.flatMap(resolveCanvasRef)
+  // Only replay the linked frame's original brief. Its live ID may now
+  // identify a different board, and the canvas snapshot must stay current.
+  let frameBrief = replay?.blocks[0]?.frame_brief
   const frame = !replay && refLinkedOf(editor) ? refFrameOf(editor) : null
   if (frame) {
     const { media, notes } = refFrameContents(editor, frame)
@@ -219,8 +222,14 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     const last = looseDraft.length + canvas.length
     const items = last >= first ? ` Attached ${first === last ? `item ${first} comes` : `items ${first}-${last} come`} from it.` : ''
     const existing = reused.size ? ` Already attached reference items from it: ${[...reused].sort((a, b) => a - b).join(', ')}.` : ''
-    const said = notes.length ? ` Notes in it: ${notes.map((n) => `"${n}"`).join('; ')}.` : ''
-    if (items || existing || said) context = [context, `[Linked reference frame "${frame.props.name}" (${frame.id}): follow it as the reference for this work.${items}${existing}${said}]`].filter(Boolean).join('\n')
+    const said = notes.length ? ` Notes in it: ${notes.map((n) => JSON.stringify(n)).join('; ')}.` : ''
+    if (items || existing || said) {
+      frameBrief = `${JSON.stringify(frame.props.name)}: follow it as the reference for this work.${items}${existing}${said}`
+    }
+  }
+  if (frameBrief) {
+    const origin = frame ? `(${frame.id})` : '(original instructions at send time, independent of the current canvas)'
+    context = [context, `[Linked reference frame ${origin} ${frameBrief}]`].filter(Boolean).join('\n')
   }
   const canvasRefs = canvas.map(({ shape, src, kind }) => ({ id: shape.id, src, name: mediaName(editor, shape), kind }))
   const loose = looseDraft.map((l, i) => {
@@ -266,6 +275,7 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     ...(preset ? { preset } : {}),
     memory: packed.memoryPrompt,
     ...(ctx ? { context: ctx } : {}),
+    ...(frameBrief ? { frame_brief: frameBrief } : {}),
     ...(opts?.runMode ? { run_mode: opts.runMode } : {}),
     ...(opts?.chip ? { chip: opts.chip } : {}),
   }, replay?.chat_id)

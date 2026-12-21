@@ -253,6 +253,11 @@ async def bot_send(request: web.Request) -> web.Response:
     if text:
         display_blocks.append({"type": "text", "text": text})
     context = str(body.get("context") or "").strip()
+    # Keep only the brief actually sent with this turn, never the live canvas
+    # snapshot. The first block exists even for an attachment-only message.
+    frame_brief = body.get("frame_brief")
+    if isinstance(frame_brief, str) and frame_brief and context.endswith(f" {frame_brief}]"):
+        display_blocks[0]["frame_brief"] = frame_brief
     # #364: Review default ON — flag steers Done post-image 审图思考 in AGENT_GUIDE
     review_on = get_setting("bot-enable-review") is not False
     from ..bot.ref_orientation import first_image_bytes

@@ -35,6 +35,7 @@ export interface BotBlock extends ReferenceNote {
   name?: string
   skill_id?: string
   preset_id?: string
+  frame_brief?: string
   input?: Record<string, any>
   id?: string
   status?: string
@@ -347,7 +348,7 @@ async function ensureChat(): Promise<BotChat> {
   return chat
 }
 
-export interface SendInput { text: string; refs: (ReferenceNote & { id: string; src: string; name: string; kind: 'image' | 'video' | 'audio'; transcript?: string })[]; docs: { src: string; name: string }[]; kits: { name: string; description: string; images: string[] }[]; skill?: string; skill_id?: string; /** #978: the selected template's interpolated prompt (message-body chain; unset = no template) */ preset?: { id: string; prompt: string }; /** #491: display-only chip (e.g. 技能创建器) — shown in the bubble, never sent as a skill to read */ chip?: string; memory?: string; context?: string; /** #388 turn mode (interactive|unattended); not chat auto|ask */ run_mode?: 'interactive' | 'unattended' }
+export interface SendInput { text: string; refs: (ReferenceNote & { id: string; src: string; name: string; kind: 'image' | 'video' | 'audio'; transcript?: string })[]; docs: { src: string; name: string }[]; kits: { name: string; description: string; images: string[] }[]; skill?: string; skill_id?: string; /** #978: the selected template's interpolated prompt (message-body chain; unset = no template) */ preset?: { id: string; prompt: string }; /** #491: display-only chip (e.g. 技能创建器) — shown in the bubble, never sent as a skill to read */ chip?: string; memory?: string; context?: string; frame_brief?: string; /** #388 turn mode (interactive|unattended); not chat auto|ask */ run_mode?: 'interactive' | 'unattended' }
 
 export async function sendMessage(input: SendInput, resendChatId?: string) {
   // Attachment preparation may outlive the original conversation. Regenerate
