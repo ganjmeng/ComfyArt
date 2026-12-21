@@ -107,3 +107,49 @@ async def test_recheck_not_offered_for_unverified_files(monkeypatch, store, issu
     assert stop_of(result)["code"] == "stuck:self_check_failed"
     assert not store.get_run(result.run["run_id"])["state"].get("recheck_images")
     assert card(events)["copy"]["zh"]["primary"] == "继续"
+
+
+@pytest.mark.parametrize("failure", ["corrupt", "missing"])
+async def test_continue_rechecks_visible_images_from_disk(monkeypatch, store, tmp_path, failure):
+    from PIL import Image
+
+    folder = tmp_path / "output" / "wavespeed"
+    folder.mkdir(parents=True, exist_ok=True)
+    ids = ["shape:a", "shape:b"]
+    paths = [folder / f"ws_abc123456789_{i}.png" for i in range(2)]
+    for path, color in zip(paths, ("red", "blue")):
+        Image.new("RGB", (32, 32), color).save(path)
+    urls = [f"/api/view?filename={path.name}&subfolder=wavespeed&type=output" for path in paths]
+    shapes = [{"id": sid, "type": "image", "url": url} for sid, url in zip(ids, urls)]
+    original = paths[1].read_bytes()
+
+    def mcp(name, args, index):
+        if name == "generate_image":
+            return '{"ids":["job"]}'
+        if name == "wait_generation":
+            return json.dumps({"results": [dict(id="job", status="done", delivered=2, shapes=ids, urls=urls)]})
+        assert name == "get_canvas"
+        if index == 4:
+            if failure == "corrupt":
+                paths[1].write_bytes(original[:48])
+            else:
+                paths[1].unlink()
+        return json.dumps({"shapes": shapes})
+
+    initial = Rig(monkeypatch, [calls(("generate_image", {"prompt": "pair", "count": 2})),
+                               calls(("wait_generation", {"ids": ["job"]})), reply("两张图已完成")],
+                  store=store, mcp=mcp)
+    result, events = await initial.send("生成两张图")
+    assert (result.run["status"], stop_of(result)["code"]) == ("paused", "stuck:self_check_failed")
+    assert result.run["self_check"]["placed_ids"] == ids[:1]
+    assert card(events)["copy"]["zh"]["primary"] == "重新核对"
+    assert "恢复原文件" in card(events)["copy"]["zh"]["body"]
+    assert not [e for e in events if e.t == "delta"]
+
+    paths[1].write_bytes(original)
+    resumed = Rig(monkeypatch, [], store=store, mcp=mcp)
+    result, _ = await resumed.send("", resume=result.run["run_id"])
+    assert resumed.requests == []
+    assert [name for name, _ in resumed.mcp] == ["get_canvas"]
+    assert (result.run["status"], stop_of(result)["code"]) == ("done", "done")
+    assert result.run["self_check"]["placed_ids"] == ids

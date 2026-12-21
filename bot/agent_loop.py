@@ -316,8 +316,9 @@ class RunContext:
     single_image_gens: int = 0
     # Quote id or unquoted attempts -> frame outcomes, including pending transfers.
     quote_submit_charge: dict = field(default_factory=dict)
-    # A completed set failed only the final visibility check. Continue is read-only.
+    # Complete receipts failed the live layer or local file check. Continue is read-only.
     recheck_images: int = 0
+    unreadable_images: bool = False  # recomputed on each live check
     # Only the unfinished batch. Paid calls have their own admission ledger.
     completed_writes: dict[str, str] = field(default_factory=dict)
 
@@ -978,6 +979,39 @@ def _unavailable_saved_exports(saved: dict[str, tuple[str, str]]) -> set[str]:
     return unavailable
 
 
+def _unreadable_outputs(urls: set[str]) -> set[str]:
+    """Check local generated raster files once each. Never fetch a model-supplied URL."""
+    from pathlib import Path
+    from urllib.parse import parse_qs
+
+    import folder_paths
+    from PIL import Image
+
+    from ..api._common import view_path
+
+    unreadable = set()
+    for url in urls:
+        if not url.startswith("/api/view?"):
+            continue
+        query = parse_qs(url.partition("?")[2], keep_blank_values=True)
+        if query.get("type") != ["output"] or query.get("subfolder") != ["wavespeed"]:
+            continue
+        names = query.get("filename", [])
+        if len(names) != 1 or not re.fullmatch(r"ws_[\w.-]+\.(?:png|jpe?g|webp|gif)", names[0], re.I):
+            continue
+        try:
+            path = Path(view_path(url)).resolve()
+            if path.parent != Path(folder_paths.get_output_directory()).resolve() / "wavespeed":
+                unreadable.add(url)
+                continue
+            # A truncated PNG can still have a valid header and dimensions.
+            with Image.open(path, formats=("PNG", "JPEG", "WEBP", "GIF")) as image:
+                image.load()
+        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+            unreadable.add(url)
+    return unreadable
+
+
 def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: int = 0) -> dict:
     """Both languages, so the card follows a UI language switch. tone: neutral|warn|error|ok."""
     key = stop.code if stop.code in CARD_COPY else stop.reason.value
@@ -1014,6 +1048,10 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
             body = ("请确认原图层已显示且在画板内。重新核对不会再次生成。"
                     if lk == "zh" else "Show the original layers and check their placement. "
                     "Rechecking won't generate new images.")
+            if ctx.unreadable_images:
+                body = ("部分本地图片缺失或无法读取。请恢复原文件后重新核对，不会再次生成。"
+                        if lk == "zh" else "Some local images are missing or unreadable. Restore the original "
+                        "files and recheck without generating again.")
             primary = "重新核对" if lk == "zh" else "Recheck canvas"
         out[lk] = {"title": title, "body": body,
                    "primary": primary, "secondary": secondary}
@@ -1254,6 +1292,14 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         # get_canvas keeps hidden layers addressable for edits. Only visible copies
         # can satisfy delivery. Older editors omit the visibility field.
         visible = [s for s in shapes if isinstance(s, dict) and s.get("id") and s.get("visible") is not False]
+        if (final and not handle.stop_requested and pre.counted_delivery and pre.goal.kind == "image"
+                and not pre.from_native_export and not pre.by_kind):
+            candidates = set(pre.candidate_ids)
+            urls = {s["url"] for s in visible if s["id"] in candidates and isinstance(s.get("url"), str)}
+            bad = await to_thread(_unreadable_outputs, urls)
+            ctx.unreadable_images = bool(bad)
+            if bad:
+                visible = [s for s in visible if not isinstance(s.get("url"), str) or s["url"] not in bad]
         layers = None
         if check_layers:
             layers = {s["id"]: (s["frame"], s["type"]) for s in visible
@@ -1262,12 +1308,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                canvas_urls={str(s["id"]): s["url"] for s in visible if isinstance(s.get("url"), str)},
                                canvas_export_revisions=states, verified_text_ids=verified_ids, live_layers=layers,
                                unavailable_export_ids=unavailable, review_frames=review_frames)
-        # Only offer a visibility recheck if the same live files would otherwise
+        # Only offer a read-only recheck if the same live URLs would otherwise
         # satisfy the entire request. A partial generation still needs the agent.
         if (offer_recheck and not handle.stop_requested and not checked.passed and pre.passed and not pre.failures
                 and not pre.from_native_export and not pre.by_kind and not pre.pending
                 and pre.goal.kind == "image" and pre.counted_delivery and pre.generated == pre.goal.count
-                and any(isinstance(s, dict) and s.get("visible") is False for s in shapes)):
+                and (ctx.unreadable_images or any(isinstance(s, dict) and s.get("visible") is False for s in shapes))):
             files = {s["id"]: s["url"] for s in shapes if isinstance(s, dict)
                      and isinstance(s.get("id"), str) and isinstance(s.get("url"), str) and s["url"]}
             # An ID-only legacy receipt can't detect a replacement at the same ID.
