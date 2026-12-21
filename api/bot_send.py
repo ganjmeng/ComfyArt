@@ -86,7 +86,7 @@ async def prepare_attachments(refs: list[dict], kits: list[dict], docs: list[dic
         except DOC_ERRORS as e:
             raise ValueError(f"could not read {d['name']} ({e})") from e
         images = images[:max(0, ATTACH_MAX_COUNT - len(attachments))] if page_images else []
-        attachments += images
+        attachments.extend({**page, "preview_only": True} for page in images)
         doc_lines.append(document_line(d["name"], d["src"], text, pages, len(images)))
     if len(visual_refs(refs)) > ATTACH_MAX_COUNT:
         lines.append(f"[Only the first {ATTACH_MAX_COUNT} visual references have previews. Inspect remaining images with view_canvas and videos with view_video.]")
@@ -101,7 +101,8 @@ async def prepare_attachments(refs: list[dict], kits: list[dict], docs: list[dic
                 continue
             attempts_left -= 1
             try:
-                attachments.append(await asyncio.to_thread(render_attachment, src))
+                preview = await asyncio.to_thread(render_attachment, src)
+                attachments.append({**preview, "preview_only": True})
             except (ImageUnreadable, PlannerPixelOverflow, *MEDIA_ERRORS):
                 entries.append(f"  - could not be attached: {src}")
             else:

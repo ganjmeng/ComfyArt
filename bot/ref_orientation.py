@@ -75,9 +75,11 @@ def reference_ratio(data: bytes) -> str | None:
 
 
 def first_image_bytes(attachments) -> bytes | None:
-    """First still image for sizing. A video frame sheet is only a preview."""
+    """First still reference for sizing. Ignore video sheets, document pages and kit previews."""
     for a in attachments or []:
-        if not isinstance(a, dict) or a.get("video_sheet") or not a.get("data"):
+        if not isinstance(a, dict) or not a.get("data"):
+            continue
+        if a.get("video_sheet") or a.get("preview_only"):
             continue
         if not str(a.get("media_type") or "image/").startswith("image/"):
             continue

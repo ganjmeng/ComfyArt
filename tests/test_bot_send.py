@@ -448,3 +448,34 @@ async def test_video_preview_does_not_set_reference_aspect(fresh_user_dir):
         assert image.width == 2 * image.height
     assert first_image_bytes(attachments) == still
     assert first_image_bytes(attachments[:1]) is None
+
+
+async def test_pdf_and_brand_previews_do_not_supply_image_sizing(fresh_user_dir):
+    from io import BytesIO
+
+    from ComfyArt.bot.ref_orientation import first_image_bytes, ref_image_bytes
+
+    pdf = BytesIO()
+    Image.new("RGB", (60, 120), "white").save(pdf, format="PDF")
+    pdf_src = _view_file(fresh_user_dir, "brief.pdf", pdf.getvalue())
+    png = BytesIO()
+    Image.new("RGB", (96, 48), "blue").save(png, format="PNG")
+    brand_bytes = png.getvalue()
+    brand_src = _view_file(fresh_user_dir, "brand.png", brand_bytes)
+
+    attachments, lines = await bot_send.prepare_attachments(
+        [],
+        bot_send.parse_kits([{"name": "Brand", "images": [brand_src]}]),
+        bot_send.parse_docs([{"name": "brief.pdf", "src": pdf_src}]),
+    )
+
+    assert len(attachments) == 2
+    for preview in attachments:
+        assert preview["media_type"].startswith("image/") and preview["data"]
+    user_text = "\n".join(lines)
+    assert "the first 1 page images are attached" in user_text
+    assert f"asset preview 2: {brand_src}" in user_text
+    assert first_image_bytes(attachments) is None
+    assert first_image_bytes(attachments[1:]) is None
+    assert ref_image_bytes([], user_text, attachments) is None
+    assert ref_image_bytes([brand_src], user_text, attachments) == brand_bytes
