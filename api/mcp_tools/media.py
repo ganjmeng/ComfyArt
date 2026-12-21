@@ -2,7 +2,7 @@ import asyncio
 import math
 
 from .._common import view_path
-from ..bot_media import contact_sheet, jpeg, loop_change, loop_frames, transient_frames, video_frames
+from ..bot_media import animated_webp, contact_sheet, jpeg, loop_change, loop_frames, transient_frames, video_frames
 
 MAX_FRAMES = 16
 SHEET_PX = 1536
@@ -10,6 +10,16 @@ _RECT = {
     "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0},
     "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
 }
+
+
+def _review_motion(path, *, transient=False, boundary=False, **sampling):
+    webp = animated_webp(path, transient=transient, boundary=boundary, **sampling)
+    if webp is not None:
+        return webp
+    if transient:
+        return (*transient_frames(path), {})
+    frames, duration = loop_frames(path) if boundary else video_frames(path, **sampling)
+    return frames, duration, None, {}
 
 
 async def _view_video(args: dict) -> dict:
@@ -23,11 +33,10 @@ async def _view_video(args: dict) -> dict:
         x, y = rect["x"], rect["y"]
         box = [x, y, x + rect["width"], y + rect["height"]]
     boundary = args.get("loop_boundary") is True
-    candidate = None
     if args.get("transient") is True:
         if boundary or any(key in args for key in ("start", "end", "frames", "at_s")):
             raise ValueError("use transient only with url and optional crop")
-        frames, duration, candidate = await asyncio.to_thread(transient_frames, path)
+        sampling = {"transient": True}
     elif "at_s" in args:
         times = args["at_s"]
         if boundary or any(key in args for key in ("start", "end", "frames")):
@@ -36,23 +45,26 @@ async def _view_video(args: dict) -> dict:
                 or any(type(t) not in (int, float) or not 0 <= t < math.inf for t in times)
                 or any(a >= b for a, b in zip(times, times[1:]))):
             raise ValueError("at_s requires 1-16 strictly increasing finite nonnegative seconds")
-        frames, duration = await asyncio.to_thread(video_frames, path, len(times), at_s=times)
+        sampling = {"count": len(times), "at_s": times}
     elif boundary:
         if any(key in args for key in ("start", "end", "frames")):
             raise ValueError("use loop_boundary without start, end or frames")
-        frames, duration = await asyncio.to_thread(loop_frames, path)
+        sampling = {"boundary": True}
     else:
         count = max(2, min(int(args.get("frames") or 8), MAX_FRAMES))
         start = float(args.get("start") or 0)
         end = float(args["end"]) if args.get("end") is not None else None
-        frames, duration = await asyncio.to_thread(video_frames, path, count, start, end)
+        if not math.isfinite(start) or (end is not None and not math.isfinite(end)):
+            raise ValueError("video sample times must be finite")
+        sampling = {"count": count, "start": start, "end": end}
+    frames, duration, candidate, animation = await asyncio.to_thread(_review_motion, path, **sampling)
     sizes = {image.size for _, image in frames}
     if box and (len(sizes) != 1 or box[2] > frames[0][1].width or box[3] > frames[0][1].height):
         raise ValueError("crop must fit every sampled frame of a fixed display size")
     sheet = await asyncio.to_thread(
         lambda: jpeg(contact_sheet(frames, SHEET_PX, precise=True, crop_box=box), SHEET_PX)
     )
-    result = {"duration_s": round(duration, 2),
+    result = {**animation, "duration_s": round(duration, 3 if animation else 2),
               "frames_at_s": [round(at, 6) for at, _ in frames],
               "_images": [{"data": sheet["data"], "mime": sheet["media_type"]}]}
     if candidate:
@@ -73,10 +85,12 @@ async def _view_video(args: dict) -> dict:
 TOOLS: dict[str, dict] = {
     "view_video": {
         "description": (
-            "Look inside a video: sample at evenly spaced midpoints between start and end "
+            "Look inside a video or one animated WebP cycle (2-900 frames, up to 64 MiB, "
+            "8,847,360 pixels/frame, transparency shown on light gray). "
+            "Sample at evenly spaced midpoints between start and end "
             "seconds (whole video by default). The sheet and frames_at_s report the displayed frames’ "
             "actual start times relative to the video. Times can repeat or precede start. url is "
-            "the video URL from get_canvas or an attached video. frames 2-16 (default 8); narrow "
+            "the media URL from get_canvas or an attachment. frames 2-16 (default 8); narrow "
             "start/end to study one moment closely. Alternatively pass at_s for "
             "1-16 increasing playback times in seconds before the end. requested_at_s echoes "
             "those instants so you can match samples across clips. For loops up to 900 frames use "

@@ -4,6 +4,7 @@ import math
 import struct
 import threading
 import warnings
+from bisect import bisect_right
 from collections import deque
 from fractions import Fraction
 
@@ -84,6 +85,21 @@ def video_duration(container, origin: int, *, last=None) -> float:
     return fallback
 
 
+def _sample_ticks(stop, base, count, start, end, at_s):
+    if at_s is not None:
+        ticks = [Fraction(str(t)) / base for t in at_s]
+        if ticks[-1] >= stop:
+            raise ValueError("at_s must be before the end of the video")
+    else:
+        # Form midpoints in ticks so an exact frame boundary stays on that frame.
+        if end is not None:
+            stop = max(0, min(stop, Fraction(str(end)) / base))
+        begin = max(0, min(stop, Fraction(str(start)) / base))
+        step = Fraction(stop - begin, count)
+        ticks = [begin + (2 * i + 1) * step / 2 for i in range(count)]
+    return ticks
+
+
 def video_frames(path: str, count: int, start: float = 0.0, end: float | None = None, *,
                  at_s: list[float] | None = None) -> tuple[list[tuple[float, Image.Image]], float]:
     """Sample displayed frames at elapsed seconds or evenly spaced midpoints, labelled by relative PTS."""
@@ -102,17 +118,7 @@ def video_frames(path: str, count: int, start: float = 0.0, end: float | None = 
             origin = first.pts
         duration = video_duration(container, origin)
         stop = stream.duration or Fraction(str(duration)) / base
-        if at_s is not None:
-            ticks = [Fraction(str(t)) / base for t in at_s]
-            if ticks[-1] >= stop:
-                raise ValueError("at_s must be before the end of the video")
-        else:
-            # Form midpoints in ticks so an exact frame boundary stays on that frame.
-            if end is not None:
-                stop = max(0, min(stop, Fraction(str(end)) / base))
-            begin = max(0, min(stop, Fraction(str(start)) / base))
-            step = Fraction(stop - begin, count)
-            ticks = [begin + (2 * i + 1) * step / 2 for i in range(count)]
+        ticks = _sample_ticks(stop, base, count, start, end, at_s)
         frames = []
         for i, tick in enumerate(ticks):
             target = origin + int(tick)
@@ -188,13 +194,16 @@ def transient_frames(path: str):
             raise ValueError("transient requires at least three frames")
         score, x, y, chosen = best
         frames = [(float((f.pts - origin) * stream.time_base), _display_frame(f)) for f in chosen]
-        w, h = frames[1][1].size
-        if min(w, h) < 8:
-            raise ValueError("transient requires a fixed display size of at least 8x8")
-        box = [x * w // 8, y * h // 8, (x + 1) * w // 8, (y + 1) * h // 8]
-        return frames, video_duration(container, origin, last=frame), {
-            "frames_scanned": count, "score": score, "box_px": box if score else None,
-        }
+        report = _transient_report(count, frames[1][1].size, score, x, y)
+        return frames, video_duration(container, origin, last=frame), report
+
+
+def _transient_report(count, size, score, x, y):
+    w, h = size
+    if min(w, h) < 8:
+        raise ValueError("transient requires a fixed display size of at least 8x8")
+    box = [x * w // 8, y * h // 8, (x + 1) * w // 8, (y + 1) * h // 8]
+    return {"frames_scanned": count, "score": score, "box_px": box if score else None}
 
 
 def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
@@ -217,6 +226,83 @@ def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
             tail.append(head.pop())
         return [(float((f.pts - origin) * stream.time_base), _display_frame(f))
                 for f in [*tail, *head]], duration
+
+
+def animated_webp(path: str, *, boundary=False, transient=False, count=8, start=0.0, end=None, at_s=None):
+    """Inspect one WebP cycle. libwebp applies blend and disposal before each frame is read."""
+    with open(path, "rb") as source:
+        header = source.read(30)
+        if not (len(header) == 30 and header[:4] == b"RIFF" and header[8:16] == b"WEBPVP8X"
+                and header[20] & 2):
+            return None
+        # Pillow loads the entire WebP and allocates its canvas at open.
+        width = 1 + int.from_bytes(header[24:27], "little")
+        height = 1 + int.from_bytes(header[27:30], "little")
+        if width * height > 4096 * 2160 or source.seek(0, 2) > 64 * 1024 * 1024:
+            raise ValueError("animated WebP exceeds 8,847,360 pixels or 64 MiB")
+        source.seek(0)
+        # Opaque subframes can leave transparent canvas margins without setting
+        # VP8X's alpha flag. Ask libwebp for RGBA on a private decoder copy.
+        decoder = source
+        if not (header[20] & 0x10):
+            decoder = io.BytesIO(source.read())
+            decoder.seek(20)
+            decoder.write(bytes([header[20] | 0x10]))
+            decoder.seek(0)
+        try:
+            with Image.open(decoder, formats=["WEBP"]) as im:
+                if im.size != (width, height) or not 2 <= im.n_frames <= 900:
+                    raise ValueError("animated WebP requires 2-900 frames and a consistent canvas")
+                return _webp_cycle(im, boundary, transient, count, start, end, at_s)
+        except (EOFError, OSError) as exc:
+            raise ValueError("cannot decode animated WebP") from exc
+
+
+def _webp_cycle(im, boundary, transient, count, start, end, at_s):
+    def visible():
+        if im.mode == "RGB":
+            return im.copy()
+        frame = Image.new("RGB", im.size, "#e5e5e5")
+        frame.paste(im, mask=im.getchannel("A"))
+        return frame
+
+    # Store times, not a decoded movie. Only the flash detector needs thumbnails.
+    starts, elapsed = [], 0
+    previews = deque(maxlen=3)
+    best = None
+    for index in range(im.n_frames):
+        im.seek(index)
+        im.load()
+        starts.append(elapsed)
+        delay = im.info["duration"]
+        elapsed += 100 if delay <= 10 else delay  # Chromium's short-delay rule
+        if transient:
+            previews.append(visible().resize((128, 128), Image.Resampling.BOX))
+            if len(previews) == 3:
+                score, x, y = _reversal(*previews)
+                if best is None or score > best[0]:
+                    best = score, x, y, index
+    candidate = None
+    if transient:
+        if best is None:
+            raise ValueError("transient requires at least three frames")
+        score, x, y, last = best
+        indices = [last - 2, last - 1, last]
+        candidate = _transient_report(im.n_frames, im.size, score, x, y)
+    elif boundary:
+        split = min(2, im.n_frames - 1)
+        indices = [*range(max(split, im.n_frames - 2), im.n_frames), *range(split)]
+    else:
+        ticks = _sample_ticks(elapsed, Fraction(1, 1000), count, start, end, at_s)
+        indices = [bisect_right(starts, tick) - 1 for tick in ticks]
+    # Decode selected frames in order, even for a loop seam or repeated times.
+    selected = {}
+    for i in sorted(set(indices)):
+        im.seek(i)
+        im.load()
+        selected[i] = visible()
+    frames = [(starts[i] / 1000, selected[i]) for i in indices]
+    return frames, elapsed / 1000, candidate, {"cycle_frames": im.n_frames, "preview_matte": "#e5e5e5"}
 
 
 def loop_change(frames: list[tuple[float, Image.Image]]) -> dict | None:
