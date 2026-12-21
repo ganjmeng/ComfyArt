@@ -54,8 +54,22 @@ def _display_op(frame: av.VideoFrame):
     return _VIDEO_TRANSPOSE.get((a, b, c, d))
 
 
-def _display_frame(frame: av.VideoFrame) -> Image.Image:
-    image = frame.to_image()
+def _display_frame(frame: av.VideoFrame, stream: av.VideoStream) -> Image.Image:
+    # Match the browser's natural video size before applying the display matrix.
+    # Non-square samples expand one axis, rounded to the nearest whole display pixel.
+    sar = stream.sample_aspect_ratio
+    if sar and sar > 0 and sar != 1:
+        width, height = frame.width, frame.height
+        if sar > 1:
+            width = int(width * sar + Fraction(1, 2))
+        else:
+            height = int(height / sar + Fraction(1, 2))
+        # Metadata alone must not cause an unbounded allocation.
+        if width * height > 4096 * 2160 or max(width, height) > 16384:
+            raise ValueError("video pixel aspect ratio exceeds the preview size limit")
+        image = frame.to_image(width=width, height=height, interpolation="BICUBIC")
+    else:
+        image = frame.to_image()
     op = _display_op(frame)
     return image.transpose(op) if op is not None else image
 
@@ -137,7 +151,7 @@ def video_frames(path: str, count: int, start: float = 0.0, end: float | None = 
                 following = next(decoded, None)
             if current is None or current.is_corrupt:
                 raise ValueError("cannot verify video sample")
-            frames.append((float((current.pts - origin) * base), _display_frame(current)))
+            frames.append((float((current.pts - origin) * base), _display_frame(current, stream)))
     return frames, duration
 
 
@@ -193,7 +207,7 @@ def transient_frames(path: str):
         if best is None:
             raise ValueError("transient requires at least three frames")
         score, x, y, chosen = best
-        frames = [(float((f.pts - origin) * stream.time_base), _display_frame(f)) for f in chosen]
+        frames = [(float((f.pts - origin) * stream.time_base), _display_frame(f, stream)) for f in chosen]
         report = _transient_report(count, frames[1][1].size, score, x, y)
         return frames, video_duration(container, origin, last=frame), report
 
@@ -224,7 +238,7 @@ def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
         duration = video_duration(container, origin, last=tail[-1] if tail else head[-1])
         if not tail:
             tail.append(head.pop())
-        return [(float((f.pts - origin) * stream.time_base), _display_frame(f))
+        return [(float((f.pts - origin) * stream.time_base), _display_frame(f, stream))
                 for f in [*tail, *head]], duration
 
 

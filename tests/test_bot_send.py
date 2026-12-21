@@ -68,12 +68,14 @@ async def test_a_missing_canvas_ref_is_an_error(fresh_user_dir):
         await bot_send.prepare_attachments(bot_send.parse_refs([{"src": "/api/view?filename=nope.png&type=output"}]), [])
 
 
-def _video(base, name="clip.mp4", seconds=2, fps=10, ticks=None, *, rotation=None):
+def _video(base, name="clip.mp4", seconds=2, fps=10, ticks=None, *, rotation=None, sar=None):
     folder = base / "output" / "comfyart"
     folder.mkdir(parents=True, exist_ok=True)
     with av.open(str(folder / name), "w") as out:
         stream = out.add_stream("mpeg4", rate=fps)
         stream.width, stream.height, stream.pix_fmt = 64, 48, "yuv420p"
+        if sar is not None:
+            stream.codec_context.sample_aspect_ratio = sar
         if rotation is not None:
             if not hasattr(stream, "set_display_rotation"):
                 pytest.skip("PyAV cannot write display matrices")
@@ -487,20 +489,25 @@ async def test_loop_boundary_shows_actual_tail_then_head(fresh_user_dir, seconds
         await view({**args, "start": 0})
 
 
-async def test_video_detail_uses_display_pixels_and_keeps_timestamp_outside_image(fresh_user_dir):
+@pytest.mark.parametrize("sar,size", [
+    (None, [48, 64]),
+    pytest.param(Fraction(2, 1), [48, 128], id="wide-pixels"),
+    pytest.param(Fraction(8, 9), [54, 64], id="tall-pixels"),
+])
+async def test_video_detail_uses_display_pixels_and_keeps_timestamp_outside_image(fresh_user_dir, sar, size):
     import base64
     import io
     from ComfyArt.api.mcp_tools.media import TOOLS
 
     view = TOOLS["view_video"]["handler"]
-    url = _video(fresh_user_dir, fps=2, rotation=(90, False))
-    # The white corner rotates from top left to bottom left.
-    crop = {"x": 2, "y": 50, "width": 12, "height": 12}
+    url = _video(fresh_user_dir, fps=2, rotation=(90, False), sar=sar)
+    # The white corner rotates to bottom left after correcting the pixel aspect.
+    crop = {"x": 2, "y": size[1] - 14, "width": 12, "height": 12}
     for mode in ({"frames": 2}, {"at_s": [0, .75]}, {"loop_boundary": True}):
         full = await view({"url": url, **mode})
         detail = await view({"url": url, "crop": crop, **mode})
-        assert detail["source_px"] == full["source_px"] == [48, 64]
-        assert detail["crop_px"] == [2, 50, 14, 62]
+        assert detail["source_px"] == full["source_px"] == size
+        assert detail["crop_px"] == [2, size[1] - 14, 14, size[1] - 2]
         assert detail["frames_at_s"] == full["frames_at_s"]
         assert detail.get("loop_change") == full.get("loop_change")
         with Image.open(io.BytesIO(base64.b64decode(detail["_images"][0]["data"]))) as sheet:
