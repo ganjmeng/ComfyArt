@@ -1234,15 +1234,19 @@ def follows_ref(name: object) -> bool:
 
 
 def image_size(data: bytes | None) -> tuple[int, int] | None:
-    """Pixel (width, height) of image bytes; None when absent or undecodable."""
+    """Displayed (width, height) of a reference; None when absent or undecodable."""
     if not data:
         return None
     try:
         import io
 
         from PIL import Image
+        from .ref_orientation import exif_orientation
+
         with Image.open(io.BytesIO(data)) as img:
             w, h = img.size
+            if exif_orientation(img) in (5, 6, 7, 8):
+                w, h = h, w
     except Exception:
         return None
     return (int(w), int(h)) if w and h else None

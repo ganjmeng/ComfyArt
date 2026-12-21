@@ -35,16 +35,38 @@ def content_box(img) -> tuple[int, int, int, int] | None:
     that row, so a backdrop with a vertical gradient (as in cover.webp) is still trimmed.
     """
     import numpy as np
+    from PIL import Image
 
-    a = np.asarray(img.convert("RGB"), dtype=np.int16)
-    h, w = a.shape[:2]
+    w, h = img.size
     if w < 4 * EDGE_PIXELS or h < 4 * EDGE_PIXELS:
         return None
-    edges = np.concatenate([a[:, :EDGE_PIXELS], a[:, -EDGE_PIXELS:]], axis=1)
-    bg = edges.mean(axis=1, keepdims=True)
-    content = np.abs(a - bg).sum(axis=2) > CONTENT_DIFF
-    rows = np.where(content.mean(axis=1) > LINE_SHARE)[0]
-    cols = np.where(content.mean(axis=0) > LINE_SHARE)[0]
+
+    def edge_difference(a):
+        edges = np.concatenate([a[:, :EDGE_PIXELS], a[:, -EDGE_PIXELS:]], axis=1)
+        return np.abs(a - edges.mean(axis=1, keepdims=True))
+
+    transparent = "A" in img.getbands() or "transparency" in img.info
+    active_rows = np.zeros(h, dtype=bool)
+    counts = np.zeros(w, dtype=np.int64)
+    # Each row has its own backdrop, so bound temporary arrays to one strip.
+    step = max(1, 262_144 // w)
+    for top in range(0, h, step):
+        strip = img.crop((0, top, w, min(top + step, h)))
+        if transparent:
+            # Match the default planner matte. A card the same color as the
+            # matte still has a boundary in alpha, independent of hidden RGB.
+            rgba = strip if strip.mode == "RGBA" else strip.convert("RGBA")
+            pixels = Image.new("RGB", strip.size, "#e5e5e5")
+            pixels.paste(rgba, mask=rgba)
+        else:
+            pixels = strip.convert("RGB")
+        content = edge_difference(np.asarray(pixels)).sum(axis=2) > CONTENT_DIFF
+        if transparent:
+            content |= edge_difference(np.asarray(rgba.getchannel("A"))) > CONTENT_DIFF
+        active_rows[top:top + strip.height] = content.mean(axis=1) > LINE_SHARE
+        counts += content.sum(axis=0)
+    rows = np.flatnonzero(active_rows)
+    cols = np.flatnonzero(counts / h > LINE_SHARE)
     if not len(rows) or not len(cols):
         return None
     box = (int(cols[0]), int(rows[0]), int(cols[-1]) + 1, int(rows[-1]) + 1)
@@ -54,6 +76,21 @@ def content_box(img) -> tuple[int, int, int, int] | None:
     return box
 
 
+def exif_orientation(image) -> int:
+    """Read only declared orientation. PNG getexif() otherwise forces a full decode."""
+    if "exif" not in image.info:
+        return 1
+    value = image.getexif().get(274, 1)
+    return value if isinstance(value, int) and 1 <= value <= 8 else 1
+
+
+def display_pixels(image):
+    """Apply the same declared orientation as the canvas before a pixel operation."""
+    from PIL import ImageOps
+
+    return ImageOps.exif_transpose(image) if exif_orientation(image) != 1 else image
+
+
 def reference_orientation(data: bytes) -> str | None:
     """portrait / landscape / square for an image file's bytes; None when it cannot be decoded."""
     from PIL import Image
@@ -61,6 +98,8 @@ def reference_orientation(data: bytes) -> str | None:
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
+        # Trim the card using the displayed rows, not the camera's stored rows.
+        img = display_pixels(img)
     except Exception:
         return None
     box = content_box(img)
