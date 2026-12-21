@@ -507,6 +507,7 @@
   "compose.noChanges": "没有改动",
   "compose.notRenderedYet": "还没渲染过",
   "compose.qrCode": "二维码",
+  "compose.qrTooLong": "二维码内容过长，请缩短链接。",
   "compose.removed": "删除",
   "compose.render": "渲染",
   "compose.renderName": "{0} · 渲染",

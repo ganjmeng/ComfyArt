@@ -364,3 +364,49 @@ async def test_editor_svg_exports_scaled_doodle_and_single_point(app_url, mock_w
     assert curve["rise"] > 14
     assert curve["cap"] == dot["cap"] == "round"
     assert dot["length"] > 0
+
+
+async def test_editor_svg_distinguishes_unicode_qr_payloads(app_url, mock_ws):
+    if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file():
+        pytest.skip("needs built dist")
+
+    # U+4E2D truncates to 0x2D under the encoder's old low-byte conversion.
+    urls = ["https://example.invalid/中", "https://example.invalid/-", "https://example.invalid/%E4%B8%AD"]
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            page = await browser.new_page()
+            await page.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
+            await page.goto(app_url + "?project=native-qr-unicode-svg&new=1")
+            await page.wait_for_function("() => Boolean(window.__caEditor)")
+            result = await page.evaluate("""async urls => {
+                const editor = window.__caEditor
+                const ids = urls.map((_, index) => `shape:qr-unicode-${index}`)
+                editor.createShapes(urls.map((url, index) => ({
+                    id: ids[index], type: 'ca-qr', x: index * 250, y: 0,
+                    props: { w: 240, h: 240, url, color: '#123456' },
+                })))
+                const paths = []
+                for (const id of ids) {
+                    const { svg } = await editor.getSvgString([id], { padding: 0, background: false })
+                    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+                    paths.push(doc.querySelector('path[fill="#123456"]')?.getAttribute('d'))
+                }
+                const update = url => editor.updateShape({ id: ids[0], type: 'ca-qr', props: { url } })
+                update('中'.repeat(778))  // 2334 bytes exceeds QR version 40-M.
+                let rejected = false
+                try { await editor.getSvgString([ids[0]]) } catch { rejected = true }
+                update(urls[0])
+                return { paths, rejected }
+            }""", urls)
+            assert result['rejected']
+            paths = result['paths']
+        finally:
+            await browser.close()
+
+    assert all(paths), "All QR codes must export nonempty SVG paths"
+    assert paths[0] != paths[1]
+    assert paths[0] == paths[2]
