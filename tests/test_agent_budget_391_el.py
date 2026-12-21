@@ -89,7 +89,8 @@ async def test_crash_after_pending_leaves_the_pending_usage_row(monkeypatch, sto
 async def test_long_call_over_60s_keeps_the_lease(monkeypatch, store):
     now = [10_000.0]
     store._clock = lambda: now[0]
-    monkeypatch.setattr(agent_loop.RunContext, "heartbeat_s", lambda self: 0.01)
+    heartbeat_s = agent_loop.RunContext.heartbeat_s
+    monkeypatch.setattr(agent_loop.RunContext, "heartbeat_s", lambda self: heartbeat_s(self) / 2000)
     r = Rig(monkeypatch, lambda m, n: calls(GEN) if n == 0 else reply("好了"), store=store,
             prices={"generate_image": 0.1})
     stolen = []
@@ -107,6 +108,35 @@ async def test_long_call_over_60s_keeps_the_lease(monkeypatch, store):
     res, _ = await r.send("画一张猫", goal="")
     assert stolen and not any(stolen)
     assert stop_of(res)["reason"] == "done"
+
+
+async def test_takeover_interrupts_tool_before_next_write(monkeypatch, store):
+    clock = Clock()
+    monkeypatch.setattr(store, "_clock", clock)
+    monkeypatch.setattr(agent_loop.RunContext, "heartbeat_s", lambda self: 0.01)
+    batch = calls(("add_text", {"text": "First"}), ("add_text", {"text": "Second"}))
+    r = Rig(monkeypatch, [batch, reply("Done")], store=store)
+    inner = r.p._mcp_call_tool
+    cancelled = asyncio.Event()
+
+    async def slow(session, endpoint, name, arguments):
+        if arguments.get("text") == "First":
+            run, = store.list_runs(chat_id="c")
+            clock.t = run["lease_expires_at"] + 1
+            assert store.acquire_lease(run["id"], "new", 60)
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                cancelled.set()
+                raise
+        return await inner(session, endpoint, name, arguments)
+
+    monkeypatch.setattr(r.p, "_mcp_call_tool", slow)
+    res, events = await asyncio.wait_for(r.send("加字", goal="", lease="old"), timeout=2)
+    assert cancelled.is_set() and res.run["status"] == "lease_lost"
+    assert store.get_run(res.run["run_id"])["lease_owner"] == "new"
+    assert not any(name == "add_text" for name, _ in r.mcp)
+    assert not any(e.t == "tool_result" and e.name == "add_text" for e in events)
 
 
 # 4. restart recovery only touches runs whose lease expired ----------------------------------------------------
