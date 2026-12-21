@@ -57,9 +57,15 @@ export function visibleToChat(editor: Editor, shape: TLShape) {
 }
 
 export function refFrameContents(editor: Editor, frame: TLFrameShape) {
-  const shapes = editor.getSortedChildIdsForParent(frame.id)
-    .map((id) => editor.getShape(id))
-    .filter((s): s is TLShape => !!s && visibleToChat(editor, s))
+  const shapes: TLShape[] = []
+  // Grouping keeps the same references in layer order. A nested artboard is a separate scope.
+  editor.visitDescendants(frame.id, id => {
+    const shape = editor.getShape(id)
+    if (!shape || !visibleToChat(editor, shape)) return false
+    if (shape.type === 'group') return
+    shapes.push(shape)
+    return false
+  })
   return {
     media: shapes.filter((s) => fileSrc(editor, s)),
     notes: shapes.filter((s): s is TextShape => s.type === TEXT).map((s) => s.props.text.trim()).filter(Boolean),
