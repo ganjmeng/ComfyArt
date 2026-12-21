@@ -1,7 +1,7 @@
 import qrcode from 'qrcode-generator'
 import { BaseBoxShapeUtil, HTMLContainer, T, useEditor, useValue, type RecordProps, type TLShape } from 'tldraw'
 
-import { t } from '../i18n'
+import { lang, t } from '../i18n'
 
 export const GENBLOCK = 'ca-genblock'
 export const QR = 'ca-qr'
@@ -91,7 +91,7 @@ function qrSvg(shape: QrShape, exporting = false) {
   const bytes = new TextEncoder().encode(qrPayload(url))
   // Version 40 at level M holds at most 2331 bytes. Never truncate the destination.
   if (bytes.length > 2331) {
-    const message = t('compose.qrTooLong')
+    const message = lang === 'zh' ? '二维码内容过长，请缩短链接。' : 'Too long for a QR code. Shorten the link.'
     if (exporting) throw new Error(message)
     return <div role="alert">{message}</div>
   }

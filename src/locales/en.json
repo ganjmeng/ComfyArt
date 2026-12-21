@@ -507,7 +507,6 @@
   "compose.noChanges": "No changes",
   "compose.notRenderedYet": "Not rendered yet",
   "compose.qrCode": "QR code",
-  "compose.qrTooLong": "Too long for a QR code. Shorten the link.",
   "compose.removed": "Removed",
   "compose.render": "Render",
   "compose.renderName": "{0} · Render",
