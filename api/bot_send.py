@@ -5,7 +5,7 @@ from . import chat_store
 from .bot_docs import DOC_ERRORS, document_line, read_document
 from .bot_media import ATTACH_MAX_COUNT, MEDIA_ERRORS, SHEET_FRAMES, ImageUnreadable, PlannerPixelOverflow, render_attachment
 from .bot_turns import (ACTIVE_TURNS, QUEUED, begin_turn, broadcast,
-                        format_ref_lines)
+                        format_ref_lines, reference_note_fields)
 
 
 def _strings(raw, name: str) -> list[str]:
@@ -28,9 +28,8 @@ def parse_refs(raw) -> list[dict]:
         ref = {"id": str(item.get("id") or ""), "src": item["src"], "name": str(item.get("name") or ""),
                "kind": item.get("kind") if item.get("kind") in ("video", "audio") else "image",
                "transcript": str(item.get("transcript") or "")}
-        notes = item.get("notes")
-        if ref["kind"] == "image" and isinstance(notes, str) and notes.strip():
-            ref["notes"] = notes.strip()[:1000]
+        if ref["kind"] == "image":
+            ref.update(reference_note_fields(item))
         refs.append(ref)
     return refs
 
@@ -71,11 +70,14 @@ async def prepare_attachments(refs: list[dict], kits: list[dict], docs: list[dic
     attachments = []
     for r in visual_refs(refs)[:ATTACH_MAX_COUNT]:
         try:
-            attachments.append(await asyncio.to_thread(render_attachment, r["src"]))
+            preview = await asyncio.to_thread(render_attachment, r["src"])
+            # A video sheet is visible to the planner but cannot set the still canvas ratio.
+            attachments.append({**preview, "video_sheet": True} if r["kind"] == "video" else preview)
         except (ImageUnreadable, PlannerPixelOverflow):
             raise
         except MEDIA_ERRORS as e:
             raise ValueError(f"could not read {r['src']} ({e})") from e
+    lines = format_ref_lines(refs, sheet_frames=SHEET_FRAMES, preview_count=len(attachments))
     doc_lines = []
     for d in docs:
         try:
@@ -83,11 +85,10 @@ async def prepare_attachments(refs: list[dict], kits: list[dict], docs: list[dic
         except DOC_ERRORS as e:
             raise ValueError(f"could not read {d['name']} ({e})") from e
         images = images[:max(0, ATTACH_MAX_COUNT - len(attachments))] if page_images else []
-        attachments += images
+        attachments.extend({**page, "preview_only": True} for page in images)
         doc_lines.append(document_line(d["name"], d["src"], text, pages, len(images)))
-    lines = format_ref_lines(refs, sheet_frames=SHEET_FRAMES)
     if len(visual_refs(refs)) > ATTACH_MAX_COUNT:
-        lines.append(f"[Only the first {ATTACH_MAX_COUNT} visual references are attached; look at the rest with view_canvas.]")
+        lines.append(f"[Only the first {ATTACH_MAX_COUNT} visual references have previews. Inspect remaining images with view_canvas and videos with view_video.]")
     lines += doc_lines
     # Limit decode attempts even when an asset fails. Number only actual previews.
     attempts_left = ATTACH_MAX_COUNT - len(attachments)
@@ -99,11 +100,12 @@ async def prepare_attachments(refs: list[dict], kits: list[dict], docs: list[dic
                 continue
             attempts_left -= 1
             try:
-                attachments.append(await asyncio.to_thread(render_attachment, src))
+                preview = await asyncio.to_thread(render_attachment, src)
+                attachments.append({**preview, "preview_only": True})
             except (ImageUnreadable, PlannerPixelOverflow, *MEDIA_ERRORS):
                 entries.append(f"  - could not be attached: {src}")
             else:
-                entries.append(f"  - attached image {len(attachments)}: {src}")
+                entries.append(f"  - asset preview {len(attachments)}: {src}")
         lines.append("\n".join(entries))
     return attachments, lines
 

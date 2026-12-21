@@ -5,6 +5,7 @@ import { agentModeAtom, attachProjectReference, availableDraftReferences, DOC_AC
 
 import { keyMissing, keySettingsOpenAtom, keyStatusAtom, refreshKeyStatus } from '../wavespeedKey'
 import { EachButton, EachRole, useEach } from './EachToggle'
+import { visibleToChat } from '../chatFrame'
 import { RefFrameButton } from './RefFrameButton'
 import { listAssets, placeAsset, prepareLibraryReference, type AssetItem } from '../assets'
 import { imageUrl } from '../comfy'
@@ -101,15 +102,18 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const skill = useValue(skillAtom)
   const skillNotice = useValue(skillNoticeAtom)  // #673
   const skillCreator = useValue(skillCreatorAtom)
-  const extra = useValue(extraRefsAtom)
+  const extra = useValue('visible extra references', () => extraRefsAtom.get().filter(id => {
+    const shape = editor.getShape(id)
+    return shape && visibleToChat(editor, shape)
+  }), [editor])
   const draftRefs = useValue(looseRefsAtom)  // #644: composer-only refs, no canvas shape
   const preparedRefs = useValue('project references', () => projectReferences(editor), [editor])
   const loose = availableDraftReferences(draftRefs, preparedRefs)
   const kits = useValue(kitsAtom)
   const library = useValue(libraryAtom)
   const docs = useValue(docsAtom)
-  const selected = useValue('selected media', () => editor.getSelectedShapes().filter(isRefShape), [editor])
-  const images = useValue('canvas media', () => editor.getCurrentPageShapes().filter(isRefShape), [editor])
+  const selected = useValue('selected media', () => editor.getSelectedShapes().filter(isRefShape).filter(s => visibleToChat(editor, s)), [editor])
+  const images = useValue('canvas media', () => editor.getCurrentPageShapes().filter(isRefShape).filter(s => visibleToChat(editor, s)), [editor])
   const [menu, setMenu] = useState<'plus' | 'skills' | 'assets' | 'mode' | 'create' | null>(null)
   const [skills, setSkills] = useState<Skill[]>([])
   const [atAssets, setAtAssets] = useState<AssetItem[]>([])

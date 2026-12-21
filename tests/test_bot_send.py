@@ -345,7 +345,7 @@ async def test_kit_preview_positions_count_document_pages_and_skip_missing_image
     assert reads == ["pose", "missing", "outfit"]
     assert [im["data"] for im in images] == ["pose", "page", "outfit"]
     assert "could not be attached: missing" in lines[-2]
-    assert "attached image 3: outfit" in lines[-1]
+    assert "asset preview 3: outfit" in lines[-1]
     assert "not attached (limit): extra" in lines[-1]
 
 
@@ -380,3 +380,102 @@ def test_loop_change_locates_a_local_jump_and_ignores_a_steady_ramp():
         im.paste(210, (30, 16, 40, 24))
     assert loop_change(frames) == {"box_px": [30, 16, 40, 24], "source_px": [80, 64],
                                    "before": 10, "cut": 200, "after": 0}
+
+
+@pytest.mark.asyncio
+async def test_mixed_refs_keep_composer_image_numbers(monkeypatch):
+    from ComfyArt.bot.local_llm import _separate_reference_notes
+
+    refs = bot_send.parse_refs([
+        {"kind": "audio", "src": "voice.wav", "id": "shape:voice"},
+        {"src": "subject.png", "id": "shape:subject", "notes": "Keep the subject"},
+        {"kind": "video", "src": "motion.mp4", "id": "shape:motion"},
+        {"src": "palette.png", "id": "shape:palette", "notes": "Use the palette"},
+    ])
+    kits = bot_send.parse_kits([{"name": "Brand", "images": ["brand.png"]}])
+    monkeypatch.setattr(bot_send, "render_attachment",
+                        lambda src: {"data": src, "media_type": "image/jpeg"})
+
+    attachments, lines = await bot_send.prepare_attachments(refs, kits)
+    assert [a["data"] for a in attachments] == ["subject.png", "motion.mp4", "palette.png", "brand.png"]
+    assert "item 3" in lines[2] and "preview 2" in lines[2]
+    assert "asset preview 4: brand.png" in lines[4]
+    history_refs = refs_from_blocks([
+        {"type": r["kind"], "url": r["src"], "shape": r["id"], "notes": r.get("notes")}
+        for r in refs
+    ])
+    history_lines = format_ref_lines(history_refs)
+    assert all("preview" not in line for line in history_lines)
+    assert "Its picture shows" not in history_lines[2]
+    for image, item, preview, shape, notes in [
+        (1, 2, 1, "shape:subject", "Keep the subject"),
+        (2, 4, 3, "shape:palette", "Use the palette"),
+    ]:
+        line = lines[item - 1]
+        assert line.startswith(f"[Attached image {image}")
+        assert f"item {item}" in line
+        assert f"preview {preview}" in line
+        assert shape in line and notes in line
+        history_line = history_lines[item - 1]
+        assert history_line.startswith(f"[Attached image {image}")
+        assert shape in history_line and notes in history_line
+
+    [(_, record)] = _separate_reference_notes([[
+        {"role": "user", "text": "\n".join(history_lines), "refs": history_refs},
+    ]])
+    assert [(image["index"], image["id"]) for image in record["images"]] == [
+        (1, "shape:subject"), (2, "shape:palette"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_video_preview_does_not_set_reference_aspect(fresh_user_dir):
+    import base64
+    import io
+
+    from ComfyArt.bot.ref_orientation import first_image_bytes
+
+    refs = bot_send.parse_refs([
+        {"kind": "video", "src": _video(fresh_user_dir, "aspect-motion.mp4")},
+        {"src": _image(fresh_user_dir, "aspect-still.png")},
+    ])
+    attachments, _ = await bot_send.prepare_attachments(refs, [])
+    video, still = (base64.b64decode(a["data"]) for a in attachments)
+    with Image.open(io.BytesIO(video)) as sheet:
+        sheet.load()
+        assert sheet.width != 2 * sheet.height
+    with Image.open(io.BytesIO(still)) as image:
+        assert image.width == 2 * image.height
+    assert first_image_bytes(attachments) == still
+    assert first_image_bytes(attachments[:1]) is None
+
+
+async def test_pdf_and_brand_previews_do_not_supply_image_sizing(fresh_user_dir):
+    from io import BytesIO
+
+    from ComfyArt.bot.ref_orientation import first_image_bytes, ref_image_bytes
+
+    pdf = BytesIO()
+    Image.new("RGB", (60, 120), "white").save(pdf, format="PDF")
+    pdf_src = _view_file(fresh_user_dir, "brief.pdf", pdf.getvalue())
+    png = BytesIO()
+    Image.new("RGB", (96, 48), "blue").save(png, format="PNG")
+    brand_bytes = png.getvalue()
+    brand_src = _view_file(fresh_user_dir, "brand.png", brand_bytes)
+
+    attachments, lines = await bot_send.prepare_attachments(
+        [],
+        bot_send.parse_kits([{"name": "Brand", "images": [brand_src]}]),
+        bot_send.parse_docs([{"name": "brief.pdf", "src": pdf_src}]),
+    )
+
+    assert len(attachments) == 2
+    for preview in attachments:
+        assert preview["media_type"].startswith("image/") and preview["data"]
+    user_text = "\n".join(lines)
+    assert "the first 1 page images are attached" in user_text
+    assert f"asset preview 2: {brand_src}" in user_text
+    assert first_image_bytes(attachments) is None
+    assert first_image_bytes(attachments[1:]) is None
+    assert ref_image_bytes([], user_text, attachments) is None
+    assert ref_image_bytes([brand_src], user_text, attachments) == brand_bytes

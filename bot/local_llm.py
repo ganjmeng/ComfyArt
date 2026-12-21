@@ -2006,11 +2006,14 @@ def _separate_reference_notes(head: list[list[dict]]) -> list[tuple[dict, dict]]
         msg["text"] = _strip_screenshots(_THINK_RE.sub("", msg["text"].removesuffix(suffix))).strip()
         msg["refs"] = [{**r, "notes": ""} for r in refs if isinstance(r, dict)]
         images = []
-        for index, ref in enumerate(refs, 1):
-            if not isinstance(ref, dict) or ref.get("kind", "image") != "image" or not ref.get("id"):
+        # Match Composer image-N even when a clip or voice track comes first.
+        stills = (r for r in refs if isinstance(r, dict) and r.get("kind", "image") == "image")
+        for index, ref in enumerate(stills, 1):
+            if not ref.get("id"):
                 continue
             note = ref.get("notes")
             images.append({"index": index, "id": str(ref["id"]),
+                           **({"note_source": "analysis"} if ref.get("note_source") == "analysis" else {}),
                            "notes": _strip_screenshots(_THINK_RE.sub("", note)).strip() if isinstance(note, str) else ""})
         if any(image["notes"] for image in images):
             records.append((msg, {"brief": msg["text"], "images": images}))

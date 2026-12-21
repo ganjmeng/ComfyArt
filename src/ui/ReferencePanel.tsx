@@ -17,7 +17,7 @@ import { lang, t } from '../i18n'
 import { uuid } from '../id'
 import { isEnter } from './keys'
 import {
-  addProjectReferences, projectReferences, referenceKey, referenceName, setProjectReferences,
+  addProjectReferences, projectReferences, referenceKey, referenceName, referenceNotes, setProjectReferences,
   type ProjectReference, type ReferenceSource,
 } from '../projectReferences'
 
@@ -65,7 +65,8 @@ async function moodboard(editor: Editor, refs: ProjectReference[]) {
   const h = Math.max(...cols)
   editor.run(() => {
     editor.createShape({ id: frameId, type: 'frame', x: center.x - w / 2, y: center.y - h / 2, props: { w, h, name: t('referencePanel.moodBoard') } })
-    media.forEach((m, i) => placeMedia(editor, m, t('common.reference'), spots[i].x, spots[i].y, MOOD_W, frameId))
+    media.forEach((m, i) => placeMedia(editor, m, t('common.reference'), spots[i].x, spots[i].y, MOOD_W,
+      frameId, { projectReferenceKey: referenceKey(refs[i]) }))
   })
   editor.select(frameId)
   editor.zoomToSelection({ animation: { duration: 200 } })
@@ -106,7 +107,11 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
     setBusy(`${r.src}${label}`)
     try {
       const text = await ask(`${prompt} Answer in concise ${lang === 'zh' ? 'Chinese' : 'English'} bullet points.`, 'You are a senior art director.', [r.src])
-      update(referenceKey(r), { notes: `${label}\n${stripThink(text)}` })
+      const result = stripThink(text).trim()
+      const key = referenceKey(r)
+      if (result && projectReferences(editor).some((item) => referenceKey(item) === key && item.src === r.src)) {
+        update(key, { analysis: { label, text: result } })
+      }
     } catch (e) {
       onError(errorText(e))
     } finally {
@@ -122,7 +127,7 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
     const m = await toMedia(refFromUrl(r.src), 'image')
     const w = Math.min(400, m.w)
     const [x, y] = freeSpot(editor, w, w * m.h / m.w)
-    placeMedia(editor, m, referenceName(r), x, y, w)
+    placeMedia(editor, m, referenceName(r), x, y, w, undefined, { projectReferenceKey: referenceKey(r) })
   }
 
   return (
@@ -182,6 +187,7 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
         {shown.map((r) => {
           const key = referenceKey(r)
           const name = referenceName(r)
+          const notes = referenceNotes(r)
           const position = attached.findIndex((item) => item.src === r.src && item.referenceKey === key) + 1
           const inDraft = position > 0
           const action = inDraft ? t('referencePanel.removeFromChat') : t('libraryPanel.addToChat')
@@ -227,13 +233,23 @@ export function ReferencePanel({ editor, onError, onAttached }: { editor: Editor
                   : <div className="ca-project-refs__name" title={name} onDoubleClick={() => setRenaming(key)}>{name}</div>}
                 {noting === key
                   ? <textarea className="ca-project-refs__input" aria-label={t('referencePanel.purpose')} data-testid="project-reference-note-input"
-                      autoFocus maxLength={1000} defaultValue={r.notes || ''} placeholder={t('referencePanel.purposePlaceholder')}
+                      autoFocus maxLength={1000} defaultValue={notes ?? ''} placeholder={t('referencePanel.purposePlaceholder')}
                       onKeyDown={(e) => { e.stopPropagation(); if (isEnter(e) && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur() } }}
-                      onBlur={(e) => { update(key, { notes: e.target.value.trim() }); setNoting(null) }} />
+                      onBlur={(e) => {
+                        const value = e.currentTarget.value.trim()
+                        if (value !== (notes ?? '')) update(key, { notes: value })
+                        setNoting(null)
+                      }} />
                   : <button type="button" className="ca-project-refs__note" data-testid="project-reference-note"
-                      aria-label={t('referencePanel.purpose')} title={r.notes} onClick={() => setNoting(key)}>
-                      {r.notes || t('referencePanel.addPurpose')}
+                      aria-label={t('referencePanel.purpose')} title={notes} onClick={() => setNoting(key)}>
+                      {notes || t('referencePanel.addPurpose')}
                     </button>}
+                {r.notes != null && r.analysis && (
+                  <details className="ca-project-refs__analysis">
+                    <summary>{r.analysis.label}</summary>
+                    <div>{r.analysis.text}</div>
+                  </details>
+                )}
               </div>
           )
         })}

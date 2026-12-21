@@ -81,6 +81,17 @@ def provider_model(provider_id: str) -> str:
     return str(get_setting(key) or "").strip() if key in SETTINGS_SPEC else ""
 
 
+def reference_note_fields(record: dict) -> dict:
+    """Only untouched project analysis carries a source flag. Never infer it from text."""
+    notes = record.get("notes")
+    if not isinstance(notes, str) or not notes.strip():
+        return {}
+    fields = {"notes": notes.strip()[:1000]}
+    if record.get("note_source") == "analysis":
+        fields["note_source"] = "analysis"
+    return fields
+
+
 def refs_from_blocks(blocks: list[dict]) -> list[dict]:
     """#422: image/video/audio refs (shape id + src) from a stored message.
 
@@ -98,7 +109,7 @@ def refs_from_blocks(blocks: list[dict]) -> list[dict]:
             "name": str(b.get("name") or ""),
             "kind": kind,
             "transcript": str(b.get("transcript") or ""),
-            **({"notes": b["notes"][:1000]} if kind == "image" and isinstance(b.get("notes"), str) else {}),
+            **(reference_note_fields(b) if kind == "image" else {}),
         })
     return out
 
@@ -202,14 +213,16 @@ def resolve_loose_refs(args: dict, chat_id: str = "") -> dict:
     return args
 
 
-def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
-    """Canonical Attached-lines with shape ids — same form as the current turn.
+def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4, preview_count: int | None = None) -> list[str]:
+    """Keep Composer image-N, linked-frame item positions and preview slots distinct.
 
-    History used to emit `[attached image: url]` without the shape id, so a
-    follow-up turn could not pass previous images as generation refs. #422.
+    Only the current send has inline previews. History retains the same IDs and
+    item order without promising pixels that are no longer in this message.
     """
     lines: list[str] = []
-    for i, r in enumerate(refs or []):
+    mixed = any(isinstance(r, dict) and r.get("kind") in ("audio", "video") for r in refs or [])
+    image = visual = 0
+    for item, r in enumerate(refs or [], 1):
         if not isinstance(r, dict):
             continue
         kind = r.get("kind") if r.get("kind") in ("image", "video", "audio") else "image"
@@ -218,25 +231,43 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
         src = r.get("src") or ""
         if kind == "audio":
             heard = (f' Transcript: "{r["transcript"]}"' if r.get("transcript")
-                     else " No speech was recognised in it.")
+                     else " No transcript available.")
             lines.append(
-                f"[Attached audio {i + 1}{label}: {target} — {src}. "
+                f"[Attached audio {item}{label}: {target} — {src}. "
                 f"Use the shape id as reference_audios, speech_audio or a voice "
                 f"reference.{heard}]")
             continue
-        frames = (f" Its picture shows {sheet_frames} frames across the video; "
-                  f"call view_video for more.") if kind == "video" else ""
-        notes = f" User's intended use: {json.dumps(r['notes'], ensure_ascii=False)}." if r.get("notes") else ""
+        visual += 1  # A video frame sheet occupies one preview, audio occupies none.
+        if kind == "image":
+            image += 1
+        number = image if kind == "image" else item
+        shown = preview_count is not None and visual <= preview_count
+        slots = []
+        if mixed:
+            slots.append(f"item {item}")
+            if kind == "image":
+                slots.append(f"image-{image}")
+            if shown:
+                slots.append(f"preview {visual}")
+        if preview_count is not None and not shown:
+            slots.append("no inline preview")
+        mapping = ", ".join(slots) + ". " if slots else ""
+        prefix = f"[Attached {kind} {number}{label}: {target} — {src}. {mapping}"
+        frames = ""
+        if kind == "video":
+            frames = (f" Its picture shows {sheet_frames} frames across the video; call view_video for more."
+                      if shown else " Use view_video to inspect this clip.")
+        note_label = ("Style analysis (automatic observation, subordinate to the brief)"
+                      if r.get("note_source") == "analysis" else "User's intended use")
+        notes = f" {note_label}: {json.dumps(r['notes'], ensure_ascii=False)}." if r.get("notes") else ""
         if kind == "image" and _LOOSE_ID.fullmatch(str(r.get("id") or "")):
             lines.append(
-                f"[Attached image {i + 1}{label}: {target} — {src}. "
-                f"Use view_canvas(ids=['{r['id']}']) for original dimensions or detail, "
+                f"{prefix}Use view_canvas(ids=['{r['id']}']) for original dimensions or detail, "
                 f"place_image(id='{r['id']}', ...) to place in a frame, or the id as a generation ref. "
                 f"Use the returned shape id for get_canvas after placement.{notes}]")
             continue
         lines.append(
-            f"[Attached {kind} {i + 1}{label}: {target} — {src}. "
-            f"Use the shape id with edit tools or as a generation ref.{frames}{notes}]")
+            f"{prefix}Use the shape id with edit tools or as a generation ref.{frames}{notes}]")
     return lines
 
 
