@@ -3437,13 +3437,39 @@ class LocalLlmProvider(AgentProvider):
             and _confirmed_submit_failure(run_for_plan) is None
             and _has_implicit_frame_history(run_for_plan))
 
+        # Free writes run before the paid gate, even when listed after it.
+        # A crash there saves the assistant batch before its replies are appended.
+        # Reuse only this exact write. Reads must see the current canvas.
+        writes = getattr(run_for_plan, "completed_writes", None)
+        last_free = max((i for i, it in enumerate(parsed)
+                         if it["name"] not in PAID_TOOLS and it["name"] != QUOTE_TOOL), default=-1)
+
         async def run_mcp(i: int) -> None:
+            item = parsed[i]
+            name = item["name"]
+            key = None
+            if (writes is not None and len(parsed) > 1 and name not in PAID_TOOLS
+                    and _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS | {"wait_generation"}):
+                signature = json.dumps([i, item["id"], name, item["args"]], sort_keys=True)
+                key = hashlib.sha256(signature.encode()).hexdigest()
+                if isinstance(writes.get(key), str):
+                    chunks[i] = [{"role": "tool", "tool_call_id": item["id"] or name, "content": writes[key]}]
+                    return
             ran.append(i)
             chunks[i] = await self._emit_mcp(
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle,
                 done=done, lang=lang, skill_cache=skill_cache, llm_model=llm_model,
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
                 viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
+
+            if key is not None and chunks[i] and len(chunks[i]) == 1:
+                result = chunks[i][0]["content"]
+                if isinstance(result, str) and not result.lstrip().startswith(("[error]", "[tool error]")):
+                    writes[key] = result
+                    # Quote and paid gates checkpoint themselves. Between free tools
+                    # there may otherwise be no durable record of the first edit.
+                    if i < last_free and not handle.stop_requested:
+                        run_for_plan.checkpoint(messages)
 
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):

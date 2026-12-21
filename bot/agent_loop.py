@@ -318,6 +318,8 @@ class RunContext:
     quote_submit_charge: dict = field(default_factory=dict)
     # A completed set failed only the final visibility check. Continue is read-only.
     recheck_images: int = 0
+    # Only the unfinished batch. Paid calls have their own admission ledger.
+    completed_writes: dict[str, str] = field(default_factory=dict)
 
     # -- persistence -------------------------------------------------------------
     def state(self, messages: Optional[list] = None) -> dict:
@@ -342,7 +344,7 @@ class RunContext:
                 "confirmed_image_quote": self.confirmed_image_quote,
                 "confirmed_image_rows": self.confirmed_image_rows,
                 "confirmed_plan_scope": self.confirmed_plan_scope,
-                "recheck_images": self.recheck_images}
+                "recheck_images": self.recheck_images, "completed_writes": dict(self.completed_writes)}
 
     def load_persisted_counters(self, state: Optional[dict]) -> None:
         """Restore quote-attempt counters from a checkpoint. A missing key stays 0.
@@ -1128,6 +1130,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         messages = list(st.get("messages_compact") or messages)
         ctx.summary_indices = _restore_summary_indices(st, messages, resumed["goal"])
         replay = _dangling_tool_calls(messages)
+        if replay and isinstance(st.get("completed_writes"), dict):
+            ctx.completed_writes = dict(st["completed_writes"])
         if turn.user_text.strip():
             messages.append({"role": "user", "content": turn.user_text})
     else:
@@ -1547,6 +1551,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             finally:
                 if pure_wait:
                     ctx.budget.resume_wall()
+            ctx.completed_writes.clear()
             reason_next = reasoning_boost.wrote_memory(ctx.blocks[b_before:])
             # Tool results are charged as input of the next request (they are re-sent with it).
             ctx.budget.end_step()
