@@ -11,7 +11,7 @@ import { ask, ocrLines, parseJson, transcribeFile } from './llm'
 import { readLocal } from './localPrefs'
 import { currentProject } from './notices'
 import { AUDIO, AUDIO_SIZE, type AudioShape } from './shapes/EmbedShapes'
-import { refFrameContents, refFrameOf, refLinkedOf } from './chatFrame'
+import { refFrameContents, refFrameOf, refLinkedOf, visibleToChat } from './chatFrame'
 import { memoryPrompt } from './memory'
 import { formatCanvasSnapshot, packUnifiedContext, type SnapshotNode } from './canvasSnapshot'
 import { OWNER_DEFAULT, WORKSPACE_DEFAULT } from './memoryStore'
@@ -125,11 +125,11 @@ export async function uploadRefs(editor: Editor, files: File[]) {
 /** #384: compact per-turn canvas snapshot for the agent request body (shares #382 budget). */
 export function canvasNodesFromEditor(editor: Editor): { nodes: SnapshotNode[]; selection: string[] } {
   const ids = [...editor.getCurrentPageShapeIds()]
-  const selection = [...editor.getSelectedShapeIds()].map(String)
+  const selection = editor.getSelectedShapes().filter(s => visibleToChat(editor, s)).map(s => String(s.id))
   const nodes: SnapshotNode[] = []
   for (const id of ids) {
     const shape = editor.getShape(id)
-    if (!shape || shape.type === COMMENT) continue
+    if (!shape || shape.type === COMMENT || !visibleToChat(editor, shape)) continue
     const gen = genInfoOf(shape)
     const workflow = gen?.workflow
       || (shape.type === GENERATOR ? (shape as GeneratorShape).props.workflow : undefined)
@@ -152,6 +152,7 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
   const prepared = projectReferences(editor)
   const looseDraft = availableDraftReferences(opts?.loose ?? [], prepared)
   const resolveCanvasRef = (shape: RefShape) => {
+    if (!visibleToChat(editor, shape)) return []
     const src = srcOf(editor, shape)
     return src ? [{ shape, src, kind: refKindOf(shape) }] : []
   }

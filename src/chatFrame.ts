@@ -50,8 +50,16 @@ export function createRefFrame(editor: Editor): TLFrameShape {
   return frame
 }
 
+// Only canvas layers contribute automatically. Explicit file attachments are independent.
+export function visibleToChat(editor: Editor, shape: TLShape) {
+  return shape.opacity > 0 && !editor.isShapeHidden(shape)
+    && !editor.getShapeAncestors(shape).some(parent => parent.opacity === 0)
+}
+
 export function refFrameContents(editor: Editor, frame: TLFrameShape) {
-  const shapes = editor.getSortedChildIdsForParent(frame.id).map((id) => editor.getShape(id)).filter((s): s is TLShape => !!s)
+  const shapes = editor.getSortedChildIdsForParent(frame.id)
+    .map((id) => editor.getShape(id))
+    .filter((s): s is TLShape => !!s && visibleToChat(editor, s))
   return {
     media: shapes.filter((s) => fileSrc(editor, s)),
     notes: shapes.filter((s): s is TextShape => s.type === TEXT).map((s) => s.props.text.trim()).filter(Boolean),
