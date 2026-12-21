@@ -237,3 +237,176 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()
+
+
+async def test_editor_svg_exports_ellipses_with_distinct_gradient_and_clip_ids(app_url, mock_ws):
+    if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file():
+        pytest.skip("needs built dist")
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            page = await browser.new_page()
+            await page.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
+            await page.goto(app_url + "?project=native-ellipse-svg&new=1")
+            await page.wait_for_function("() => Boolean(window.__caEditor)")
+            result = await page.evaluate("""async () => {
+                const editor = window.__caEditor
+                const ids = ['shape:oval-a', 'shape:ovala']
+                const colors = [['#ff0000', '#550000'], ['#0000ff', '#000055']]
+                editor.createShapes(ids.map((id, index) => ({
+                    id, type: 'ca-shape', x: index * 100, y: 0,
+                    props: {
+                        kind: 'ellipse', w: 80, h: 60, fillType: 'linear', angle: 0,
+                        stops: colors[index].map((color, offset) => ({ color, offset })),
+                        stroke: '#00ff00', strokeWidth: 6, strokeAlign: 'inside',
+                    },
+                })))
+                const { svg } = await editor.getSvgString(ids, { padding: 0, background: false })
+                const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+                const references = (attribute, tag) => {
+                    const elements = [...doc.querySelectorAll(`[${attribute}^="url(#"]`)]
+                    const ids = elements.map(element => element.getAttribute(attribute).slice(5, -1))
+                    return [...new Set(ids)].map(id =>
+                        [...doc.getElementsByTagName(tag)].filter(element => element.id === id).length)
+                }
+                const bitmap = new Image()
+                bitmap.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+                await bitmap.decode()
+                const canvas = document.createElement('canvas')
+                canvas.width = bitmap.width
+                canvas.height = bitmap.height
+                const ctx = canvas.getContext('2d')
+                ctx.drawImage(bitmap, 0, 0)
+                const pixel = (x, y) => [...ctx.getImageData(x, y, 1, 1).data]
+                return {
+                    foreignObject: Boolean(doc.querySelector('foreignObject')),
+                    gradients: references('fill', 'linearGradient'),
+                    clips: references('clip-path', 'clipPath'),
+                    left: [pixel(20, 30), pixel(60, 30)],
+                    right: [pixel(120, 30), pixel(160, 30)],
+                    strokes: [pixel(3, 30), pixel(103, 30)],
+                    gap: pixel(83, 30),
+                }
+            }""")
+            assert not result["foreignObject"]
+            assert result["gradients"] == result["clips"] == [1, 1]
+            (left_light, left_dark), (right_light, right_dark) = result["left"], result["right"]
+            assert left_light[0] > left_dark[0] > 85 and left_light[1:] == left_dark[1:] == [0, 0, 255]
+            assert right_light[2] > right_dark[2] > 85 and right_light[:2] == right_dark[:2] == [0, 0]
+            assert right_light[3] == right_dark[3] == 255
+            assert result["strokes"] == [[0, 255, 0, 255]] * 2
+            assert result["gap"][3] == 0
+        finally:
+            await browser.close()
+
+
+async def test_editor_svg_exports_scaled_doodle_and_single_point(app_url, mock_ws):
+    if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file():
+        pytest.skip("needs built dist")
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            page = await browser.new_page()
+            await page.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
+            await page.goto(app_url + "?project=native-doodle-svg&new=1")
+            await page.wait_for_function("() => Boolean(window.__caEditor)")
+            result = await page.evaluate("""async () => {
+                const editor = window.__caEditor
+                editor.setCamera({ x: 0, y: 0, z: 1 })
+                const ids = ['shape:svg-doodle-curve', 'shape:svg-doodle-dot']
+                editor.createShapes([
+                    { id: ids[0], type: 'doodle', x: 20, y: 40, props: {
+                        w: 96, h: 30, nw: 48, nh: 60,
+                        points: '0,0 23,60 48,36', color: '#2468ac', size: 5,
+                    } },
+                    { id: ids[1], type: 'doodle', x: 145, y: 64, props: {
+                        w: 1, h: 1, nw: 1, nh: 1,
+                        points: '0,0', color: '#df572a', size: 9,
+                    } },
+                ])
+                const { svg } = await editor.getSvgString(ids, { padding: 16, background: false })
+                const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+                if (doc.querySelector('foreignObject')) return null
+                const root = document.importNode(doc.documentElement, true)
+                document.body.append(root)
+                try {
+                    return [...root.querySelectorAll('path')].map(path => {
+                        const style = getComputedStyle(path)
+                        const length = path.getTotalLength()
+                        const matrix = root.getCTM().inverse().multiply(path.getCTM())
+                        const at = t => path.getPointAtLength(length * t).matrixTransform(matrix)
+                        return { color: style.stroke, cap: style.strokeLinecap, length,
+                            dx: at(1).x - at(0).x, dy: at(1).y - at(0).y, rise: at(0.5).y - at(0).y }
+                    })
+                } finally {
+                    root.remove()
+                }
+            }""")
+            dot = page.locator('[data-shape-id="shape:svg-doodle-dot"] svg path')
+            offset = await dot.evaluate("""path => {
+                const start = path.getPointAtLength(0).matrixTransform(path.getScreenCTM())
+                return start.y - window.__caEditor.pageToScreen({ x: 145, y: 64 }).y
+            }""")
+            assert abs(offset) < 0.5
+        finally:
+            await browser.close()
+    assert result is not None, "Doodles must render without HTML support"
+    assert len(result) == 2
+    paths = {path["color"]: path for path in result}
+    curve, dot = paths["rgb(36, 104, 172)"], paths["rgb(223, 87, 42)"]
+    assert (curve["dx"], curve["dy"]) == pytest.approx((96, 18))
+    assert curve["rise"] > 14
+    assert curve["cap"] == dot["cap"] == "round"
+    assert dot["length"] > 0
+
+
+async def test_editor_svg_distinguishes_unicode_qr_payloads(app_url, mock_ws):
+    if not (Path(__file__).resolve().parents[1] / "dist/index.html").is_file():
+        pytest.skip("needs built dist")
+
+    # U+4E2D truncates to 0x2D under the encoder's old low-byte conversion.
+    urls = ["https://example.invalid/中", "https://example.invalid/-", "https://example.invalid/%E4%B8%AD"]
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            page = await browser.new_page()
+            await page.route(re.compile(r"^https?://(?!127\.0\.0\.1(:|/))"), lambda route: route.abort())
+            await page.goto(app_url + "?project=native-qr-unicode-svg&new=1")
+            await page.wait_for_function("() => Boolean(window.__caEditor)")
+            result = await page.evaluate("""async urls => {
+                const editor = window.__caEditor
+                const ids = urls.map((_, index) => `shape:qr-unicode-${index}`)
+                editor.createShapes(urls.map((url, index) => ({
+                    id: ids[index], type: 'ca-qr', x: index * 250, y: 0,
+                    props: { w: 240, h: 240, url, color: '#123456' },
+                })))
+                const paths = []
+                for (const id of ids) {
+                    const { svg } = await editor.getSvgString([id], { padding: 0, background: false })
+                    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+                    paths.push(doc.querySelector('path[fill="#123456"]')?.getAttribute('d'))
+                }
+                const update = url => editor.updateShape({ id: ids[0], type: 'ca-qr', props: { url } })
+                update('中'.repeat(778))  // 2334 bytes exceeds QR version 40-M.
+                let rejected = false
+                try { await editor.getSvgString([ids[0]]) } catch { rejected = true }
+                update(urls[0])
+                return { paths, rejected }
+            }""", urls)
+            assert result['rejected']
+            paths = result['paths']
+        finally:
+            await browser.close()
+
+    assert all(paths), "All QR codes must export nonempty SVG paths"
+    assert paths[0] != paths[1]
+    assert paths[0] == paths[2]

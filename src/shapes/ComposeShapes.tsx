@@ -1,7 +1,7 @@
 import qrcode from 'qrcode-generator'
 import { BaseBoxShapeUtil, HTMLContainer, T, useEditor, useValue, type RecordProps, type TLShape } from 'tldraw'
 
-import { t } from '../i18n'
+import { lang, t } from '../i18n'
 
 export const GENBLOCK = 'ca-genblock'
 export const QR = 'ca-qr'
@@ -73,19 +73,35 @@ export class GenBlockShapeUtil extends BaseBoxShapeUtil<GenBlockShape> {
   }
 }
 
-function qrPath(url: string) {
+function qrPayload(url: string) {
+  // Scanners can guess Shift JIS for valid UTF-8. Use the browser's ASCII URL
+  // (including IDN and percent escapes), leaving existing ASCII payloads alone.
+  if (/^https?:\/\//i.test(url) && /[^\x00-\x7f]/.test(url)) {
+    try {
+      return new URL(url).href
+    } catch {
+      // A partially typed address is still editable as plain text.
+    }
+  }
+  return url || ' '
+}
+
+function qrSvg(shape: QrShape, exporting = false) {
+  const { w, h, url, color } = shape.props
+  const bytes = new TextEncoder().encode(qrPayload(url))
+  // Version 40 at level M holds at most 2331 bytes. Never truncate the destination.
+  if (bytes.length > 2331) {
+    const message = lang === 'zh' ? '二维码内容过长，请缩短链接。' : 'Too long for a QR code. Shorten the link.'
+    if (exporting) throw new Error(message)
+    return <div role="alert">{message}</div>
+  }
   const qr = qrcode(0, 'M')
-  qr.addData(url || ' ')
+  // The library takes the low byte of each code unit. Feed UTF-8 without changing its global codec.
+  qr.addData(String.fromCharCode(...bytes), 'Byte')
   qr.make()
   const n = qr.getModuleCount()
   let d = ''
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`
-  return { d, n }
-}
-
-function QrSvg({ shape }: { shape: QrShape }) {
-  const { w, h, url, color } = shape.props
-  const { d, n } = qrPath(url)
   return (
     <svg width={w} height={h} viewBox={`-2 -2 ${n + 4} ${n + 4}`} shapeRendering="crispEdges">
       <rect x={-2} y={-2} width={n + 4} height={n + 4} fill="#FFFFFF" />
@@ -99,7 +115,7 @@ function QrView({ shape }: { shape: QrShape }) {
   const editing = useEditing(shape.id)
   return (
     <HTMLContainer className="ca-qr" style={{ width: shape.props.w, height: shape.props.h }}>
-      <QrSvg shape={shape} />
+      {qrSvg(shape)}
       {editing && (
         <input
           className="ca-qr__url"
@@ -142,6 +158,6 @@ export class QrShapeUtil extends BaseBoxShapeUtil<QrShape> {
   }
 
   override toSvg(shape: QrShape) {
-    return <QrSvg shape={shape} />
+    return qrSvg(shape, true)
   }
 }

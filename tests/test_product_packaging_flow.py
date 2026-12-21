@@ -637,6 +637,10 @@ REVIEW_LOCALE = {
         "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
     },
 }
+FILL_UNAVAILABLE_LOCALE = {
+    "zh": "无法嵌入填充图片。请在画布上选择本地图片后重新导出。",
+    "en": "Could not embed the image fill. Choose a local image on the canvas and export again.",
+}
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
@@ -646,6 +650,7 @@ LOCALE_EXTRAS = {
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
            "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],
            **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
+           "exportDialog.fillUnavailable": FILL_UNAVAILABLE_LOCALE[lang],
            **REVIEW_LOCALE[lang]}
     for lang in ("zh", "en")
 }
