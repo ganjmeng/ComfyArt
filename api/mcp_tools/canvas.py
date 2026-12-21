@@ -1282,7 +1282,7 @@ SPECS: dict[str, dict] = {
         "with roles, fonts, logo and reference image URLs, and which kit this project is linked to.", {}),
     "generate_image": _tool(
         "Start generating images on the canvas. Returns ids at once; call wait_generation with them. "
-        "prompt: detailed English description (put exact text to render in quotes). "
+        "For prompt, put exact text to render in quotes. "
         + IMAGE_PROMPT_RULES + " ratio like 1:1, "
         "3:4, 16:9. width and height are pixels when a skill declares an exact canvas "
         "(linkedin-banner 1584x396, before-after 1920x1080, game-art 1024x1824, pose-fission 1536x2048); "

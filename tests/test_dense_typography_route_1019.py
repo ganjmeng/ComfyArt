@@ -264,6 +264,11 @@ def test_submit_uses_the_same_model_the_quote_priced(monkeypatch):
 
 def test_image_instructions_do_not_invent_color_dates_or_the_title_language():
     for text in (IMAGE_PROMPT_RULES, AGENT_GUIDE, SPECS["generate_image"]["description"]):
+        assert "detailed english" not in " ".join(text.lower().split())
+        assert "clear English" in text and "card answers" in text
+        assert "visible reference details" in text and "skill or template" in text
+        assert "creative choices" in text and "camera angles" in text
+        assert "neutral wording" in text and "viewing direction" in text
         assert "Do not invent hex or other color values when none were provided." in text
         assert "标志 / LOGO" in text
         assert "Do not invent dates or other facts that were not provided." in text

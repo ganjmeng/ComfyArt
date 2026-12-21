@@ -3,6 +3,12 @@ from .bot_asks import DELIVERY_NOTE
 
 # Shared image-prompt rules. Not a brand brief and not an output lock.
 IMAGE_PROMPT_RULES = (
+    "Write concise generation prompts in clear English. Use only the user's brief, confirmed card answers, "
+    "visible reference details in their assigned roles, and applicable skill or template instructions. "
+    "Preserve qualifiers, layout, proportions and typography. Omit unsupported symptoms, camera angles and embellishments. "
+    "Translate ambiguous terms by meaning. For example, a photo for a profile need not be a side view. "
+    "Use neutral wording such as 'portrait' unless a viewing direction was specified. "
+    "Make creative choices where the brief or skill leaves them open. "
     "Do not invent hex or other color values when none were provided. "
     "Titles follow the user's language; use Chinese/English side by side when needed "
     "(e.g. 标志 / LOGO). "
@@ -45,8 +51,7 @@ AGENT_GUIDE = (
     "Do not resubmit a paid tool on the same model after that call fails.\n"
     "- Create: list_models gives model ids; generate_image / generate_video "
     "return ids right away, then call wait_generation with those ids to get the "
-    "placed image or video shape ids. Write generation prompts in detailed "
-    "English. " + IMAGE_PROMPT_RULES + " Pass refs (image shape ids) when the result must follow existing "
+    "placed image or video shape ids. " + IMAGE_PROMPT_RULES + " Pass refs (image shape ids) when the result must follow existing "
     "images — including follow-up views, back panels, detail shots, or lifestyle and scene extensions of a "
     "design already generated on the canvas, pass the hero design's image shape id in refs so brand marks, "
     "structure, palette, and layout stay visually consistent; naming a reference in the prompt does not send "
