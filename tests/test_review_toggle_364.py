@@ -41,6 +41,16 @@ def test_i18n_review_keys() -> None:
 def test_guide_review_on_off_paths() -> None:
     assert "Review (审核)" in GUIDE or "[Review: ON]" in GUIDE
     assert "实质审图" in GUIDE
+    assert "Review is read-only" in GUIDE
+    on, _ = GUIDE.split("When Review is ON:", 1)[1].split("When Review is OFF:", 1)
+    assert "whole image" in on and "accent count and placement" in on
+    assert "intended viewing size" in on and "Respect explicit margins" in on and "assume extra copy" in on
+    assert "max_px caps the long side" in on and "returned width and height" in on
+    assert "without zooming" in on and "small-screen issues separately" in on
+    assert "relative size and position" in on and "unintended carryover" in on
+    assert "excess detail" in on and "lost identifying features" in on
+    assert "trace any visible effect back to its source" in on and "without assuming a defect" in on
+    assert "view_canvas" in on and "view_video" in on and "without pixels" in on
     assert "When Review is OFF" in GUIDE
     assert "skip that post-image review thinking block" in GUIDE
     assert "prose next-step" in GUIDE
@@ -70,6 +80,7 @@ def test_compose_provider_text_review_on_off() -> None:
     bare = compose_provider_text("draw a cat")
     assert on.startswith("[Review: ON]")
     assert off.startswith("[Review: OFF]")
+    assert "Skip visual commentary" in off and "Skip visual commentary" not in on
     assert "[Review:" not in bare
     assert "draw a cat" in on and "draw a cat" in off
 

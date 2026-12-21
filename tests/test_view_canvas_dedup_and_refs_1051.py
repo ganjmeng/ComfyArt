@@ -21,15 +21,37 @@ from ComfyArt.bot.skill_output import apply_generate
 from test_agent_budget_391 import Rig, calls, stop_of, store  # noqa: F401
 
 
-def test_view_canvas_key_ignores_max_px_and_order():
+@pytest.mark.parametrize("ids", [[], ["shape:a"], ["shape:a", "shape:b"]])
+def test_view_canvas_distinguishes_mobile_and_detail_previews(ids):
+    def key(size):
+        return _view_canvas_key("view_canvas", {"ids": ids, "max_px": size})
+
+    mobile = key(320)
+    detail = key(640)
+    assert not local_llm._already_viewed(detail, {mobile})
+    assert not local_llm._already_viewed(mobile, {detail})
+    assert local_llm._already_viewed(key(639), {mobile})
+    assert local_llm._already_viewed(key(900), {_view_canvas_key("view_canvas", {"ids": ids})})
+    assert key(4096) == key(2048)
+
+
+def test_view_canvas_key_normalizes_targets():
     assert _view_canvas_key("get_canvas", {"ids": ["shape:a"]}) == ""
-    assert _view_canvas_key("view_canvas", {}) == "page"
-    assert _view_canvas_key("view_canvas", {"ids": [], "max_px": 900}) == "page"
-    k1 = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"], "max_px": 1024})
-    k2 = _view_canvas_key("view_canvas", {"ids": ["shape:b", "shape:a", "shape:a"], "max_px": 900})
-    k3 = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:c"], "max_px": 1024})
-    assert k1 == k2 == "ids:shape:a,shape:b"
-    assert k1 != k3
+    assert not _view_canvas_key("view_canvas", {"skill_image": {"id": "kit", "path": "photo.png"}})
+    assert _view_canvas_key("view_canvas", {}) == _view_canvas_key("view_canvas", {"ids": []})
+    group = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"]})
+    assert group == _view_canvas_key("view_canvas", {"ids": ["shape:b", "shape:a", "shape:a"]})
+    assert group != _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:c"]})
+
+
+def test_view_canvas_crop_key_includes_region_and_preview_size():
+    crop = {"x": 507, "y": 508, "width": 1546, "height": 423}
+    mobile = {"ids": ["shape:banner"], "crop": crop, "max_px": 320}
+    key = _view_canvas_key("view_canvas", mobile)
+    assert key == _view_canvas_key("view_canvas", {**mobile, "crop": dict(reversed(list(crop.items())))})
+    assert key != _view_canvas_key("view_canvas", {**mobile, "max_px": 390})
+    assert key != _view_canvas_key("view_canvas", {**mobile, "crop": {**crop, "x": 508}})
+    assert key != _view_canvas_key("view_canvas", {"ids": mobile["ids"]})
 
 
 @pytest.mark.parametrize("lang", ["zh", "en"])
@@ -73,7 +95,7 @@ async def test_view_canvas_unchanged_skips_image_and_resets_after_mutation(monke
     )
     assert len(mcp_calls) == 1
     assert any(m["role"] == "user" and any(p.get("type") == "image_url" for p in m["content"]) for m in out1)
-    assert "ids:shape:a,shape:b" in viewed
+    assert _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"]}) in viewed
 
     # Non-mutating tool (focus) does NOT invalidate viewed_canvas
     await provider._emit_mcp(
@@ -81,7 +103,7 @@ async def test_view_canvas_unchanged_skips_image_and_resets_after_mutation(monke
         session=None, turn=turn, emit=emit, handle=handle, done=[], lang=lang,
         skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
     )
-    assert "ids:shape:a,shape:b" in viewed
+    assert _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"]}) in viewed
 
     # 2nd view_canvas on same shapeIds (different order & max_px=900): skipped, no image_url, lightweight summary hint
     out2 = await provider._emit_mcp(
@@ -142,7 +164,23 @@ async def test_view_canvas_error_is_not_cached(monkeypatch):
     )
     assert calls_n == 2
     assert any(m["role"] == "user" for m in out2)
-    assert "ids:shape:x" in viewed
+    assert _view_canvas_key("view_canvas", item["args"]) in viewed
+
+    # A nearby size is a retry. Half width is a separate legibility check, once per revision.
+    for limit, attached in [(900, False), (512, True), (512, False), (1024, False), (2048, True), (4096, False)]:
+        messages = await provider._emit_mcp(
+            {**item, "args": {"ids": ["shape:x"], "max_px": limit}},
+            session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",
+            skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+        )
+        assert any(m["role"] == "user" for m in messages) is attached
+
+    await provider._emit_mcp(
+        {**item, "name": "update_shapes", "args": {"updates": [{"id": "shape:x", "x": 20}]}},
+        session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",
+        skill_cache={}, llm_model="deepseek", viewed_canvas=viewed,
+    )
+    assert not viewed
 
 
 async def test_readonly_limit_uses_summary_nudge(monkeypatch, store):
@@ -262,6 +300,8 @@ def test_append_wait_refs_hint_adds_valid_json_hint_for_placed_shapes(lang):
     })
     out = _append_wait_refs_hint(raw, lang)
     parsed = json.loads(out)
+    assert parsed["results"] == json.loads(raw)["results"]
+    assert ("未返回成品像素" if lang == "zh" else "no output pixels") in parsed["review_hint"]
     assert "refs_hint" in parsed
     assert "shape:hero_placed_1" in parsed["refs_hint"]
     assert "arguments.refs" in parsed["refs_hint"]
@@ -392,3 +432,290 @@ async def test_quote_plan_with_refs_back_panel_and_scene_routes_edit_model_ratio
     assert seen_priced[1][0] in ("openai/gpt-image-2/edit", "openai/gpt-image-2.6-flare/edit")
     assert seen_priced[1][1].get("ratio") == "16:9"
     assert q2.total_credits == 18
+
+
+async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    ids = ["shape:b", "shape:a"]
+    args = {"contact_sheet": True, "ids": ids, "max_px": 201}
+    key = _view_canvas_key("view_canvas", args)
+    assert key != _view_canvas_key("view_canvas", {"ids": ids})
+    assert key != _view_canvas_key("view_canvas", {**args, "ids": ids[::-1]})
+    assert key != _view_canvas_key("view_canvas", {**args, "max_px": 2048})
+    crops = [
+        {"x": 10, "y": 20, "width": 96, "height": 48},
+        {"x": 30, "y": 40, "width": 96, "height": 48},
+    ]
+    cropped_args = {**args, "tile_crops": crops}
+    cropped_key = _view_canvas_key("view_canvas", cropped_args)
+    assert cropped_key and cropped_key != key
+    assert cropped_key != _view_canvas_key("view_canvas", {**cropped_args, "tile_crops": crops[::-1]})
+
+    requested_crops = []
+    preview_metadata = {}
+    sources = [
+        {"id": ids[0], "source_width": 192, "source_height": 96},
+        {"id": ids[1], "source_width": 384, "source_height": 192},
+    ]
+
+    async def render(action, options, *_, **kwargs):
+        assert action == "view_canvas" and options["max_px"] == 96
+        shape, = options["ids"]
+        if shape not in ids:
+            return {}
+        png = io.BytesIO()
+        tile = Image.new("RGB", (96, 48), "red" if shape == ids[0] else "blue")
+        tile.putpixel((95, 47), (7, 19, 31))
+        tile.save(png, "PNG")
+        reply = {"png": base64.b64encode(png.getvalue()).decode()}
+        if "crop" in options:
+            requested_crops.append((shape, options["crop"]))
+            reply.update({**sources[ids.index(shape)], "crop": options["crop"], **preview_metadata})
+        else:
+            reply.update(sources[ids.index(shape)])
+        return reply
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    result = await view(args)
+    block, = result["_images"]
+    with Image.open(io.BytesIO(base64.b64decode(block["data"]))) as image:
+        assert image.size == (200, 100)
+        assert [tile["id"] for tile in result["tiles"]] == ids
+        assert [image.getpixel((t["x"], t["y"])) for t in result["tiles"]] == [(255, 0, 0), (0, 0, 255)]
+    assert [(tile["width"], tile["height"]) for tile in result["tiles"]] == [(96, 48)] * 2
+    assert [(tile["source_width"], tile["source_height"]) for tile in result["tiles"]] == [
+        (192, 96), (384, 192),
+    ]
+    original = sources[1]
+    for metadata in ({}, {"source_width": 384, "source_height": 192}, {"id": ids[1]}, {"id": ids[1], "source_width": 384},
+                     {**original, "source_width": True}, {**original, "source_height": 0},
+                     {**original, "source_width": 2**53}):
+        sources[1] = metadata
+        first, second = (await view(args))["tiles"]
+        assert (first["source_width"], first["source_height"]) == (192, 96)
+        assert (second["width"], second["height"]) == (96, 48)
+        assert {"source_width", "source_height"}.isdisjoint(second)
+    for metadata in (sources[0], {**original, "crop": crops[1]}):
+        sources[1] = metadata
+        with pytest.raises(ValueError, match="Unexpected preview"):
+            await view(args)
+    sources[1] = original
+    with pytest.raises(ValueError, match="No preview"):
+        await view({**args, "ids": ids + ["shape:missing"]})
+    for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}, {"ids": ["loose:0", ids[0]]}):
+        with pytest.raises(ValueError, match="distinct"):
+            await view({**args, **invalid})
+    cropped = await view(cropped_args)
+    assert requested_crops == list(zip(ids, crops))
+    assert [(tile["id"], tile["crop"]) for tile in cropped["tiles"]] == list(zip(ids, crops))
+    with Image.open(io.BytesIO(base64.b64decode(cropped["_images"][0]["data"]))) as image:
+        assert image.size == (cropped["width"], cropped["height"]) == (200, 52)
+        assert [(t["x"], t["y"]) for t in cropped["tiles"]] == [(2, 2), (102, 2)]
+        assert image.getpixel((197, 49)) == (7, 19, 31)
+    first, second = cropped["tiles"]
+    assert [t["source_width"] for t in (first, second)] == [192, 384]
+    assert [t["crop_area_percent"] for t in (first, second)] == [25, 6.25]
+    assert first["crop_margins_px"] == dict(left=10, top=20, right=86, bottom=28)
+    assert second["crop_margins_px"] == dict(left=30, top=40, right=258, bottom=104)
+    for missing in (None, 125):
+        preview_metadata["source_width"] = missing
+        tile = (await view(cropped_args))["tiles"][1]
+        assert tile["crop"] == crops[1]
+        assert {"source_width", "source_height", "crop_area_percent", "crop_margins_px"}.isdisjoint(tile)
+    preview_metadata.clear()
+    for invalid in (
+        {"tile_crops": crops[:1]},
+        {"tile_crops": [{**crops[0], "x": -1}, crops[1]]},
+        {"contact_sheet": False},
+    ):
+        with pytest.raises(ValueError):
+            await view({**cropped_args, **invalid})
+    for field, value in (("id", ids[1]), ("crop", crops[1])):
+        preview_metadata[field] = value
+        with pytest.raises(ValueError):
+            await view(cropped_args)
+        preview_metadata.clear()
+
+    same = {**cropped_args, "ids": [ids[0], ids[0]]}
+    requested_crops.clear()
+    pair = await view(same)
+    assert requested_crops == [(ids[0], rect) for rect in crops]
+    assert [tile["crop"] for tile in pair["tiles"]] == crops
+    assert [t["crop_margins_px"]["bottom"] for t in pair["tiles"]] == [28, 8]
+    with pytest.raises(ValueError, match="distinct"):
+        await view({**same, "tile_crops": [crops[0], dict(reversed(list(crops[0].items())))]})
+    assert len(requested_crops) == 2
+
+    sized = {**args, "max_px": 143, "tile_width": 64, "tile_crops": [crops[0], {**crops[1], "height": 208}]}
+    sized_key = _view_canvas_key("view_canvas", sized)
+    assert sized_key and sized_key != _view_canvas_key("view_canvas", {**sized, "tile_width": 48})
+    requests = []
+    sizes = [(64, 32), (64, 139)]
+
+    async def render_sized(action, options, *_, **kwargs):
+        requests.append(options["max_px"])
+        shape, = options["ids"]
+        png = io.BytesIO()
+        Image.new("RGB", sizes[ids.index(shape)]).save(png, "PNG")
+        return dict(id=shape, crop=options["crop"], source_width=192, source_height=384,
+                    png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render_sized)
+    result = await view(sized)
+    assert requests == [64, 139]
+    assert [t["crop_area_percent"] for t in result["tiles"]] == [6.25, 27.0833]
+    assert [(t["width"], t["height"]) for t in result["tiles"]] == sizes
+    assert (result["width"], result["height"]) == (136, 143)
+    assert [(t["x"], t["y"]) for t in result["tiles"]] == [(2, 55), (70, 2)]
+    for invalid in ({**args, "tile_width": 64}, {**sized, "max_px": 130}, {**sized, "max_px": 142},
+                    {**sized, "tile_width": 97, "max_px": 1024}, {**sized, "contact_sheet": False}):
+        with pytest.raises(ValueError):
+            await view(invalid)
+    assert requests == [64, 139]
+    for bad_size in ((63, 139), (64, 138)):
+        sizes[1] = bad_size
+        with pytest.raises(ValueError):
+            await view(sized)
+
+
+@pytest.mark.parametrize(("crop_height", "max_px", "sheet_size"), [
+    (780, 1024, (912, 784)),
+    (100, 320, (304, 312)),
+])
+async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch, crop_height, max_px, sheet_size):
+    import base64
+    import io
+    from PIL import Image
+
+    crops = [dict(x=x, y=0, width=300, height=crop_height) for x in (600, 0, 300)]
+    colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255)]
+
+    async def render(action, options, *_, **kwargs):
+        crop = options["crop"]
+        png = io.BytesIO()
+        Image.new("RGB", (crop["width"], crop["height"]), colors[crops.index(crop)]).save(png, "PNG")
+        return dict(id="shape:a", crop=crop, source_width=900, source_height=crop_height,
+                    png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    result = await canvas._relay("view_canvas")({
+        "contact_sheet": True, "ids": ["shape:a"] * 3, "tile_crops": crops,
+        "tile_width": 300, "max_px": max_px,
+    })
+
+    assert [tile["crop"] for tile in result["tiles"]] == crops
+    assert [(tile["width"], tile["height"]) for tile in result["tiles"]] == [(300, crop_height)] * 3
+    block, = result["_images"]
+    with Image.open(io.BytesIO(base64.b64decode(block["data"]))) as image:
+        assert image.size == sheet_size
+        positions = [(tile["x"], tile["y"]) for tile in result["tiles"]]
+        assert positions == sorted(positions, key=lambda point: (point[1], point[0]))
+        assert [image.getpixel(point) for point in positions] == colors
+
+
+async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    turn = SimpleNamespace(chat_id="c", user_text="test", mcp_endpoint="unused")
+    crop = dict(x=3, y=4, width=2, height=2)
+    args = dict(ids=["shape:a"], crop=crop)
+    baselines, viewed = {}, set()
+    color, level, size = "red", 0, 2
+
+    async def render(session, endpoint, name, options):
+        if name != "view_canvas":
+            return "{}", []
+        png = io.BytesIO()
+        Image.new("RGB", (size, size), color).save(png, "PNG", compress_level=level)
+        meta = dict(id=options["ids"][0], crop=crop, width=size, height=size, source_width=20, source_height=10)
+        return json.dumps(meta), ["data:image/png;base64," + base64.b64encode(png.getvalue()).decode()]
+
+    monkeypatch.setattr(provider, "_mcp_call_tool", render)
+
+    async def emit(event):
+        pass
+
+    async def call(name="view_canvas", **options):
+        item = dict(name=name, args=options, id="tc", skill_key="", cached=False)
+        out = await provider._emit_mcp(item, session=None, turn=turn, emit=emit, handle=TurnHandle(),
+                                       done=[], lang="en", skill_cache={}, llm_model="test",
+                                       viewed_canvas=viewed, crop_baselines=baselines)
+        return out[0]["content"]
+
+    first = json.loads(await call(**args))
+    assert first["crop_pixels"] == "baseline"
+    assert first["crop_area_percent"] == 2
+    assert first["crop_margins_px"] == {"left": 3, "top": 4, "right": 15, "bottom": 4}
+    assert await call(**args) == _VIEW_CANVAS_UNCHANGED_NOTE["en"]
+    await call("update_shapes")
+    color, size = "blue", 1
+    scaled = json.loads(await call(**args, max_px=1))
+    assert scaled["crop_area_percent"] == first["crop_area_percent"]
+    assert scaled["crop_margins_px"] == first["crop_margins_px"]
+    assert "crop_pixels" not in scaled and len(baselines) == 1
+    mismatched = json.loads(await call(**args, max_px=2))
+    assert not {"crop_pixels", "crop_area_percent", "crop_margins_px"}.intersection(mismatched)
+    await call("update_shapes")
+    size = 2
+    assert json.loads(await call(**args))["crop_pixels"] == "changed"
+    assert json.loads(await call(ids=["shape:b"], crop=crop))["crop_pixels"] == "baseline"
+    await call("update_shapes")
+    color, level = "red", 9
+    assert json.loads(await call(**args))["crop_pixels"] == "unchanged"
+
+
+@pytest.mark.parametrize("flag,count", [("ON", 1), ("ON", 8), ("OFF", 2), ("", 2)])
+async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, flag, count):
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    ids = [f"shape:pic{i}" for i in range(count)]
+    image = {"status": "done", "placed": True, "delivered_size": {"width": 800, "height": 600}}
+    results = [
+        {**image, "id": "shape:holder", "shapes": []},
+        {"status": "done", "shapes": ["shape:clip"]},
+        {**image, "placed": False, "shapes": ["shape:missing"]},
+        {**image, "shapes": ids + ids, "prompt": "x" * 5000},
+    ]
+
+    async def wait(*args):
+        return json.dumps({"status": "done", "results": results})
+
+    async def emit(event):
+        pass
+
+    monkeypatch.setattr(provider, "_wait_stage_done", wait)
+    prefix = f"[Review: {flag}]\n\n" if flag else ""
+    turn = SimpleNamespace(chat_id="c", mcp_endpoint="", user_text=prefix + "Check [Review: ON]")
+    item = dict(name="wait_generation", args={}, id="w", skill_key="", cached=False)
+    [reply] = await provider._emit_mcp(
+        item, session=None, turn=turn, emit=emit, handle=TurnHandle(), done=[], lang="en",
+        skill_cache={}, llm_model="local",
+    )
+    receipt = json.loads(reply["content"])
+    assert receipt["results"][-1]["shapes"] == ids + ids
+    if flag == "ON":
+        args = {"ids": ids[:6]}
+        if count > 1:
+            args["contact_sheet"] = True
+        assert receipt["review_next"] == {"name": "view_canvas", "arguments": args}
+    else:
+        assert "review_next" not in receipt
+
+
+def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
+    row = {"placed": True, "status": "done", "shapes": ["shape:art"],
+           "delivered_size": {"width": 400, "height": 300}}
+    row["prompt"] = "猫"
+    raw = json.dumps({"status": "done", "results": [row]})
+    normal = local_llm._append_wait_refs_hint(raw, "zh")
+    monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", len(normal))
+    text = local_llm._append_wait_refs_hint(raw, "zh", review=True)
+    receipt = json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh"))
+    assert receipt == json.loads(normal)
+    assert "未返回成品像素" in receipt["review_hint"]

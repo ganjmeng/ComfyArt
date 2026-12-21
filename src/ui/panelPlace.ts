@@ -56,12 +56,24 @@ function hzOverlap(left: number, w: number, o: Rect, gap: number) {
   return left < o.r + gap && left + w > o.l - gap
 }
 
-function maxBottom(left: number, w: number, host: Host, obstacles: Rect[], edge: number): number {
+export function maxBottom(left: number, w: number, host: Host, obstacles: Rect[], edge: number): number {
   let bottom = host.height - edge
   for (const o of obstacles) {
     if (hzOverlap(left, w, o, CLEAR)) bottom = Math.min(bottom, o.t - CLEAR)
   }
   return bottom
+}
+
+/** Prefer above the selection, falling back below only if the dock leaves room. */
+export function selectionToolbarPosition(container: HTMLElement, rect: Rect, { w, h }: Size) {
+  const gap = 22
+  const host = container.getBoundingClientRect()
+  const left = Math.max(EDGE, Math.min((rect.l + rect.r - w) / 2, host.width - w - EDGE))
+  const floor = maxBottom(left, w, host, obstacleRects(container, host), EDGE) - h
+  const above = rect.t - gap - h
+  const below = rect.b + gap
+  const preferred = above < EDGE && below <= floor ? below : above
+  return { left, top: Math.max(EDGE, Math.min(preferred, floor)) }
 }
 
 function pickTop(preferredTop: number, left: number, size: Size, host: Host, obstacles: Rect[], edge: number): number | null {

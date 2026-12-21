@@ -6,11 +6,12 @@ import { BUILTIN_AGENT, NO_KEY_DETAIL, botEnabledAtom, branchFrom, chatIdAtom, c
 import { chatFrameOf, locateChatFrame } from '../chatFrame'
 import { errorText } from '../jobs'
 import { libraryAtom } from '../library'
-import { BUILTIN_SKILLS, blockHiddenSkill, loadSkills, skillCreatorAtom } from '../skills'
+import { discardUnboundReferenceDraft } from '../projectReferenceDraft'
+import { BUILTIN_SKILLS, blockHiddenSkill, loadSkills, skillCreatorAtom, skillNoticeAtom, type Skill } from '../skills'
 import { botSettingsOpenAtom } from './AgentPicker'
 import { dockAtom } from './chatDock'
 import { libraryTabAtom } from './LibraryPanel'
-import { sideAtom } from './SidePanel'
+import { revealPreparedReferences, sideAtom } from './SidePanel'
 import { AssistantBlocks, askQuiet, isDockedQuestion, renderAsk, stoppedSubmitted, textOf, UserMessage } from './ChatMessage'
 import { Composer, FILE_ACCEPT } from './Composer'
 import { Icons, LoomiMono } from './icons'
@@ -81,14 +82,21 @@ function refsOf(editor: Editor, m: BotMessage): RefShape[] {
 }
 
 async function resend(editor: Editor, m: BotMessage) {
-  const skillName = m.blocks.find((b) => b.type === 'skill')?.name
+  const chip = m.blocks.find((b) => b.type === 'skill')
+  const matches = (s: Skill) => chip?.skill_id ? s.id === chip.skill_id : s.name === chip?.name
   // #673: a hidden built-in is refused before any lookup — notice only, zero requests, nothing is sent
-  if (blockHiddenSkill(skillName ? BUILTIN_SKILLS.find((s) => s.name === skillName) : null)) return
-  const skill = skillName ? (await loadSkills()).find((s) => s.name === skillName) ?? null : null
+  if (blockHiddenSkill(BUILTIN_SKILLS.find(matches))) return
+  const skill = chip ? (await loadSkills()).find(matches) ?? null : null
   if (blockHiddenSkill(skill)) return
+  if (chip?.skill_id && !skill) {
+    skillNoticeAtom.set(t('skillsDialog.notFound', chip.name ?? chip.skill_id))
+    return
+  }
   const kits = libraryAtom.get().filter((k) => m.blocks.some((b) => b.type === 'kit' && b.name === k.name))
   const docs = m.blocks.filter((b) => b.type === 'file' && b.url).map((b) => ({ src: b.url!, name: b.name ?? '' }))
-  await sendToAgent(editor, textOf(m), refsOf(editor, m), skill, kits, docs)
+  const loose = m.blocks.flatMap((b) => b.type === 'image' && b.shape?.startsWith('loose:') && b.url
+    ? [{ src: b.url, name: b.name || t('common.reference'), ...(b.notes ? { notes: b.notes } : {}) }] : [])
+  await sendToAgent(editor, textOf(m), refsOf(editor, m), skill, kits, docs, '', { loose })
 }
 
 /** #419: right after a user stop the partial output turns grey for ~1.5s, then returns to normal; no label. */
@@ -158,7 +166,8 @@ export function AgentPanel({ editor, projectId, max, onMax, onCollapse, onError 
     <aside className="ca-agent" data-max={max || undefined}>
       <ProjectHeader editor={editor} projectId={projectId}>
         <div className="ca-split">
-          <button type="button" className="ca-bar__btn ca-bar__btn--icon" title={t('agentPanel.createChat')} onClick={() => void openChat(null)}>
+          <button type="button" className="ca-bar__btn ca-bar__btn--icon" title={t('agentPanel.createChat')}
+            onClick={() => { discardUnboundReferenceDraft(projectId); void openChat(null) }}>
             <span className="ca-icon">{Icons.page}</span>
           </button>
           <History onError={onError} />
@@ -204,7 +213,7 @@ export function AgentPanel({ editor, projectId, max, onMax, onCollapse, onError 
                 </>
               )}
             <div className="ca-chat__starts">
-              <button type="button" className="ca-chat__start" onClick={() => pickFiles((files) => void uploadRefs(editor, files).catch(fail))}><span className="ca-icon">{Icons.upload}</span>{t(creating ? 'agentPanel.creatorAddReference' : 'agentPanel.uploadReference')}</button>
+              <button type="button" className="ca-chat__start" onClick={() => pickFiles((files) => void uploadRefs(editor, files).then(revealPreparedReferences).catch(fail))}><span className="ca-icon">{Icons.upload}</span>{t(creating ? 'agentPanel.creatorAddReference' : 'agentPanel.uploadReference')}</button>
               <button type="button" className="ca-chat__start" onClick={() => { draftAtom.set('/'); (document.querySelector('.ca-composer__input') as HTMLTextAreaElement | null)?.focus() }}><span className="ca-icon">{Icons.skill}</span>{t(creating ? 'agentPanel.creatorStartFromSkill' : 'agentPanel.startFromSkill')}</button>
               <button type="button" className="ca-chat__start" onClick={() => { if (max) onMax(); libraryTabAtom.set('brand'); sideAtom.set('assets') }}><span className="ca-icon">{Icons.assets}</span>{t(creating ? 'agentPanel.creatorAddBrandKit' : 'agentPanel.useBrandKit')}</button>
             </div>

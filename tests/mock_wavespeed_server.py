@@ -7,6 +7,7 @@ if os.environ.get("RV_DUMMY_KEY"): os.environ["WAVESPEED_API_KEY"]="mock-not-a-r
 os.environ["WAVESPEED_BASE_URL"] = "http://127.0.0.1:9392"
 from PIL import Image, ImageDraw
 from aiohttp import web
+from mock_image_upload import upload_image as mock_upload_image
 from mock_wavespeed_pricing import load_catalog, mock_price
 import conftest  # installs ComfyUI stubs + imports ComfyArt
 import folder_paths
@@ -74,9 +75,8 @@ async def ud_get(r): return web.FileResponse(ud(r)) if os.path.isfile(ud(r)) els
 async def ud_post(r):
     os.makedirs(os.path.dirname(ud(r)),exist_ok=True); open(ud(r),"wb").write(await r.read()); return web.json_response(r.match_info["file"])
 async def upload_image(r):
-    rd=await r.post(); f=rd["image"]; sub=rd.get("subfolder",""); t=rd.get("type","input")
-    d=os.path.join(base,t,sub); os.makedirs(d,exist_ok=True); open(os.path.join(d,f.filename),"wb").write(f.file.read())
-    return web.json_response({"name":f.filename,"subfolder":sub,"type":t})
+    return await mock_upload_image(r, base)
+
 async def wsock(r):
     s=web.WebSocketResponse(); await s.prepare(r); await s.send_json({"type":"status","data":{"sid":"rv","status":{"exec_info":{"queue_remaining":0}}}})
     async for _ in s: pass

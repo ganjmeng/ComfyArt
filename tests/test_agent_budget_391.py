@@ -264,6 +264,22 @@ async def test_stuck_no_progress_after_one_nudge(monkeypatch, store):
     assert len(r.mcp) == 8                        # 4 unchanged -> nudge -> 4 unchanged -> stop
 
 
+async def test_shape_edit_hint_keeps_same_tool_stop(monkeypatch, store):
+    def script(_, n):
+        return calls(("update_shapes", {"updates": [{"id": "shape:a", "x": n}]}), ("get_canvas", {}))
+
+    r = Rig(monkeypatch, script, store=store,
+            mcp=lambda name, a, i: '{"updated":["shape:a"]}' if name == "update_shapes" else json.dumps({"x": i}))
+    res, events = await r.send("调整排版并检查")
+    assert stop_of(res)["sub"] == "same_tool" and len(r.requests) == 4
+    assert r.requests[1][-1]["role"] == "tool"
+    assert "合并剩余修改" in r.requests[2][-1]["content"]
+    assert "不要继续微调" in r.requests[3][-1]["content"]
+    assert "合并剩余修改" not in json.dumps(r.requests[3], ensure_ascii=False)
+    assert "合并剩余修改" not in json.dumps(store.get_run(res.run["run_id"])["state"], ensure_ascii=False)
+    assert not any("合并剩余修改" in event.text for event in events)
+
+
 async def test_stuck_repeat(monkeypatch, store):
     r = Rig(monkeypatch, lambda m, n: calls(("add_text", {"text": "same"})), store=store)
     res, _ = await r.send("加字")
@@ -433,6 +449,75 @@ async def test_long_runs_never_overflow_the_window(monkeypatch, store):
         assert peak <= window, peak
         assert res.run["log"]["compressions"] > 0
         assert res.run["log"]["tokens"] > steps * 1500  # images are charged
+
+
+@pytest.mark.parametrize("multi", [False, True], ids=["legacy-single", "multiple-questions"])
+def test_repeated_compaction_keeps_review_bindings_and_reasons(multi):
+    roles = ("cup", "bag") if multi else ("cup",)
+    choices = [{"id": key, "label": label} for key, label in (("a", "Original"), ("b", "Accent"))]
+    picked = {"cup": "b", "bag": "a"}
+    approvals = {
+        role: {"reviewed_artboard": {"ask_id": "review", "question_id": role},
+               "reviewed_artboard_frame_id": f"shape:{role}-approved"}
+        for role in (*roles, "ordinary")
+    }
+    reasons = {"a": "Clean layout", "b": "Clear type", "unknown": "Not an option"}
+    ordinary = {"id": "ordinary", "options": choices}
+    ordinary_answer = {"selected": ["a"], "option_reasons": {"a": "Not requested"}}
+    questions = [{"id": role, "options": choices, "reviewed_artboards": True} for role in roles]
+    answers = {role: {"selected": [picked[role]], "option_reasons": reasons} for role in roles}
+    answers["ordinary"] = ordinary_answer
+
+    def ask(questions, answers, **fields):
+        return [
+            {"role": "assistant", "tool_calls": [_tc(0, "ask_user", {"questions": questions})]},
+            {"role": "tool", "tool_call_id": "t0",
+             "content": json.dumps({"status": "answered", "answers": answers, **fields})},
+        ]
+
+    bindings = {"reviewed_artboards": approvals} if multi else approvals["cup"]
+    summary = agent_loop._summarize([ask([*questions, ordinary], answers, **bindings)])
+    repeated = ask([ordinary], {"ordinary": ordinary_answer})
+    for groups in ([repeated] * 6, [], [repeated] * 6):
+        previous = ({"content": f"{agent_loop._SUMMARY_HEAD}\n{summary}"},)
+        summary = agent_loop._summarize(groups, previous=previous)
+    rows = [json.loads(line.removeprefix(agent_loop._ASK_ANSWER_LINE)) for line in summary.splitlines()
+            if line.startswith(agent_loop._ASK_ANSWER_LINE)]
+    assert sorted(row["question_id"] for row in rows) == sorted((*roles, "ordinary"))
+    for row in rows:
+        role = row["question_id"]
+        if role == "ordinary":
+            assert not ({"option_reasons", "reviewed_artboard", "reviewed_artboard_frame_id"} & row.keys())
+            continue
+        assert {key: row[key] for key in approvals[role]} == approvals[role]
+        assert row["selected"] == [choice for choice in choices if choice["id"] == picked[role]]
+        assert row["option_reasons"] == [
+            {**choice, "selected": choice["id"] == picked[role], "reason": reasons[choice["id"]]}
+            for choice in choices
+        ]
+
+
+def test_rolling_compaction_stays_bounded_and_keeps_the_latest_complete_step():
+    heading = f"{agent_loop._SUMMARY_HEAD}\n"
+    head = [{"role": "system", "content": "Keep the reference."},
+            {"role": "user", "content": heading + "Literal title, not a run summary."}]
+    messages, summary_indices = head[:], []
+    policy = resolve_policy(user={"verbatim_steps": 3}, env={})
+    compressions = 0
+    for step in range(30):
+        latest = [
+            {"role": "assistant", "tool_calls": [_tc(step, "add_text", {"text": f"Label {step}"})]},
+            {"role": "tool", "tool_call_id": f"t{step}", "content": f"result-{step} " + "x" * 400},
+        ]
+        messages, compressed = agent_loop.compress(
+            messages + latest, window=950, policy=policy, summary_indices=summary_indices,
+        )
+        compressions += compressed
+        assert messages[:2] == head and messages[-2:] == latest
+        assert messages_tokens(messages) <= 950 * 7 // 10
+        assert len(summary_indices) <= 1
+    assert compressions >= 2
+    assert summary_indices == [2] and messages[2]["content"].startswith(heading)
 
 
 async def test_defaults_pass_single_batch_long(monkeypatch, store):

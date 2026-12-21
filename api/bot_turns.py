@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 import logging
 import re
@@ -97,6 +98,7 @@ def refs_from_blocks(blocks: list[dict]) -> list[dict]:
             "name": str(b.get("name") or ""),
             "kind": kind,
             "transcript": str(b.get("transcript") or ""),
+            **({"notes": b["notes"][:1000]} if kind == "image" and isinstance(b.get("notes"), str) else {}),
         })
     return out
 
@@ -112,15 +114,63 @@ _LOOSE_REF_KEYS = (
 )
 
 
-def loose_src_map(chat_id: str) -> dict[str, str]:
-    """loose:N → upload URL from this chat's messages. A later message wins."""
+def _replay_uploads(rows: list[dict]) -> list[dict]:
+    """Keep the newest loose:N and disambiguate earlier uploads in a read-only copy.
+
+    History and tools derive identical labels from delivered messages.
+    The current turn participates even when its parent is omitted from history.
+    """
+    # Queued uploads (including those aborted on restart) were never sent.
+    result = [row for row in rows if row["role"] != "user" or row["status"] == "done"]
+    used = {b["shape"] for row in result if row["role"] == "user" for b in row["blocks"]
+            if isinstance(b.get("shape"), str)}
+    latest = {}
+    for i in reversed(range(len(result))):
+        row = result[i]
+        if row["role"] != "user":
+            continue
+        blocks = list(row.get("blocks") or [])
+        for j in reversed(range(len(blocks))):
+            block = blocks[j]
+            rid = str(block.get("shape") or "")
+            if block.get("type") not in ("image", "video", "audio") or not _LOOSE_ID.fullmatch(rid):
+                continue
+            source = (block["type"], block.get("url"))
+            if latest.setdefault(rid, source) == source:
+                continue
+            # The browser accepts decimal loose ids. Derive one from immutable
+            # message data so dropping unrelated turns does not renumber it.
+            key = json.dumps([row["id"], j, rid, source]).encode()
+            alias = f"loose:{int.from_bytes(hashlib.sha256(key).digest()[:8], 'big')}"
+            while alias in used:
+                alias += "0"
+            used.add(alias)
+            blocks[j] = dict(block, shape=alias)
+            result[i] = dict(row, blocks=blocks)
+    return result
+
+
+def loose_src_map(chat_id: str, *, images_only: bool = False, history: bool = False) -> dict[str, str]:
+    """Resolve aliases from messages delivered to the planner of this chat."""
     if not chat_id:
         return {}
     found: dict[str, str] = {}
-    for msg in chat_store.list_messages(chat_id):
+    rows = chat_store.list_messages(chat_id)
+    if history:
+        rows = _replay_uploads(rows)
+    for msg in rows:
+        # A queued message has not been sent to the model. It must not replace
+        # a live turn's reference after its quote card has been shown.
+        if msg["role"] != "user" or msg["status"] != "done":
+            continue
         for r in refs_from_blocks(msg.get("blocks") or []):
             rid, src = r.get("id") or "", r.get("src") or ""
-            if _LOOSE_ID.match(rid) and src:
+            if not _LOOSE_ID.fullmatch(rid):
+                continue
+            if images_only and (r["kind"] != "image" or not src):
+                # A reused alias must not fall back to an older photo.
+                found.pop(rid, None)
+            elif src:
                 found[rid] = src
     return found
 
@@ -144,7 +194,7 @@ def resolve_loose_refs(args: dict, chat_id: str = "") -> dict:
         if raw is None:
             continue
         if srcs is None:
-            srcs = loose_src_map(chat_id)
+            srcs = loose_src_map(chat_id, history=True)
         if isinstance(raw, list):
             args[key] = [resolve_loose_ref(v, srcs) if isinstance(v, str) else v for v in raw]
         elif isinstance(raw, str):
@@ -176,14 +226,65 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
             continue
         frames = (f" Its picture shows {sheet_frames} frames across the video; "
                   f"call view_video for more.") if kind == "video" else ""
+        notes = f" User's intended use: {json.dumps(r['notes'], ensure_ascii=False)}." if r.get("notes") else ""
+        if kind == "image" and _LOOSE_ID.fullmatch(str(r.get("id") or "")):
+            lines.append(
+                f"[Attached image {i + 1}{label}: {target} — {src}. "
+                f"Use view_canvas(ids=['{r['id']}']) for original dimensions or detail, "
+                f"place_image(id='{r['id']}', ...) to place in a frame, or the id as a generation ref. "
+                f"Use the returned shape id for get_canvas after placement.{notes}]")
+            continue
         lines.append(
             f"[Attached {kind} {i + 1}{label}: {target} — {src}. "
-            f"Use the shape id with edit tools or as a generation ref.{frames}]")
+            f"Use the shape id with edit tools or as a generation ref.{frames}{notes}]")
+    return lines
+
+
+def _recorded_option_reviews(block: dict) -> list[str]:
+    questions, answers = block.get("questions"), block.get("answers")
+    if block.get("status") != "answered" or not isinstance(questions, list) or not isinstance(answers, dict):
+        return []
+    lines = []
+    for question in questions:
+        if not isinstance(question, dict) or question.get("collect_option_reasons") is not True:
+            continue
+        question_id, options = question.get("id"), question.get("options")
+        if not isinstance(question_id, str) or not isinstance(options, list):
+            continue
+        answer = answers.get(question_id)
+        if not isinstance(answer, dict) or not isinstance(answer.get("selected"), list):
+            continue
+        selected = answer["selected"]
+        reasons = answer.get("option_reasons")
+        reasons = reasons if isinstance(reasons, dict) else {}
+        choices = []
+        for option in options:
+            if not isinstance(option, dict) or not isinstance(option.get("id"), str) or not isinstance(option.get("label"), str):
+                continue
+            option_id = option["id"]
+            reason = reasons.get(option_id)
+            choices.append({"id": option_id, "label": option["label"], "selected": option_id in selected,
+                            "reason": reason if isinstance(reason, str) and len(reason) <= 500 else None})
+        other = answer.get("other_text")
+        other = other.strip() if isinstance(other, str) else ""
+        if not other and not any(choice["selected"] for choice in choices):
+            continue
+        review = {"ask_id": block.get("ask_id"), "question_id": question_id, "choices": choices}
+        if question.get("reviewed_artboards"):
+            from .reviewed_artboard import binding
+
+            delivery = binding(block, block, question_id)
+            if delivery:
+                review["reviewed_artboard"], review["reviewed_artboard_frame_id"] = delivery
+        if other:
+            review["other_text"] = other
+        lines.append("[Historical user option review; no new action or approval: "
+                     + json.dumps(review, ensure_ascii=False) + "]")
     return lines
 
 
 def blocks_text(blocks: list[dict]) -> str:
-    """Plain text + #422 canonical image-ref lines. Thinking is never included."""
+    """Plain text, recorded option reviews, and canonical image-ref lines."""
     parts = []
     for b in blocks:
         kind = b.get("type")
@@ -195,6 +296,8 @@ def blocks_text(blocks: list[dict]) -> str:
             parts.append(f"[attached document {b.get('name') or ''}: {b.get('url') or ''}]")
         elif kind == "notice" and b.get("text"):
             parts.append(f"[notice: {b.get('text')}]")
+        elif kind == "ask":
+            parts.extend(_recorded_option_reviews(b))
         # thinking / tool_use / tool_result / kit / skill: omitted on purpose
     parts.extend(format_ref_lines(refs_from_blocks(blocks)))
     return "\n".join(p for p in parts if p.strip()).strip()
@@ -203,7 +306,7 @@ def blocks_text(blocks: list[dict]) -> str:
 _WRITE_TOOL_RE = re.compile(
     r"\b(generate_image|generate_video|edit_image|animate_image|upscale_image|"
     r"remove_background|expand_image|split_layers|place_html|create_slides|"
-    r"add_text|add_shape|create_frame|update_shapes|delete_shapes)\b")
+    r"add_text|add_shape|add_gradient_shape|create_frame|update_shapes|delete_shapes)\b")
 
 
 def unverified_write_notice(blocks: list[dict]) -> dict | None:
@@ -218,14 +321,14 @@ def unverified_write_notice(blocks: list[dict]) -> dict | None:
 
 
 def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
-    rows = chat_store.list_messages(chat_id)
+    rows = _replay_uploads(chat_store.list_messages(chat_id))
     current = next((r for r in rows if r["id"] == current_message_id), None)
     skip = {current_message_id}
     if current and current.get("parent_id"):
         skip.add(current["parent_id"])
     history = []
     for row in rows:
-        if row["id"] in skip or row["role"] not in ("user", "assistant"):
+        if row["id"] in skip or row["role"] not in ("user", "assistant") or row["status"] == "queued":
             continue
         text = blocks_text(row["blocks"])
         refs = refs_from_blocks(row["blocks"])

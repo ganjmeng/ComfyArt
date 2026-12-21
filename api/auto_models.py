@@ -652,6 +652,42 @@ def dense_typography_row() -> dict | None:
     return dict(row) if isinstance(row, dict) and row.get("model") else None
 
 
+_DENSE_CLAUSE_BOUNDARY = re.compile(
+    r"[.!?;。！？；\n]+|\b(?:but|however|instead|then)\b|但是|但(?=请|要|还|仍)|而是",
+    re.IGNORECASE,
+)
+# Commas within an exclusion normally continue the list. A clear directive
+# opens a new clause. Ambiguous verbs need a determiner ("design a sheet"
+# vs. "design guidelines") or the corresponding Chinese classifier.
+_DENSE_NEW_REQUEST = re.compile(
+    r"(?:[,，、—–]\s*|\band\s+)(?=(?:and\s+)?(?:"
+    r"(?:please|just|only|add|create|generate|include|keep|prefer|put|replace|write)\b"
+    r"|(?:change|design|edit|make|present|render|turn|use)\s+(?:a|an|it|my|one|our|that|the|these|this|those|your)\b"
+    r"|(?:i|we)\s+(?:want|need)\b"
+    r"|(?:the|this|my|our|your)\s+(?:[a-z][a-z-]*\s+){1,4}(?:should|must)\b(?!\s+(?:not|never)\b)"
+    r")|请|生成|做|制作|只(?:要|做|需)|需要|我们?(?:想要|希望|需要)"
+    r"|(?:使用|加入|添加|设计|绘制)一?[个份套幅张枚版组页])",
+    re.IGNORECASE,
+)
+_DENSE_EXCLUSION = re.compile(
+    r"\b(?:no(?!\s+(?:more|less|fewer)\s+than\b)|without|avoid|"
+    r"(?:do\s+not|don['’]t|never)\s+(?:add|create|generate|include|make|render|use))\s+"
+    r"|不要|别加|不添加|不加|勿加|禁止|避免", re.IGNORECASE,
+)
+_DENSE_LIST_SEPARATOR = re.compile(r"[,，、]|\b(?:and|or|nor)\b|[和或及]", re.IGNORECASE)
+
+
+def _typography_intent(text: str) -> str:
+    """Ignore coordinated exclusions while retaining affirmative clauses for routing."""
+    clauses = []
+    for clause in _DENSE_CLAUSE_BOUNDARY.split(_DENSE_NEW_REQUEST.sub(". ", text)):
+        exclusion = _DENSE_EXCLUSION.search(clause)
+        if exclusion and _DENSE_LIST_SEPARATOR.search(clause, exclusion.end()):
+            clause = clause[:exclusion.start()]
+        clauses.append(clause)
+    return ". ".join(clauses)
+
+
 def dense_typography_choice(args: dict | None, user_text: str | None = None,
                             catalog_ids: set | None = None) -> dict | None:
     """Edit + reference images + dense typography → the configured edit model.
@@ -668,7 +704,7 @@ def dense_typography_choice(args: dict | None, user_text: str | None = None,
     if not row:
         return None
     blob = "\n".join(str(part or "") for part in (args.get("prompt"), user_text))
-    if not _matches(row, _norm(blob)):
+    if not _matches(row, _norm(_typography_intent(blob))):
         return None
     if catalog_ids is None:
         from .wavespeed import load_config
@@ -721,7 +757,7 @@ def choose(feature: str, prompt: str, named: str | None, catalog: dict, masked: 
         if not skipped or target is None:
             return out
         reason = _size_skip_reason(out.get("reason") or {}, skipped, ratio_label, out.get("model") in skipped)
-        return {**out, "reason": reason}
+        return {**out, "reason": reason, "_size_skipped_models": tuple(skipped)}
 
     def resolve(row_or_cat: dict, where: str) -> tuple[str, str | None]:
         if row_or_cat["model"] in ids:
@@ -767,17 +803,29 @@ def choose(feature: str, prompt: str, named: str | None, catalog: dict, masked: 
 
 
 def note(choice: dict) -> str:
-    """One line the agent repeats in its reply: 用了 X，因为 Y / used X because Y."""
-    m, r = choice["model"], choice["reason"]
-    failed = choice.get("fallback")
+    """One line the agent repeats in its reply: 用了 X，因为 Y / used X because Y.
+
+    X and any fallback or skipped model use short display names, never a
+    raw WaveSpeed model id — user-visible closing copy must not leak owner/slug ids.
+    """
+    raw_m, r = choice["model"], choice["reason"]
+    raw_failed = choice.get("fallback")
+    m = short_name(raw_m) or raw_m
+    failed = (short_name(raw_failed) or raw_failed) if raw_failed else raw_failed
+    zh, en = r["zh"], r["en"]
+    model_ids = (raw_m, raw_failed, *choice.get("_size_skipped_models", ()))
+    for mid in sorted({model for model in model_ids if model}, key=len, reverse=True):
+        label = short_name(mid) or mid
+        zh = zh.replace(mid, label)
+        en = en.replace(mid, label)
     # #872 tip-style rows (poster_text / masked / skill_fallback): name both models.
     # #236 category "fallback" already embeds the failure in reason — keep the old sentence.
-    if failed and choice.get("auto") and choice.get("category") not in (None, "fallback", "default", "user"):
-        return (f"用了 {m}，因为首选 {failed} 失败改用；{r['zh']}。"
-                f"/ Used {m} because preferred {failed} failed so the registered fallback ran; {r['en']}.")
+    if raw_failed and choice.get("auto") and choice.get("category") not in (None, "fallback", "default", "user"):
+        return (f"用了 {m}，因为首选 {failed} 失败改用；{zh}。"
+                f"/ Used {m} because preferred {failed} failed so the registered fallback ran; {en}.")
     if choice.get("plain"):
-        return f"用了 {m}，{r['zh']}。/ Used {m}, {r['en']}."
-    return f"用了 {m}，因为{r['zh']}。/ Used {m} because {r['en']}."
+        return f"用了 {m}，{zh}。/ Used {m}, {en}."
+    return f"用了 {m}，因为{zh}。/ Used {m} because {en}."
 
 
 # Short labels for the generation-card Auto pill (#825). Prefer catalog label when the UI has it;

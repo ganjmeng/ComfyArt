@@ -1,5 +1,6 @@
-import { HTMLContainer, ImageShapeUtil, type TLImageShape } from 'tldraw'
+import { HTMLContainer, ImageShapeUtil, MediaHelpers, type SvgExportContext, type TLImageShape } from 'tldraw'
 
+import { isViewUrl } from '../comfy'
 import { t } from '../i18n'
 
 function svgMeta(asset: { meta?: Record<string, unknown> } | null | undefined) {
@@ -12,6 +13,21 @@ function svgMeta(asset: { meta?: Record<string, unknown> } | null | undefined) {
 
 /** Canvas face for an admitted SVG. The download stays the original file. */
 export class ComfyImageShapeUtil extends ImageShapeUtil {
+  override toSvg(shape: TLImageShape, context: SvgExportContext) {
+    const asset = shape.props.assetId ? this.editor.getAsset(shape.props.assetId) : null
+    if (asset?.type !== 'image' || asset.props.isAnimated || MediaHelpers.isAnimatedImageType(asset.props.mimeType) ||
+        asset.props.mimeType === 'image/svg+xml' ||
+        !isViewUrl(asset.props.src ?? '')) {
+      return super.toSvg(shape, context)
+    }
+    // tldraw caches exported bytes per asset. A display thumbnail makes later exports of a
+    // shared photo depend on which placement size in the project was exported first.
+    return super.toSvg(shape, {
+      ...context,
+      resolveAssetUrl: (assetId) => this.editor.resolveAssetUrl(assetId, { shouldResolveToOriginal: true }),
+    })
+  }
+
   override component(shape: TLImageShape) {
     const asset = shape.props.assetId ? this.editor.getAsset(shape.props.assetId) : null
     const { state, message } = svgMeta(asset)

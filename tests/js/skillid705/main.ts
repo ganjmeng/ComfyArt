@@ -6,7 +6,7 @@ async function main() {
   const out: Record<string, unknown> = { marker: S.SKILL_NON_RETRYABLE }
   for (const lang of ['en', 'zh'] as const) {
     setLang(lang)
-    const list = (await S.skillTool({ action: 'list' })) as { skills: { id: string; name: string }[] }
+    const list = (await S.skillTool({ action: 'list', query: 'linkedin-banner' })) as { skills: { id: string; name: string }[] }
     const reads: Record<string, unknown> = {}
     for (const b of S.listedSkills(S.BUILTIN_SKILLS)) {  // #673: hidden built-ins are not readable for new selection
       const byId = (await safe(() => S.skillTool({ action: 'read', id: b.id }))) as any

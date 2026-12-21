@@ -8,6 +8,7 @@ from PIL import Image
 
 from ComfyArt.api import bot_send
 from ComfyArt.api.bot_media import video_frames, view_path
+from ComfyArt.api.bot_turns import format_ref_lines, refs_from_blocks
 
 
 def _image(base, name="a.png"):
@@ -23,6 +24,24 @@ def test_parse_refs_and_kits_validate_shapes():
         bot_send.parse_refs([{"id": "shape:a"}])
     with pytest.raises(ValueError):
         bot_send.parse_kits([{"name": "k", "images": [1]}])
+
+
+def test_reference_purpose_stays_with_its_image_on_send_and_history():
+    note = 'Preserve the subject’s glasses and "expression".'
+    src = "/api/view?filename=portrait.png&type=input"
+    other_src = "/api/view?filename=paper.png&type=input"
+    current = bot_send.parse_refs([
+        {"id": "loose:0", "src": src, "name": "Portrait", "notes": note},
+        {"id": "loose:1", "src": other_src, "name": "Paper"},
+    ])
+    history = refs_from_blocks([
+        {"type": "image", "shape": "loose:0", "url": src, "name": "Portrait", "notes": note},
+        {"type": "image", "shape": "loose:1", "url": other_src, "name": "Paper"},
+    ])
+    lines = format_ref_lines(current)
+    assert lines == format_ref_lines(history)
+    assert 'shape id loose:0' in lines[0] and 'Preserve the subject' in lines[0]
+    assert 'shape id loose:1' in lines[1] and 'intended use' not in lines[1]
 
 
 def test_view_path_stays_inside_the_folder(fresh_user_dir):
@@ -263,3 +282,101 @@ def test_compose_puts_memory_first_and_skill_instruction_before_the_text():
     text = bot_send.compose_provider_text("make it", skill_name="Poster", memory="MEM", lines=["[ref]"])
     assert text.startswith("MEM\n\nUse the ComfyArt skill 'Poster'")
     assert text.endswith("make it\n\n[ref]")
+
+
+async def test_selected_skill_id_reaches_the_agent_and_survives_history(bot_client, fake_provider):
+    from ComfyArt.api.skill_param_guard import context_from_chat
+    from ComfyArt.bot.agent_loop import current_skill_from_chat, current_skill_from_messages
+    from conftest import wait_bot_done, write_settings
+
+    write_settings(**{"enable-mcp": True, "enable-bot": True})
+    chat_id = (await _chat(bot_client))["id"]
+    response = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/send", json={
+        "text": "Lay out the confirmed event title.", "skill": "Portrait Studio", "skill_id": "event-layout-2",
+    })
+    assert response.status == 200
+    blocks = (await response.json())["user_message"]["blocks"]
+    assert blocks[0] == {"type": "skill", "name": "Portrait Studio", "skill_id": "event-layout-2"}
+    history = await wait_bot_done(bot_client, chat_id)
+    assert history["messages"][0]["blocks"] == blocks
+    provider_text = fake_provider.last_turn.user_text
+    assert "action='read' and id='event-layout-2'" in provider_text
+    assert current_skill_from_chat(chat_id) == "event-layout-2"
+    assert not context_from_chat(chat_id).portrait()
+    assert current_skill_from_messages([
+        {"role": "user", "content": bot_send.compose_provider_text("older turn", skill_name="Portrait Studio")},
+        {"role": "user", "content": provider_text},
+        {"role": "user", "content": "Only update the confirmed price."},
+    ]) == "event-layout-2"
+
+
+@pytest.mark.parametrize("skill", ["", "external-textile"])
+async def test_audio_only_turn_does_not_claim_images(bot_client, fake_provider, skill):
+    from conftest import wait_bot_done
+
+    chat_id = (await _chat(bot_client))["id"]
+    response = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/send", json={
+        "skill_id": skill, "refs": [{"kind": "audio", "src": "/api/view?filename=v.mp3&type=input",
+                                     "id": "shape:s", "transcript": "warm amber light"}],
+    })
+    assert response.status == 200
+    await wait_bot_done(bot_client, chat_id)
+    prompt = fake_provider.last_turn.user_text
+    assert "warm amber light" in prompt and "attached images" not in prompt
+    assert ("selected skill" in prompt) == bool(skill)
+
+
+async def test_kit_preview_positions_count_document_pages_and_skip_missing_images(monkeypatch):
+    monkeypatch.setattr(bot_send, "ATTACH_MAX_COUNT", 4)
+    monkeypatch.setattr(bot_send, "read_document", lambda _: ("brief", 1, [{"data": "page"}]))
+    reads = []
+
+    def render(src):
+        reads.append(src)
+        if src == "missing":
+            raise FileNotFoundError(src)
+        return {"data": src}
+
+    monkeypatch.setattr(bot_send, "render_attachment", render)
+    refs = bot_send.parse_refs([{"src": "pose"}])
+    kits = bot_send.parse_kits([{"name": "A", "images": ["missing"]},
+                                {"name": "B", "images": ["outfit", "extra"]}])
+    images, lines = await bot_send.prepare_attachments(refs, kits, [{"name": "brief", "src": "doc"}])
+    assert reads == ["pose", "missing", "outfit"]
+    assert [im["data"] for im in images] == ["pose", "page", "outfit"]
+    assert "could not be attached: missing" in lines[-2]
+    assert "attached image 3: outfit" in lines[-1]
+    assert "not attached (limit): extra" in lines[-1]
+
+
+@pytest.mark.parametrize(("seconds", "fps", "times"), [
+    (2, 10, [1.8, 1.9, 0.0, 0.1]), (2, 1, [1.0, 0.0]), (3, 1, [2.0, 0.0, 1.0]),
+])
+async def test_loop_boundary_shows_actual_tail_then_head(fresh_user_dir, seconds, fps, times):
+    import base64
+    import io
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    args = {"url": _video(fresh_user_dir, seconds=seconds, fps=fps), "loop_boundary": True}
+    result = await view(args)
+    assert result["frames_at_s"] == times
+    assert result["loop_cut_after"] == len(times) // 2
+    with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as sheet:
+        w, h = sheet.width // 2, sheet.height // ((len(times) + 1) // 2)
+        for i, t in enumerate(times):
+            red = sheet.getpixel(((i % 2) * w + w // 2, (i // 2) * h + h // 2))[0]
+            assert red == pytest.approx(t * fps * 10, abs=6)
+    with pytest.raises(ValueError, match="loop_boundary"):
+        await view({**args, "start": 0})
+
+
+def test_loop_change_locates_a_local_jump_and_ignores_a_steady_ramp():
+    from ComfyArt.api.bot_media import loop_change
+
+    frames = [(i, Image.new("L", (80, 64), 10 * i)) for i in range(4)]
+    assert loop_change(frames) is None
+    for _, im in frames[2:]:
+        im.paste(210, (30, 16, 40, 24))
+    assert loop_change(frames) == {"box_px": [30, 16, 40, 24], "source_px": [80, 64],
+                                   "before": 10, "cut": 200, "after": 0}

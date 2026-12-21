@@ -32,8 +32,8 @@ CLOTHING_SWAP_TAIL_SHA256 = "f3036b3d1ebcb3320bcee7d76c961014b38cbb443783ae53485
 AUTO_MODELS_SHA256 = "30d65b166118787ca918d090c7cd510e4baa7cf931dc58e414cb1564f231a944"
 OTHER_SKILL_ENTRIES_SHA256 = "2ad60841e1fad345056a950d214a5c50677beea4d4cc12d3a7ac195621f84541"
 # #1003: multi-angle skill read keeps the nine-grid contract and still asks source after an upload.
-# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, #1081 commerce-strategist, #1084 lifestyle-scene, #1086 promo-ecommerce, #1127 logo-animation, #1129 restaurant-website, #1137 interior-architectural-visualization, #1131 crayon-sketch, and #1123 premium-website are excluded below.
-UNCHANGED_SKILL_ENTRIES_SHA256 = "e46112835225f9c692a02543d16687af43dcc1c0ded3ab9fc18970d010bd8ce0"
+# #1066 mobile, #1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, #1081 commerce-strategist, #1084 lifestyle-scene, #1086 promo-ecommerce, #1127 logo-animation, #1129 restaurant-website, #1137 interior-architectural-visualization, #1131 crayon-sketch, #1123 premium-website, #1125 motion-poster-generator, #1135 crt-interface, #1133 ppt-visual, and #1138 animated-poster are excluded below.
+UNCHANGED_SKILL_ENTRIES_SHA256 = "d7c654e4c7a2a10be12301a347e7b86d63f02c9d50a43b830d4b87328b397fc7"
 SHARED_CONST_SHA256 = {
     "NEARMISS_INPUTS": "4fe64962178b3c0404f163a02b5a0cdfff1c072d1be399e9f6acbbf597730722",
     "EFFECT_INPUTS": "bbca63995ca34766f0f0ac21ae1baf8cf66df417c9ddaa3f584a128c619eacb6",
@@ -642,9 +642,10 @@ def test_qa4_clothing_swap_drops_rule6_and_708_others_unchanged():
                 "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler",
                 "meta-ads-creative-director", "product-tvc-advertisement-generator", "flash-cut-video", "poster-differentiated-compiler",
                 # #1066/#1067 mobile, #1068/#1069 rednote, #1070 flash-cut, #1073 marketing, #1075 style-transfer, #1078 web-product, #1080 person-swap, #1081 commerce-strategist, #1084 lifestyle-scene, #1086 promo-ecommerce, #1127 logo-animation: plaza + instructions tuned separately.
-                "restaurant-website", "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "promo-ecommerce", "logo-animation", "interior-architectural-visualization", "crayon-sketch", "cover-design-director",
+                "restaurant-website", "mobile-app-visual-design", "rednote-cover-maker", "marketing-campaign-generator", "style-transfer", "web-product-visual-design", "person-swap", "commerce-strategist", "lifestyle-scene", "promo-ecommerce", "logo-animation",                 "interior-architectural-visualization", "crayon-sketch", "ppt-visual", "cover-design-director",
                 # #1123: premium-website plaza prompt and output contract are tuned on this branch.
-                "premium-website"}
+                "premium-website", "motion-poster-generator", "crt-interface", "animated-poster",
+                "taobao-product"}
     assert _entries_sha256(SKILLS, [sid for sid in ids if sid not in excluded]) == UNCHANGED_SKILL_ENTRIES_SHA256
 
 
@@ -796,39 +797,6 @@ EMPTY_TEXT_LINE = "Look at the attached images and tell me what you see."
 SKILL_EMPTY_LINE = "Process the attached images with the selected skill."
 
 
-# Captured from api/bot_send.py on base dbed74e1; a literal copy so a shallow clone
-# needs no git object. Package context makes its relative `run_hint` import resolve.
-COMPOSE_PROVIDER_TEXT_BASE = r"""def compose_provider_text(text: str, *, skill_name: str = "", memory: str = "",
-                          lines: list[str] = (), review: bool | None = None) -> str:
-    provider_text = text or "Look at the attached images and tell me what you see."
-    if skill_name:
-        from ..bot.skill_output import run_hint
-        hint = run_hint(skill_name)
-        provider_text = (
-            f"Use the ComfyArt skill {skill_name!r} for this task: first call "
-            f"the comfyart MCP tool skill with action='read' and "
-            f"name={skill_name!r}, then follow those instructions."
-            + (f"\n{hint}" if hint else "")
-            + "\n\n"
-            + provider_text)
-    if lines:
-        provider_text += "\n\n" + "\n".join(lines)
-    if memory:
-        provider_text = memory + "\n\n" + provider_text
-    # #364: Agent Review (审核) — ON inserts post-image 审图思考; OFF skips it
-    if review is not None:
-        provider_text = f"[Review: {'ON' if review else 'OFF'}]\n\n" + provider_text
-    return provider_text
-"""
-
-
-def _main_compose():
-    """compose_provider_text as it was on the base, exec'd standalone (no package import)."""
-    ns: dict = {"__name__": "ComfyArt.api.bot_send", "__package__": "ComfyArt.api"}
-    exec(COMPOSE_PROVIDER_TEXT_BASE, ns)  # noqa: S102 — test harness
-    return ns["compose_provider_text"]
-
-
 def test_qa1_skill_and_empty_text_gets_neutral_line():
     from ComfyArt.api.bot_send import compose_provider_text
 
@@ -843,25 +811,38 @@ def test_qa1_skill_and_empty_text_gets_neutral_line():
         assert word not in SKILL_EMPTY_LINE.lower()
 
 
-def test_qa2_no_skill_and_empty_text_is_byte_identical_to_base():
+def test_qa2_no_skill_and_empty_text_preserves_image_prompt_and_review_policy():
     from ComfyArt.api.bot_send import compose_provider_text
 
-    base = _main_compose()
-    for kw in ({}, {"review": True}, {"review": False}, {"memory": "MEM", "lines": ["[ctx]"]}):
-        assert compose_provider_text("", **kw) == base("", **kw)
-    assert EMPTY_TEXT_LINE in compose_provider_text("")
-    assert SKILL_EMPTY_LINE not in compose_provider_text("")
+    assert compose_provider_text("") == EMPTY_TEXT_LINE
+    assert compose_provider_text("", review=True) == "[Review: ON]\n\n" + EMPTY_TEXT_LINE
+    assert compose_provider_text("", review=False) == (
+        "[Review: OFF]\n\n"
+        "After wait_generation delivers images or video, confirm only count and placement. "
+        "Skip visual commentary. Never present requested details as observed facts.\n\n" + EMPTY_TEXT_LINE
+    )
+    assert compose_provider_text("", memory="MEM", lines=["[ctx]"]) == "MEM\n\n" + EMPTY_TEXT_LINE + "\n\n[ctx]"
 
 
 def test_qa3_skill_and_text_is_not_rewritten():
     from ComfyArt.api.bot_send import compose_provider_text
+    from ComfyArt.bot.skill_output import run_hint
 
-    base = _main_compose()
-    for text in ("换成第二张图的T恤", "swap the top", " "):
-        for skill in ("clothing-swap", "studio-model", ""):
-            ours = compose_provider_text(text, skill_name=skill, review=True)
-            assert ours == base(text, skill_name=skill, review=True), (text, skill)
-            assert SKILL_EMPTY_LINE not in ours
+    for skill in ("clothing-swap", "studio-model", ""):
+        prefix = "[Review: ON]\n\n"
+        if skill:
+            prefix += (
+                f"Use the ComfyArt skill {skill!r} for this task: first call "
+                f"the comfyart MCP tool skill with action='read' and "
+                f"name={skill!r}, then follow those instructions."
+            )
+            if hint := run_hint(skill):
+                prefix += "\n" + hint
+            prefix += "\n\n"
+        for text in ("换成第二张图的T恤", "swap the top", " "):
+            actual = compose_provider_text(text, skill_name=skill, review=True)
+            assert actual == prefix + text
+            assert SKILL_EMPTY_LINE not in actual
 
 
 async def test_neutral_line_is_model_only_not_in_bubble_or_history(bot_client, fake_provider, monkeypatch):

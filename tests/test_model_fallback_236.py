@@ -68,9 +68,11 @@ def test_fallback_follows_the_133_table(action, args, failed, model, edit):
     assert ("edit_model" in choice) is edit
     if edit:
         assert choice["edit_model"] == model
-    note = __import__("ComfyArt.api.auto_models", fromlist=["note"]).note(choice)
-    assert note.startswith(f"用了 {model}，因为") and f"Used {model} because" in note
-    assert failed in note
+    am = __import__("ComfyArt.api.auto_models", fromlist=["note", "short_name"])
+    note = am.note(choice)
+    shown, failed_shown = am.short_name(model) or model, am.short_name(failed) or failed
+    assert note.startswith(f"用了 {shown}，因为") and f"Used {shown} because" in note
+    assert failed_shown in note and model not in note and failed not in note
 
 
 @pytest.mark.parametrize("action,args,failed", [
@@ -200,10 +202,12 @@ async def test_paid_failure_asks_then_uses_the_table_default(monkeypatch, page):
     models = [a.get("model") for a in _gens(page)]
     assert models == [SEEDREAM, FLARE]
     blob = "\n".join(json.dumps(m, ensure_ascii=False) for m in seen)
-    assert f"用了 {FLARE}，因为" in blob and f"Used {FLARE} because" in blob and SEEDREAM in blob
+    am = __import__("ComfyArt.api.auto_models", fromlist=["short_name"])
+    flare_s, seed_s = am.short_name(FLARE) or FLARE, am.short_name(SEEDREAM) or SEEDREAM
+    assert f"用了 {flare_s}，因为" in blob and f"Used {flare_s} because" in blob and seed_s in blob
     notes = [json.loads(e.text).get("model_choice", {}).get("note", "")
              for e in events if e.t == "tool_result" and e.text.startswith("{")]
-    assert any(n.startswith(f"用了 {FLARE}，因为") and f"Used {FLARE} because" in n and SEEDREAM in n for n in notes)
+    assert any(n.startswith(f"用了 {flare_s}，因为") and f"Used {flare_s} because" in n and seed_s in n and FLARE not in n and SEEDREAM not in n for n in notes)
 
 
 async def test_user_named_failure_switches_to_the_table_model(monkeypatch, page):
@@ -369,7 +373,10 @@ async def test_handler_submit_uses_fallback_and_names_it(page):
     out = await canvas.TOOLS["generate_image"]["handler"]({"prompt": PORTRAIT, "fallback_for": SEEDREAM})
     assert _gens(page)[0]["model"] == FLARE and "fallback_for" not in _gens(page)[0]
     note = out["model_choice"]["note"]
-    assert note.startswith(f"用了 {FLARE}，因为") and f"Used {FLARE} because" in note and SEEDREAM in note
+    am = __import__("ComfyArt.api.auto_models", fromlist=["short_name"])
+    flare_s, seed_s = am.short_name(FLARE) or FLARE, am.short_name(SEEDREAM) or SEEDREAM
+    assert note.startswith(f"用了 {flare_s}，因为") and f"Used {flare_s} because" in note and seed_s in note
+    assert FLARE not in note and SEEDREAM not in note
     assert "费用规则" in _cost_block_note(SEEDREAM, FLARE, "zh")
     assert "cost rules" in _cost_block_note(SEEDREAM, FLARE, "en")
 

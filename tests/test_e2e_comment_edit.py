@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from aiohttp import web
+from mock_image_upload import upload_image as mock_upload_image
 from aiohttp.test_utils import TestServer
 from PIL import Image, ImageDraw
 
@@ -25,7 +26,7 @@ pw = pytest.importorskip("playwright.async_api")
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "wavespeed_catalog_subset.json").read_text())
 ZH = json.loads((ROOT / "src/locales/zh.json").read_text())
-EDIT = "openai/gpt-image-2.5-sunburst/edit"
+EDIT = "openai/gpt-image-2.6-sunburst/edit"
 SAM = "wavespeed-ai/sam3-image"
 REAL_CURATED = wavespeed.load_curated
 SHOTS = Path("/tmp/pr195-shots")
@@ -145,11 +146,7 @@ async def app_url(mock_ws, monkeypatch):
         return web.FileResponse(p) if p.is_file() else web.Response(status=404)
 
     async def upload_image(r):
-        form = await r.post()
-        f, sub, kind = form["image"], form.get("subfolder", ""), form.get("type", "input")
-        (base / kind / sub).mkdir(parents=True, exist_ok=True)
-        (base / kind / sub / f.filename).write_bytes(f.file.read())
-        return web.json_response({"name": f.filename, "subfolder": sub, "type": kind})
+        return await mock_upload_image(r, base)
 
     async def wsock(r):
         s = web.WebSocketResponse()
@@ -192,7 +189,7 @@ async def page(app_url, tmp_path):
         await pg.wait_for_timeout(1500)
         if await pg.locator(".ca-modal").count():
             await pg.locator(".ca-modal button").nth(-2).click()
-        await pg.locator("input[type=file][accept*=image]").first.set_input_files(str(src))
+        await pg.locator(".ca-dock input[type=file][multiple]").set_input_files(str(src))
         await pg.locator(".tl-image").first.wait_for()
         await pg.wait_for_timeout(800)
         await pg.keyboard.press("Escape")

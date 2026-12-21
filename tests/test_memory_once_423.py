@@ -169,6 +169,9 @@ def test_locales_only_add_memory_retrieved_430():
         "home.skillsFavourites", "home.skillsExplore", "home.skillsPersonal",
         "home.skillsAuthorPersonal", "home.skillsCommunity", "home.skillsViews",
         "home.skills", "home.skillsCreate",
+        "referencePanel.addPurpose", "referencePanel.options", "referencePanel.placeOnCanvas",
+        "referencePanel.purpose", "referencePanel.purposePlaceholder", "referencePanel.removeFromChat",
+        "referencePanel.draftPosition",
         # #673: 隐藏技能的直显提示（旧链接/重新生成/试用）
         "skills.hiddenUnavailable",
         # #509: 配乐时长提示、空风格拦截、自定义配乐工作流文案（非记忆文案）
@@ -197,6 +200,10 @@ def test_locales_only_add_memory_retrieved_430():
         # #712: billed-with-no-image failure copy (not memory copy)
         "wsErr.noOutput", "wsErr.noOutputNoAmount", "wsErr.noTaskId", "wsErr.noTaskIdNoAmount", "wsErr.unregisteredModel",
         "wsErr.userRatioUnsupported",  # #994 own validation copy, not memory copy
+        "err.editableTextRequired",  # #1228 exact copy pinned by the packaging locale test
+        # #1293 review copy is covered by the same packaging check.
+        "chatMessage.optionReasons", "chatMessage.reviewArtboards", "chatMessage.inspectArtboard",
+        "chatMessage.fitArtboard", "chatMessage.selectedOptionReason", "chatMessage.unselectedOptionReason",
         "wsErr.timeout", "wsErr.timeoutNoAmount", "wsErr.taskRef",  # #712: 后台 -> 控制台, {0} carries the $
         # #825/#871: auto-pick pill reason prefix and skill-pin reason (not memory copy)
         "chatMessage.autoPickedPrefix", "chatMessage.skillPinnedModel",
@@ -240,9 +247,14 @@ def test_locales_only_add_memory_retrieved_430():
         "bot.angleSlotFailed", "bot.angleSlotWaiting",
         "bot.angleRetry", "bot.angleRetryFinal", "bot.angleRetryPreview",
     }
-    for p, v in (("src/locales/zh.json", "记忆已读取"), ("src/locales/en.json", "Memory retrieved")):
+    for p, v, billing_unknown in (
+        ("src/locales/zh.json", "记忆已读取", "扣费情况未知"),
+        ("src/locales/en.json", "Memory retrieved", "Billing unknown"),
+    ):
         cur = json.loads(_src(p))
         assert cur.pop("chatMessage.memoryRetrieved") == v
+        # #1144 added a separate Usage label; keep its copy and the memory pin exact.
+        assert cur.pop("settings.usageUnknownCost") == billing_unknown
         cur.pop("chatMessage.memoryUpdated")  # #441: › moved to an svg
         cur.pop("chatMessage.memoryUpdating", None)
         for k in allow:

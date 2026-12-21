@@ -2,7 +2,7 @@ import type { GeneratorShape } from './shapes/GeneratorShape'
 import { atom } from 'tldraw'
 
 import { api, loadModelPaths, readUserJson, writeUserJson } from './comfy'
-import { loadCloudModels, type CloudFeature } from './wavespeed'
+import { loadCloudModels, type CloudFeature, type DurationRange } from './wavespeed'
 import { CUSTOM_GENERATE, workflowConfigAtom } from './customWorkflows'
 import { lang, t } from './i18n'
 
@@ -36,6 +36,7 @@ export interface ModelDef {
   /** Schema enums and defaults (#95): the settings panel offers only these; switching models keeps what still fits. */
   ratios?: string[]
   durations?: number[]
+  durationRange?: DurationRange
   resolutions?: string[]
   maxImages?: number | null
   defaults?: Record<string, string | number>
@@ -106,7 +107,7 @@ async function useCloudImageModels() {
     const seen = new Set<string>()
     return names.flatMap((n) => byPickerOrder(all[n])).filter((m) => !seen.has(m.id) && seen.add(m.id)).map((m) => ({
       // reference-style row (#95 design): display name + one-line description; the raw id only in the tooltip
-      id: m.id, label: m.name || m.label, price: m.price, vendor: m.vendor, recommended: m.recommended, qualities: m.qualities, complexities: m.complexities, outputFormats: m.output_formats, ratios: m.aspect_ratios, durations: m.durations, resolutions: m.resolutions, maxImages: m.max_images, defaults: m.defaults, inputs: m.inputs, desc: m.blurb?.[lang] ?? '', about: m.desc || undefined, files: [], cloud: true, lora: null,
+      id: m.id, label: m.name || m.label, price: m.price, vendor: m.vendor, recommended: m.recommended, qualities: m.qualities, complexities: m.complexities, outputFormats: m.output_formats, ratios: m.aspect_ratios, durations: m.durations, durationRange: m.duration_range, resolutions: m.resolutions, maxImages: m.max_images, defaults: m.defaults, inputs: m.inputs, desc: m.blurb?.[lang] ?? '', about: m.desc || undefined, files: [], cloud: true, lora: null,
       // control: structure refs run on WaveSpeed control models (#80), so the ControlNet knobs show like upstream
       // #868: Krea 2 Turbo has no refs (upstream none). Optional cloud `image` is I2I only, not a picker ref.
       ...(video ? { video: true } : (m.id === 'wavespeed-ai/krea-v2/turbo' ? {} : { refs: 'qwen' as const, control: 'wavespeed' })),
@@ -150,10 +151,12 @@ export function installedModels(video: boolean): ModelDef[] {
   return video ? builtin : [...builtin, ...customModels()]
 }
 
-export function agentModels(video: boolean): ModelDef[] {
+export function agentModels(video: boolean, frameInput = false): ModelDef[] {
   const { auto, enabled } = modelPrefsAtom.get()
   // the feature default leads (#134) so fallbacks and "Auto off" start on it; the picker keeps its own order
-  const list = defaultFirst(video ? 'text_to_video' : 'text_to_image', installedModels(video))
+  // Fit an automatic frame job against the same feature that will receive it.
+  const feature = video ? (frameInput ? 'image_to_video' : 'text_to_video') : 'text_to_image'
+  const list = defaultFirst(feature, installedModels(video))
   const picked = auto ? list : list.filter((m) => enabled.includes(m.id))
   return picked.length ? picked : list.length ? list.slice(0, 1) : (video ? VIDEO_MODELS : IMAGE_MODELS).slice(0, 1)
 }

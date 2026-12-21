@@ -100,11 +100,38 @@ def test_truncation_marker_says_it_is_not_the_full_text_zh() -> None:
     assert "缩小查询范围" in out
 
 
+def test_canvas_pages_keep_whole_shapes_and_resume_before_browser_boundary():
+    shapes = [{"id": str(i), "name": "字" * 200} for i in range(42)]
+    offset = 0
+    while offset < len(shapes):
+        raw = json.dumps({"page": "p", "shapes": shapes[offset:], "next_offset": 42}, ensure_ascii=False)
+        result = cap_tool_result(raw, "get_canvas", {"offset": float(offset)}, "en")
+        page = json.loads(result)
+        assert len(result) <= TOOL_RESULT_CAP and page["next_offset"] > offset
+        assert page["shapes"] == shapes[offset:page["next_offset"]]
+        offset = page["next_offset"]
+
+
+def test_canvas_oversized_record_preserves_identity_and_reaches_next_shape():
+    raw = json.dumps({"page": "p", "selection": ["z" * 4500],
+                      "shapes": [{"id": "a", "url": "x" * 5000}, {"id": "b"}]})
+    page = json.loads(cap_tool_result(raw, "get_canvas", {}, "en"))
+    assert page["metadata_omitted"]
+    assert page["shapes"] == [{"id": "a", "details_omitted": True}, {"id": "b"}]
+
+
 def test_truncation_marker_on_a_skill_read_names_offset_and_limit() -> None:
     out = cap_tool_result("s" * (TOOL_RESULT_CAP + 321), "skill", {"action": "read", "id": "youtube-channel-banner"}, "en")
     assert "NOT the complete result" in out and "do not treat it as the full text" in out.lower()
     assert 'skill action="read"' in out and "offset=<chars already read>" in out and "limit=2500" in out
     assert "truncated 321 chars" in out
+
+
+@pytest.mark.parametrize("lang", ["en", "zh"])
+def test_truncation_continues_with_the_same_package_id_and_relative_path(lang) -> None:
+    args = {"action": "read", "id": "print-proof-2", "name": "Print proof", "path": "references/ink.txt"}
+    out = cap_tool_result("x" * (TOOL_RESULT_CAP + 1), "skill", args, lang)
+    assert 'id="print-proof-2" name="Print proof" path="references/ink.txt"' in out
 
 
 def test_truncation_marker_leaves_short_results_untouched() -> None:
@@ -126,16 +153,63 @@ def test_agent_guide_documents_paging() -> None:
 
 # --- repeat reads: one cache entry per path/page, and an explicit recovery note -----------
 
+@pytest.mark.parametrize("action", ["list", "resources", "read"])
+@pytest.mark.parametrize("ordered", [True, False], ids=["continuous", "skipped-page"])
+async def test_agent_does_not_stop_on_a_verified_skill_page_sequence(monkeypatch, store, ordered, action) -> None:
+    from tests.test_agent_budget_391 import Rig, calls, reply, stop_of
+
+    resource = {"id": "website-pack", "path": "page.html"}
+    if action != "read":
+        resource = {"id": "website-pack"} if action == "resources" else {}
+    offsets = [0, 3, 6, 9, 12] if ordered else [0, 6, 9, 12, 15]
+    total = offsets[-1] + 3
+
+    def read_page(name, args, _):
+        assert name == "skill" and args["action"] == action
+        offset = args["offset"]
+        end = offset + 3
+        if action != "read":
+            key, field = ("skills", "id") if action == "list" else ("resources", "path")
+            return json.dumps({**resource, key: [{field: str(i)} for i in range(offset, end)],
+                               "has_more": end < total, "next_offset": end if end < total else None})
+        return json.dumps({**resource, "content": "A🌿", "offset": offset, "total_chars": total,
+                           "has_more": end < total, "next_offset": end if end < total else None})
+
+    selector = {**resource, "id": "Website-Pack"} if resource else {}
+    script = [calls(("skill", {**selector, "action": action, "offset": offset})) for offset in offsets]
+    rig = Rig(monkeypatch, [*script, reply("Read the whole template")], store=store, mcp=read_page)
+    result, _ = await rig.send("Read the installed website template.")
+    assert [args["offset"] for _, args in rig.mcp] == offsets
+    assert stop_of(result)["reason" if ordered else "sub"] == ("done" if ordered else "same_tool")
+
+
 def test_skill_read_cache_key_separates_pages_paths_and_limits() -> None:
     base = {"action": "read", "id": "YouTube-Channel-Banner"}
     first = _skill_read_key("skill", base)
-    assert first == _skill_read_key("skill", {"action": "read", "id": "youtube-channel-banner"})
+    assert first == _skill_read_key("skill", {"id": "YouTube-Channel-Banner", "action": "read"})
+    assert first != _skill_read_key("skill", {"action": "read", "name": "YouTube-Channel-Banner"})
+    assert first != _skill_read_key("skill", {**base, "offset": 0})
     assert first != _skill_read_key("skill", {**base, "offset": 3000})
     assert first != _skill_read_key("skill", {**base, "path": "reference.md"})
     assert first != _skill_read_key("skill", {**base, "limit": 100})
     assert first != _skill_read_key("skill", {**base, "offset": 3000, "limit": 100})
     assert _skill_read_key("skill", {"action": "list"}) == ""
     assert _skill_read_key("ask_user", base) == ""
+
+
+@needs_node
+def test_case_distinct_imports_keep_their_file_pages_and_cache_entries() -> None:
+    page = {"action": "read", "path": "reference.md", "offset": 0, "limit": 9}
+    names = ["Case Study", "case study"]
+    ids = ["case-960", "case-960-2"]
+    for result, name, skill_id, text in zip(
+        report()["caseDistinctPacks"], names, ids, ["Uppercase", "Lowercase"], strict=True,
+    ):
+        expected = {"id": skill_id, "name": name, "path": page["path"], "content": text}
+        assert {key: result["byName"][key] for key in expected} == expected
+        assert result["byName"] == result["byId"]
+    assert _skill_read_key("skill", {**page, "name": names[0]}) != _skill_read_key("skill", {**page, "name": names[1]})
+    assert _skill_read_key("skill", {**page, "id": ids[0]}) != _skill_read_key("skill", {**page, "id": ids[1]})
 
 
 @pytest.fixture
@@ -177,6 +251,42 @@ ANSWERED = {"status": "answered", "selected": ["A"], "other_text": "",
 def _tool_messages(rig) -> list[str]:
     return [m["content"] for req in rig.requests for m in req
             if m.get("role") == "tool" and isinstance(m.get("content"), str)]
+
+
+@needs_node
+async def test_same_name_zip_resources_do_not_share_run_cache(monkeypatch, store) -> None:
+    from tests.test_agent_budget_391 import Rig, calls, reply
+
+    first, second = report()["imported"]
+    assert [item["result"]["id"] for item in (first, second)] == ["print-proof", "print-proof-2"]
+    assert [item["result"]["content"] for item in (first, second)] == ["Cobalt ink", "Vermilion ink"]
+    results = {item["args"]["id"]: item["result"] for item in (first, second)}
+    rig = Rig(monkeypatch, [calls(("skill", first["args"])), calls(("skill", second["args"])), reply("Done")],
+              store=store, mcp=lambda name, args, _: json.dumps(results[args["id"]]))
+    await rig.send("Compare the inks in the two imported print proof skills.")
+    assert [args["id"] for name, args in rig.mcp if name == "skill"] == ["print-proof", "print-proof-2"]
+    assert any("Vermilion ink" in msg for msg in _tool_messages(rig))
+
+
+async def test_read_after_skill_save_in_same_batch_uses_new_body(monkeypatch, store) -> None:
+    from tests.test_agent_budget_391 import Rig, calls, reply
+
+    read = {"action": "read", "id": "print-proof"}
+    save = {"action": "save", "id": "print-proof", "instructions": "UPDATED-BODY"}
+    body = "OLD-BODY"
+
+    def mcp(name, args, _):
+        nonlocal body
+        if args["action"] == "save":
+            body = args["instructions"]
+            return json.dumps({"saved": "Print proof", "id": args["id"]})
+        return json.dumps({"id": args["id"], "instructions": body})
+
+    rig = Rig(monkeypatch, [calls(("skill", read)), calls(("skill", save), ("skill", read)), reply("Done")],
+              store=store, mcp=mcp)
+    await rig.send("Update my print proof skill and verify its new instructions.")
+    assert [args["action"] for name, args in rig.mcp if name == "skill"] == ["read", "save", "read"]
+    assert any('"instructions": "UPDATED-BODY"' in msg for msg in _tool_messages(rig))
 
 
 async def test_reading_the_next_page_is_not_a_cached_replay(monkeypatch, store) -> None:
@@ -262,3 +372,47 @@ async def test_tool_error_result_is_marked_as_a_failed_step(monkeypatch, store) 
     _res, events = await rig.send("问用户")
     tr = next(e for e in events if e.t == "tool_result" and e.name == "ask_user")
     assert tr.is_error is True and "prompt is required" in tr.text
+
+
+def test_short_bundle_discovery_advances_without_claiming_canvas_outputs():
+    from ComfyArt.bot.run_budget import ProgressTracker, StepObservation
+
+    tracker = ProgressTracker()
+    skill = {"id": "print-proof"}
+    plan, image = {"path": "plan.json"}, {"path": "poster.png"}
+    last = {"has_more": False, "next_offset": None}
+    steps = [
+        ({"action": "list"}, {**last, "skills": [skill]}),
+        ({"action": "read", **skill}, {**skill, "instructions": "Follow plan.json"}),
+        ({"action": "resources", **skill}, {**last, **skill, "resources": [plan, image]}),
+        ({"action": "read", **skill, **plan}, {**skill, **plan, "content": "Use poster.png"}),
+        ({"action": "read", **skill, **image}, {**skill, **image, "skill_image": {**skill, **image}}),
+    ]
+    for step, (args, result) in enumerate(steps, 1):
+        obs = StepObservation("skill", "skill\x00" + json.dumps(args), json.dumps(result))
+        assert tracker.observe(step, [obs]) is None
+        assert tracker.same_tool_run == 0 and not tracker.seen_artifacts
+    tracker.observe(6, [StepObservation("skill", 'skill\x00{"action":"save"}', '{"saved":"Proof"}')])
+    assert not tracker.skill_read_cursors
+
+
+def test_long_wait_preserves_batch_receipts_and_goal_counts():
+    from ComfyArt.bot.self_check import check
+
+    ids = ["a", "b", "c", "d"]
+    results = [{"id": key, "status": "done", "label": "稿" + key, "prompt": key * 1200,
+                "shapes": ["shape:" + key], "urls": [key + ".png"],
+                "delivered_size": {"width": 2560, "height": 1440}} for key in reversed(ids)]
+    results[1].update(status="error", error="failed", shapes=[], urls=[])
+    data = {"results": results, "refs_hint": "review the actual images"}
+    text = cap_tool_result(json.dumps(data), "wait_generation", {}, "zh")
+    assert len(text) <= TOOL_RESULT_CAP
+    for row in results:
+        del row["prompt"]
+        row["prompt_omitted"] = True
+    assert json.loads(text) == data
+    blocks = [{"type": "tool_use", "name": "generate_image", "input": {"count": 4}},
+              {"type": "tool_result", "name": "generate_image", "text": json.dumps({"ids": ids})},
+              {"type": "tool_result", "name": "wait_generation", "text": text}]
+    sc = check("生成四张海报", blocks)
+    assert (sc.generated, sc.placed, sc.pending, sc.missing) == (3, 3, 0, 1)

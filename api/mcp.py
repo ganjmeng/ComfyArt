@@ -53,9 +53,10 @@ def _tool_visible(name: str) -> bool:
     return name not in bot_tools.TOOLS or bool(BOT_CHAT_ID.get())
 
 
-def _payload_to_content(payload) -> list[dict]:
+def _payload_to_content(payload, *, compact: bool = False) -> list[dict]:
     images = payload.pop("_images", None) if isinstance(payload, dict) else None
-    blocks = [{"type": "text", "text": json.dumps(payload, ensure_ascii=False, default=str)}]
+    separators = (",", ":") if compact else None
+    blocks = [{"type": "text", "text": json.dumps(payload, ensure_ascii=False, default=str, separators=separators)}]
     for img in images or []:
         blocks.append({"type": "image", "data": img["data"], "mimeType": img.get("mime", "image/png")})
     return blocks
@@ -89,6 +90,8 @@ def _wrap_paid_handler(name: str, original):
         if staged_result is not None:
             return staged_result
         refused = paid_guard.before_call(chat_id, name, arguments, external=external)
+        if isinstance(refused, dict):
+            return refused
         if refused:
             raise paid_guard.PaidRefused(refused)
         payload = await original(arguments)
@@ -134,13 +137,16 @@ async def _tools_call(params: dict, *, external: bool = False) -> dict | None:
         return {"content": _payload_to_content(staged_result), "isError": False}
     # Paid handlers are also wrapped for direct calls; use _paid_inner here to avoid double-counting.
     refused = paid_guard.before_call(chat_id, name, arguments, external=external) if chat_id else None
+    if isinstance(refused, dict):
+        return {"content": _payload_to_content(refused), "isError": False}
     if refused:
         return {"content": [{"type": "text", "text": refused}], "isError": True}
     try:
         payload = await _handler_inner(spec)(arguments)
         if chat_id:
             paid_guard.after_call(chat_id, name, arguments, payload, True)
-        content = _payload_to_content(payload)
+        # Keep more layer records within the planner's tool-result budget.
+        content = _payload_to_content(payload, compact=name == "get_canvas")
         if external and chat_id:
             content = paid_guard.clip_external_screenshots(chat_id, content)
         return {"content": content, "isError": False}

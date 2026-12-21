@@ -15,6 +15,9 @@ from pathlib import Path
 import pytest
 
 from conftest import write_settings
+from skill_media_fixture import (
+    THUMBNAIL_FILE, THUMBNAIL_URL, assert_skill_image, capture_skill_media, route_skill_media,
+)
 from test_e2e_comment_edit import app_url, mock_ws  # noqa: F401  (fixtures)
 from test_skills_hide_673 import HIDDEN, MAIN_ORDER_40
 
@@ -119,6 +122,16 @@ async def test_live_home_and_skills_regression_20(app_url, lang, theme):  # noqa
                 await card.scroll_into_view_if_needed()
                 await card.hover()
                 await card.get_by_test_id("skills-card-try").click()
+                if sid == "taobao-product":
+                    from tests.packaging_plaza_e2e import back_to_skills_wall
+
+                    chip = pg.get_by_test_id("composer-skill-chip")
+                    await chip.wait_for(timeout=20000)
+                    assert "淘宝商品视觉" in await chip.inner_text()
+                    assert await pg.locator('[data-testid="skill-run-dialog"][data-skill="taobao-product"]').count() == 0
+                    await _shot(pg, f"skill-composer-{sid}-{lang}-{theme}")
+                    await back_to_skills_wall(pg)
+                    continue
                 dlg = pg.locator(f'[data-testid="skill-run-dialog"][data-skill="{sid}"]')
                 await dlg.wait_for(timeout=10000)
                 await _assert_template_label(pg, dlg, lang)
@@ -220,6 +233,7 @@ async def test_thumbnail_upgrade_skill_regression(app_url, fake_agent, lang, the
     """#644 scope: upgrade regression for `thumbnail` ONLY (not poster/brand)."""
     async with pw.async_playwright() as p:
         browser, pg = await _page(p, lang, theme)
+        await route_skill_media(pg, {THUMBNAIL_URL: THUMBNAIL_FILE})
         errors: list[str] = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
         await pg.goto(app_url)
@@ -228,8 +242,8 @@ async def test_thumbnail_upgrade_skill_regression(app_url, fake_agent, lang, the
         await pg.get_by_test_id("skills-chip-social").click()
         card = pg.locator('[data-testid="skills-wall"] [data-testid="skills-wall-card"][data-skill="cover-design-director"]')
         await card.wait_for()
-        src = await card.locator("img, video").first.get_attribute("src") or ""
-        assert "643/wash/thumbnail/" in src, src                    # live cover from the #643 wash pin
+        await assert_skill_image(card.get_by_test_id("skills-card-cover"), THUMBNAIL_URL, (1600, 898))
+        await capture_skill_media(card, f"644-thumbnail-{lang}-{theme}")
         await card.hover()
         await card.get_by_test_id("skills-card-try").click()
         # #1064 plazaComposerDefault: Try goes to composer chip + brief, not SkillRunDialog.

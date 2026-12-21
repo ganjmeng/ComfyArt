@@ -2,6 +2,7 @@
 // Prints one JSON report: paging a long built-in skill, a long bundled file, a short read, and
 // the 4000-char tool-result cap. No WaveSpeed, no LLM.
 import { setLang } from '../i18n_stub'
+import { strToU8, zipSync } from 'fflate'
 import * as S from '../../../src/skills'
 
 const YT = 'youtube-channel-banner'
@@ -73,6 +74,35 @@ async function main() {
   // a missing path still names the real files (no silent empty read)
   await S.saveSkill({ id: 'paged960b', name: 'Paged B', instructions: 'body', files: { 'notes.md': 'n' }, custom: true } as any)
   out.missingPath = await safe(() => S.skillTool({ action: 'read', id: 'paged960b', path: 'reference.md' }))
+
+  // Two independently imported packages may have the same name and the same relative path.
+  const name = 'Print proof'
+  const relativePath = 'references/ink.txt'
+  const imported = []
+  for (const color of ['Cobalt', 'Vermilion']) {
+    const zip = zipSync({
+      'print-proof/SKILL.md': strToU8(`---\nname: ${name}\n---\n\nRead ${relativePath} first.`),
+      [`print-proof/${relativePath}`]: strToU8(`${color} ink`),
+    })
+    const { skill } = await S.importZip(new File([zip], 'print-proof.zip'))
+    const args = { action: 'read', id: skill.id, name, path: relativePath }
+    imported.push({ args, result: await S.skillTool(args) })
+  }
+  out.imported = imported
+
+  const caseDistinctPacks = []
+  for (const [name, body] of [['Case Study', 'Uppercase package reference'], ['case study', 'Lowercase package reference']]) {
+    const zip = zipSync({
+      'case-960/SKILL.md': strToU8(`---\nname: ${name}\n---\nSkill instructions`),
+      'case-960/reference.md': strToU8(body),
+    })
+    const { skill } = await S.importZip(new File([zip], 'case-960.zip'))
+    const page = { action: 'read', path: 'reference.md', offset: 0, limit: 9 }
+    const byName = await S.skillTool({ ...page, name })
+    const byId = await S.skillTool({ ...page, id: skill.id })
+    caseDistinctPacks.push({ byName, byId })
+  }
+  out.caseDistinctPacks = caseDistinctPacks
 
   console.log(JSON.stringify(out))
 }

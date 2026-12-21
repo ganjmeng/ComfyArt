@@ -1,0 +1,158 @@
+import { react, transact, type Editor } from 'tldraw'
+
+import { availableDraftReferences, draftAtom, looseRefsAtom, type LooseRef } from './agent'
+import { chatIdAtom } from './bot'
+import { dedupeLooseRefs, isSkillLinkRestoreActive } from './home/skillLinkRestore'
+import { t } from './i18n'
+import { readLocal } from './localPrefs'
+import { currentProject } from './notices'
+import { projectReferences, referenceKey, referenceName, type ProjectReference } from './projectReferences'
+import { attachSkill, loadSkills, skillAtom, skillNoticeAtom, withPreset } from './skills'
+
+interface SavedReferenceDraft {
+  skillId?: string
+  presetId?: string
+  text: string
+  refs: { key: string; src: string }[]
+}
+
+const draftKey = (project: string, chat: string | null) =>
+  `comfyart.projectReferenceDraft.${JSON.stringify([readLocal('Comfy.userId'), project, chat])}`
+
+function storage(): Storage | null {
+  try { return sessionStorage } catch { return null }
+}
+
+function preparedDraftRefs(loose: LooseRef[], prepared: ProjectReference[]) {
+  return availableDraftReferences(loose, prepared).flatMap((ref) =>
+    ref.referenceKey ? [{ key: ref.referenceKey, src: ref.src }] : [])
+}
+
+function loadDraft(store: Storage, key: string, prepared: ProjectReference[]) {
+  try {
+    const saved = JSON.parse(store.getItem(key) ?? 'null') as SavedReferenceDraft | null
+    if (!saved || !Array.isArray(saved.refs) || typeof saved.text !== 'string') return null
+    const byKey = new Map(prepared.map((ref) => [referenceKey(ref), ref]))
+    const refs = dedupeLooseRefs(saved.refs.flatMap((entry): LooseRef[] => {
+      const ref = byKey.get(entry?.key)
+      if (!ref || ref.src !== entry.src) return []
+      return [{ src: ref.src, name: referenceName(ref), referenceKey: referenceKey(ref) }]
+    }))
+    if (!refs.length) {
+      store.removeItem(key)
+      return null
+    }
+    return { text: saved.text, refs, skillId: saved.skillId, presetId: saved.presetId }
+  } catch { return null }
+}
+
+/** Track ordinary prepared-reference drafts after the project and its handoff have loaded. */
+export function startProjectReferenceDraft(editor: Editor, project: string, restoreOnEntry: boolean) {
+  const store = storage()
+  if (!store) return () => {}
+  let activeKey: string | undefined
+  let hasSavedDraft = false
+
+  let pending: object | null = null
+  const stop = react('project reference draft', () => {
+    const key = draftKey(project, chatIdAtom.get())
+    const text = draftAtom.get()
+    const loose = looseRefsAtom.get()
+    const skill = skillAtom.get()
+    const prepared = projectReferences(editor)
+    if (isSkillLinkRestoreActive(store, project)) {
+      pending = null
+      activeKey = key
+      hasSavedDraft = false
+      return
+    }
+
+    if (activeKey !== key) {
+      pending = null
+      const replacingHandoff = !activeKey && !restoreOnEntry
+      const saved = activeKey || restoreOnEntry ? loadDraft(store, key, prepared) : null
+      const replace = saved !== null || hasSavedDraft
+      activeKey = key
+      hasSavedDraft = saved !== null || replacingHandoff
+      if (replace) {
+        const other = loose.filter((ref) => !ref.referenceKey)
+        const apply = (draft: typeof saved, selected: typeof skill) => transact(() => {
+          draftAtom.set(draft?.text ?? '')
+          looseRefsAtom.set([...other, ...(draft?.refs ?? [])])
+          attachSkill(selected)
+        })
+        if (!saved?.skillId) return apply(saved, null)
+        // Restore the whole selection together. Never send the text while the exact
+        // installed Skill is still loading, or replace a newer selection after a switch.
+        const request = pending = {}
+        apply(null, null)
+        void loadSkills().then((skills) => skills.find((item) => item.id === saved.skillId))
+          .catch(() => undefined).then((found) => {
+            if (pending !== request || currentProject() !== project || key !== draftKey(project, chatIdAtom.get())) return
+            pending = null
+            const fresh = loadDraft(store, key, projectReferences(editor))
+            if (!fresh) return
+            apply(fresh, found ? withPreset(found, fresh.presetId) : null)
+            if (!found) skillNoticeAtom.set(t('skillsDialog.notFound', saved.skillId!))
+          })
+        return
+      }
+    }
+
+    if (pending && !text && !skill && !loose.some((ref) => ref.referenceKey)) return
+    pending = null
+    const refs = preparedDraftRefs(loose, prepared)
+    try {
+      if (refs.length) store.setItem(key, JSON.stringify({ text, refs, skillId: skill?.id, presetId: skill?.activePreset } satisfies SavedReferenceDraft))
+      else if (hasSavedDraft) store.removeItem(key)
+    } catch { /* Storage can be unavailable or full. */ }
+    hasSavedDraft = refs.length > 0
+  })
+  return () => { pending = null; stop() }
+}
+
+/** Keep a failed send in the draft scope it came from, even after chat navigation. */
+export function captureReferenceDraftRecovery(editor: Editor, text: string, loose: LooseRef[]) {
+  const refs = preparedDraftRefs(loose, projectReferences(editor))
+  if (!refs.length) return null
+  const skill = skillAtom.get()
+  const project = currentProject()
+  const chat = chatIdAtom.get()
+  const key = draftKey(project, chat)
+  const sameProject = () => project === currentProject() && key === draftKey(project, chat)
+  const isCurrent = () => sameProject() && chatIdAtom.get() === chat
+  return {
+    isCurrent,
+    restore() {
+      if (!sameProject()) return
+      if (isCurrent()) {
+        if (!draftAtom.get() && !looseRefsAtom.get().length && !skillAtom.get()) {
+          transact(() => {
+            draftAtom.set(text)
+            looseRefsAtom.set(loose)
+            attachSkill(skill)
+          })
+        }
+        return
+      }
+      const store = storage()
+      try {
+        if (store && !store.getItem(key)) store.setItem(key, JSON.stringify({ text, refs, skillId: skill?.id, presetId: skill?.activePreset } satisfies SavedReferenceDraft))
+      } catch { /* Storage can be unavailable or full. */ }
+    },
+  }
+}
+
+/** An explicit New Chat starts a clean unbound reference draft. */
+export function discardUnboundReferenceDraft(project: string) {
+  const store = storage()
+  if (!store || isSkillLinkRestoreActive(store, project)) return
+  try { store.removeItem(draftKey(project, null)) } catch { /* Storage unavailable. */ }
+  const loose = looseRefsAtom.get()
+  if (chatIdAtom.get() !== null || !loose.some((ref) => ref.referenceKey)) return
+  transact(() => {
+    draftAtom.set('')
+    attachSkill(null)
+    looseRefsAtom.set(loose.filter((ref) => !ref.referenceKey))
+  })
+}

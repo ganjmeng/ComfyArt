@@ -20,12 +20,17 @@ export interface AskQuestion {
   defaults?: string[]
   page?: number
   placeholder?: string
+  collect_option_reasons?: boolean
+  reviewed_artboards?: boolean
 }
-export type AskAnswers = Record<string, { selected: string[]; other_text?: string }>
+export type AskAnswer = { selected: string[]; other_text?: string; option_reasons?: Record<string, string> }
+export type AskAnswers = Record<string, AskAnswer>
 export interface BotBlock {
   type: string
   text?: string
   name?: string
+  skill_id?: string
+  notes?: string
   input?: Record<string, any>
   id?: string
   status?: string
@@ -137,8 +142,12 @@ export const TOOL_LABELS: Record<string, string> = {
   create_slides: t('bot.createPpt'),
   add_text: t('bot.addText'),
   add_shape: t('bot.addShape'),
+  add_gradient_shape: t('bot.addShape'),
   create_frame: t('bot.createArtboard'),
+  place_image: t('skillsDialog.addImage'),
+  export_artboard: t('frameToolbar.exportArtboard'),
   update_shapes: t('bot.adjustElements'),
+  style_text: t('bot.adjustElements'),
   delete_shapes: t('bot.deleteElements'),
   focus: t('bot.locateElements'),
   memory: t('common.memory'),
@@ -334,7 +343,7 @@ async function ensureChat(): Promise<BotChat> {
   return chat
 }
 
-export interface SendInput { text: string; refs: { id: string; src: string; name: string; kind: 'image' | 'video' | 'audio'; transcript?: string }[]; docs: { src: string; name: string }[]; kits: { name: string; description: string; images: string[] }[]; skill?: string; /** #978: the selected template's interpolated prompt (message-body chain; unset = no template) */ preset?: { id: string; prompt: string }; /** #491: display-only chip (e.g. 技能创建器) — shown in the bubble, never sent as a skill to read */ chip?: string; memory?: string; context?: string; /** #388 turn mode (interactive|unattended); not chat auto|ask */ run_mode?: 'interactive' | 'unattended' }
+export interface SendInput { text: string; refs: { id: string; src: string; name: string; kind: 'image' | 'video' | 'audio'; transcript?: string; notes?: string }[]; docs: { src: string; name: string }[]; kits: { name: string; description: string; images: string[] }[]; skill?: string; skill_id?: string; /** #978: the selected template's interpolated prompt (message-body chain; unset = no template) */ preset?: { id: string; prompt: string }; /** #491: display-only chip (e.g. 技能创建器) — shown in the bubble, never sent as a skill to read */ chip?: string; memory?: string; context?: string; /** #388 turn mode (interactive|unattended); not chat auto|ask */ run_mode?: 'interactive' | 'unattended' }
 
 export async function sendMessage(input: SendInput) {
   const chat = await ensureChat()
@@ -359,6 +368,18 @@ export async function continueRun(runId: string, lang: string) {
 /** Capture before opening a quote: switching chats must not redirect an approval. */
 export function quoteAnswer(askId: string) {
   return createQuoteAnswer(currentChat()?.id ?? null, askId, (path, body) => json(path, send(body)))
+}
+
+export async function reviewedOptionImage(chatId: string, askId: string, optionId: string, signal: AbortSignal, questionId?: string) {
+  const path = `/comfyart/bot/chats/${encodeURIComponent(chatId)}/asks/${encodeURIComponent(askId)}/review-image`
+  const query = new URLSearchParams({ option_id: optionId })
+  if (questionId !== undefined) query.set('question_id', questionId)
+  const res = await api(`${path}?${query}`, { signal, cache: 'no-store' })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(wsBodyError(body, t('err.requestFailed', res.status)))
+  }
+  return res.blob()
 }
 
 export async function answerAsk(askId: string, selected: string[], other: string, answers?: AskAnswers) {

@@ -25,9 +25,13 @@ def parse_refs(raw) -> list[dict]:
     for i, item in enumerate(raw):
         if not isinstance(item, dict) or not isinstance(item.get("src"), str):
             raise ValueError(f"refs[{i}] needs src")
-        refs.append({"id": str(item.get("id") or ""), "src": item["src"], "name": str(item.get("name") or ""),
-                     "kind": item.get("kind") if item.get("kind") in ("video", "audio") else "image",
-                     "transcript": str(item.get("transcript") or "")})
+        ref = {"id": str(item.get("id") or ""), "src": item["src"], "name": str(item.get("name") or ""),
+               "kind": item.get("kind") if item.get("kind") in ("video", "audio") else "image",
+               "transcript": str(item.get("transcript") or "")}
+        notes = item.get("notes")
+        if ref["kind"] == "image" and isinstance(notes, str) and notes.strip():
+            ref["notes"] = notes.strip()[:1000]
+        refs.append(ref)
     return refs
 
 
@@ -81,22 +85,26 @@ async def prepare_attachments(refs: list[dict], kits: list[dict], docs: list[dic
         images = images[:max(0, ATTACH_MAX_COUNT - len(attachments))] if page_images else []
         attachments += images
         doc_lines.append(document_line(d["name"], d["src"], text, pages, len(images)))
-    skipped = []
-    for src in [src for k in kits for src in k["images"]][:max(0, ATTACH_MAX_COUNT - len(attachments))]:
-        try:
-            attachments.append(await asyncio.to_thread(render_attachment, src))
-        except (ImageUnreadable, PlannerPixelOverflow, *MEDIA_ERRORS):
-            skipped.append(src)
-    # #422: same Attached-lines (shape id) that history replay emits via format_ref_lines
     lines = format_ref_lines(refs, sheet_frames=SHEET_FRAMES)
+    if len(visual_refs(refs)) > ATTACH_MAX_COUNT:
+        lines.append(f"[Only the first {ATTACH_MAX_COUNT} visual references are attached; look at the rest with view_canvas.]")
     lines += doc_lines
-    for k in kits:
-        lines.append(f"[Referenced asset: {k['description'] or k['name']}. Its {len(k['images'])} image(s) are attached after the canvas images; pass their URLs as refs to follow them.]"
-                     + "".join(f"\n  - {src}" for src in k["images"]))
-    if len(visual_refs(refs)) + sum(len(k["images"]) for k in kits) > ATTACH_MAX_COUNT:
-        lines.append(f"[Only the first {ATTACH_MAX_COUNT} images are attached; look at the rest with view_canvas.]")
-    if skipped:
-        lines.append(f"[These asset images could not be attached: {', '.join(skipped)}]")
+    # Limit decode attempts even when an asset fails. Number only actual previews.
+    attempts_left = ATTACH_MAX_COUNT - len(attachments)
+    for kit in kits:
+        entries = [f"[Referenced asset: {kit['description'] or kit['name']}. Pass image URLs as refs to follow them.]"]
+        for src in kit["images"]:
+            if not attempts_left:
+                entries.append(f"  - not attached (limit): {src}")
+                continue
+            attempts_left -= 1
+            try:
+                attachments.append(await asyncio.to_thread(render_attachment, src))
+            except (ImageUnreadable, PlannerPixelOverflow, *MEDIA_ERRORS):
+                entries.append(f"  - could not be attached: {src}")
+            else:
+                entries.append(f"  - attached image {len(attachments)}: {src}")
+        lines.append("\n".join(entries))
     return attachments, lines
 
 
@@ -120,28 +128,34 @@ def parse_preset_id(raw) -> str:
     return pid.strip()[:80] if isinstance(pid, str) else ""
 
 
-def compose_provider_text(text: str, *, skill_name: str = "", memory: str = "",
+def compose_provider_text(text: str, *, skill_name: str = "", skill_id: str = "", memory: str = "",
                           lines: list[str] = (), review: bool | None = None,
+                          has_non_image_inputs: bool = False,
                           ref_image: bytes | None = None, preset_prompt: str = "",
                           preset_id: str = "") -> str:
     # #911: a selected skill with no typed text gets a neutral, model-only line
     # (no image-content words) so the skill runs instead of a describe-and-stop.
-    # No skill + empty text keeps the original line; typed text is never rewritten.
+    # Keep the original image-only prompts and never rewrite typed text.
     # Kept inside this function: some tests exec it standalone.
     # #905: ref_image is forwarded to run_hint so a before-after lock can follow the card.
+    selected_skill = skill_id or skill_name
     if text:
         provider_text = text
-    elif skill_name:
+    elif has_non_image_inputs:
+        provider_text = ("Process the attached materials with the selected skill." if selected_skill
+                         else "Summarize the attached materials.")
+    elif selected_skill:
         provider_text = "Process the attached images with the selected skill."
     else:
         provider_text = "Look at the attached images and tell me what you see."
-    if skill_name:
+    if selected_skill:
         from ..bot.skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START, run_hint
-        hint = run_hint(skill_name, text or "", ref_image, preset_id=preset_id)
+        hint = run_hint(selected_skill, text or "", ref_image, preset_id=preset_id)
+        lookup_key = "id" if skill_id else "name"
         provider_text = (
-            f"Use the ComfyArt skill {skill_name!r} for this task: first call "
+            f"Use the ComfyArt skill {selected_skill!r} for this task: first call "
             f"the comfyart MCP tool skill with action='read' and "
-            f"name={skill_name!r}, then follow those instructions."
+            f"{lookup_key}={selected_skill!r}, then follow those instructions."
             + (f"\n{hint}" if hint else "")
             # #978: the template the user selected is part of this run's task, not display-only. It arrives
             # already interpolated by the client (values of this run); the base skill remains the read payload.
@@ -155,6 +169,11 @@ def compose_provider_text(text: str, *, skill_name: str = "", memory: str = "",
     if memory:
         provider_text = memory + "\n\n" + provider_text
     # #364: Agent Review (审核) — ON inserts post-image 审图思考; OFF skips it
+    if review is False:
+        provider_text = (
+            "After wait_generation delivers images or video, confirm only count and placement. "
+            "Skip visual commentary. Never present requested details as observed facts.\n\n" + provider_text
+        )
     if review is not None:
         provider_text = f"[Review: {'ON' if review else 'OFF'}]\n\n" + provider_text
     return provider_text

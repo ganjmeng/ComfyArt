@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useEditor, useValue, type TLVideoShape } from 'tldraw'
 
 import * as actions from '../actions'
@@ -6,6 +6,7 @@ import { genInfoOf, remix } from '../generate'
 import { DURATIONS } from '../genOptions'
 import { VIDEO_TARGETS } from '../videoGraphs'
 import { Icons } from './icons'
+import { EDGE, selectionToolbarPosition } from './panelPlace'
 import { Popover } from './Popover'
 import { useElementSize, useOnlySelected, useSelectionRect, type ScreenRect } from './selection'
 import { videoEditorAtom } from './VideoEditor'
@@ -13,9 +14,6 @@ import { t } from '../i18n'
 import { isEnter } from './keys'
 import { useEscape } from './escape'
 import { homeToolAtom } from '../home/handoff'
-
-const GAP = 22
-const EDGE = 8
 
 type Mode = 'extend'
 type Err = (msg: string) => void
@@ -74,13 +72,9 @@ export function VideoToolbar({ onError }: { onError: Err }) {
   const shape = useOnlySelected<TLVideoShape>('video')
   const rect = useSelectionRect()
   const bar = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
+  const size = useElementSize(bar, { w: 0, h: 44 })
   const [mode, setMode] = useState<Mode | null>(null)
   const [upscale, setUpscale] = useState(false)
-
-  useLayoutEffect(() => {
-    if (bar.current) setWidth(bar.current.offsetWidth)
-  })
 
   useEffect(() => setMode(null), [shape?.id])
 
@@ -101,10 +95,7 @@ export function VideoToolbar({ onError }: { onError: Err }) {
 
   if (mode === 'extend') return <ExtendPanel shape={shape} rect={rect} onClose={() => setMode(null)} onError={onError} />
 
-  const host = editor.getContainer().getBoundingClientRect()
-  const left = Math.min(Math.max((rect.l + rect.r) / 2 - width / 2, EDGE), host.width - width - EDGE)
-  let top = rect.t - GAP - 44
-  if (top < EDGE) top = rect.b + GAP
+  const { left, top } = selectionToolbarPosition(editor.getContainer(), rect, size)
 
   return (
     <div ref={bar} className="ca-bar ca-toolbar" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>

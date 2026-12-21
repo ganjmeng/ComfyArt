@@ -510,9 +510,9 @@ PINNED_SHA256 = {
     "api/skill_size.py": "1d4efa799c7c85ae3d219d15476eec5aff04a17cbb9f7c1e4f04308482c9884e",
     "api/curated_models.json": "53c77b0a449f86b8b2aa9b48044678dddaf5aa3cdad40486f0c981386b8d2dce",
     "api/wavespeed_models.json": "3f70cc34de378fd675a2afffb7b7c15b533c67db424e1ae25b6ba3356dd082d1",
-    "bot/skill_output.py": "f8cbd2c50b07dd8a31b8fac5968a02e310f28bcada1598a602bff8d47cd27092",  # #1123 premium-website on main@dcb59a87 ratio scope
-    "api/portrait_studio.py": "61257848a9e23d13c066d01c103c565d6804e58c926d3905c6ed8b0890569224",
-    "bot/self_check.py": "89592b07f971bd0ef117ff6301361d99f46f4853ae32b45ebdb466227a8552eb",  # #1072 STEP 0 awaiting-input exemption + #1067 pending
+    "bot/skill_output.py": "d4fc2bf28fe835fb15c5ec4fe94bb52175aa8139525830d94ce623b8027238bc",  # #1089 Taobao agent plan
+    "api/portrait_studio.py": "05c27e78001f95098b97bc432d6a90c71d64a5db23de713b9cd97c59e70c4c1c",  # #1368 reference framing
+    "bot/self_check.py": "f4525ff3a08d1ab3375087d205723625a1bb1367a837cb352d3f674743513431",  # #1452 standalone exports and coordinated exclusions
 }
 
 
@@ -536,6 +536,16 @@ def test_portrait_studio_and_self_check_match_pinned_sha256(path):
 # - confirmed multi-angle progress card: bot.angle*
 # - #1144: settings.usageUnknownCost for uncertain billing in Usage
 BANNER_LOCALE = {"zh": "排版横幅文字", "en": "Set banner text"}
+PROJECT_REFERENCE_LOCALE = {
+    "zh": {"referencePanel.addPurpose": "添加用途", "referencePanel.options": "选项",
+           "referencePanel.placeOnCanvas": "放到画布", "referencePanel.purpose": "参考用途",
+           "referencePanel.purposePlaceholder": "这张图用来参考什么？", "referencePanel.removeFromChat": "从草稿移除",
+           "referencePanel.draftPosition": "草稿附件第 {0} 项"},
+    "en": {"referencePanel.addPurpose": "Add a note", "referencePanel.options": "Options",
+           "referencePanel.placeOnCanvas": "Place on canvas", "referencePanel.purpose": "Reference purpose",
+           "referencePanel.purposePlaceholder": "What should this image guide?", "referencePanel.removeFromChat": "Remove from draft",
+           "referencePanel.draftPosition": "Draft attachment {0}"},
+}
 PORTRAIT_LOCALE = {
     "zh": {
         "bot.portraitStudioPlan": "形象照方案",
@@ -573,6 +583,10 @@ QUOTE_LINE_LOCALE = {
 # #1019: brand dialog with no tile selected. Not the first template's name.
 DEFAULT_WORKFLOW_LOCALE = {"zh": "默认流程", "en": "Default workflow"}
 USAGE_UNKNOWN_LOCALE = {"zh": "扣费情况未知", "en": "Billing unknown"}
+EDITABLE_TEXT_REQUIRED_LOCALE = {
+    "zh": "此图层没有可编辑文字。可通过 get_canvas 找到可编辑文字图层（ca-text）。",
+    "en": "This shape has no editable text. Use get_canvas to find an editable text layer (ca-text).",
+}
 ANGLE_PROGRESS_LOCALE = {
     "zh": {
         "bot.angleSummary": "预览 {0} + 成品 {1}/{2}",
@@ -605,6 +619,24 @@ ANGLE_PROGRESS_LOCALE = {
         "bot.angleRetryPreview": "Retry the preview only",
     },
 }
+REVIEW_LOCALE = {
+    "zh": {
+        "chatMessage.optionReasons": "选案理由（可选）",
+        "chatMessage.reviewArtboards": "查看候选画板",
+        "chatMessage.inspectArtboard": "放大查看 {0}",
+        "chatMessage.fitArtboard": "适应窗口",
+        "chatMessage.selectedOptionReason": "选中 {0} — {1}",
+        "chatMessage.unselectedOptionReason": "未选 {0} — {1}",
+    },
+    "en": {
+        "chatMessage.optionReasons": "Option reasons (optional)",
+        "chatMessage.reviewArtboards": "Review artboards",
+        "chatMessage.inspectArtboard": "Inspect {0}",
+        "chatMessage.fitArtboard": "Fit",
+        "chatMessage.selectedOptionReason": "Selected {0} — {1}",
+        "chatMessage.unselectedOptionReason": "Passed over {0} — {1}",
+    },
+}
 LOCALE_EXTRAS = {
     lang: {"bot.composeBannerText": BANNER_LOCALE[lang], **PORTRAIT_LOCALE[lang],
            "runStop.stillGenerating": RUN_STOP_LOCALE[lang],
@@ -612,14 +644,15 @@ LOCALE_EXTRAS = {
            "models.minimaxH3Image": H3_IMAGE_LOCALE[lang],
            "skillRun.defaultWorkflow": DEFAULT_WORKFLOW_LOCALE[lang],
            "settings.usageUnknownCost": USAGE_UNKNOWN_LOCALE[lang],
-           **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang]}
+           "err.editableTextRequired": EDITABLE_TEXT_REQUIRED_LOCALE[lang],
+           **QUOTE_LINE_LOCALE[lang], **ANGLE_PROGRESS_LOCALE[lang], **PROJECT_REFERENCE_LOCALE[lang],
+           **REVIEW_LOCALE[lang]}
     for lang in ("zh", "en")
 }
-# Canonical locale JSON minus the extras above. #1003 keeps jobs.sizeNotice as the #924
-# smaller sentence and does not add a larger or actual-size sentence.
+# Canonical locale JSON minus the extras above, including the two standalone import labels pinned in #463.
 LOCALE_BASE_SHA256 = {
-    "src/locales/zh.json": "b79418c08f6a8d1396180ccb4d97820907a0220a30e4d99c46f546aa9faa9ac3",  # merged main@1c37cf06 + #1127 logo-animation
-    "src/locales/en.json": "e8b2c64185c023a7475e1f2d44c5fb6b3de67b1e278c33476b0cb0ac10692bdc",  # merged main@1c37cf06 + #1127 logo-animation
+    "src/locales/zh.json": "cc9c1548966a429b50c6ab478eb45ae17c4294aa4308043a9727604caa11300e",
+    "src/locales/en.json": "6a9909ca4072681c53b4d7f4aa03c99a25251eba8e14e2bac69022a799e62e0e",
 }
 
 

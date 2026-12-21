@@ -2,6 +2,8 @@ import { mediaAsset } from './jobs'
 import { writePsd, type Layer } from 'ag-psd'
 import type { Editor, TLShape } from 'tldraw'
 
+import { exportImage } from './shapes/ArtboardShape'
+
 const MAX_SIDE = 8000
 
 function load(src: string): Promise<HTMLImageElement> {
@@ -47,11 +49,20 @@ export async function exportPsd(editor: Editor, shapes: TLShape[], name: string)
     canvas.width = Math.max(1, Math.round(b.w * scale))
     canvas.height = Math.max(1, Math.round(b.h * scale))
     const ctx = canvas.getContext('2d')!
-    if (asset && !shape.rotation) {
+    // Only a plain page image is identical to its source. A parent can rotate or clip a layer.
+    if (asset && shape.type === 'image' && shape.parentId === editor.getCurrentPageId() &&
+        !shape.rotation && !shape.props.crop && !shape.props.flipX && !shape.props.flipY && shape.opacity === 1) {
       ctx.drawImage(await load(asset.props.src!), 0, 0, canvas.width, canvas.height)
     } else {
-      const { blob } = await editor.toImage([shape.id], { format: 'png', scale, background: false, padding: 0 })
-      ctx.drawImage(await load(URL.createObjectURL(blob)), 0, 0, canvas.width, canvas.height)
+      const { blob } = await exportImage(editor, [shape.id], {
+        format: 'png', scale, pixelRatio: 1, bounds: b, background: false, padding: 0,
+      })
+      const bitmap = await createImageBitmap(blob)
+      try {
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      } finally {
+        bitmap.close()
+      }
     }
     children.push({
       name: asset?.props.name || shape.type,

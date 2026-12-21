@@ -66,12 +66,13 @@ export function textStyle(p: TextShape['props']): React.CSSProperties {
 function Text({ shape }: { shape: TextShape }) {
   const editor = useEditor()
   const editing = useValue('editing', () => editor.getEditingShapeId() === shape.id, [editor, shape.id])
+  const culled = useValue('culled', () => editor.getCulledShapes().has(shape.id), [editor, shape.id])
   const box = useRef<HTMLDivElement>(null)
   const p = shape.props
 
   useLayoutEffect(() => {
     const el = box.current
-    if (!el) return
+    if (!el || culled) return
     const w = p.autoSize ? Math.ceil(el.scrollWidth) : p.w
     const h = Math.ceil(el.scrollHeight)
     if (Math.abs(w - p.w) > 0.5 || Math.abs(h - p.h) > 0.5) {
@@ -159,6 +160,11 @@ export class TextShapeUtil extends BaseBoxShapeUtil<TextShape> {
 
   override getDefaultProps(): TextShape['props'] {
     return { w: 1, h: 1, text: '', font: 'Arial', weight: 400, size: 80, color: defaultTextColor(), stroke: '', align: 'left', letter: 0, line: 1.3, autoSize: true, decoration: 'none', transform: 'none', rich: null }
+  }
+
+  override canCull(shape: TextShape) {
+    // Allow one layout pass for unmeasured text, even outside the viewport.
+    return shape.props.h > 1
   }
 
   override canEdit() {

@@ -10,13 +10,15 @@ import { svgRaster } from './vectorize'
 import { errorText, resumeJobs } from './jobs'
 import { loadWorkflowConfig } from './customWorkflows'
 import './layers'
+import { artboardContentRevision } from './artboardRevision'
 import { kitsAtom } from './agent'
 import { defaultKitId, libraryAtom, loadLibrary } from './library'
 import { loadMemory } from './memory'
 import { loadModels } from './models'
 import { loadProject, NEW_PARAM } from './projects'
 import { saveStateAtom, startAutosave } from './autosave'
-import { restoreHandoff, takeHandoff } from './home/handoff'
+import { hasComposerHandoff, restoreHandoff, takeHandoff } from './home/handoff'
+import { startProjectReferenceDraft } from './projectReferenceDraft'
 import { markDark, themeAtom } from './theme'
 import { overrides } from './overrides'
 import { CommentShapeUtil, CommentTool } from './shapes/CommentShape'
@@ -179,6 +181,7 @@ export function App({ id, onCanvasReady }: { id: string; onCanvasReady?: () => v
     let stopChatFrames = () => { }
     let stopCommands = () => { }
     let stopAutosave = () => { }
+    let stopReferenceDraft = () => { }
     const stopBot = startBot(id, () => staleRef.current)
     Promise.all([loadProject(id), loadLibrary()])
       .then(([snap]) => {
@@ -201,8 +204,15 @@ export function App({ id, onCanvasReady }: { id: string; onCanvasReady?: () => v
         for (const page of editor.getPages()) {
           if (/^Page \d+$/.test(page.name)) editor.renamePage(page.id, page.name.replace('Page', t('app.page')))
         }
-        const content = editor.getCurrentPageBounds()
-        if (content) editor.zoomToBounds(content, { targetZoom: 1 })
+        const frames = editor.getCurrentPageShapes().filter(s => s.type === 'frame')
+        const frame = frames.length === 1 ? frames[0] : undefined
+        const receipt = frame?.meta.exported
+        const delivered = frame && frame.opacity > 0 && !editor.isShapeHidden(frame) &&
+          receipt && typeof receipt === 'object' && !Array.isArray(receipt) && receipt.format === 'png' &&
+          receipt.width === frame.props.w && receipt.height === frame.props.h &&
+          typeof receipt.content_revision === 'string' && receipt.content_revision === artboardContentRevision(editor, frame)
+        const content = delivered ? editor.getShapePageBounds(frame) : editor.getCurrentPageBounds()
+        if (content) editor.zoomToBounds(content, { targetZoom: 1, inset: delivered ? 112 : undefined })
         editor.clearHistory()
         onCanvasReady?.()
         stopJobs = resumeJobs(editor, setError)
@@ -219,10 +229,12 @@ export function App({ id, onCanvasReady }: { id: string; onCanvasReady?: () => v
           history.replaceState(null, '', url)
         }
         // #286: creating the project is the first save; if it fails, give the prompt back instead of sending it
-        void created.then((s) => {
+        void created.then(async (s) => {
           if (!alive) return
           if (s?.state === 'error') restoreHandoff(setError, [t('app.createFailed'), s.error].filter(Boolean).join(' '))
-          else takeHandoff(editor, setError).catch((e) => setError(errorText(e)))
+          else await takeHandoff(editor, setError)
+        }).catch((e) => { if (alive) setError(errorText(e)) }).finally(() => {
+          if (alive) stopReferenceDraft = startProjectReferenceDraft(editor, id, !hasComposerHandoff(url))
         })
       })
       .catch((e) => {
@@ -245,6 +257,7 @@ export function App({ id, onCanvasReady }: { id: string; onCanvasReady?: () => v
       stopChatFrames()
       stopCommands()
       stopBot()
+      stopReferenceDraft()
       channel.close()
       stopAutosave()
     }

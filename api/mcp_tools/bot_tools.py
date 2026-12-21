@@ -89,7 +89,15 @@ async def ask_user(args: dict) -> dict:
         log.warning("[ComfyArt/ask] ask_user rejected, no card rendered: args=%s error=%s",
                     json.dumps(args, ensure_ascii=False, default=str)[:800], e)
         raise
+    from .. import reviewed_artboard
+    await reviewed_artboard.pin_review(chat_id, spec)
     outcome = await _await_ask(chat_id, state, spec)
+    return question_result(spec, outcome, skill)
+
+
+def question_result(spec: dict, outcome: dict, skill: str) -> dict:
+    from .. import reviewed_artboard
+
     if outcome["status"] != "answered":
         return {"status": outcome["status"],
                 "note": "the user did not answer; proceed conservatively or "
@@ -100,6 +108,7 @@ async def ask_user(args: dict) -> dict:
     result = {"status": "answered",
               "selected": selected,
               "other_text": other_text}
+    result.update(reviewed_artboard.result_fields(spec, outcome))
     if answers is not None:
         result["answers"] = answers
     skipped = (
@@ -196,25 +205,32 @@ PLAN_SCHEMA = {
     "additionalProperties": False,
 }
 
+_ASK_OPTIONS_SCHEMA = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "id": {"type": "string"},
+            "label": {"type": "string"},
+            "description": {"type": "string"},
+            "recommended": {"type": "boolean"},
+            "image_url": {"type": "string",
+                          "description": "Thumbnail for this option, e.g. the result URL of an image it names."},
+        },
+        "required": ["id", "label"],
+        "additionalProperties": False,
+    },
+}
+
 ASK_USER_SCHEMA = {
     "type": "object",
     "properties": {
         "prompt": {"type": "string"},
         "options": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "id": {"type": "string"},
-                    "label": {"type": "string"},
-                    "description": {"type": "string"},
-                    "recommended": {"type": "boolean"},
-                    "image_url": {"type": "string",
-                                  "description": "Thumbnail for this option, e.g. the result URL of an image it names."},
-                },
-                "required": ["id", "label"],
-                "additionalProperties": False,
-            },
+            **_ASK_OPTIONS_SCHEMA,
+            "maxItems": 12,
+            "minItems": 2,
+            "description": "Selectable choices for a single question. Put each choice here, separate from the prompt.",
         },
         "min_selections": {"type": "integer"},
         "max_selections": {"type": "integer"},
@@ -230,32 +246,33 @@ ASK_USER_SCHEMA = {
         "page_count": {"type": "integer"},
         "questions": {
             "type": "array",
+            "minItems": 1,
+            "description": "Each choice question needs its own options array, even with allow_other. Use [] only for a free-text field.",
             "items": {
                 "type": "object",
                 "properties": {
                     "id": {"type": "string"},
                     "prompt": {"type": "string"},
                     "options": {
-                        "type": "array",
-                        "items": {
-                "type": "object",
-                "properties": {
-                    "id": {"type": "string"},
-                    "label": {"type": "string"},
-                    "description": {"type": "string"},
-                    "recommended": {"type": "boolean"},
-                    "image_url": {"type": "string",
-                                  "description": "Thumbnail for this option, e.g. the result URL of an image it names."},
-                },
-                "required": ["id", "label"],
-                "additionalProperties": False,
-            },
+                        **_ASK_OPTIONS_SCHEMA,
+                        "maxItems": 12,
+                        "description": "Supply 2–12 choices with distinct id and label for this question. Required for multi_select.",
                     },
                     "min_selections": {"type": "integer"},
                     "max_selections": {"type": "integer"},
                     "multi_select": {"type": "boolean",
                                      "description": "true when the user may pick several options; the card then allows all of them."},
                     "allow_other": {"type": "boolean"},
+                    "collect_option_reasons": {
+                        "type": "boolean",
+                        "description": "Offer optional user notes for individual choices on a comparison card.",
+                    },
+                    "reviewed_artboards": {
+                        "type": "boolean",
+                        "description": "Bind this question’s choices to distinct native 1x export URLs from this chat. "
+                                       "For multiple native review questions, the answer includes reviewed_artboards keyed by question id. "
+                                       "Use each question’s reviewed_artboard and reviewed_artboard_frame_id for its approved export.",
+                    },
                     "defaults": {
                         "type": "array",
                         "items": {"type": "string"},
@@ -265,20 +282,37 @@ ASK_USER_SCHEMA = {
                     "preselect": {"type": "boolean",
                                   "description": "false keeps the recommended badge but selects nothing."},
                 },
-                "required": ["id", "prompt"],
+                "required": ["id", "prompt", "options"],
+                "anyOf": [
+                    {"required": ["options"], "properties": {"options": {"minItems": 2}}},
+                    {"required": ["allow_other"], "properties": {
+                        "allow_other": {"const": True}, "options": {"maxItems": 0},
+                        "multi_select": {"const": False},
+                    }},
+                ],
                 "additionalProperties": False,
             },
         },
     },
+    "anyOf": [
+        {"required": ["prompt", "options"], "properties": {"options": {"minItems": 2}}},
+        {"required": ["questions"]},
+    ],
     "additionalProperties": False,
 }
 
 TOOLS: dict[str, dict] = {
     "ask_user": {
         "description": (
-            "Pause and ask the user in the chat panel. Pass either a single "
-            "prompt+options (legacy) or questions[] for one card with several "
-            "questions (text / single-select / multi-select can mix) and "
+            "Pause and ask the user in the chat panel. For a single choice question, use "
+            "top-level prompt and options; put each choice in options with its own id and label. "
+            "Use questions[] for an open text question or one card with several "
+            "questions. For each choice, set questions[i].options to 2–12 objects with id and label. "
+            "For grouped questions, keep choices inside their own question. For multiple answers set multi_select=true "
+            "on that question. Example question inside questions[] (adapt labels to the brief): "
+            '{"id":"q2","prompt":"Which elements?","multi_select":true,"options":'
+            '[{"id":"a","label":"Background"},{"id":"b","label":"Foreground"}],"allow_other":true}. '
+            "Use options=[] only for an open text field with allow_other=true. Use "
             "optional page/page_count for in-card paging (Next advances the "
             "local page; Submit resolves). Required: non-empty questions[] or "
             "prompt+options — a call with neither is rejected with a fixable "
@@ -286,11 +320,15 @@ TOOLS: dict[str, dict] = {
             "a few minutes pass. Use when a required parameter or creative "
             "choice is missing. options are choices (A–E); min/max_selections "
             "for multi-select; allow_other for free text; allow_skip (default "
-            "true). Returns {status, selected, other_text, answers?, note}. "
+            "true). For a comparison of concrete alternatives, set collect_option_reasons "
+            "on that question to let the user record why each option was selected or passed over. "
+            "Submitted notes appear in answers[question_id].option_reasons keyed by option ID. "
+            "Returns {status, selected, other_text, answers?, note}. "
             "After the user answers or skips: do NOT emit a separate "
             "pre-generate confirmation sentence; immediately continue the "
-            "original task (generation expected when they did not ask to "
-            "wait). A paid generate_image still requires the existing "
+            "original task. "
+            f"{bot_asks.DELIVERY_NOTE}"
+            "A paid generate_image still requires the existing "
             "quote/approval card to be confirmed first; do not skip that "
             "cost confirmation. Restate the choice in the post-image completion intro. "
             "Only if their own instructions asked you to wait or not "
