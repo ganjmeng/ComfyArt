@@ -5,7 +5,7 @@ from . import chat_store
 from .bot_docs import DOC_ERRORS, document_line, read_document
 from .bot_media import ATTACH_MAX_COUNT, MEDIA_ERRORS, SHEET_FRAMES, ImageUnreadable, PlannerPixelOverflow, render_attachment
 from .bot_turns import (ACTIVE_TURNS, QUEUED, begin_turn, broadcast,
-                        format_ref_lines)
+                        format_ref_lines, reference_note_fields)
 
 
 def _strings(raw, name: str) -> list[str]:
@@ -28,9 +28,8 @@ def parse_refs(raw) -> list[dict]:
         ref = {"id": str(item.get("id") or ""), "src": item["src"], "name": str(item.get("name") or ""),
                "kind": item.get("kind") if item.get("kind") in ("video", "audio") else "image",
                "transcript": str(item.get("transcript") or "")}
-        notes = item.get("notes")
-        if ref["kind"] == "image" and isinstance(notes, str) and notes.strip():
-            ref["notes"] = notes.strip()[:1000]
+        if ref["kind"] == "image":
+            ref.update(reference_note_fields(item))
         refs.append(ref)
     return refs
 

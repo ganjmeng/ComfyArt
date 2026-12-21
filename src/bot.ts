@@ -25,13 +25,16 @@ export interface AskQuestion {
 }
 export type AskAnswer = { selected: string[]; other_text?: string; option_reasons?: Record<string, string> }
 export type AskAnswers = Record<string, AskAnswer>
-export interface BotBlock {
+export interface ReferenceNote {
+  notes?: string
+  note_source?: 'analysis'
+}
+export interface BotBlock extends ReferenceNote {
   type: string
   text?: string
   name?: string
   skill_id?: string
   preset_id?: string
-  notes?: string
   input?: Record<string, any>
   id?: string
   status?: string
@@ -344,7 +347,7 @@ async function ensureChat(): Promise<BotChat> {
   return chat
 }
 
-export interface SendInput { text: string; refs: { id: string; src: string; name: string; kind: 'image' | 'video' | 'audio'; transcript?: string; notes?: string }[]; docs: { src: string; name: string }[]; kits: { name: string; description: string; images: string[] }[]; skill?: string; skill_id?: string; /** #978: the selected template's interpolated prompt (message-body chain; unset = no template) */ preset?: { id: string; prompt: string }; /** #491: display-only chip (e.g. 技能创建器) — shown in the bubble, never sent as a skill to read */ chip?: string; memory?: string; context?: string; /** #388 turn mode (interactive|unattended); not chat auto|ask */ run_mode?: 'interactive' | 'unattended' }
+export interface SendInput { text: string; refs: (ReferenceNote & { id: string; src: string; name: string; kind: 'image' | 'video' | 'audio'; transcript?: string })[]; docs: { src: string; name: string }[]; kits: { name: string; description: string; images: string[] }[]; skill?: string; skill_id?: string; /** #978: the selected template's interpolated prompt (message-body chain; unset = no template) */ preset?: { id: string; prompt: string }; /** #491: display-only chip (e.g. 技能创建器) — shown in the bubble, never sent as a skill to read */ chip?: string; memory?: string; context?: string; /** #388 turn mode (interactive|unattended); not chat auto|ask */ run_mode?: 'interactive' | 'unattended' }
 
 export async function sendMessage(input: SendInput, resendChatId?: string) {
   // Attachment preparation may outlive the original conversation. Regenerate

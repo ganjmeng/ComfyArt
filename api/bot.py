@@ -7,7 +7,7 @@ from ..bot.providers import ProviderStatus
 from . import bot_asks, chat_store
 from . import bot_send as send_core
 from ._common import error, json_body, request_user, routes
-from .bot_turns import ACTIVE_TURNS, QUEUED, broadcast
+from .bot_turns import ACTIVE_TURNS, QUEUED, broadcast, reference_note_fields
 from .settings import bot_disabled, bot_enabled, get_setting, mcp_enabled
 
 EXTERNAL_NEEDS_MCP = "external agents need MCP: turn on MCP in Agent settings"
@@ -228,7 +228,7 @@ async def bot_send(request: web.Request) -> web.Response:
         return error(str(e), 400)
     display_blocks = [{"type": r["kind"], "url": r["src"], "shape": r["id"],
                        **({"name": r["name"]} if r["id"].startswith("loose:") and r["name"] else {}),
-                       **({"notes": r["notes"]} if r.get("notes") else {})} for r in refs]
+                       **reference_note_fields(r)} for r in refs]
     display_blocks += [{"type": "file", "url": d["src"], "name": d["name"]} for d in docs]
     display_blocks += [{"type": "kit", "name": k["name"]} for k in kits]
     # #491: display-only chip (技能创建器) — rendered like a skill chip in the bubble, not added to provider_text

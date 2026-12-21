@@ -152,7 +152,7 @@ function replayReferences(editor: Editor, blocks: BotBlock[]): SendInput['refs']
   const reserved = new Set(blocks.map((b) => b.shape))
   const used = new Set<string>()
   let next = 0
-  for (const { type, shape, url, name, notes } of blocks) {
+  for (const { type, shape, url, name, notes, note_source } of blocks) {
     if (type !== 'image' && type !== 'video' && type !== 'audio') continue
     const live = shape?.startsWith('shape:') ? editor.getShape(shape as TLShapeId) : undefined
     const media = live && isRefShape(live) && refKindOf(live) === type ? live : null
@@ -168,7 +168,12 @@ function replayReferences(editor: Editor, blocks: BotBlock[]): SendInput['refs']
       id = `loose:${next++}`
     }
     used.add(id)
-    refs.push({ id, src: url, kind: type, name: name || (matches ? mediaName(editor, media) : ''), ...(notes ? { notes } : {}) })
+    // Identical originals and note text can come from different authors.
+    refs.push({
+      id, src: url, kind: type, name: name || (matches ? mediaName(editor, media) : ''),
+      ...(notes ? { notes } : {}),
+      ...(type === 'image' && notes && note_source === 'analysis' ? { note_source } : {}),
+    })
   }
   return refs
 }
