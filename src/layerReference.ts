@@ -23,6 +23,25 @@ export function originalCrop({ crop, flipX, flipY }: TLImageShape['props']) {
   }
 }
 
+// Measure the source crop before rotation, then use the raster dimensions for
+// both the resolution picker and the Agent's long-edge check.
+export function layerPixelBounds(shape: TLImageShape, w: number, h: number) {
+  const source = sourcePixelBounds(shape, w, h)
+  const rotation = transformedRegion(shape)?.rotation ?? 0
+  return rotatedSize(source.width, source.height, rotation)
+}
+
+function sourcePixelBounds(shape: TLImageShape, w: number, h: number) {
+  const crop = originalCrop(shape.props)
+  if (!crop) return { x: 0, y: 0, width: w, height: h }
+  // Keep whole source pixels only. The epsilon compensates for normalized integer edges.
+  const x = Math.ceil(crop.left * w - 1e-7)
+  const y = Math.ceil(crop.top * h - 1e-7)
+  const width = Math.floor(crop.right * w + 1e-7) - x
+  const height = Math.floor(crop.bottom * h + 1e-7) - y
+  return { x, y, width, height }
+}
+
 export function validateCrop(x: number, y: number, width: number, height: number, w: number, h: number) {
   if (![x, y, width, height].every(Number.isSafeInteger) || x < 0 || y < 0 || width <= 0 ||
       height <= 0 || x + width > w || y + height > h) {
@@ -105,10 +124,10 @@ async function decodeWebp(src: string, w: number, h: number) {
 }
 
 /** Resolve an image layer for an edit without exposing adjacent panels from its source sheet. */
-export async function layerReference(editor: Editor, shape: TLImageShape, slot?: number) {
+export async function layerFile(editor: Editor, shape: TLImageShape, slot?: number) {
   const region = transformedRegion(shape)
   if (!region) return null
-  const { crop, flipX, flipY } = region
+  const { flipX, flipY } = region
   const asset = mediaAsset(editor, shape)
   if (asset?.type !== 'image' || !isViewUrl(asset.props.src) ||
       (asset.props.isAnimated && asset.props.mimeType !== 'image/webp')) {
@@ -116,11 +135,7 @@ export async function layerReference(editor: Editor, shape: TLImageShape, slot?:
   }
   const { w, h, src, mimeType } = asset.props
   checkSourceSize(w, h, mimeType)
-  // Keep whole source pixels only. The epsilon compensates for normalized integer edges.
-  const x = Math.ceil(crop.left * w - 1e-7)
-  const y = Math.ceil(crop.top * h - 1e-7)
-  const sw = Math.floor(crop.right * w + 1e-7) - x
-  const sh = Math.floor(crop.bottom * h + 1e-7) - y
+  const { x, y, width: sw, height: sh } = sourcePixelBounds(shape, w, h)
   validateCrop(x, y, sw, sh, w, h)
   checkCropSize(sw, sh)
   const rotation = region.rotation ?? 0
@@ -145,7 +160,11 @@ export async function layerReference(editor: Editor, shape: TLImageShape, slot?:
   const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
   // Modes are keyed by URL. Keep slots distinct even when the two panels look identical.
   const key = slot ?? layerKey(shape, src).slice('layer:'.length)
-  return viewUrl(await uploadImage(blob, `reference-${key}-${digest}.png`))
+  return { src: viewUrl(await uploadImage(blob, `reference-${key}-${digest}.png`)), w: width, h: height }
+}
+
+export async function layerReference(editor: Editor, shape: TLImageShape, slot?: number) {
+  return (await layerFile(editor, shape, slot))?.src ?? null
 }
 
 /** Resolve transformed images once per batch before the chat or direct job can start. */

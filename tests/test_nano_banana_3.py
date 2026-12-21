@@ -193,3 +193,87 @@ def test_single_output_requires_independent_compositions(refs):
     assert block["kind"] == "singleOutput" and block["submitted"] is False
     assert "count=1" in block["error"] and args["count"] == 3
     assert canvas.quote_route("generate_image", args, catalog=CATALOG) == ("", {"param_blocked": block})
+
+
+async def test_transparent_png_reaches_pricing_and_dispatch(monkeypatch):
+    from ComfyArt.api.mcp_tools import canvas
+    from ComfyArt.bot.plan_quote import build_quote
+
+    args = dict(model=PREFIX + "text-to-image", prompt="An enamel pin", background="transparent")
+    planned, sent = [], []
+
+    async def price(model, fields):
+        planned.append((model, fields["background"], fields["output_format"]))
+        return 0.05
+
+    async def capture(action, fields, *args, **kwargs):
+        sent.append((fields.get("edit_model") or fields["model"], fields["background"], fields["output_format"]))
+        return {"ids": ["shape:result"]}
+
+    monkeypatch.setattr(canvas, "submit_command", capture)
+    cases = [args, dict(args, refs=["shape:base"]), dict(args, output_format="jpeg"), dict(args, opaque_output=True)]
+    quote = await build_quote([{"tool": "generate_image", "arguments": case} for case in cases],
+                              "en", threshold=0, pricer=price, router=canvas.quote_route, models_for=lambda _: [])
+    assert quote.units == 2
+    for case in cases:
+        result = await canvas._relay_run("generate_image", dict(case), "", 1)
+        if case in cases[2:]:
+            assert result["kind"] == "transparentBackgroundConflict" and not result["submitted"]
+    assert sent == planned == [(PREFIX + endpoint, "transparent", "png") for endpoint in ("text-to-image", "edit")]
+
+
+def _alpha_png(alpha):
+    from io import BytesIO
+
+    from PIL import Image
+
+    image = Image.new("RGBA", alpha.size)
+    image.putalpha(alpha)
+    output = BytesIO()
+    image.save(output, format="PNG")
+    return output.getvalue()
+
+
+def test_alpha_geometry_measures_bounds_and_largest_enclosed_hole():
+    from PIL import Image, ImageDraw
+
+    from ComfyArt.api.image_delivery import alpha_geometry
+
+    alpha = Image.new("L", (10, 8))
+    draw = ImageDraw.Draw(alpha)
+    draw.rectangle((1, 1, 8, 6), fill=255)
+    draw.rectangle((3, 2, 4, 4), fill=0)
+    alpha.putpixel((4, 4), 127)
+    alpha.putpixel((2, 1), 0)  # Open to the edge and diagonal to the larger hole.
+    alpha.putpixel((7, 5), 0)  # A smaller enclosed hole.
+    alpha.putpixel((0, 3), 127)
+    alpha.putpixel((9, 4), 128)
+
+    result = alpha_geometry(_alpha_png(alpha))
+    assert result["status"] == "cutout"
+    assert result["bounds_px"] == [1, 1, 9, 6]
+    assert result["width_pct"] == pytest.approx(90)
+    assert result["height_pct"] == pytest.approx(75)
+    assert result["largest_hole_pct"] == pytest.approx(6.25)
+
+
+@pytest.mark.parametrize("alpha,status", [(255, "opaque"), (0, "empty"), (127, "translucent")])
+def test_alpha_geometry_omits_measurements_without_a_cutout(alpha, status):
+    from PIL import Image
+
+    from ComfyArt.api.image_delivery import alpha_geometry
+
+    result = alpha_geometry(_alpha_png(Image.new("L", (3, 2), alpha)))
+    assert result["status"] == status
+    assert {"bounds_px", "width_pct", "height_pct", "largest_hole_pct"}.isdisjoint(result)
+
+
+def test_alpha_geometry_never_hides_a_later_failure(monkeypatch):
+    from ComfyArt.bot import local_llm
+
+    items = [{"id": "a", "status": "done", "alpha_geometry": {"status": "opaque"}},
+             {"id": "b", "status": "failed", "error": "timeout"}]
+    text = json.dumps({"results": items})
+    del items[0]["alpha_geometry"]
+    monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", len(json.dumps({"results": items})))
+    assert json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "en"))["results"] == items

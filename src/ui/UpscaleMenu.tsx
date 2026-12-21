@@ -9,6 +9,7 @@ import { Pick } from './StyleToolbars'
 import { Icons } from './icons'
 import { t } from '../i18n'
 import { estimateCost } from '../wavespeedKey'
+import { layerPixelBounds } from '../layerReference'
 import { uiCredits } from '../usd'
 
 /** #570: the tool panel frame at the image's right (title + reset, body, 取消 / 立即使用 ⚡n). Upscale and 转 3D share it. */
@@ -82,16 +83,17 @@ const STYLES: [string, string][] = [
   [t('common.illustration'), 'artistic illustration'],
   [t('common.3d'), '3D render'],
 ]
-const TARGETS: [actions.UpscaleResolution, number][] = [['2k', 2048], ['4k', 4096], ['8k', 8192]]
+const TARGETS = actions.UPSCALE_TARGETS
 
 /** asPanel (#570 home handoff): the same controls inside the ToolPanel at the image's right — mode as the shared Seg, resolution as the app's Pick dropdown, height follows content, 取消 / 立即使用 ⚡n. */
-export function UpscaleMenu({ editor, shape, w, h, onDone, onError, asPanel }: { editor: Editor; shape: TLImageShape; w: number; h: number; onDone: () => void; onError: (msg: string) => void; asPanel?: boolean }) {
+export function UpscaleMenu({ editor, shape, w: sourceW, h: sourceH, onDone, onError, asPanel }: { editor: Editor; shape: TLImageShape; w: number; h: number; onDone: () => void; onError: (msg: string) => void; asPanel?: boolean }) {
   const [detail, setDetail] = useState(false)
   const [style, setStyle] = useState('')
   const [strength, setStrength] = useState(30)
-  const long = Math.max(w, h)
+  const { width: w, height: h } = layerPixelBounds(shape, sourceW, sourceH)
+  const long = w > 0 && h > 0 ? Math.max(w, h) : Infinity
   const usable = TARGETS.filter(([, target]) => target > long)
-  const [pick, setPick] = useState<actions.UpscaleResolution | ''>(usable[0]?.[0] ?? '')
+  const [choice, setPick] = useState<actions.UpscaleResolution | ''>('')
   const [credits, setCredits] = useState<number | null>(null)
   useEffect(() => {
     if (!asPanel) return
@@ -121,9 +123,10 @@ export function UpscaleMenu({ editor, shape, w, h, onDone, onError, asPanel }: {
     </>
   )
   if (asPanel) {
-    const selected = TARGETS.find(([resolution]) => resolution === pick)
+    const selected = usable.find(([resolution]) => resolution === choice) ?? usable[0]
+    const pick = selected?.[0] ?? ''
     const target = selected?.[1]
-    const reset = () => { setDetail(false); setStyle(''); setStrength(30); setPick(usable[0]?.[0] ?? '') }
+    const reset = () => { setDetail(false); setStyle(''); setStrength(30); setPick('') }
     return (
       <ToolPanel tool="upscale" title={t('common.upscale')} credits={credits} onReset={reset} onCancel={onDone} onUse={selected ? () => go(...selected) : undefined}>
         <div className="ca-menu ca-upscale">

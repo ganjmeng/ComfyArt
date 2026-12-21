@@ -619,6 +619,12 @@ def _compact_wait_result(text: str) -> Optional[str]:
             del item["prompt"]
             item["prompt_omitted"] = True
     packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    if len(packed) > TOOL_RESULT_CAP:
+        # Optional mask diagnostics must not displace later jobs or failures.
+        for item in data["results"]:
+            if isinstance(item, dict):
+                item.pop("alpha_geometry", None)
+        packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     return packed if len(packed) <= TOOL_RESULT_CAP else None
 
 

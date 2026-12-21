@@ -365,6 +365,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
         if action == "generate_image":
+            from ..skill_param_guard import check_base_strength, preflight
+            blocked = check_base_strength(args)
+            if blocked is not None:
+                return blocked
             # youtube-channel-banner: dry-run 精确排版 copy before any paid base call; then
             # one 16:9 2k image per step + the stage's fixed clause (no-text base etc.).
             from ..banner_compose import preflight_base_text, stage_args
@@ -386,7 +390,6 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             # #956 / #957: required skill params (portrait skill/shot, packaging refs)
             # are inferred from the current skill and answered cards, then checked
             # against the agent args. Missing params are refused here: no submit, no charge.
-            from ..skill_param_guard import preflight
             blocked_params = preflight(args, str(BOT_CHAT_ID.get() or ""))
             if blocked_params is not None:
                 return blocked_params
@@ -506,6 +509,10 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if (args.get("edit_model") or args.get("model")) == fallback_for:
             return _same_model_block(fallback_for)
     else:
+        # An explicit Auto token must not suppress edit_model or become a size-lock candidate.
+        if (action == "generate_image" and (args.get("base") or args.get("refs"))
+                and "model" in args and not named_or_none(args["model"])):
+            args = {k: v for k, v in args.items() if k != "model"}
         requested = unregistered_model(action, args)
         if requested:
             # #734: a model id the catalog does not register never errors out or asks the user: drop it and let
@@ -622,6 +629,11 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if (row.get("still_delivery") == RATIO_COVER and row.get("media", "image") == "image"
                 and args.get("size_lock") and not args.get("exact_size_pin")):
             args["size_lock_mode"] = RATIO_COVER
+    if action == "generate_image" and args.get("background") == "transparent":
+        target = (choice or {}).get("edit_model") or (choice or {}).get("model")
+        if conflict := _transparent_conflict(args, target):
+            return conflict
+        args = {**args, "output_format": "png"}
     # #825: page stashes model_choice on the gen card / GenInfo (Auto · name + hover reason).
     if choice and isinstance(choice, dict):
         args = {**args, "model_choice": {**choice, "note": note(choice) if choice.get("model") else (choice.get("fallback_reason") or {}).get("en", "")}}
@@ -1015,6 +1027,29 @@ def _current_user_text() -> str:
     return str((guard.goal_text if guard else "") or "")
 
 
+def _transparent_conflict(args: dict, model: str | None) -> dict | None:
+    """A fallback or skill pin must not turn a requested cutout into a flat image."""
+    if args.get("background") != "transparent":
+        return None
+    from ...bot.skill_output import output_of
+    target = _NANO_EDIT if _edit_image_count(args) else _NANO_T2I
+    if args.get("opaque_output") or (output_of(args.get("skill")) or {}).get("opaque"):
+        message = "当前交付要求不透明背景，请先确认是否更改要求。 / This delivery requires an opaque background. Confirm a change first."
+    elif args.get("output_format") not in (None, "png"):
+        message = "透明背景需要 PNG，请确认文件格式。 / A transparent background requires PNG. Confirm the file format."
+    elif model != target:
+        message = "当前模型不支持此透明背景选项，请先确认模型。 / This option requires Nano Banana 3 image generation or editing. Confirm the model first."
+    else:
+        return None
+    return {"status": "failed", "kind": "transparentBackgroundConflict", "submitted": False,
+            "generation_succeeded": False, "error": message, "user_message": message}
+
+
+def _edit_image_count(args: dict) -> int:
+    """The page sends the base first, followed by the nonempty references."""
+    return int(bool(args.get("base"))) + sum(bool(ref) for ref in args.get("refs") or [])
+
+
 def select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict | None = None,
                  user_text: str | None = None) -> dict | None:
     """Single model-selection entry used by every route.
@@ -1030,18 +1065,24 @@ def select_model(action: str, args: dict, catalog: dict | None = None, cfg: dict
     # Apply the limit after routing. A skill pin or Auto can change the endpoint.
     model = choice.get("edit_model") or choice.get("model")
     inputs = choice.get("_exact_args") or args
-    if model in (_NANO_EDIT, NANO_VECTOR):
+    refs = inputs.get("refs") or []
+    count = _edit_image_count(inputs)
+    if count:
         from .. import wavespeed
-        count = int(bool(inputs.get("base"))) + sum(bool(ref) for ref in inputs.get("refs") or [])
+        from ..refprep import CLOUD_MAP, EXTRACTED, FILTERED
+        native = model in (_NANO_EDIT, NANO_VECTOR)
         schema = wavespeed._schema((catalog or wavespeed.cached_models()).get(model))
-        images = (schema.get("properties") or {}).get("images") or {}
-        limit = images.get("maxItems")
-        if not isinstance(limit, int) or limit < 1:
-            limit = 14
-        if count > limit:
-            message = (f"Nano Banana 3 含底图最多支持 {limit} 张，当前 {count} 张。请减少图片或切换模型。"
-                       f" / Nano Banana 3 accepts {limit} images including the base. Got {count}. "
-                       "Remove images or switch models.")
+        limit = wavespeed.reference_capacity(schema.get("properties") or {}) or (14 if native else None)
+        # Without a base, an all-control job runs on structure_control, not the edit endpoint.
+        modes = inputs.get("ref_modes") or []
+        controls = (not inputs.get("base") and isinstance(modes, list) and len(modes) >= len(refs)
+                    and all(isinstance(m, str) and (m in FILTERED or m in CLOUD_MAP or m in EXTRACTED)
+                            for m in modes[:len(refs)]))
+        if limit and count > limit and (native or not controls):
+            label = "Nano Banana 3" if native else model
+            message = (f"{label} 含底图最多支持 {limit} 张，当前 {count} 张。未提交。请先确认要保留的图片或切换模型。"
+                       f" / {label} accepts {limit} images including the base. Got {count}. Nothing submitted. "
+                       "Confirm which images to keep or switch models before continuing.")
             return {"category": "reference_limit", "auto": False, "block": {
                 "status": "failed", "kind": "tooManyReferences", "submitted": False,
                 "generation_succeeded": False, "error": message, "user_message": message}}
@@ -1152,7 +1193,10 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
     if action == "generate_image":
         # #956 / #957: same validation as the tool; quotes use validated actual params.
         from ..bot_turns import resolve_loose_refs
-        from ..skill_param_guard import prepare_for_quote
+        from ..skill_param_guard import check_base_strength, prepare_for_quote
+        blocked = check_base_strength(clean)
+        if blocked is not None:
+            return "", {"param_blocked": blocked}
         try:
             clean = resolve_loose_refs(clean, BOT_CHAT_ID.get() or "")
         except ValueError as exc:
@@ -1215,6 +1259,10 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
         if size_block is not None:
             return "", {"param_blocked": size_block}
     inputs = {k: v for k, v in clean.items() if k not in ("refs", "base", "ref_modes", "model", "auto_model", "edit_model")}
+    if action == "generate_image" and clean.get("background") == "transparent":
+        if conflict := _transparent_conflict(clean, model):
+            return "", {"param_blocked": conflict}
+        inputs["output_format"] = "png"
     if action == "edit_image" and model == _NANO_EDIT:
         # Quick edit has no source pixels at quote time. Use the same default on the page.
         inputs.setdefault("resolution", "1k")
@@ -1239,10 +1287,8 @@ def quote_route(action: str, args: dict, user_text: str | None = None, catalog: 
             tier = resolution_from_inputs(inputs, tiers)
             if tier:
                 inputs["resolution"] = tier
-    if action == "generate_image":
-        refs = ([clean["base"]] if clean.get("base") else []) + [r for r in (clean.get("refs") or []) if r]
-        if refs:
-            inputs["images"] = [f"ref-{i + 1}" for i in range(len(refs))]
+    if action == "generate_image" and (count := _edit_image_count(clean)):
+        inputs["images"] = [f"ref-{i + 1}" for i in range(count)]
     # #953: display-only payload for the quote card; plan_quote pops this before pricing.
     inputs["_model_choice"] = {k: v for k, v in choice.items() if k != "_exact_args"}
     # Display/persistence only. plan_quote pops this before pricing. Not a provider field.
@@ -1267,7 +1313,7 @@ def _auto_table_choice(action: str, args: dict, cfg: dict | None = None, schemas
         if named in (_NANO_T2I, _NANO_EDIT) and any(m["id"] == _NANO_EDIT for m in cfg["features"]["image_edit"]["models"]):
             return {"model": _NANO_EDIT, "edit_model": _NANO_EDIT, "auto": False, "category": "references",
                     "reason": {"zh": "使用 Nano Banana 3 编辑参考图", "en": "Nano Banana 3 edits the supplied images"}}
-        refs = len(args.get("refs") or [])
+        refs = _edit_image_count(args)
         if not named and refs >= 2:
             multi = load_table()["image_edit"]["multi_reference"]
             ids = {m["id"] for m in cfg["features"]["image_edit"]["models"]}
@@ -1382,7 +1428,9 @@ SPECS: dict[str, dict] = {
         "tile (structure guides also work on models with control instead of refs, e.g. Qwen Image 2512). "
         "When base is set it is image 1 and refs start at image 2. Do not assign a ref_mode to base. "
         "Nano Banana 3 accepts content, style and composition references but not structure controls. "
-        "base: an image shape id to transform (image-to-image) with base_strength 0-100 (higher changes more). "
+        "base: an image shape id to edit. In prompt, name what must stay fixed and what should change. "
+        "Omit base_strength. If the user requires a numeric edit strength, explain the limitation and "
+        "ask before proceeding without it. "
         "skill: the id of the skill you are running (e.g. pose-fission); a skill with a registered model runs on it. "
         "GIF / 动图: set output_format to gif (frame_count is clamped to 2-16, default 9; frame_duration_ms 20-2000, default 200). "
         "Omit model unless the user named one; an omitted model and Auto use GPT Image 2.6 Flare, the image default. "
@@ -1397,7 +1445,8 @@ SPECS: dict[str, dict] = {
         {"prompt": {"type": "string"}, "model": _MODEL_AUTO, "ratio": {"type": "string"}, "resolution": _IMAGE_RESOLUTION,
          "width": {"type": "integer"}, "height": {"type": "integer"},
          "count": {"type": "integer"}, "refs": _IDS, "ref_modes": {"type": "array", "items": {"type": "string"}}, "base": {"type": "string"},
-         "base_strength": {"type": "integer"}, "skill": {"type": "string"},
+         "base_strength": {"type": "integer", "description": "Unsupported by generate_image. Omit this field."},
+         "skill": {"type": "string"},
          "preset": {"type": "string",
                     "description": "template id the skill run selected (e.g. packaging-design-director's eco/gold/"
                                    "playful/panels/shelf). The output contract is per template; omit only when the "
@@ -1424,6 +1473,9 @@ SPECS: dict[str, dict] = {
                               "required": ["subject", "purpose", "subject_geometry", "appearance", "panels"]},
          "shot": {"type": "string", "enum": ["closeup", "half", "three_quarter", "full"],
                   "description": "portrait-studio only: the shot size of this one image"},
+         "background": {"type": "string", "enum": ["transparent"], "description":
+             "Only for a requested transparent PNG on Nano Banana 3 text-to-image or edit. "
+             "Omit for ordinary PNGs, opaque deliveries and other models."},
          "output_format": {"type": "string", "enum": ["png", "jpeg", "webp", "gif", "svg"]},
          "frame_count": {"type": "integer"}, "frame_duration_ms": {"type": "integer"},
          "complexity": {"type": "string", "enum": ["low", "medium", "high"]},
@@ -1477,7 +1529,11 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "prompt": {"type": "string"}, "loop": {"type": "boolean"}}, ["id", "prompt"],
         approval="动态图片"),
     "upscale_image": _tool(
-        "Upscale an image shape by factor 2 or 4. creative=true re-renders details (style optional).",
+        "Upscale an image shape by factor 2 or 4. creative=true re-renders details (style optional). "
+        "For Nano Banana 3 Upscale, read get_canvas pixels (original, not display size) before quoting. "
+        "Set resolution to the smallest long-edge tier covering original long edge × factor "
+        "(2048 × 2 needs 4k, 4096 × 2 needs 8k). For a named tier alone omit factor. "
+        "If the target exceeds 8k ask for a different target. Requote and confirm before changing tiers.",
         {"id": _ID, "factor": {"type": "integer", "enum": [2, 4]}, "creative": {"type": "boolean"},
          "style": {"type": "string"}, "resolution": {"type": "string", "enum": ["2k", "4k", "8k"]}}, ["id"], approval="放大"),
     "remove_background": _tool(
@@ -1830,7 +1886,11 @@ TOOLS["wait_generation"] = {
         "Wait for generations started by generate_image, generate_video and the edit tools. ids are the "
         "ids those tools returned. Returns status done with the placed shape ids and URLs of each "
         "result (or its error), or status running when timeout_s (max 170) passed first — then call "
-        "it again."),
+        "it again. For transparent outputs compare optional alpha_geometry with the brief before claiming "
+        "a match. Flag empty, opaque or translucent results. cutout bounds_px [x,y,w,h] use alpha >=128, "
+        "width_pct and height_pct use full image dimensions, largest_hole_pct is the largest enclosed "
+        "zero-alpha region as a percent of full image area. Missing metrics are unknown. Check visually "
+        "what the mask represents. Report deviations without automatically regenerating."),
     "inputSchema": _schema({"ids": _IDS, "timeout_s": {"type": "integer"}}, ["ids"]),
     "handler": _wait_generation,
 }

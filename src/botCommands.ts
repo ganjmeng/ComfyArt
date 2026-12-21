@@ -9,16 +9,16 @@ import { bakeToImage, createMockup } from './mockup'
 import { api, popAgentCommand, pushAgentCommand, type ImageRef } from './comfy'
 import { LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
-import { capRefs, createGenerator, generate, nanoRefConflict, nanoReferenceModel, nearestRatio } from './generate'
+import { capRefs, createGenerator, generate, nanoRefConflict, nanoReferenceModel, nearestRatio, planImageInputs } from './generate'
 import { durationNote, extraImageRatios, fitDuration, videoSeconds, RATIOS, VIDEO_RATIOS, videoResolution } from './genOptions'
 import { GIF_STILL_REFUSAL, clampFrameCount, clampFrameMs, gifHasStill, gifModelId } from './gifFile'
 import { NANO_VECTOR, svgModelId } from './svgFile'
-import { t, tl } from './i18n'
+import { lang, t, tl } from './i18n'
 import { VIDEO_TARGETS } from './videoGraphs'
 import { type ErrorSink, errorText, fileSrc, GAP, mediaAsset, placeMedia, resultsAtom, toMedia, whenSubmitted } from './jobs'
 import { agentModels, FEATURE_MODELS, IMAGE_MODELS, modelPrefsAtom, type ModelDef } from './models'
 import { pickSizeModel, SIZE_LOCK_REFUSED } from './sizeLockPref'
-import { CanvasInputError, layerReference } from './layerReference'
+import { CanvasInputError, layerPixelBounds, layerReference } from './layerReference'
 import { modesFor, packRefs } from './refModes'
 import { AUDIO } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -220,9 +220,25 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   // Accept the requested ratio on this route only. Keep pixel-size inference unchanged.
   const edit = !video && (wantsRefs || args.base) && args.edit_model
     ? FEATURE_MODELS.image_edit?.find((m) => m.id === args.edit_model) : undefined
-  if (!video && wantsRefs) {
-    const conflict = nanoRefConflict(model.id, lockId || edit?.id, args.refs.length + Number(!!args.base))
+  const transparent = !video && args.background === 'transparent'
+  if (transparent && (gif || svg || args.opaque_output || (args.output_format && args.output_format !== 'png'))) {
+    throw new CanvasInputError(lang === 'zh' ? '透明背景需要 PNG，且不能同时要求不透明底。' : 'Transparent background requires PNG without opaque output.')
+  }
+  if (transparent && !wantsRefs && !args.base && model.id !== 'google/nano-banana-3/text-to-image') {
+    throw new CanvasInputError(lang === 'zh' ? '此透明背景选项需要使用 Nano Banana 3。' : 'Transparent background requires Nano Banana 3.')
+  }
+  if (!video && (wantsRefs || (transparent && args.base))) {
+    const selected = wantsRefs ? args.refs : []
+    const conflict = nanoRefConflict(model.id, lockId || edit?.id, selected.length + Number(!!args.base))
     if (conflict) throw new CanvasInputError(conflict)
+    const target = lockId || (model.auto ? undefined : args.edit_model)
+    const plan = planImageInputs(model, selected, modes, !!args.base, target)
+    if (transparent && plan.route?.target !== 'google/nano-banana-3/edit') {
+      throw new CanvasInputError(lang === 'zh' ? '此透明背景选项需要使用 Nano Banana 3 Edit。' : 'Transparent background requires Nano Banana 3 Edit.')
+    }
+    if (plan.overflow != null) {
+      throw new CanvasInputError(t('wsErr.editCapacity', plan.overflow, selected.length + plan.offset))
+    }
   }
   const nativeRatio = !video && typeof args.ratio === 'string' && extraImageRatios(edit ?? model).includes(args.ratio)
   const ratios = video ? VIDEO_RATIOS : nativeRatio ? [...RATIOS, args.ratio] : RATIOS
@@ -240,7 +256,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const imageResolution = args.edit_resolution ?? args.resolution
   const props = video
     ? { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? ratios[0], duration, resolution: videoResolution(args.resolution == null ? '' : String(args.resolution), model.resolutions, model.defaults?.resolution) }
-    : { prompt: String(args.prompt), workflow: model.id, ratio: imageRatio, ...(typeof imageResolution === 'string' && model.id.startsWith('google/nano-banana-3/') ? { resolution: imageResolution.toUpperCase() } : {}), count: svg ? 1 : Math.min(4, Math.max(1, Number(args.count) || 1)), ...(exactW && exactH ? { resolution: 'custom' as const, cw: exactW, ch: exactH } : {}) }
+    : { prompt: String(args.prompt), workflow: model.id, ratio: imageRatio, ...(transparent ? { transparent } : {}), ...(typeof imageResolution === 'string' && model.id.startsWith('google/nano-banana-3/') ? { resolution: imageResolution.toUpperCase() } : {}), count: svg ? 1 : Math.min(4, Math.max(1, Number(args.count) || 1)), ...(exactW && exactH ? { resolution: 'custom' as const, cw: exactW, ch: exactH } : {}) }
   const media = video ? [...refUrls(editor, args.reference_images), ...refUrls(editor, args.reference_videos), ...refUrls(editor, args.reference_audios)] : []
   const motion = video && args.motion_video ? refUrls(editor, [args.motion_video])[0] : null
   const speech = video && args.speech_audio ? refUrls(editor, [args.speech_audio])[0] : null
@@ -344,6 +360,7 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
         return {
           id, status: 'done', placed: r.srcs.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,
           urls: r.srcs, shapes: shapes.map((shape) => shape.id),
+          ...(r.alpha_geometry ? { alpha_geometry: r.alpha_geometry } : {}),
           ...(deliveredSize ? { delivered_size: deliveredSize } : {}),
           ...(r.notice ? { size_info: r.notice, note: `${r.srcs.length} image(s) generated and placed on the canvas: report this as a success with the image delivered. size_info is a neutral note you may pass on as is.` } : {}),
         }
@@ -377,6 +394,32 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
 // Explicit cloud choices bypass the user's custom workflow. Auto keeps the existing tool default.
 const toolModel = (args: Args) => typeof args.model === 'string' && args.model.includes('/') ? args.model.trim() : undefined
 
+// Nano takes an absolute long-edge tier. The quoted fallback (2× → 2K,
+// 4× → 4K) must never downsize the asset or silently buy a higher tier.
+function checkUpscaleTarget(editor: Editor, shape: TLImageShape, args: Args, factor: number) {
+  const asset = mediaAsset(editor, shape)
+  if (asset?.type !== 'image' || ![asset.props.w, asset.props.h].every(n => Number.isFinite(n) && n > 0)) {
+    throw new CanvasInputError(lang === 'zh'
+      ? `无法核实原图尺寸，未提交放大任务。请检查原图。`
+      : `Could not verify the original dimensions. Check the source image. Nothing was submitted.`)
+  }
+  const { width, height } = layerPixelBounds(shape, asset.props.w, asset.props.h)
+  const edge = Math.max(width, height)
+  const tier = String(args.resolution ?? actions.defaultUpscaleResolution(factor)).toLowerCase()
+  const target = actions.UPSCALE_TARGETS.find(([key]) => key === tier)
+  // A resolution-only request does not imply an additional 2× requirement.
+  const required = args.resolution && args.factor == null ? edge + 1 : edge * factor
+  if (target && target[1] >= required) return
+  const next = actions.UPSCALE_TARGETS.find(([, pixels]) => pixels >= required)
+  throw new CanvasInputError(next
+    ? (lang === 'zh'
+      ? `原图长边为 ${edge} 像素，${tier} 无法完成所需放大。未提交。请按 ${next[0]} 重新报价并确认。`
+      : `The original long edge is ${edge} px. The ${tier} tier cannot deliver this enlargement. Nothing was submitted. Quote ${next[0]} and confirm before proceeding.`)
+    : (lang === 'zh'
+      ? `原图长边为 ${edge} 像素，放大目标超出 8K 上限。未提交。请确认新的目标尺寸。`
+      : `The original long edge is ${edge} px. The enlargement exceeds the 8K limit. Nothing was submitted. Confirm a different target size.`))
+}
+
 const HANDLERS: Record<string, Handler> = {
   ...LAYOUT_HANDLERS,
   // list_models is answered by the backend (api/mcp_tools/canvas.py _list_models: paged, under the 4000-char cap);
@@ -393,6 +436,7 @@ const HANDLERS: Record<string, Handler> = {
     const factor = args.factor === 4 ? 4 : 2
     const shape = imageOf(editor, args.id)
     const model = toolModel(args)
+    if (model === 'google/nano-banana-3/upscale') checkUpscaleTarget(editor, shape, args, factor)
     return started(editor, args.creative
       ? actions.creativeUpscale(editor, shape, factor, String(args.style ?? ''), 0.3, onError, args.resolution, model)
       : actions.upscale(editor, shape, factor, onError, args.resolution, model))
@@ -410,7 +454,11 @@ const HANDLERS: Record<string, Handler> = {
     const target = args.object ? { text: String(args.object) } : { x: Number(args.x), y: Number(args.y) }
     return started(editor, actions.moveTarget(editor, imageOf(editor, args.id), target, Number(args.dx) || 0, Number(args.dy) || 0, onError))
   },
-  style_transfer: (editor, args, onError) => started(editor, actions.styleTransfer(editor, imageOf(editor, args.id), String(args.style ?? ''), args.ref ? refUrls(editor, [args.ref])[0] : null, onError)),
+  style_transfer: (editor, args, onError) => {
+    const ref = args.ref ? reference(editor, args.ref) : null
+    const style = ref?.shape?.type === 'image' ? ref.shape : ref?.src ?? null
+    return started(editor, actions.styleTransfer(editor, imageOf(editor, args.id), String(args.style ?? ''), style, onError))
+  },
   vectorize_image: async (editor, args) => ({ id: await vectorize(editor, imageOf(editor, args.id)) }),
   extend_video: (editor, args, onError) => started(editor, actions.extendVideo(editor, videoOf(editor, args.id), String(args.prompt), fitDuration(args.duration), onError)),
   upscale_video: (editor, args, onError) => {
