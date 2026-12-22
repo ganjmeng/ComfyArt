@@ -5,7 +5,7 @@ import { unzipSync } from 'fflate'
 import { deleteUserFile, listUserFiles, mediaMeta, readUserText, uploadImage, viewUrl, writeUserText } from './comfy'
 import { lang, t } from './i18n'
 import { uuid } from './id'
-import { designReview, linkedDesignImages } from './skillDesign'
+import { designFiles, designReview, linkedDesignImages } from './skillDesign'
 import { BRAND } from './brand'
 
 /** #494 — zh/en copy carried by the skill data itself (not locales), so adding a skill never touches UI code. */
@@ -1475,6 +1475,7 @@ function directoryPreview(text: string, match: number) {
 }
 
 export async function skillTool(args: Record<string, unknown>): Promise<unknown> {
+  if (args.design !== undefined && args.action !== 'save') throw new Error('design is for saving a new skill only')
   if (args.action === 'list') {
     const listed = listedSkills(await loadSkillDefinitions(await installedSkillFolders()))
     const query = typeof args.query === 'string' ? args.query.trim().toLowerCase() : ''
@@ -1506,9 +1507,17 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     const description = args.description != null ? String(args.description).replace(/\s+/g, ' ').trim() : existing?.description
     let skill: Skill = { ...existing, id: existing?.id ?? slug(name), name, instructions, custom: true }
     if (description) skill.description = description; else delete skill.description
+    if (args.design !== undefined) {
+      // A name alone can resolve to an update. Never replace an installed contract implicitly.
+      if (existing || !name.trim() || !instructions.trim()) {
+        throw new Error('design needs a new skill with a distinct name and instructions')
+      }
+      skill.files = designFiles(args.design)
+    }
     if (existing) await saveSkill(skill)
     else skill = await createSkill(skill)
-    return { saved: name, id: skill.id, description: description ?? '' }
+    return { saved: name, id: skill.id, description: description ?? '',
+      ...(args.design !== undefined ? { files: Object.keys(skill.files!) } : {}) }
   }
   if (args.action !== 'read' && args.action !== 'resources') throw new Error('action must be list, read, resources or save')
   // #705: an empty read used to fall through to `unknown skill undefined` and the agent retried it in a loop.

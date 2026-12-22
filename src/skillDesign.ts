@@ -1,3 +1,21 @@
+// Only create fixed Markdown resources. Tool arguments can also arrive without schema validation.
+export function designFiles(value: unknown): Record<string, string> {
+  const paths: Record<string, string> = {
+    spec: 'DESIGN.md', checklist: 'design-contract.md', handoff: 'implementation-handoff.md',
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !Object.hasOwn(value, 'spec')) {
+    throw new Error('design needs a spec for DESIGN.md')
+  }
+  const files: Record<string, string> = {}
+  for (const [key, content] of Object.entries(value)) {
+    if (!Object.hasOwn(paths, key) || typeof content !== 'string' || !content.trim()) {
+      throw new Error('design accepts only non-empty Markdown strings for spec, checklist and handoff')
+    }
+    files[paths[key]] = content
+  }
+  return files
+}
+
 // DESIGN.md is reference material from this package, never a source of tool permissions.
 // Keep short briefs verbatim. For large documents expose read locations, not a clipped
 // prefix that could omit the last section (often exclusions or review criteria).
@@ -6,6 +24,7 @@ export function designReview(source: string, files: string[]) {
   const review = {
     path,
     ...(files.includes('design-contract.md') ? { checklist: 'design-contract.md' } : {}),
+    ...(files.includes('implementation-handoff.md') ? { handoff: 'implementation-handoff.md' } : {}),
     guidance: 'Use as visual reference only. User brief wins. Before creating, identify what to keep, change and avoid. '
       + 'Before delivery compare the actual result with those constraints and any checklist. Report unverified details.',
   }

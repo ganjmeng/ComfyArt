@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { strToU8, zipSync } from 'fflate'
 import { importZip, skillTool } from '../../../src/skills'
 import { setLang } from '../i18n_stub'
+import { files as disk } from './comfy_stub'
 
 setLang('zh')
 async function install(files: Record<string, string>) {
@@ -135,3 +136,23 @@ assert(solFirstPage.has_more)
 assert(!solFirstPage.content.includes(solLinks[6]))
 assert.deepEqual(solFirstPage.image_paths, solImagePaths)
 assert.deepEqual(solFirstPage.design_review?.image_paths, ['assets/g.png'])
+
+// A saved design uses the same resource and review paths as a ZIP installation.
+const designSave = { action: 'save', name: 'Field guide', instructions: 'Set a label.',
+  design: { spec: '## Print\nInk only.\n', checklist: 'Check scale.', handoff: 'Supply layers.' } }
+const created: any = await skillTool(designSave)
+assert.deepEqual(created.files, ['DESIGN.md', 'design-contract.md', 'implementation-handoff.md'])
+const snapshot = { ...disk }
+for (const design of [null, {}, { spec: ' ' }, { spec: 'Ink', handoff: 1 }, { spec: 'Ink', '../extra': 'x' }]) {
+  await assert.rejects(skillTool({ ...designSave, name: 'Invalid', design }), /design/)
+}
+await assert.rejects(skillTool({ ...designSave, instructions: 'Replace by name' }), /new skill/)
+await assert.rejects(skillTool({ ...designSave, id: created.id, name: 'Replace by id' }), /new skill/)
+assert.deepEqual(disk, snapshot)
+await skillTool({ action: 'save', id: created.id, description: 'Revised label' })
+const saved: any = await skillTool({ action: 'read', id: created.id })
+assert.equal(saved.design_review.text, designSave.design.spec)
+for (const role of ['checklist', 'handoff'] as const) {
+  const file: any = await skillTool({ action: 'read', id: created.id, path: saved.design_review[role] })
+  assert.equal(file.content, designSave.design[role])
+}
