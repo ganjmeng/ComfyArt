@@ -113,6 +113,39 @@ async def test_vectorize_image_error_not_an_image(bot_client):
     assert "not an image" in _text(data)
 
 
+async def test_place_image_keeps_protected_subject_inside_safe_area(bot_client):
+    await _open(bot_client)
+    args = {
+        "id": "shape:orig", "frame": "shape:board", "x": 0, "y": 0, "width": 100, "height": 100,
+        "crop": {"left": 0.25, "top": 0.125, "right": 0.75, "bottom": 0.625},
+    }
+    protect = {"left": 0.625, "top": 0.3125, "right": 0.8125, "bottom": 0.5}
+    safe_area = {"left": 0.125, "top": 0.125, "right": 0.875, "bottom": 0.875}
+    for options, left in (({"safe_area": safe_area}, 0.375), ({}, 0.3125)):
+        call = await _call(bot_client, "place_image", {**args, "protect": protect, **options})
+        [command] = await _answer_commands(
+            bot_client, lambda _: {"ok": True, "result": {"id": "shape:placed"}},
+        )
+        assert command["action"] == "place_image"
+        assert command["args"] == {
+            **args, "crop": {**args["crop"], "left": left, "right": left + 0.5},
+        }
+        assert _payload(await (await call).json()) == {
+            "id": "shape:placed", "applied_crop": command["args"]["crop"],
+        }
+
+    place_image = canvas.TOOLS["place_image"]["handler"]
+    for options in (
+        {"safe_area": safe_area},
+        {"protect": {**protect, "right": protect["left"]}},
+        {"protect": protect, "safe_area": {**safe_area, "bottom": 1.25}},
+        {"protect": protect, "safe_area": {**safe_area, "right": 0.25}},
+    ):
+        with pytest.raises(ValueError):
+            await asyncio.wait_for(place_image({**args, **options}), timeout=1)
+        assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
+
+
 # --- place_design ------------------------------------------------------------------------------------
 
 async def test_place_design_happy(bot_client):
