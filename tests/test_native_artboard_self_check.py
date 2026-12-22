@@ -606,15 +606,27 @@ def test_png_delivery_wording_keeps_both_requirements(goal):
     assert check(goal, gen_blocks(1) + export_blocks(), canvas_export_revisions=LIVE).passed
 
 
-async def test_mixed_empty_reply_rechecks_generated_image(monkeypatch, saved_export_png):
+@pytest.mark.parametrize("state", ["present", "deleted", "other-page", "unavailable"])
+async def test_mixed_empty_reply_rechecks_generated_image(monkeypatch, saved_export_png, state):
     _, receipt = saved_export_png()
-    full_reads = iter([[{"id": "shape:0-0", "type": "image"}], []])
+    reads = 0
 
     def mcp(name, args, _index):
+        nonlocal reads
         if name == TOOL:
             return json.dumps(receipt)
         assert name == "get_canvas"
-        return json.dumps(live_artboard() if args else {"shapes": next(full_reads)})
+        if "export_revisions_for" in args:
+            return json.dumps(live_artboard())
+        if not args:
+            return json.dumps({"page": "page:one", "shapes": [{"id": FRAME}], "truncated": True, "next_offset": 1})
+        assert args == {"page": "page:one", "offset": 1}
+        reads += 1
+        if reads > 1 and state == "unavailable":
+            return "[tool error] disconnected"
+        present = reads == 1 or state != "deleted"
+        page = "page:two" if reads > 1 and state == "other-page" else "page:one"
+        return json.dumps({"page": page, "shapes": [{"id": "shape:0-0", "type": "image"}] if present else []})
 
     # Supply the completed generation as history without dispatching a paid tool.
     original = agent_loop.sc_mod.check
@@ -624,8 +636,32 @@ async def test_mixed_empty_reply_rechecks_generated_image(monkeypatch, saved_exp
     monkeypatch.setattr(agent_loop.sc_mod, "check", check_history)
     rig = Rig(monkeypatch, [calls((TOOL, REQUEST)), reply("")], mcp=mcp)
     result, _ = await rig.send("Generate one image. Export the artboard as a PNG.")
-    assert stop_of(result)["code"] == "stuck:self_check_failed"
+    assert reads == 2
+    assert stop_of(result)["code"] == ("done" if state == "present" else "stuck:self_check_failed")
     assert not rig.paid_mcp()
+
+
+async def test_live_lookup_includes_both_still_and_video(monkeypatch):
+    history = gen_blocks(1) + [
+        {"type": "tool_use", "name": "generate_video", "input": {}},
+        {"type": "tool_result", "name": "generate_video", "text": '{"ids":["v"]}'},
+        {"type": "tool_result", "name": "wait_generation",
+         "text": '{"results":[{"id":"v","status":"done","shapes":["shape:v"]}]}'},
+    ]
+    original = agent_loop.sc_mod.check
+
+    def check_history(goal, blocks, *args, **kwargs):
+        return original(goal, history + list(blocks or []), *args, **kwargs)
+
+    def mcp(name, args, _index):
+        return json.dumps({"shapes": [{"id": sid} for sid in args.get("ids", [])]})
+
+    monkeypatch.setattr(agent_loop.sc_mod, "check", check_history)
+    rig = Rig(monkeypatch, [reply("Delivered.")], mcp=mcp)
+    result, _ = await rig.send("Generate an image and a video.")
+    assert rig.mcp and all(name == "get_canvas" and set(args["ids"]) == {"shape:0-0", "shape:v"}
+                           for name, args in rig.mcp)
+    assert stop_of(result)["code"] == "done"
 
 
 @pytest.mark.parametrize("goal", [

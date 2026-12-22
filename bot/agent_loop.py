@@ -1397,6 +1397,30 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def emit_budget() -> None:
         await emit(BotEvent(t="run_budget", input={"run_id": ctx.run_id, **ctx.budget.ui()}))
 
+    async def read_canvas(args: dict) -> dict:
+        """Read the requested delivery shapes, keeping any continuation on the same page."""
+        async def read(query):
+            raw, _ = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", query)
+            return json.loads(raw)
+
+        data = await read(args)
+        shapes = data["shapes"]
+        page = data.get("page")
+        batch = data
+        # One tldraw page holds 4,000 shapes, in batches of 300. Bound even a faulty relay.
+        for _ in range(4000 // 300):
+            offset = batch.get("next_offset")
+            if not page or type(offset) is not int or offset != len(shapes) or not batch["shapes"]:
+                break
+            try:
+                batch = await read({**args, "page": page, "offset": offset})
+            except Exception:
+                break  # Preserve only the live shapes already seen, never assume the rest exist.
+            if not isinstance(batch, dict) or batch.get("page") != page or not isinstance(batch.get("shapes"), list):
+                break
+            shapes.extend(batch["shapes"])
+        return data
+
     async def goal_check(*, final: bool = False) -> sc_mod.SelfCheck:
         """Verify tool receipts against the live canvas without adding a chat block."""
         def review_frames():
@@ -1414,9 +1438,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                  **({"frame_id": replacement.frame_id} if replacement.frame_id else {})}
                 for sid, replacement in pre.text_replacements.items()
             ]
+        if not pre.from_native_export:
+            # The limiting kind alone may omit the other half of an image + video delivery.
+            args["ids"] = ([sid for item in pre.by_kind.values() for sid in item["placed_ids"]]
+                           if pre.by_kind else pre.placed_ids)
         try:
-            raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", args)
-            data = json.loads(raw)
+            data = await read_canvas(args)
         except Exception:  # noqa: BLE001 - fall back to the tool-reported shapes
             return pre
         shapes = data.get("shapes") if isinstance(data, dict) else None
@@ -1442,9 +1469,14 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         layers = None
         if pre.from_native_export and (pre.generated or pre.goal.layout_layers):
             # The revision response only contains frames, not their children or generated images.
+            ids = [sid for children in pre.goal.layout_layers.values() for sid in children]
+            if pre.generated:
+                from .local_llm import turn_result_from_blocks
+
+                receipt = turn_result_from_blocks(ctx.blocks) or {}
+                ids.extend(s["id"] for s in receipt.get("shapes", []) if s["type"] == "image")
             try:
-                full, _ = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
-                shapes = json.loads(full)["shapes"]
+                shapes = (await read_canvas({"ids": ids} if ids else {}))["shapes"]
             except Exception:
                 return pre
             if not isinstance(shapes, list):
