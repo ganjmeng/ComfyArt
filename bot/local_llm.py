@@ -3203,11 +3203,13 @@ class LocalLlmProvider(AgentProvider):
                 result_text = json.dumps(reply, ensure_ascii=False)
         if skill_key and successful_tool:
             skill_cache.setdefault(skill_key, result_text)
-        if viewed_canvas is not None and successful_tool and not view_unchanged:
-            if view_key and images:
-                viewed_canvas.add(view_key)
-            elif _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
+        if viewed_canvas is not None and not view_unchanged:
+            # A write can land before a timeout or tool error. Only a new read
+            # can establish what is now visible. Never replay the write here.
+            if _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS:
                 viewed_canvas.clear()
+            elif successful_tool and view_key and images:
+                viewed_canvas.add(view_key)
         if not cached:
             done.append(_step_label(name, args, lang))
         result_text = cap_tool_result(result_text, name, args, lang)
