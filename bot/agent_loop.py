@@ -627,6 +627,10 @@ def _summary_parts(groups, previous):
                     continue
                 if m.get("tool_call_id") in skill_reads:
                     data = _skill_read_data(m.get("content"))
+                    if data.get("path") and isinstance(data.get("content"), str):
+                        # A prefix may end mid-value and is not a user instruction.
+                        lines.append("  → Skill file omitted. Re-read the source before using its values.")
+                        continue
                     if (data.get("path") in _DESIGN_DOCUMENTS or isinstance(data.get("design_review"), dict)
                             or (not data.get("path") and ("instructions" in data or "content" in data))
                             or c.startswith("[cached]")):
@@ -703,6 +707,38 @@ def prune_images(messages: list[dict], keep: int) -> list[dict]:
     return _prune_screenshots(messages, keep)
 
 
+def _complete_data_reads(pages, folded, image_tokens):
+    """Only retain a complete file, in read order. Offsets are JS UTF-16 units."""
+    for reads in pages.values():
+        offset, total, cost = 0, None, 0
+        indices = []
+        for index, group, requested, data in reversed(reads):
+            text = data.get("content")
+            if requested != offset or not isinstance(text, str) or not text:
+                break
+            if "offset" not in data:
+                if offset or len(reads) != 1 or any(k in data for k in ("has_more", "next_offset", "total_chars")):
+                    break
+            else:
+                if total is None:
+                    total = data.get("total_chars")
+                if (type(data.get("total_chars")) is not int or data["total_chars"] != total
+                        or type(data["offset"]) is not int or data["offset"] != offset):
+                    break
+                offset += len(text.encode("utf-16-le", errors="surrogatepass")) // 2
+                more = offset < total
+                if (offset > total or data.get("has_more") is not more
+                        or (more and type(data.get("next_offset")) is not int)
+                        or data.get("next_offset") != (offset if more else None)):
+                    break
+            if index < folded:
+                indices.append(index)
+                cost += messages_tokens(group, image_tokens)
+        else:
+            if indices and (total is None or offset == total):
+                yield indices, cost
+
+
 def _design_reads(groups, folded, active_skill, available, image_tokens):
     """Keep complete read exchanges under their original tool role, never as user instructions.
 
@@ -712,6 +748,11 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
     if not active_skill or available <= 0:
         return set()
     primary, extra = [], []
+    files = {}
+
+    def fit():
+        return _fit_design_reads(primary + extra + list(_complete_data_reads(files, folded, image_tokens)), available)
+
     seen_pages = set()
     seen_docs = set()
     for index in reversed(range(len(groups))):
@@ -723,13 +764,17 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 continue
             args = _parse_json(fn.get("arguments")) or {}
             if args.get("action") == "save":
-                return _fit_design_reads(primary + extra, available)
+                return fit()
             if args.get("action") != "read":
                 continue
             path = args.get("path") or ""
             offset = args.get("offset", 0)
-            if path and path not in _DESIGN_DOCUMENTS:
+            if not isinstance(path, str):
                 continue
+            structured = bool(path) and path not in _DESIGN_DOCUMENTS
+            if structured and (not path.lower().endswith((".csv", ".json", ".yaml", ".yml"))
+                               or (path, 0) in seen_pages):
+                continue  # Do not mix earlier file versions into the newest read.
             if type(offset) is not int or offset < 0 or (path, offset) in seen_pages:
                 continue
             selector = args.get("id") or args.get("name")
@@ -748,6 +793,10 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             if data.get("id") != active_skill or not selector or selector not in (active_skill, data.get("name")):
                 continue
             seen_pages.add((path, offset))
+            if structured:
+                if data.get("path") == path:
+                    files.setdefault(path, []).append((index, group, offset, data))
+                continue
             if index >= folded:
                 seen_docs.add(path)
                 continue
@@ -766,18 +815,18 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             # document before spending the remaining space on continuations.
             continuation = not path and offset > 0
             bucket = extra if continuation or path in seen_docs else primary
-            bucket.append((index, messages_tokens(group, image_tokens)))
+            bucket.append(([index], messages_tokens(group, image_tokens)))
             if not continuation:
                 seen_docs.add(path)
-    return _fit_design_reads(primary + extra, available)
+    return fit()
 
 
 def _fit_design_reads(candidates, available):
     # First offer each document its newest page, then fill with older sections.
     keep = set()
-    for index, cost in candidates:
+    for indices, cost in candidates:
         if cost <= available:
-            keep.add(index)
+            keep.update(indices)
             available -= cost
     return keep
 

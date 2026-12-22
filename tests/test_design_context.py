@@ -233,3 +233,28 @@ def test_latest_ask_answer_stays_whole_when_only_the_exchange_fits():
     result, changed = compress(goal + old + ask, window=2 * limit, policy=policy)
     assert changed and messages_tokens(result) <= limit
     assert result[-2:] == ask
+
+
+def test_bundled_rows_stay_in_complete_tool_exchanges_or_require_rereading():
+    source = ["item,amount\n🍵,1", "2.50\nFig,Market"]
+    split = len(source[0].encode("utf-16-le")) // 2
+    pages = []
+    for i, offset in enumerate((0, split)):
+        args = {"action": "read", "id": "leaf", "path": "data/prices.csv", "offset": offset}
+        pages.append(step(f"read{i}", "skill", args, {
+            **args, "content": source[i], "total_chars": split + len(source[1]),
+            "has_more": not i, "next_offset": split if not i else None,
+        }))
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
+    goal = [{"role": "user", "content": "Set the type."}]
+    tail = step("work", "get_canvas", {}, {"detail": "type " * 5000}) + step("last", "view_canvas", {}, {})
+    for reads, expected in ((pages[0], []), (pages[0] + pages[1], pages[0] + pages[1])):
+        result, changed = compress(goal + reads + tail, window=4800, policy=policy, active_skill="leaf")
+        assert changed and [m for m in result if m in reads] == expected
+        summary = str([m for m in result if m["role"] == "user"])
+        assert "item,amount" not in summary
+        if not expected:
+            assert "Re-read the source" in summary
+    room = sum(messages_tokens(pair) for pair in pages)
+    assert not _design_reads(pages, 2, "leaf", room - 1, policy["image_tokens"])
+    assert _design_reads(pages + [pages[1]], 3, "leaf", room, policy["image_tokens"]) == {0, 2}
