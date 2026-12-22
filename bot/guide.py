@@ -240,6 +240,8 @@ AGENT_GUIDE = (
     "To compare requested publication crops of one design, repeat its id with different tile_crops. "
     "For area, compare width fraction times height fraction. When present, crop_area_percent and "
     "crop_margins_px measure the selected rectangle relative to its source even in a scaled preview. "
+    "For publication crops of one artboard, include key child ids in view_canvas crop.check_ids. "
+    "Inspect crop_layers for overflow_px and outside, then verify the visible subject and text at display size. "
     "For full subjects, check the entire outline along all four edges, including trailing details. "
     "For installed art on a known flat background, check view_canvas(skill_image=...) before placement. "
     "Use a full-source crop with contrast_against, then compare contrast_margins_px with a matching "

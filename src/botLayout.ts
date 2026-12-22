@@ -370,6 +370,34 @@ async function viewSourceImage(args: Args) {
   }
 }
 
+// Use the artwork's original page bounds before the preview is downsampled.
+// A box can include transparent padding, so the preview is still authoritative.
+function checkCropLayers(editor: Editor, target: TLShape, ids: unknown, area: Box) {
+  if (target.type !== 'frame' || target.opacity === 0 || editor.isShapeHidden(target) ||
+      editor.getAncestorPageId(target) !== editor.getCurrentPageId() ||
+      !Array.isArray(ids) || ids.length < 1 || ids.length > 12 || new Set(ids).size !== ids.length) {
+    throw new CanvasInputError('crop.check_ids requires one visible artboard and 1–12 distinct child ids')
+  }
+  return ids.map(id => {
+    const child = typeof id === 'string' && editor.getShape(id as TLShapeId)
+    if (!child || child.parentId !== target.id || child.opacity === 0 || editor.isShapeHidden(child)) {
+      throw new CanvasInputError('check_ids must be visible direct children of the cropped artboard')
+    }
+    const b = editor.getShapePageBounds(child)
+    if (!b || (child.type === TEXT && child.props.h <= 1)) {
+      throw new CanvasInputError('Wait for layer layout before checking crop bounds')
+    }
+    const distances = {
+      left: area.minX - b.minX, top: area.minY - b.minY,
+      right: b.maxX - area.maxX, bottom: b.maxY - area.maxY,
+    }
+    const overflow_px = Object.fromEntries(Object.entries(distances)
+      .filter(([, px]) => px >= 0.5).map(([edge, px]) => [edge, Math.round(px)]))
+    const outside = b.maxX <= area.minX || b.minX >= area.maxX || b.maxY <= area.minY || b.minY >= area.maxY
+    return { id, overflow_px, outside }
+  })
+}
+
 async function viewCanvasCrop(editor: Editor, args: Args) {
   const { ids } = args
   const { target, asset, w, h, e, f } = cropSource(editor,
@@ -378,6 +406,9 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
       : undefined)
   const crop = previewCrop(args, w, h)
   const { x, y, width, height } = crop
+  const layers = args.crop.check_ids === undefined ? undefined
+    : checkCropLayers(editor, target, args.crop.check_ids, new Box(e + x, f + y, width, height))
+  const revision = layers && target.type === 'frame' ? artboardContentRevision(editor, target) : undefined
   const limit = previewLimit(args)
   let image: ImageBitmap
   if (asset) {
@@ -394,9 +425,13 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
   try {
     if (image.width !== w || image.height !== h) throw new CanvasInputError('crop source does not match its pixel dimensions')
+    if (revision && target.type === 'frame' && artboardContentRevision(editor, target) !== revision) {
+      throw new CanvasInputError('Artboard changed during crop review. Preview the current layout again.')
+    }
     const sx = target.props.w / w, sy = target.props.h / h
     return {
       id: target.id, source_width: w, source_height: h,
+      ...(layers ? { crop_layers: layers } : {}),
       ...await previewPixels(image, limit, crop),
       bounds: asset
         ? { x: e + x * sx, y: f + y * sy, width: width * sx, height: height * sy }

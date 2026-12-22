@@ -46,7 +46,7 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                 fid = frame["id"]
                 await call("add_shape", {"kind": "rect", "frame": fid, "x": 0, "y": 0, "width": 260,
                                          "height": 180, "fill": "#f4ece0"})
-                await call("add_shape", {"kind": "rect", "frame": fid, "x": 30, "y": 35, "width": 60,
+                mark, _ = await call("add_shape", {"kind": "rect", "frame": fid, "x": 30, "y": 35, "width": 60,
                                          "height": 40, "fill": "#274f8e"})
                 await call("add_text", {"frame": fid, "x": 134, "y": 56, "width": 102, "font_size": 25,
                                         "text": "Cut at edge", "color": "#181f2f"})
@@ -64,6 +64,15 @@ async def test_skill_artboard_crop_uses_exact_full_png_before_resizing(app_url, 
                     "id": fid, "width": 150, "height": 80, "source_width": 260, "source_height": 180,
                     "crop": crop, "bounds": {"x": 150, "y": 215, "width": 150, "height": 80},
                 }
+                # A mark can fit the artboard but lose a side in the published crop.
+                mark_id = mark["id"]
+                checked = {**crop, "x": 50, "check_ids": [mark_id]}
+                for limit in (75, 300):
+                    info, _ = await call("view_canvas", {"ids": [fid], "crop": checked, "max_px": limit})
+                    assert info["crop_layers"] == [{"id": mark_id, "outside": False, "overflow_px": {"left": 20}}]
+                outside, _ = await call("view_canvas", {**params, "crop": {**checked, "x": 90}})
+                assert outside["crop_layers"][0]["outside"]
+                await call("view_canvas", {**params, "crop": {**checked, "check_ids": [fid]}}, error="direct")
                 measured = {**crop, "width": 80, "contrast_against": "#f4ece0"}
                 tight, _ = await call("view_canvas", {**params, "crop": measured, "max_px": 20})
                 assert tight["contrast_margins_px"] == {"left": 0, "top": 0, "right": 20, "bottom": 40}

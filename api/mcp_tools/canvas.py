@@ -583,6 +583,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 args["ids"] = source + ids
         thumbnail = None
         if action == "view_canvas":
+            if isinstance(args.get("crop"), dict) and "check_ids" in args["crop"]:
+                ids = args["crop"]["check_ids"]
+                if ("skill_image" in args or not isinstance(ids, list) or not 1 <= len(ids) <= 12
+                        or not all(isinstance(s, str) and s.startswith("shape:") for s in ids)
+                        or len(set(ids)) != len(ids)):
+                    raise ValueError("Use crop.check_ids with 1–12 distinct child ids on one artboard")
             if "skill_image" in args and "ids" in args:
                 raise ValueError("Preview an installed skill_image alone, without ids")
             thumbnail = thumbnail_request(args)
@@ -706,6 +712,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if action == "view_canvas" and isinstance(args.get("crop"), dict) and "check_ids" in args["crop"]:
+            layers = result.get("crop_layers")
+            if (not isinstance(layers, list) or not all(isinstance(layer, dict) for layer in layers)
+                    or [layer.get("id") for layer in layers] != args["crop"]["check_ids"]):
+                raise ValueError("Layer crop checks unavailable. Refresh the editor and use one artboard.")
         if thumbnail and result.get("_images"):
             field, limit, gray = thumbnail
             pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], limit,
@@ -1624,6 +1635,10 @@ SPECS: dict[str, dict] = {
              "rectangle within the original, not the subject inside it. For confirmed equal-size 1x crops, "
              "pixels_match_first on later tiles compares decoded RGBA pixels to the first crop."},
          "crop": _schema({
+             "check_ids": {"type": "array", "items": _ID, "minItems": 1, "maxItems": 12, "description":
+                 "For one upright artboard only. Check distinct visible direct children against this crop. "
+                 "crop_layers gives id, outside (no area inside), and overflow_px (rounded box overhang on "
+                 "each affected side in 1x artboard pixels). Inspect actual pixels for padding and occlusion."},
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
          }, ["x", "y", "width", "height"])}, timeout=SLOW_S),
