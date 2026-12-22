@@ -81,3 +81,42 @@ def test_paged_design_reads_survive_repeated_compression_as_tool_data():
     groups = [checklist, *pages[:2]]
     room = max(messages_tokens(group) for group in groups)
     assert _design_reads(groups, 2, skill_id, room, policy["image_tokens"]) == {0}
+
+
+def test_cached_design_reads_use_resolved_installation_and_keep_user_summary_clean():
+    from ComfyArt.bot.local_llm import _CACHED_SKILL_NOTE
+
+    active = "programme-2"
+    name = "Programme"
+    path = "design-contract.md"
+
+    def replay(uid, installed, text, lang):
+        pair = step(uid, "skill", {"action": "read", "name": name, "path": path},
+                    {"id": installed, "name": name, "path": path, "content": text})
+        pair[1]["content"] = _CACHED_SKILL_NOTE[lang] + pair[1]["content"]
+        return pair
+
+    old = replay("spring", active, "April colours", "zh")
+    current = replay("summer", active, "August colours", "en")
+    other = replay("namesake", "programme", "Winter colours", "zh")
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
+    messages = [{"role": "user", "content": "Prepare the programme"}] + old + current + other
+    indices = []
+    for i in range(2):
+        messages += step(f"work{i}", "get_canvas", {}, {"note": "layout " * 4000})
+        messages += step(f"view{i}", "view_canvas", {}, {"width": 880})
+        messages, changed = compress(messages, window=4000, policy=policy,
+                                     active_skill=active, summary_indices=indices)
+        assert changed and messages_tokens(messages) <= 2400
+        assert [m for m in messages if "colours" in str(m)] == [current[1]]
+        assert messages[messages.index(current[1]) - 1] == current[0]
+        assert "[cached]" not in messages[indices[0]]["content"]
+
+    # A truncated replay for the pinned installation must not bring back
+    # a different page or promote the fragment into the user summary.
+    broken = step("partial", "skill", {"action": "read", "id": active, "path": path}, {})
+    broken[1]["content"] = _CACHED_SKILL_NOTE["zh"] + '{"content":"Partial colours'
+    messages += broken + step("more", "get_canvas", {}, {"note": "layout " * 4000})
+    messages += step("last", "view_canvas", {}, {"width": 880})
+    result, changed = compress(messages, window=4000, policy=policy, active_skill=active, summary_indices=indices)
+    assert changed and "colours" not in str(result) and "[cached]" not in str(result)

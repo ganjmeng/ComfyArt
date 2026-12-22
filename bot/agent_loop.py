@@ -585,6 +585,18 @@ def _summarize_ask_answers(function: dict, content: str) -> list[str]:
 _DESIGN_DOCUMENTS = ("DESIGN.md", "design-contract.md", "implementation-handoff.md")
 
 
+def _skill_read_data(content):
+    # The provider prefixes a cache hit with a localized reminder. Decode only
+    # that exact envelope for inspection, leaving the original tool turn intact.
+    if isinstance(content, str) and content.startswith("[cached]"):
+        from .local_llm import _CACHED_SKILL_NOTE
+        for note in _CACHED_SKILL_NOTE.values():
+            if content.startswith(note):
+                content = content[len(note):]
+                break
+    return _parse_json(content) or {}
+
+
 def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap: int = _SUMMARY_CAP) -> str:
     previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
     answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
@@ -614,8 +626,9 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
                     answers.extend(_summarize_ask_answers(ask, c))
                     continue
                 if m.get("tool_call_id") in skill_reads:
-                    data = _parse_json(m.get("content")) or {}
-                    if data.get("path") in _DESIGN_DOCUMENTS or isinstance(data.get("design_review"), dict):
+                    data = _skill_read_data(m.get("content"))
+                    if (data.get("path") in _DESIGN_DOCUMENTS or isinstance(data.get("design_review"), dict)
+                            or c.startswith("[cached]")):
                         # This summary is a user message. Don't turn superseded or
                         # over-budget package prose into apparent user directions.
                         lines.append("  → Design reference omitted.")
@@ -702,7 +715,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             args = _parse_json(fn.get("arguments")) or {}
             if args.get("action") == "save":
                 return _fit_design_reads(primary + extra, available)
-            if args.get("action") != "read" or (args.get("id") or args.get("name")) != active_skill:
+            if args.get("action") != "read":
                 continue
             path = args.get("path") or ""
             offset = args.get("offset", 0)
@@ -710,17 +723,24 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 continue
             if type(offset) is not int or offset < 0 or (path, offset) in seen_pages:
                 continue
-            seen_pages.add((path, offset))
-            if index >= folded:
-                seen_docs.add(path)
-                continue
+            selector = args.get("id") or args.get("name")
+            # An explicit request supersedes that page even if the latest
+            # exchange was parallel or incomplete. Resolve aliases below.
+            if selector == active_skill:
+                seen_pages.add((path, offset))
             if len(group) != 2 or len(calls) != 1:
                 continue
             reply = group[1]
             if reply.get("role") != "tool" or not call.get("id") or reply.get("tool_call_id") != call["id"]:
                 continue
-            data = _parse_json(reply.get("content")) or {}
-            if data.get("id") != active_skill:
+            data = _skill_read_data(reply.get("content"))
+            # A display name can belong to multiple installations. The reader's
+            # resolved id is authoritative, including for name-based cache hits.
+            if data.get("id") != active_skill or not selector or selector not in (active_skill, data.get("name")):
+                continue
+            seen_pages.add((path, offset))
+            if index >= folded:
+                seen_docs.add(path)
                 continue
             if path:
                 if data.get("path") != path or not isinstance(data.get("content"), str):
