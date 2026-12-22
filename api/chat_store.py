@@ -105,6 +105,12 @@ def list_messages(chat_id: str) -> list[dict]:
         return [_message(r) for r in s.scalars(select(Message).where(Message.chat_id == chat_id).order_by(Message.seq))]
 
 
+def get_message(chat_id: str, message_id: str) -> Optional[dict]:
+    with db.session() as s:
+        row = s.scalars(select(Message).where(Message.id == message_id, Message.chat_id == chat_id)).first()
+        return _message(row) if row is not None else None
+
+
 def create_message(*, chat_id: str, role: str, blocks: list[dict], status: str = "done",
                    parent_id: Optional[str] = None) -> dict:
     now = time.time()

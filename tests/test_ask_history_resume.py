@@ -14,30 +14,51 @@ TAGLINE = {"id": "tagline", "prompt": "What tagline should the brand use?",
 
 
 @pytest.mark.asyncio
-async def test_restored_question_answers_reach_next_turn(bot_client, fake_provider):
+@pytest.mark.parametrize("interrupted", [False, True], ids=["saved", "before-block-write"])
+async def test_restored_question_answers_reach_next_turn(bot_client, fake_provider, interrupted, monkeypatch):
     response = await bot_client.post("/comfyart/bot/chats", json={
         "provider": fake_provider.id, "project": "bakery-brand",
     })
     assert response.status == 200
     chat_id = (await response.json())["chat"]["id"]
     chat_url = f"/comfyart/bot/chats/{chat_id}"
-    message = chat_store.create_message(chat_id=chat_id, role="assistant", blocks=[])
+    intro = [{"type": "text", "text": "Choose a direction for the bakery."}]
+    message = chat_store.create_message(chat_id=chat_id, role="assistant", blocks=intro, status="streaming")
     spec = bot_asks.validate_spec({"questions": [DIRECTION, TAGLINE]})
     assert spec["kind"] == bot_asks.QUESTION_KIND
     ask = bot_asks.create_ask(chat_id, message["id"], spec)
-    chat_store.update_message(chat_id, message["id"], blocks=[bot_asks.pending_ask_to_block(ask)])
+    if not interrupted:
+        chat_store.update_message(chat_id, message["id"], blocks=intro + [bot_asks.pending_ask_to_block(ask)])
+    chat_store.abort_unfinished()
 
     assert bot_asks.reload_pending_from_store() == 1
     restored = bot_asks.PENDING[ask.id]
     assert restored is not ask and restored.abandoned
     tagline = "Bread for the slow mornings"
-    answer = await bot_client.post(f"{chat_url}/asks/{ask.id}/answer", json={
-        "answers": {"direction": {"selected": ["linen"]}, "tagline": {"other_text": tagline}},
-    })
+    url = f"{chat_url}/asks/{ask.id}/answer"
+    body = {"answers": {"direction": {"selected": ["linen"]}, "tagline": {"other_text": tagline}}}
+    if interrupted:
+        # The UI can still display this card via /asks. A competing message
+        # update must not consume it or prevent a subsequent submission.
+        with monkeypatch.context() as patch:
+            patch.setattr(chat_store, "compare_message_blocks", lambda *args: False)
+            assert (await bot_client.post(url, json=body)).status == 409
+        pending, = (await (await bot_client.get(f"{chat_url}/asks")).json())["asks"]
+        assert pending["ask_id"] == ask.id
+    answer = await bot_client.post(url, json=body)
     assert answer.status == 202
     assert ask.id not in bot_asks.PENDING
     chat = await (await bot_client.get(chat_url)).json()
     assert [row["id"] for row in chat["messages"]] == [message["id"]]
+    first, card = chat["messages"][0]["blocks"]
+    assert first == intro[0] and card["ask_id"] == ask.id and card["status"] == "answered"
+    assert card["questions"] == spec["questions"]
+    if interrupted:
+        # Crash after committing the answer but before cleaning up AskStore.
+        bot_asks.get_store().put(restored.to_record())
+        assert bot_asks.reload_pending_from_store() == 0
+        assert bot_asks.get_store().list_all() == []
+        assert (await bot_client.post(url, json=body)).status == 409
     assert not chat["chat"]["busy"]
     assert fake_provider.last_turn is None
 

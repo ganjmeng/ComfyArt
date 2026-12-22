@@ -1315,6 +1315,8 @@ def reload_pending_from_store() -> int:
     Clears the in-memory table first so a second call (tests / mid-run) does not
     duplicate. Returns how many asks were loaded.
     """
+    from . import chat_store
+
     PENDING.clear()
     n = 0
     for rec in get_store().list_all():
@@ -1323,6 +1325,16 @@ def reload_pending_from_store() -> int:
         except (KeyError, TypeError, ValueError) as e:
             log.warning("skip corrupt ask record: %s", e)
             continue
+        # A restart between committing a restored answer and removing
+        # its pending record must not let a second answer overwrite it.
+        if ask.spec.get("kind") == QUESTION_KIND and ask.message_id:
+            message = chat_store.get_message(ask.chat_id, ask.message_id)
+            if message and message["role"] == "assistant" and any(
+                isinstance(b, dict) and b.get("type") == "ask" and b.get("ask_id") == ask.id
+                and b.get("status") == "answered" for b in message["blocks"]
+            ):
+                _store_delete(ask.id)
+                continue
         PENDING[ask.id] = ask
         n += 1
     return n

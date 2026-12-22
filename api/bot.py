@@ -387,6 +387,25 @@ async def bot_review_image(request: web.Request) -> web.Response:
     return error("artboard review not found", 404)
 
 
+def _resolved_ask_blocks(blocks, ask, status, selected, other_text, answers, *, recover=False):
+    updates = {"status": status}
+    if status == "answered":
+        updates["selected"] = selected
+        if other_text:
+            updates["other_text"] = other_text
+        if answers is not None:
+            updates["answers"] = answers
+    result = list(blocks)
+    for i, block in enumerate(result):
+        if isinstance(block, dict) and block.get("type") == "ask" and block.get("ask_id") == ask.id:
+            result[i] = {**block, **updates}
+            break
+    else:
+        if recover:
+            result.append({**ask.spec, "type": "ask", "ask_id": ask.id, **updates})
+    return result
+
+
 @routes.post("/comfyart/bot/chats/{cid}/asks/{aid}/answer")
 async def bot_answer_ask(request: web.Request) -> web.Response:
     if not bot_enabled():
@@ -469,37 +488,39 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
     needs_persist = ask.abandoned or ask.future_done()
     msg_id = ask.message_id
     ask_id = ask.id
+    target = chat_store.get_message(chat["id"], msg_id) if needs_persist and msg_id else None
+
+    # AskStore is written before the streaming assistant message. After a
+    # restart the UI can recover a card from /asks even if its block is absent.
+    # Save ordinary answers before consuming the pending record. Approval
+    # and expiry decisions still belong to resolve_confirm_answer.
+    restore = (needs_persist and ask.spec.get("kind") == bot_asks.QUESTION_KIND
+               and "expires_at" not in ask.spec)
+    if restore:
+        if target is None or target["role"] != "assistant":
+            return error("question message is no longer available", 409)
+        before = target["blocks"]
+        blocks = _resolved_ask_blocks(before, ask, "answered", selected, other_text, answers, recover=True)
+        if not chat_store.compare_message_blocks(chat["id"], msg_id, before, blocks):
+            return error("question message changed, refresh and answer again", 409)
+
     outcome = bot_asks.resolve_confirm_answer(ask, selected, other_text or None, answers)
     if outcome == "lost":
         return error("ask not found or already resolved", 409)
     status = "expired" if outcome == "expired" else "answered"
-    if needs_persist and msg_id:
-        msgs = chat_store.list_messages(chat["id"])
-        target = next((m for m in msgs if m["id"] == msg_id), None)
-        if target is not None:
-            blocks = []
-            for b in (target.get("blocks") or []):
-                if isinstance(b, dict) and b.get("type") == "ask" and b.get("ask_id") == ask_id:
-                    nb = {**b, "status": status}
-                    if status == "answered":
-                        nb["selected"] = selected
-                        if other_text:
-                            nb["other_text"] = other_text
-                        if answers is not None:
-                            nb["answers"] = answers
-                    blocks.append(nb)
-                else:
-                    blocks.append(b)
+    if target is not None:
+        if not restore:
+            blocks = _resolved_ask_blocks(target["blocks"], ask, status, selected, other_text, answers)
             chat_store.update_message(chat["id"], msg_id, blocks=blocks)
-            payload = {
-                "chat_id": chat["id"], "message_id": msg_id,
-                "ask_id": ask_id, "status": status,
-                "selected": selected if status == "answered" else None,
-                "other_text": other_text or None,
-            }
-            if answers is not None and status == "answered":
-                payload["answers"] = answers
-            broadcast("turn_ask_resolved", payload)
+        payload = {
+            "chat_id": chat["id"], "message_id": msg_id,
+            "ask_id": ask_id, "status": status,
+            "selected": selected if status == "answered" else None,
+            "other_text": other_text or None,
+        }
+        if answers is not None and status == "answered":
+            payload["answers"] = answers
+        broadcast("turn_ask_resolved", payload)
     if outcome == "expired":
         from ..bot.plan_quote import EXPIRED_TEXT
         lang = "en" if str((ask.spec or {}).get("lang") or "zh") == "en" else "zh"
