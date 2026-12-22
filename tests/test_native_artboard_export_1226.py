@@ -271,6 +271,17 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert updated["url"] != result["url"]
             assert updated["content_revision"] == revised["content_revision"]
             assert await (await page.request.get(urljoin(page.url, result["url"]))).body() == data
+            # The upload service reuses the path for identical names and bytes.
+            copies = []
+            for x in (1200, 1600):
+                board = await call("create_frame", {"name": "Badge", "x": x, "y": 0, "width": 180, "height": 120})
+                await call("add_shape", {"kind": "rect", "frame": board["id"], "x": 0, "y": 0,
+                                         "width": 180, "height": 120, "fill": "#214962"})
+                copies.append(await call("export_artboard", {"id": board["id"], "width": 180, "height": 120}))
+            assert copies[0]["sha256"] == copies[1]["sha256"]
+            assert copies[0]["url"] != copies[1]["url"]
+            repeated = await call("export_artboard", {"id": board["id"], "width": 180, "height": 120})
+            assert repeated["url"] == copies[1]["url"]
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()

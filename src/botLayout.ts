@@ -459,7 +459,9 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       return { id: frame.id, status: 'done', ...delivery, url: review.url }
     }
     const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
-    const url = viewUrl(await uploadImage(blob, `${Array.from(name).slice(0, 36).join('')}-${digest}.png`))
+    // Identical artwork on separately named or duplicated boards must remain independently downloadable.
+    const board = bytesToHex(sha256(new TextEncoder().encode(frame.id))).slice(0, 16)
+    const url = viewUrl(await uploadImage(blob, `${Array.from(name).slice(0, 36).join('')}-${board}-${digest}.png`))
     const current = currentFrame()
     const saved = { ...delivery, url }
     editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', meta: { ...current.meta, exported: saved } })

@@ -507,6 +507,45 @@ def test_each_named_frame_uses_its_own_size_and_revision():
     assert not check(GOAL, export_blocks(RECEIPT), canvas_export_revisions=LIVE).passed
 
 
+@pytest.mark.parametrize("mode", ["alias", "separate", "named-only", "revised"])
+async def test_export_set_counts_distinct_current_files(monkeypatch, saved_export_png, mode):
+    _, first = saved_export_png()
+    second = {**REQUEST, "id": "shape:second"}
+    if mode == "separate":
+        _, other = saved_export_png("copy.png")
+        assert other["sha256"] == first["sha256"]
+    else:
+        other = {**first, "url": "/api/view?type=input&subfolder=comfyart&filename=%66inal.png"}
+    prompt = ("Export artboard shape:second as a PNG." if mode == "named-only"
+              else "Export two PNGs from artboards shape:comparison and shape:second.")
+
+    def mcp(name, args, _index):
+        if name == TOOL:
+            return json.dumps(first if args == REQUEST else {**other, **second})
+        assert name == "get_canvas"
+        live = live_artboard()
+        revisions = live["export_revisions"]
+        revisions[second["id"]] = dict(revisions[FRAME])
+        if mode == "revised":
+            revisions[FRAME]["content_revision"] = "c" * 64
+        live["shapes"].append({**second, "type": "frame"})
+        return json.dumps(live)
+
+    monkeypatch.setattr(local_llm, "_KNOWN_TOOLS", local_llm._KNOWN_TOOLS | {TOOL})
+    rig = Rig(monkeypatch, [calls((TOOL, REQUEST), (TOOL, second)), reply("Export complete.")], mcp=mcp)
+    result, events = await rig.send(prompt)
+    summary = result.run["self_check"]
+    passed = mode in ("separate", "named-only")
+    assert stop_of(result)["code"] == ("done" if passed else "stuck:self_check_failed")
+    assert not rig.paid_mcp() and rig.n == 2
+    assert bool([e for e in events if e.t == "delta"]) == passed
+    assert summary["placed"] == (2 if mode == "separate" else 1)
+    if mode == "alias":
+        assert summary["missing"] == 1 and summary["unavailable_export_ids"] == [second["id"]]
+    elif mode != "separate":
+        assert summary["placed_ids"] == [second["id"]]
+
+
 @pytest.mark.parametrize("saved", ["retained", "removed", "replaced"])
 async def test_resumed_current_png_revalidates_saved_export(monkeypatch, saved_export_png, saved):
     from ComfyArt.api.run_store_sqlite import SqliteRunStore

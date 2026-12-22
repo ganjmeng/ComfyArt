@@ -1165,26 +1165,36 @@ def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
                 else "The current artboard revision is unavailable. Continue after reconnecting the canvas.")
     note = sc_mod.missing_note(check, lang)
     if check.unavailable_export_ids:
-        return note + ("已保存的 PNG 缺失或内容已变，请从当前画板重新导出。" if lang == "zh"
-                       else " A saved PNG is missing or has changed. Export it from the current artboard again.")
+        return note + ("已保存的 PNG 缺失或内容已变，或多个画板共用同一文件。请单独导出尚未核实的画板。" if lang == "zh"
+                       else " A PNG is missing, changed or shared by several artboards. Export each unverified board to a separate PNG.")
     if check.exported_artboards and check.missing and not check.stale_export_ids:
         return note + ("请从当前画板重新导出待核实的 PNG。" if lang == "zh"
                        else " Export the unverified PNGs from the current artboards again.")
     return note
 
 
-def _unavailable_saved_exports(saved: dict[str, tuple[str, str]]) -> set[str]:
+def _unavailable_saved_exports(saved: dict[str, tuple[str, str]]) -> tuple[set[str], list[set[str]]]:
+    """Group valid receipts by resolved file path, not by URL spelling or pixel content."""
+    from os.path import normcase, realpath
     from ..api._common import view_path
 
     unavailable = set()
+    files: dict[str, set[str]] = {}
+    digests: dict[str, str] = {}
     for frame, (url, expected_sha) in saved.items():
         try:
-            with open(view_path(url), "rb") as png:
-                if file_digest(png, "sha256").hexdigest() != expected_sha:
-                    unavailable.add(frame)
+            path = view_path(url)
+            key = normcase(realpath(path))
+            if key not in digests:
+                with open(path, "rb") as png:
+                    digests[key] = file_digest(png, "sha256").hexdigest()
+            if digests[key] == expected_sha:
+                files.setdefault(key, set()).add(frame)
+            else:
+                unavailable.add(frame)
         except (OSError, ValueError):
             unavailable.add(frame)
-    return unavailable
+    return unavailable, [frames for frames in files.values() if len(frames) > 1]
 
 
 def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: int = 0) -> dict:
@@ -1423,12 +1433,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         } if isinstance(revisions, dict) else None
         verified = data.get("verified_text_ids")
         verified_ids = {sid for sid in verified if isinstance(sid, str)} if isinstance(verified, list) else None
-        unavailable = None
+        unavailable, shared = set(), []
         if final and states:
             saved = {frame: export.saved_png for frame, export in pre.artboard_exports.items()
                      if export.saved_png is not None and states.get(frame) == export}
             if saved:
-                unavailable = await to_thread(_unavailable_saved_exports, saved)
+                unavailable, shared = await to_thread(_unavailable_saved_exports, saved)
         layers = None
         if pre.from_native_export and (pre.generated or pre.goal.layout_layers):
             # The revision response only contains frames, not their children or generated images.
@@ -1441,9 +1451,26 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 return pre
             layers = {s["id"]: (s["frame"], s["type"]) for s in shapes if isinstance(s, dict)
                       and all(isinstance(s.get(k), str) for k in ("id", "frame", "type"))}
-        return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes if isinstance(s, dict) and s.get("id")},
-                            canvas_export_revisions=states, verified_text_ids=verified_ids, live_layers=layers,
-                            unavailable_export_ids=unavailable, review_frames=review_frames)
+        canvas_ids = {str(s["id"]) for s in shapes if isinstance(s, dict) and s.get("id")}
+
+        def verified_delivery():
+            return sc_mod.check(ctx.goal, ctx.blocks, canvas_ids, canvas_export_revisions=states,
+                                verified_text_ids=verified_ids, live_layers=layers,
+                                unavailable_export_ids=unavailable, review_frames=review_frames)
+
+        result = verified_delivery()
+        # The check prioritizes named targets. If several credited frames share
+        # a file, keep the first and let other eligible exports fill freed slots.
+        for _ in range(len(shared)):
+            credited = set(result.placed_ids)
+            collisions = [group for group in shared if len(group & credited) > 1]
+            if not collisions:
+                break
+            for group in collisions:
+                chosen = next(sid for sid in result.placed_ids if sid in group)
+                unavailable.update(group - {chosen})
+            result = verified_delivery()
+        return result
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
                      export_reply: str | None = None) -> TurnResult:
