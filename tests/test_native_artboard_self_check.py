@@ -489,6 +489,27 @@ def test_current_receipt_must_cover_requested_targets(goal):
     assert result.from_native_export and not result.passed
 
 
+def test_unnamed_exports_fill_each_size_once_per_request():
+    goal = "Export two PNGs at 1080x1080 and 2048x1152."
+    square = {"id": "shape:square", "width": 1080, "height": 1080}
+    blocks = export_blocks() + export_blocks({**CURRENT_RECEIPT, **square}, request=square, call="square")
+    live = {**LIVE, square["id"]: ArtboardState((1080, 1080), CURRENT_REVISION)}
+    assert check(goal, blocks, canvas_export_revisions=live).passed
+    for separator in (" or ", " instead of "):
+        assert not check(goal.replace(" and ", separator), blocks, canvas_export_revisions=live).passed
+
+    triple = "请导出三张 PNG，尺寸为 1080×1080、2048×1152 和 1080×1080。"
+    pending = check(triple, blocks, canvas_export_revisions=live)
+    assert pending.missing == 1 and "1080×1080" in missing_note(pending, "zh")
+    extra = {**square, "id": "shape:extra"}
+    blocks += export_blocks({**CURRENT_RECEIPT, **extra}, request=extra, call="extra")
+    live[extra["id"]] = live[square["id"]]
+    assert check(triple, blocks, canvas_export_revisions=live).passed
+    live[square["id"]] = ArtboardState((1080, 1080), "c" * 64)
+    assert check(goal, blocks, canvas_export_revisions=live).passed
+    assert not check(triple, blocks, canvas_export_revisions=live).passed
+
+
 def test_each_named_frame_uses_its_own_size_and_revision():
     goal = "Export artboard shape:comparison as 2048x1152 PNG. Export artboard shape:second as 1080x1080 PNG."
     second = {"id": "shape:second", "width": 1080, "height": 1080}
