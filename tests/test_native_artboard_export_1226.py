@@ -307,6 +307,32 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert copies[0]["url"] != copies[1]["url"]
             repeated = await call("export_artboard", {"id": board["id"], "width": 180, "height": 120})
             assert repeated["url"] == copies[1]["url"]
+            # A distant swatch must not shrink the finished set. Once a board
+            # changes, reopen the full workspace instead of framing old exports.
+            deliveries = [updated, *copies]
+            for edited in (False, True):
+                if edited:
+                    change = await call("add_text", {"frame": copies[0]["id"], "text": "New", "x": 10, "y": 10})
+                for _ in range(40):
+                    saved = await page.request.get(urljoin(page.url, f"/api/comfyart/projects/{project}"))
+                    records = (await saved.json())["document"]["store"]
+                    if edited and change["id"] in records:
+                        break
+                    if not edited and all(records.get(p["id"], {}).get("meta", {}).get("exported", {}).get("url")
+                                          == p["url"] for p in deliveries):
+                        break
+                    await sleep(0.1)
+                else:
+                    pytest.fail("artboard edits did not persist")
+                await page.goto(app_url + f"?project={project}")
+                await page.wait_for_function("id => !!window.__caEditor?.getShape(id)", arg=board["id"])
+                assert await page.evaluate("""([ids, edited]) => {
+                  const e = window.__caEditor, view = e.getViewportPageBounds()
+                  const bounds = ids.map(id => e.getShapePageBounds(id))
+                  const center = edited ? e.getCurrentPageBounds().center.x
+                    : (Math.min(...bounds.map(b => b.minX)) + Math.max(...bounds.map(b => b.maxX))) / 2
+                  return bounds.every(b => view.contains(b)) && Math.abs(view.center.x - center) < 2
+                }""", [[p["id"] for p in deliveries], edited])
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()
