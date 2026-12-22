@@ -647,14 +647,24 @@ def _summary_parts(groups, previous):
     return answers, lines
 
 
-def _answer_records(answers):
+def _answer_records(answers, cap=_SUMMARY_CAP):
     for line in dict.fromkeys(reversed(answers)):
         record = _parse_json(line.removeprefix(_ASK_ANSWER_LINE))
         core = line
         if record and "option_reasons" in record:
             del record["option_reasons"]
             core = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
-        yield core, line, text_tokens(core + "\n")
+        size = text_tokens(core + "\n")
+        # An option label can exceed the entire summary. Keep the selected
+        # IDs, user notes and review binding together instead of cutting text.
+        if size > cap and record and isinstance(record.get("selected"), list):
+            for choice in record["selected"]:
+                if isinstance(choice, dict) and "label" in choice:
+                    del choice["label"]
+                    record["labels_omitted"] = True
+            core = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
+            size = text_tokens(core + "\n")
+        yield core, line, size
 
 
 def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap: int = _SUMMARY_CAP) -> str:
@@ -663,7 +673,7 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
     # of a card even when all its answers fit alongside the recent tool steps.
     answers, lines = _summary_parts(groups, previous)
     retained = []
-    for core, line, size in _answer_records(answers):
+    for core, line, size in _answer_records(answers, cap):
         if size <= cap:
             retained.append((core, line, size))
             cap -= size
@@ -840,6 +850,19 @@ def _has_ask(group):
     return any(_is_ask_user((c.get("function") or {}).get("name")) for c in group[0].get("tool_calls") or [])
 
 
+def _answered_card(group):
+    """Only fold a complete, standalone question and its own reply."""
+    calls = group[0].get("tool_calls") or []
+    if len(group) != 2 or len(calls) != 1 or not _has_ask(group):
+        return False
+    uid = calls[0].get("id")
+    reply = group[1]
+    if not uid or reply.get("role") != "tool" or reply.get("tool_call_id") != uid:
+        return False
+    content = reply.get("content")
+    return isinstance(content, str) and bool(_summarize_ask_answers(calls[0]["function"], content))
+
+
 def _shorten_result(message, history=()):
     # The last batch may be too large even after folding everything else.
     # Match only this result's call, including in a batch with other tools.
@@ -886,6 +909,11 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
         measured = len(old)
         answer_sizes.update((line, size) for _, line, size in _answer_records(answers) if size <= _SUMMARY_CAP)
         answer_room = header + min(_SUMMARY_CAP, sum(answer_sizes.values())) if answer_sizes else 0
+        # An oversized card can fill the window with unchosen options and
+        # leave only a JSON prefix of the answer. Fold the pair as one unit.
+        if keep == 1 and room < 0 and _answered_card(recent[0]):
+            keep = 0
+            continue
         if room >= answer_room or keep <= 1:
             break
         keep -= 1

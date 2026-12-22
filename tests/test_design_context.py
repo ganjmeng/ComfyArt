@@ -235,6 +235,41 @@ def test_latest_ask_answer_stays_whole_when_only_the_exchange_fits():
     assert result[-2:] == ask
 
 
+def test_latest_oversized_question_folds_as_a_complete_answer():
+    from ComfyArt.bot.agent_loop import _ASK_ANSWER_LINE
+
+    goal = [{"role": "user", "content": "Use the confirmed festival details."}]
+    options = [{"id": "old", "label": "West Gate", "description": "Old template. " * 120},
+               {"id": "new", "label": "East Gate"}]
+    note = "Use the last admission time, not closing time. " * 3 + "LAST ENTRY 21:30"
+    ask = step("gate", "ask_user", {"questions": [
+        {"id": "entry", "prompt": "Which entrance?", "options": options, "allow_other": True},
+    ]}, {"status": "answered", "answers": {"entry": {"selected": ["new"], "other_text": note}}})
+    policy = resolve_policy(user={"compress_percent": 50}, env={})
+    indices = []
+    result, changed = compress(goal + ask, window=600, policy=policy, summary_indices=indices)
+    assert changed and messages_tokens(result) <= 300
+    assert indices == [1] and result[:1] == goal and len(result) == 2
+    summary = result[1]["content"]
+    assert "West Gate" not in summary
+    rows = [line for line in summary.splitlines() if line.startswith(_ASK_ANSWER_LINE)]
+    assert len(rows) == 1
+    answer = json.loads(rows[0].removeprefix(_ASK_ANSWER_LINE))
+    assert answer["selected"] == [options[1]] and answer["other_text"] == note
+
+
+def test_oversized_option_label_keeps_id_and_user_copy():
+    from ComfyArt.bot.agent_loop import _summarize, _ASK_ANSWER_LINE
+
+    card = step("venue", "ask_user", {"prompt": "Where?", "options": [
+        {"id": "east", "label": "Long description " * 120},
+    ]}, {"status": "answered", "selected": ["east"], "other_text": "Use Entrance 3"})
+    line = _summarize([card], cap=110).splitlines()[0]
+    answer = json.loads(line.removeprefix(_ASK_ANSWER_LINE))
+    assert answer["selected"] == [{"id": "east"}] and answer["labels_omitted"]
+    assert answer["other_text"] == "Use Entrance 3"
+
+
 def test_bundled_rows_stay_in_complete_tool_exchanges_or_require_rereading():
     source = ["item,amount\n🍵,1", "2.50\nFig,Market"]
     split = len(source[0].encode("utf-16-le")) // 2
