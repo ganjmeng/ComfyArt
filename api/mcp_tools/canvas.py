@@ -2,6 +2,7 @@ import asyncio
 import base64
 import hashlib
 import io
+import json
 import logging
 import math
 import re
@@ -317,6 +318,47 @@ def _confirmed_text_comparison(args: dict, result: dict) -> bool:
     return True
 
 
+def _text_rows(ids: list[str], scene: dict) -> dict:
+    """Group selected text boxes by page position without relying on creation order."""
+    from ...bot._cli_common import TOOL_RESULT_CAP
+
+    shapes = scene.get("shapes")
+    if (not scene.get("page") or scene.get("truncated") or "next_offset" in scene
+            or not isinstance(shapes, list) or len(shapes) != len(ids)):
+        raise ValueError("Cannot group an incomplete selection. Check page and ids.")
+    remaining = set(ids)
+    frame = None
+    for shape in shapes:
+        if not isinstance(shape, dict) or not isinstance(shape.get("id"), str) or shape["id"] not in remaining:
+            raise ValueError("Expected each requested text layer exactly once")
+        remaining.remove(shape["id"])
+        parent, text = shape.get("frame"), shape.get("name")
+        if not isinstance(parent, str) or not parent.strip() or (frame and parent != frame):
+            raise ValueError("Select text layers directly inside the same frame")
+        frame = parent
+        if (shape.get("type") != "ca-text" or shape.get("text_truncated")
+                or not isinstance(text, str) or not text.strip() or text.splitlines() != [text]):
+            raise ValueError("Use short, single-line text layers. Read longer copy with text_offset.")
+        if (not all(type(shape.get(k)) is int for k in ("x", "y", "width", "height"))
+                or shape["width"] <= 0 or shape["height"] <= 1):
+            raise ValueError("Text bounds unavailable. Wait for layout before checking rows.")
+
+    # Anchor on the first vertical centre so a series of small offsets cannot join two rows.
+    rows = []
+    for shape in sorted(shapes, key=lambda s: (s["y"] + s["height"] / 2, s["x"], s["id"])):
+        mid = shape["y"] + shape["height"] / 2
+        if not rows or mid - anchor > min(height, shape["height"]) / 2:
+            rows.append([])
+            anchor, height = mid, shape["height"]
+        rows[-1].append({"id": shape["id"], "text": shape["name"], "x": shape["x"], "y": shape["y"]})
+    for row in rows:
+        row.sort(key=lambda cell: (cell["x"], cell["y"], cell["id"]))
+    result = {"page": scene["page"], "frame": frame, "text_rows": rows}
+    if len(json.dumps(result, ensure_ascii=False, separators=(",", ":"))) > TOOL_RESULT_CAP:
+        raise ValueError("Select fewer complete rows to fit the tool result limit")
+    return result
+
+
 def _text_box_overlaps(shapes: list) -> list[list[str]]:
     """Compare page bounds within this browser batch, not glyphs or line spacing."""
     frames = {}
@@ -344,6 +386,14 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        rows = args.pop("text_rows", False) if action == "get_canvas" else False
+        if not isinstance(rows, bool):
+            raise ValueError("text_rows must be a boolean")
+        if rows:
+            ids = args.get("ids")
+            if (args.keys() - {"page", "ids"} or not isinstance(ids, list) or not 2 <= len(ids) <= 36
+                    or not all(isinstance(i, str) and i.strip() for i in ids) or len(set(ids)) != len(ids)):
+                raise ValueError("Use text_rows with 2–36 distinct text ids and optional page only")
         thumbnail_px = None
         if action == "view_canvas" and ("thumbnail_px" in args or "thumbnail_width" in args):
             if "thumbnail_px" in args and "thumbnail_width" in args:
@@ -477,6 +527,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if pair:
                 result["thumbnail"], image = pair
                 result["_images"].append(image)
+        if rows:
+            return _text_rows(args["ids"], result)
         if action == "get_canvas" and "compare_text_to" in args:
             # Older editors silently ignore unknown fields and only return short previews.
             if not _confirmed_text_comparison(args, result):
@@ -1310,6 +1362,10 @@ SPECS: dict[str, dict] = {
         "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
+         "text_rows": {"type": "boolean", "description":
+             "With ids of 2–36 short single-line ca-text layers directly in one frame and optional page only. "
+             "Returns text_rows of {id,text,x,y} by page box centre from top to bottom, then left to right. "
+             "Include all cells of each selected row. Check wrapping and ambiguous alignment with view_canvas."},
          "compare_text_to": {"type": "string", "description":
              "Source ca-text id. Supply ids of 1–12 other distinct ca-text layers on the same page. "
              "Compare their entire plain text including whitespace and line breaks, ignoring styling. "

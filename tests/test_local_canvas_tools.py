@@ -54,6 +54,40 @@ def _payload(data: dict) -> dict:
     return json.loads(_text(data))
 
 
+async def test_text_rows_keep_label_unit_and_price_together(monkeypatch):
+    from ComfyArt.bot.local_llm import cap_tool_result
+
+    cell = {"type": "ca-text", "frame": "shape:f", "width": 70, "height": 24}
+    shapes = [{**cell, "id": f"shape:{i}", "name": name, "x": x, "y": y}
+              for i, (name, x, y) in enumerate([
+                  ("£18", 230, 80), ("£12", 230, 19), ("90 g", 140, 20),
+                  ("90 ml", 140, 81), ("Oil", 30, 78), ("Salt", 30, 21)])]
+    ids = [s["id"] for s in shapes]
+    args = {"ids": ids[::-1], "text_rows": True}
+
+    async def submit(action, fields, *_, **kwargs):
+        assert action == "get_canvas" and fields == {"ids": ids[::-1]}
+        return {"page": "page:test", "shapes": shapes}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    result = await read(args)
+    rows = result["text_rows"]
+    assert [[c["text"] for c in row] for row in rows] == [["Salt", "90 g", "£12"], ["Oil", "90 ml", "£18"]]
+    assert rows[1][-1] == {"id": ids[0], "text": "£18", "x": 230, "y": 80}
+    assert json.loads(cap_tool_result(json.dumps(result), "get_canvas", args, "en")) == result
+    with monkeypatch.context() as budget:
+        budget.setattr("ComfyArt.bot._cli_common.TOOL_RESULT_CAP", 100)
+        with pytest.raises(ValueError, match="fewer complete rows"):
+            await read(args)
+    for change in ({"frame": "shape:g"}, {"id": ids[0]}, {"text_truncated": True}, {"name": "A\nB"}):
+        shapes[-1] = {**cell, "id": ids[-1], "name": "Salt", "x": 30, "y": 21, **change}
+        with pytest.raises(ValueError):
+            await read(args)
+    with pytest.raises(ValueError, match="distinct"):
+        await read({**args, "offset": 0})
+
+
 async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch):
     first = {"id": "shape:a", "type": "ca-text", "name": "Title", "frame": "shape:f",
              "x": 10, "y": 20, "width": 100, "height": 40}
