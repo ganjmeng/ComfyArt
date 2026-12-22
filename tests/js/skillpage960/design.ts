@@ -16,6 +16,20 @@ async function install(files: Record<string, string>) {
   }
 }
 
+const library = await install({
+  'plates/Amber.png': 'amber', 'plates/Amber proof.png': 'proof',
+  'guides/amber.md': 'palette', 'plates/青绿.png': 'teal', 'extras/ember.png': 'other',
+})
+const find = (query: string, offset = 0) => library({ action: 'resources', query, offset, limit: 2 })
+const amber = await find(' AMBER ')
+assert.deepEqual(amber.resources, [
+  { path: 'guides/amber.md', kind: 'text' }, { path: 'plates/Amber proof.png', kind: 'image' },
+])
+assert.equal(amber.next_offset, 2)
+assert.deepEqual((await find('amber', amber.next_offset)).resources, [{ path: 'plates/Amber.png', kind: 'image' }])
+assert.deepEqual((await find('青绿')).resources, [{ path: 'plates/青绿.png', kind: 'image' }])
+assert.deepEqual((await find('no-such-sheet')).resources, [])
+
 const path = 'DESIGN.md'
 const short = 'Use one spot ink. No gradient.'
 const read = await install({ [path]: short, 'examples/DESIGN.md': 'irrelevant' })

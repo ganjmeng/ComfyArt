@@ -479,6 +479,10 @@ def artifact_ids(text: str) -> set[str]:
     return out
 
 
+# Match the skill directory's String.trim(), including a pasted BOM.
+_JS_WHITESPACE = "\t\n\v\f\r \xa0\u1680" + "".join(map(chr, range(0x2000, 0x200B))) + "\u2028\u2029\u202f\u205f\u3000\ufeff"
+
+
 def _h(*parts: str) -> str:
     return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()[:16]
 
@@ -769,7 +773,15 @@ class ProgressTracker:
                     or not all(isinstance(row, dict) and isinstance(row.get(field), str) and row[field] for row in rows)):
                 return False
             end, total = offset + len(rows), -1  # Directory replies omit the total.
-            key = _h(action, str(args.get("query") or "").strip().lower() if action == "list" else skill_id)
+            query = args.get("query")
+            query = query.strip(_JS_WHITESPACE).lower() if isinstance(query, str) else ""
+            if action == "list":
+                key = _h(action, query)
+            else:
+                # A different search starts at zero. Keep unfiltered checkpoints compatible.
+                if query and any(query not in row["path"].lower() for row in rows):
+                    return False
+                key = _h(action, skill_id, query) if query else _h(action, skill_id)
         if (more and (type(next_offset) is not int or next_offset != end)) or (not more and next_offset is not None):
             return False
         previous = self.skill_read_cursors.get(key)

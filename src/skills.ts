@@ -1472,8 +1472,11 @@ function skillDirectoryPage<T>(
 }
 
 function skillResourcePage(skill: Skill, files: string[], images: Record<string, string>, args: Record<string, unknown>) {
-  const text = [...files].sort().map((path) => ({ path, kind: 'text' }))
-  const media = Object.keys(images).sort().map((path) => ({ path, kind: 'image' }))
+  // Match the installed paths before paging. Keep their exact spelling for read and preview.
+  const query = typeof args.query === 'string' ? args.query.trim().toLowerCase() : ''
+  const matches = (path: string) => !query || path.toLowerCase().includes(query)
+  const text = files.filter(matches).sort().map((path) => ({ path, kind: 'text' }))
+  const media = Object.keys(images).filter(matches).sort().map((path) => ({ path, kind: 'image' }))
   return skillDirectoryPage('resources', [...text, ...media], args, { id: skill.id, name: skill.name })
 }
 
@@ -1624,7 +1627,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
         base.design_review = review
         if (mayReferenceImages(source)) {
           const paths = linkedDesignImages(source, await images())
-          const guidance = review.guidance + ' Preview relevant image_paths with skill(action="read", id, path) then view_canvas(skill_image). Use resources for more.'
+          const guidance = review.guidance + ' Preview relevant image_paths with skill(action="read", id, path) then view_canvas(skill_image). Find more paths with skill(action="resources", id, query).'
           while (paths.length) {
             const visual = { ...review, guidance, image_paths: paths }
             if (fits(visual)) {
@@ -1640,7 +1643,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   const metadata = { ...base, description: skill.description ?? '', files }
   const fields = !skill.custom || skillReadFits({ ...metadata, content: ' '.repeat(1000) })
     ? metadata
-    : { ...base, resources_note: 'Use skill action="resources" with this installed id to list bundle paths.' }
+    : { ...base, resources_note: 'Use skill action="resources" with this installed id to list bundle paths. Optional query filters by path.' }
   await indexImages(fields, skill.instructions)
   if (!range.explicit && skill.instructions.length <= SKILL_READ_PAGE) {
     const whole = { ...fields, instructions: skill.instructions, images: Object.values(await images()) }
