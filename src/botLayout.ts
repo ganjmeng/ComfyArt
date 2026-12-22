@@ -140,6 +140,11 @@ function nameOf(editor: Editor, shape: TLShape): string {
   return mediaAsset(editor, shape)?.props.name || (shape.props as { name?: string }).name || ''
 }
 
+// Native export multiplies each layer's opacity by that of its containing groups and frames.
+function transparentAncestor(editor: Editor, shape: TLShape) {
+  return editor.getShapeAncestors(shape).find(parent => parent.opacity === 0)?.id
+}
+
 function describe(editor: Editor, shape: TLShape) {
   const b = editor.getShapePageBounds(shape)!
   const parent = editor.getShape(shape.parentId as TLShapeId)
@@ -147,6 +152,7 @@ function describe(editor: Editor, shape: TLShape) {
   const job = jobOf(shape)
   const media = mediaAsset(editor, shape)
   const text = shape.type === TEXT ? (shape as TextShape).props : null
+  const transparentParent = text && transparentAncestor(editor, shape)
   const image = shape.type === 'image' ? shape.props : null
   // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
   const crop = image?.crop
@@ -154,6 +160,8 @@ function describe(editor: Editor, shape: TLShape) {
     id: shape.id,
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
     name: nameOf(editor, shape) || undefined,
+    ...(shape.opacity !== 1 ? { opacity: shape.opacity } : {}),
+    ...(transparentParent ? { transparent_ancestor: transparentParent } : {}),
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
@@ -571,7 +579,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         ...(verifyTexts ? { verified_text_ids: verifyTexts.slice(0, MAX_SHAPES).flatMap((item) => {
           if (typeof item?.id !== 'string' || typeof item.text !== 'string') return []
           const shape = editor.getShape(item.id as TLShapeId)
-          if (shape?.type !== TEXT) return []
+          if (shape?.type !== TEXT || shape.opacity === 0 || editor.isShapeHidden(shape)) return []
+          if (transparentAncestor(editor, shape)) return []
           if (!frames.some(frame => (item.frame_id === undefined || item.frame_id === frame.id) &&
               editor.hasAncestor(shape, frame.id))) return []
           const { text, rich } = (shape as TextShape).props
