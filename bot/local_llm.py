@@ -404,17 +404,17 @@ def _view_canvas_key(name: str, args: dict) -> str:
             and args.get("contact_sheet") is not True):
         return ""
     thumb = None
-    if isinstance(args, dict) and ("thumbnail_px" in args or "thumbnail_width" in args):
-        if "thumbnail_px" in args and "thumbnail_width" in args:
+    if isinstance(args, dict):
+        from ..api.mcp_tools.canvas import thumbnail_request
+        try:
+            thumb = thumbnail_request(args)
+        except ValueError:
             return ""
-        thumb = args.get("thumbnail_px", args.get("thumbnail_width"))
-        if type(thumb) is not int or not 64 <= thumb <= 512 or "crop" in args or args.get("contact_sheet"):
-            return ""
-        if "thumbnail_width" in args:
-            thumb = {"width": thumb}
     if isinstance(args, dict) and args.get("contact_sheet"):
         limit = args.get("max_px", 1024)
-        if type(limit) is not int or set(args) - {"ids", "max_px", "contact_sheet", "tile_crops", "tile_width"}:
+        if type(limit) is not int or set(args) - {
+            "ids", "max_px", "contact_sheet", "tile_crops", "tile_width", "thumbnail_grayscale",
+        }:
             return ""
         key = [ids, min(limit, 2048)]
         if "tile_crops" in args:
@@ -431,7 +431,7 @@ def _view_canvas_key(name: str, args: dict) -> str:
     limit = args.get("max_px") if isinstance(args, dict) else None
     size = max(1, min(2048, limit)) if type(limit) is int and limit else 1024
     if thumb is not None:
-        # The second scale is deliberate. A previously seen overview cannot replace it.
+        # A color preview cannot replace a grayscale check, even at the same size.
         return "pair:" + json.dumps([targets, size, thumb], separators=(",", ":"))
     return f"view:{size}:" + json.dumps(targets, separators=(",", ":"))
 

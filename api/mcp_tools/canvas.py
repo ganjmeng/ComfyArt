@@ -332,19 +332,43 @@ async def _contact_sheet(args, timeout):
     return await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, tile_info)
 
 
-def _review_thumbnail(data: str, limit: int, by_width: bool = False):
+def thumbnail_request(args: dict) -> tuple[str, int, bool] | None:
+    """Use the same size and color mode for rendering and preview reuse."""
+    gray = args.get("thumbnail_grayscale", False)
+    if type(gray) is not bool:
+        raise ValueError("thumbnail_grayscale must be a boolean")
+    if "thumbnail_px" not in args and "thumbnail_width" not in args:
+        if gray:
+            raise ValueError("thumbnail_grayscale requires thumbnail_width or thumbnail_px")
+        return None
+    if "thumbnail_px" in args and "thumbnail_width" in args:
+        raise ValueError("Choose thumbnail_px or thumbnail_width, not both")
+    field = "thumbnail_width" if "thumbnail_width" in args else "thumbnail_px"
+    limit = args[field]
+    if type(limit) is not int or not 64 <= limit <= 512:
+        raise ValueError(f"{field} must be an integer from 64 to 512")
+    if "crop" in args or args.get("contact_sheet"):
+        raise ValueError(f"Use {field} on a whole preview without crop or contact_sheet")
+    return field, limit, gray
+
+
+def _review_thumbnail(data: str, limit: int, by_width: bool = False, grayscale: bool = False):
     """Downsample the assembled preview, never a separate canvas read or source asset."""
     with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
         if max(image.size) > 2048:
             raise ValueError("Canvas preview exceeded the 2048px limit")
-        if (image.width if by_width else max(image.size)) <= limit:
+        if not grayscale and (image.width if by_width else max(image.size)) <= limit:
             return None
         # Convert indexed PNGs before scaling so they also get antialiasing.
         small = image.convert("RGBA")
         small.thumbnail((limit, image.height if by_width else limit), Image.Resampling.LANCZOS)
+        info = {"width": small.width, "height": small.height}
+        if grayscale:
+            small = small.convert("LA")  # Keep alpha, including at antialiased edges.
+            info["grayscale"] = True
         buffer = io.BytesIO()
         small.save(buffer, format="PNG")
-        return {"width": small.width, "height": small.height}, {
+        return info, {
             "data": base64.b64encode(buffer.getvalue()).decode("ascii"), "mime": "image/png",
         }
 
@@ -441,18 +465,14 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if (args.keys() - {"page", "ids"} or not isinstance(ids, list) or not 2 <= len(ids) <= 36
                     or not all(isinstance(i, str) and i.strip() for i in ids) or len(set(ids)) != len(ids)):
                 raise ValueError("Use text_rows with 2–36 distinct text ids and optional page only")
-        thumbnail_px = None
-        if action == "view_canvas" and "skill_image" in args and "ids" in args:
-            raise ValueError("Preview an installed skill_image alone, without ids")
-        if action == "view_canvas" and ("thumbnail_px" in args or "thumbnail_width" in args):
-            if "thumbnail_px" in args and "thumbnail_width" in args:
-                raise ValueError("Choose thumbnail_px or thumbnail_width, not both")
-            field = "thumbnail_width" if "thumbnail_width" in args else "thumbnail_px"
-            thumbnail_px = args.pop(field)
-            if type(thumbnail_px) is not int or not 64 <= thumbnail_px <= 512:
-                raise ValueError(f"{field} must be an integer from 64 to 512")
-            if "crop" in args or args.get("contact_sheet"):
-                raise ValueError(f"Use {field} on a whole preview without crop or contact_sheet")
+        thumbnail = None
+        if action == "view_canvas":
+            if "skill_image" in args and "ids" in args:
+                raise ValueError("Preview an installed skill_image alone, without ids")
+            thumbnail = thumbnail_request(args)
+            args.pop("thumbnail_grayscale", None)
+            if thumbnail:
+                args.pop(thumbnail[0])
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
@@ -570,9 +590,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
-        if thumbnail_px is not None and result.get("_images"):
-            pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], thumbnail_px,
-                                           field == "thumbnail_width")
+        if thumbnail and result.get("_images"):
+            field, limit, gray = thumbnail
+            pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], limit,
+                                           field == "thumbnail_width", gray)
             if pair:
                 result["thumbnail"], image = pair
                 result["_images"].append(image)
@@ -1443,11 +1464,14 @@ SPECS: dict[str, dict] = {
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "thumbnail_px": {"type": "integer", "minimum": 64, "maximum": 512, "description":
              "For a whole preview only (no crop or contact_sheet), also return a smaller second image "
-             "with this long edge and thumbnail.width/height. Omitted if already small enough."},
+             "with this long edge and thumbnail.width/height. In color, omitted if already small enough."},
          "thumbnail_width": {"type": "integer", "minimum": 64, "maximum": 512, "description":
              "For a fixed viewing width, use instead of thumbnail_px. Return the whole preview plus a "
-             "second image at this width, preserving aspect ratio. Omitted if already this narrow or "
+             "second image at this width, preserving aspect ratio. In color, omitted if already this narrow or "
              "narrower. Check actual thumbnail.width/height. No crop or contact_sheet."},
+         "thumbnail_grayscale": {"type": "boolean", "description":
+             "With thumbnail_width or thumbnail_px, keep the first preview in color and return a grayscale "
+             "second image even when already small. Never enlarges. Check for cues that rely on color alone."},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "

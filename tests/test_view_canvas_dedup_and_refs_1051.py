@@ -42,6 +42,9 @@ def test_view_canvas_key_normalizes_targets():
     group = _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:b"]})
     assert group == _view_canvas_key("view_canvas", {"ids": ["shape:b", "shape:a", "shape:a"]})
     assert group != _view_canvas_key("view_canvas", {"ids": ["shape:a", "shape:c"]})
+    sheet = {"ids": ["shape:a", "shape:b"], "contact_sheet": True}
+    key = _view_canvas_key("view_canvas", sheet)
+    assert key and key == _view_canvas_key("view_canvas", {**sheet, "thumbnail_grayscale": False})
 
 
 def test_view_canvas_crop_key_includes_region_and_preview_size():
@@ -517,6 +520,23 @@ async def test_dual_scale_review_uses_one_canvas_snapshot(monkeypatch):
     for extra in ({}, {"thumbnail_px": 500}, {"thumbnail_width": 300}):
         result = await view({"ids": args["ids"], **extra})
         assert "thumbnail" not in result and len(result["_images"]) == 1
+
+    # Even at native width, a grayscale check needs a separate image.
+    color = io.BytesIO()
+    Image.new("RGBA", (300, 500), (233, 45, 100, 121)).save(color, "PNG")
+    raw = base64.b64encode(color.getvalue()).decode()
+    gray = {**fixed, "thumbnail_grayscale": True}
+    assert _view_canvas_key("view_canvas", gray) not in ("", _view_canvas_key("view_canvas", fixed))
+    proof = await view({**gray, "thumbnail_width": 300})
+    assert calls[-1] == ("view_canvas", {"ids": args["ids"]})
+    assert proof["thumbnail"] == {"width": 300, "height": 500, "grayscale": True}
+    full, mono = proof["_images"]
+    assert full["data"] == raw
+    with Image.open(io.BytesIO(base64.b64decode(mono["data"]))) as image:
+        r, g, b, a = image.convert("RGBA").getpixel((0, 0))
+        assert r == g == b and a == 121
+    with pytest.raises(ValueError, match="thumbnail_grayscale"):
+        await view({"thumbnail_grayscale": True})
 
 
 async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeypatch):
