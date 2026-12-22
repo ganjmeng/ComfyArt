@@ -1,7 +1,7 @@
 """A later visual check needs the same constraints as the design step."""
 import json
 
-from ComfyArt.bot.agent_loop import compress
+from ComfyArt.bot.agent_loop import _design_reads, compress
 from ComfyArt.bot.run_budget import messages_tokens, resolve_policy
 
 
@@ -35,3 +35,49 @@ def test_design_survives_compression_as_tool_data_only():
                          + step("done", "view_canvas", {}, {"width": 860}), window=4600,
                          policy=policy, summary_indices=indices, active_skill="atlas")
     assert read[1] not in result
+
+
+def test_paged_design_reads_survive_repeated_compression_as_tool_data():
+    skill_id = "booklet-layout"
+
+    def read(uid, path, offset, marker):
+        return step(uid, "skill", {
+            "id": skill_id, "action": "read", "path": path, "offset": offset,
+        }, {
+            "id": skill_id, "path": path, "offset": offset, "content": marker,
+        })
+
+    old_marker = "Superseded booklet grid."
+    old = read("old-grid", "DESIGN.md", 0, old_marker)
+    pages = [
+        read("grid", "DESIGN.md", 0, "Current booklet grid."),
+        read("captions", "DESIGN.md", 80, "Keep captions on the baseline."),
+        read("handoff", "implementation-handoff.md", 0, "Export with crop marks."),
+    ]
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
+    messages = [{"role": "user", "content": "Prepare the booklet"}] + old
+    for exchange in pages:
+        messages.extend(exchange)
+    indices = []
+    for i in range(2):
+        messages += step(f"work{i}", "get_canvas", {}, {"note": "field note " * 2000})
+        messages += step(f"view{i}", "view_canvas", {}, {"width": 860})
+        messages, changed = compress(messages, window=4600, policy=policy,
+                                     summary_indices=indices, active_skill=skill_id)
+        assert changed and messages_tokens(messages) <= 2760
+        assert len(indices) == 1 and messages[indices[0]]["role"] == "user"
+        summary = messages[indices[0]]["content"]
+        assert old[0] not in messages and old[1] not in messages
+        assert old_marker not in summary
+        for exchange in pages:
+            index = messages.index(exchange[0])
+            assert messages[index:index + 2] == exchange
+            assert json.loads(exchange[1]["content"])["content"] not in summary
+
+    # A recent page already covers DESIGN.md. With room for just one more
+    # exchange, keep the older checklist before another page of that document.
+    checklist = step("check", "skill", {"name": skill_id, "action": "read", "path": "design-contract.md"},
+                     {"id": skill_id, "path": "design-contract.md", "content": "Verify all folios."})
+    groups = [checklist, *pages[:2]]
+    room = max(messages_tokens(group) for group in groups)
+    assert _design_reads(groups, 2, skill_id, room, policy["image_tokens"]) == {0}

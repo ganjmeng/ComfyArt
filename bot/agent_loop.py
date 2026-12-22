@@ -582,12 +582,16 @@ def _summarize_ask_answers(function: dict, content: str) -> list[str]:
     return lines
 
 
+_DESIGN_DOCUMENTS = ("DESIGN.md", "design-contract.md", "implementation-handoff.md")
+
+
 def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap: int = _SUMMARY_CAP) -> str:
     previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
     answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
     lines = [line for line in previous_lines if not line.startswith(_ASK_ANSWER_LINE)]
     for g in groups:
         asks = {}
+        skill_reads = set()
         for m in _hide_unanswered_ask_choices(list(g)):
             if m.get("role") == "assistant":
                 for tc in m.get("tool_calls") or []:
@@ -597,6 +601,10 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
                         asks[tc["id"]] = fn
                         lines.append("- ask_user")
                     else:
+                        if name == "skill" and tc.get("id"):
+                            args = _parse_json(fn.get("arguments")) or {}
+                            if args.get("action") == "read":
+                                skill_reads.add(tc["id"])
                         arguments = " ".join(str(fn.get("arguments") or "").split())
                         lines.append(f"- {name}({arguments[:120]})")
             elif m.get("role") == "tool":
@@ -605,6 +613,13 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
                 if ask:
                     answers.extend(_summarize_ask_answers(ask, c))
                     continue
+                if m.get("tool_call_id") in skill_reads:
+                    data = _parse_json(m.get("content")) or {}
+                    if data.get("path") in _DESIGN_DOCUMENTS or isinstance(data.get("design_review"), dict):
+                        # This summary is a user message. Don't turn superseded or
+                        # over-budget package prose into apparent user directions.
+                        lines.append("  → Design reference omitted.")
+                        continue
                 lines.append("  → " + " ".join(c.split())[:160])
     from .local_llm import truncate_to_tokens
     # Keep recent, complete user answers before spending room on generic tool excerpts.
@@ -669,13 +684,14 @@ def prune_images(messages: list[dict], keep: int) -> list[dict]:
 def _design_reads(groups, folded, active_skill, available, image_tokens):
     """Keep complete read exchanges under their original tool role, never as user instructions.
 
-    Recent reads supersede folded reads. Only standalone calls qualify, so an
+    Recent reads supersede the same page. Only standalone calls qualify, so an
     unrelated edit, a parallel call or an image cannot be pulled back in.
     """
     if not active_skill or available <= 0:
         return set()
-    keep = set()
-    seen = set()
+    primary, extra = [], []
+    seen_pages = set()
+    seen_docs = set()
     for index in reversed(range(len(groups))):
         group = groups[index]
         calls = group[0].get("tool_calls") or []
@@ -685,16 +701,20 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 continue
             args = _parse_json(fn.get("arguments")) or {}
             if args.get("action") == "save":
-                return keep
-            if args.get("action") != "read" or args.get("id") != active_skill:
+                return _fit_design_reads(primary + extra, available)
+            if args.get("action") != "read" or (args.get("id") or args.get("name")) != active_skill:
                 continue
             path = args.get("path") or ""
-            if path not in ("", "DESIGN.md", "design-contract.md") or (not path and args.get("offset")):
+            offset = args.get("offset", 0)
+            if (path and path not in _DESIGN_DOCUMENTS) or (not path and offset):
                 continue
-            if path in seen:
+            if type(offset) is not int or offset < 0 or (path, offset) in seen_pages:
                 continue
-            seen.add(path)
-            if index >= folded or len(group) != 2 or len(calls) != 1:
+            seen_pages.add((path, offset))
+            if index >= folded:
+                seen_docs.add(path)
+                continue
+            if len(group) != 2 or len(calls) != 1:
                 continue
             reply = group[1]
             if reply.get("role") != "tool" or not call.get("id") or reply.get("tool_call_id") != call["id"]:
@@ -707,10 +727,19 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                     continue
             elif not isinstance(data.get("design_review"), dict):
                 continue
-            cost = messages_tokens(group, image_tokens)
-            if cost <= available:
-                keep.add(index)
-                available -= cost
+            bucket = extra if path in seen_docs else primary
+            bucket.append((index, messages_tokens(group, image_tokens)))
+            seen_docs.add(path)
+    return _fit_design_reads(primary + extra, available)
+
+
+def _fit_design_reads(candidates, available):
+    # First offer each document its newest page, then fill with older sections.
+    keep = set()
+    for index, cost in candidates:
+        if cost <= available:
+            keep.add(index)
+            available -= cost
     return keep
 
 
