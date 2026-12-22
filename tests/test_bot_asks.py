@@ -266,7 +266,7 @@ async def test_ask_user_attaches_answer_or_skip_note(monkeypatch):
     monkeypatch.setattr(bot_tools, "bot_turn_state", lambda: ("c1", object()))
     monkeypatch.setattr(bot_tools, "_await_ask", fake_answered)
     opts = [
-        {"id": "minimal", "label": "Minimal"},
+        {"id": "minimal", "label": "Minimal", "description": "Keep open space on the left"},
         {"id": "playful", "label": "Playful"},
     ]
     out = await bot_tools.ask_user({
@@ -276,6 +276,7 @@ async def test_ask_user_attaches_answer_or_skip_note(monkeypatch):
     })
     assert out["status"] == "answered"
     assert out.get("skipped") is not True
+    assert out["displayed_choices"] == {"_": [opts[0]]}
     assert out["note"] == asks.answer_note()
     assert "do NOT write a separate pre-generate confirmation" in out["note"]
     assert "Immediately continue the user's original task" in out["note"]
@@ -289,6 +290,7 @@ async def test_ask_user_attaches_answer_or_skip_note(monkeypatch):
         "allow_skip": True,
     })
     assert out2.get("skipped") is True
+    assert "displayed_choices" not in out2
     assert out2["note"] == asks.skip_note()
     assert "do NOT write a separate pre-generate confirmation" in out2["note"]
     assert "Immediately continue the user's original task" in out2["note"]

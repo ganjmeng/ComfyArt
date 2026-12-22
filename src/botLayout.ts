@@ -152,6 +152,7 @@ function describe(editor: Editor, shape: TLShape) {
   const crop = image?.crop
   return {
     id: shape.id,
+    ...(editor.isShapeOrAncestorLocked(shape) ? { locked: true } : {}),
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
     name: nameOf(editor, shape) || undefined,
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
@@ -725,8 +726,19 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   },
   update_shapes: (editor, args) => {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
+    // tldraw silently skips locked writes. Validate the full batch before reporting any edited copy.
+    if (editor.getIsReadonly()) throw new CanvasInputError('Canvas is read-only. No updates applied.')
+    const requireUnlocked = (id: unknown) => {
+      const shape = shapeOf(editor, id)
+      if (editor.isShapeOrAncestorLocked(shape)) {
+        throw new CanvasInputError(`Shape ${shape.id} or its ancestor is locked. No updates applied. Ask the user to unlock it before retrying.`)
+      }
+      return shape
+    }
     const updates = (args.updates as Args[]).map((u) => {
-      const shape = shapeOf(editor, u.id)
+      const shape = requireUnlocked(u.id)
+      const parentId = u.frame === undefined ? undefined
+        : u.frame ? requireUnlocked(u.frame).id : editor.getCurrentPageId()
       if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
         throw new Error('font_size must be a finite positive number')
       }
@@ -739,12 +751,12 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
         if (restyle) throw new Error('font, font_size, font_weight, line_height and letter_spacing require an editable text shape')
       }
-      return { u, id: shape.id, textStyle, restyle }
+      return { u, id: shape.id, parentId, textStyle, restyle }
     })
     const updated: string[] = []
     editor.run(() => {
-      for (const { u, id, textStyle, restyle } of updates) {
-        if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
+      for (const { u, id, parentId, textStyle, restyle } of updates) {
+        if (parentId) editor.reparentShapes([id], parentId)
         const current = editor.getShape(id)!
         const point = u.x != null || u.y != null
           ? editor.getPointInParentSpace(id, { x: Number(u.x ?? editor.getShapePageBounds(current)!.x), y: Number(u.y ?? editor.getShapePageBounds(current)!.y) })
