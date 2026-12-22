@@ -158,6 +158,10 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 assert cursor is None or cursor > part["text_offset"]
             assert len(chunks) > 1 and "".join(chunks) == copy
             await call("get_canvas", {"ids": [child], "text_offset": 0}, error="editable text")
+            # The matching phrase is beyond the preview boundary, inside a longer text layer.
+            search = {"ids": [frame], "find_text": "末行"}
+            assert (await call("get_canvas", search))["text_hits"] == [{"frame": frame, "ids": [label]}]
+            await call("get_canvas", {**search, "ids": [child]}, error="Expected frames")
             # Both names hide the differing character, which shares the first UTF-16 unit.
             prefix = "A" * 205
             proof = (await call("add_text", {"x": -3000, "y": 0, "text": prefix + "🌿"}))["id"]
@@ -176,6 +180,10 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
               window.__caEditor.updateShape({id, type: 'ca-text', props: {rich}})
             }""", [label, rich])
             assert (await call("get_canvas", compare))["shapes"][0]["text_matches"]
+            assert (await call("get_canvas", search))["text_hits"] == [{"frame": frame, "ids": []}]
+            # Rich text counts. An identical layer outside the frame does not.
+            hits = await call("get_canvas", {**search, "find_text": "Tit"})
+            assert hits["text_hits"] == [{"frame": frame, "ids": [label]}]
             await call("delete_shapes", {"ids": [proof]})
             await call("update_shapes", {"updates": [{"id": label, "width": 0}]}, error="finite positive")
             await call("update_shapes", {"updates": [{"id": label, "width": 180, "align": "right", "text": "Title"}]})

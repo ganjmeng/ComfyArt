@@ -632,6 +632,31 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
     const exportIds = Array.isArray(args.export_revisions_for) ? args.export_revisions_for : null
     const verifyTexts = Array.isArray(args._verify_texts) ? args._verify_texts : null
+    if (args.find_text !== undefined) {
+      const { ids, find_text: query } = args
+      if (typeof query !== 'string' || !query.trim() || query.length > 512 ||
+          !Array.isArray(ids) || !ids.length || ids.length > 12 || new Set(ids).size !== ids.length ||
+          Object.keys(args).some(key => !['ids', 'page', 'find_text'].includes(key))) {
+        throw new CanvasInputError('Use find_text with 1–12 distinct frame ids and optional page only')
+      }
+      const page = pageOf(editor, args.page)
+      const text_hits = ids.map((id: unknown) => {
+        const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
+        if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== page.id) {
+          throw new CanvasInputError('Expected frames on the requested page')
+        }
+        const matches = [...editor.getShapeAndDescendantIds([frame.id])].filter(child => {
+          const shape = editor.getShape(child)
+          if (shape?.type !== TEXT) return false
+          const { text, rich } = shape.props
+          return (rich ? plainOf(rich) : text).includes(query)
+        })
+        return { frame: frame.id, ids: matches }
+      })
+      const result = { page: page.id, text_hits }
+      if (!textPageFits(result)) throw new CanvasInputError('Search fewer frames or use a more specific phrase')
+      return result
+    }
     if (args.compare_text_to !== undefined) {
       const source = args.compare_text_to
       const targets = args.ids

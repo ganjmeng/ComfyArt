@@ -76,6 +76,18 @@ async def test_keep_visible_rejects_clipped_detail_before_placement(monkeypatch)
     assert calls == [("place_image", args)]
 
 
+async def test_find_text_never_treats_legacy_frame_previews_as_no_matches(monkeypatch):
+    args = {"ids": ["shape:wide", "shape:tall"], "find_text": "20:00"}
+
+    async def submit(action, fields, *_, **kwargs):
+        assert fields == args
+        return {"page": "page:test", "shapes": [{"id": sid, "type": "frame"} for sid in fields["ids"]]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    with pytest.raises(ValueError, match="search unavailable"):
+        await canvas.TOOLS["get_canvas"]["handler"](args)
+
+
 async def test_text_rows_keep_label_unit_and_price_together(monkeypatch):
     from ComfyArt.bot.local_llm import cap_tool_result
 

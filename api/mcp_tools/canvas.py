@@ -399,6 +399,21 @@ def _review_thumbnail(data: str, limit: int, by_width: bool = False, grayscale: 
         }
 
 
+def _distinct_shape_ids(ids) -> bool:
+    return (isinstance(ids, list)
+            and all(isinstance(i, str) and i.startswith("shape:") and i[6:].strip() for i in ids)
+            and len(set(ids)) == len(ids))
+
+
+def _confirmed_text_search(frames: list[str], result: dict) -> bool:
+    # An older editor ignores find_text and returns frame previews, not a negative search.
+    hits = result.get("text_hits")
+    return bool(result.get("page") and not result.get("truncated") and "next_offset" not in result
+                and isinstance(hits, list) and len(hits) == len(frames)
+                and all(isinstance(hit, dict) and hit.get("frame") == frame
+                        and _distinct_shape_ids(hit.get("ids")) for frame, hit in zip(frames, hits)))
+
+
 def _confirmed_text_comparison(args: dict, result: dict) -> bool:
     ids, layers = args.get("ids"), result.get("shapes")
     if not (isinstance(ids, list) and ids and isinstance(layers, list) and len(layers) == len(ids)
@@ -578,6 +593,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         args = dict(args)
         if action == "place_image" and "keep_visible" in args:
             _check_image_detail(args.get("crop"), args.pop("keep_visible"))
+        if action == "get_canvas" and "find_text" in args:
+            query, frames = args["find_text"], args.get("ids")
+            if (args.keys() - {"page", "ids", "find_text"}
+                    or not isinstance(query, str) or not query.strip() or len(query.encode("utf-16-le")) > 1024
+                    or not _distinct_shape_ids(frames) or not 1 <= len(frames) <= 12):
+                raise ValueError("Use find_text (1–512 UTF-16 units) with 1–12 distinct frame ids and optional page only")
         rows = args.pop("text_rows", False) if action == "get_canvas" else False
         if not isinstance(rows, bool):
             raise ValueError("text_rows must be a boolean")
@@ -751,6 +772,9 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             grouped = (_compare_rows(source, ids, result, expected) if compare or expected is not None
                        else _text_rows(ids, result))
             return _bounded_rows(grouped, result["shapes"], cursor)
+        if action == "get_canvas" and "find_text" in args:
+            if not _confirmed_text_search(args["ids"], result):
+                raise ValueError("Frame text search unavailable. Reload the updated editor and check frame ids.")
         if action == "get_canvas" and "compare_text_to" in args:
             # Older editors silently ignore unknown fields and only return short previews.
             if not _confirmed_text_comparison(args, result):
@@ -1608,6 +1632,11 @@ SPECS: dict[str, dict] = {
              "per frame, complete single-line rows as for text_rows. Match by unique leftmost label, "
              "compare exact text left to right regardless of row order. Returns rows_match, matching_rows "
              "and row_differences with source and target cells (empty if absent). Selected rows only."},
+         "find_text": {"type": "string", "description":
+             "Find a nonblank literal substring (case sensitive, up to 512 UTF-16 units) in editable text "
+             "within 1–12 frame ids on one page. Only ids and optional page. Returns text_hits in frame order, "
+             "each with frame and matching layer ids (empty if absent). Includes obscured layers. "
+             "No OCR or matches across layers. Check the actual rendering separately."},
          "compare_text_to": {"type": "string", "description":
              "Source ca-text id. Supply ids of 1–12 other distinct ca-text layers on the same page. "
              "Compare their entire plain text including whitespace and line breaks, ignoring styling. "
