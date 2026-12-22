@@ -1537,6 +1537,11 @@ SPECS: dict[str, dict] = {
     "place_html": _tool(
         "Place a web page on the canvas: html is one complete self-contained HTML document you wrote "
         "(inline CSS/JS, images by absolute URL). width/height in canvas units. "
+        "For responsive pages include a device-width viewport. Keep decoration clear of text and controls, "
+        "use labeled buttons and inline SVG for icons that may lack font support. "
+        "When interactive testing is available, check the narrow layout for horizontal overflow, "
+        "follow the primary action through a safe local preview and back, and verify selected values persist. "
+        "Placement alone does not verify interaction. Report untested steps. "
         'For scripted same-page navigation, keep href="#section" for fallback. Preview can rewrite it '
         'to about:srcdoc#section. Mark these links with data-nav, bind via a[data-nav] and read link.hash '
         'instead of matching raw href. Keep focus and aria-current in sync with the destination.',
