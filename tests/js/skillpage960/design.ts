@@ -216,3 +216,29 @@ for (const expected of [fern, oak]) {
   const checklist: any = await skillTool({ ...request, path: 'design-contract.md' })
   assert.equal(checklist.content, expected.files['design-contract.md'])
 }
+
+const guideFile = 'editions/press/marks.md'
+const indexedMarks = [
+  '![Front][Primary mark] and ![Back][]',
+  '![Seal](<marks/round seal.png> "Proof 3")',
+  '![Repeated][ PRIMARY   MARK ]',
+  '![Unbound][example]',
+  '~~~md', '[example]: hidden.png', '~~~',
+  'Read the proof in order. '.repeat(160),
+  '[back]: marks/back.png',
+  '[primary mark]: marks/blue%20ink.png "Plate A"',
+  '[unused]: hidden.png',
+].join('\r\n')
+const readMarks = await install({
+  [guideFile]: indexedMarks, 'marks/back.png': 'wrong directory',
+  'editions/press/marks/back.png': 'back',
+  'editions/press/marks/blue ink.png': 'front',
+  'editions/press/marks/round seal.png': 'seal',
+  'editions/press/hidden.png': 'not referenced',
+})
+const firstMarks = await readMarks({ path: guideFile, limit: 300 })
+assert.deepEqual(firstMarks.image_paths, [
+  'editions/press/marks/blue ink.png', 'editions/press/marks/back.png', 'editions/press/marks/round seal.png',
+])
+assert.equal(firstMarks.content, indexedMarks.slice(0, 300))
+assert.equal((await readMarks({ path: guideFile, offset: firstMarks.next_offset })).image_paths, undefined)

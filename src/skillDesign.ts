@@ -65,45 +65,72 @@ function* markdownProse(source: string) {
 }
 
 export function mayReferenceImages(source: string) {
-  return source.includes('](') || source.includes('`')
+  return source.includes('](') || source.includes('][') || source.includes('`')
 }
 
-// A guide can name a file literally between backticks. Never interpret
-// Markdown inside a code span or URL-decode a literal filename.
-function* localImageLinks(source: string) {
-  const link = /(?<!\\)\[[^\[\]\r\n]{0,256}\]\([ \t]*(?:<([^<>\r\n]{1,768})>|([^\s<>()]{1,768}))[ \t]*\)/g
-  function* destinations(text: string) {
-    for (const match of text.matchAll(link)) {
-      try {
-        yield decodeURIComponent(match[1] ?? match[2])
-      } catch {
-        // Ignore only the malformed destination.
-      }
-    }
-  }
-
+// Skip examples in both passes. A definition must occupy its own line.
+// A single backtick pair may instead name a literal bundle path.
+function* imageSpans(source: string) {
   let delimiter = ''
   let previousEnd = 0
   for (const { line, offset } of markdownProse(source)) {
-    // A code span may continue on the next line, but not across a blank
-    // line or a fenced example omitted by markdownProse.
     if (delimiter && !/^(?:\r\n?|\n)$/.test(source.slice(previousEnd, offset))) delimiter = ''
     previousEnd = offset + line.length
-    if (!mayReferenceImages(line)) continue
+    if (!mayReferenceImages(line) && !line.includes(']:')) continue
     let start = 0
     for (const { 0: ticks, index } of line.matchAll(/`+/g)) {
       if (delimiter) {
         if (ticks !== delimiter) continue
-        if (ticks.length === 1 && start > 0) yield line.slice(start, index)
+        if (ticks.length === 1 && start > 0) yield { text: line.slice(start, index), literal: true }
         delimiter = ''
       } else {
         if (line[index - 1] === '\\') continue
-        yield* destinations(line.slice(start, index))
+        yield { text: line.slice(start, index) }
         delimiter = ticks
       }
       start = index + ticks.length
     }
-    if (!delimiter) yield* destinations(line.slice(start))
+    if (!delimiter) yield { text: line.slice(start), whole: start === 0 }
+  }
+}
+
+// One-line Markdown destinations with an optional title. Resolve references
+// within the current document, in order of use rather than declaration.
+const destination = String.raw`(?:<([^<>\r\n]{1,768})>|([^\s<>()]{1,768}))(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?`
+const definition = new RegExp(String.raw`^ {0,3}\[([^\[\]]{1,256})\]:[ \t]*${destination}[ \t]*$`)
+const inline = String.raw`\[[^\[\]]{0,256}\]\([ \t]*${destination}[ \t]*\)`
+const imageReference = String.raw`!\[([^\[\]]{0,256})\]\[([^\[\]]{0,256})\]`
+const link = new RegExp(String.raw`(?<!\\)(?:\\\\)*(?:${inline}|${imageReference})`, 'g')
+
+function referenceLabel(label: string) {
+  return label.trim().replace(/[ \t]+/g, ' ').toLowerCase()
+}
+
+function* localImageLinks(source: string) {
+  const references = new Map<string, string>()
+  if (source.includes('][')) {
+    for (const { text, whole } of imageSpans(source)) {
+      const match = whole && definition.exec(text)
+      if (!match) continue
+      const label = referenceLabel(match[1])
+      if (label && !references.has(label)) references.set(label, match[2] ?? match[3])
+    }
+  }
+  for (const { text, literal, whole } of imageSpans(source)) {
+    if (literal) {
+      yield text
+      continue
+    }
+    if (whole && definition.test(text)) continue
+    for (const [, angle, bare, alt, label] of text.matchAll(link)) {
+      const target = angle ?? bare ?? references.get(referenceLabel(label || alt))
+      if (!target) continue
+      try {
+        yield decodeURIComponent(target)
+      } catch {
+        // Ignore only the malformed destination.
+      }
+    }
   }
 }
 
