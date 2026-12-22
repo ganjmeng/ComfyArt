@@ -178,3 +178,30 @@ async def test_tall_selection_controls_clear_dock(app_url, fake_tools, kind):  #
             await bar.get_by_title("Download", exact=True).click(trial=True, timeout=3000)
         finally:
             await browser.close()
+
+
+async def test_html_preview_svg_links_stay_in_the_document(app_url, fake_tools):  # noqa: F811
+    source = """<svg xmlns:xlink="http://www.w3.org/1999/xlink">
+      <a xlink:href="#old" href="#stop"><rect width="80" height="60"/></a>
+      <a xlink:href="#old"><circle cx="120" cy="30" r="20"/></a>
+      <use href="#icon"/>
+    </svg><h2 id="stop" tabindex="-1">Stop</h2><p id="old">Other</p>"""
+    async with pw.async_playwright() as p:
+        browser, pg = await _page(p, app_url, "en", "light")
+        try:
+            await _dismiss(pg)
+            await pg.evaluate("""html => {
+              const ed = window.__caEditor
+              ed.createShape({type: 'ca-html', props: {html, name: 'Map'}})
+              ed.select(ed.getCurrentPageShapes().find(s => s.type === 'ca-html').id)
+              ed.zoomToSelection({animation: {duration: 0}})
+            }""", source)
+            await pg.locator(".ca-toolbar").get_by_role("button", name="Preview", exact=True).click()
+            frame = pg.frame_locator(".ca-htmlpreview iframe")
+            assert await frame.locator("use").get_attribute("href") == "#icon"
+            assert await frame.locator("a").last.get_attribute("xlink:href") == "about:srcdoc#old"
+            await frame.locator("rect").click()
+            await frame.locator("#stop:target:focus").wait_for(timeout=3000)
+            assert await pg.evaluate("window.__caEditor.getOnlySelectedShape().props.html") == source
+        finally:
+            await browser.close()

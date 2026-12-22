@@ -30,20 +30,27 @@ function embeddedHtml(source: string) {
 
   for (let node = pending.pop(); node; node = pending.pop()) {
     if ('childNodes' in node) for (const child of node.childNodes) pending.push(child)
-    if (!('tagName' in node) || node.namespaceURI !== html.NS.HTML) continue
-    if (node.tagName === 'base') return source
-    if (node.tagName !== 'a' && node.tagName !== 'area') continue
+    if (!('tagName' in node)) continue
+    const isHtml = node.namespaceURI === html.NS.HTML
+    const isSvg = node.namespaceURI === html.NS.SVG
+    if (isHtml && node.tagName === 'base') return source
+    const anchor = (isHtml || isSvg) && node.tagName === 'a'
+    if (!anchor && !(isHtml && node.tagName === 'area')) continue
     if (node.attrs.some(({ name, value }) => name === 'download' || name === 'onclick'
       || (name === 'target' && value.toLowerCase() !== '_self'))) continue
-    const href = node.attrs.find(({ name }) => name === 'href')?.value.replace(/^[ \t\r\n\f]+/, '')
-    const location = node.sourceCodeLocation?.attrs?.href
+    // SVG 2 href wins over the legacy xlink:href regardless of attribute order.
+    const link = node.attrs.find(attr => attr.name === 'href' && !attr.namespace)
+      ?? (isSvg ? node.attrs.find(attr => attr.name === 'href' && attr.namespace === html.NS.XLINK) : undefined)
+    const key = link?.namespace === html.NS.XLINK ? 'xlink:href' : 'href'
+    const href = link?.value.replace(/^[ \t\r\n\f]+/, '')
+    const location = node.sourceCodeLocation?.attrs?.[key]
     if (!href?.startsWith('#') || !location) continue
 
     // A srcdoc frame resolves bare fragments against the embedding page. Keep the
     // iframe on its own document and preserve all other bytes of the authored HTML.
     const fragment = href.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
     replacements.push({ start: location.startOffset, end: location.endOffset,
-      attribute: `href="about:srcdoc${fragment}"` })
+      attribute: `${key}="about:srcdoc${fragment}"` })
   }
 
   if (!replacements.length) return source
