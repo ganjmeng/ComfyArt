@@ -93,6 +93,13 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 assert not result["isError"], result
                 return json.loads(content["text"])
 
+            before = (await call("get_canvas", {}))["shapes"]
+            await call("add_text", {}, error="text")
+            await call("create_frame", {}, error="width")
+            await call("add_text", {"text": "Title", "frame": "shape:missing"}, error="editable shape")
+            await call("create_frame", {"width": 100, "height": 100, "children": ["shape:missing"]}, error="editable shape")
+            assert (await call("get_canvas", {}))["shapes"] == before
+
             await call("add_shape", {"kind": "rect", "x": -4000, "y": 0, "width": 120, "height": 80})
             frame = (await call("create_frame", {"x": 4000, "y": 0, "name": ".SONA / Receipt", "width": 220, "height": 205}))["id"]
             args = {"id": frame, "width": 220, "height": 205, "background": False}

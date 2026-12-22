@@ -130,6 +130,20 @@ const VIEW_MAX_PX = 1024
 const CROP_SOURCE_MAX_PIXELS = 4096 * 4096
 const PAGE_TEXT_CAP = 3000
 
+function editableShape(editor: Editor, id: unknown): TLShape {
+  const shape = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
+  if (!shape || editor.getAncestorPageId(shape) !== editor.getCurrentPageId() || editor.isShapeOrAncestorLocked(shape)) {
+    throw new CanvasInputError('expected an editable shape on this page — use ids from get_canvas')
+  }
+  return shape
+}
+
+function newShapeId(editor: Editor) {
+  const id = createShapeId()
+  if (editor.getIsReadonly() || !editor.canCreateShapes([id])) throw new CanvasInputError('cannot add a shape on this page')
+  return id
+}
+
 export function shapeOf(editor: Editor, id: unknown): TLShape {
   const shape = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
   if (!shape) throw new Error(`no shape ${JSON.stringify(id)} — use ids from get_canvas`)
@@ -730,14 +744,15 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     return { frames, ids, note: ids.length ? 'images are generating: call wait_generation with ids' : undefined }
   },
   add_text: (editor, args) => {
-    const id = createShapeId()
-    const center = editor.getViewportPageBounds().center
-    editor.createShape<TextShape>({ id, type: TEXT, x: Number(args.x ?? center.x), y: Number(args.y ?? center.y), props: textProps(args) })
-    if (args.frame) {
-      const frame = shapeOf(editor, args.frame)
-      editor.reparentShapes([id], frame.id)
-      editor.updateShape({ id, type: TEXT, x: Number(args.x ?? GAP), y: Number(args.y ?? GAP) })
-    }
+    if (typeof args.text !== 'string') throw new CanvasInputError('add_text requires text as a string')
+    const frame = args.frame === undefined ? undefined : editableShape(editor, args.frame)
+    if (frame && frame.type !== 'frame') throw new CanvasInputError('destination must be a frame')
+    const id = newShapeId(editor)
+    const origin = frame ? { x: GAP, y: GAP } : editor.getViewportPageBounds().center
+    editor.createShape<TextShape>({
+      id, type: TEXT, ...(frame && { parentId: frame.id }),
+      x: Number(args.x ?? origin.x), y: Number(args.y ?? origin.y), props: textProps(args),
+    })
     return { id }
   },
   add_shape: (editor, args) => addVectorShape(editor, args),
@@ -750,12 +765,19 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     return addVectorShape(editor, args, frame)
   },
   create_frame: (editor, args) => {
-    const id = createShapeId()
-    const w = Number(args.width) || 1080
-    const h = Number(args.height) || 1080
+    const { width: w, height: h, children = [] } = args
+    if (![w, h].every(n => Number.isFinite(n) && n > 0)) throw new CanvasInputError('expected positive width and height')
+    if (!Array.isArray(children)) throw new CanvasInputError('children must be an array of shape ids')
+    // Resolve every reference first. A failed lookup must not leave an empty frame behind.
+    const ids = children.map(child => editableShape(editor, child).id)
+    const id = newShapeId(editor)
     const center = editor.getViewportPageBounds().center
-    editor.createShape<TLFrameShape>({ id, type: 'frame', x: Number(args.x ?? center.x - w / 2), y: Number(args.y ?? center.y - h / 2), props: { w, h, name: String(args.name ?? t('common.artboard')) } })
-    if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
+    editor.createShape<TLFrameShape>({
+      id, type: 'frame', ...(ids.length && { parentId: editor.getCurrentPageId() }),
+      x: Number(args.x ?? center.x - w / 2), y: Number(args.y ?? center.y - h / 2),
+      props: { w, h, name: String(args.name ?? t('common.artboard')) },
+    })
+    if (ids.length) editor.reparentShapes(ids, id)
     return { id }
   },
   place_image: (editor, args) => {

@@ -361,7 +361,14 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if action == "get_canvas" and MCP_EXTERNAL.get():
             args.pop("_verify_texts", None)
         if action == "add_text":
+            if not isinstance(args.get("text"), str):
+                raise ValueError("add_text requires text as a string")
             _validate_text_style(args)
+        if action == "create_frame":
+            for key in ("width", "height"):
+                value = args.get(key)
+                if type(value) not in (int, float) or not 0 < value < float("inf"):
+                    raise ValueError(f"create_frame requires a finite positive {key} in pixels")
         if action == "update_shapes" and isinstance(args.get("updates"), list):
             for update in args["updates"]:
                 if not isinstance(update, dict):
@@ -1641,8 +1648,10 @@ SPECS: dict[str, dict] = {
          "sides": {"type": "integer"}, "stroke": {"type": "string"}},
         _GRADIENT_SHAPE_FIELDS),
     "create_frame": _tool(
-        "Create an artboard frame (name, width, height). children: shape ids to move inside it.",
-        {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
+        "Create an artboard with positive width and height in pixels. Optional children must be editable "
+        "shape ids on this page. Use get_canvas to inspect the page without creating a frame.",
+        {"name": {"type": "string"}, "width": {**_POINT, "exclusiveMinimum": 0},
+         "height": {**_POINT, "exclusiveMinimum": 0}, "x": _POINT, "y": _POINT,
          "children": _IDS},
         ["width", "height"]),
     "place_image": _tool(
