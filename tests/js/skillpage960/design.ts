@@ -62,6 +62,10 @@ assert.deepEqual((await readVisualDesign()).design_review?.image_paths, ['a/leaf
 
 const guidePath = 'styles/night/guide.md'
 const guide = [
+  'Use `accents/blue%20ink.png` then `mark.png`.',
+  'Skip `[Example](hidden.png)`, `../outside.png` and `missing.png`.',
+  'Example ``with', '![Inline](hidden.png)', 'markup``.',
+  '~~~md', '`hidden.png`', '~~~',
   'Use these marks inline ![Mark](mark.png) and ![Accent](accents/blue%20ink.png).',
   '![External](https://example.com/remote.png)',
   '![Parent](../outside.png)',
@@ -72,6 +76,8 @@ const readGuide = await install({
   'styles/night/mark.png': 'local mark',
   'styles/night/accents/blue ink.png': 'local accent',
   'mark.png': 'root mark',
+  'styles/night/accents/blue%20ink.png': 'literal percent',
+  'styles/night/hidden.png': 'example',
   'accents/blue ink.png': 'root accent',
   'styles/night/remote.png': 'remote decoy',
   'styles/outside.png': 'parent decoy',
@@ -79,7 +85,9 @@ const readGuide = await install({
 })
 const guideResult = await readGuide({ path: guidePath })
 assert.equal(guideResult.content, guide)
-assert.deepEqual(guideResult.image_paths, ['styles/night/mark.png', 'styles/night/accents/blue ink.png'])
+assert.deepEqual(guideResult.image_paths, [
+  'styles/night/accents/blue%20ink.png', 'styles/night/mark.png', 'styles/night/accents/blue ink.png',
+])
 
 const swatchBrief = [
   'Prepare a foldout for a botanical ink collection.',
@@ -130,7 +138,7 @@ const readSol = await install({
     'Leave a clear gutter. '.repeat(200).trimEnd(),
     ...solLinks.slice(6),
   ].join('\n'),
-  'DESIGN.md': 'Match the margins in [Grid](assets/g.png).',
+  'DESIGN.md': 'Match the margins in `assets/g.png`.',
   ...Object.fromEntries(solImagePaths.map((imagePath) => [imagePath, 'ink'])),
   'assets/g.png': 'grid',
   'assets/notes.md': 'notes',

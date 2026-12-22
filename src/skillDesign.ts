@@ -64,13 +64,46 @@ function* markdownProse(source: string) {
   }
 }
 
-// Ignore inline code. Match both image embeds and ordinary links to images.
+export function mayReferenceImages(source: string) {
+  return source.includes('](') || source.includes('`')
+}
+
+// A guide can name a file literally between backticks. Never interpret
+// Markdown inside a code span or URL-decode a literal filename.
 function* localImageLinks(source: string) {
   const link = /(?<!\\)\[[^\[\]\r\n]{0,256}\]\([ \t]*(?:<([^<>\r\n]{1,768})>|([^\s<>()]{1,768}))[ \t]*\)/g
-  for (const { line } of markdownProse(source)) {
-    if (!line.includes('](')) continue
-    const prose = line.replace(/`+[^`]*`+/g, '\n')
-    for (const match of prose.matchAll(link)) yield match[1] ?? match[2]
+  function* destinations(text: string) {
+    for (const match of text.matchAll(link)) {
+      try {
+        yield decodeURIComponent(match[1] ?? match[2])
+      } catch {
+        // Ignore only the malformed destination.
+      }
+    }
+  }
+
+  let delimiter = ''
+  let previousEnd = 0
+  for (const { line, offset } of markdownProse(source)) {
+    // A code span may continue on the next line, but not across a blank
+    // line or a fenced example omitted by markdownProse.
+    if (delimiter && !/^(?:\r\n?|\n)$/.test(source.slice(previousEnd, offset))) delimiter = ''
+    previousEnd = offset + line.length
+    if (!mayReferenceImages(line)) continue
+    let start = 0
+    for (const { 0: ticks, index } of line.matchAll(/`+/g)) {
+      if (delimiter) {
+        if (ticks !== delimiter) continue
+        if (ticks.length === 1 && start > 0) yield line.slice(start, index)
+        delimiter = ''
+      } else {
+        if (line[index - 1] === '\\') continue
+        yield* destinations(line.slice(start, index))
+        delimiter = ticks
+      }
+      start = index + ticks.length
+    }
+    if (!delimiter) yield* destinations(line.slice(start))
   }
 }
 
@@ -79,13 +112,7 @@ export function linkedDesignImages(source: string, images: Record<string, string
   const directory = documentPath.slice(0, documentPath.lastIndexOf('/') + 1)
   const paths = new Set<string>()
   for (const target of localImageLinks(source)) {
-    let path: string
-    try {
-      path = decodeURIComponent(target).replace(/^\.\//, '')
-    } catch {
-      continue
-    }
-    path = directory + path
+    const path = directory + target.replace(/^\.\//, '')
     if (path.length > 192 || /[:\\?#\x00-\x1f]/.test(path)) continue
     if (path.split('/').some(part => !part || part === '.' || part === '..')) continue
     if (Object.hasOwn(images, path)) paths.add(path)
