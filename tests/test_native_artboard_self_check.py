@@ -494,20 +494,20 @@ def test_unnamed_exports_fill_each_size_once_per_request():
     square = {"id": "shape:square", "width": 1080, "height": 1080}
     blocks = export_blocks() + export_blocks({**CURRENT_RECEIPT, **square}, request=square, call="square")
     live = {**LIVE, square["id"]: ArtboardState((1080, 1080), CURRENT_REVISION)}
-    assert check(goal, blocks, canvas_export_revisions=live).passed
+    assert agent_loop._check_delivery(goal, blocks, canvas_export_revisions=live).passed
     for separator in (" or ", " instead of "):
-        assert not check(goal.replace(" and ", separator), blocks, canvas_export_revisions=live).passed
+        assert not agent_loop._check_delivery(goal.replace(" and ", separator), blocks, canvas_export_revisions=live).passed
 
     triple = "请导出三张 PNG，尺寸为 1080×1080、2048×1152 和 1080×1080。"
-    pending = check(triple, blocks, canvas_export_revisions=live)
-    assert pending.missing == 1 and "1080×1080" in missing_note(pending, "zh")
+    pending = agent_loop._check_delivery(triple, blocks, canvas_export_revisions=live)
+    assert pending.missing == 1 and "1080×1080" in agent_loop._native_export_pause_note(pending, "zh", triple)
     extra = {**square, "id": "shape:extra"}
     blocks += export_blocks({**CURRENT_RECEIPT, **extra}, request=extra, call="extra")
     live[extra["id"]] = live[square["id"]]
-    assert check(triple, blocks, canvas_export_revisions=live).passed
+    assert agent_loop._check_delivery(triple, blocks, canvas_export_revisions=live).passed
     live[square["id"]] = ArtboardState((1080, 1080), "c" * 64)
-    assert check(goal, blocks, canvas_export_revisions=live).passed
-    assert not check(triple, blocks, canvas_export_revisions=live).passed
+    assert agent_loop._check_delivery(goal, blocks, canvas_export_revisions=live).passed
+    assert not agent_loop._check_delivery(triple, blocks, canvas_export_revisions=live).passed
 
 
 def test_each_named_frame_uses_its_own_size_and_revision():

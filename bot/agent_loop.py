@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from asyncio import to_thread
+from collections import Counter
 from hashlib import file_digest
 
 import aiohttp
@@ -953,9 +954,68 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
 # ---------------------------------------------------------------------------
 
 
+def _requested_export_sizes(text: str, goal: sc_mod.Goal) -> list[tuple[int, int]]:
+    """Only one counted list of unnamed sizes. Preserve ordered or reviewed bindings."""
+    clauses = sc_mod._export_clauses(sc_mod._delivery_scope(text))
+    if len(clauses) != 1 or goal.reviewed or goal.count < 2:
+        return []
+    clause, = clauses
+    if sc_mod._CANVAS_REFERENCE.search(clause) or not sc_mod._EXPORT_TARGET.search(clause):
+        return []
+    counts = sc_mod._export_counts(sc_mod._EXPORT_DIMENSIONS.sub(" ", clause),
+                                   sc_mod._ARTBOARD_COUNT, sc_mod._PNG_COUNT)
+    items = list(sc_mod._EXPORT_DIMENSIONS.finditer(clause))
+    if set(counts) != {goal.count} or len(items) != goal.count:
+        return []
+    if re.search(r"\b(?:respectively|in order|either|or|from|instead|not|sources?|references?)\b"
+                 r"|分[别別]|依次|按[顺順]序|或|不要|而非|原[图圖]|[参參]考|素材", clause, re.I):
+        return []
+    if not all(re.fullmatch(r"\s*(?:px|像素)?\s*(?:[,，、]\s*(?:and\b)?|and|&|和|[与與]|以及|及)\s*",
+                            clause[left.end():right.start()], re.I)
+               for left, right in zip(items, items[1:])):
+        return []
+    sizes = [(int(m[1]), int(m[2])) for m in items]
+    return sizes if len(set(sizes)) > 1 else []
+
+
+def _check_delivery(text, blocks, canvas_ids=None, **evidence) -> sc_mod.SelfCheck:
+    check = sc_mod.check(text, blocks, canvas_ids, **evidence)
+    if not check.from_native_export or check.artboard_exports or not check.goal or check.text_replacements:
+        return check
+    sizes = _requested_export_sizes(text, check.goal)
+    if not sizes:
+        return check
+
+    # Verify each candidate with the same receipt, placement and live-revision
+    # checks as single exports. The preflight must retain all candidates so a
+    # newer valid file can take the place of a stale or unavailable one.
+    slots = Counter(sizes)
+    exports = {k: v for k, v in (sc_mod._artboard_exports(blocks) or {}).items() if v.size in slots}
+    result = sc_mod._export_check(check.goal, exports, set(), evidence.get("canvas_export_revisions"),
+                                  evidence.get("unavailable_export_ids"), check.generated, evidence.get("live_layers"),
+                                  sc_mod._failed_placements(blocks, exports))
+
+    def claim(ids):
+        chosen = []
+        for frame in ids:
+            size = exports[frame].size
+            if slots[size]:
+                slots[size] -= 1
+                chosen.append(frame)
+        return chosen
+
+    result.placed_ids = claim(result.placed_ids)
+    result.placed = len(result.placed_ids)
+    result.stale_export_ids = claim(result.stale_export_ids)
+    result.unavailable_export_ids = claim(result.unavailable_export_ids)
+    result.failed_placement_ids = claim(result.failed_placement_ids)
+    result.exported_artboards = sum((Counter(sizes) & Counter(v.size for v in exports.values())).values())
+    return result
+
+
 def _remaining_steps(ctx: RunContext) -> int:
     """Projected steps left: missing deliverables x observed steps per deliverable (+1 to wrap up)."""
-    check = sc_mod.check(ctx.goal, ctx.blocks)
+    check = _check_delivery(ctx.goal, ctx.blocks)
     goal = check.goal if check.from_native_export else sc_mod.parse_goal(ctx.goal)
     if not goal:
         return 1
@@ -1157,13 +1217,18 @@ def submitted_count(ctx: RunContext, before: set) -> int:
     return len({k for k in (ctx.paid_sent or set()) if k not in before})
 
 
-def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str) -> str:
+def _native_export_pause_note(check: sc_mod.SelfCheck, lang: str, goal_text: str = "") -> str:
     if check.failed_placement_ids:
         return sc_mod.missing_note(check, lang)
     if check.exported_artboards and not check.canvas_checked:
         return ("暂时无法核对当前画板修订。画板连接恢复后可继续核对。" if lang == "zh"
                 else "The current artboard revision is unavailable. Continue after reconnecting the canvas.")
     note = sc_mod.missing_note(check, lang)
+    if goal_text and check.missing and check.goal and not check.text_replacements:
+        remaining = Counter(_requested_export_sizes(goal_text, check.goal))
+        remaining.subtract(check.artboard_exports[f].size for f in check.placed_ids)
+        if sizes := ", ".join(f"{w}×{h}" for w, h in remaining.elements()):
+            note += f"待核实的尺寸为 {sizes}。" if lang == "zh" else f" Unverified sizes are {sizes}."
     if check.unavailable_export_ids:
         return note + ("已保存的 PNG 缺失或内容已变，或多个画板共用同一文件。请单独导出尚未核实的画板。" if lang == "zh"
                        else " A PNG is missing, changed or shared by several artboards. Export each unverified board to a separate PNG.")
@@ -1226,7 +1291,7 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
             board = "artboard" if n == 1 else "artboards"
             body = f"已导出 {n} 张画板。" if lk == "zh" else f"Exported {n} {board}."
         elif check.from_native_export and key == "stuck:self_check_failed":
-            body = _native_export_pause_note(check, lk)
+            body = _native_export_pause_note(check, lk, ctx.goal)
         out[lk] = {"title": title, "body": body,
                    "primary": primary, "secondary": secondary}
         if (stop.reason in (StopReason.BUDGET, StopReason.STUCK) and key not in ("budget", "stuck")
@@ -1240,7 +1305,7 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
 
 def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
                   check: Optional[sc_mod.SelfCheck] = None) -> dict:
-    check = check or sc_mod.check(ctx.goal, ctx.blocks)
+    check = check or _check_delivery(ctx.goal, ctx.blocks)
     goal = check.goal
     from .local_llm import _done_items
     zh = ctx.lang == "zh"
@@ -1257,7 +1322,8 @@ def _summary_card(ctx: RunContext, stop: Stop, remaining: int = 0,
     }
 
 
-def stop_text(stop: Stop, lang: str, done: list[str], hard_cap: int = 0, check: Optional[sc_mod.SelfCheck] = None) -> str:
+def stop_text(stop: Stop, lang: str, done: list[str], hard_cap: int = 0,
+              check: Optional[sc_mod.SelfCheck] = None, goal_text: str = "") -> str:
     from .local_llm import _with_done
     lk = "zh" if lang == "zh" else "en"
     if stop.reason == StopReason.HARD_CAP:
@@ -1282,7 +1348,7 @@ def stop_text(stop: Stop, lang: str, done: list[str], hard_cap: int = 0, check: 
     if check is not None and check.applies and not check.passed:
         if stop.sub == "self_check_failed":
             text = ""
-        note = _native_export_pause_note(check, lang) if check.from_native_export else sc_mod.missing_note(check, lang)
+        note = _native_export_pause_note(check, lang, goal_text) if check.from_native_export else sc_mod.missing_note(check, lang)
         text = sc_mod.scrub_done_claims((text + " " + note).strip())
     return text
 
@@ -1428,7 +1494,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
 
             return current_frames(turn.chat_id)
 
-        pre = sc_mod.check(ctx.goal, ctx.blocks, review_frames=review_frames)
+        pre = _check_delivery(ctx.goal, ctx.blocks, review_frames=review_frames)
         if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
             return pre
         args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
@@ -1486,7 +1552,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         canvas_ids = {str(s["id"]) for s in shapes if isinstance(s, dict) and s.get("id")}
 
         def verified_delivery():
-            return sc_mod.check(ctx.goal, ctx.blocks, canvas_ids, canvas_export_revisions=states,
+            return _check_delivery(ctx.goal, ctx.blocks, canvas_ids, canvas_export_revisions=states,
                                 verified_text_ids=verified_ids, live_layers=layers,
                                 unavailable_export_ids=unavailable, review_frames=review_frames)
 
@@ -1560,7 +1626,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             return TurnResult(usage=usage, run=run_info)
         if stop.code == "budget:paused" or stop.code == "stuck:timeout":
             return TurnResult(usage=usage, run=run_info)
-        text = extra_error or stop_text(stop, ctx.lang, ctx.done, ctx.budget.limits.hard_steps, check)
+        text = extra_error or stop_text(stop, ctx.lang, ctx.done, ctx.budget.limits.hard_steps, check, ctx.goal)
         return TurnResult(usage=usage, error=text, run=run_info)
 
     skill_cache: dict[str, str] = {}
@@ -1703,7 +1769,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             export_reply = ""
             if content:
                 # Publish a native export closing reply only after the final live canvas check.
-                if not tool_calls and sc_mod.check(ctx.goal, ctx.blocks).from_native_export:
+                if not tool_calls and _check_delivery(ctx.goal, ctx.blocks).from_native_export:
                     export_reply = content
                 else:
                     await rec_emit(BotEvent(t="delta", text=content))

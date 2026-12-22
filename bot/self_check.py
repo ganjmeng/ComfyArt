@@ -4,7 +4,6 @@ must say what is missing and deliver what exists (never an empty / text-only "do
 from __future__ import annotations
 
 import re
-from collections import Counter
 from dataclasses import dataclass, field
 from typing import AbstractSet, Callable, Optional
 from urllib.parse import parse_qs, urlsplit
@@ -233,7 +232,6 @@ class Goal:
     count: int
     reviewed: bool = False
     layout_layers: dict[str, dict[str, str]] = field(default_factory=dict, repr=False)
-    export_sizes: tuple[tuple[int, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -800,17 +798,6 @@ def _failed_placements(blocks: list[dict], exports: dict[str, ArtboardState]) ->
     return blocked
 
 
-def _unordered_size_list(clause: str) -> bool:
-    """Only accept a single positive list, never alternatives or ordered pairs."""
-    items = list(_EXPORT_DIMENSIONS.finditer(clause))
-    if re.search(r"\b(?:respectively|in order|either|or|from|instead|not|sources?|references?)\b"
-                 r"|分[别別]|依次|按[顺順]序|或|不要|而非|原[图圖]|[参參]考|素材", clause, re.I):
-        return False
-    return all(re.fullmatch(r"\s*(?:px|像素)?\s*(?:[,，、]\s*(?:and\b)?|and|&|和|[与與]|以及|及)\s*",
-                            clause[left.end():right.start()], re.I)
-               for left, right in zip(items, items[1:]))
-
-
 def _native_exports(
     goal_text: str, goal: Optional[Goal], blocks: list[dict], *, generation_done: bool = False,
     review_frames: Optional[ReviewReader] = None,
@@ -877,12 +864,6 @@ def _native_exports(
             requested = [(int(w), int(h)) for w, h in _EXPORT_DIMENSIONS.findall(clause)]
             sizes = set(requested)
             dimensions.update(sizes)
-            # A counted list of unnamed outputs specifies sizes, not export order.
-            if (len(clauses) == 1 and not required and not approved_clauses and len(sizes) > 1
-                    and not _CANVAS_REFERENCE.search(raw_clause) and len(requested) == expected
-                    and set(counts) == {expected} and _unordered_size_list(clause)):
-                candidates = {frame: state for frame, state in exports.items() if state.size in sizes}
-                return Goal("image", expected, export_sizes=tuple(requested)), candidates, required
             targets = _named_frames_in_target(raw_clause)
             if len(sizes) == 1:
                 for frame in targets:
@@ -1002,28 +983,7 @@ def _export_check(native_goal, exports, required, canvas_export_revisions, unava
             (unavailable_ids if frame in missing_files else live_ids).append(frame)
         elif current and current.size == exported_state.size:
             stale_ids.append(frame)
-    if native_goal.export_sizes:
-        # Credit current files first. A stale or missing copy cannot displace
-        # a current export of its size, nor fill a slot of a different size.
-        slots = Counter(native_goal.export_sizes)
-
-        def claim(ids):
-            chosen = []
-            for frame in ids:
-                size = exports[frame].size
-                if slots[size]:
-                    slots[size] -= 1
-                    chosen.append(frame)
-            return chosen
-
-        live_ids = claim(live_ids)
-        stale_ids = claim(stale_ids)
-        unavailable_ids = claim(unavailable_ids)
-        exported = live_ids + stale_ids + unavailable_ids
-        credited = set(exported)
-        exported += claim(frame for frame in exports if frame not in credited)
-    else:
-        exported = _delivery_ids(list(exports), required, native_goal.count)
+    exported = _delivery_ids(list(exports), required, native_goal.count)
     sc = SelfCheck(native_goal, generated=generated, exported_artboards=len(exported),
                    canvas_checked=canvas_export_revisions is not None,
                    artboard_exports=exports,
@@ -1204,22 +1164,17 @@ def missing_note(sc: SelfCheck, lang: str) -> str:
             return ("画板导出核对未通过。请从最近一次评审中导出选定的画板。"
                     if lk == "zh" else
                     "Artboard export check incomplete. Export the selected artboard from the latest review.")
-        size_note = ""
-        if sc.goal.export_sizes and sc.missing:
-            remaining = Counter(sc.goal.export_sizes) - Counter(sc.artboard_exports[f].size for f in sc.placed_ids)
-            sizes = ", ".join(f"{w}×{h}" for w, h in remaining.elements())
-            size_note = f"待核实的尺寸为 {sizes}。" if lk == "zh" else f" Unverified sizes are {sizes}."
         if lk == "zh":
             text_note = "未核实指定的文字修改。" if sc.unverified_text_ids else ""
             if text_note and not sc.missing:
                 return f"已核实 {sc.placed} 张 PNG。" + text_note
             note = f"画板导出核对未通过。已核实 {sc.placed} 张，仍缺 {sc.missing} 张。"
-            return note + size_note + text_note + ("请重新导出已修改的画板。" if sc.stale_export_ids else "")
+            return note + text_note + ("请重新导出已修改的画板。" if sc.stale_export_ids else "")
         text_note = " The requested text changes could not be verified." if sc.unverified_text_ids else ""
         if text_note and not sc.missing:
             return f"Verified {sc.placed} PNG exports." + text_note
         note = f"Artboard export check incomplete. Verified {sc.placed}, still missing {sc.missing}."
-        return note + size_note + text_note + (" Export the changed artboards again." if sc.stale_export_ids else "")
+        return note + text_note + (" Export the changed artboards again." if sc.stale_export_ids else "")
     unit = {"image": "张", "video": "段", "text": "条", "html": "个"}[sc.goal.kind]
     if sc.in_flight:
         return _PENDING_TEXT[lk].format(exp=sc.goal.count, kind=_KIND_LABEL[lk][sc.goal.kind], unit=unit,
