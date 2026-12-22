@@ -278,6 +278,31 @@ async def test_declared_over_250mp_chat_ref_is_too_large_with_zero_posts(bot_cli
     assert fake_provider.last_turn is None
 
 
+def test_kit_scope_keeps_roles_without_forcing_all_items():
+    from ComfyArt.bot.skill_output import CALL_PLAN_SKILLS, OUTPUTS, apply_generate
+
+    for sid in CALL_PLAN_SKILLS:
+        row = OUTPUTS[sid]
+        normal = bot_send.compose_provider_text("只改选中的一张", skill_id=sid)
+        assert "full set only" in normal and "only the requested" in normal
+        for call in row["calls"]:
+            assert f"ratio={call['ratio']}" in normal
+        unsupported = bot_send.compose_provider_text("Use 17:11.", skill_id=sid)
+        assert "Do not generate" in unsupported and "Available roles" not in unsupported
+        for brief in ("Make just one hero image, 4:5.", "用一张参考图做整套，比例 4:5。"):
+            text = bot_send.compose_provider_text(brief, skill_id=sid)
+            assert text.endswith(brief) and "full set only" in text
+            assert "delivery count" not in text and "ratio=4:5" in text
+            assert f"deliver {row['images']} separate images" in text
+            for call in row["calls"]:
+                assert call["label"].removesuffix(" " + call["ratio"]) in text
+                if call["ratio"] != "4:5":
+                    assert call["ratio"] not in text
+            args = apply_generate({"skill": sid, "refs": ["shape:ref"]}, user_text=text)
+            relay = apply_generate(args)
+            assert (relay["ratio"], relay["count"], relay["refs"]) == ("4:5", 1, ["shape:ref"])
+
+
 def test_compose_puts_memory_first_and_skill_instruction_before_the_text():
     text = bot_send.compose_provider_text("make it", skill_name="Poster", memory="MEM", lines=["[ref]"])
     assert text.startswith("MEM\n\nUse the ComfyArt skill 'Poster'")
@@ -380,3 +405,24 @@ def test_loop_change_locates_a_local_jump_and_ignores_a_steady_ramp():
         im.paste(210, (30, 16, 40, 24))
     assert loop_change(frames) == {"box_px": [30, 16, 40, 24], "source_px": [80, 64],
                                    "before": 10, "cut": 200, "after": 0}
+
+
+async def test_template_id_survives_followup_and_clears_on_fresh_selection(bot_client, fake_provider):
+    from ComfyArt.bot.agent_loop import current_selection
+    from conftest import wait_bot_done, write_settings
+
+    write_settings(**{"enable-mcp": True, "enable-bot": True})
+    chat_id = (await _chat(bot_client))["id"]
+    skill = {"skill": "Packaging Design", "skill_id": "packaging-design-director"}
+    for selection, expected in [
+        ({**skill, "preset": {"id": "gold", "prompt": "Template copy"}}, "gold"),
+        ({}, "gold"),
+        ({**skill, "preset": {"id": "retired"}}, "eco"),
+        (skill, ""),
+        ({"skill": "Packaging Design", "skill_id": "print-proof-2", "preset": {"id": "gold"}}, ""),
+    ]:
+        sent = await bot_client.post(f"/comfyart/bot/chats/{chat_id}/send", json={"text": "Continue", **selection})
+        assert sent.status == 200
+        assert "Template copy" not in str((await sent.json())["user_message"]["blocks"])
+        await wait_bot_done(bot_client, chat_id)
+        assert current_selection([], chat_id)[1] == expected

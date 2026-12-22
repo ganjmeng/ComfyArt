@@ -174,65 +174,64 @@ def _wait_still_running(obs: list) -> bool:
 
 
 
-_SKILL_START_RE = re.compile(r"Use the ComfyArt skill (['\"])(.+?)\1 for this task")
-
-
-def current_skill_from_messages(messages: list) -> str:
-    """Recover the latest explicit skill selection in the model's messages."""
+def _message_selection(messages: list) -> tuple[str, str]:
+    """Stop at the latest selection even when it has no template (#1585)."""
+    from .skill_output import SKILL_START_RE, preset_from_text
     for m in reversed(messages or []):
         if m.get("role") != "user":
             continue
         c = m.get("content")
         if isinstance(c, list):
             c = " ".join(str(p.get("text") or "") for p in c if isinstance(p, dict))
-        hit = _SKILL_START_RE.search(str(c or ""))
+        hit = SKILL_START_RE.search(str(c or ""))
         if hit:
-            return hit.group(2).strip()
-    return ""
+            return hit.group(2).strip(), preset_from_text(c)
+    return "", ""
 
 
-def current_skill_from_chat(chat_id: str) -> str:
-    """#1072 / #1067: skill loaded on this chat (composer chip or start line).
-
-    Follow-up turns often have no re-attached skill chip, and replayed history
-    uses display text (no "Use the ComfyArt skill …" line). The chat session
-    still has the chip on the earlier user message; reuse the same lookup
-    ask_user already uses (`context_from_chat` + `resolve`).
-    """
-    if not chat_id:
-        return ""
-    try:
-        from ..api.skill_param_guard import context_from_chat
-        from .skill_output import resolve
-        context = context_from_chat(chat_id)
-        return context.skill_id or resolve(context.skill) or ""
-    except Exception:  # noqa: BLE001 — lookup must never break a turn
-        return ""
+def current_skill_from_messages(messages: list) -> str:
+    return _message_selection(messages)[0]
 
 
 def current_preset_from_messages(messages: list) -> str:
-    """#979: the template the skill run was started from, from the Output-lock line the
-    client already received. No template / no lock → '' (the skill's default template)."""
-    from .skill_output import preset_from_text
-    for m in messages or []:
-        if m.get("role") != "user":
-            continue
-        c = m.get("content")
-        if isinstance(c, list):
-            c = " ".join(str(p.get("text") or "") for p in c if isinstance(p, dict))
-        found = preset_from_text(c)
-        if found:
-            return found
-    return ""
+    return _message_selection(messages)[1]
+
+
+def current_selection(messages: list, chat_id: str = "") -> tuple[str, str]:
+    """A follow-up replays display text. Restore both IDs from the same chip."""
+    selected = _message_selection(messages)
+    if selected[0] or not chat_id:
+        return selected
+    try:
+        from ..api.skill_param_guard import context_from_chat
+        from .skill_output import PRESET_PLAN_SKILLS, plan_for, resolve
+        context = context_from_chat(chat_id)
+        skill = context.skill_id or resolve(context.skill) or ""
+        # Match the effective lock even for retired templates. A template-less
+        # start stays empty, including imported skills with no output table.
+        sid = resolve(skill)
+        if context.preset_id and sid in PRESET_PLAN_SKILLS:
+            return skill, plan_for(sid, context.preset_id)["preset"]
+        return skill, ""
+    except Exception:  # noqa: BLE001 — lookup must never break a turn
+        return "", ""
+
+
+def current_skill_from_chat(chat_id: str) -> str:
+    return current_selection([], chat_id)[0]
 
 
 def autofill_skill_read(ctx: Optional["RunContext"], name: str, args: dict) -> dict:
     """#705: `skill {"action":"read"}` with no id/name inside a skill run reads the run's skill; logged in the run log.
-    #1048: the run's template is the only preset a skill read may see. An agent-supplied
-    preset is replaced, so a plaza default read cannot pull collection presets."""
+    #1048/#1585: only a read of the active skill may use the selected template.
+    Other skills and plaza defaults must not expose unrelated collection presets."""
     if ctx is None or name != "skill" or str(args.get("action") or "").lower() != "read":
         return args
+    from .skill_output import same_skill
+    target = str(args.get("id") or "").strip() or str(args.get("name") or "").strip()
     want = str(getattr(ctx, "current_preset", "") or "").strip()
+    if target and not same_skill(ctx.current_skill, target):
+        want = ""
     out = dict(args)
     changed = False
     if str(out.get("preset") or "").strip() != want:
@@ -243,7 +242,7 @@ def autofill_skill_read(ctx: Optional["RunContext"], name: str, args: dict) -> d
         changed = True
     if not ctx.current_skill:
         return out if changed else args
-    if str(out.get("id") or "").strip() or str(out.get("name") or "").strip():
+    if target:
         return out if changed else args
     args = out
     ctx.skill_autofills += 1
@@ -1143,9 +1142,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                              state=ctx.state(messages))
             store.acquire_lease(run_id, lease_owner, policy["lease_s"])
     ctx.messages = messages
-    ctx.current_skill = (ctx.current_skill or current_skill_from_messages(messages)
-                             or current_skill_from_chat(getattr(turn, "chat_id", "") or ""))
-    ctx.current_preset = ctx.current_preset or current_preset_from_messages(messages)
+    if not ctx.current_skill:
+        ctx.current_skill, ctx.current_preset = current_selection(messages, getattr(turn, "chat_id", ""))
     ctx.pricer = getattr(provider, "_price_call", None)
     ctx.confirmer = getattr(provider, "_confirm_paid_over_quote", None)
     t_start = clock()

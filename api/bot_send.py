@@ -128,6 +128,41 @@ def parse_preset_id(raw) -> str:
     return pid.strip()[:80] if isinstance(pid, str) else ""
 
 
+def _skill_task_hint(skill: str, text: str, ref_image: bytes | None, preset_id: str) -> str:
+    """Keep the default kit available without turning a partial request into a full order."""
+    from ..bot.skill_output import (
+        CALL_PLAN_SKILLS, OUTPUTS, USER_RATIOS, requested_ratio_994, resolve, run_hint,
+    )
+
+    sid = resolve(skill)
+    if sid not in CALL_PLAN_SKILLS:
+        return run_hint(skill, text, ref_image, preset_id=preset_id)
+    ratio = requested_ratio_994(text)
+    if ratio and ratio not in USER_RATIOS[sid]:
+        return run_hint(skill, text, ref_image, preset_id=preset_id)  # keep the refusal
+    row = OUTPUTS[sid]
+    # List roles, not numbered steps. A previous delivery need not be in kit order.
+    roles = []
+    for call in row["calls"]:
+        role = call["label"].removesuffix(" " + call["ratio"])
+        if not ratio:
+            role += f" (width={call['width']} height={call['height']} ratio={call['ratio']})"
+        roles.append(role)
+    geometry = "Use the selected role's dimensions."
+    if ratio:
+        w, h = USER_RATIOS[sid][ratio]
+        geometry = (f"Use width={w} height={h} ratio={ratio} for each requested item. "
+                    "If unsupported, refuse with alternatives. Never substitute a default or switch models.")
+    return (
+        "Output lock: plan and quote only the requested outputs. For one asset or revision, "
+        "make one call for that target. If unclear, ask before quoting. "
+        f"For the full set only, deliver {row['images']} separate images. "
+        f"Available roles: {', '.join(roles)}. {geometry} "
+        f"Pass skill={sid!r}, count=1 and all uploaded refs per generate_image."
+        + (" PROVISIONAL: default set pending visual review." if row.get("provisional") else "")
+    )
+
+
 def compose_provider_text(text: str, *, skill_name: str = "", skill_id: str = "", memory: str = "",
                           lines: list[str] = (), review: bool | None = None,
                           has_non_image_inputs: bool = False,
@@ -149,8 +184,8 @@ def compose_provider_text(text: str, *, skill_name: str = "", skill_id: str = ""
     else:
         provider_text = "Look at the attached images and tell me what you see."
     if selected_skill:
-        from ..bot.skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START, run_hint
-        hint = run_hint(selected_skill, text or "", ref_image, preset_id=preset_id)
+        from ..bot.skill_output import TEMPLATE_BLOCK_END, TEMPLATE_BLOCK_START
+        hint = _skill_task_hint(selected_skill, text or "", ref_image, preset_id)
         lookup_key = "id" if skill_id else "name"
         provider_text = (
             f"Use the ComfyArt skill {selected_skill!r} for this task: first call "

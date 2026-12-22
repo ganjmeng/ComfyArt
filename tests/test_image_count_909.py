@@ -42,6 +42,13 @@ PLAN = [
 
 
 @pytest.mark.parametrize("text,want", [
+    ("用一张参考图做整套，比例 3:4。", 0),
+    ("用一张参考图做整套，这轮只出一张", 1),
+    ("不要做一张，做全套", 0),
+    ("不要做一张，做全套，总共 2 张", 2),
+    ("做一张头像和一张封面", 2),
+    ("做一张头像或一张封面", 1),
+    ("全套共一张，做一张头像和一张封面", 1),
     (TAOBAO_ZH, 0),                      # AC2: item list, no total
     ("一张干净的主图，再加几张模特上身和场景图", 0),
     # A lone item request is still one image (product HOLD).

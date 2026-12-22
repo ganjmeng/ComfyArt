@@ -166,6 +166,22 @@ def _count_value(raw: str) -> int:
     return _ZH_NUM.get(raw) or _EN_NUM.get(raw.lower(), 0)
 
 
+_FULL_SET = re.compile(r"(?:做|制作|出|生成)(?:整套|全套)|\b(?:full|whole) set\b", re.I)
+_REJECTED_COUNT = re.compile(
+    r"(?:不要|别)(?:只)?(?:做|出|生成)\s*(?:一|1)\s*张\s*[,，。;；]\s*(?=(?:做|制作|出|生成)(?:整套|全套))")
+_NAMED_PART = re.compile(
+    rf"\s*(?:做|出|生成|制作)?\s*([一两二三四五六七八九十]|[0-9]{{1,2}})\s*[张幅]\s*(?:{_ITEM_ZH}|头像|封面)\s*")
+
+
+def _requested_outputs(text: str) -> str:
+    # A counted reference or a rejected alternative is not the size of a set.
+    # Leave all other clauses in place, including any explicit overall limit.
+    if not _FULL_SET.search(text):
+        return text
+    from ..bot.self_check import _REFERENCE_INPUT
+    return _REJECTED_COUNT.sub(" ", _REFERENCE_INPUT.sub(" ", text))
+
+
 def requested_count(user_text: str) -> int:
     """The whole group's image count ("做 6 张", "3 images"), else 0.
 
@@ -174,7 +190,14 @@ def requested_count(user_text: str) -> int:
     the total; a lone item request ("做一张主图") still counts as 1. Vague
     amounts (几张 / a few) never become a number.
     """
-    text = _SKILL_HINT_RE.sub("", user_text or "")
+    text = _requested_outputs(_SKILL_HINT_RE.sub("", user_text or ""))
+    # An explicit sum of individually counted outputs, never alternatives or a
+    # partial match inside a longer request with its own whole-group count.
+    parts = text.strip().rstrip("。").split("和")
+    if len(parts) > 1:
+        counts = [_count_value(m[1]) for part in parts if (m := _NAMED_PART.fullmatch(part))]
+        if len(counts) == len(parts) and all(counts):
+            return sum(counts)
     totals: list[int] = []
     generics: list[int] = []
     plain: list[int] = []
