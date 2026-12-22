@@ -14,6 +14,7 @@ import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } 
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
 import { plainOf } from './richText'
+import { fitTextPage, textBoundary } from './textPage'
 import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
@@ -124,6 +125,7 @@ async function placeSourceImage(editor: Editor, args: Args) {
 }
 
 const MAX_SHAPES = 300
+const TEXT_PREVIEW = 200
 const VIEW_MAX_PX = 1024
 const CROP_SOURCE_MAX_PIXELS = 4096 * 4096
 const PAGE_TEXT_CAP = 3000
@@ -136,7 +138,6 @@ export function shapeOf(editor: Editor, id: unknown): TLShape {
 
 function nameOf(editor: Editor, shape: TLShape): string {
   if (shape.type === 'frame') return (shape as TLFrameShape).props.name
-  if (shape.type === TEXT) return (shape as TextShape).props.text.slice(0, 200)
   return mediaAsset(editor, shape)?.props.name || (shape.props as { name?: string }).name || ''
 }
 
@@ -147,13 +148,15 @@ function describe(editor: Editor, shape: TLShape) {
   const job = jobOf(shape)
   const media = mediaAsset(editor, shape)
   const text = shape.type === TEXT ? (shape as TextShape).props : null
+  const copy = text?.rich ? plainOf(text.rich) : text?.text
   const image = shape.type === 'image' ? shape.props : null
   // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
   const crop = image?.crop
   return {
     id: shape.id,
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
-    name: nameOf(editor, shape) || undefined,
+    name: (copy === undefined ? nameOf(editor, shape) : copy.slice(0, textBoundary(copy, TEXT_PREVIEW))) || undefined,
+    ...(copy && copy.length > TEXT_PREVIEW ? { text_truncated: true } : {}),
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
@@ -557,6 +560,30 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
     const exportIds = Array.isArray(args.export_revisions_for) ? args.export_revisions_for : null
     const verifyTexts = Array.isArray(args._verify_texts) ? args._verify_texts : null
+    if (args.text_offset !== undefined) {
+      const start = args.text_offset
+      if (!Number.isSafeInteger(start) || start < 0 || !Array.isArray(args.ids) || args.ids.length !== 1 ||
+          exportIds || verifyTexts || (args.offset !== undefined && args.offset !== 0)) {
+        throw new CanvasInputError('Use a non-negative text_offset with one editable text id and no other pagination or revisions')
+      }
+      const page = pageOf(editor, args.page)
+      const shape = typeof args.ids[0] === 'string' ? editor.getShape(args.ids[0] as TLShapeId) : undefined
+      if (shape?.type !== TEXT || !editor.getPageShapeIds(page.id).has(shape.id)) {
+        throw new CanvasInputError('Expected one editable text layer on the requested page')
+      }
+      const { rich, text } = shape.props
+      const copy = rich ? plainOf(rich) : text
+      if (start > copy.length || textBoundary(copy, start) !== start) {
+        throw new CanvasInputError('Invalid text_offset. Restart at 0 and follow next_text_offset')
+      }
+      return fitTextPage(copy, start, 3000, end => ({
+        page: page.id,
+        shapes: [{
+          id: shape.id, type: TEXT, text: copy.slice(start, end), text_offset: start, text_length: copy.length,
+          ...(end < copy.length ? { next_text_offset: end } : {}),
+        }],
+      }), 'Text layer metadata exceeds the tool result limit')
+    }
     if (exportIds || verifyTexts) {
       const frames = [...new Set(exportIds ?? [])].slice(0, MAX_SHAPES).flatMap((id) => {
         const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined

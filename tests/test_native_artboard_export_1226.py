@@ -134,6 +134,23 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                     assert layer["letter_spacing"] == spacing
                 return layer["height"]
 
+            # An overview is not safe replacement copy. Read the exact layer across JSON pages.
+            copy = "A" * 199 + "🌿\n" + '"\\' * 1050 + "  末行  "
+            await call("update_shapes", {"updates": [{"id": label, "text": copy}]})
+            target = {"ids": [label]}
+            preview = (await call("get_canvas", target))["shapes"][0]
+            assert preview["name"] == "A" * 199 and preview["text_truncated"] and "text" not in preview
+            chunks = []
+            cursor = 0
+            while cursor is not None:
+                part, = (await call("get_canvas", {**target, "text_offset": cursor}))["shapes"]
+                assert part["id"] == label and part["text_offset"] == cursor
+                chunks.append(part["text"])
+                cursor = part.get("next_text_offset")
+                assert cursor is None or cursor > part["text_offset"]
+            assert len(chunks) > 1 and "".join(chunks) == copy
+            await call("get_canvas", {"ids": [child], "text_offset": 0}, error="editable text")
+            await call("update_shapes", {"updates": [{"id": label, "text": "Title"}]})
             # A width revision can repeat the original copy without flattening inline marks.
             rich = {"type": "doc", "content": [{"type": "paragraph", "content": [
                 {"type": "text", "text": "Title", "marks": [{"type": "italic"}]},

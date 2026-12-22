@@ -440,6 +440,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if pair:
                 result["thumbnail"], image = pair
                 result["_images"].append(image)
+        if action == "get_canvas" and "text_offset" in args:
+            # An older editor ignores text_offset and returns a potentially truncated name.
+            layers = result.get("shapes")
+            if not (isinstance(layers, list) and len(layers) == 1 and isinstance(layers[0], dict)
+                    and isinstance(layers[0].get("text"), str) and layers[0].get("text_offset") == args["text_offset"]):
+                raise ValueError("Exact text unavailable. Reload the updated editor before replacing copy.")
         if action == "get_canvas" and result.get("page") and isinstance(result.get("shapes"), list):
             overlaps = _text_box_overlaps(result["shapes"])
             if overlaps:
@@ -1256,11 +1262,14 @@ SPECS: dict[str, dict] = {
         "brand kit and running generations. page selects another page by id or name. "
         "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
+        "A ca-text name is a preview (text_truncated when shortened). Before replacing long copy, "
+        "use ids=[one ca-text id] and text_offset=0 alone on that page. Concatenate shapes[0].text "
+        "using text_offset=shapes[0].next_text_offset until absent (UTF-16 units). Never replace from a preview. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
         "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
-         "export_revisions_for": _IDS}),
+         "text_offset": {"type": "integer", "minimum": 0}, "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
