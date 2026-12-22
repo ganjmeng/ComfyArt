@@ -165,6 +165,39 @@ async def test_check_rows_against_brief_without_copying_errors_from_another_fram
             await read({**args, "expected_rows": invalid})
 
 
+async def test_long_row_review_preserves_pairs_and_rejects_edits_between_pages(monkeypatch):
+    from ComfyArt.api.mcp import _payload_to_content
+    from ComfyArt.bot._cli_common import TOOL_RESULT_CAP
+
+    brief = [[f"Stop {i}", "Weekends only " * 9] for i in range(18)]
+    cells = [{"id": f"shape:{i}-{j}", "type": "ca-text", "frame": "shape:f",
+              "name": text, "x": j * 100, "y": i * 40, "width": 90, "height": 24}
+             for i, (label, _) in enumerate(brief) for j, text in enumerate([label, "Weekdays only " * 9])]
+    args = {"ids": [c["id"] for c in cells], "expected_rows": brief}
+
+    async def submit(action, fields, *_, **kwargs):
+        assert fields == {"ids": args["ids"]}
+        return {"page": "page:test", "shapes": cells[::-1]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    page = await read(args)
+    cursor = page["next_row_cursor"]
+    seen = []
+    while True:
+        assert len(_payload_to_content(page, compact=True)[0]["text"]) <= TOOL_RESULT_CAP
+        assert not page["rows_match"] and page["row_differences"]
+        seen.extend(row["target"][1]["id"] for row in page["row_differences"])
+        assert len(seen) <= len(brief)
+        if "next_row_cursor" not in page:
+            break
+        page = await read({**args, "row_cursor": page["next_row_cursor"]})
+    assert seen == args["ids"][1::2]
+    cells[1]["name"] = brief[0][1]
+    with pytest.raises(ValueError, match="restart"):
+        await read({**args, "row_cursor": cursor})
+
+
 async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch):
     first = {"id": "shape:a", "type": "ca-text", "name": "Title", "frame": "shape:f",
              "x": 10, "y": 20, "width": 100, "height": 40}

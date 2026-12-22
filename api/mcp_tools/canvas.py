@@ -480,12 +480,36 @@ def _compare_rows(source: list[str], target: list[str], scene: dict, expected: d
             "matching_rows": matches, "row_differences": differences}
 
 
-def _bounded_rows(result: dict) -> dict:
+def _bounded_rows(result: dict, shapes: list[dict], cursor: str | None) -> dict:
+    """Page only between complete rows. Counts always describe the whole selection."""
     from ...bot._cli_common import TOOL_RESULT_CAP
 
-    if len(json.dumps(result, ensure_ascii=False, separators=(",", ":"))) > TOOL_RESULT_CAP:
-        raise ValueError("Select fewer complete rows to fit the tool result limit")
-    return result
+    def encode(value):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+    if not cursor and len(encode(result)) <= TOOL_RESULT_CAP:
+        return result
+
+    # Include matching cells too: an edit may leave the number of matches unchanged.
+    cells = sorted((s["id"], s["frame"], s["name"], s["x"], s["y"]) for s in shapes)
+    revision = hashlib.sha256(encode([result, cells]).encode()).hexdigest()[:20]
+    key = "text_rows" if "text_rows" in result else "row_differences"
+    rows = result[key]
+    start = 0
+    if cursor:
+        prefix, _, index = cursor.partition(".")
+        start = int(index)
+        if prefix != revision or not 0 < start < len(rows):
+            raise ValueError("Row results changed or cursor invalid. Please restart without row_cursor.")
+
+    # At most 36 rows. Keep the cursor inside the same budget as the data.
+    for end in range(len(rows), start, -1):
+        page = {**result, key: rows[start:end]}
+        if end < len(rows):
+            page["next_row_cursor"] = f"{revision}.{end}"
+        if len(encode(page)) <= TOOL_RESULT_CAP:
+            return page
+    raise ValueError("Select fewer complete rows to fit the tool result limit")
 
 
 def _text_box_overlaps(shapes: list) -> list[list[str]]:
@@ -540,7 +564,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if compare:
                 raise ValueError("Choose expected_rows or compare_rows_to, not both")
             expected = _brief_rows(args.pop("expected_rows"))
-        if rows or compare or expected is not None:
+        cursor = None
+        row_request = rows or compare or expected is not None
+        if action == "get_canvas" and "row_cursor" in args:
+            cursor = args.pop("row_cursor")
+            if not row_request or not isinstance(cursor, str) or not re.fullmatch(r"[0-9a-f]{20}\.[1-9][0-9]?", cursor):
+                raise ValueError("Use next_row_cursor with the same row request or restart without row_cursor")
+        if row_request:
             ids = args.get("ids")
             source = args.pop("compare_rows_to") if compare else []
             groups = [ids, source] if compare else [ids]
@@ -683,10 +713,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if pair:
                 result["thumbnail"], image = pair
                 result["_images"].append(image)
-        if compare or expected is not None:
-            return _bounded_rows(_compare_rows(source, ids, result, expected))
-        if rows:
-            return _bounded_rows(_text_rows(ids, result))
+        if row_request:
+            grouped = (_compare_rows(source, ids, result, expected) if compare or expected is not None
+                       else _text_rows(ids, result))
+            return _bounded_rows(grouped, result["shapes"], cursor)
         if action == "get_canvas" and "compare_text_to" in args:
             # Older editors silently ignore unknown fields and only return short previews.
             if not _confirmed_text_comparison(args, result):
@@ -1524,8 +1554,12 @@ SPECS: dict[str, dict] = {
         "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
+         "row_cursor": {"type": "string", "description":
+             "Continue text_rows, compare_rows_to or expected_rows with the same arguments and next_row_cursor. "
+             "Read all pages before editing. rows_match and matching_rows cover the full selection. "
+             "Restart from the first page after edits."},
          "text_rows": {"type": "boolean", "description":
-             "With ids of 2–36 short single-line ca-text layers directly in one frame and optional page only. "
+             "With ids of 2–36 short single-line ca-text layers directly in one frame. Optional page and row_cursor. "
              "Returns text_rows of {id,text,x,y} by page box centre from top to bottom, then left to right. "
              "Include all cells of each selected row. Check wrapping and ambiguous alignment with view_canvas."},
          "expected_rows": {"type": "array", "minItems": 1, "maxItems": 18,

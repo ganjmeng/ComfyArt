@@ -224,6 +224,8 @@ AGENT_GUIDE = (
     "For repeated tables, use get_canvas(compare_rows_to=[source cell ids], ids=[target cell ids]) "
     "with all cells of corresponding rows. Verify the source against the brief first. Check row_differences "
     "for swapped prices or units, allowing for intentional changes. Unselected rows are unverified. "
+    "While next_row_cursor is present, repeat the same get_canvas call with row_cursor set to that value. "
+    "Read every page before editing, then recheck from the first page. "
     "Box positions suggest grouping. Confirm visually before fixing apparent swaps. "
     "For editable copy shared across formats, confirm one layer against the brief, then use get_canvas "
     "with compare_text_to set to its id and ids listing its counterparts. Check mismatches with text_offset. "
