@@ -434,6 +434,46 @@ async def test_quote_plan_with_refs_back_panel_and_scene_routes_edit_model_ratio
     assert q2.total_credits == 18
 
 
+async def test_dual_scale_review_uses_one_canvas_snapshot(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    calls = []
+    png = io.BytesIO()
+    page = Image.new("P", (300, 500))
+    page.putpalette([0, 0, 0, 255, 255, 255])
+    page.putdata([0, 1] * 75000)
+    page.save(png, "PNG")
+    raw = base64.b64encode(png.getvalue()).decode()
+
+    async def render(action, args, *_, **kwargs):
+        calls.append((action, args))
+        return {"png": raw, "width": 300, "height": 500}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    args = {"ids": ["shape:print"], "thumbnail_px": 160}
+    result = await view(args)
+    assert calls == [("view_canvas", {"ids": args["ids"]})]
+    assert result["thumbnail"] == {"width": 96, "height": 160}
+    full, small = result["_images"]
+    assert full["data"] == raw
+    with Image.open(io.BytesIO(base64.b64decode(small["data"]))) as image:
+        assert image.size == (96, 160)
+        assert 110 < image.getpixel((48, 80))[0] < 145
+    key = _view_canvas_key("view_canvas", args)
+    assert key and key != _view_canvas_key("view_canvas", {"ids": args["ids"]})
+    assert key != _view_canvas_key("view_canvas", {**args, "thumbnail_px": 320})
+    for bad in ({"thumbnail_px": True}, {"thumbnail_px": 513}, {"crop": {}}, {"contact_sheet": True}):
+        with pytest.raises(ValueError, match="thumbnail_px"):
+            await view({**args, **bad})
+    assert len(calls) == 1
+    for extra in ({}, {"thumbnail_px": 500}):
+        result = await view({"ids": args["ids"], **extra})
+        assert "thumbnail" not in result and len(result["_images"]) == 1
+
+
 async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeypatch):
     import base64
     import io

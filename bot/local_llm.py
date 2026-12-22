@@ -403,6 +403,10 @@ def _view_canvas_key(name: str, args: dict) -> str:
     if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args)
             and args.get("contact_sheet") is not True):
         return ""
+    thumb = args.get("thumbnail_px") if isinstance(args, dict) else None
+    if isinstance(args, dict) and "thumbnail_px" in args and (
+            type(thumb) is not int or not 64 <= thumb <= 512 or "crop" in args or args.get("contact_sheet")):
+        return ""
     if isinstance(args, dict) and args.get("contact_sheet"):
         limit = args.get("max_px", 1024)
         if type(limit) is not int or set(args) - {"ids", "max_px", "contact_sheet", "tile_crops", "tile_width"}:
@@ -421,6 +425,9 @@ def _view_canvas_key(name: str, args: dict) -> str:
     targets = sorted({str(i).strip() for i in ids if str(i).strip()}) if isinstance(ids, list) else []
     limit = args.get("max_px") if isinstance(args, dict) else None
     size = max(1, min(2048, limit)) if type(limit) is int and limit else 1024
+    if thumb is not None:
+        # The second scale is deliberate. A previously seen overview cannot replace it.
+        return "pair:" + json.dumps([targets, size, thumb], separators=(",", ":"))
     return f"view:{size}:" + json.dumps(targets, separators=(",", ":"))
 
 
