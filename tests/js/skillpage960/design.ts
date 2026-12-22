@@ -242,3 +242,20 @@ assert.deepEqual(firstMarks.image_paths, [
 ])
 assert.equal(firstMarks.content, indexedMarks.slice(0, 300))
 assert.equal((await readMarks({ path: guideFile, offset: firstMarks.next_offset })).image_paths, undefined)
+
+// Shortcut definitions can follow the fold. Explicit links still choose their own target.
+const lamp = [
+  '![Dial detail] then ![Housing] and ![Housing].',
+  '![Ignore][missing] ![Ignore](outside.png) `![Ignore]`',
+  'Use the same control. '.repeat(160),
+  '[Housing]: photos/lamp.png',
+  '[dial   DETAIL]: <photos/side view.png> "Detail"',
+  '[Ignore]: decoy.png',
+].join('\r\n')
+const readLamp = await install({
+  'SKILL.md': 'Include ![Housing].\n\n[Housing]: photos/lamp.png',
+  'DESIGN.md': lamp, 'photos/lamp.png': 'hero', 'photos/side view.png': 'dial', 'decoy.png': 'unused',
+})
+const lampBrief = await readLamp()
+assert.deepEqual(lampBrief.image_paths, ['photos/lamp.png'])
+assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', 'photos/lamp.png'])

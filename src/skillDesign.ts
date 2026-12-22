@@ -65,7 +65,7 @@ function* markdownProse(source: string) {
 }
 
 export function mayReferenceImages(source: string) {
-  return source.includes('](') || source.includes('][') || source.includes('`')
+  return source.includes('](') || source.includes('![') || source.includes('`')
 }
 
 // Skip examples in both passes. A definition must occupy its own line.
@@ -99,7 +99,8 @@ function* imageSpans(source: string) {
 const destination = String.raw`(?:<([^<>\r\n]{1,768})>|([^\s<>()]{1,768}))(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?`
 const definition = new RegExp(String.raw`^ {0,3}\[([^\[\]]{1,256})\]:[ \t]*${destination}[ \t]*$`)
 const inline = String.raw`\[[^\[\]]{0,256}\]\([ \t]*${destination}[ \t]*\)`
-const imageReference = String.raw`!\[([^\[\]]{0,256})\]\[([^\[\]]{0,256})\]`
+// An explicit destination or label takes precedence over a shortcut with the same alt text.
+const imageReference = String.raw`!\[([^\[\]]{0,256})\](?:\[([^\[\]]{0,256})\]|(?![\[(]))`
 const link = new RegExp(String.raw`(?<!\\)(?:\\\\)*(?:${inline}|${imageReference})`, 'g')
 
 function referenceLabel(label: string) {
@@ -108,7 +109,7 @@ function referenceLabel(label: string) {
 
 function* localImageLinks(source: string) {
   const references = new Map<string, string>()
-  if (source.includes('][')) {
+  if (source.includes('![') && source.includes(']:')) {
     for (const { text, whole } of imageSpans(source)) {
       const match = whole && definition.exec(text)
       if (!match) continue
