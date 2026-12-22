@@ -112,7 +112,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 await call("add_gradient_shape", {**fade, "frame": target}, error="destination must be a frame")
             overlay = (await call("add_gradient_shape", fade))["id"]
             label = (await call("add_text", {
-                "frame": frame, "x": 10, "y": 100, "width": 180, "font_size": 20, "line_height": 1.0,
+                "frame": frame, "x": 10, "y": 100, "font_size": 20, "line_height": 1.0,
                 "letter_spacing": -0.5, "text": "Title",
             }))["id"]
             page_shape_ids = "() => window.__caEditor.getCurrentPageShapes().map(shape => shape.id)"
@@ -134,8 +134,21 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                     assert layer["letter_spacing"] == spacing
                 return layer["height"]
 
+            # A width revision can repeat the original copy without flattening inline marks.
+            rich = {"type": "doc", "content": [{"type": "paragraph", "content": [
+                {"type": "text", "text": "Title", "marks": [{"type": "italic"}]},
+            ]}]}
+            await page.evaluate("""([id, rich]) => {
+              window.__caEditor.updateShape({id, type: 'ca-text', props: {rich}})
+            }""", [label, rich])
+            await call("update_shapes", {"updates": [{"id": label, "width": 0}]}, error="finite positive")
+            await call("update_shapes", {"updates": [{"id": label, "width": 180, "text": "Title"}]})
             single = await measured_height(1, -0.5)
+            read_props = "id => window.__caEditor.getShape(id).props"
+            resized = await page.evaluate(read_props, label)
+            assert not resized["autoSize"] and resized["w"] == 180 and resized["rich"] == rich
             await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption"}]})
+            assert (await page.evaluate(read_props, label))["rich"] is None
             double = await measured_height(single)
             assert 19 <= double - single <= 21
             await call("update_shapes", {"updates": [{"id": label, "line_height": 1.25}]})

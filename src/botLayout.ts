@@ -730,6 +730,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
         throw new Error('font_size must be a finite positive number')
       }
+      if (shape.type === TEXT && u.width != null && (!Number.isFinite(u.width) || u.width <= 0)) {
+        throw new CanvasInputError('text width must be a finite positive number')
+      }
       const textStyle = {
         ...(u.font_size !== undefined ? { size: u.font_size } : {}),
         ...textStyleProps(u),
@@ -753,9 +756,13 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.width != null && 'w' in current.props) props.w = Number(u.width)
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
-        if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
-        if (current.type === TEXT && (u.text != null || restyle || (u.width != null && !current.props.autoSize))) {
-          props.h = 1 // Re-measure wrapped text even when its frame is offscreen.
+        if (current.type === TEXT) {
+          // Layout revisions may echo the current copy. Keep its inline marks in that case.
+          const replace = u.text != null && String(u.text) !== current.props.text
+          if (replace) Object.assign(props, { text: String(u.text), rich: null })
+          if (u.width != null) props.autoSize = false
+          // Re-measure wrapped text even when its frame is offscreen.
+          if (replace || restyle || u.width != null) props.h = 1
         }
         if (u.color != null && current.type === TEXT) props.color = String(u.color)
         if (u.color != null && current.type === VECTOR) props.fill = String(u.color)
