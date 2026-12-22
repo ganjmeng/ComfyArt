@@ -14,7 +14,7 @@ import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } 
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
 import { plainOf } from './richText'
-import { fitTextPage, textBoundary } from './textPage'
+import { fitTextPage, textBoundary, textPageFits } from './textPage'
 import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
@@ -565,6 +565,38 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
     const exportIds = Array.isArray(args.export_revisions_for) ? args.export_revisions_for : null
     const verifyTexts = Array.isArray(args._verify_texts) ? args._verify_texts : null
+    if (args.compare_text_to !== undefined) {
+      const source = args.compare_text_to
+      const targets = args.ids
+      if (typeof source !== 'string' || !Array.isArray(targets) || !targets.length || targets.length > 12 ||
+          new Set([source, ...targets]).size !== targets.length + 1 || args.text_offset !== undefined ||
+          args.offset !== undefined || exportIds || verifyTexts) {
+        throw new CanvasInputError('Use compare_text_to with 1–12 other distinct text ids and no pagination or revisions')
+      }
+      const page = pageOf(editor, args.page)
+      const members = editor.getPageShapeIds(page.id)
+      const read = (id: unknown) => {
+        const shape = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
+        if (shape?.type !== TEXT || !members.has(shape.id)) {
+          throw new CanvasInputError('Expected editable text layers on the requested page')
+        }
+        const { text, rich } = shape.props
+        return rich ? plainOf(rich) : text
+      }
+      const reference = read(source)
+      const shapes = targets.map((id: string) => {
+        const copy = read(id)
+        const summary = { id, type: TEXT, text_matches: copy === reference }
+        if (summary.text_matches) return summary
+        let i = 0
+        while (i < Math.min(reference.length, copy.length) && reference[i] === copy[i]) i++
+        // A differing low surrogate must point back to the start of the character.
+        return { ...summary, first_difference: Math.min(textBoundary(copy, i), textBoundary(reference, i)) }
+      })
+      const result = { page: page.id, text_source: source, shapes }
+      if (!textPageFits(result)) throw new CanvasInputError('Compare fewer text layers at a time')
+      return result
+    }
     if (args.text_offset !== undefined) {
       const start = args.text_offset
       if (!Number.isSafeInteger(start) || start < 0 || !Array.isArray(args.ids) || args.ids.length !== 1 ||

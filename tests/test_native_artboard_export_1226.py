@@ -151,7 +151,16 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                 assert cursor is None or cursor > part["text_offset"]
             assert len(chunks) > 1 and "".join(chunks) == copy
             await call("get_canvas", {"ids": [child], "text_offset": 0}, error="editable text")
-            await call("update_shapes", {"updates": [{"id": label, "text": "Title"}]})
+            # Both names hide the differing character, which shares the first UTF-16 unit.
+            prefix = "A" * 205
+            proof = (await call("add_text", {"x": -3000, "y": 0, "text": prefix + "🌿"}))["id"]
+            compare = {"compare_text_to": proof, "ids": [label]}
+            await call("update_shapes", {"updates": [{"id": label, "text": prefix + "🌱"}]})
+            layer, = (await call("get_canvas", compare))["shapes"]
+            assert not layer["text_matches"] and layer["first_difference"] == len(prefix)
+            await call("get_canvas", {**compare, "ids": [child]}, error="editable text")
+            await call("get_canvas", {**compare, "ids": [proof]}, error="distinct")
+            await call("update_shapes", {"updates": [{"id": proof, "text": "Title"}, {"id": label, "text": "Title"}]})
             # A width revision can repeat the original copy without flattening inline marks.
             rich = {"type": "doc", "content": [{"type": "paragraph", "content": [
                 {"type": "text", "text": "Title", "marks": [{"type": "italic"}]},
@@ -159,6 +168,8 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await page.evaluate("""([id, rich]) => {
               window.__caEditor.updateShape({id, type: 'ca-text', props: {rich}})
             }""", [label, rich])
+            assert (await call("get_canvas", compare))["shapes"][0]["text_matches"]
+            await call("delete_shapes", {"ids": [proof]})
             await call("update_shapes", {"updates": [{"id": label, "width": 0}]}, error="finite positive")
             await call("update_shapes", {"updates": [{"id": label, "width": 180, "align": "right", "text": "Title"}]})
             single = await measured_height(1, -0.5)

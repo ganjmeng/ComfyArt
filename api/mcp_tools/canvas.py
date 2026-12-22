@@ -295,6 +295,22 @@ def _review_thumbnail(data: str, limit: int, by_width: bool = False):
         }
 
 
+def _confirmed_text_comparison(args: dict, result: dict) -> bool:
+    ids, layers = args.get("ids"), result.get("shapes")
+    if not (isinstance(ids, list) and ids and isinstance(layers, list) and len(layers) == len(ids)
+            and result.get("page") and result.get("text_source") == args["compare_text_to"]):
+        return False
+    for sid, layer in zip(ids, layers):
+        if not isinstance(layer, dict) or layer.get("id") != sid or layer.get("type") != "ca-text":
+            return False
+        match, offset = layer.get("text_matches"), layer.get("first_difference")
+        if match is True and "first_difference" not in layer:
+            continue
+        if match is not False or type(offset) is not int or offset < 0:
+            return False
+    return True
+
+
 def _text_box_overlaps(shapes: list) -> list[list[str]]:
     """Compare page bounds within this browser batch, not glyphs or line spacing."""
     frames = {}
@@ -448,6 +464,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if pair:
                 result["thumbnail"], image = pair
                 result["_images"].append(image)
+        if action == "get_canvas" and "compare_text_to" in args:
+            # Older editors silently ignore unknown fields and only return short previews.
+            if not _confirmed_text_comparison(args, result):
+                raise ValueError("Exact text comparison unavailable. Reload the updated editor and check text ids.")
         if action == "get_canvas" and "text_offset" in args:
             # An older editor ignores text_offset and returns a potentially truncated name.
             layers = result.get("shapes")
@@ -1277,6 +1297,11 @@ SPECS: dict[str, dict] = {
         "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
+         "compare_text_to": {"type": "string", "description":
+             "Source ca-text id. Supply ids of 1–12 other distinct ca-text layers on the same page. "
+             "Compare their entire plain text including whitespace and line breaks, ignoring styling. "
+             "Returns text_source and per-id text_matches, with first_difference (UTF-16 offset) on mismatch. "
+             "Use separate text_offset reads for the copy. No pagination or revisions in this request."},
          "text_offset": {"type": "integer", "minimum": 0}, "export_revisions_for": _IDS}),
     "view_canvas": _tool(
         "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
