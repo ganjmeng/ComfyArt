@@ -56,8 +56,18 @@ export function SkillFileBox({ instructions, files, open, setOpen, onInstruction
   )
 }
 
+function sameResources(left: Record<string, string> = {}, right: Record<string, string> = {}) {
+  return left === right || (Object.keys(left).length === Object.keys(right).length
+    && Object.keys(left).every(path => Object.hasOwn(right, path) && left[path] === right[path]))
+}
+
 /** #462 — reference Edit Skill layout: Name → Description → Instructions box (file picker + Preview/Code tabs) → Edit in Chat · Cancel · Save. */
-export function SkillForm({ initial, onDone, onEditInChat }: { initial: Skill; onDone: (s: Skill | null) => void; onEditInChat?: (s: Skill) => void }) {
+export function SkillForm({ initial, onDone, onEditInChat, chatSave }: {
+  initial: Skill
+  onDone: (s: Skill | null) => void
+  onEditInChat?: (changes?: Skill) => void
+  chatSave?: 'idle' | 'saving' | 'failed'
+}) {
   const [draft, setDraft] = useState(initial)
   const update = (patch: Partial<Skill>) => setDraft((current) => ({ ...current, ...patch }))
   const latest = useRef(new Map<string, File>())
@@ -106,9 +116,15 @@ export function SkillForm({ initial, onDone, onEditInChat }: { initial: Skill; o
     }
     setDraft((current) => ({ ...current, [field]: { ...current[field], ...added } }))
   }
-  const valid = !!draft.name.trim() && !!draft.instructions.trim()
+  const edited = { ...draft, name: draft.name.trim(), description: draft.description?.trim() || undefined }
+  const valid = !!edited.name && !!edited.instructions.trim()
+  const saving = chatSave === 'saving'
+  // A failed multi-file save may have written part of the draft, even if edits are then undone.
+  const changed = chatSave === 'failed' || edited.name !== initial.name || edited.description !== initial.description
+    || edited.instructions !== initial.instructions || !sameResources(edited.files, initial.files)
+    || !sameResources(edited.images, initial.images)
   return (
-    <div className="ca-skillform" data-testid="skill-form">
+    <div className="ca-skillform" data-testid="skill-form" inert={saving} aria-busy={saving}>
       <div className="ca-rename__body ca-skillform__scroll" data-testid="skill-form-scroll">
       <label className="ca-skillform__label" htmlFor="skill-name">{t('skillsDialog.name')}</label>
       <input id="skill-name" className="ca-panel__input" value={draft.name} placeholder={t('composer.skillName')} onChange={(e) => update({ name: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
@@ -146,10 +162,15 @@ export function SkillForm({ initial, onDone, onEditInChat }: { initial: Skill; o
         ))}
       </div>}
       <div className="ca-panel__foot ca-skillform__foot">
-        {onEditInChat && <button type="button" className="ca-panel__secondary" data-testid="skill-edit-in-chat" disabled={blocked || !draft.name.trim()} onClick={() => onEditInChat({ ...draft, name: draft.name.trim(), description: draft.description?.trim() || undefined })}>{t('skillsDialog.editInChat')}</button>}
+        {onEditInChat && (
+          <button type="button" className="ca-panel__secondary" data-testid="skill-edit-in-chat"
+            disabled={blocked || !valid || saving} onClick={() => onEditInChat(changed ? edited : undefined)}>
+            {saving ? t('skillsDialog.saving') : changed ? t('skillsDialog.saveAndEdit') : t('skillsDialog.editInChat')}
+          </button>
+        )}
         <span className="ca-menu__grow" />
         <button type="button" className="ca-panel__secondary" onClick={() => onDone(null)}>{t('common.cancel')}</button>
-        <button type="button" className="ca-panel__primary" disabled={blocked || !valid} onClick={() => onDone({ ...draft, name: draft.name.trim(), description: draft.description?.trim() || undefined })}>{pending ? t('skillRun.uploading') : t('common.save')}</button>
+        <button type="button" className="ca-panel__primary" disabled={blocked || !valid} onClick={() => onDone(edited)}>{pending ? t('skillRun.uploading') : t('common.save')}</button>
       </div>
     </div>
   )
@@ -162,12 +183,15 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
   const [skills, setSkills] = useState<Skill[]>([])
   const [view, setView] = useState<View>({ kind: 'list' })
   const [note, setNote] = useState('')
+  const [chatSave, setChatSave] = useState<'idle' | 'saving' | 'failed'>('idle')
+  const saving = chatSave === 'saving'
   const [choice, setChoice] = useState<SkillImportChoice | null>(null)
   const folder = useRef<HTMLInputElement>(null)
   const refresh = () => loadSkills().then((all) => setSkills(all.filter((s) => s.custom))).catch((e) => onError(String(e)))
 
   useEffect(() => {
     setChoice(null)
+    setChatSave('idle')
     if (!open) return
     setView({ kind: 'list' })
     void refresh()
@@ -207,15 +231,31 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
   }
 
   return (
-    <Modal title={view.kind === 'list' ? t('skillsDialog.mySkills') : view.kind === 'edit' ? t('skillsDialog.editSkill') : t('skillsDialog.versionHistoryOf', view.skill.name)} className="ca-rename ca-memory ca-skills-dialog" onClose={close}>
+    <Modal title={view.kind === 'list' ? t('skillsDialog.mySkills') : view.kind === 'edit' ? t('skillsDialog.editSkill') : t('skillsDialog.versionHistoryOf', view.skill.name)} className="ca-rename ca-memory ca-skills-dialog" onClose={() => { if (!saving) close() }} closable={!saving}>
       {view.kind === 'edit' && (
         <SkillForm
           initial={view.skill}
           onDone={(s) => {
+            setChatSave('idle')
             setView({ kind: 'list' })
             if (s) act(() => view.creating ? createSkill(s) : saveSkill(s))
           }}
-          onEditInChat={view.skill.custom && view.skill.instructions.trim() ? () => { close(); editSkillInChat(view.skill) } : undefined}
+          chatSave={chatSave}
+          onEditInChat={view.skill.custom && view.skill.instructions.trim() ? async (changes) => {
+            // The new project reloads by ID. Navigate only once the whole edited bundle is saved.
+            if (changes) {
+              setChatSave('saving')
+              try {
+                await saveSkill(changes)
+              } catch {
+                setChatSave('failed')
+                onError(t('skillsDialog.saveFailed'))
+                return
+              }
+            }
+            close()
+            editSkillInChat(view.skill)
+          } : undefined}
         />
       )}
       {view.kind === 'history' && (
