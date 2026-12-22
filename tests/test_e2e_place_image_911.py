@@ -211,3 +211,49 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()
+
+
+async def test_psd_preserves_source_density_for_rotated_images(app_url, ws_forward):
+    source = BytesIO()
+    Image.new("RGB", (160, 480), (80, 130, 200)).save(source, "PNG")
+    async with pw.async_playwright() as playwright:
+        try:
+            browser = await playwright.chromium.launch(executable_path=which("chromium"))
+        except pw.Error as error:
+            pytest.skip(f"Chromium not available: {error}")
+        try:
+            context = await browser.new_context()
+            await context.route_web_socket(re.compile(r"/ws(\?|$)"), lambda socket: ws_forward.append(socket))
+            page = await context.new_page()
+            await page.goto(app_url + "?project=psd-rotated-density&new=1")
+            await page.locator(".ca-composer__mode").wait_for()
+            await page.locator(".lm-loader").wait_for(state="hidden")
+            await page.keyboard.press("Escape")
+            await _bind_open_project(page)
+
+            await page.locator('.ca-dock input[type=file][accept*=image]').set_input_files(
+                {"name": "rotated-density.png", "mimeType": "image/png", "buffer": source.getvalue()},
+            )
+            await page.wait_for_function("""() => window.__caEditor.getCurrentPageShapes().some(
+              image => image.type === 'image' && window.__caEditor.getAsset(image.props.assetId)?.props.src.includes('/view?'))""")
+            await page.evaluate("""() => {
+              const ed = window.__caEditor;
+              const image = ed.getCurrentPageShapes().find(shape => shape.type === 'image');
+              const placement = {type: 'image', y: 100, rotation: Math.PI / 2, props: {...image.props, w: 80, h: 240}};
+              const copy = 'shape:rotated-density-copy';
+              ed.updateShape({...placement, id: image.id, x: 320});
+              ed.createShape({...placement, id: copy, x: 600});
+              ed.select(image.id, copy);
+              ed.zoomToSelection({animation: {duration: 0}});
+            }""")
+
+            toolbar = page.locator(".ca-toolbar")
+            await toolbar.get_by_role("button", name=re.compile("^(Download|下载)$")).click()
+            async with page.expect_download() as pending:
+                await page.get_by_role("button", name=re.compile("PSD")).click()
+            with Image.open(await (await pending.value).path()) as psd:
+                assert psd.format == "PSD" and psd.n_frames == 2
+                # Each rotated layer spans 240 page units, but its 80-unit width sets 2x density.
+                assert psd.size == (1040, 160)
+        finally:
+            await browser.close()

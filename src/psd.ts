@@ -49,7 +49,11 @@ export async function exportPsd(editor: Editor, shapes: TLShape[], name: string)
   const bounds = documentBounds(editor, shapes, selection)
   const density = Math.max(1, ...shapes.map((s) => {
     const asset = assetOf(editor, s)
-    return asset ? asset.props.w / editor.getShapePageBounds(s)!.w : 1
+    if (!asset) return 1
+    // Compare widths along the same axis. Page bounds change under rotation
+    // (including a parent's rotation), but the image's source density does not.
+    const width = s.type === 'image' ? s.props.w : editor.getShapePageBounds(s)!.w
+    return asset.props.w / width
   }))
   // Limit the uncropped layers as well as the document.
   const scale = Math.min(density, MAX_SIDE / Math.max(selection.w, selection.h))
