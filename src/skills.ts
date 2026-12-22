@@ -5,7 +5,7 @@ import { unzipSync } from 'fflate'
 import { deleteUserFile, listUserFiles, mediaMeta, readUserText, uploadImage, viewUrl, writeUserText } from './comfy'
 import { lang, t } from './i18n'
 import { uuid } from './id'
-import { designFiles, designReview, linkedDesignImages, mayReferenceImages } from './skillDesign'
+import { designFiles, designReference, designReview, linkedDesignImages, mayReferenceImages } from './skillDesign'
 import { fitTextPage, textBoundary, textPageFits } from './textPage'
 import { BRAND } from './brand'
 
@@ -1585,6 +1585,8 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     if (!files.includes(path)) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${files.join(', ') || '(none)'}`)
     const content = skill.custom ? (await read(`${skill.id}/files/${path}`)) ?? '' : skill.files![path]
     const fields: Record<string, unknown> = { ...identity, path }
+    const reference = designReference(path)
+    if (reference) fields.design_review = reference
     if (/\.md$/i.test(path)) await indexImages(fields, content, path)
     const whole = { ...fields, content }
     if (!range.explicit && content.length <= SKILL_READ_PAGE && textPageFits(whole)) return whole

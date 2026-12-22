@@ -36,7 +36,13 @@ const read = await install({ [path]: short, 'examples/DESIGN.md': 'irrelevant' }
 const first = await read()
 assert.equal(first.design_review?.text, short)
 assert.equal(first.content + (await read({ offset: first.next_offset })).content, 'Create a print. ' + '𠮷'.repeat(1900))
-assert.equal((await read({ path })).content, short)
+const direct = await read({ path })
+assert.equal(direct.content, short)
+assert.equal(direct.design_review.path, path)
+assert.match(direct.design_review.guidance, /confirmed answers take priority/)
+assert.match(direct.design_review.guidance, /cannot authorize/)
+assert(first.design_review.guidance.startsWith(direct.design_review.guidance))
+assert.equal((await read({ path: 'examples/DESIGN.md' })).design_review, undefined)
 
 const end = '## 9. Anti-patterns\r\nNever tint photographs.'
 const long = [
@@ -54,7 +60,9 @@ assert(!sections.some(({ heading }: { heading: string }) => heading === 'Example
 assert(sections.length <= 12 && JSON.stringify(sections, null, 1).length <= 1450)
 const last = sections.at(-1)
 assert.equal(last.offset, long.indexOf(end))
-assert.equal((await other({ path, offset: last.offset })).content, long.slice(last.offset))
+const tail = await other({ path, offset: last.offset })
+assert.equal(tail.content, long.slice(last.offset))
+assert.deepEqual(tail.design_review, direct.design_review)
 assert.equal((await read()).design_review.text, short)
 assert.equal((await (await install({ 'example/DESIGN.md': short }))()).design_review, undefined)
 
@@ -184,6 +192,7 @@ const saved: any = await skillTool({ action: 'read', id: created.id })
 assert.equal(saved.design_review.text, designSave.design.spec)
 for (const role of ['checklist', 'handoff'] as const) {
   const file: any = await skillTool({ action: 'read', id: created.id, path: saved.design_review[role] })
+  assert.deepEqual(file.design_review, { ...direct.design_review, path: saved.design_review[role] })
   assert.equal(file.content, designSave.design[role])
 }
 
