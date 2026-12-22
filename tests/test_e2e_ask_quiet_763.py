@@ -129,7 +129,7 @@ def test_thought_collapsed_hides_ask_user(browser, bundle, lang):
     tip = page.locator(".ca-chat__thought .ca-chat__arg")
     tip_text = tip.inner_text() if tip.count() else ""
     assert "ask_user" not in tip_text.lower(), tip_text
-    assert "plan" in tip_text.lower() or "logo" in tip_text.lower()
+    assert not tip_text  # Finished thoughts only show the disclosure label.
     page.locator(".ca-chat__thought .ca-chat__step").click()
     page.wait_for_timeout(100)
     body = page.locator(".ca-chat__thoughttext").inner_text()
@@ -137,3 +137,57 @@ def test_thought_collapsed_hides_ask_user(browser, bundle, lang):
     assert "ask_user" in body.lower(), body
     assert page.locator('[data-testid="ask-answer-bubble"]').count() == 1
     page.close()
+
+
+def test_model_wait_keeps_one_step_and_inline_disclosure(browser, bundle):
+    page = browser.new_page(viewport={"width": 400, "height": 720}, reduced_motion="reduce")
+    page.goto(f"{bundle}/index.html?lang=en&theme=dark&scene=model-wait")
+    rows = page.locator('.ca-process__row[data-kind="image"]')
+    page.locator(".ca-media-hero").wait_for()
+    assert rows.count() == 1 and "Example Model" in rows.inner_text()
+    assert page.locator(".ca-process__status, .ca-chat__thinking:visible").count() == 0
+    assert rows.locator(".ca-process__label--active").evaluate("el => getComputedStyle(el).animationName") == "none"
+    button = page.locator('.ca-process__row[data-kind="thought"] button')
+    button.press("Enter")
+    detail = page.locator(".ca-process__detail")
+    assert detail.is_visible() and detail.bounding_box()["y"] < rows.bounding_box()["y"]
+    button.press("Space")
+    assert button.get_attribute("aria-expanded") == "false" and not detail.is_visible()
+    page.close()
+
+
+def test_parallel_wait_follows_the_requested_job(browser, bundle):
+    page = browser.new_page(viewport={"width": 400, "height": 720})
+    for scene, attr in [("parallel", "data-live"), ("parallel-error", "data-error")]:
+        page.goto(f"{bundle}/index.html?lang=en&scene={scene}")
+        row = page.locator(f'.ca-process__row[data-kind="image"][{attr}]')
+        row.first.wait_for(timeout=5000)
+        assert row.count() == 1 and "First Model" in row.inner_text()
+        if scene == "parallel":
+            style = row.locator(".ca-process__label").evaluate(
+                "el => [getComputedStyle(el).color, getComputedStyle(el).animationName]")
+            assert style == ["rgba(0, 0, 0, 0)", "ca-shine-flow"]
+    page.goto(f"{bundle}/index.html?lang=en&scene=parallel-mixed")
+    page.locator('.ca-process__row[data-live]').first.wait_for(timeout=5000)
+    assert 'Model' not in page.locator('.ca-process__row[data-live]').inner_text()
+    assert page.locator('.ca-process__row[data-kind="image"]').count() == 3
+    page.close()
+
+
+def test_minimum_choices_and_partial_history(browser, bundle):
+    page = browser.new_page(viewport={"width": 400, "height": 720})
+    page.goto(f"{bundle}/index.html?lang=en&scene=minimum")
+    choices = page.locator("button.ca-q__opt")
+    submit = page.locator(".ca-q__submit")
+    choices.first.click()
+    assert submit.is_disabled()
+    assert "at least 2" in page.locator(".ca-q__prompt").inner_text()
+    choices.nth(1).click()
+    assert submit.is_enabled()
+    choices.first.click()
+    assert submit.is_disabled()
+    page.locator(".ca-q__input").fill("Ink wash")
+    assert submit.is_enabled()
+    page.close()
+    text = _state(browser, bundle, "partial-history", "en")["bubbleText"]
+    assert text.count("Minimal") == 1 and "What colors?" not in text

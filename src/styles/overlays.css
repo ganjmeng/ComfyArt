@@ -477,7 +477,7 @@
 .ca-chat__fb[data-on] { color: var(--ca-text); background: var(--ca-active); }
 
 .ca-chat__user:hover .ca-chat__acts, .ca-chat__bot:hover .ca-chat__acts { display: flex; }
-.ca-chat__thinking { display: flex; align-items: center; gap: 8px; }
+.ca-chat__thinking { display: flex; align-items: center; gap: 6px; }
 .ca-comment__dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 2px solid #fff; border-radius: 50%; background: var(--ca-blue); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .ca-stale { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1500; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--ca-float); box-shadow: var(--ca-shadow); font: 400 13px var(--ca-font); color: var(--ca-text); }
 .ca-voice[data-state="recording"] { color: #fff; background: #e5484d; animation: ca-pulse 1.2s ease-in-out infinite; }
@@ -579,7 +579,7 @@
 .ca-chat__tool { display: flex; flex-direction: column; gap: 6px; }
 .ca-chat__tool > .ca-chat__step { width: 100%; padding: 0; border: none; background: none; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .ca-chat__tool > .ca-chat__step:hover { color: var(--ca-text); }
-.ca-chat__thought > .ca-chat__step { font-weight: 400; line-height: 24px; min-height: 24px; color: var(--ca-text-think); } /* #765 collapsed Thought row 13/400, row 24 */
+.ca-chat__thought > .ca-chat__step { gap: 6px; font-weight: 400; line-height: 18.5714px; min-height: 24px; color: var(--ca-text-think); } /* #765 collapsed Thought row 13/400, row 24 */
 .ca-chat__tool[data-error] > .ca-chat__step { color: #dc2626; }
 .ca-chat__chev { margin-left: auto; transition: transform .15s; }
 .ca-chat__tool[data-open] .ca-chat__chev { transform: rotate(180deg); }
@@ -600,18 +600,26 @@
 .ca-plan__step[data-status="done"] .ca-plan__mark { border: none; }
 .ca-chat__arg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ca-muted); opacity: .8; }
 .ca-chat__io { display: flex; flex-direction: column; gap: 6px; }
+.ca-chat { --ca-flow-ink: #666; --ca-flow-glint: rgb(255 255 255 / 75%); }
+:root[data-theme="dark"] .ca-chat { --ca-flow-ink: #aaa; --ca-flow-glint: white; }
+@keyframes ca-shine-flow { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 /* #323 v4 / #325: static Icons.think (Lucide Brain) live+done+waiting; title ca-shine when live; no spin/check/breath/halo */
 .ca-chat__thinkicon {
-  flex: none; width: 18px; height: 18px; color: var(--ca-muted);
-  display: inline-flex; align-items: center; justify-content: center;
+  position: relative; display: inline-flex; flex: none;
+  width: 16px; height: 16px; color: var(--ca-text-think);
 }
-.ca-chat__thinkicon .ca-icon { width: 18px; height: 18px; }
+.ca-chat__thinkicon .ca-icon { width: 16px; height: 16px; }
 .ca-chat__thought[data-live] .ca-chat__thinklabel,
-.ca-chat__thinking .ca-chat__thinklabel {
-  background: linear-gradient(100deg, var(--ca-muted) 30%, var(--ca-text) 50%, var(--ca-muted) 70%) 0 0 / 300% 100%;
+.ca-chat__thinking .ca-chat__thinklabel,
+.ca-chat .ca-process__label--active {
+  background: linear-gradient(90deg, var(--ca-flow-ink) 30%, var(--ca-flow-glint) 50%, var(--ca-flow-ink) 70%) 0 0 / 200% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: ca-shine 1.8s linear infinite;
+  animation: ca-shine-flow 3s linear infinite;
 }
+.ca-chat__thinklabel { flex: none; }
+.ca-chat__thinking { min-height: 24px; font: 400 13px/1.43 var(--ca-font); }
+/* The composer footer covers the wait before the first event. A live step takes over. */
+.ca-chat__bot:has(.ca-process[data-live]) > .ca-chat__thinking { display: none; }
 
 /* #326 process timeline v3.4 — solid 1px spine · equal step · status card outside rail */
 .ca-process {
@@ -620,12 +628,11 @@
   --ca-process-gutter: 12px;
   --ca-process-step: 30px;
   --ca-process-rail: color-mix(in srgb, var(--ca-muted) 55%, transparent);
-  --ca-process-muted-active: color-mix(in srgb, var(--ca-muted) 70%, transparent);
   display: flex;
   flex-direction: column;
   align-self: stretch;
-  font: 500 13px/1 var(--ca-font);
-  color: var(--ca-muted);
+  font: 400 13px/1.43 var(--ca-font);
+  color: var(--ca-text-think);
 }
 .ca-process__steps {
   overflow: visible;
@@ -644,7 +651,8 @@
   pointer-events: none;
 }
 .ca-process__rowbtn {
-  display: contents;
+  display: flex; align-items: center; gap: var(--ca-process-gutter);
+  height: 100%; min-width: 0; max-width: 100%;
   padding: 0; border: none; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
 }
 .ca-process__row {
@@ -661,7 +669,7 @@
   display: flex;
   align-items: start;
   justify-content: center;
-  color: var(--ca-muted);
+  color: var(--ca-text-think);
   background: var(--ca-float);
   position: relative;
   z-index: 1;
@@ -677,9 +685,6 @@
 /* Optical ink-bias nudges only (±1px) — boxes stay on axis */
 .ca-process__icon--scroll .ca-icon svg,
 .ca-process__icon--video .ca-icon svg { transform: translateX(0.5px); }
-.ca-process__inline { grid-column: 3; height: var(--ca-process-ico); display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ca-process__inline .ca-process__label { flex: none; }
-.ca-process__arg { font-size: 13px; line-height: 1; }
 .ca-process__label {
   grid-column: 3;
   height: var(--ca-process-ico);
@@ -688,8 +693,8 @@
   min-width: 0;
   max-width: 100%;
   overflow: visible;
-  font: 500 13px/1 var(--ca-font);
-  color: var(--ca-muted);
+  font: 400 13px/1.43 var(--ca-font);
+  color: var(--ca-text-think);
   white-space: nowrap;
   gap: 0;
 }
@@ -705,30 +710,7 @@
 }
 
 
-.ca-process__label--active {
-  background: linear-gradient(
-    100deg,
-    var(--ca-process-muted-active) 28%,
-    var(--ca-muted) 48%,
-    color-mix(in srgb, var(--ca-text) 70%, var(--ca-muted)) 50%,
-    var(--ca-muted) 52%,
-    var(--ca-process-muted-active) 72%
-  ) 0 0 / 280% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: ca-shine 1.4s linear infinite;
-}
-.ca-process__status {
-  margin-top: 10px;
-  margin-left: calc(var(--ca-process-col) + var(--ca-process-gutter));
-  border: 1px solid var(--ca-border);
-  border-radius: 12px;
-  padding: 11px 14px;
-  font: 500 13px/18px var(--ca-font);
-  color: color-mix(in srgb, var(--ca-muted) 90%, var(--ca-text));
-  background: var(--ca-float);
-}
+.ca-process__status { display: inline; }
 .ca-process__detail {
   margin-top: 8px;
   margin-left: calc(var(--ca-process-col) + var(--ca-process-gutter));
@@ -743,6 +725,8 @@
 
 /* #358 chat media hero — flat grey under live image/video; left = icon column (reference), not label column */
 .ca-media-hero {
+  display: grid; place-items: center; overflow: hidden;
+  font: 400 12px/1.5 var(--ca-font);
   box-sizing: border-box;
   margin-top: var(--ca-media-hero-gap);
   margin-left: 0; /* #358: align with ProcessTimeline icon rail, not past gutter to label column */
@@ -1164,9 +1148,9 @@
 .ca-process__cardart svg { display: block; }
 /* model-name row: 16px filled sparkle-image at .55, 6px to the 13px/400 model name */
 .ca-process__row[data-kind="image"] { grid-template-columns: var(--ca-process-col) 6px minmax(0, 1fr); }
-.ca-process__icon--image .ca-icon { width: 16px; height: 16px; opacity: .55; }
+.ca-process__icon--image .ca-icon { width: 16px; height: 16px; opacity: 1; }
 .ca-process__row[data-kind="image"] .ca-process__label { font-size: 13px; font-weight: 400; }
-.ca-process__row[data-kind="thought"] .ca-process__label { font-weight: 400; color: var(--ca-text-think); } /* #765 Thought row 13/400 */
+
 /* #421: failed generation row — same red as tool-step errors */
 .ca-process__row[data-error] .ca-process__label { color: #dc2626; }
 /* #825 Design: Auto · model label stays muted gray — failure is the 生成失败 reply only */
@@ -1180,11 +1164,11 @@
 }
 
 /* #442 v6 (designer): 24px flex rows, gap 6, column gap 8 → icon-to-icon 32; card is a sibling at the icon x */
-.ca-process { --ca-process-row-gap: 8px; --ca-process-gutter: 6px; --ca-process-card-ink: #000; }
+.ca-process { --ca-process-row-gap: 4px; --ca-process-gutter: 6px; --ca-process-card-ink: #000; }
 :root[data-theme="dark"] .ca-process { --ca-process-card-ink: #fff; }
-.ca-process__steps { padding-top: 8px; gap: var(--ca-process-row-gap); }
+.ca-process__steps { padding-top: 0; gap: var(--ca-process-row-gap); }
 .ca-process__row, .ca-process__row:last-child, .ca-process__row[data-kind="image"] {
-  display: flex; align-items: center; gap: 6px; height: 24px;
+  display: flex; align-items: center; gap: var(--ca-process-gutter); height: 24px;
 }
 .ca-process__row > .ca-process__icon { flex: none; }
 /* per-group rail element kept; single-row groups and the search group draw none (product to rule on the 8px stub) */
@@ -1202,8 +1186,7 @@
 /* #442 v6 (product): single-row groups draw a short stub from below the icon to the next group's top;
    never beside the search card, never after the last group, none on the model row */
 .ca-process__group:not(:last-child):not(:has(.ca-process__card)) > .ca-process__row > .ca-process__spine {
-  /* fixed 8px, centred between the icons: 4px below this icon's bottom (20px) to 4px above the next icon's top */
-  display: block; top: calc(var(--ca-process-ico) + 8px); bottom: auto; height: 8px;
+  display: block; top: 22px; bottom: auto; height: 8px;
 }
 
 /* #435/#441/#437: memory rows (记忆已读取 / 记忆更新中 / 记忆已更新 ›) per the reference DOM values (#430), on #442's flex rows:
@@ -1480,3 +1463,44 @@
 .ca-chat__skillcard-desc { font-size: 12px; color: var(--ca-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ca-chat__skillcard-btn { height: 24px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--ca-border); background: transparent; font-size: 12px; cursor: pointer; flex: none; }
 .ca-chat__skillcard-btn[data-variant="primary"] { background: var(--ca-btn-primary-bg); color: var(--ca-btn-primary-fg); border-color: transparent; }
+
+/* Align steps and media at x20 without narrowing question cards or the composer. */
+.ca-chat__bot > :is(.ca-chat__thought, .ca-chat__thinking, .ca-process, .ca-chat__results, .ca-md, .ca-chat__acts) { margin-inline: 6px; }
+.ca-process:has(.ca-process__row[data-kind^="memory_"]) { --ca-process-row-gap: 8px; --ca-process-gutter: 6px; }
+.ca-process__group:has(.ca-process__row[data-kind="thought"]):not(:has(.ca-process__detail)) + .ca-process__group > .ca-process__row { margin-top: -4px; }
+.ca-process__group > .ca-process__row[data-kind="thought"] .ca-process__spine { visibility: hidden; }
+.ca-chat__tool.ca-chat__thought { gap: 4px; }
+.ca-process + .ca-chat__results { margin-top: -2px; }
+/* #1476 Keep the disclosure on the icon axis, even on long or translated rows. */
+.ca-flow-chevron {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  opacity: 0; transform: scale(.5); transition: opacity 300ms ease-in-out, transform 150ms ease-in-out;
+}
+.ca-flow-chevron svg { position: absolute; width: 20px; height: 20px; }
+:is(.ca-chat__thinkicon, .ca-process__icon--thought) > .ca-icon { transition: opacity 300ms ease-in-out, transform 150ms ease-in-out; transform: scale(.92); }
+button:enabled:is(:hover, :focus-visible) .ca-flow-chevron { opacity: 1; transform: scale(1); }
+button[aria-expanded="true"]:is(:hover, :focus-visible) .ca-flow-chevron { transform: rotate(90deg); }
+button:enabled:is(:hover, :focus-visible) :is(.ca-chat__thinkicon, .ca-process__icon--thought):has(.ca-flow-chevron) > .ca-icon { opacity: 0; transform: scale(.5); }
+.ca-chat__thought > button:disabled { cursor: default; }
+.ca-process__rowbtn:focus-visible, .ca-chat__thought > button:focus-visible {
+  outline: 1px solid var(--ca-text-think); outline-offset: 2px; border-radius: 4px;
+}
+.ca-process__group:has(.ca-process__detail) .ca-process__spine { visibility: hidden; }
+.ca-process__detail, .ca-chat__thoughttext {
+  margin: 0 0 4px 8px; padding: 0 0 0 13px;
+  border-left: 1px solid var(--ca-border); overflow-wrap: anywhere;
+  animation: ca-flow-reveal 160ms ease-out;
+}
+@keyframes ca-flow-reveal { from { opacity: 0; transform: translateY(-3px); } }
+.ca-chat__results { gap: 4px; }
+.ca-chat__results .ca-chat__thumbwrap { width: calc((100% - 8px) / 3); min-width: 0; }
+.ca-chat__results .ca-chat__thumb { width: 100%; height: auto; aspect-ratio: 1; }
+.ca-media-hero[data-kind="image"] { --ca-media-hero-width: calc((100% - 8px) / 3); }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .ca-chat__thought[data-live] .ca-chat__thinklabel,
+  .ca-chat__thinking .ca-chat__thinklabel, .ca-chat .ca-process__label--active {
+    animation: none; background: none; color: var(--ca-text-think);
+  }
+  .ca-process__detail, .ca-chat__thoughttext { animation: none; }
+  .ca-flow-chevron, :is(.ca-chat__thinkicon, .ca-process__icon--thought) > .ca-icon { transition: none; }
+}

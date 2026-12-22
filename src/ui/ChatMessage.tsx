@@ -219,7 +219,7 @@ function processLabel(
   // #627: post-image rail = 参考素材分析结束 / Reference analysis done (not a second 思考完成)
   if (kind === 'ref_analysis') return live ? t('chatMessage.referenceAnalysisLive') : t('chatMessage.referenceAnalysisDone')
   if (kind === 'outputting') return live ? t('chatMessage.outputting') : t('chatMessage.thought')
-  if (kind === 'skill') return t('chatMessage.skillReady')
+  if (kind === 'skill') return live ? t('chatMessage.skillLoading') : t('chatMessage.skillReady')
   if (kind === 'skill_created') return t('chatMessage.skillCreated')
   if (kind === 'skill_file_read') return live ? t('chatMessage.skillFileReadLive') : t('chatMessage.skillFileRead')
   if (kind === 'search') return live ? t('chatMessage.searchingWeb') : t('chatMessage.webSearchDone')
@@ -471,7 +471,7 @@ function askAnswerLabels(b: BotBlock): string {
 function qFilled(q: AskQuestion, st: QState): boolean {
   const textOnly = !(q.options?.length) && !!q.allow_other
   if (textOnly) return st.other.trim().length > 0
-  if (st.selected.length > 0) return true
+  if (st.selected.length >= Math.max(1, q.min_selections ?? 1)) return true
   return !!(q.allow_other && st.other.trim().length > 0)
 }
 
@@ -551,6 +551,7 @@ function QuestionAnswered({ b }: { b: BotBlock }) {
   if (multi) {
     for (const q of questions) {
       const a = b.answers?.[q.id]
+      if (b.answers && !a) continue
       const answer = a ? qAnswerLabels(q, a.selected ?? [], a.other_text) : askAnswerLabels(b)
       if (!answer) continue
       lines.push(`${t('chatMessage.qaAsk')}: ${q.prompt}`)
@@ -727,6 +728,10 @@ function QuestionBlock({ q, st, review, onChange }: {
   const otherOn = !!st.other.trim() && (multi || st.selected.length === 0)
 
   const plan = planPromptParts(q.prompt)
+  const min = q.min_selections ?? 1
+  const hint = min > 1
+    ? t(allowOther ? 'chatMessage.minimumOrOther' : 'chatMessage.minimumChoices', min)
+    : multi && needsMultiHint(q.prompt) ? t('chatMessage.multipleChoice') : ''
   return (
     <div className="ca-q__block">
       {plan ? (
@@ -737,7 +742,7 @@ function QuestionBlock({ q, st, review, onChange }: {
           <div className="ca-q__prompt">{plan.question}{multi && needsMultiHint(plan.question) && <span className="ca-q__hint">{t('chatMessage.multipleChoice')}</span>}</div>
         </>
       ) : (
-        <div className="ca-q__prompt">{q.prompt}{multi && needsMultiHint(q.prompt) && <span className="ca-q__hint">{t('chatMessage.multipleChoice')}</span>}</div>
+        <div className="ca-q__prompt">{q.prompt}{hint && <span className="ca-q__hint">{hint}</span>}</div>
       )}
       <div className="ca-q__opts">
         {textOnly ? (
@@ -802,16 +807,40 @@ function QuestionBlock({ q, st, review, onChange }: {
   )
 }
 
+// Looking at the canvas unmounts the chat. Keep edits and the submit lock only
+// for this live ask, never by a reusable question id or in browser storage.
+type QuestionDraft = {
+  states: Record<string, QState>
+  page: number
+  furthest: number
+  scrollTop: number
+  request?: Promise<void>
+}
+const questionDrafts = new WeakMap<BotBlock, QuestionDraft>()
+
 /** #328/#330: reference-style Question card — multi-q + in-card paging. */
 function QuestionCard({ b }: { b: BotBlock }) {
   const chatId = useValue(chatIdAtom)
   const questions = askQuestions(b)
-  const pageCount = askPageCount(b, questions)
+  // In a single scrolling card, the arrows locate questions, not answer pages.
+  const scrollCard = questions.length > 1 && new Set(questions.map((q) => q.page ?? 1)).size === 1
+  const declaredPages = askPageCount(b, questions)
+  const pageCount = scrollCard ? questions.length : declaredPages
+  // Older cards declare several pages but put every question on page one (#998).
+  // Only those cards require a scroll to the bottom before submission.
+  const scrollToSubmit = scrollCard && declaredPages > 1
   const allowSkip = b.allow_skip !== false
-  const [page, setPage] = useState(1)
-  const [furthest, setFurthest] = useState(1)
-  const [states, setStates] = useState<Record<string, QState>>(() => initQStates(questions))
+  const [draft] = useState(() => questionDrafts.get(b))
+  const [page, setPage] = useState(draft?.page ?? 1)
+  const [furthest, setFurthest] = useState(draft?.furthest ?? 1)
+  const [states, setStates] = useState(() => draft?.states ?? initQStates(questions))
   const [error, setError] = useState('')
+  const [request, setRequest] = useState(draft?.request)
+  const sending = !!request
+  const retryFocus = useRef<HTMLButtonElement | null>(null)
+  useLayoutEffect(() => {
+    if (error && document.activeElement === document.body) retryFocus.current?.focus()
+  }, [error])
   const bodyRef = useRef<HTMLDivElement>(null)
   const [atEnd, setAtEnd] = useState(false)
   const syncEnd = () => {
@@ -819,7 +848,28 @@ function QuestionCard({ b }: { b: BotBlock }) {
     if (!el) return
     setAtEnd(el.scrollHeight - el.clientHeight <= 2 || el.scrollTop + el.clientHeight >= el.scrollHeight - 2)
   }
-  useLayoutEffect(() => { syncEnd() })
+  useLayoutEffect(() => {
+    if (draft && bodyRef.current) bodyRef.current.scrollTop = draft.scrollTop
+  }, [draft])
+  useLayoutEffect(() => {
+    if (b.status !== 'pending') return
+    const body = bodyRef.current
+    return () => {
+      questionDrafts.set(b, { states, page, furthest, scrollTop: body?.scrollTop ?? 0, request })
+    }
+  }, [b, states, page, furthest, request])
+  useLayoutEffect(() => {
+    if (!request) return
+    let mounted = true
+    void request.catch((e) => {
+      if (!mounted) return
+      const message = errorText(e)
+      setError(message === t('wsErr.generic') ? t('chatMessage.answerFailed') : message)
+      setRequest(undefined)
+    })
+    return () => { mounted = false }
+  }, [request])
+  useLayoutEffect(() => { if (scrollToSubmit) syncEnd() })
   if (b.status !== 'pending') return <QuestionAnswered b={b} />
 
   const onPage = questions.filter((q) => (q.page ?? 1) === page)
@@ -827,22 +877,32 @@ function QuestionCard({ b }: { b: BotBlock }) {
   const allOk = questions.every((q) => qFilled(q, states[q.id] ?? { selected: [], other: '' }))
   const isLast = page >= pageCount
   const showPager = pageCount > 1
-  // Payload-driven: every question shares one page, page_count is header chrome only (e.g. 1 of 3).
-  // Real multi-page cards (distinct page values, e.g. pose-fission) keep per-page Next.
-  const scrollCard = questions.length > 1 && new Set(questions.map((q) => q.page ?? 1)).size === 1
   const shown = scrollCard ? questions : onPage
 
-  const setQ = (id: string, next: QState) => setStates((s) => ({ ...s, [id]: next }))
   const go = (n: number) => {
     const next = Math.max(1, Math.min(pageCount, n))
     setPage(next)
+    if (scrollCard) {
+      const body = bodyRef.current
+      const target = body?.children[next - 1]
+      if (body && target) {
+        const top = target.getBoundingClientRect().top - body.getBoundingClientRect().top
+        body.scrollTop = next === 1 ? 0 : body.scrollTop + top
+      }
+      return
+    }
     setFurthest((f) => Math.max(f, next))
   }
   const resolve = (answers: AskAnswers) => {
+    // The first action owns this ask until it resolves or the request fails.
+    if (sending) return
+    const active = document.activeElement
+    retryFocus.current = active instanceof HTMLButtonElement && active.closest('.ca-q__foot') ? active : null
+    setError('')
     const qs = questions
     const flatSel = qs.length === 1 ? (answers[qs[0].id]?.selected ?? []) : []
     const flatOther = qs.length === 1 ? (answers[qs[0].id]?.other_text ?? '') : ''
-    void answerAsk(b.ask_id!, flatSel, flatOther, answers).catch((e) => setError(errorText(e)))
+    setRequest(answerAsk(b.ask_id!, flatSel, flatOther, answers))
   }
   const onSkip = () => resolve(Object.fromEntries(questions.map((q) => [q.id, { selected: [] as string[] }])))
   const onNext = () => { if (!pageOk) return; go(page + 1) }
@@ -854,37 +914,23 @@ function QuestionCard({ b }: { b: BotBlock }) {
   }
 
   return (
-    <div className="ca-q" data-scroll-card={scrollCard || undefined}>
-      <div className="ca-q__head">
-        <div className="ca-q__label"><span className="ca-icon">{Icons.question}</span>{t('chatMessage.question')}</div>
+    <div className="ca-q" aria-busy={sending} data-scroll-card={scrollCard || undefined}>
+      <div className="ca-q__head" inert={sending}>
+        <div className="ca-q__label"><span className="ca-icon">{Icons.questionCard}</span>{t('chatMessage.question')}</div>
         {showPager && (
           <div className="ca-q__page">
-            {scrollCard ? (
-              <>
-                <button type="button" className="ca-q__chev" disabled={true} aria-label={t('chatMessage.prevPage')}>
-                  <span className="ca-icon ca-q__chev-icon ca-q__chev-icon--left">{Icons.next}</span>
-                </button>
-                <span>{t('chatMessage.pageOf', page, pageCount)}</span>
-                <button type="button" className="ca-q__chev" disabled={true} aria-label={t('chatMessage.nextPage')}>
-                  <span className="ca-icon ca-q__chev-icon">{Icons.next}</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <button type="button" className="ca-q__chev" disabled={page <= 1} aria-label={t('chatMessage.prevPage')} onClick={() => go(page - 1)}>
-                  <span className="ca-icon ca-q__chev-icon ca-q__chev-icon--left">{Icons.next}</span>
-                </button>
-                <span>{t('chatMessage.pageOf', page, pageCount)}</span>
-                <button type="button" className="ca-q__chev" disabled={page >= pageCount || (page >= furthest && !pageOk)} aria-label={t('chatMessage.nextPage')} onClick={() => { if (page < furthest || pageOk) go(page + 1) }}>
-                  <span className="ca-icon ca-q__chev-icon">{Icons.next}</span>
-                </button>
-              </>
-            )}
+            <button type="button" className="ca-q__chev" disabled={page <= 1} aria-label={t('chatMessage.prevPage')} onClick={() => go(page - 1)}>
+              <span className="ca-icon ca-q__chev-icon ca-q__chev-icon--left">{Icons.next}</span>
+            </button>
+            <span aria-live="polite">{t('chatMessage.pageOf', page, pageCount)}</span>
+            <button type="button" className="ca-q__chev" disabled={isLast || (!scrollCard && page >= furthest && !pageOk)} aria-label={t('chatMessage.nextPage')} onClick={() => go(page + 1)}>
+              <span className="ca-icon ca-q__chev-icon">{Icons.next}</span>
+            </button>
           </div>
         )}
       </div>
-      <div className="ca-q__body" ref={bodyRef} onScroll={syncEnd} data-testid="question-body">
-        {shown.map((q) => (
+      <div className="ca-q__body" ref={bodyRef} inert={sending} onScroll={scrollToSubmit ? syncEnd : undefined} data-testid="question-body">
+        {shown.map((q, index) => (
           <QuestionBlock
             key={q.reviewed_artboards ? JSON.stringify([chatId, b.ask_id, q.id]) : q.id}
             q={q}
@@ -892,20 +938,22 @@ function QuestionCard({ b }: { b: BotBlock }) {
             review={q.reviewed_artboards
               ? { chatId, askId: b.ask_id, questionId: q.id }
               : undefined}
-            onChange={(next) => setQ(q.id, next)}
+            onChange={(next) => {
+              // Follow direct answers without scrolling the input away from the user.
+              if (scrollCard && declaredPages === 1) setPage(index + 1)
+              setStates((s) => ({ ...s, [q.id]: next }))
+            }}
           />
         ))}
       </div>
-      {error && <div className="ca-chat__hint">{error}</div>}
+      {error && <div className="ca-chat__hint" role="alert">{error}</div>}
       <div className="ca-q__foot">
-        {allowSkip && <button type="button" className="ca-q__skip" onClick={onSkip}>{t('chatMessage.skip')}</button>}
-        {scrollCard ? (
-          atEnd ? (
-            <button type="button" className="ca-q__submit" disabled={!allOk} onClick={onSubmit}>{t('chatMessage.submit')} <span className="ca-q__key">↵</span></button>
-          ) : (
-            <button type="button" className="ca-q__submit" onClick={onScrollNext}>{t('chatMessage.next')} <span className="ca-q__key">↵</span></button>
-          )
-        ) : isLast ? (
+        {allowSkip && <button type="button" className="ca-q__skip" disabled={sending} onClick={onSkip}>{t('chatMessage.skip')}</button>}
+        {sending ? (
+          <button type="button" className="ca-q__submit" disabled>{t('chatMessage.sendingAnswer')}</button>
+        ) : scrollToSubmit && !atEnd && !(error && allOk) ? (
+          <button type="button" className="ca-q__submit" onClick={onScrollNext}>{t('chatMessage.next')} <span className="ca-q__key">↵</span></button>
+        ) : scrollCard || isLast ? (
           <button type="button" className="ca-q__submit" disabled={!allOk} onClick={onSubmit}>{t('chatMessage.submit')} <span className="ca-q__key">↵</span></button>
         ) : (
           <button type="button" className="ca-q__submit" disabled={!pageOk} onClick={onNext}>{t('chatMessage.next')} <span className="ca-q__key">↵</span></button>
@@ -1117,6 +1165,7 @@ type ProcessStep = {
   text?: string
   /** CSS aspect-ratio when known from tool/job; chat hero defaults via tokens otherwise. */
   aspectRatio?: string
+  namedModel?: boolean
   /** #382: memory ids for the memory_updated row. */
   memoryIds?: string[]
   /** #423: texts written this turn — shown as 「已保存 N 条」 detail under the row. */
@@ -1149,10 +1198,12 @@ function orderMemorySteps(steps: ProcessStep[]): ProcessStep[] {
 function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
   const steps = orderMemorySteps(rawSteps)
   const [openKey, setOpenKey] = useState<string | null>(null)
+  const [closedLiveKey, setClosedLiveKey] = useState<string | null>(null)
   const live = steps.find((s) => s.live)
   // #356/#358: flat grey media hero under live image/video only (sibling — not a new kind);
   // left edge = icon column (reference), not indented to label column
   const mediaHero = live && (live.kind === 'image' || live.kind === 'video') ? live : undefined
+  const status = live && !mediaHero && live.kind !== 'thought' && !live.kind.startsWith('memory_') ? live : undefined
   return (
     <div className="ca-process" data-live={live ? true : undefined}>
       <div className="ca-process__steps">
@@ -1164,38 +1215,33 @@ function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
           // #382 fix: memory row uses the same row structure as the thought row (one rowbtn, same classes)
           // #627: ref_analysis expands like thought; chevron on the label matches live CN step-rail
           const canOpen = ((s.kind === 'thought' || isRefAnalysis) && !!s.text?.trim()) || isMemory
-          const open = openKey === s.key
+          const preview = s.live && s.kind === 'thought' ? thoughtCollapsedTip(s.text ?? '') : ''
+          const open = preview ? closedLiveKey !== s.key : openKey === s.key
+          const toggle = () => {
+            if (preview) setClosedLiveKey(open ? s.key : null)
+            else setOpenKey(open ? null : s.key)
+          }
+          const labelEl = (
+            <span
+              className={shine ? 'ca-process__label ca-process__label--active' : 'ca-process__label'}
+              data-testid={(s.kind === 'image' || s.kind === 'video') ? 'auto-model-label' : undefined}
+              aria-label={s.title || undefined}
+            >
+              {s.favicon && <Favicon src={s.favicon} />}
+              <span className="ca-process__labeltext">
+                {s === status ? <span className="ca-process__status" role="status">{s.label}</span> : s.label}
+              </span>
+              {isMemory && <span className="ca-process__memchev ca-icon" data-testid="memory-updated-chev">{Icons.memoryChev}</span>}
+              {isRefAnalysis && <span className="ca-process__memchev ca-icon" data-testid="ref-analysis-chev">{Icons.memoryChev}</span>}
+            </span>
+          )
           const row = (
             <>
               <span className={`ca-process__icon ca-process__icon--${s.kind}`} data-kind={s.kind}>
-                <span className="ca-icon">{PROCESS_ICONS[s.kind]}</span>
+                <span className="ca-icon" aria-hidden="true">{PROCESS_ICONS[s.kind]}</span>
+                {canOpen && s.kind === 'thought' && <span className="ca-flow-chevron" aria-hidden="true">{Icons.memoryChev}</span>}
               </span>
-              {/* #413: a live thought on the rail shows its latest line inline, like the lone Thought tip */}
-              {s.live && s.kind === 'thought' && !open && thoughtCollapsedTip(s.text ?? '') ? (
-                <span className="ca-process__inline">
-                  <span className="ca-process__label ca-process__label--active">{s.label}</span>
-                  <span className="ca-chat__arg ca-process__arg" data-testid="live-thought-inline">{thoughtCollapsedTip(s.text ?? '')}</span>
-                </span>
-              ) : (
-                (() => {
-                  const labelEl = (
-                    <span
-                      className={shine ? 'ca-process__label ca-process__label--active' : 'ca-process__label'}
-                      data-testid={(s.kind === 'image' || s.kind === 'video') ? 'auto-model-label' : undefined}
-                      aria-label={s.title || undefined}
-                    >
-                      {s.favicon && <Favicon src={s.favicon} />}
-                      <span className="ca-process__labeltext">{s.label}</span>
-                      {isMemory && <span className="ca-process__memchev ca-icon" data-testid="memory-updated-chev">{Icons.memoryChev}</span>}
-                      {isRefAnalysis && <span className="ca-process__memchev ca-icon" data-testid="ref-analysis-chev">{Icons.memoryChev}</span>}
-                    </span>
-                  )
-                  // #825: Auto reason via existing <Tip> only — never native title (double tips)
-                  return s.title
-                    ? <Tip label={s.title} wide>{labelEl}</Tip>
-                    : labelEl
-                })()
-              )}
+              {s.title ? <Tip label={s.title} wide>{labelEl}</Tip> : labelEl}
             </>
           )
           const onMemory = () => {
@@ -1226,7 +1272,7 @@ function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
                 <button
                   type="button"
                   className="ca-process__rowbtn"
-                  onClick={isMemory ? onMemory : () => setOpenKey(open ? null : s.key)}
+                  onClick={isMemory ? onMemory : toggle}
                   aria-expanded={isMemory ? undefined : open}
                   data-testid={isMemory ? 'memory-updated-open' : undefined}
                 >
@@ -1236,6 +1282,7 @@ function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
               {/* #442: each step group owns its rail segment (icon column centre, below its icon); none beside the model row */}
               {s.kind !== 'image' && <span className="ca-process__spine" data-testid="process-rail" aria-hidden="true" />}
             </div>
+            {open && s.text?.trim() && <div className="ca-process__detail" data-testid={preview ? "live-thought-inline" : undefined}>{preview || s.text.trim()}</div>}
             {card}
             {memDetail}
             {s.errorText ? <div className="ca-process__errtext" data-testid="process-row-error">{s.errorText}</div> : null}
@@ -1243,22 +1290,17 @@ function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
           )
         })}
       </div>
-      {/* #356/#358: image/video live → title then hero; no bordered status between.
-          #437: memory_* live is process-row only — never a ca-process__status bubble (would hijack 输出中…). */}
-      {live && !mediaHero && live.kind !== 'thought' && !live.kind.startsWith('memory_') && <div className="ca-process__status">{live.label}</div>}
       {mediaHero && (
         <div
           className="ca-media-hero"
           data-kind={mediaHero.kind}
-          aria-hidden="true"
+          role="status"
+          aria-label={t('chatMessage.generating')}
           style={mediaHero.aspectRatio ? { aspectRatio: mediaHero.aspectRatio } : undefined}
-        />
+        >
+          {mediaHero.namedModel && <span className="ca-process__label--active">{t('chatMessage.generating')}</span>}
+        </div>
       )}
-      {steps.map((s) => (
-        openKey === s.key && s.text?.trim() ? (
-          <div key={`d-${s.key}`} className="ca-process__detail">{s.text.trim()}</div>
-        ) : null
-      ))}
     </div>
   )
 }
@@ -1270,23 +1312,26 @@ function ProcessTimeline({ steps: rawSteps }: { steps: ProcessStep[] }) {
 export function thoughtCollapsedTip(text: string): string {
   const lines = text.trim().split('\n').map((l) => l.trim()).filter(Boolean)
   for (let i = lines.length - 1; i >= 0; i--) {
-    if (!/ask_user/i.test(lines[i]!)) return lines[i]!
+    if (!/ask_(?:user|human)/i.test(lines[i]!)) return lines[i]!
   }
   return ''
 }
 
 function Thought({ text, live }: { text: string; live: boolean }) {
-  const [open, setOpen] = useState(false)
-  const tip = thoughtCollapsedTip(text)
+  const [expanded, setExpanded] = useState(false)
+  const [collapsedLive, setCollapsedLive] = useState(false)
+  const tip = live ? thoughtCollapsedTip(text) : null
+  const open = live ? !!tip && !collapsedLive : expanded
   return (
     <div className="ca-chat__tool ca-chat__thought" data-live={live || undefined} data-open={open || undefined}>
-      <button type="button" className="ca-chat__step" onClick={() => setOpen(!open)}>
-        <span className="ca-chat__thinkicon"><span className="ca-icon">{Icons.think}</span></span>
+      <button type="button" className="ca-chat__step" disabled={live ? !tip : !text.trim()} aria-expanded={open} onClick={() => live ? setCollapsedLive(open) : setExpanded(!open)}>
+        <span className="ca-chat__thinkicon" aria-hidden="true">
+          <span className="ca-icon">{Icons.think}</span>
+          <span className="ca-flow-chevron">{Icons.memoryChev}</span>
+        </span>
         <span className="ca-chat__thinklabel">{live ? liveThoughtLabel() : t('chatMessage.thought')}</span>
-        {!open && tip ? <span className="ca-chat__arg">{tip}</span> : null}
-        <span className="ca-chat__chev ca-icon">{Icons.chevron}</span>
       </button>
-      {open && <div className="ca-chat__io ca-chat__thoughttext">{text.trim()}</div>}
+      {open && <div className="ca-chat__io ca-chat__thoughttext">{tip || text.trim()}</div>}
     </div>
   )
 }
@@ -1370,9 +1415,42 @@ function retryAngleSlot(slot: AngleSlot) {
   void sendMessage({ text, refs: [], docs: [], kits: [] })
 }
 
+// Tool call ids pair submissions with receipts. Waits refer to the job ids inside those receipts.
+function mediaWaits(blocks: BotBlock[], resultOf: (b: BotBlock, i: number) => BotBlock | undefined) {
+  const jobs = new Map<string, number>()
+  const owners = new Map<number, number>()
+  const failures = new Map<number, BotBlock>()
+  let previous: number | undefined
+  blocks.forEach((block, i) => {
+    if (block.type !== 'tool_use') return
+    const name = toolName(block.name)
+    if (name === 'wait_generation') {
+      const ids: unknown = block.input?.ids
+      // Old transcripts omit ids. Never infer by proximity for a mixed or unknown batch.
+      const ownersForIds = new Set(Array.isArray(ids) ? ids.map(id => jobs.get(id)) : [])
+      const owner = ids == null ? previous : ownersForIds.size === 1 ? ownersForIds.values().next().value : undefined
+      if (owner !== undefined) {
+        owners.set(i, owner)
+        const result = resultOf(block, i)
+        if (result && stepState(result) === 'error') failures.set(owner, result)
+      }
+    } else if (MEDIA_DONE_TOOLS.has(name)) {
+      previous = i
+      const text = resultOf(block, i)?.text
+      if (!text) return
+      try {
+        const ids = JSON.parse(text)?.ids
+        if (Array.isArray(ids)) for (const id of ids) if (typeof id === 'string' && id) jobs.set(id, i)
+      } catch { /* Legacy plain-text receipt. */ }
+    }
+  })
+  return { owners, failures }
+}
+
 export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor: Editor; m: BotMessage; dockAsks?: boolean; suppressPlan?: boolean }) {
   const results = new Map(m.blocks.filter((b) => b.type === 'tool_result' && b.id).map((b) => [b.id, b]))
   const resultOf = (b: BotBlock, i: number) => (b.id ? results.get(b.id) : m.blocks[i + 1]?.type === 'tool_result' ? m.blocks[i + 1] : undefined)
+  const waits = mediaWaits(m.blocks, resultOf)
   const isPlan = (b: BotBlock) => b.type === 'tool_use' && toolName(b.name) === 'update_plan'
   const plan = m.blocks.filter(isPlan).at(-1)
   const angle = [...m.blocks].reverse().find((b) => b.type === 'multi_angle_progress')
@@ -1448,6 +1526,15 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
     }
     // #437: a finished turn has no 等待结果 row; model-name row → result images → text
     if (done && b.type === 'tool_use' && toolName(b.name) === 'wait_generation') return
+    // Merge only when this wait belongs to one model in the current rail.
+    if (b.type === 'tool_use' && toolName(b.name) === 'wait_generation') {
+      const owner = waits.owners.get(i)
+      const prior = owner === undefined ? undefined : proc.find(step => step.key === `p${owner}`)
+      if (prior && (prior.kind === 'image' || prior.kind === 'video')) {
+        prior.live = !prior.error && !resultOf(b, i)
+        return
+      }
+    }
     if (b.type === 'memory_updated' && b !== firstMem) return
     if (b.type === 'multi_angle_progress') {
       if (planShown) return
@@ -1545,23 +1632,11 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
         }
         // #421: a failed generate_* (or its wait_generation) must not read as the done/success row
         const ownState = result ? stepState(result) : undefined
-        let waitFailed = false
-        if ((kindResolved === 'image' || kindResolved === 'video') && b.type === 'tool_use' && ownState !== 'cancelled' && ownState !== 'error') {
-          for (let j = i + 1; j < m.blocks.length; j++) {
-            const nb = m.blocks[j]
-            if (nb.type !== 'tool_use') continue
-            const nn = toolName(nb.name)
-            if (nn === 'wait_generation') {
-              const wr = resultOf(nb, j)
-              waitFailed = !!(wr && stepState(wr) === 'error')
-              break
-            }
-            if (IMAGE_PROCESS_TOOLS.has(nn) || VIDEO_TOOLS.has(nn) || GEN_TOOLS.has(nn)) break
-          }
-        }
+        const waitFailure = ownState !== 'cancelled' && ownState !== 'error' ? waits.failures.get(i) : undefined
+        const waitFailed = !!waitFailure
         const genFailed = ownState === 'error' || waitFailed
         const genCancelled = ownState === 'cancelled'
-        const errorText = genFailed ? toolErrorLine(result) : ''
+        const errorText = genFailed ? toolErrorLine(waitFailure ?? result) : ''
         proc.push({
           key: `p${i}`,
           kind: kindResolved,
@@ -1586,6 +1661,7 @@ export function AssistantBlocks({ editor, m, dockAsks, suppressPlan }: { editor:
           errorText: errorText || undefined,
           text: b.type === 'thinking' ? b.text : undefined,
           title: modelTitle,
+          namedModel: !!model,
           aspectRatio,
           memoryIds: b.type === 'memory_updated' ? memIdsAll : undefined,
           memoryTexts: b.type === 'memory_updated' ? memTextsAll : undefined,

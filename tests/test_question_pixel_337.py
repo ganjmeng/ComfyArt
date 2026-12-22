@@ -138,7 +138,7 @@ def test_pager_next_source_asserts_334() -> None:
     assert "disabled={!allOk}" in CHAT
     # chevron prev disabled on page 1; next gated by furthest/pageOk
     assert "disabled={page <= 1}" in CHAT
-    assert "disabled={page >= pageCount || (page >= furthest && !pageOk)}" in CHAT
+    assert "disabled={isLast || (!scrollCard && page >= furthest && !pageOk)}" in CHAT
 
 
 def test_open_text_input_no_textarea_clip_334() -> None:

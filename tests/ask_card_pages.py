@@ -6,8 +6,43 @@ Card 2 (#934) is one question per page with Next.
 from __future__ import annotations
 
 import asyncio
+import re
 
-from test_skill_param_guard_e2e_956_957 import LOC
+import pytest
+
+from test_skill_param_guard_e2e_956_957 import LOC, _bind_open_project
+
+
+async def open_banner_chat(p, app_url, lang, sockets, note_text, provider_label):
+    try:
+        browser = await p.chromium.launch()
+    except Exception as e:  # noqa: BLE001
+        pytest.fail(f"chromium not available, this e2e must not skip: {e}")
+    ctx = await browser.new_context(viewport={"width": 1440, "height": 900},
+                                    locale="zh-CN" if lang == "zh" else "en-US")
+    await ctx.route_web_socket(re.compile(r"/ws(\?|$)"), lambda ws: sockets.append(ws))
+    pg = await ctx.new_page()
+    await pg.add_init_script(
+        f"localStorage.setItem('comfyart.lang','{lang}');localStorage.setItem('comfyart.theme','light')")
+    await pg.goto(app_url)
+    await pg.get_by_test_id("rail-skills").click()
+    await pg.get_by_test_id("skills-wall").wait_for(timeout=20000)
+    card = pg.locator('[data-testid="skills-wall"] [data-testid="skills-wall-card"][data-skill="youtube-channel-banner"]')
+    await card.scroll_into_view_if_needed()
+    await card.hover()
+    await card.get_by_test_id("skills-card-try").click()
+    dlg = pg.locator('[data-testid="skill-run-dialog"][data-skill="youtube-channel-banner"]')
+    await dlg.wait_for(timeout=15000)
+    note = dlg.locator('input[data-key="note"], textarea[data-key="note"]').first
+    await note.fill(note_text)
+    await dlg.get_by_test_id("skill-run-go").click()
+    await pg.locator(".ca-composer__input").wait_for(timeout=20000)
+    await pg.locator(".ca-composer").get_by_text(provider_label, exact=True).wait_for(timeout=15000)
+    # Register the mock canvas before the agent can emit its first ask.
+    await _bind_open_project(pg)
+    await pg.locator('.ca-composer button[data-slot="send"]:enabled').wait_for()
+    await pg.locator(".ca-composer__input").press("Enter")
+    return browser, pg
 
 
 def is_submit_label(text: str, loc=LOC) -> bool:
@@ -47,10 +82,10 @@ async def read_page(card) -> dict:
         "head": await card.locator(".ca-q__head").inner_text(),
         "submit": (await card.locator(".ca-q__submit").text_content() or "").strip(),
         "scroll_card": await card.get_attribute("data-scroll-card"),
-        "chevrons_disabled": (
+        "can_browse_questions": (
             await card.locator(".ca-q__chev").count() == 2
             and await card.locator(".ca-q__chev").nth(0).is_disabled()
-            and await card.locator(".ca-q__chev").nth(1).is_disabled()
+            and await card.locator(".ca-q__chev").nth(1).is_enabled()
         ),
     }
 
@@ -171,8 +206,8 @@ async def inspect_scroll_card(pg, n_questions: int = 3, loc=LOC) -> dict:
     snap = await read_page(card)
     assert snap["scroll_card"] is not None, snap
     assert snap["block_count"] == n_questions, snap
-    assert snap["chevrons_disabled"] is True, snap
-    # Header chrome stays 1 of N — clicking Next/scroll must not become 2 of N.
+    assert snap["can_browse_questions"] is True, snap
+    # Opening a card starts at the first question.
     head = snap["head"]
     import re
     assert re.search(rf"1\s*(of|/)\s*{n_questions}", head), head

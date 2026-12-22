@@ -14,7 +14,7 @@ def test_helper_and_wiring():
     assert "ca-chat__thoughttext" in thought
     assert "text.trim()" in thought
     assert "sanitizeThoughtText" not in MSG
-    assert 'data-testid="live-thought-inline"' in MSG
+    assert 'data-testid={preview ? "live-thought-inline" : undefined}' in MSG
     assert "thoughtCollapsedTip(s.text" in MSG
     # process detail expanded stays raw
     detail = [l for l in MSG.splitlines() if "ca-process__detail" in l]
@@ -23,20 +23,18 @@ def test_helper_and_wiring():
 
 
 def test_tip_behavior_node():
-    js = r"""
-function thoughtCollapsedTip(text) {
-  const lines = text.trim().split('\n').map((l) => l.trim()).filter(Boolean);
-  for (let i = lines.length - 1; i >= 0; i--) {
-    if (!/ask_user/i.test(lines[i])) return lines[i];
-  }
-  return '';
-}
+    # Exercise the shipped helper without a second implementation or a node_modules dependency.
+    start = MSG.index("function thoughtCollapsedTip(")
+    helper = MSG[start:MSG.index("\n}", start) + 2]
+    js = helper.replace(": string", "").replace("lines[i]!", "lines[i]") + r"""
 const samples = [
   ['Plan the logo.\nLet me call ask_user with one multiple-choice question.', 'Plan the logo.'],
   ['Let me call ask_user with one multiple-choice question.', ''],
   ['Ask the style first.\nThen wait.', 'Then wait.'],
   ['CALL ASK_USER now\nReady.', 'Ready.'],
   ['Only ask_user here', ''],
+  ['Choose a format.\nCall ask_human next.', 'Choose a format.'],
+  ['MCP__ASK_HUMAN', ''],
 ];
 let fail = 0;
 for (const [raw, want] of samples) {
@@ -44,10 +42,6 @@ for (const [raw, want] of samples) {
   if (got !== want) { console.error('FAIL', {raw, want, got}); fail++; }
   if (/ask_user/i.test(got)) { console.error('LEAK', got); fail++; }
 }
-// expanded contract: raw text unchanged (caller responsibility)
-const expanded = 'Plan.\nLet me call ask_user with one multiple-choice question.';
-if (expanded.trim() !== expanded) { fail++; }
-if (!/ask_user/i.test(expanded)) { fail++; }
 if (fail) process.exit(1);
 console.log('ok', samples.length);
 """

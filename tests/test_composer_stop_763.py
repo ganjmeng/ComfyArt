@@ -126,5 +126,5 @@ def test_no_outputting_shell_while_question_open_or_just_ended():
 def test_generating_without_question_still_outputting():
     msg = read("src/ui/ChatMessage.tsx")
     assert "kind: 'outputting'" in msg and "label: processLabel('outputting', true)" in msg
-    assert "<div className=\"ca-process__status\">{live.label}</div>" in msg
+    assert 's === status ? <span className="ca-process__status" role="status">{s.label}</span>' in msg
     assert "t('chatMessage.outputting')" in read("src/ui/AgentPanel.tsx")

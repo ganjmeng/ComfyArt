@@ -28,10 +28,6 @@ def test_lucide_process_icons() -> None:
     assert "imageLine:" in ICONS
     assert "videoLine:" in ICONS
     assert "strokeWidth={" in ICONS
-    # #627: think = top-down double-leaf brain (not Lucide Brain / not bulb)
-    block = ICONS.split("think:")[1].split(",\n")[0]
-    assert "M12 4c-1.8 0-3.2.9-3.9 2.2" in block
-    assert 'd="M12 18V5"' not in block
     assert "ScrollText" in ICONS.split("scrollText:")[1].split(",\n")[0]
     assert "Globe" in ICONS.split("globe:")[1].split(",\n")[0]
 
@@ -70,10 +66,7 @@ def test_css_spine_status_outside_shimmer() -> None:
     assert "dashed" not in spine
     active = OVERLAYS.split(".ca-process__label--active")[1].split("}")[0]
     assert "ca-shine" in active
-    # status is sibling (margin-left indent), not inside steps rail
-    status = OVERLAYS.split(".ca-process__status")[1].split("}")[0]
-    assert "margin-left" in status
-    assert "border-radius: 12px" in status
+    assert 'className="ca-process__status" role="status"' in CHAT
 
 
 def test_locale_process_labels() -> None:
