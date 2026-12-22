@@ -212,6 +212,8 @@ AGENT_GUIDE = (
     "Preserve intentional differences such as variant names, units or line breaks. Verify legibility separately. "
     "For small identity details across views, use tile_crops in the same order as ids to compare "
     "corresponding parts side by side before reusing a reference. Allow for angle and lighting. "
+    "For exact reuse, put the verified original crop first and compare matching 1x artboard regions. "
+    "Check pixels_match_first per tile. Missing means unverified. Inspect differences before editing. "
     "Compare where distinctive parts attach relative to fixed landmarks, not screen coordinates. "
     "Separate visible conflicts from hidden or ambiguous details. "
     "To compare readability at equal size, frame one subject per tile and set tile_width in pixels. "

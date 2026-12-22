@@ -520,7 +520,8 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         png = io.BytesIO()
         tile = Image.new("RGB", (96, 48), "red" if shape == ids[0] else "blue")
         tile.putpixel((95, 47), (7, 19, 31))
-        tile.save(png, "PNG")
+        # Different encoder metadata must not count as a pixel change.
+        tile.save(png, "PNG", dpi=(72 + len(requested_crops), 72))
         reply = {"png": base64.b64encode(png.getvalue()).decode()}
         if "crop" in options:
             requested_crops.append((shape, options["crop"]))
@@ -568,6 +569,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
         assert [(t["x"], t["y"]) for t in cropped["tiles"]] == [(2, 2), (102, 2)]
         assert image.getpixel((197, 49)) == (7, 19, 31)
     first, second = cropped["tiles"]
+    assert "pixels_match_first" not in first and second["pixels_match_first"] is False
     assert [t["source_width"] for t in (first, second)] == [192, 384]
     assert [t["crop_area_percent"] for t in (first, second)] == [25, 6.25]
     assert first["crop_margins_px"] == dict(left=10, top=20, right=86, bottom=28)
@@ -575,6 +577,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     for missing in (None, 125):
         preview_metadata["source_width"] = missing
         tile = (await view(cropped_args))["tiles"][1]
+        assert "pixels_match_first" not in tile
         assert tile["crop"] == crops[1]
         assert {"source_width", "source_height", "crop_area_percent", "crop_margins_px"}.isdisjoint(tile)
     preview_metadata.clear()
@@ -595,6 +598,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     requested_crops.clear()
     pair = await view(same)
     assert requested_crops == [(ids[0], rect) for rect in crops]
+    assert pair["tiles"][1]["pixels_match_first"] is True
     assert [tile["crop"] for tile in pair["tiles"]] == crops
     assert [t["crop_margins_px"]["bottom"] for t in pair["tiles"]] == [28, 8]
     with pytest.raises(ValueError, match="distinct"):
@@ -618,6 +622,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     monkeypatch.setattr(canvas, "submit_command", render_sized)
     result = await view(sized)
     assert requests == [64, 139]
+    assert "pixels_match_first" not in result["tiles"][1]
     assert [t["crop_area_percent"] for t in result["tiles"]] == [6.25, 27.0833]
     assert [(t["width"], t["height"]) for t in result["tiles"]] == sizes
     assert (result["width"], result["height"]) == (136, 143)

@@ -149,7 +149,7 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
-def _compose_sheet(previews, columns, side, sizes=None, compact=False):
+def _compose_sheet(previews, columns, side, sizes, tile_info):
     images = []
     for i, (shape_id, data) in enumerate(previews):
         with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
@@ -162,17 +162,26 @@ def _compose_sheet(previews, columns, side, sizes=None, compact=False):
     # max_px is a ceiling. Keep the grid and two-pixel gutters, without
     # stretching small detail crops or changing whole-image sheet dimensions.
     cell_w = cell_h = side
-    if sizes or compact:
+    if sizes or "crop" in tile_info[0]:
         cell_w = max(image.width for image in images) + 4
         cell_h = max(image.height for image in images) + 4
     rows = math.ceil(len(images) / columns)
     sheet = Image.new("RGB", (columns * cell_w, rows * cell_h), "#e5e5e5")
     tiles = []
+    baseline = None
     for i, ((shape_id, _), image) in enumerate(zip(previews, images)):
         x = (i % columns) * cell_w + (cell_w - image.width) // 2
         y = (i // columns) * cell_h + (cell_h - image.height) // 2
         sheet.paste(image, (x, y), image)
-        tiles.append({"id": shape_id, "x": x, "y": y, "width": image.width, "height": image.height})
+        tile = {"id": shape_id, "x": x, "y": y, "width": image.width, "height": image.height, **tile_info[i]}
+        # Compare decoded RGBA before the sheet background can hide alpha differences.
+        crop = tile.get("crop")
+        if crop and "source_width" in tile and image.size == (crop["width"], crop["height"]):
+            if i == 0:
+                baseline = (image.size, image.tobytes())
+            elif baseline is not None and image.size == baseline[0]:
+                tile["pixels_match_first"] = image.tobytes() == baseline[1]
+        tiles.append(tile)
         image.close()
     buffer = io.BytesIO()
     sheet.save(buffer, format="PNG")
@@ -272,10 +281,7 @@ async def _contact_sheet(args, timeout):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
         tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
-    result = await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, compact=bool(crops))
-    for tile, info in zip(result["tiles"], tile_info):
-        tile.update(info)
-    return result
+    return await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, tile_info)
 
 
 def _review_thumbnail(data: str, limit: int, by_width: bool = False):
@@ -1340,7 +1346,8 @@ SPECS: dict[str, dict] = {
              "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
              "Use each source's own dimensions. Returned tiles[].crop is in source pixels. "
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "
-             "rectangle within the original, not the subject inside it."},
+             "rectangle within the original, not the subject inside it. For confirmed equal-size 1x crops, "
+             "pixels_match_first on later tiles compares decoded RGBA pixels to the first crop."},
          "crop": _schema({
              "contrast_against": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
              **_CROP_RECT,
