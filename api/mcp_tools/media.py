@@ -89,6 +89,8 @@ TOOLS: dict[str, dict] = {
         "description": (
             "Look inside a video or one animated WebP, GIF or APNG cycle (2-900 frames, up to 64 MiB, "
             "8,847,360 pixels/frame, transparency shown on light gray, separate poster excluded). "
+            "For animated images duration_s covers one cycle. play_count includes the first play "
+            "(0 repeats forever, 1 stops at the end, players may override). "
             "Sample at evenly spaced midpoints between start and end "
             "seconds (whole video by default). The sheet and frames_at_s report the displayed frames’ "
             "actual start times relative to the video. Times can repeat or precede start. url is "
@@ -98,6 +100,8 @@ TOOLS: dict[str, dict] = {
             "those instants so you can match samples across clips. For loops up to 900 frames use "
             "loop_boundary=true for the last two then first two frames with actual timestamps. "
             "Clips under four frames show each frame once. loop_cut_after counts frames before the cut. "
+            "For animated images compare seam_timing_ms first and last frame holds with the full-cycle "
+            "median to check for pauses. A one-play file has no automatic cut back to the start. "
             "Optional loop_change locates the 8x8 grid cell with the largest increase over both neighbors "
             "(left/top/right/bottom in full-resolution displayed pixels after quarter turns and mirrors, "
             "mean absolute luma changes 0-255 before/cut/after). "

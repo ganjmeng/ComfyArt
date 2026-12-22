@@ -51,6 +51,8 @@ async def test_webp_review_loop_boundary_order(webp_review):
     result = await view({"url": url, "loop_boundary": True})
     assert result["frames_at_s"] == [0.4, 0.6, 0, 0.1]
     assert result["loop_cut_after"] == 2
+    assert result["play_count"] == 0
+    assert result["seam_timing_ms"] == {"first": 100, "last": 400, "median": 250}
 
 
 async def test_webp_review_midpoint_samples_and_out_of_range(webp_review):
@@ -73,6 +75,7 @@ async def test_webp_transient_uses_browser_timing_and_reports_one_cycle(fresh_us
     view = TOOLS["view_video"]["handler"]
     url = "/api/view?filename=flash.webp&type=output"
     result = await view({"url": url, "transient": True})
+    assert "seam_timing_ms" not in result
     assert result["cycle_frames"] == 3 and result["duration_s"] == 0.263
     assert result["frames_at_s"] == [0, 0.1, 0.141]
     assert result["transient"]["box_px"] == [8, 8, 12, 12]
@@ -96,16 +99,20 @@ async def test_view_video_reviews_animation_clock(fresh_user_dir, extension):
     if extension == "png":
         poster = Image.new("RGBA", frames[0].size, (245, 220, 25))
         poster.save(path, save_all=True, default_image=True, blend=1, append_images=frames,
-                    duration=durations, loop=0)
+                    duration=durations, loop=1)
     else:
         frames[0].save(path, save_all=True, append_images=frames[1:],
-                       duration=durations, loop=0, lossless=True)
+                       duration=durations, loop=1, lossless=True)
 
     times = [0, 0.099, 0.1, 0.3301]
     url = f"/api/view?filename={path.name}&type=output"
     result = await TOOLS["view_video"]["handler"]({"url": url, "at_s": times})
     assert result["cycle_frames"] == 3
     assert result["duration_s"] == 0.44
+    assert result["play_count"] == (2 if extension == "gif" else 1)
+    assert "seam_timing_ms" not in result
+    seam = await TOOLS["view_video"]["handler"]({"url": url, "loop_boundary": True})
+    assert seam["seam_timing_ms"] == {"first": 100, "last": 110, "median": 110}
     assert result["requested_at_s"] == times
     assert result["frames_at_s"] == [0, 0, 0.1, 0.33]
     assert result["source_px"] == [64, 48]
@@ -122,3 +129,17 @@ async def test_view_video_reviews_animation_clock(fresh_user_dir, extension):
     still = path.with_name(f"still.{extension}")
     frames[0].save(still)
     assert animated_image(str(still)) is None
+
+
+async def test_gif_without_repeat_extension_uses_whole_cycle_for_timing(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    path = fresh_user_dir / "output" / "once.gif"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    frames = [Image.new("RGB", (16, 16), color) for color in (*COLORS, "white")]
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=[40, 60, 500, 80, 100])
+    result = await TOOLS["view_video"]["handler"]({
+        "url": "/api/view?filename=once.gif&type=output", "loop_boundary": True,
+    })
+    assert result["play_count"] == 1
+    assert result["seam_timing_ms"] == {"first": 40, "last": 100, "median": 80}

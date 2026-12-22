@@ -7,6 +7,7 @@ import warnings
 from bisect import bisect_right
 from collections import deque
 from fractions import Fraction
+from statistics import median
 
 import av
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
@@ -293,6 +294,15 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s):
         frame.paste(rgba, mask=rgba.getchannel("A"))
         return frame
 
+    # GIF counts repeats after the first play. APNG and WebP count total plays.
+    # A GIF without a loop extension plays once. Explicit zero means forever.
+    plays = im.info.get("loop")
+    if im.format == "GIF":
+        if plays is None:
+            plays = 1
+        elif plays:
+            plays += 1
+
     # The optional APNG fallback poster has no place on the playback clock.
     first = int(im.format == "PNG" and im.info.get("default_image", False))
     size = im.size
@@ -353,7 +363,18 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s):
         im.load()
         selected[i] = visible()
     frames = [(float(starts[i] / 1000), selected[i]) for i in indices]
-    return frames, float(elapsed / 1000), candidate, {"cycle_frames": n, "preview_matte": "#e5e5e5"}
+    animation = {"cycle_frames": n, "preview_matte": "#e5e5e5"}
+    if isinstance(plays, int):
+        animation["play_count"] = plays
+    if boundary:
+        # Use the same display clock as sampling, including short-delay corrections.
+        holds = [b - a for a, b in zip(starts, starts[1:] + [elapsed])]
+        animation["seam_timing_ms"] = {
+            "first": round(float(holds[0]), 3),
+            "last": round(float(holds[-1]), 3),
+            "median": round(float(median(holds)), 3),
+        }
+    return frames, float(elapsed / 1000), candidate, animation
 
 
 def loop_change(frames: list[tuple[float, Image.Image]], *, chroma: bool = False) -> dict | None:

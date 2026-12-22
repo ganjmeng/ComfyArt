@@ -480,6 +480,7 @@ async def test_loop_boundary_shows_actual_tail_then_head(fresh_user_dir, seconds
     result = await view(args)
     assert result["frames_at_s"] == times
     assert result["loop_cut_after"] == len(times) // 2
+    assert "play_count" not in result and "seam_timing_ms" not in result
     with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as sheet:
         w, h = sheet.width // 2, sheet.height // ((len(times) + 1) // 2)
         for i, t in enumerate(times):
