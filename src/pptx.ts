@@ -51,19 +51,20 @@ const dataUrl = (blob: Blob) => new Promise<string>((resolve) => {
 })
 
 const hex = (color: string) => color.replace('#', '').slice(0, 6).toUpperCase()
-const transparency = (color: string, opacity: number) => Math.round((1 - alphaOf(color) * opacity) * 100)
+const transparency = (color: string, opacity: number) => (1 - alphaOf(color) * opacity) * 100
 
-function textRuns(doc: RichDoc, k: number): PptxGenJS.TextProps[] {
+function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number): PptxGenJS.TextProps[] {
   const paragraphs = doc.content ?? []
   return paragraphs.flatMap((para, i) => {
     const nodes = para.content ?? [{ type: 'text', text: '' }]
     return nodes.map((n, j) => {
       const style = n.marks?.find((m) => m.type === 'textStyle')?.attrs ?? {}
+      const color = style.color || baseColor
       const size = parseFloat(style.fontSize)
       return {
         text: n.type === 'hardBreak' ? '\n' : n.text ?? '',
         options: {
-          ...(style.color ? { color: hex(style.color) } : {}),
+          color: hex(color), transparency: transparency(color, opacity),
           ...(style.fontFamily ? { fontFace: String(style.fontFamily).replace(/['"]/g, '') } : {}),
           ...(size ? { fontSize: size * k * PT_PER_IN } : {}),
           ...(n.marks?.some((m) => m.type === 'bold') ? { bold: true } : {}),
@@ -174,12 +175,18 @@ function lineLayout(p: TextShape['props'], k: number, ctx: CanvasRenderingContex
 }
 
 async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, ctx: CanvasRenderingContext2D | null, ramps: Gradients) {
+  // Match the canvas: a group's opacity attenuates every descendant.
+  const opacity = editor.getShapeAncestors(s.id).reduce((value, parent) => value * parent.opacity, s.opacity)
+  if (opacity === 0) return
   if (s.rotation && s.type !== TEXT) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
     const asset = editor.getAsset((s as TLImageShape).props.assetId!)
     if (asset?.props.src) {
       const flip = (s as TLImageShape).props.flipX || (s as TLImageShape).props.flipY
-      return slide.addImage({ data: flip ? await render(editor, [s.id], scale) : await dataUrl(await (await fetch(asset.props.src)).blob()), ...at })
+      // Rendered fallbacks already include layer opacity. Only the original asset needs it.
+      if (flip) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
+      const data = await dataUrl(await (await fetch(asset.props.src)).blob())
+      return slide.addImage({ ...at, data, transparency: (1 - opacity) * 100 })
     }
   }
   if (s.type === TEXT) {
@@ -193,16 +200,18 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
     const outline = p.stroke && /^#[0-9a-f]{6}$/i.test(p.stroke)
       ? { color: hex(p.stroke), size: Math.max(1, p.size / 24) * k * PT_PER_IN }
       : undefined
-    if ((p.stroke && !outline) || ((s.rotation || outline) && (
-      p.transform !== 'none' || p.decoration !== 'none' || alphaOf(p.color) < 1 ||
-      [s, ...editor.getShapeAncestors(s.id)].some(layer => layer.opacity < 1)))) {
+    // Impress clips translucent text to its untracked width when spacing is positive.
+    const translucent = alphaOf(p.color) < 1 || opacity < 1
+    if ((p.stroke && !outline) || (p.letter > 0 && translucent) ||
+      ((s.rotation || outline) && (p.transform !== 'none' || p.decoration !== 'none' || translucent))) {
       return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
     }
-    return slide.addText(p.rich ? textRuns(p.rich, k) : p.text, {
+    return slide.addText(p.rich ? textRuns(p.rich, k, p.color, opacity) : p.text, {
       x: at.x + (at.w - w) / 2, y: at.y + (at.h - h) / 2, w, h, rotate,
       fontFace: p.font.split(',')[0].replace(/['"]/g, '').trim(), fontSize: p.size * k * PT_PER_IN,
       charSpacing: p.letter * k * PT_PER_IN, outline,
-      color: hex(p.color), bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', fit: 'none', ...lineLayout(p, k, ctx),
+      color: hex(p.color), transparency: transparency(p.color, opacity),
+      bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', fit: 'none', ...lineLayout(p, k, ctx),
     })
   }
   if (s.type === 'note') {
@@ -223,8 +232,6 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       })
     }
     if ((p.kind === 'rect' || p.kind === 'ellipse') && p.fillType === 'solid' && p.dash === 'solid' && p.blend === 'normal') {
-      // Match the canvas: a group's opacity attenuates every descendant.
-      const opacity = editor.getShapeAncestors(s.id).reduce((value, parent) => value * parent.opacity, s.opacity)
       const shape = p.kind === 'ellipse' ? pptx.ShapeType.ellipse : p.radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect
       return slide.addShape(shape, {
         ...at,

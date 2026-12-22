@@ -1,4 +1,4 @@
-"""Browser regression for editable PowerPoint text outlines."""
+"""Browser regression for editable PowerPoint text outlines and layer opacity."""
 import re
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
@@ -13,7 +13,8 @@ NS = {
 }
 
 
-async def test_editable_pptx_text_outline(app_url, mock_ws):
+@pytest.mark.parametrize("case", ["outline", "opacity"])
+async def test_editable_pptx_text_outline(app_url, mock_ws, case):
     width = 480
     labels = [("Harbor Notes", 18, 0, "#294EA8"), ("Tide Chart", 48, 28, "#DE6921")]
 
@@ -30,7 +31,7 @@ async def test_editable_pptx_text_outline(app_url, mock_ws):
                 localStorage.setItem('comfyart.e2e', '1');
                 localStorage.setItem('comfyart.lang', 'zh');
             }""")
-            await page.goto(app_url + "?project=pptx-text-outline&new=1")
+            await page.goto(app_url + f"?project=pptx-text-{case}&new=1")
             await page.wait_for_function("""() => window.__caEditor && window.__comfyartE2E?.command
                 && !new URL(location.href).searchParams.has('new')""")
             await page.locator(".lm-loader").wait_for(state="hidden")
@@ -47,14 +48,6 @@ async def test_editable_pptx_text_outline(app_url, mock_ws):
             frame = (await command("create_frame", {
                 "x": 300, "y": 200, "width": width, "height": 270, "name": "Harbor Field Guide",
             }))["id"]
-            ids = []
-            for y, (text, size, _, _) in zip((35, 90), labels):
-                shape = await command("add_text", {
-                    "frame": frame, "x": 35, "y": y, "width": 230, "text": text,
-                    "font": "Arial", "font_size": size, "color": "#183448",
-                })
-                ids.append(shape["id"])
-
             async def export_slide():
                 await page.evaluate("id => void window.__caEditor.select(id)", frame)
                 await page.locator(".ca-top").get_by_role("button", name="导出", exact=True).click()
@@ -67,6 +60,19 @@ async def test_editable_pptx_text_outline(app_url, mock_ws):
                 await dialog.wait_for(state="hidden")
                 with ZipFile(await download.path()) as deck:
                     return ET.fromstring(deck.read("ppt/slides/slide1.xml"))
+
+            if case == "opacity":
+                await check_opacity(page, frame, export_slide)
+                assert not mock_ws["quotes"] and not mock_ws["submits"]
+                return
+
+            ids = []
+            for y, (text, size, _, _) in zip((35, 90), labels):
+                shape = await command("add_text", {
+                    "frame": frame, "x": 35, "y": y, "width": 230, "text": text,
+                    "font": "Arial", "font_size": size, "color": "#183448",
+                })
+                ids.append(shape["id"])
 
             for outlined in (True, False):
                 updates = [
@@ -98,3 +104,50 @@ async def test_editable_pptx_text_outline(app_url, mock_ws):
             assert not mock_ws["quotes"] and not mock_ws["submits"]
         finally:
             await browser.close()
+
+
+async def check_opacity(page, frame, export_slide):
+    await page.evaluate("""frame => {
+        const editor = window.__caEditor
+        function label(text, y, color, opacity, rich = null) {
+            const id = 'shape:' + text
+            editor.createShape({id, type:'ca-text', parentId:frame, x:30, y, opacity,
+                props:{text, color, rich, w:260, h:36, autoSize:false, font:'Arial', size:20}})
+            return id
+        }
+        label('Copper', 25, '#23567A', 0.4)
+        label('Draft', 166, '#673C60', 0)
+        const grouped = label('Juniper', 72, '#98724166', 1)
+        const rich = label('CinderIrisCrest', 119, '#304C6299', 0.4, {
+            type:'doc', content:[{type:'paragraph', content:[
+                {type:'text', text:'Cinder'},
+                {type:'text', text:'Iris', marks:[{type:'textStyle', attrs:{color:'#AA436D66'}}]},
+                {type:'text', text:'Crest', marks:[{type:'textStyle', attrs:{color:'#376C37'}}]},
+            ]}]
+        })
+        editor.groupShapes([grouped, rich], {select:false})
+        editor.updateShape({id:editor.getShape(rich).parentId, type:'group', opacity:0.5})
+        const tracked = label('Tracked', 210, '#23567A', 0.8)
+        editor.updateShape({id:tracked, type:'ca-text', props:{letter:2}})
+        const assetId = 'asset:index'
+        const src = document.createElement('canvas').toDataURL()
+        editor.createAssets([{id:assetId, typeName:'asset', type:'image', meta:{},
+            props:{w:300, h:150, name:'index.png', src, mimeType:'image/png', isAnimated:false}}])
+        editor.createShape({type:'image', parentId:frame, x:310, y:30, opacity:0.42,
+            props:{assetId, w:120, h:60}})
+    }""", frame)
+    slide = await export_slide()
+    # The tracked label is rendered once. Only the original image needs a native alpha.
+    assert len(slide.findall(".//p:pic", NS)) == 2
+    (alpha,) = slide.findall(".//p:pic//a:blip/a:alphaModFix", NS)
+    assert alpha.get("amt") == "42000"
+    runs = []
+    for run in slide.findall(".//a:r", NS):
+        rgb = run.find("a:rPr/a:solidFill/a:srgbClr", NS)
+        runs.append((run.findtext("a:t", namespaces=NS), rgb.get("val"), rgb.find("a:alpha", NS).get("val")))
+    # Group × layer × color alpha. A run color replaces the base color, including its alpha.
+    assert sorted(runs) == [
+        ("Cinder", "304C62", "12000"), ("Copper", "23567A", "40000"),
+        ("Crest", "376C37", "20000"), ("Iris", "AA436D", "8000"),
+        ("Juniper", "987241", "20000"),
+    ]
