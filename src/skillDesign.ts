@@ -30,34 +30,47 @@ export function designReview(source: string, files: string[]) {
   }
   if (source.length <= 900 && JSON.stringify(source).length <= 950) return { ...review, text: source }
 
-  const sections = []
-  for (const match of source.matchAll(/^##[ \t]+([^\r\n]{1,72})\r?$/gm)) {
-    sections.push({ heading: match[1], offset: match.index })
-    if (sections.length === 12) break
+  // Keep both the opening direction and final exclusions in document order.
+  const sections: { heading: string, offset: number }[] = []
+  for (const { line, offset } of markdownProse(source)) {
+    const match = /^##[ \t]+([^\r\n]{1,72})$/.exec(line)
+    if (!match) continue
+    sections.push({ heading: match[1], offset })
+    if (sections.length > 12) sections.splice(6, 1)
   }
-  const locations = JSON.stringify(sections, null, 1).length <= 1450 ? sections : []
+  while (JSON.stringify(sections, null, 1).length > 1450) {
+    sections.splice(Math.floor(sections.length / 2), 1)
+  }
   return {
-    ...review, sections: locations,
-    read: 'Index only. Read relevant sections with skill(action="read", id, path, offset) before creating. '
+    ...review, sections,
+    read: 'Partial index. Read relevant sections with skill(action="read", id, path, offset) before creating. '
       + 'Offsets point into the original file. Follow next_offset for more text.',
   }
 }
 
-// Ignore examples in fenced blocks and inline code. Match both image embeds
-// and ordinary links to images, in document order, without rendering Markdown.
-function* localImageLinks(source: string) {
-  const link = /(?<!\\)\[[^\[\]\r\n]{0,256}\]\([ \t]*(?:<([^<>\r\n]{1,768})>|([^\s<>()]{1,768}))[ \t]*\)/g
+// Preserve original UTF-16 offsets, including CRLF, for paged tool reads.
+function* markdownProse(source: string) {
   let fence = ''
-  for (const line of source.split(/\r?\n/)) {
+  for (const row of source.matchAll(/[^\r\n]+/g)) {
+    const line = row[0]
     const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
     if (fence) {
       if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = ''
     } else if (marker) {
       fence = marker[1]
-    } else if (line.includes('](')) {
-      const prose = line.replace(/`+[^`]*`+/g, '\n')
-      for (const match of prose.matchAll(link)) yield match[1] ?? match[2]
+    } else {
+      yield { line, offset: row.index }
     }
+  }
+}
+
+// Ignore inline code. Match both image embeds and ordinary links to images.
+function* localImageLinks(source: string) {
+  const link = /(?<!\\)\[[^\[\]\r\n]{0,256}\]\([ \t]*(?:<([^<>\r\n]{1,768})>|([^\s<>()]{1,768}))[ \t]*\)/g
+  for (const { line } of markdownProse(source)) {
+    if (!line.includes('](')) continue
+    const prose = line.replace(/`+[^`]*`+/g, '\n')
+    for (const match of prose.matchAll(link)) yield match[1] ?? match[2]
   }
 }
 

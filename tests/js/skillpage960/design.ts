@@ -25,14 +25,22 @@ assert.equal(first.content + (await read({ offset: first.next_offset })).content
 assert.equal((await read({ path })).content, short)
 
 const end = '## 9. Anti-patterns\r\nNever tint photographs.'
-const long = '## Tone\n' + '🎨'.repeat(3200) + '\r\n' + end
+const long = [
+  '## Tone', '🎨'.repeat(3200), '~~~~md', '## Example', '~~~~',
+  ...Array.from({ length: 14 }, (_, i) => '## ' + '"'.repeat(66) + i),
+  end, '```md', '## Example', '```',
+].join('\r\n')
 const other = await install({ [path]: long, ...Object.fromEntries(Array.from({ length: 230 }, (_, i) => [`references/${i}.md`, 'x'])) })
 const page = await other()
 assert(page.resources_note)
 assert.equal(page.design_review.text, undefined)
-const last = page.design_review.sections.at(-1)
+const sections = page.design_review.sections
+assert.equal(sections[0].heading, 'Tone')
+assert(!sections.some(({ heading }: { heading: string }) => heading === 'Example'))
+assert(sections.length <= 12 && JSON.stringify(sections, null, 1).length <= 1450)
+const last = sections.at(-1)
 assert.equal(last.offset, long.indexOf(end))
-assert.equal((await other({ path, offset: last.offset })).content, end)
+assert.equal((await other({ path, offset: last.offset })).content, long.slice(last.offset))
 assert.equal((await read()).design_review.text, short)
 assert.equal((await (await install({ 'example/DESIGN.md': short }))()).design_review, undefined)
 
