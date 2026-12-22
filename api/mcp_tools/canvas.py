@@ -278,16 +278,16 @@ async def _contact_sheet(args, timeout):
     return result
 
 
-def _review_thumbnail(data: str, limit: int):
+def _review_thumbnail(data: str, limit: int, by_width: bool = False):
     """Downsample the assembled preview, never a separate canvas read or source asset."""
     with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
         if max(image.size) > 2048:
             raise ValueError("Canvas preview exceeded the 2048px limit")
-        if max(image.size) <= limit:
+        if (image.width if by_width else max(image.size)) <= limit:
             return None
         # Convert indexed PNGs before scaling so they also get antialiasing.
         small = image.convert("RGBA")
-        small.thumbnail((limit, limit), Image.Resampling.LANCZOS)
+        small.thumbnail((limit, image.height if by_width else limit), Image.Resampling.LANCZOS)
         buffer = io.BytesIO()
         small.save(buffer, format="PNG")
         return {"width": small.width, "height": small.height}, {
@@ -323,12 +323,15 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
         thumbnail_px = None
-        if action == "view_canvas" and "thumbnail_px" in args:
-            thumbnail_px = args.pop("thumbnail_px")
+        if action == "view_canvas" and ("thumbnail_px" in args or "thumbnail_width" in args):
+            if "thumbnail_px" in args and "thumbnail_width" in args:
+                raise ValueError("Choose thumbnail_px or thumbnail_width, not both")
+            field = "thumbnail_width" if "thumbnail_width" in args else "thumbnail_px"
+            thumbnail_px = args.pop(field)
             if type(thumbnail_px) is not int or not 64 <= thumbnail_px <= 512:
-                raise ValueError("thumbnail_px must be an integer from 64 to 512")
+                raise ValueError(f"{field} must be an integer from 64 to 512")
             if "crop" in args or args.get("contact_sheet"):
-                raise ValueError("Use thumbnail_px on a whole preview without crop or contact_sheet")
+                raise ValueError(f"Use {field} on a whole preview without crop or contact_sheet")
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
@@ -440,7 +443,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
         if thumbnail_px is not None and result.get("_images"):
-            pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], thumbnail_px)
+            pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], thumbnail_px,
+                                           field == "thumbnail_width")
             if pair:
                 result["thumbnail"], image = pair
                 result["_images"].append(image)
@@ -1295,6 +1299,10 @@ SPECS: dict[str, dict] = {
          "thumbnail_px": {"type": "integer", "minimum": 64, "maximum": 512, "description":
              "For a whole preview only (no crop or contact_sheet), also return a smaller second image "
              "with this long edge and thumbnail.width/height. Omitted if already small enough."},
+         "thumbnail_width": {"type": "integer", "minimum": 64, "maximum": 512, "description":
+             "For a fixed viewing width, use instead of thumbnail_px. Return the whole preview plus a "
+             "second image at this width, preserving aspect ratio. Omitted if already this narrow or "
+             "narrower. Check actual thumbnail.width/height. No crop or contact_sheet."},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "

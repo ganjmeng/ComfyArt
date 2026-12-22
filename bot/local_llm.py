@@ -403,10 +403,15 @@ def _view_canvas_key(name: str, args: dict) -> str:
     if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args)
             and args.get("contact_sheet") is not True):
         return ""
-    thumb = args.get("thumbnail_px") if isinstance(args, dict) else None
-    if isinstance(args, dict) and "thumbnail_px" in args and (
-            type(thumb) is not int or not 64 <= thumb <= 512 or "crop" in args or args.get("contact_sheet")):
-        return ""
+    thumb = None
+    if isinstance(args, dict) and ("thumbnail_px" in args or "thumbnail_width" in args):
+        if "thumbnail_px" in args and "thumbnail_width" in args:
+            return ""
+        thumb = args.get("thumbnail_px", args.get("thumbnail_width"))
+        if type(thumb) is not int or not 64 <= thumb <= 512 or "crop" in args or args.get("contact_sheet"):
+            return ""
+        if "thumbnail_width" in args:
+            thumb = {"width": thumb}
     if isinstance(args, dict) and args.get("contact_sheet"):
         limit = args.get("max_px", 1024)
         if type(limit) is not int or set(args) - {"ids", "max_px", "contact_sheet", "tile_crops", "tile_width"}:

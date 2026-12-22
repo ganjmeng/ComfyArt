@@ -469,7 +469,18 @@ async def test_dual_scale_review_uses_one_canvas_snapshot(monkeypatch):
         with pytest.raises(ValueError, match="thumbnail_px"):
             await view({**args, **bad})
     assert len(calls) == 1
-    for extra in ({}, {"thumbnail_px": 500}):
+    fixed = {"ids": args["ids"], "thumbnail_width": 160}
+    assert _view_canvas_key("view_canvas", fixed) not in ("", key)
+    for bad in ({"thumbnail_px": 160}, {"thumbnail_width": False}, {"crop": {}}, {"contact_sheet": True}):
+        with pytest.raises(ValueError, match="thumbnail_width"):
+            await view({**fixed, **bad})
+        assert not _view_canvas_key("view_canvas", {**fixed, **bad})
+    at_width = await view(fixed)
+    assert calls == [("view_canvas", {"ids": args["ids"]})] * 2
+    assert at_width["thumbnail"] == {"width": 160, "height": 267}
+    with Image.open(io.BytesIO(base64.b64decode(at_width["_images"][1]["data"]))) as image:
+        assert image.size == (160, 267)
+    for extra in ({}, {"thumbnail_px": 500}, {"thumbnail_width": 300}):
         result = await view({"ids": args["ids"], **extra})
         assert "thumbnail" not in result and len(result["_images"]) == 1
 
