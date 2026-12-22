@@ -26,6 +26,48 @@ export function plainOf(doc: RichDoc): string {
   return (doc.content ?? []).map((p) => (p.content ?? []).map((n) => (n.type === 'hardBreak' ? '\n' : n.text ?? '')).join('')).join('\n')
 }
 
+/** Agent updates send the entire plain string, even for a one-character edit.
+ * Preserve the document for a resend or a correction within one styled run.
+ * A rewrite spanning different runs or new lines has no reliable style mapping. */
+export function reviseRichText(doc: RichDoc | null, text: string): RichDoc | null {
+  if (!doc) return null
+  const old = plainOf(doc)
+  if (text === old) return doc
+
+  let start = 0
+  while (start < old.length && old[start] === text[start]) start++
+  let end = old.length, nextEnd = text.length
+  while (end > start && nextEnd > start && old[end - 1] === text[nextEnd - 1]) {
+    end--
+    nextEnd--
+  }
+  const replacement = text.slice(start, nextEnd)
+  if (replacement.includes('\n')) return null
+
+  let offset = 0
+  for (const [i, paragraph] of (doc.content ?? []).entries()) {
+    const content = paragraph.content ?? []
+    for (const [j, run] of content.entries()) {
+      if (run.type === 'hardBreak') {
+        offset++
+        continue
+      }
+      const value = run.text ?? ''
+      if (value && start >= offset && end <= offset + value.length) {
+        const updated = value.slice(0, start - offset) + replacement + value.slice(end - offset)
+        const children = content.slice()
+        children.splice(j, 1, ...(updated ? [{ ...run, text: updated }] : []))
+        const paragraphs = doc.content!.slice()
+        paragraphs[i] = { ...paragraph, content: children }
+        return { ...doc, content: paragraphs }
+      }
+      offset += value.length
+    }
+    offset++ // Paragraph boundary, as in plainOf.
+  }
+  return null
+}
+
 export const hasMarks = (doc: RichDoc) => (doc.content ?? []).some((p) => (p.content ?? []).some((n) => n.marks?.some((m) => m.type !== 'textStyle' || Object.values(m.attrs ?? {}).some((v) => v != null))))
 
 function markStyle(marks: JSONContent['marks']): CSSProperties {

@@ -13,7 +13,7 @@ import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
-import { plainOf } from './richText'
+import { plainOf, reviseRichText } from './richText'
 import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
@@ -753,7 +753,11 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.width != null && 'w' in current.props) props.w = Number(u.width)
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
-        if (u.text != null && current.type === TEXT) Object.assign(props, { text: String(u.text), rich: null })
+        if (u.text != null && current.type === TEXT) {
+          const text = String(u.text)
+          props.text = text
+          props.rich = reviseRichText(current.props.rich, text)
+        }
         if (current.type === TEXT && (u.text != null || restyle || (u.width != null && !current.props.autoSize))) {
           props.h = 1 // Re-measure wrapped text even when its frame is offscreen.
         }
