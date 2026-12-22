@@ -175,6 +175,14 @@ async def test_place_image_mcp_preserves_a_source_and_rejects_invalid_geometry(a
             vertical, = json.loads(mirror["content"][0]["text"])["shapes"]
             assert vertical["flip_y"] and "flip_x" not in vertical
             assert vertical["crop"] == {"left": 0.2, "top": 0, "right": 1, "bottom": 0.9}
+            # Nearly coincident boards must not clip one another during export.
+            for x in (39.49999999999994, 39.5):
+                board = await call("create_frame", {"x": x, "y": 139.5, "width": 800, "height": 400})
+                assert not board["isError"]
+                assert await page.evaluate(
+                    "id => window.__caEditor.getShape(id).parentId === window.__caEditor.getCurrentPageId()",
+                    json.loads(board["content"][0]["text"])["id"],
+                )
             assert not mock_ws["submits"] and not mock_ws["quotes"]
         finally:
             await browser.close()
