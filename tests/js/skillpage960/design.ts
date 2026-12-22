@@ -71,3 +71,37 @@ const readGuide = await install({
 const guideResult = await readGuide({ path: guidePath })
 assert.equal(guideResult.content, guide)
 assert.deepEqual(guideResult.image_paths, ['styles/night/mark.png', 'styles/night/accents/blue ink.png'])
+
+const swatchBrief = [
+  'Prepare a foldout for a botanical ink collection.',
+  'Use the warm swatch ![Warm](./warm/fern%20green.png) for the cover.',
+  'Keep the fold clear. '.repeat(200).trimEnd(),
+  'Use the cool swatch ![Cool](cool/fern%20green.png) on the inside.',
+].join('\n')
+const swatchDesign = 'Align the folio with the margin shown in ![Grid](layout/grid.png).'
+const readSwatches = await install({
+  'SKILL.md': swatchBrief,
+  'DESIGN.md': swatchDesign,
+  'fern green.png': 'root decoy',
+  'cool/fern green.png': 'cool swatch',
+  'warm/fern green.png': 'warm swatch',
+  'layout/grid.png': 'review grid',
+})
+
+let swatchPage = await readSwatches()
+assert.deepEqual(swatchPage.image_paths, ['warm/fern green.png', 'cool/fern green.png'])
+assert.deepEqual(swatchPage.design_review?.image_paths, ['layout/grid.png'])
+assert(swatchPage.has_more)
+assert(!swatchPage.content.includes('![Cool]'))
+
+let swatchContent = swatchPage.content
+while (swatchPage.has_more) {
+  const offset = swatchPage.next_offset
+  assert.equal(offset, swatchContent.length)
+  swatchPage = await readSwatches({ offset })
+  assert.equal(swatchPage.offset, offset)
+  assert(swatchPage.content.length > 0)
+  assert.equal(swatchPage.image_paths, undefined)
+  swatchContent += swatchPage.content
+}
+assert.equal(swatchContent, swatchBrief)

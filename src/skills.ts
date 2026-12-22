@@ -1539,6 +1539,23 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   if (args.action === 'resources') return skillResourcePage(skill, files, await images(), args)
   const range = skillReadRange(args)
   const identity = { id: skill.id, name: skill.name }
+  // Use the same bundle-relative links for SKILL.md and its guides. Index the
+  // whole document on the first read without rewriting text or page offsets.
+  const indexImages = async (fields: Record<string, unknown>, content: string, path = '') => {
+    if (range.offset || !content.includes('![')) return
+    const paths = linkedDesignImages(content, await images(), path)
+    while (paths.length) {
+      const index = {
+        image_paths: paths,
+        image_note: 'First local images in this document. Read these exact bundle paths with skill(action="read", id, path).',
+      }
+      if (skillReadFits({ ...fields, ...index, content: ' '.repeat(1000) })) {
+        Object.assign(fields, index)
+        return
+      }
+      paths.pop()
+    }
+  }
   if (args.path) {
     const path = String(args.path)
     const image = bundledImage(await images(), path)
@@ -1552,21 +1569,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     if (!files.includes(path)) throw new Error(`skill ${skill.name} has no file ${args.path}; files: ${files.join(', ') || '(none)'}`)
     const content = skill.custom ? (await read(`${skill.id}/files/${path}`)) ?? '' : skill.files![path]
     const fields: Record<string, unknown> = { ...identity, path }
-    // Keep Markdown intact for pagination. A local link can shadow a different root image.
-    if (!range.offset && /\.md$/i.test(path) && content.includes('![')) {
-      const paths = linkedDesignImages(content, await images(), path)
-      while (paths.length) {
-        const index = {
-          image_paths: paths,
-          image_note: 'First local images in this document. Read these exact bundle paths with skill(action="read", id, path).',
-        }
-        if (skillReadFits({ ...fields, ...index, content: ' '.repeat(1000) })) {
-          Object.assign(fields, index)
-          break
-        }
-        paths.pop()
-      }
-    }
+    if (/\.md$/i.test(path)) await indexImages(fields, content, path)
     const whole = { ...fields, content }
     if (!range.explicit && content.length <= SKILL_READ_PAGE && skillReadFits(whole)) return whole
     return skillReadPage(content, range, fields)
@@ -1600,6 +1603,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   const fields = !skill.custom || skillReadFits({ ...metadata, content: ' '.repeat(1000) })
     ? metadata
     : { ...base, resources_note: 'Use skill action="resources" with this installed id to list bundle paths.' }
+  await indexImages(fields, skill.instructions)
   if (!range.explicit && skill.instructions.length <= SKILL_READ_PAGE) {
     const whole = { ...fields, instructions: skill.instructions, images: Object.values(await images()) }
     if (skillReadFits(whole)) return whole
