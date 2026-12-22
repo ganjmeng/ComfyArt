@@ -174,6 +174,8 @@ AGENT_GUIDE = (
     "never generate a replacement just to review, correct a suspected mismatch, or recover a "
     "missing preview. A short prompt is not evidence of a defect. "
     "When Review is ON: "
+    "For batches, follow review_next then review_remaining when present. Check against all delivered "
+    "results even if suggestions are missing. Skip previews already inspected. Identify unverified items. "
     "For 实质审图, first inspect the delivered output once if its pixels are not already visible "
     "and inspection is permitted: view_canvas with ids from the result's shapes for images, "
     "or view_video with the returned video or animated WebP, GIF or APNG URL. A still thumbnail cannot "

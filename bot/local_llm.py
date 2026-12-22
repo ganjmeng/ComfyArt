@@ -483,7 +483,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         return raw
     placed: list[str] = []
     images: list[str] = []
-    motion_url = None
+    motion_sources: dict[str, bool] = {}
     for item in data.get("results") or []:
         if not isinstance(item, dict):
             continue
@@ -494,7 +494,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         # A task ID can help identify a job but is not a preview target.
         shapes = item.get("shapes")
         size = item.get("delivered_size")
-        if review and motion_url is None and item.get("placed") is True and isinstance(shapes, list):
+        if review and item.get("placed") is True and isinstance(shapes, list):
             targets = [s for s in shapes if isinstance(s, str) and re.fullmatch(r"shape:\S+", s)]
             raster = isinstance(size, dict) and all(
                 type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))
@@ -503,8 +503,13 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             # confirms every URL has a placed asset. Never pair shapes and URLs by index.
             if targets and isinstance(urls, list) and (len(urls) == 1 or raster):
                 from ..api.bot_media import motion_preview
-                motion_url = next((url for url in urls if motion_preview(url)), None)
+                for url in urls:
+                    if isinstance(url, str) and url not in motion_sources:
+                        motion_sources[url] = motion_preview(url)
+                if urls and all(isinstance(url, str) and motion_sources[url] for url in urls):
+                    raster = False  # Every source here will be reviewed in motion.
             if raster:
+                # For mixed rows keep the full contact sheet. A still is not evidence of playback.
                 images.extend(s for s in targets if s not in images)
         raw_ids = shapes if isinstance(shapes, list) and shapes else (
             [item["id"]] if isinstance(item.get("id"), str) and item.get("id") else []
@@ -532,8 +537,19 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         f"back panel, detail shot, or scene extension of this design, pass the placed shape id "
         f"(e.g. {placed[0]}) in arguments.refs so visual identity stays consistent."
     )
-    if motion_url is not None:
-        data["review_next"] = {"name": "view_video", "arguments": {"url": motion_url}}
+    steps = [{"name": "view_video", "arguments": {"url": url}}
+             for url, animated in motion_sources.items() if animated]
+    for start in range(0, len(images), 6):
+        batch = images[start:start + 6]
+        args: dict = {"ids": batch}
+        if len(batch) > 1:
+            args["contact_sheet"] = True
+        steps.append({"name": "view_canvas", "arguments": args})
+    if not steps:
+        return json.dumps(data, ensure_ascii=False)
+
+    data["review_next"] = steps[0]
+    if steps[0]["name"] == "view_video":
         guidance = (
             " 如允许，先用 review_next 审片。其余动图和视频逐个看，静图分批看。"
             "要求循环时检查 loop_boundary 与 play_count，1 表示只播一次。"
@@ -541,22 +557,22 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             " If permitted, start with review_next. Check other clips separately and stills in batches. "
             "For loops check loop_boundary and play_count. A count of 1 means a single play."
         )
-    elif images:
-        args: dict = {"ids": images[:6]}
-        if len(images) > 1:
-            args["contact_sheet"] = True
-        data["review_next"] = {"name": "view_canvas", "arguments": args}
+    else:
         guidance = (
             " 如允许且尚未看到成品，先用 review_next 只读核对简报。超过六张分批检查。"
             if lang == "zh" else
             " If permitted and not yet seen, use review_next to check the brief before reporting. "
             "Review remaining images in batches of up to six."
         )
-    else:
-        return json.dumps(data, ensure_ascii=False)
     receipt_hint = data["review_hint"]
     data["review_hint"] += guidance
-    # Never truncate an otherwise usable receipt to fit optional guidance.
+    # Never publish a partial remainder as the whole list. Keep the first suggestion
+    # alone if necessary, and prioritize the original delivery records over either.
+    if len(steps) > 1:
+        data["review_remaining"] = steps[1:]
+        if packed := _compact_wait_result(json.dumps(data, ensure_ascii=False)):
+            return packed
+        del data["review_remaining"]
     suggested = json.dumps(data, ensure_ascii=False)
     if len(suggested) <= TOOL_RESULT_CAP:
         return suggested

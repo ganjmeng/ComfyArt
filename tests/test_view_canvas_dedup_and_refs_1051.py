@@ -704,8 +704,13 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
         if count > 1:
             args["contact_sheet"] = True
         assert receipt["review_next"] == {"name": "view_canvas", "arguments": args}
+        if count == 8:
+            assert receipt["review_remaining"] == [
+                {"name": "view_canvas", "arguments": {"ids": ids[6:], "contact_sheet": True}}]
+        else:
+            assert "review_remaining" not in receipt
     else:
-        assert "review_next" not in receipt
+        assert "review_next" not in receipt and "review_remaining" not in receipt
 
 
 def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
@@ -751,3 +756,15 @@ async def test_review_follows_motion_in_a_mixed_delivery(fresh_user_dir):
     assert step == {"name": "view_video", "arguments": {"url": animation}}
     review = await TOOLS[step["name"]]["handler"](step["arguments"])
     assert review["play_count"] == 1
+
+    # A still and an animation can share one job without any one-to-one URL/shape mapping.
+    mixed = {"status": "done", "placed": True, "shapes": ["shape:b", "shape:a"],
+             "urls": [still, animation], "delivered_size": {"width": 32, "height": 32}}
+    movie = {"status": "done", "placed": True, "shapes": ["shape:c"], "urls": [clip]}
+    raw = json.dumps({"status": "done", "results": [mixed, movie, movie]})
+    receipt = json.loads(local_llm._append_wait_refs_hint(raw, review=True))
+    assert receipt["review_next"] == step
+    assert receipt["review_remaining"] == [
+        {"name": "view_video", "arguments": {"url": clip}},
+        {"name": "view_canvas", "arguments": {"ids": mixed["shapes"], "contact_sheet": True}},
+    ]
