@@ -153,3 +153,74 @@ async def test_continue_rechecks_visible_images_from_disk(monkeypatch, store, tm
     assert [name for name, _ in resumed.mcp] == ["get_canvas"]
     assert (result.run["status"], stop_of(result)["code"]) == ("done", "done")
     assert result.run["self_check"]["placed_ids"] == ids
+
+
+async def test_continue_rechecks_duplicate_pixels_across_jobs(monkeypatch, store, tmp_path):
+    from PIL import Image, PngImagePlugin
+
+    folder = tmp_path / "output" / "wavespeed"
+    folder.mkdir(parents=True)
+    ids = ["shape:a", "shape:b"]
+    jobs = ["job-a", "job-b"]
+    paths = [folder / f"ws_abc123456789_{i}.png" for i in range(2)]
+    urls = [f"/api/view?filename={path.name}&subfolder=wavespeed&type=output" for path in paths]
+    shapes = [{"id": sid, "type": "image", "url": url} for sid, url in zip(ids, urls)]
+    claim = "两张海报已完成"
+
+    Image.new("RGB", (32, 32), "blue").save(paths[1])
+    original = paths[1].read_bytes()
+    for path, job in zip(paths, jobs):
+        metadata = PngImagePlugin.PngInfo()
+        metadata.add_text("job", job)
+        Image.new("RGB", (32, 32), "red").save(path, pnginfo=metadata)
+    assert paths[0].read_bytes() != paths[1].read_bytes()
+
+    def read_canvas(name, args, index):
+        assert name == "get_canvas"
+        return json.dumps({"shapes": shapes})
+
+    def initial_mcp(name, args, index):
+        if name == "generate_image":
+            return json.dumps({"ids": jobs})
+        if name == "wait_generation":
+            return json.dumps({"results": [
+                dict(id=job, status="done", delivered=1, shapes=[sid], urls=[url])
+                for job, sid, url in zip(jobs, ids, urls)
+            ]})
+        return read_canvas(name, args, index)
+
+    rig = Rig(monkeypatch, [
+        calls(("generate_image", {"prompt": "spring", "count": 2})),
+        calls(("wait_generation", {"ids": jobs})),
+        reply(claim),
+    ], store=store, mcp=initial_mcp)
+    result, events = await rig.send("生成两张海报")
+    run_id = result.run["run_id"]
+    assert len(rig.requests) == 3
+
+    def check_paused(result, events):
+        assert (result.run["status"], stop_of(result)["code"]) == ("paused", "stuck:self_check_failed")
+        check = result.run["self_check"]
+        assert (check["generated"], check["placed"], check["missing"]) == (2, 1, 1)
+        assert check["placed_ids"] == ids[:1]
+        assert "画面完全相同" in card(events)["copy"]["zh"]["body"]
+        assert card(events)["copy"]["zh"]["primary"] == "重新核对"
+        assert not [event for event in events if event.t == "delta"]
+
+    async def recheck():
+        restarted = Rig(monkeypatch, [], store=store, mcp=read_canvas)
+        result, events = await restarted.send("", resume=run_id)
+        assert restarted.requests == []
+        assert [name for name, _ in restarted.mcp] == ["get_canvas"]
+        assert result.run["run_id"] == run_id
+        return result, events
+
+    check_paused(result, events)
+    check_paused(*(await recheck()))
+
+    paths[1].write_bytes(original)
+    result, events = await recheck()
+    assert (result.run["status"], stop_of(result)["code"]) == ("done", "done")
+    assert result.run["self_check"]["placed_ids"] == ids
+    deltas = [event.text for event in events if event.t == "delta"]
+    assert len(deltas) == 1 and "2 张图" in deltas[0] and claim not in deltas[0]

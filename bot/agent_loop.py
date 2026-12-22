@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from asyncio import to_thread
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 
 import aiohttp
 import json
@@ -319,6 +319,7 @@ class RunContext:
     # Complete receipts failed the live layer or local file check. Continue is read-only.
     recheck_images: int = 0
     unreadable_images: bool = False  # recomputed on each live check
+    duplicate_images: bool = False
     # Only the unfinished batch. Paid calls have their own admission ledger.
     completed_writes: dict[str, str] = field(default_factory=dict)
 
@@ -979,7 +980,23 @@ def _unavailable_saved_exports(saved: dict[str, tuple[str, str]]) -> set[str]:
     return unavailable
 
 
-def _unreadable_outputs(urls: set[str]) -> set[str]:
+def _static_pixels(image) -> bytes | None:
+    """Compare decoded pixels, ignoring compression and file labels. Never compare animation covers."""
+    if getattr(image, "is_animated", False) or image.mode not in {"L", "LA", "P", "RGB", "RGBA"}:
+        return None
+    # Keep display metadata that can change how identical samples render.
+    display = (image.size, image.getexif().get(274, 1), image.info.get("gamma"), image.info.get("srgb"),
+               image.info.get("chromaticity"))
+    digest = sha256(repr(display).encode())
+    digest.update(image.info.get("icc_profile") or b"")
+    # Palette and transparency are resolved in strips to bound extra memory on large prints.
+    for y in range(0, image.height, 128):
+        strip = image.crop((0, y, image.width, min(y + 128, image.height)))
+        digest.update(strip.convert("RGBA").tobytes())
+    return digest.digest()
+
+
+def _inspect_outputs(urls: set[str]) -> tuple[set[str], dict[str, bytes]]:
     """Check local generated raster files once each. Never fetch a model-supplied URL."""
     from pathlib import Path
     from urllib.parse import parse_qs
@@ -990,6 +1007,7 @@ def _unreadable_outputs(urls: set[str]) -> set[str]:
     from ..api._common import view_path
 
     unreadable = set()
+    pixels = {}
     for url in urls:
         if not url.startswith("/api/view?"):
             continue
@@ -1007,9 +1025,11 @@ def _unreadable_outputs(urls: set[str]) -> set[str]:
             # A truncated PNG can still have a valid header and dimensions.
             with Image.open(path, formats=("PNG", "JPEG", "WEBP", "GIF")) as image:
                 image.load()
+                if len(urls) > 1 and (key := _static_pixels(image)) is not None:
+                    pixels[url] = key
         except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
             unreadable.add(url)
-    return unreadable
+    return unreadable, pixels
 
 
 def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: int = 0) -> dict:
@@ -1052,6 +1072,10 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
                 body = ("部分本地图片缺失或无法读取。请恢复原文件后重新核对，不会再次生成。"
                         if lk == "zh" else "Some local images are missing or unreadable. Restore the original "
                         "files and recheck without generating again.")
+            elif ctx.duplicate_images:
+                body = ("不同文件的画面完全相同，只计一张。恢复各版原件后，请重新打开项目再核对，不会再次生成。"
+                        if lk == "zh" else "Identical images in separate files count only once. Restore the originals, "
+                        "then reopen the project and recheck without generating again.")
             primary = "重新核对" if lk == "zh" else "Recheck canvas"
         out[lk] = {"title": title, "body": body,
                    "primary": primary, "secondary": secondary}
@@ -1292,11 +1316,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         # get_canvas keeps hidden layers addressable for edits. Only visible copies
         # can satisfy delivery. Older editors omit the visibility field.
         visible = [s for s in shapes if isinstance(s, dict) and s.get("id") and s.get("visible") is not False]
+        pixels = {}
         if (final and not handle.stop_requested and pre.counted_delivery and pre.goal.kind == "image"
                 and not pre.from_native_export and not pre.by_kind):
             candidates = set(pre.candidate_ids)
             urls = {s["url"] for s in visible if s["id"] in candidates and isinstance(s.get("url"), str)}
-            bad = await to_thread(_unreadable_outputs, urls)
+            bad, pixels = await to_thread(_inspect_outputs, urls)
             ctx.unreadable_images = bool(bad)
             if bad:
                 visible = [s for s in visible if not isinstance(s.get("url"), str) or s["url"] not in bad]
@@ -1304,16 +1329,31 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         if check_layers:
             layers = {s["id"]: (s["frame"], s["type"]) for s in visible
                       if all(isinstance(s.get(k), str) for k in ("id", "frame", "type"))}
-        checked = sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in visible},
-                               canvas_urls={str(s["id"]): s["url"] for s in visible if isinstance(s.get("url"), str)},
+        canvas_urls = {str(s["id"]): s["url"] for s in visible if isinstance(s.get("url"), str)}
+        checked = sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in visible}, canvas_urls=canvas_urls,
                                canvas_export_revisions=states, verified_text_ids=verified_ids, live_layers=layers,
                                unavailable_export_ids=unavailable, review_frames=review_frames)
+        if pixels:
+            # Count only receipt-matched placements, in delivery order. Keep all jobs for recheck.
+            seen = set()
+            distinct = []
+            for sid in checked.placed_ids:
+                key = pixels.get(canvas_urls.get(sid, ""))
+                if key is not None:
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                distinct.append(sid)
+            ctx.duplicate_images = len(distinct) < checked.placed
+            checked.placed_ids = distinct
+            checked.placed = len(distinct)
         # Only offer a read-only recheck if the same live URLs would otherwise
         # satisfy the entire request. A partial generation still needs the agent.
         if (offer_recheck and not handle.stop_requested and not checked.passed and pre.passed and not pre.failures
                 and not pre.from_native_export and not pre.by_kind and not pre.pending
                 and pre.goal.kind == "image" and pre.counted_delivery and pre.generated == pre.goal.count
-                and (ctx.unreadable_images or any(isinstance(s, dict) and s.get("visible") is False for s in shapes))):
+                and (ctx.unreadable_images or ctx.duplicate_images
+                     or any(isinstance(s, dict) and s.get("visible") is False for s in shapes))):
             files = {s["id"]: s["url"] for s in shapes if isinstance(s, dict)
                      and isinstance(s.get("id"), str) and isinstance(s.get("url"), str) and s["url"]}
             # An ID-only legacy receipt can't detect a replacement at the same ID.
@@ -1401,8 +1441,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             if (handle.stop_requested or not check.applies or not check.canvas_checked or not check.passed
                     or check.goal.kind != "image" or check.goal.count != n or check.generated != n or check.from_native_export):
                 return await finish(Stop(StopReason.STUCK, "self_check_failed", step=first_step), stopped_check=check)
-            note = (f"已重新核对，画布上可见本次生成的 {n} 张图。" if ctx.lang == "zh"
-                    else f"Canvas rechecked. Generated images visible: {n}.")
+            note = (f"已重新核对画布图层和本次生成的 {n} 张图的来源。" if ctx.lang == "zh"
+                    else f"Rechecked the canvas layers and sources for {n} generated images.")
             return await finish(Stop(StopReason.DONE, step=first_step), closing_reply=note, stopped_check=check)
         if resumed is None:
             from .shot_plan import run_plan_card
