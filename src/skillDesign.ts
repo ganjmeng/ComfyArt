@@ -24,15 +24,32 @@ export function designReview(source: string, files: string[]) {
   }
 }
 
-// Inline Markdown images only. Resolve against this installed bundle, never a URL or a basename.
+// Ignore examples in fenced blocks and inline code. Match both image embeds
+// and ordinary links to images, in document order, without rendering Markdown.
+function* localImageLinks(source: string) {
+  const link = /(?<!\\)\[[^\[\]\r\n]{0,256}\]\([ \t]*(?:<([^<>\r\n]{1,768})>|([^\s<>()]{1,768}))[ \t]*\)/g
+  let fence = ''
+  for (const line of source.split(/\r?\n/)) {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+    if (fence) {
+      if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = ''
+    } else if (marker) {
+      fence = marker[1]
+    } else if (line.includes('](')) {
+      const prose = line.replace(/`+[^`]*`+/g, '\n')
+      for (const match of prose.matchAll(link)) yield match[1] ?? match[2]
+    }
+  }
+}
+
+// Resolve against this installed bundle, never a URL or a basename.
 export function linkedDesignImages(source: string, images: Record<string, string>, documentPath = '') {
   const directory = documentPath.slice(0, documentPath.lastIndexOf('/') + 1)
   const paths = new Set<string>()
-  const inline = /!\[[^\]\r\n]{0,256}\]\([ \t]*(?:<([^<>\r\n]{1,768})>|([^\s<>()]{1,768}))[ \t]*\)/g
-  for (const match of source.matchAll(inline)) {
+  for (const target of localImageLinks(source)) {
     let path: string
     try {
-      path = decodeURIComponent(match[1] ?? match[2]).replace(/^\.\//, '')
+      path = decodeURIComponent(target).replace(/^\.\//, '')
     } catch {
       continue
     }
@@ -40,7 +57,7 @@ export function linkedDesignImages(source: string, images: Record<string, string
     if (path.length > 192 || /[:\\?#\x00-\x1f]/.test(path)) continue
     if (path.split('/').some(part => !part || part === '.' || part === '..')) continue
     if (Object.hasOwn(images, path)) paths.add(path)
-    if (paths.size === 6) break
+    if (paths.size === 12) break
   }
   return [...paths]
 }

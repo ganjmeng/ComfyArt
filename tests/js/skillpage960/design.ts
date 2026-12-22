@@ -105,3 +105,33 @@ while (swatchPage.has_more) {
   swatchContent += swatchPage.content
 }
 assert.equal(swatchContent, swatchBrief)
+
+const solImagePaths = Array.from({ length: 8 }, (_, i) => `assets/${i + 1}.png`)
+const solLinks = solImagePaths.map((imagePath, i) => `[Ink ${i + 1}](${imagePath})`)
+const readSol = await install({
+  'SKILL.md': [
+    'Lay out a pocket guide to leaf prints.',
+    ...solLinks.slice(0, 6),
+    '[Notes](assets/notes.md) [Repeat](./assets/1.png)',
+    '[Remote](https://example.com/assets/remote.png) [Parent](../assets/parent.png)',
+    'Type `[Inline](assets/inline.png)` in the example.',
+    '```md',
+    '[Fenced](assets/fenced.png)',
+    '```',
+    'Leave a clear gutter. '.repeat(200).trimEnd(),
+    ...solLinks.slice(6),
+  ].join('\n'),
+  'DESIGN.md': 'Match the margins in [Grid](assets/g.png).',
+  ...Object.fromEntries(solImagePaths.map((imagePath) => [imagePath, 'ink'])),
+  'assets/g.png': 'grid',
+  'assets/notes.md': 'notes',
+  'assets/remote.png': 'remote decoy',
+  'assets/parent.png': 'parent decoy',
+  'assets/inline.png': 'inline decoy',
+  'assets/fenced.png': 'fenced decoy',
+})
+const solFirstPage = await readSol()
+assert(solFirstPage.has_more)
+assert(!solFirstPage.content.includes(solLinks[6]))
+assert.deepEqual(solFirstPage.image_paths, solImagePaths)
+assert.deepEqual(solFirstPage.design_review?.image_paths, ['assets/g.png'])

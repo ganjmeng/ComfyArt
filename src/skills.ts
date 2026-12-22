@@ -1542,7 +1542,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   // Use the same bundle-relative links for SKILL.md and its guides. Index the
   // whole document on the first read without rewriting text or page offsets.
   const indexImages = async (fields: Record<string, unknown>, content: string, path = '') => {
-    if (range.offset || !content.includes('![')) return
+    if (range.offset || !content.includes('](')) return
     const paths = linkedDesignImages(content, await images(), path)
     while (paths.length) {
       const index = {
@@ -1584,7 +1584,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
       const fits = (candidate: typeof review) => skillReadFits({ ...base, design_review: candidate, content: ' '.repeat(1000) })
       if (fits(review)) {
         base.design_review = review
-        if (source.includes('![')) {
+        if (source.includes('](')) {
           const paths = linkedDesignImages(source, await images())
           const guidance = review.guidance + ' Preview relevant image_paths with skill(action="read", id, path) then view_canvas(skill_image). Use resources for more.'
           while (paths.length) {
