@@ -279,7 +279,9 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
     frames = {}
     pairs = []
     for shape in shapes[:300]:  # get_canvas browser batch limit
-        if not isinstance(shape, dict) or shape.get("type") != "ca-text" or shape.get("opacity") == 0:
+        if not isinstance(shape, dict) or shape.get("type") != "ca-text":
+            continue
+        if shape.get("opacity") == 0 or shape.get("transparent_ancestor"):
             continue
         frame, sid, name = shape.get("frame"), shape.get("id"), shape.get("name")
         if not all(isinstance(v, str) and v.strip() for v in (frame, sid, name)):
@@ -1228,6 +1230,8 @@ SPECS: dict[str, dict] = {
         "ids restricts shapes to matching IDs on that page. If next_offset is present, repeat with the "
         "same page and filters and offset=next_offset for more shapes. Restart after edits. "
         "opacity is the layer's own value (omitted when 1), not its rendered visibility. "
+        "For text, transparent_ancestor identifies a group or frame with opacity 0. "
+        "Check the intended layer and inspect the assembled artboard before delivery. "
         "Optional text_box_overlaps lists up to 8 pairs of nonzero-opacity text IDs with intersecting bounds in the "
         "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
