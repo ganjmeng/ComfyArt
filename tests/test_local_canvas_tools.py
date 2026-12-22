@@ -54,6 +54,28 @@ def _payload(data: dict) -> dict:
     return json.loads(_text(data))
 
 
+async def test_keep_visible_rejects_clipped_detail_before_placement(monkeypatch):
+    calls = []
+
+    async def place(action, fields, *_, **kwargs):
+        calls.append((action, fields))
+        return {"id": "shape:copy"}
+
+    monkeypatch.setattr(canvas, "submit_command", place)
+    place_image = canvas.TOOLS["place_image"]["handler"]
+    detail = dict(left=0.05, top=0.2, right=0.45, bottom=0.8)
+    args = dict(id="shape:src", frame="shape:dst", x=0, y=0, width=1000, height=1000,
+                crop=dict(left=0.1875, top=0, right=0.8125, bottom=1))
+    with pytest.raises(ValueError, match="keep_visible at left"):
+        await place_image({**args, "keep_visible": detail})
+    with pytest.raises(ValueError, match="ordered"):
+        await place_image({**args, "keep_visible": {**detail, "bottom": 0.2}})
+    assert not calls
+    args["crop"] = dict(left=0.05, top=0, right=0.675, bottom=1)
+    assert await place_image({**args, "keep_visible": detail}) == {"id": "shape:copy"}
+    assert calls == [("place_image", args)]
+
+
 async def test_text_rows_keep_label_unit_and_price_together(monkeypatch):
     from ComfyArt.bot.local_llm import cap_tool_result
 

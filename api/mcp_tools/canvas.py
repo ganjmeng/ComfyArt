@@ -55,6 +55,9 @@ _CROP_RECT = {
     "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
 }
 
+_IMAGE_EDGES = ("left", "top", "right", "bottom")
+_IMAGE_BOUNDS = _schema({e: {"type": "number", "minimum": 0, "maximum": 1} for e in _IMAGE_EDGES}, _IMAGE_EDGES)
+
 _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"])
 
 _GRADIENT_TYPES = ("linear", "radial")
@@ -491,9 +494,25 @@ def _text_box_overlaps(shapes: list) -> list[list[str]]:
     return pairs
 
 
+def _check_image_detail(crop, keep_visible):
+    """Check source coordinates before resolving the image or creating a layer."""
+    for name, box in (("crop", crop), ("keep_visible", keep_visible)):
+        if (not isinstance(box, dict) or box.keys() != set(_IMAGE_EDGES)
+                or not all(type(v) in (int, float) and 0 <= v <= 1 for v in box.values())
+                or box["left"] >= box["right"] or box["top"] >= box["bottom"]):
+            raise ValueError(f"{name} must be ordered normalized bounds inside the original image")
+    cut = [e for e in ("left", "top") if crop[e] > keep_visible[e]]
+    cut.extend(e for e in ("right", "bottom") if crop[e] < keep_visible[e])
+    if cut:
+        raise ValueError(f"Crop cuts into keep_visible at {', '.join(cut)}. "
+                         "Reframe the crop or change the layout to preserve the required detail.")
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
+        if action == "place_image" and "keep_visible" in args:
+            _check_image_detail(args.get("crop"), args.pop("keep_visible"))
         rows = args.pop("text_rows", False) if action == "get_canvas" else False
         if not isinstance(rows, bool):
             raise ValueError("text_rows must be a boolean")
@@ -1851,10 +1870,10 @@ SPECS: dict[str, dict] = {
         {"id": {"type": "string", "description": "Canvas image shape id or attached image id such as loose:0. Never a URL."},
          "skill_image": _SKILL_IMAGE,
          "frame": _PLACE["frame"], **_REGION,
-         "crop": _schema(
-             {edge: {"type": "number", "minimum": 0, "maximum": 1} for edge in ("left", "top", "right", "bottom")},
-             ["left", "top", "right", "bottom"],
-         )},
+         "crop": _IMAGE_BOUNDS,
+         "keep_visible": {**_IMAGE_BOUNDS, "description":
+             "Optional bounds of a required detail on the original, in the same normalized coordinates as crop. "
+             "Reject placement if the crop would cut into this region. Does not check later edits or overlays."}},
         ["frame", "x", "y", "width", "height", "crop"]),
     "export_artboard": _tool(
         "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "

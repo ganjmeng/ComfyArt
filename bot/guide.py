@@ -208,6 +208,8 @@ AGENT_GUIDE = (
     "If the connection is unclear, say so without assuming a defect. Mark obscured details as unverified. "
     "Before recommending a panel, if the overview is unclear, "
     "use a targeted view_canvas crop to check the actual pose or detail against the request. "
+    "When cropping around a required detail, pass its original normalized bounds as keep_visible to "
+    "place_image. If clipped, adjust the crop or layout, keeping those bounds intact. Verify the final view. "
     "For edits that must preserve a detail, inspect the same small artboard crop before and after editing "
     "when review is enabled. Keep max_px at least as large as the crop. crop_pixels compares actual 1x "
     "readbacks to the first matching crop this turn (baseline, changed, unchanged). Inspect changes for "
