@@ -7,7 +7,7 @@ import logging
 import os
 import re
 import time
-from itertools import groupby
+from itertools import groupby, islice
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -3366,14 +3366,18 @@ class LocalLlmProvider(AgentProvider):
         ran: list[int] = []
 
         viewed_canvas = loop.setdefault("viewed_canvas", set())
-        # Compression can remove a preview even before the screenshot cap does.
-        # Match the retained parts by identity, never by equal image bytes.
-        previews = loop.setdefault("canvas_previews", [])
+        # Only reuse a view if every image from its latest read still reaches
+        # the model. A thumbnail can outlive its full preview after pruning.
+        previews = loop.setdefault("canvas_previews", {})
         if previews:
-            retained = {id(part) for message in messages for part in _tool_image_parts(message) or ()
-                        if part.get("type") == "image_url"}
-            previews[:] = [(key, part) for key, part in previews if id(part) in retained]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+            newest = (id(part) for message in reversed(messages)
+                      for part in reversed(_tool_image_parts(message) or ())
+                      if part.get("type") == "image_url")
+            retained = set(islice(newest, loop.get("keep_screenshots", KEEP_SCREENSHOTS)))
+            for key, images in list(previews.items()):
+                if key not in viewed_canvas or any(id(part) not in retained for part in images):
+                    del previews[key]
+            viewed_canvas.intersection_update(previews)
         completed_implicit = (
             quote_item is None and (not gate.strict or gate.implicit_images)
             and run_for_plan is not None and bool(run_for_plan.confirmed_image_rows)
@@ -3738,20 +3742,17 @@ class LocalLlmProvider(AgentProvider):
                     line_key = next((ln.key for p_it, ln in zip(paid, quote.lines) if p_it is it), None)
                 loop.setdefault("submitted", set()).add(line_key or plan_key)
 
-        # All tools and batches share one screenshot cap. Only intersect:
-        # a retained screenshot must never restore a view invalidated by a write.
+        # Keep the exact parts together, including single-image responses
+        # when the source was already smaller than the requested thumbnail.
         for item, ch in zip(parsed, chunks):
             if ch:
                 messages.extend(ch)
-                for message in ch:
-                    parts = _tool_image_parts(message)
-                    if parts:
-                        key = _view_canvas_key(item["name"], item["args"])
-                        previews.extend((key, part) for part in parts if part.get("type") == "image_url")
-        keep = loop.get("keep_screenshots", KEEP_SCREENSHOTS)
-        if len(previews) > keep:
-            del previews[:len(previews) - keep]
-            viewed_canvas.intersection_update(key for key, _ in previews)
+                key = _view_canvas_key(item["name"], item["args"])
+                if key and key in viewed_canvas:
+                    images = [part for message in ch for part in _tool_image_parts(message) or ()
+                              if part.get("type") == "image_url"]
+                    if images:
+                        previews[key] = images
         if decision == "error":
             # Fail closed: no paid fallback after a quote or confirm failure.
             note = quote_error or "[error] quote failed"

@@ -785,3 +785,30 @@ async def test_answering_a_card_allows_fresh_pixels_for_the_same_artboard(monkey
                                           done=[], lang="en", skill_cache={}, llm_model="", viewed_canvas=seen)
         assert len(result) == (2 if i in (0, 2) else 1)
     assert views == 2
+
+
+async def test_canvas_pair_is_read_again_when_only_the_thumbnail_survives(monkeypatch):
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    turn = SimpleNamespace(chat_id="two-scales", user_text="", mcp_endpoint="unused")
+    loop = {"last_key": "", "repeat": 0, "cache_hits": 0, "gens": {}, "keep_screenshots": 2}
+    messages, calls = [], []
+
+    async def relay(session, endpoint, name, args):
+        calls.append(args["ids"][0])
+        count = 2 if "thumbnail_px" in args else 1
+        return "{}", ["data:image/png;base64,iVBORw0KGgo="] * count
+
+    async def emit(_):
+        pass
+
+    monkeypatch.setattr(provider, "_mcp_call_tool", relay)
+    pair = {"ids": ["shape:poster"], "thumbnail_px": 192}
+    for i, args in enumerate((pair, {"ids": ["shape:logo"]}, pair, pair)):
+        call = {"id": str(i), "function": {"name": "view_canvas", "arguments": json.dumps(args)}}
+        await provider._dispatch_tools(
+            [call], session=None, turn=turn, emit=emit, handle=TurnHandle(), messages=messages,
+            done=[], lang="en", skill_cache={}, loop=loop, gate=local_llm._PlanGate(turn.chat_id),
+            usage=None, llm_model="test",
+        )
+    assert calls == ["shape:poster", "shape:logo", "shape:poster"]
+    assert messages[-1]["content"] == _VIEW_CANVAS_UNCHANGED_NOTE["en"]
