@@ -189,14 +189,19 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
     const { a, b } = editor.getShapePageTransform(s)
     const rotate = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360
     const w = p.w * k, h = p.h * k
-    if (s.rotation && (p.stroke || p.transform !== 'none' || p.decoration !== 'none' ||
-      alphaOf(p.color) < 1 || [s, ...editor.getShapeAncestors(s.id)].some(layer => layer.opacity < 1))) {
+    // Canvas text uses one outline width for the entire layer, including rich runs.
+    const outline = p.stroke && /^#[0-9a-f]{6}$/i.test(p.stroke)
+      ? { color: hex(p.stroke), size: Math.max(1, p.size / 24) * k * PT_PER_IN }
+      : undefined
+    if ((p.stroke && !outline) || ((s.rotation || outline) && (
+      p.transform !== 'none' || p.decoration !== 'none' || alphaOf(p.color) < 1 ||
+      [s, ...editor.getShapeAncestors(s.id)].some(layer => layer.opacity < 1)))) {
       return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
     }
     return slide.addText(p.rich ? textRuns(p.rich, k) : p.text, {
       x: at.x + (at.w - w) / 2, y: at.y + (at.h - h) / 2, w, h, rotate,
       fontFace: p.font.split(',')[0].replace(/['"]/g, '').trim(), fontSize: p.size * k * PT_PER_IN,
-      charSpacing: p.letter * k * PT_PER_IN,
+      charSpacing: p.letter * k * PT_PER_IN, outline,
       color: hex(p.color), bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', fit: 'none', ...lineLayout(p, k, ctx),
     })
   }

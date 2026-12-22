@@ -85,3 +85,9 @@ Use the **Comment** tool to pin feedback on the canvas: click a point, or draw a
 Export a PNG of the same artboard as a reference. Open the editable PPTX on the presentation computer with the canvas fonts installed. Check line breaks and the gaps around Latin letters, punctuation and numbers in Chinese text.
 
 LibreOffice Impress can add spacing between Asian and Western text even when the file preserves the original spaces and letter spacing. If a line widens, check the paragraph's Asian typography settings and turn off automatic spacing between Asian and Western text for that paragraph. Keep an ODP copy for Impress and reopen it to check the result. Saving back to PPTX can bring the extra spacing back. For a fixed layout, share the PNG or an image-based PPTX alongside the editable file.
+
+### Check text outlines before presenting
+
+In the shared canvas tools, set `text_stroke` to a six-digit hex color such as `#202039`. Pass an empty string to clear the outline. Changing the layer's font size also changes the outline width.
+
+**PPT (editable text)** stores solid outlines on opaque text, including rotated text. Some layers with transparency or additional effects may export as images. LibreOffice Impress may omit text outlines when displaying the slides. If a title relies on its outline for contrast, check the slides on the presentation computer and save a **PPT (images)** copy for playback.
