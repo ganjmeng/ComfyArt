@@ -6,6 +6,7 @@ import threading
 import warnings
 from bisect import bisect_right
 from collections import deque
+from contextlib import contextmanager
 from fractions import Fraction
 from statistics import median
 
@@ -245,6 +246,29 @@ def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
 
 def animated_image(path: str, *, boundary=False, transient=False, count=8, start=0.0, end=None, at_s=None):
     """Inspect one playback cycle. Dispatch by signature, including APNG stored as .png."""
+    with _open_animation(path) as im:
+        if im is None:
+            return None
+        return _image_cycle(im, boundary, transient, count, start, end, at_s)
+
+
+def motion_preview(url: str) -> bool:
+    """Choose a review tool for a placed local file without sampling the whole clip."""
+    if not isinstance(url, str) or not url.startswith("/api/view?"):
+        return False
+    try:
+        path = view_path(url)
+        if path.lower().endswith(VIDEO_EXT):
+            return True
+        with _open_animation(path) as im:
+            return im is not None
+    except Exception:
+        # Preview advice is optional. A missing or unreadable file must not fail a completed job.
+        return False
+
+
+@contextmanager
+def _open_animation(path):
     with open(path, "rb") as source:
         header = source.read(30)
         if header.startswith((b"GIF87a", b"GIF89a")):
@@ -255,7 +279,8 @@ def animated_image(path: str, *, boundary=False, transient=False, count=8, start
               and header[20] & 2):
             fmt = "WEBP"
         else:
-            return None
+            yield None
+            return
         if source.seek(0, 2) > 64 * 1024 * 1024:
             raise ValueError("animated image exceeds 64 MiB")
         source.seek(0)
@@ -278,9 +303,7 @@ def animated_image(path: str, *, boundary=False, transient=False, count=8, start
                     raise ValueError("animated image exceeds 8,847,360 pixels")
                 if fmt == "WEBP" and im.size != (width, height):
                     raise ValueError("inconsistent WebP canvas")
-                if not im.is_animated:
-                    return None
-                return _image_cycle(im, boundary, transient, count, start, end, at_s)
+                yield im if im.is_animated else None
         except (EOFError, OSError, SyntaxError) as exc:
             raise ValueError(f"cannot decode animated {fmt}") from exc
 

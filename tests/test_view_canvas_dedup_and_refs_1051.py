@@ -719,3 +719,35 @@ def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
     receipt = json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh"))
     assert receipt == json.loads(normal)
     assert "未返回成品像素" in receipt["review_hint"]
+
+
+async def test_review_follows_motion_in_a_mixed_delivery(fresh_user_dir):
+    from PIL import Image
+    from ComfyArt.api.bot_media import motion_preview
+    from ComfyArt.api.mcp_tools.media import TOOLS
+    from test_bot_send import _video
+
+    clip = _video(fresh_user_dir)
+    folder = fresh_user_dir / "output"
+    still = "/api/view?filename=still.webp&type=output"
+    animation = "/api/view?filename=orbit.png&type=output"
+    frame = Image.new("RGB", (32, 32), "blue")
+    frame.save(folder / "still.webp")
+    frame.save(folder / "orbit.png", save_all=True, loop=1, duration=100,
+               append_images=[Image.new("RGB", frame.size, "white")])
+    assert not motion_preview("https://example.org" + animation)
+
+    def next_step(urls, raster=True):
+        row = {"status": "done", "placed": True, "shapes": ["shape:b", "shape:a"], "urls": urls}
+        if raster:
+            row["delivered_size"] = {"width": 32, "height": 32}
+        raw = json.dumps({"status": "done", "results": [row]})
+        return json.loads(local_llm._append_wait_refs_hint(raw, review=True)).get("review_next")
+
+    assert next_step([still])["name"] == "view_canvas"
+    assert next_step([clip], raster=False) == {"name": "view_video", "arguments": {"url": clip}}
+    assert next_step([still, animation], raster=False) is None  # no proof both sources were placed
+    step = next_step([still, animation])
+    assert step == {"name": "view_video", "arguments": {"url": animation}}
+    review = await TOOLS[step["name"]]["handler"](step["arguments"])
+    assert review["play_count"] == 1

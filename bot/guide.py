@@ -182,6 +182,8 @@ AGENT_GUIDE = (
     "If a brief flash is suspected, use view_video(url, transient=true) and compare the middle "
     "frame to both neighbors. A candidate alone neither proves a defect nor rules out others. "
     "For a seamless loop, check the transition with view_video(url, loop_boundary=true). "
+    "For animated images verify play_count (0 infinite, 1 plays once) against the requested repeat "
+    "behavior. Compare seam_timing_ms with the median for unexpected pauses. "
     "Compare the last and first frames against their neighbors for jumps in text, light and position. "
     "If a mark or gesture is too small to assess, check a view_video crop at the same times. "
     "Use each clip's displayed source_px. Check the full frame before treating a crop edge as missing content. "

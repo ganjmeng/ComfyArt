@@ -483,6 +483,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         return raw
     placed: list[str] = []
     images: list[str] = []
+    motion_url = None
     for item in data.get("results") or []:
         if not isinstance(item, dict):
             continue
@@ -493,11 +494,18 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         # A task ID can help identify a job but is not a preview target.
         shapes = item.get("shapes")
         size = item.get("delivered_size")
-        if (review and item.get("placed") is True and isinstance(shapes, list)
-                and isinstance(size, dict) and all(type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))):
-            for sid in shapes:
-                if isinstance(sid, str) and re.fullmatch(r"shape:\S+", sid) and sid not in images:
-                    images.append(sid)
+        if review and motion_url is None and item.get("placed") is True and isinstance(shapes, list):
+            targets = [s for s in shapes if isinstance(s, str) and re.fullmatch(r"shape:\S+", s)]
+            raster = isinstance(size, dict) and all(
+                type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))
+            urls = item.get("urls")
+            # A single source can have several shapes. For multiple sources only delivered_size
+            # confirms every URL has a placed asset. Never pair shapes and URLs by index.
+            if targets and isinstance(urls, list) and (len(urls) == 1 or raster):
+                from ..api.bot_media import motion_preview
+                motion_url = next((url for url in urls if motion_preview(url)), None)
+            if raster:
+                images.extend(s for s in targets if s not in images)
         raw_ids = shapes if isinstance(shapes, list) and shapes else (
             [item["id"]] if isinstance(item.get("id"), str) and item.get("id") else []
         )
@@ -524,26 +532,38 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         f"back panel, detail shot, or scene extension of this design, pass the placed shape id "
         f"(e.g. {placed[0]}) in arguments.refs so visual identity stays consistent."
     )
-    if images:
+    if motion_url is not None:
+        data["review_next"] = {"name": "view_video", "arguments": {"url": motion_url}}
+        guidance = (
+            " 如允许，先用 review_next 审片。其余动图和视频逐个看，静图分批看。"
+            "要求循环时检查 loop_boundary 与 play_count，1 表示只播一次。"
+            if lang == "zh" else
+            " If permitted, start with review_next. Check other clips separately and stills in batches. "
+            "For loops check loop_boundary and play_count. A count of 1 means a single play."
+        )
+    elif images:
         args: dict = {"ids": images[:6]}
         if len(images) > 1:
             args["contact_sheet"] = True
         data["review_next"] = {"name": "view_canvas", "arguments": args}
-        receipt_hint = data["review_hint"]
-        data["review_hint"] += (
+        guidance = (
             " 如允许且尚未看到成品，先用 review_next 只读核对简报。超过六张分批检查。"
             if lang == "zh" else
             " If permitted and not yet seen, use review_next to check the brief before reporting. "
             "Review remaining images in batches of up to six."
         )
-        # Never truncate an otherwise usable receipt to fit optional guidance.
-        suggested = json.dumps(data, ensure_ascii=False)
-        if len(suggested) <= TOOL_RESULT_CAP:
-            return suggested
-        if packed := _compact_wait_result(suggested):
-            return packed
-        del data["review_next"]
-        data["review_hint"] = receipt_hint
+    else:
+        return json.dumps(data, ensure_ascii=False)
+    receipt_hint = data["review_hint"]
+    data["review_hint"] += guidance
+    # Never truncate an otherwise usable receipt to fit optional guidance.
+    suggested = json.dumps(data, ensure_ascii=False)
+    if len(suggested) <= TOOL_RESULT_CAP:
+        return suggested
+    if packed := _compact_wait_result(suggested):
+        return packed
+    del data["review_next"]
+    data["review_hint"] = receipt_hint
     return json.dumps(data, ensure_ascii=False)
 
 
@@ -3140,8 +3160,8 @@ class LocalLlmProvider(AgentProvider):
                 elif name == "wait_generation":
                     result_text = await self._wait_stage_done(
                         session, turn.mcp_endpoint, args, llm_model, handle)
-                    result_text = _append_wait_refs_hint(
-                        result_text, lang, review=turn.user_text.startswith("[Review: ON]\n\n"),
+                    result_text = await asyncio.to_thread(
+                        _append_wait_refs_hint, result_text, lang, review=turn.user_text.startswith("[Review: ON]\n\n"),
                     )
                 else:
                     result_text, images = await self._mcp_call_tool(
