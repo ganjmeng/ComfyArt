@@ -239,7 +239,7 @@ AGENT_GUIDE = (
     "Check pixels_match_first per tile. Missing means unverified. Inspect differences before editing. "
     "Compare where distinctive parts attach relative to fixed landmarks, not screen coordinates. "
     "Separate visible conflicts from hidden or ambiguous details. "
-    "To compare readability at equal size, frame one subject per tile and set tile_width in pixels. "
+    "For equal viewing widths, set tile_width on a contact sheet. Omit tile_crops for whole designs. "
     "To compare requested publication crops of one design, repeat its id with different tile_crops. "
     "For area, compare width fraction times height fraction. When present, crop_area_percent and "
     "crop_margins_px measure the selected rectangle relative to its source even in a scaled preview. "

@@ -559,6 +559,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     assert cropped_key and cropped_key != key
     assert cropped_key != _view_canvas_key("view_canvas", {**cropped_args, "tile_crops": crops[::-1]})
 
+    preview_limit = 96
     requested_crops = []
     preview_metadata = {}
     sources = [
@@ -567,7 +568,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     ]
 
     async def render(action, options, *_, **kwargs):
-        assert action == "view_canvas" and options["max_px"] == 96
+        assert action == "view_canvas" and options["max_px"] == preview_limit
         shape, = options["ids"]
         if shape not in ids:
             return {}
@@ -596,6 +597,16 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     assert [(tile["source_width"], tile["source_height"]) for tile in result["tiles"]] == [
         (192, 96), (384, 192),
     ]
+    # Whole designs can be reviewed at a common viewing width without guessing crops.
+    whole = {**args, "tile_width": 64}
+    assert _view_canvas_key("view_canvas", whole) != key
+    preview_limit = 197
+    small = await view(whole)
+    preview_limit = 96
+    assert (small["width"], small["height"]) == (136, 36)
+    assert [(t["id"], t["width"], t["height"]) for t in small["tiles"]] == [(sid, 64, 32) for sid in ids]
+    assert all("crop" not in t and "pixels_match_first" not in t for t in small["tiles"])
+    assert not requested_crops
     original = sources[1]
     for metadata in ({}, {"source_width": 384, "source_height": 192}, {"id": ids[1]}, {"id": ids[1], "source_width": 384},
                      {**original, "source_width": True}, {**original, "source_height": 0},
@@ -612,7 +623,9 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     sources[1] = original
     with pytest.raises(ValueError, match="No preview"):
         await view({**args, "ids": ids + ["shape:missing"]})
-    for invalid in ({"crop": {}}, {"skill_image": {}}, {"ids": ids * 2}, {"ids": ["loose:0", ids[0]]}):
+    with pytest.raises(ValueError, match="skill_image alone"):
+        await view({**args, "skill_image": {}})
+    for invalid in ({"crop": {}}, {"ids": ids * 2}, {"ids": ["loose:0", ids[0]]}):
         with pytest.raises(ValueError, match="distinct"):
             await view({**args, **invalid})
     cropped = await view(cropped_args)
@@ -681,7 +694,7 @@ async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeyp
     assert [(t["width"], t["height"]) for t in result["tiles"]] == sizes
     assert (result["width"], result["height"]) == (136, 143)
     assert [(t["x"], t["y"]) for t in result["tiles"]] == [(2, 55), (70, 2)]
-    for invalid in ({**args, "tile_width": 64}, {**sized, "max_px": 130}, {**sized, "max_px": 142},
+    for invalid in ({**args, "tile_width": True}, {**sized, "max_px": 130}, {**sized, "max_px": 142},
                     {**sized, "tile_width": 97, "max_px": 1024}, {**sized, "contact_sheet": False}):
         with pytest.raises(ValueError):
             await view(invalid)

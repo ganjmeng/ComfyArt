@@ -153,7 +153,7 @@ def _validate_text_style(args: dict) -> None:
         raise ValueError("font_weight must be an integer from 1 to 1000")
 
 
-def _compose_sheet(previews, columns, side, sizes, tile_info):
+def _compose_sheet(previews, columns, side, sizes, tile_info, whole_width=None):
     images = []
     for i, (shape_id, data) in enumerate(previews):
         with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
@@ -161,7 +161,26 @@ def _compose_sheet(previews, columns, side, sizes, tile_info):
                 raise ValueError(f"Unexpected tile size for {shape_id}, expected {sizes[i]}")
             if not sizes and max(image.size) > side - 4:
                 raise ValueError("Canvas preview exceeded its requested size")
-            images.append(image.convert("RGBA"))
+            tile = image.convert("RGBA")
+            if whole_width:
+                # Use confirmed source proportions to avoid rounding twice on tall previews.
+                # For freeform shapes only the assembled PNG has a known aspect ratio.
+                info = tile_info[i]
+                w, h = info.get("source_width", tile.width), info.get("source_height", tile.height)
+                if whole_width > min(w, tile.width):
+                    raise ValueError(f"Reduce tile_width to avoid enlarging {shape_id}")
+                if abs(tile.width * h - tile.height * w) > max(w, h):
+                    w, h = tile.size  # A transformed placement can differ from its source.
+                target = _tile_size(w, h, whole_width)
+                if target[1] > tile.height:
+                    raise ValueError(f"Preview too short for {shape_id}. Increase max_px or reduce tile_width")
+                if tile.size != target:
+                    tile = tile.resize(target, Image.Resampling.LANCZOS)
+            images.append(tile)
+
+    if whole_width:
+        sizes = [tile.size for tile in images]
+        columns = _tile_columns(sizes, columns, side)
 
     # max_px is a ceiling. Keep the grid and two-pixel gutters, without
     # stretching small detail crops or changing whole-image sheet dimensions.
@@ -193,27 +212,22 @@ def _compose_sheet(previews, columns, side, sizes, tile_info):
             "_images": [{"data": base64.b64encode(buffer.getvalue()).decode("ascii"), "mime": "image/png"}]}
 
 
-def _tile_layout(crops, width, columns, limit):
-    if not crops or type(width) is not int or width < 1:
-        raise ValueError("tile_width requires tile_crops and a positive integer width")
-    max_columns = min(len(crops), limit // (width + 4))
-    if not max_columns:
-        raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
-    sizes = []
-    for crop in crops:
-        w, h = crop["width"], crop["height"]
-        if max(w, h) >= 2**53 or width > w:
-            raise ValueError("Use safe integer crop dimensions and do not enlarge the source crop")
-        # Keep the same order of operations as previewPixels for landscape crops.
-        height = max(1, int(h * (width / w) + 0.5))
-        sizes.append((width, height))
+def _tile_size(w, h, width):
+    if max(w, h) >= 2**53 or width > w:
+        raise ValueError("Use safe integer crop dimensions and do not enlarge the source crop")
+    # Keep the same order of operations as previewPixels for landscape crops.
+    return width, max(1, int(h * (width / w) + 0.5))
+
+
+def _tile_columns(sizes, columns, limit):
+    max_columns = min(len(sizes), limit // (sizes[0][0] + 4))
     # Keep the usual layout when possible. Tall crops may need more columns,
     # while wide crops may fit only when stacked.
     max_rows = limit // (max(h for _, h in sizes) + 4)
-    if max_rows * max_columns < len(crops):
+    if max_rows * max_columns < len(sizes):
         raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
-    min_columns = math.ceil(len(crops) / max_rows)
-    return sizes, min(max(columns, min_columns), max_columns)
+    min_columns = math.ceil(len(sizes) / max_rows)
+    return min(max(columns, min_columns), max_columns)
 
 
 def crop_measurements(sw, sh, x, y, width, height):
@@ -307,9 +321,18 @@ async def _contact_sheet(args, timeout):
     columns = 2 if len(ids) <= 4 else 3
     limit = min(limit, 2048)
     sizes = None
+    whole_width = None
     if "tile_width" in args:
-        sizes, columns = _tile_layout(crops, args["tile_width"], columns, limit)
-    side = limit // columns
+        width = args["tile_width"]
+        if type(width) is not int or not 1 <= width <= limit - 4:
+            raise ValueError("Use a positive integer tile_width that fits max_px with a 4px gutter")
+        if crops:
+            sizes = [_tile_size(c["width"], c["height"], width) for c in crops]
+            columns = _tile_columns(sizes, columns, limit)
+        else:
+            whole_width = width
+    # Whole shapes have unknown proportions until the editor returns their previews.
+    side = limit if whole_width else limit // columns
     previews = []
     tile_info = []
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
@@ -332,7 +355,7 @@ async def _contact_sheet(args, timeout):
             raise ValueError(f"No preview for {shape_id}")
         previews.append((shape_id, reply["png"]))
         tile_info.append(_tile_source(shape_id, reply, crops[i] if crops else None))
-    return await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, tile_info)
+    return await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, tile_info, whole_width)
 
 
 def thumbnail_request(args: dict) -> tuple[str, int, bool] | None:
@@ -1626,7 +1649,7 @@ SPECS: dict[str, dict] = {
              "source_width and source_height give the original size for tile_crops. Estimate positions "
              "relative to the tile, allowing for padding. No crop or skill_image. max_px at least 128."},
          "tile_width": {"type": "integer", "minimum": 1, "description":
-             "With tile_crops, preview each crop at this exact width in pixels, preserving aspect ratio. "
+             "On a contact sheet, preview each whole shape or tile_crops region at this exact pixel width. Preserves aspect ratio. "
              "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},
          "tile_crops": {"type": "array", "items": _schema(_CROP_RECT, list(_CROP_RECT)),
              "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
