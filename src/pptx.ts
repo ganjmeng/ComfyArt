@@ -2,11 +2,11 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import PptxGenJS from 'pptxgenjs'
 import { getColorValue, renderPlaintextFromRichText, type Box, type Editor, type TLFrameShape, type TLImageShape, type TLNoteShape, type TLShape, type TLShapeId } from 'tldraw'
 
-import { cssFamily } from './fontName'
+import { cssFamily, pptxFontFace, withFontFallback } from './fontName'
 import { alphaOf } from './palette'
 import { download } from './psd'
 import type { RichDoc } from './richText'
-import { artboardStyle } from './shapes/ArtboardShape'
+import { artboardStyle, exportImage } from './shapes/ArtboardShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 
@@ -30,7 +30,7 @@ function leaves(editor: Editor, ids: TLShapeId[]): TLShape[] {
   const out: TLShape[] = []
   const walk = (id: TLShapeId) => {
     const s = editor.getShape(id)
-    if (!s || s.meta.hidden) return
+    if (!s || s.meta.hidden || s.opacity === 0) return
     if (CONTAINERS.includes(s.type)) editor.getSortedChildIdsForParent(id).forEach(walk)
     else out.push(s)
   }
@@ -51,7 +51,11 @@ const dataUrl = (blob: Blob) => new Promise<string>((resolve) => {
 })
 
 const hex = (color: string) => color.replace('#', '').slice(0, 6).toUpperCase()
-const transparency = (color: string, opacity: number) => (1 - alphaOf(color) * opacity) * 100
+const transparency = (color: string, opacity = 1) => (1 - alphaOf(color) * opacity) * 100
+
+// pptxgenjs 4 writes fontFace directly into a double-quoted XML attribute.
+const slideFont = (font: string) => pptxFontFace(font)
+  .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number): PptxGenJS.TextProps[] {
   const paragraphs = doc.content ?? []
@@ -65,7 +69,7 @@ function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number): 
         text: n.type === 'hardBreak' ? '\n' : n.text ?? '',
         options: {
           color: hex(color), transparency: transparency(color, opacity),
-          ...(style.fontFamily ? { fontFace: String(style.fontFamily).replace(/['"]/g, '') } : {}),
+          ...(style.fontFamily?.trim() ? { fontFace: slideFont(style.fontFamily) } : {}),
           ...(size ? { fontSize: size * k * PT_PER_IN } : {}),
           ...(n.marks?.some((m) => m.type === 'bold') ? { bold: true } : {}),
           ...(n.marks?.some((m) => m.type === 'italic') ? { italic: true } : {}),
@@ -156,6 +160,22 @@ async function render(editor: Editor, ids: TLShapeId[], scale: number) {
   return dataUrl((await editor.toImage(ids, { format: 'png', scale, background: false })).blob)
 }
 
+// Frame masks are convex. Equal bounding boxes alone miss rounded corners.
+// A corner on an edge is inside, so flush text and shapes stay editable.
+function clipsBounds(mask: { x: number; y: number }[], bounds: Box) {
+  return bounds.corners.some(p => {
+    let side = 0
+    for (let i = 0; i < mask.length; i++) {
+      const a = mask[i], b = mask[(i + 1) % mask.length]
+      const cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+      if (Math.abs(cross) < 1e-7) continue
+      if (side && side !== Math.sign(cross)) return true
+      side = Math.sign(cross)
+    }
+    return false
+  })
+}
+
 // CSS centres the font metrics in each line. With exact point spacing, Impress places
 // the first baseline one fifth of an em above the end of the line. Keep the original
 // editable box and align its first line using the canvas font, independent of the glyphs.
@@ -164,7 +184,7 @@ function lineLayout(p: TextShape['props'], k: number, ctx: CanvasRenderingContex
   const pitch = p.size * p.line
   const points = k * PT_PER_IN
   ctx.save()
-  ctx.font = `${p.weight} ${p.size}px ${cssFamily(p.font)}`
+  ctx.font = `${p.weight} ${p.size}px ${withFontFallback(cssFamily(p.font))}`
   const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = ctx.measureText('Mg')
   ctx.restore()
   const baseline = (pitch + ascent - descent) / 2
@@ -174,10 +194,7 @@ function lineLayout(p: TextShape['props'], k: number, ctx: CanvasRenderingContex
   return { lineSpacing: pitch * points, margin: [0, 0, 0, top * points] }
 }
 
-async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, ctx: CanvasRenderingContext2D | null, ramps: Gradients) {
-  // Match the canvas: a group's opacity attenuates every descendant.
-  const opacity = editor.getShapeAncestors(s.id).reduce((value, parent) => value * parent.opacity, s.opacity)
-  if (opacity === 0) return
+async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, opacity: number, ctx: CanvasRenderingContext2D | null, ramps: Gradients) {
   if (s.rotation && s.type !== TEXT) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
     const asset = editor.getAsset((s as TLImageShape).props.assetId!)
@@ -208,7 +225,7 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
     }
     return slide.addText(p.rich ? textRuns(p.rich, k, p.color, opacity) : p.text, {
       x: at.x + (at.w - w) / 2, y: at.y + (at.h - h) / 2, w, h, rotate,
-      fontFace: p.font.split(',')[0].replace(/['"]/g, '').trim(), fontSize: p.size * k * PT_PER_IN,
+      fontFace: slideFont(p.font), fontSize: p.size * k * PT_PER_IN,
       charSpacing: p.letter * k * PT_PER_IN, outline,
       color: hex(p.color), transparency: transparency(p.color, opacity),
       bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', fit: 'none', ...lineLayout(p, k, ctx),
@@ -260,47 +277,51 @@ export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boo
     const [ox, oy] = [(SLIDE_W - w * k) / 2, (slideH - h * k) / 2]
     const place = (b: Box): Place => ({ x: ox + (b.x - x0) * k, y: oy + (b.y - y0) * k, w: b.w * k, h: b.h * k })
     const slide = pptx.addSlide()
+    const area = { x: ox, y: oy, w: w * k, h: h * k }
     if (!editable) {
-      slide.addImage({ data: await dataUrl((await editor.toImage(group, { format: 'png', scale, background: true })).blob), x: ox, y: oy, w: w * k, h: h * k })
+      const { blob } = await exportImage(editor, group, { format: 'png', scale, background: true })
+      slide.addImage({ data: await dataUrl(blob), ...area })
       continue
     }
     const frame = group.length === 1 ? editor.getShape(group[0]) : null
-    if (frame?.type === 'frame') {
-      const { fill } = artboardStyle(frame as TLFrameShape)
-      const color = fill && /^#[0-9a-f]{6}$/i.test(fill) ? hex(fill) : 'FFFFFF'
-      // The first frame defines the deck. Keep other aspect ratios inside their fitted bounds.
-      if (color !== 'FFFFFF' && (ox > 1e-6 || oy > 1e-6)) {
-        slide.addShape(pptx.ShapeType.rect, {
-          x: ox, y: oy, w: w * k, h: h * k, fill: { color }, line: { type: 'none' },
+    if (frame?.type === 'frame' && !frame.meta.hidden && frame.opacity > 0) {
+      slide.background = { color: 'FFFFFF' }
+      const { fill, stroke, radius } = artboardStyle(frame as TLFrameShape)
+      // Fit the backdrop to this board only. The deck's aspect ratio comes from slide one.
+      if (fill && alphaOf(fill) === 1 && !stroke && !radius && ox < 1e-6 && oy < 1e-6) {
+        slide.background = { color: hex(fill) }
+      } else if (fill || stroke || radius) {
+        const color = fill || '#FFFFFF'
+        const r = Math.max(0, Math.min(radius ?? 0, w / 2, h / 2))
+        slide.addShape(r ? pptx.ShapeType.roundRect : pptx.ShapeType.rect, {
+          ...area,
+          fill: { color: hex(color), transparency: transparency(color) },
+          line: stroke ? { color: hex(stroke), transparency: transparency(stroke), width: k * PT_PER_IN } : { type: 'none' },
+          ...(r ? { rectRadius: r * k } : {}),
         })
-      } else {
-        slide.background = { color }
       }
     }
-    // PowerPoint clips at the slide, not the fitted frame. Keep the native
-    // objects intact and cover only margins reached by overhanging artwork.
-    const margins = frame?.type === 'frame' && (ox > 1e-6 || oy > 1e-6)
-    let left = false, right = false, top = false, bottom = false
     for (const s of leaves(editor, group)) {
-      const at = place(editor.getShapePageBounds(s)!)
-      await addObject(editor, pptx, slide, s, at, k, scale, ctx, ramps)
-      if (!margins) continue
-      const paint = s.type === VECTOR ? (s as VectorShape).props : null
-      const edge = paint?.stroke ? paint.strokeWidth * k / 2 : 0
-      left ||= at.x - edge < ox - 1e-6
-      right ||= at.x + at.w + edge > SLIDE_W - ox + 1e-6
-      top ||= at.y - edge < oy - 1e-6
-      bottom ||= at.y + at.h + edge > slideH - oy + 1e-6
+      // Check ancestors even when a child was selected directly. Never embed
+      // a hidden original or its cropped pixels in the presentation.
+      const parents = editor.getShapeAncestors(s.id)
+      const opacity = parents.reduce((value, parent) => value * parent.opacity, s.opacity)
+      if (!opacity || parents.some(parent => parent.meta.hidden)) continue
+      const bounds = editor.getShapePageBounds(s)
+      if (!bounds) continue
+      const mask = editor.getShapeMask(s)
+      if (mask) {
+        const visible = editor.getShapeMaskedPageBounds(s)
+        if (!visible || visible.w <= 0 || visible.h <= 0) continue
+        if (clipsBounds(mask, bounds)) {
+          // A slide crop still embeds the original asset. Render only the visible pixels.
+          const { blob } = await editor.toImage([s.id], { format: 'png', scale, background: false, bounds: visible, padding: 0 })
+          slide.addImage({ data: await dataUrl(blob), ...place(visible) })
+          continue
+        }
+      }
+      await addObject(editor, pptx, slide, s, place(bounds), k, scale, opacity, ctx, ramps)
     }
-    const cover = (side: string, x: number, y: number, w: number, h: number) => {
-      slide.addShape(pptx.ShapeType.rect, {
-        objectName: `Artboard margin (${side})`, x, y, w, h, fill: { color: 'FFFFFF' }, line: { type: 'none' },
-      })
-    }
-    if (ox > 1e-6 && left) cover('left', 0, 0, ox, slideH)
-    if (ox > 1e-6 && right) cover('right', SLIDE_W - ox, 0, ox, slideH)
-    if (oy > 1e-6 && top) cover('top', 0, 0, SLIDE_W, oy)
-    if (oy > 1e-6 && bottom) cover('bottom', 0, slideH - oy, SLIDE_W, oy)
   }
   const data = (await pptx.write({ outputType: 'uint8array' })) as Uint8Array
   download(new Blob([finishSlides(data, ramps) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${name}.pptx`)

@@ -1,4 +1,4 @@
-import { cssFamily, fontFamilyFromFilename } from '../../src/fontName.ts'
+import { cssFamily, fontFamilyFromFilename, pptxFontFace, withFontFallback } from '../../src/fontName.ts'
 
 const families: [string, string][] = [
   ['Arial', '"Arial"'],
@@ -32,3 +32,20 @@ const filename = Object.fromEntries(files.map(([input, want]) => {
 }))
 
 console.log(JSON.stringify({ family, filename }))
+
+const pptxFaces: [string, string][] = [
+  ['  , "Comic Sans MS" , Arial, cursive', 'Comic Sans MS'],
+  [" 'Han, SC' , sans-serif", 'Han, SC'],
+  ['serif', 'Times New Roman'],
+  ['sans-serif', 'Arial'],
+  ['monospace', 'Courier New'],
+]
+
+for (const [input, want] of pptxFaces) {
+  const got = pptxFontFace(input)
+  if (got !== want) throw new Error(`pptxFontFace(${JSON.stringify(input)}) = ${JSON.stringify(got)}, want ${JSON.stringify(want)}`)
+}
+
+const display = (name: string) => withFontFallback(cssFamily(name))
+if (!display('Georgia').endsWith(', serif') || display('Georgia, sans-serif') !== '"Georgia", sans-serif'
+    || display('"Han, SC"') !== '"Han, SC"') throw new Error('Font fallback changed the requested stack')

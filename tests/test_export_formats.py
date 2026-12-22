@@ -31,6 +31,7 @@ def exported(tmp_path_factory):
     for (w, h), c in COLORS.items():
         Image.new("RGB", (w, h), c).save(fix / f"{w}x{h}.png")
         Image.new("RGB", (w, h), c).save(fix / f"{w}x{h}.jpg", quality=90)
+    Image.new("RGB", (2400, 400), (35, 69, 103)).save(fix / "2400x400.png")
     bundle = base / "run.mjs"
     # Offline PATH, but keep `node` resolvable. rolldown's shebang is `#!/usr/bin/env node`, and
     # node_ready() is true when node lives outside /usr/bin (nvm, exec-daemon) (#804).
@@ -160,7 +161,8 @@ def test_pptx_editable_text_keeps_text_runs(exported):
         assert z.testzip() is None
         names = z.namelist()
         assert [n for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)] == ["ppt/slides/slide1.xml", "ppt/slides/slide2.xml"]
-        assert [n for n in names if n.startswith("ppt/media/") and not n.endswith("/")] == []  # nothing rasterized
+        (clip,) = [n for n in names if n.startswith("ppt/media/") and not n.endswith("/")]
+        assert Image.open(io.BytesIO(z.read(clip))).size == (2400, 400)
         slide = ET.fromstring(z.read("ppt/slides/slide1.xml"))
         square = ET.fromstring(z.read("ppt/slides/slide2.xml"))
     assert slide.find(".//{*}bg//{*}srgbClr").get("val") == "172A46"
@@ -171,25 +173,21 @@ def test_pptx_editable_text_keeps_text_runs(exported):
     actual = [int(off.get("x")), int(off.get("y")), int(ext.get("cx")), int(ext.get("cy"))]
     assert actual == [round(px * 13.333 / 800 * EMU) for px in (400, 250, 400, 100)]
     # The solid frame background stays behind the editable artwork.
-    rect, artwork, *guards = square.findall(".//{*}sp/{*}spPr")
+    (rect,) = square.findall(".//{*}sp/{*}spPr")
     assert rect.find(f"{a}solidFill/{a}srgbClr").get("val") == "DEFABC"
     pos, size = rect.find(f"{a}xfrm/{a}off"), rect.find(f"{a}xfrm/{a}ext")
     assert abs(int(pos.get("x")) / EMU - 13.333 / 8) < 0.001 and int(pos.get("y")) == 0
     assert int(size.get("cx")) == int(size.get("cy")) == round(13.333 * 0.75 * EMU)
-    assert artwork.find(f"{a}prstGeom").get("prst") == "ellipse"
-    left = int(pos.get("x"))
-    right = left + int(size.get("cx"))
-    slide_width = round(13.333 * EMU)
-    assert len(guards) == 2
-    for guard, (x, width) in zip(guards, [(0, left), (right, slide_width - right)]):
-        assert guard.find(f"{a}prstGeom").get("prst") == "rect"
-        fill = guard.find(f"{a}solidFill/{a}srgbClr")
-        assert fill.get("val") == "FFFFFF" and fill.find(f"{a}alpha") is None
-        assert guard.find(f"{a}ln/{a}solidFill") is None
-        offset = guard.find(f"{a}xfrm/{a}off")
-        extent = guard.find(f"{a}xfrm/{a}ext")
-        assert abs(int(offset.get("x")) - x) <= 1 and int(offset.get("y")) == 0
-        assert abs(int(extent.get("cx")) - width) <= 1 and extent.get("cy") == size.get("cy")
+    # One raster clipped to the fitted square. No oversize artwork behind white guards.
+    (picture,) = square.findall(".//{*}pic/{*}spPr")
+    crop = picture.find(f"{a}xfrm")
+    assert crop.find(f"{a}off").get("x") == pos.get("x")
+    assert int(crop.find(f"{a}off").get("y")) == pytest.approx(int(size.get("cy")) / 6, abs=1)
+    assert crop.find(f"{a}ext").get("cx") == size.get("cx")
+    assert int(crop.find(f"{a}ext").get("cy")) == pytest.approx(int(size.get("cy")) / 6, abs=1)
+    (call,) = [c for c in data["toImageCalls"] if c["ids"] == ["shape:bleed"]]
+    assert call["bounds"] == {"x": 0, "y": 2000, "w": 600, "h": 100}
+    assert call["padding"] == 0 and not call["background"]
     runs = slide.findall(f".//{a}r")
     assert [r.find(f"{a}t").text for r in runs] == ["Hello ", "可编辑文字", " mixed", "第二段", "AI 设计 · 排版", "Next"]
     rpr = runs[0].find(f"{a}rPr")
@@ -206,7 +204,7 @@ def test_pptx_editable_text_keeps_text_runs(exported):
     ]
     # The editor multiplies the layer and group opacity (both 50%) with each paint.
     assert slide.find(f".//{{*}}spPr/{a}solidFill/{a}srgbClr[@val='FF0000']/{a}alpha[@val='25000']") is not None
-    assert slide.find(f".//{a}ln/{a}solidFill/{a}srgbClr[@val='112233']/{a}alpha[@val='13000']") is not None
+    assert slide.find(f".//{a}ln/{a}solidFill/{a}srgbClr[@val='112233']/{a}alpha[@val='12549']") is not None
     # the solid rect stays a native shape, not a picture
     assert [g.get("prst") for g in slide.findall(f".//{a}prstGeom")] == ["rect", "rect", "rect"]
     assert slide.find(".//{http://schemas.openxmlformats.org/presentationml/2006/main}pic") is None

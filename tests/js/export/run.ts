@@ -72,20 +72,28 @@ const editor = {
     rotation: 0, opacity: id === 'shape:translucent' || id === 'shape:r1' ? 0.5 : 1, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
   // The rich title inherits a quarter turn. Only its page bounds swap axes.
   getShapePageTransform: (s: { id: string }) => s.id === 'shape:t1' ? { a: 0, b: -1 } : { a: 1, b: 0 },
-  getShapePageBounds: (ref: string | { id: string }) => { const s = shapes[typeof ref === 'string' ? ref : ref.id]; return { x: s.x, y: s.y, w: s.w, h: s.h, maxX: s.x + s.w, maxY: s.y + s.h } },
+  getShapeMask: (s: { id: string }) => s.id === 'shape:bleed'
+    ? [{ x: 0, y: 1900 }, { x: 600, y: 1900 }, { x: 600, y: 2500 }, { x: 0, y: 2500 }] : undefined,
+  getShapeMaskedPageBounds: () => ({ x: 0, y: 2000, w: 600, h: 100 }),
+  getShapePageBounds: (ref: string | { id: string }) => {
+    const { x, y, w, h } = shapes[typeof ref === 'string' ? ref : ref.id]
+    const maxX = x + w, maxY = y + h
+    return { x, y, w, h, maxX, maxY, corners: [{ x, y }, { x: maxX, y }, { x: maxX, y: maxY }, { x, y: maxY }] }
+  },
   getShapeAncestors: (ref: string | { id: string }) => {
     const id = typeof ref === 'string' ? ref : ref.id
-    if (id === 'shape:r1') return [{ rotation: 0, opacity: 0.5 }]
-    return id === 'shape:rotated-parent' ? [{ rotation: Math.PI / 4, opacity: 1 }] : []
+    if (id === 'shape:r1') return [{ meta: {}, rotation: 0, opacity: 0.5 }]
+    return id === 'shape:rotated-parent' ? [{ meta: {}, rotation: Math.PI / 4, opacity: 1 }] : []
   },
   getSelectedShapeIds: () => [],
   getDocumentSettings: () => ({ name: 'Export: test/1' }),
   getSortedChildIdsForParent: (id: string) => children[id] ?? [],
-  toImage: async (ids: string[], o: { format: string; scale: number; pixelRatio?: number }) => {
+  toImage: async (ids: string[], o: { format: string; scale: number; pixelRatio?: number; bounds?: { w: number; h: number } }) => {
     toImageCalls.push({ ids, ...o })
     const s = shapes[ids[0]]
     if (o.format === 'svg') return { blob: new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${s.w}" height="${s.h}" viewBox="0 0 ${s.w} ${s.h}"><rect width="${s.w}" height="${s.h}" fill="#1e3cc8"/></svg>`], { type: 'image/svg+xml' }), width: s.w, height: s.h }
-    const [width, height] = [s.w * o.scale, s.h * o.scale]
+    const { w, h } = o.bounds ?? s
+    const [width, height] = [w * o.scale, h * o.scale]
     const pixelRatio = o.pixelRatio ?? 2
     const ext = o.format === 'jpeg' ? 'jpg' : 'png'
     const bytes = readFileSync(path.join(fix, `${width * pixelRatio}x${height * pixelRatio}.${ext}`))

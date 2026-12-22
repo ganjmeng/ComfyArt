@@ -5,16 +5,36 @@ import StarterKit from '@tiptap/starter-kit'
 import { useEffect, type CSSProperties } from 'react'
 import { atom } from 'tldraw'
 
+import { cssFamily, withFontFallback } from './fontName'
+
 export type RichDoc = JSONContent
 
 export const richEditorAtom = atom<RichEditor | null>('rich text editor', null)
 export const richVersionAtom = atom('rich text version', 0)
 
+// Only change the rendered style. A fallback must never become the user's
+// stored font selection just because a different machine opened the file.
+const DisplayFontFamily = FontFamily.extend({
+  addGlobalAttributes() {
+    const groups = this.parent?.() ?? []
+    for (const { attributes } of groups) {
+      const family = attributes.fontFamily
+      const render = family?.renderHTML
+      if (!family || !render) continue
+      family.renderHTML = attrs => {
+        const css = typeof attrs.fontFamily === 'string' ? cssFamily(attrs.fontFamily) : ''
+        return render({ ...attrs, fontFamily: withFontFallback(css) })
+      }
+    }
+    return groups
+  },
+})
+
 const EXTENSIONS = [
   StarterKit.configure({ heading: false, blockquote: false, codeBlock: false, code: false, horizontalRule: false, bulletList: false, orderedList: false, listItem: false, listKeymap: false, link: false, trailingNode: false }),
   TextStyle,
   Color,
-  FontFamily,
+  DisplayFontFamily,
   FontSize,
 ]
 
@@ -104,7 +124,7 @@ function markStyle(marks: JSONContent['marks']): CSSProperties {
     if (m.type === 'strike') style.textDecoration = [style.textDecoration, 'line-through'].filter(Boolean).join(' ')
     if (m.type === 'textStyle') {
       if (m.attrs?.color) style.color = m.attrs.color
-      if (m.attrs?.fontFamily) style.fontFamily = m.attrs.fontFamily
+      if (m.attrs?.fontFamily) style.fontFamily = withFontFallback(cssFamily(m.attrs.fontFamily))
       if (m.attrs?.fontSize) style.fontSize = m.attrs.fontSize
     }
   }
