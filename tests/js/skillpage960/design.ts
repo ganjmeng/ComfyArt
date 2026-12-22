@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { strToU8, zipSync } from 'fflate'
-import { importZip, skillTool } from '../../../src/skills'
+import { importZip, saveSkill, skillTool } from '../../../src/skills'
 import { setLang } from '../i18n_stub'
 import { files as disk } from './comfy_stub'
 
@@ -171,4 +171,34 @@ assert.equal(saved.design_review.text, designSave.design.spec)
 for (const role of ['checklist', 'handoff'] as const) {
   const file: any = await skillTool({ action: 'read', id: created.id, path: saved.design_review[role] })
   assert.equal(file.content, designSave.design[role])
+}
+
+// A failed revision must not leave the next run using two different briefs.
+const bundle = (plant: string) => ({
+  id: 'botanical-guide', name: 'Field notes', custom: true,
+  instructions: `Use ![Leaf](${plant}.png)`,
+  files: { 'DESIGN.md': `Match ${plant}`, 'design-contract.md': `Check ${plant}` },
+  images: { [plant + '.png']: plant },
+})
+const fern = bundle('fern'), oak = bundle('oak')
+await saveSkill(fern)
+const contract = `comfyart/skills/${fern.id}/files/design-contract.md`
+const original = Object.getOwnPropertyDescriptor(disk, contract)!
+Object.defineProperty(disk, contract, {
+  get: () => original.value,
+  set() {
+    Object.defineProperty(disk, contract, original)
+    throw new Error('Interrupted checklist update')
+  },
+})
+await assert.rejects(saveSkill(oak), /Interrupted checklist update/)
+for (const expected of [fern, oak]) {
+  if (expected === oak) await saveSkill(oak)
+  const request = { action: 'read', id: expected.id }
+  const page: any = await skillTool(request)
+  assert.equal(page.instructions, expected.instructions)
+  assert.deepEqual(page.image_paths, Object.keys(expected.images))
+  assert.equal(page.design_review.text, expected.files['DESIGN.md'])
+  const checklist: any = await skillTool({ ...request, path: 'design-contract.md' })
+  assert.equal(checklist.content, expected.files['design-contract.md'])
 }

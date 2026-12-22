@@ -1007,64 +1007,93 @@ export async function loadListedSkills(): Promise<Skill[]> {
   return listedSkills(await loadSkills())
 }
 
-export async function saveSkill(skill: Skill) {
+function skillResources(skill: Skill) {
+  const files = new Map([['images.json', JSON.stringify(skill.images ?? {})]])
+  if (skill.learned) files.set('learned.json', JSON.stringify(skill.learned))
+  for (const [path, text] of Object.entries(skill.files ?? {})) files.set(`files/${path}`, text)
+  return files
+}
+
+export function saveSkill(skill: Skill) {
+  return withSkillWrite(() => persistSkill(skill))
+}
+
+async function persistSkill(skill: Skill) {
   const paths = await listFiles(skill.id)
-  const current = paths.includes('SKILL.md') ? await readSkill(skill.id, paths) : null
+  const installed = new Set(paths)
+  const current = installed.has('SKILL.md') ? await readSkill(skill.id, paths) : null
   const definition = `${skill.id}/SKILL.md`
   const markdown = toMarkdown(skill)
-  const files = skill.files ?? {}
-  const resources: [string, string][] = [['images.json', JSON.stringify(skill.images ?? {})]]
-  if (skill.learned) resources.push(['learned.json', JSON.stringify(skill.learned)])
-  for (const [path, content] of Object.entries(files)) resources.push([`files/${path}`, content])
-
-  if (current) {
-    await write(`${skill.id}/versions/${Date.now()}.json`, JSON.stringify(current))
-    await write(definition, markdown)
+  const previous = current ? skillResources(current) : new Map<string, string>()
+  const changes = new Map<string, string | null>(skillResources(skill))
+  for (const path of paths) {
+    if (path.startsWith('files/') && !changes.has(path)) changes.set(path, null)
   }
-  const staged: string[] = []
+  if (current) {
+    let time = Date.now()
+    while (installed.has(`versions/${time}.json`)) time++
+    await write(`${skill.id}/versions/${time}.json`, JSON.stringify(current))
+  }
+
+  const touched: string[] = []
   let publishing = false
   try {
-    for (const [path, content] of resources) {
+    for (const [path, content] of changes) {
+      if (previous.get(path) === content && installed.has(path)) continue
       const location = `${skill.id}/${path}`
-      if (!current && !paths.includes(path)) staged.push(location)
-      await write(location, content)
+      // Record before sending: the server may write a file and lose its reply.
+      if (current || !installed.has(path)) touched.push(path)
+      if (content === null) await remove(location)
+      else await write(location, content)
     }
-    for (const p of paths.filter((p) => p.startsWith('files/') && !(p.slice(6) in files))) await remove(`${skill.id}/${p}`)
-    if (!current) {
-      // The library lists a new skill as soon as its definition exists.
-      publishing = true
-      await write(definition, markdown)
-    }
+    // Publish the brief only after its references and review criteria are ready.
+    publishing = true
+    await write(definition, markdown)
   } catch (error) {
-    if (!current) {
-      const stored = publishing ? await read(definition).catch(() => undefined) : null
+    if (publishing) {
+      const stored = await read(definition).catch(() => undefined)
       if (stored === markdown) return
-      if (stored === null) await Promise.allSettled(staged.map(remove))
+      if (stored === undefined || (!current && stored !== null)) throw error
+    }
+    // Best effort when the store is reachable. Don't replace an intervening edit.
+    // Keep the version snapshot even when a resource cannot be restored.
+    for (const path of touched.reverse()) {
+      const location = `${skill.id}/${path}`
+      try {
+        if (await read(location) !== changes.get(path)) continue
+        const original = previous.get(path)
+        if (installed.has(path) && original !== undefined) await write(location, original)
+        else if (!installed.has(path)) await remove(location)
+      } catch {
+        // Continue restoring the other files and surface the original save error.
+      }
     }
     throw error
   }
 }
 
-let pendingSkillCreation = Promise.resolve()
-function withSkillCreation<T>(work: () => Promise<T>): Promise<T> {
-  // Keep ID allocation and publication together, including across tabs on the same origin.
+let pendingSkillWrite = Promise.resolve()
+function withSkillWrite<T>(work: () => Promise<T>): Promise<T> {
+  // Serialize publication and recovery with ID allocation, including across same-origin tabs.
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
   if (locks) return locks.request('comfyart-personal-skill-creation', work)
-  const result = pendingSkillCreation.then(work)
-  pendingSkillCreation = result.then(() => undefined, () => undefined)
+  const result = pendingSkillWrite.then(work)
+  pendingSkillWrite = result.then(() => undefined, () => undefined)
   return result
 }
 
 export function createSkill(skill: Skill): Promise<Skill> {
-  return withSkillCreation(async () => {
+  return withSkillWrite(async () => {
     const created = { ...skill, id: await freeSkillId(skill.id) }
-    await saveSkill(created)
+    await persistSkill(created)
     return created
   })
 }
 
-export async function deleteSkill(id: string) {
-  for (const p of await listFiles(id)) await remove(`${id}/${p}`)
+export function deleteSkill(id: string) {
+  return withSkillWrite(async () => {
+    for (const p of await listFiles(id)) await remove(`${id}/${p}`)
+  })
 }
 
 export async function listVersions(id: string): Promise<SkillVersion[]> {
@@ -1206,7 +1235,7 @@ export async function importEntries(all: SkillEntry[], fallbackName = '', opts: 
     else if (IMAGE_FILE.test(path)) imageEntries.push([path, e])
     else skipped.push(path)
   }
-  return withSkillCreation(async () => {
+  return withSkillWrite(async () => {
     // Strict imports allocate a new ID. Managed folders may update a personal skill.
     const id = opts.strict || RESERVED_SKILL_IDS.has(preferredId) ? await freeSkillId(preferredId) : preferredId
     const images: Record<string, string> = {}
@@ -1215,7 +1244,7 @@ export async function importEntries(all: SkillEntry[], fallbackName = '', opts: 
       images[path] = await uploadSkillImage(e.file instanceof File ? e.file : new File([e.file], name), id)
     }
     const skill: Skill = { id, name: parsed.name || folder || id, ...(parsed.description ? { description: parsed.description } : {}), instructions: parsed.instructions, files: extra, images, custom: true }
-    await saveSkill(skill)
+    await persistSkill(skill)
     return { skill, skipped }
   })
 }
