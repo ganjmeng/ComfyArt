@@ -978,9 +978,35 @@ def _requested_export_sizes(text: str, goal: sc_mod.Goal) -> list[tuple[int, int
     return sizes if len(set(sizes)) > 1 else []
 
 
+# Require an explicit split. A spread, a mockup showing both sides and an
+# instruction to use the back as reference can all legitimately be one PNG.
+_SEPARATE_SIDES = re.compile(
+    r"^(?:[把将將]?\s*(?:正[反背][两兩]?面|正面\s*(?:和|[与與]|及|、)\s*[背反]面)\s*"
+    r"(?:分[别別开開]|各)\s*(?:[为為成]\s*)?(?:一[张張份]\s*)?png(?![a-z0-9])"
+    r"|(?:the\s+)?front\s+(?:and|&)\s+(?:the\s+)?back\s+as\s+separate\s+pngs\b"
+    r"|(?:a|one)\s+png\s+for\s+each\s+side\b(?:\s+of\s+the\s+[\w-]+)?\s*[,，:]\s*"
+    r"front\s+(?:and|&)\s+back\b)",
+    re.I,
+)
+
+
+def _separate_side_exports(text: str) -> bool:
+    clauses = sc_mod._export_clauses(sc_mod._delivery_scope(text))
+    if len(clauses) != 1 or sc_mod._CANVAS_REFERENCE.search(clauses[0]):
+        return False
+    clause = clauses[0].strip()
+    return bool(_SEPARATE_SIDES.match(clause) and not re.search(r"\b(?:or|instead)\b|或|改[为為]", clause, re.I))
+
+
 def _check_delivery(text, blocks, canvas_ids=None, **evidence) -> sc_mod.SelfCheck:
     check = sc_mod.check(text, blocks, canvas_ids, **evidence)
-    if not check.from_native_export or check.artboard_exports or not check.goal or check.text_replacements:
+    if not check.from_native_export or not check.goal:
+        return check
+    if check.goal.count == 1 and not check.goal.reviewed and _separate_side_exports(text):
+        # For unnamed boards the base check already retains every eligible
+        # receipt. Count distinct current frames, never calls or generated images.
+        check.goal.count = 2
+    if check.artboard_exports or check.text_replacements:
         return check
     sizes = _requested_export_sizes(text, check.goal)
     if not sizes:
@@ -1677,14 +1703,15 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 hint = ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
                         "用用户的语言简短回复，遵循用户指定的回复格式、长度和必答内容，依据实际结果回答。若指定了格式，只输出所要求的内容，不另加导出确认、前言或结语。"
                         "原生导出不套用生成后的审图、完成摘要和下一步建议模板。"
-                        "无需再调用 get_canvas 或重复导出。应用会核对画板修订。"
+                        "无需再调用 get_canvas 或重复导出同一版本。分开交付时，继续导出其余已准备好的画板。应用会核对画板修订。"
                         "有未完成或不确定的事项时，继续处理或询问用户。" if ctx.lang == "zh" else
                         "Check the saved PNG against the requested dimensions, count and all deliverables. "
                         "If all are satisfied, reply briefly in the user's language, following their requested format, "
                         "length and required details. Ground the reply in actual results. If a format is specified, give only "
                         "the requested content, without a separate export confirmation, preamble or sign-off. Skip the post-generation "
                         "review, Done and next-step template for native exports. Do not call get_canvas "
-                        "or export again. The app checks the artboard revision. Otherwise continue or ask.")
+                        "or repeat an unchanged export. For separate files, continue exporting the remaining ready "
+                        "artboards. The app checks the artboard revision. Otherwise continue or ask.")
                 system = request_messages[0]
                 request_messages = [{**system, "content": system["content"] + "\n\n" + hint}, *request_messages[1:]]
             elif edit_hint := _shape_edit_hint(ctx.tracker, ctx.lang):

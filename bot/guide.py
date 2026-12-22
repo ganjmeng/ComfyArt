@@ -74,6 +74,8 @@ AGENT_GUIDE = (
     "optional bend for a curve), add_gradient_shape for editable gradients, style_text to resize existing type, update_shapes "
     "to move, resize or restyle, delete_shapes, focus to show the user, "
     "and export_artboard to save an exact-size PNG of the finished editable artboard. "
+    "For separate files, match each requested side or page to a distinct frame. Check the copy on each "
+    "before exporting and report the files in the requested order. A combined preview cannot replace them. "
     "When a layout must reproduce supplied artwork exactly and composition is allowed, "
     "use place_image for the original on its own layer. Design around it. "
     "Generation may alter details. Keep essential copy clear of known overlay zones. "

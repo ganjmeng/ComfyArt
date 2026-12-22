@@ -489,6 +489,28 @@ def test_current_receipt_must_cover_requested_targets(goal):
     assert result.from_native_export and not result.passed
 
 
+def test_separate_side_exports_need_two_current_frames():
+    back = {**REQUEST, "id": "shape:reverse"}
+    live = {**LIVE, back["id"]: LIVE[FRAME]}
+    front = export_blocks()
+    receipt = {**CURRENT_RECEIPT, **back, "url": CURRENT_RECEIPT["url"].replace("final.png", "back.png")}
+    both = front + export_blocks(receipt, request=back, call="back")
+
+    def verify(prompt, blocks):
+        return agent_loop._check_delivery(prompt, blocks, canvas_export_revisions=live)
+
+    split = "Export the front and back as separate PNGs"
+    assert verify(split + " or as one composite PNG.", front).passed
+    assert verify("请将正面和背面一起导出为一张 PNG。", front).passed
+    for prompt in (split, "请将正面和背面分别导出为 PNG。", "请导出正反面各一张 PNG。"):
+        assert verify(prompt, front).missing == 1
+        assert verify(prompt, front + export_blocks(call="again")).missing == 1
+        assert verify(prompt, both).passed
+    live[back["id"]] = ArtboardState((2048, 1152), "c" * 64)
+    assert verify(split, both).stale_export_ids == [back["id"]]
+    assert not verify(split, both).passed
+
+
 def test_unnamed_exports_fill_each_size_once_per_request():
     goal = "Export two PNGs at 1080x1080 and 2048x1152."
     square = {"id": "shape:square", "width": 1080, "height": 1080}
