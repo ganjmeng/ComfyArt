@@ -146,6 +146,35 @@ async def test_place_image_keeps_protected_subject_inside_safe_area(bot_client):
         assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
 
 
+async def test_place_image_zooms_out_only_with_permission(bot_client):
+    await _open(bot_client)
+    args = {
+        "id": "shape:photo", "frame": "shape:artboard", "x": 18, "y": 24, "width": 160, "height": 240,
+        "crop": {"left": 0.125, "top": 0.3125, "right": 0.375, "bottom": 0.6875},
+    }
+    protect = {"left": 0.375, "top": 0.375, "right": 0.625, "bottom": 0.5}
+    safe_area = {"left": 0.25, "top": 0.125, "right": 0.75, "bottom": 0.875}
+    guarded = {**args, "protect": protect, "safe_area": safe_area}
+    expected_crop = {"left": 0.25, "top": 0.125, "right": 0.75, "bottom": 0.875}
+
+    call = await _call(bot_client, "place_image", {**guarded, "allow_zoom_out": True})
+    [command] = await _answer_commands(
+        bot_client, lambda _: {"ok": True, "result": {"id": "shape:expanded"}},
+    )
+    assert command["action"] == "place_image"
+    assert command["args"] == {**args, "crop": expected_crop}
+    assert _payload(await (await call).json()) == {"id": "shape:expanded", "applied_crop": expected_crop}
+
+    for rejected in (
+        guarded,
+        {**guarded, "allow_zoom_out": False},
+        {**guarded, "allow_zoom_out": True, "protect": {**protect, "right": 0.875}},
+    ):
+        with pytest.raises(ValueError):
+            await asyncio.wait_for(canvas.TOOLS["place_image"]["handler"](rejected), timeout=1)
+        assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
+
+
 # --- place_design ------------------------------------------------------------------------------------
 
 async def test_place_design_happy(bot_client):

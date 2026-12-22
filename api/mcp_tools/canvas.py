@@ -52,25 +52,39 @@ _IMAGE_BOUNDS = _schema({edge: {"type": "number", "minimum": 0, "maximum": 1} fo
 _FULL_IMAGE = {"left": 0, "top": 0, "right": 1, "bottom": 1}
 
 
-def _protected_crop(crop: dict, protect: dict, safe_area: dict) -> dict:
-    """Pan the crop as little as possible, keeping the requested zoom and aspect."""
+def _protected_crop(crop: dict, protect: dict, safe_area: dict, *, allow_zoom_out: bool = False) -> dict:
+    """Keep the crop center as close as possible at the largest permitted zoom."""
     for name, box in (("crop", crop), ("protect", protect), ("safe_area", safe_area)):
         if (not isinstance(box, dict) or box.keys() != _FULL_IMAGE.keys()
                 or not all(type(v) in (int, float) and 0 <= v <= 1 for v in box.values())
                 or box["left"] >= box["right"] or box["top"] >= box["bottom"]):
             raise ValueError(f"{name} requires ordered normalized left, top, right, bottom bounds")
 
+    axes = (("left", "right"), ("top", "bottom"))
+    factor = 1.0
+    if allow_zoom_out:
+        # Both axes need the same scale. Any larger field of view makes the
+        # edge constraints stricter, so only the minimum expansion can help.
+        for start, end in axes:
+            required = (protect[end] - protect[start]) / (safe_area[end] - safe_area[start])
+            factor = max(factor, required / (crop[end] - crop[start]))
+
     adjusted = crop.copy()
-    for start, end in (("left", "right"), ("top", "bottom")):
-        span = crop[end] - crop[start]
+    for start, end in axes:
+        original = crop[end] - crop[start]
+        span = original * factor
+        if span > 1 + 1e-12:
+            raise ValueError("Cannot keep protect inside safe_area without exceeding the source image")
+        span = min(1, span)
+        centered = crop[start] - (span - original) / 2
         # For a crop starting at x, the visible interval is x + span * safe_area.
         lower = max(0, protect[end] - span * safe_area[end])
         upper = min(1 - span, protect[start] - span * safe_area[start])
         if lower > upper + 1e-12:
             raise ValueError(f"Cannot keep protect inside safe_area on {start}/{end} by panning. "
                              "Reconsider the crop or layout before placing.")
-        if not lower <= crop[start] <= upper:
-            origin = max(0, min(1 - span, max(lower, min(upper, crop[start]))))
+        if factor > 1 or not lower <= centered <= upper:
+            origin = max(0, min(1 - span, max(lower, min(upper, centered))))
             adjusted[start], adjusted[end] = origin, min(1, origin + span)
     return adjusted
 
@@ -330,9 +344,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
         guarded = action == "place_image" and ("protect" in args or "safe_area" in args)
-        if guarded:
-            args["crop"] = _protected_crop(args.get("crop"), args.pop("protect", None),
-                                           args.pop("safe_area", _FULL_IMAGE))
+        if action == "place_image":
+            zoom_out = args.pop("allow_zoom_out", False)
+            if type(zoom_out) is not bool or (zoom_out and "protect" not in args):
+                raise ValueError("allow_zoom_out must be boolean and requires protect when enabled")
+            if guarded:
+                args["crop"] = _protected_crop(args.get("crop"), args.pop("protect", None),
+                                               args.pop("safe_area", _FULL_IMAGE), allow_zoom_out=zoom_out)
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
@@ -1595,7 +1613,7 @@ SPECS: dict[str, dict] = {
         "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
         "on the original asset, even if the source shape already has a crop. Use 0, 0, 1, 1 for the whole image. "
         "With protect, pan crop minimally to keep the protected box within safe_area (default whole placement). "
-        "Returns applied_crop on success. If impossible, fails before placement. Omit both for a fixed crop. "
+        "Returns applied_crop on success. If impossible, fails before placement. Omit protect, safe_area and allow_zoom_out for a fixed crop. "
         "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id. "
         "When available, crop_width_px and crop_height_px estimate the crop from recorded asset dimensions "
         "(SVG preview only). scale_x and scale_y are canvas units per source pixel. Above 1, inspect detail "
@@ -1604,6 +1622,8 @@ SPECS: dict[str, dict] = {
          "skill_image": _SKILL_IMAGE,
          "frame": _PLACE["frame"], **_REGION,
          "crop": _IMAGE_BOUNDS,
+         "allow_zoom_out": {"type": "boolean", "description": "Only with protect and permission to show more of the source. "
+                            "Widen the crop proportionally just enough if panning cannot fit the subject. Default false."},
          "protect": {**_IMAGE_BOUNDS, "description": "Box enclosing all essential details on the original asset."},
          "safe_area": {**_IMAGE_BOUNDS, "description": "Visible box within the destination placement, normalized 0–1. Requires protect."}},
         ["frame", "x", "y", "width", "height", "crop"]),

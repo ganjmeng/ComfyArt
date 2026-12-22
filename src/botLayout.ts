@@ -690,7 +690,13 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     const w = Number(args.width) || 1080
     const h = Number(args.height) || 1080
     const center = editor.getViewportPageBounds().center
-    editor.createShape<TLFrameShape>({ id, type: 'frame', x: Number(args.x ?? center.x - w / 2), y: Number(args.y ?? center.y - h / 2), props: { w, h, name: String(args.name ?? t('common.artboard')) } })
+    // Artboard positions are page coordinates. Auto-parenting overlapping variants
+    // clips the new export against an unrelated frame, even after reopening.
+    editor.createShape<TLFrameShape>({
+      id, type: 'frame', parentId: editor.getCurrentPageId(),
+      x: Number(args.x ?? center.x - w / 2), y: Number(args.y ?? center.y - h / 2),
+      props: { w, h, name: String(args.name ?? t('common.artboard')) },
+    })
     if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
     return { id }
   },
