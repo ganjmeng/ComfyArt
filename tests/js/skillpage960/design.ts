@@ -66,6 +66,21 @@ assert.deepEqual(tail.design_review, direct.design_review)
 assert.equal((await read()).design_review.text, short)
 assert.equal((await (await install({ 'example/DESIGN.md': short }))()).design_review, undefined)
 
+// Standalone review documents must remain discoverable even when the file list is paged.
+const checklist = 'design-contract.md', handoff = 'implementation-handoff.md'
+const lean = await install({
+  [checklist]: 'Check the source.', [handoff]: 'Supply editable copy.',
+  ...Object.fromEntries(Array.from({ length: 96 }, (_, i) => [`references/construction-and-detail-${i}.md`, 'x'])),
+})
+const intro = await lean()
+assert(intro.resources_note && !intro.files)
+assert.equal(intro.design_review?.checklist, checklist)
+assert.equal(intro.design_review.handoff, handoff)
+assert(intro.design_review.guidance.startsWith(direct.design_review.guidance))
+assert.equal((await lean({ path: intro.design_review.checklist })).content, 'Check the source.')
+assert.equal((await lean({ offset: intro.next_offset })).design_review, undefined)
+assert.equal((await (await install({ ['examples/' + checklist]: 'Sample' }))()).design_review, undefined)
+
 const visualDesign = [
   '## Visual references',
   '🎨'.repeat(3200),

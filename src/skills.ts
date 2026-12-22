@@ -1595,14 +1595,15 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   const preset = typeof args.preset === 'string' ? args.preset.trim() : ''
   const output = agentVisibleSkillOutput(SKILL_OUTPUT[skill.id], preset)
   const base: Record<string, unknown> = { ...identity, ...(output ? { output } : {}) }
-  if (!range.offset && files.includes('DESIGN.md')) {
-    const source = skill.custom ? await read(`${skill.id}/files/DESIGN.md`) : skill.files?.['DESIGN.md']
-    if (source?.trim()) {
-      const review = designReview(source, files)
+  if (!range.offset) {
+    const source = !files.includes('DESIGN.md') ? undefined
+      : skill.custom ? await read(`${skill.id}/files/DESIGN.md`) : skill.files?.['DESIGN.md']
+    const review = designReview(source ?? undefined, files)
+    if (review) {
       const fits = (candidate: typeof review) => textPageFits({ ...base, design_review: candidate, content: ' '.repeat(1000) })
       if (fits(review)) {
         base.design_review = review
-        if (mayReferenceImages(source)) {
+        if (source && mayReferenceImages(source)) {
           const paths = linkedDesignImages(source, await images())
           const guidance = review.guidance + ' Preview relevant image_paths with skill(action="read", id, path) then view_canvas(skill_image). Find more paths with skill(action="resources", id, query).'
           while (paths.length) {
