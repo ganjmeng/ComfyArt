@@ -5,7 +5,7 @@ import { errorText } from '../jobs'
 import { SkillImportChoice, createSkill, deleteSkill, importFolder, listVersions, loadSkills, saveSkill, skillAtom, uploadSkillImage, type Skill, type SkillVersion } from '../skills'
 import { confirmAtom } from './Confirm'
 import { Icons } from './icons'
-import { t } from '../i18n'
+import { lang, t } from '../i18n'
 import { uuid } from '../id'
 import { editSkillInChat } from '../skillEdit'
 import { Markdown } from './Markdown'
@@ -54,6 +54,19 @@ export function SkillFileBox({ instructions, files, open, setOpen, onInstruction
         : <textarea className="ca-skillform__code ca-skills__md" value={body} placeholder={isMain ? t('composer.instructionsForTheAgentDeliverables') : ''} readOnly={!onInstructions} onChange={(e) => setBody(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />}
     </div>
   )
+}
+
+const CHAT_SAVE = {
+  en: {
+    saveAndEdit: 'Save and edit in chat',
+    saving: 'Saving…',
+    failed: 'Could not save the whole skill. Your draft is still open.',
+  },
+  zh: {
+    saveAndEdit: '保存并在对话中编辑',
+    saving: '正在保存…',
+    failed: '技能未完整保存，草稿仍在。请重试。',
+  },
 }
 
 function sameResources(left: Record<string, string> = {}, right: Record<string, string> = {}) {
@@ -165,7 +178,7 @@ export function SkillForm({ initial, onDone, onEditInChat, chatSave }: {
         {onEditInChat && (
           <button type="button" className="ca-panel__secondary" data-testid="skill-edit-in-chat"
             disabled={blocked || !valid || saving} onClick={() => onEditInChat(changed ? edited : undefined)}>
-            {saving ? t('skillsDialog.saving') : changed ? t('skillsDialog.saveAndEdit') : t('skillsDialog.editInChat')}
+            {saving ? CHAT_SAVE[lang].saving : changed ? CHAT_SAVE[lang].saveAndEdit : t('skillsDialog.editInChat')}
           </button>
         )}
         <span className="ca-menu__grow" />
@@ -249,7 +262,7 @@ export function SkillsDialog({ onError }: { onError: (msg: string) => void; home
                 await saveSkill(changes)
               } catch {
                 setChatSave('failed')
-                onError(t('skillsDialog.saveFailed'))
+                onError(CHAT_SAVE[lang].failed)
                 return
               }
             }
