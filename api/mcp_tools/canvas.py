@@ -391,8 +391,6 @@ def _confirmed_text_comparison(args: dict, result: dict) -> bool:
 
 def _text_rows(ids: list[str], scene: dict) -> dict:
     """Group selected text boxes by page position without relying on creation order."""
-    from ...bot._cli_common import TOOL_RESULT_CAP
-
     shapes = scene.get("shapes")
     if (not scene.get("page") or scene.get("truncated") or "next_offset" in scene
             or not isinstance(shapes, list) or len(shapes) != len(ids)):
@@ -424,7 +422,46 @@ def _text_rows(ids: list[str], scene: dict) -> dict:
         rows[-1].append({"id": shape["id"], "text": shape["name"], "x": shape["x"], "y": shape["y"]})
     for row in rows:
         row.sort(key=lambda cell: (cell["x"], cell["y"], cell["id"]))
-    result = {"page": scene["page"], "frame": frame, "text_rows": rows}
+    return {"page": scene["page"], "frame": frame, "text_rows": rows}
+
+
+def _compare_rows(source: list[str], target: list[str], scene: dict) -> dict:
+    """Join selected rows by their exact leftmost label, independent of display order."""
+    shapes = scene.get("shapes")
+    if (not isinstance(shapes, list) or len(shapes) != len(source) + len(target)
+            or not all(isinstance(s, dict) and isinstance(s.get("id"), str) for s in shapes)):
+        raise ValueError("Cannot compare an incomplete selection. Check page and ids.")
+
+    def index(ids):
+        wanted = set(ids)
+        group = _text_rows(ids, {**scene, "shapes": [s for s in shapes if s["id"] in wanted]})
+        by_label = {}
+        for row in group["text_rows"]:
+            label = row[0]["text"]
+            if len(row) < 2 or label in by_label or len({c["x"] for c in row}) != len(row):
+                raise ValueError("Select rows with unique leftmost labels and distinct value columns")
+            by_label[label] = [{"id": c["id"], "text": c["text"]} for c in row]
+        return group["frame"], by_label
+
+    first, reference = index(source)
+    second, current = index(target)
+    if first == second:
+        raise ValueError("Compare rows from two different frames")
+    matches = 0
+    differences = []
+    for key in dict.fromkeys([*reference, *current]):
+        a, b = reference.get(key, []), current.get(key, [])
+        if [c["text"] for c in a] == [c["text"] for c in b]:
+            matches += 1
+        else:
+            differences.append({"source": a, "target": b})
+    return {"page": scene["page"], "source_frame": first, "frame": second, "rows_match": not differences,
+            "matching_rows": matches, "row_differences": differences}
+
+
+def _bounded_rows(result: dict) -> dict:
+    from ...bot._cli_common import TOOL_RESULT_CAP
+
     if len(json.dumps(result, ensure_ascii=False, separators=(",", ":"))) > TOOL_RESULT_CAP:
         raise ValueError("Select fewer complete rows to fit the tool result limit")
     return result
@@ -460,11 +497,18 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         rows = args.pop("text_rows", False) if action == "get_canvas" else False
         if not isinstance(rows, bool):
             raise ValueError("text_rows must be a boolean")
-        if rows:
+        compare = action == "get_canvas" and "compare_rows_to" in args
+        if rows or compare:
             ids = args.get("ids")
-            if (args.keys() - {"page", "ids"} or not isinstance(ids, list) or not 2 <= len(ids) <= 36
-                    or not all(isinstance(i, str) and i.strip() for i in ids) or len(set(ids)) != len(ids)):
-                raise ValueError("Use text_rows with 2–36 distinct text ids and optional page only")
+            source = args.pop("compare_rows_to") if compare else []
+            groups = [ids, source] if compare else [ids]
+            if (args.keys() - {"page", "ids"}
+                    or any(not isinstance(g, list) or not 2 <= len(g) <= 36 for g in groups)
+                    or not all(isinstance(i, str) and i.strip() for g in groups for i in g)
+                    or len(set(ids + source)) != len(ids) + len(source)):
+                raise ValueError("Use 2–36 distinct text ids per frame with optional page only")
+            if compare:
+                args["ids"] = source + ids
         thumbnail = None
         if action == "view_canvas":
             if "skill_image" in args and "ids" in args:
@@ -597,8 +641,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if pair:
                 result["thumbnail"], image = pair
                 result["_images"].append(image)
+        if compare:
+            return _bounded_rows(_compare_rows(source, ids, result))
         if rows:
-            return _text_rows(args["ids"], result)
+            return _bounded_rows(_text_rows(ids, result))
         if action == "get_canvas" and "compare_text_to" in args:
             # Older editors silently ignore unknown fields and only return short previews.
             if not _confirmed_text_comparison(args, result):
@@ -1440,6 +1486,11 @@ SPECS: dict[str, dict] = {
              "With ids of 2–36 short single-line ca-text layers directly in one frame and optional page only. "
              "Returns text_rows of {id,text,x,y} by page box centre from top to bottom, then left to right. "
              "Include all cells of each selected row. Check wrapping and ambiguous alignment with view_canvas."},
+         "compare_rows_to": {"type": "array", "items": _ID, "minItems": 2, "maxItems": 36, "description":
+             "Source text IDs. Supply target ids on another frame on the same page. Use 2–36 distinct IDs "
+             "per frame, complete single-line rows as for text_rows. Match by unique leftmost label, "
+             "compare exact text left to right regardless of row order. Returns rows_match, matching_rows "
+             "and row_differences with source and target cells (empty if absent). Selected rows only."},
          "compare_text_to": {"type": "string", "description":
              "Source ca-text id. Supply ids of 1–12 other distinct ca-text layers on the same page. "
              "Compare their entire plain text including whitespace and line breaks, ignoring styling. "

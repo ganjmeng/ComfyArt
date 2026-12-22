@@ -88,6 +88,36 @@ async def test_text_rows_keep_label_unit_and_price_together(monkeypatch):
         await read({**args, "offset": 0})
 
 
+async def test_compare_rows_checks_cells_by_label_across_frames(monkeypatch):
+    shapes = []
+    for frame, rows in (("wide", [("A", "90 g", "£12"), ("B", "90 ml", "£18")]),
+                        ("narrow", [("B", "90 ml", "£18"), ("A", "90 g", "£12")])):
+        for i, row in enumerate(rows):
+            for j, text in enumerate(row):
+                shapes.append({"id": f"shape:{len(shapes)}", "type": "ca-text", "frame": f"shape:{frame}",
+                               "name": text, "x": j * 80, "y": i * 40, "width": 70, "height": 24})
+    ids = [s["id"] for s in shapes]
+    args = {"compare_rows_to": ids[:6], "ids": ids[6:]}
+
+    async def submit(action, fields, *_, **kwargs):
+        assert fields == {"ids": ids}
+        return {"page": "page:test", "shapes": shapes[::-1]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    assert (await read(args))["rows_match"]
+    shapes[8]["name"], shapes[11]["name"] = "£12", "£18"
+    shapes[7]["name"] = "90 cl"
+    result = await read(args)
+    assert not result["rows_match"] and result["matching_rows"] == 0
+    a, b = result["row_differences"]
+    assert a["target"][-1] == {"id": ids[11], "text": "£18"}
+    assert b["target"][1] == {"id": ids[7], "text": "90 cl"}
+    shapes[9]["name"] = "B"
+    with pytest.raises(ValueError, match="unique"):
+        await read(args)
+
+
 async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch):
     first = {"id": "shape:a", "type": "ca-text", "name": "Title", "frame": "shape:f",
              "x": 10, "y": 20, "width": 100, "height": 40}
