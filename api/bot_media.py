@@ -182,7 +182,17 @@ def _reversal(left, center, right):
     return max((max(grid.getpixel((x, y))), x, y) for y in range(8) for x in range(8))
 
 
-def transient_frames(path: str):
+def _transient_preview(image, scan_box):
+    if scan_box is not None:
+        left, top, right, bottom = scan_box
+        if not (0 <= left <= right - 8 and 0 <= top <= bottom - 8
+                and right <= image.width and bottom <= image.height):
+            raise ValueError("scan_crop requires a crop of at least 8x8 inside the displayed frame")
+        image = image.crop(scan_box)
+    return image.resize((128, 128), Image.Resampling.BOX)
+
+
+def transient_frames(path: str, *, scan_box=None):
     """Rank interior frames only. Keep one window and the best triplet, never the full clip."""
     with av.open(path) as container:
         if not container.streams.video:
@@ -199,9 +209,13 @@ def transient_frames(path: str):
                 raise ValueError("transient requires increasing timestamps and fixed frame geometry")
             window.append(frame)
             # Normalize cells before comparing. Keep the three originals for full-size review.
-            sample = frame.to_image(width=128, height=128, interpolation="AREA")
-            op = geometry[2]
-            previews.append(sample.transpose(op) if op is not None else sample)
+            if scan_box is not None:
+                # Match the visible crop after pixel aspect and orientation corrections.
+                previews.append(_transient_preview(_display_frame(frame, stream), scan_box))
+            else:
+                sample = frame.to_image(width=128, height=128, interpolation="AREA")
+                op = geometry[2]
+                previews.append(sample.transpose(op) if op is not None else sample)
             if count >= 3:
                 score, x, y = _reversal(*previews)
                 if best is None or score > best[0]:
@@ -210,16 +224,20 @@ def transient_frames(path: str):
             raise ValueError("transient requires at least three frames")
         score, x, y, chosen = best
         frames = [(float((f.pts - origin) * stream.time_base), _display_frame(f, stream)) for f in chosen]
-        report = _transient_report(count, frames[1][1].size, score, x, y)
+        report = _transient_report(count, frames[1][1].size, score, x, y, scan_box)
         return frames, video_duration(container, origin, last=frame), report
 
 
-def _transient_report(count, size, score, x, y):
-    w, h = size
+def _transient_report(count, size, score, x, y, scan_box):
+    left, top, right, bottom = scan_box or (0, 0, *size)
+    w, h = right - left, bottom - top
     if min(w, h) < 8:
         raise ValueError("transient requires a fixed display size of at least 8x8")
-    box = [x * w // 8, y * h // 8, (x + 1) * w // 8, (y + 1) * h // 8]
-    return {"frames_scanned": count, "score": score, "box_px": box if score else None}
+    box = [left + x * w // 8, top + y * h // 8, left + (x + 1) * w // 8, top + (y + 1) * h // 8]
+    report = {"frames_scanned": count, "score": score, "box_px": box if score else None}
+    if scan_box is not None:
+        report["scan_px"] = scan_box
+    return report
 
 
 def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
@@ -244,12 +262,12 @@ def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
                 for f in [*tail, *head]], duration
 
 
-def animated_image(path: str, *, boundary=False, transient=False, count=8, start=0.0, end=None, at_s=None):
+def animated_image(path: str, *, boundary=False, transient=False, scan_box=None, count=8, start=0.0, end=None, at_s=None):
     """Inspect one playback cycle. Dispatch by signature, including APNG stored as .png."""
     with _open_animation(path) as im:
         if im is None:
             return None
-        return _image_cycle(im, boundary, transient, count, start, end, at_s)
+        return _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box)
 
 
 def motion_preview(url: str) -> bool:
@@ -308,7 +326,7 @@ def _open_animation(path):
             raise ValueError(f"cannot decode animated {fmt}") from exc
 
 
-def _image_cycle(im, boundary, transient, count, start, end, at_s):
+def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box):
     def visible():
         if im.mode == "RGB" and "transparency" not in im.info:
             return im.copy()
@@ -357,7 +375,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s):
         # Chromium displays delays up to 10ms for 100ms. APNG also allows fractional ms.
         elapsed += 100 if delay <= 10 else Fraction(str(delay))
         if transient:
-            previews.append(visible().resize((128, 128), Image.Resampling.BOX))
+            previews.append(_transient_preview(visible(), scan_box))
             if len(previews) == 3:
                 score, x, y = _reversal(*previews)
                 if best is None or score > best[0]:
@@ -371,7 +389,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s):
             raise ValueError("transient requires at least three frames")
         score, x, y, last = best
         indices = [last - 2, last - 1, last]
-        candidate = _transient_report(n, im.size, score, x, y)
+        candidate = _transient_report(n, im.size, score, x, y, scan_box)
     elif boundary:
         split = min(2, n - 1)
         indices = [*range(max(split, n - 2), n), *range(split)]

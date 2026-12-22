@@ -12,12 +12,12 @@ _RECT = {
 }
 
 
-def _review_motion(path, *, transient=False, boundary=False, **sampling):
-    cycle = animated_image(path, transient=transient, boundary=boundary, **sampling)
+def _review_motion(path, *, transient=False, boundary=False, scan_box=None, **sampling):
+    cycle = animated_image(path, transient=transient, boundary=boundary, scan_box=scan_box, **sampling)
     if cycle is not None:
         return cycle
     if transient:
-        return (*transient_frames(path), {})
+        return (*transient_frames(path, scan_box=scan_box), {})
     frames, duration = loop_frames(path) if boundary else video_frames(path, **sampling)
     return frames, duration, None, {}
 
@@ -32,11 +32,14 @@ async def _view_video(args: dict) -> dict:
             raise ValueError("crop requires nonnegative integer x/y and positive integer width/height")
         x, y = rect["x"], rect["y"]
         box = [x, y, x + rect["width"], y + rect["height"]]
+    scan = args.get("scan_crop", False)
+    if not isinstance(scan, bool) or (scan and (args.get("transient") is not True or not box)):
+        raise ValueError("scan_crop requires transient=true and a crop")
     boundary = args.get("loop_boundary") is True
     if args.get("transient") is True:
         if boundary or any(key in args for key in ("start", "end", "frames", "at_s")):
-            raise ValueError("use transient only with url and optional crop")
-        sampling = {"transient": True}
+            raise ValueError("use transient only with url and optional crop and scan_crop")
+        sampling = {"transient": True, "scan_box": box if scan else None}
     elif "at_s" in args:
         times = args["at_s"]
         if boundary or any(key in args for key in ("start", "end", "frames")):
@@ -107,10 +110,13 @@ TOOLS: dict[str, dict] = {
             "mean absolute luma changes 0-255 before/cut/after). "
             "Optional loop_color_change independently locates the largest such jump in Cb or Cr "
             "(same fields, channel names the measured chroma band). Inspect this box even if luma is steady. "
-            "For suspected single-frame flicker use transient=true with url and optional crop only "
+            "For suspected single-frame flicker use transient=true with url and optional crop and scan_crop "
             "(3-900 frames). Scan all interior frames for a local change that immediately reverses. "
             "Returns before/candidate/after, frames_scanned, strongest 8x8 grid box_px on the full frame "
             "and RGB reversal score (0-255). Zero means no signal at 128x128, box_px null. Motion can score high. "
+            "By default crop only changes the preview. With transient=true and a crop of at least 8x8, "
+            "set scan_crop=true to rank changes inside that region only. transient.scan_px confirms the "
+            "region. box_px still uses full display coordinates. "
             "For any mode, inspect the whole frame first. source_px gives its displayed width and height "
             "when constant. Optional crop selects the same detail before resizing, in those pixels from "
             "the top left. crop_px gives left/top/right/bottom, right and bottom exclusive. "
@@ -118,7 +124,7 @@ TOOLS: dict[str, dict] = {
             "Check the pixels: motion can also cause a change."),
         "inputSchema": {"type": "object", "properties": {
             "url": {"type": "string"}, "loop_boundary": {"type": "boolean"}, "frames": {"type": "integer"},
-            "transient": {"type": "boolean"},
+            "transient": {"type": "boolean"}, "scan_crop": {"type": "boolean"},
             "crop": {"type": "object", "properties": _RECT, "required": list(_RECT), "additionalProperties": False},
             "at_s": {"type": "array", "items": {"type": "number", "minimum": 0},
                      "minItems": 1, "maxItems": MAX_FRAMES},
