@@ -2058,7 +2058,7 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room
 
 
-def planner_image_url(url: str) -> str:
+def planner_image_url(url: str, *, canvas_preview: bool = False) -> str:
     """Planner JPEG for an inline image. The caller's bytes and files stay as stored.
 
     Declared size above 250MP, or a decode that runs out of memory, raises
@@ -2076,7 +2076,7 @@ def planner_image_url(url: str) -> str:
     _header, payload = url.split(",", 1)
     try:
         raw = base64.b64decode(payload, validate=True)
-        planned = planner_jpeg(raw)
+        planned = planner_jpeg(raw, canvas_preview=canvas_preview)
     except PlannerPixelOverflow:
         from .llm_usd_gate import LlmBudgetBlocked
         raise LlmBudgetBlocked("image_too_large", "declared pixel count exceeds the planner decode limit")
@@ -3214,7 +3214,8 @@ class LocalLlmProvider(AgentProvider):
         if images:
             out.append({"role": "user", "content": [
                 {"type": "text", "text": f"{_TOOL_IMAGES_PREFIX}{name}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
+                *({"type": "image_url", "image_url": {"url": planner_image_url(
+                    u, canvas_preview=_tool_base(name) == "view_canvas")}} for u in images),
             ]})
         return out
 
@@ -3811,7 +3812,8 @@ class LocalLlmProvider(AgentProvider):
         if images:
             messages.append({"role": "user", "content": [
                 {"type": "text", "text": f"Images returned by {base}:"},
-                *({"type": "image_url", "image_url": {"url": planner_image_url(u)}} for u in images),
+                *({"type": "image_url", "image_url": {"url": planner_image_url(
+                    u, canvas_preview=base == "view_canvas")}} for u in images),
             ]})
         return result_text
 

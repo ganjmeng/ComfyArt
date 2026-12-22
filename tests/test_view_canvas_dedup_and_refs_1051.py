@@ -434,6 +434,40 @@ async def test_quote_plan_with_refs_back_panel_and_scene_routes_edit_model_ratio
     assert q2.total_credits == 18
 
 
+async def test_canvas_review_preserves_one_pixel_color_in_small_previews(monkeypatch):
+    import base64
+    import io
+    from PIL import Image, ImageDraw, JpegImagePlugin
+
+    def line(width):
+        png = io.BytesIO()
+        image = Image.new("RGB", (width, 512), "#1b1c20")
+        ImageDraw.Draw(image).line((17, 8, 17, 55), fill="#e02d64")
+        image.save(png, "PNG")
+        return "data:image/png;base64," + base64.b64encode(png.getvalue()).decode()
+
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+
+    async def relay(*_):
+        return "{}", [line(513), line(512)]
+
+    async def emit(_):
+        pass
+
+    monkeypatch.setattr(provider, "_mcp_call_tool", relay)
+    turn = SimpleNamespace(chat_id="thin-line", user_text="", mcp_endpoint="unused")
+    item = {"id": "read", "skill_key": "", "cached": False, "name": "view_canvas", "args": {"thumbnail_width": 512}}
+    result = await provider._emit_mcp(item, session=None, turn=turn, emit=emit, handle=TurnHandle(),
+                                      done=[], lang="en", skill_cache={}, llm_model="test")
+    _, overview, thumbnail = result[-1]["content"]
+    for part, sampling in ((overview, 2), (thumbnail, 0)):
+        data = part["image_url"]["url"].split(",", 1)[1]
+        with Image.open(io.BytesIO(base64.b64decode(data))) as image:
+            assert JpegImagePlugin.get_sampling(image) == sampling
+            if part is thumbnail:
+                assert image.getpixel((17, 30)) == pytest.approx((224, 45, 100), abs=25)
+
+
 async def test_dual_scale_review_uses_one_canvas_snapshot(monkeypatch):
     import base64
     import io
