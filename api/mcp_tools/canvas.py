@@ -428,7 +428,25 @@ def _text_rows(ids: list[str], scene: dict) -> dict:
     return {"page": scene["page"], "frame": frame, "text_rows": rows}
 
 
-def _compare_rows(source: list[str], target: list[str], scene: dict) -> dict:
+def _brief_rows(rows: list) -> dict:
+    """Validate literal copy before reading the canvas. Never forward it to the editor."""
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 18:
+        raise ValueError("Use 1–18 expected rows from the brief")
+    reference = {}
+    count = 0
+    for row in rows:
+        if not isinstance(row, list) or not 2 <= len(row) <= 36 - count:
+            raise ValueError("Use at least two cells per row and at most 36 cells total")
+        if not all(isinstance(t, str) and 0 < len(t) <= 160 and t.strip() and t.splitlines() == [t] for t in row):
+            raise ValueError("Expected cells must be nonblank single-line strings of at most 160 characters")
+        if row[0] in reference:
+            raise ValueError("Use unique leftmost labels in the brief")
+        reference[row[0]] = [{"text": text} for text in row]
+        count += len(row)
+    return reference
+
+
+def _compare_rows(source: list[str], target: list[str], scene: dict, expected: dict | None = None) -> dict:
     """Join selected rows by their exact leftmost label, independent of display order."""
     shapes = scene.get("shapes")
     if (not isinstance(shapes, list) or len(shapes) != len(source) + len(target)
@@ -446,7 +464,7 @@ def _compare_rows(source: list[str], target: list[str], scene: dict) -> dict:
             by_label[label] = [{"id": c["id"], "text": c["text"]} for c in row]
         return group["frame"], by_label
 
-    first, reference = index(source)
+    first, reference = index(source) if expected is None else (None, expected)
     second, current = index(target)
     if first == second:
         raise ValueError("Compare rows from two different frames")
@@ -517,7 +535,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if not isinstance(rows, bool):
             raise ValueError("text_rows must be a boolean")
         compare = action == "get_canvas" and "compare_rows_to" in args
-        if rows or compare:
+        expected = None
+        if action == "get_canvas" and "expected_rows" in args:
+            if compare:
+                raise ValueError("Choose expected_rows or compare_rows_to, not both")
+            expected = _brief_rows(args.pop("expected_rows"))
+        if rows or compare or expected is not None:
             ids = args.get("ids")
             source = args.pop("compare_rows_to") if compare else []
             groups = [ids, source] if compare else [ids]
@@ -660,8 +683,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if pair:
                 result["thumbnail"], image = pair
                 result["_images"].append(image)
-        if compare:
-            return _bounded_rows(_compare_rows(source, ids, result))
+        if compare or expected is not None:
+            return _bounded_rows(_compare_rows(source, ids, result, expected))
         if rows:
             return _bounded_rows(_text_rows(ids, result))
         if action == "get_canvas" and "compare_text_to" in args:
@@ -1505,6 +1528,13 @@ SPECS: dict[str, dict] = {
              "With ids of 2–36 short single-line ca-text layers directly in one frame and optional page only. "
              "Returns text_rows of {id,text,x,y} by page box centre from top to bottom, then left to right. "
              "Include all cells of each selected row. Check wrapping and ambiguous alignment with view_canvas."},
+         "expected_rows": {"type": "array", "minItems": 1, "maxItems": 18,
+             "items": {"type": "array", "minItems": 2, "maxItems": 36,
+                       "items": {"type": "string", "minLength": 1, "maxLength": 160}},
+             "description": "Check selected text ids on one frame against complete rows copied from the brief "
+             "(36 single-line cells total at most). Each row starts with a unique label followed by values "
+             "in display order. Same comparison as compare_rows_to, but source_frame is null and source "
+             "cells have text only. Do not combine the two."},
          "compare_rows_to": {"type": "array", "items": _ID, "minItems": 2, "maxItems": 36, "description":
              "Source text IDs. Supply target ids on another frame on the same page. Use 2–36 distinct IDs "
              "per frame, complete single-line rows as for text_rows. Match by unique leftmost label, "

@@ -140,6 +140,31 @@ async def test_compare_rows_checks_cells_by_label_across_frames(monkeypatch):
         await read(args)
 
 
+async def test_check_rows_against_brief_without_copying_errors_from_another_frame(monkeypatch):
+    cells = [{"id": f"shape:{i}", "frame": "shape:f", "type": "ca-text", "name": text,
+              "x": (i % 2) * 100, "y": (i // 2) * 50, "width": 90, "height": 32}
+             for i, text in enumerate(["Balcony", "£18", "Floor", "£24"])]
+    ids = [c["id"] for c in cells]
+
+    async def submit(action, fields, *_, **kwargs):
+        assert fields == {"ids": ids}
+        return {"page": "page:test", "shapes": cells[::-1]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    args = {"ids": ids, "expected_rows": [["Floor", "£24"], ["Balcony", "from £18"]]}
+    result = await read(args)
+    assert not result["rows_match"] and result["matching_rows"] == 1
+    diff, = result["row_differences"]
+    assert diff["source"][1] == {"text": "from £18"}
+    assert diff["target"][1] == {"id": ids[1], "text": "£18"}
+    cells[1]["name"] = "from £18"
+    assert (await read(args))["rows_match"]
+    for invalid in ([], [["Floor"]], [["Floor", 24]], [["Floor", "£24"]] * 2):
+        with pytest.raises(ValueError):
+            await read({**args, "expected_rows": invalid})
+
+
 async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch):
     first = {"id": "shape:a", "type": "ca-text", "name": "Title", "frame": "shape:f",
              "x": 10, "y": 20, "width": 100, "height": 40}
