@@ -77,3 +77,48 @@ async def test_webp_transient_uses_browser_timing_and_reports_one_cycle(fresh_us
     assert result["frames_at_s"] == [0, 0.1, 0.141]
     assert result["transient"]["box_px"] == [8, 8, 12, 12]
     assert (await view({"url": url, "loop_boundary": True}))["frames_at_s"] == [0.141, 0, 0.1]
+
+
+@pytest.mark.parametrize("extension", ["gif", "png", "webp"])
+async def test_view_video_reviews_animation_clock(fresh_user_dir, extension):
+    from ComfyArt.api.bot_media import animated_image
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    colors = [(210, 35, 40), (30, 165, 70), (45, 65, 210)]
+    frames = []
+    for color in colors:
+        frame = Image.new("RGBA", (64, 48))
+        frame.paste(color, (32, 0, 64, 48))
+        frames.append(frame)
+    path = fresh_user_dir / "output" / f"cycle.{extension}"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    durations = [10, 230, 110]
+    if extension == "png":
+        poster = Image.new("RGBA", frames[0].size, (245, 220, 25))
+        poster.save(path, save_all=True, default_image=True, blend=1, append_images=frames,
+                    duration=durations, loop=0)
+    else:
+        frames[0].save(path, save_all=True, append_images=frames[1:],
+                       duration=durations, loop=0, lossless=True)
+
+    times = [0, 0.099, 0.1, 0.3301]
+    url = f"/api/view?filename={path.name}&type=output"
+    result = await TOOLS["view_video"]["handler"]({"url": url, "at_s": times})
+    assert result["cycle_frames"] == 3
+    assert result["duration_s"] == 0.44
+    assert result["requested_at_s"] == times
+    assert result["frames_at_s"] == [0, 0, 0.1, 0.33]
+    assert result["source_px"] == [64, 48]
+    preview, = result["_images"]
+    assert preview["mime"] == "image/jpeg"
+    with Image.open(io.BytesIO(base64.b64decode(preview["data"]))) as sheet:
+        cell_w, cell_h = sheet.width // 2, sheet.height // 2
+        for i, color in enumerate((colors[0], *colors)):
+            x = i % 2 * cell_w + 3 * cell_w // 4
+            y = i // 2 * cell_h + cell_h // 3
+            assert sheet.getpixel((x - cell_w // 2, y)) == pytest.approx((229,) * 3, abs=4)
+            assert sheet.getpixel((x, y)) == pytest.approx(color, abs=4)
+
+    still = path.with_name(f"still.{extension}")
+    frames[0].save(still)
+    assert animated_image(str(still)) is None

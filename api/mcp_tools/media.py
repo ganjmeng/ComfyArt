@@ -2,7 +2,7 @@ import asyncio
 import math
 
 from .._common import view_path
-from ..bot_media import animated_webp, contact_sheet, jpeg, loop_change, loop_frames, transient_frames, video_frames
+from ..bot_media import animated_image, contact_sheet, jpeg, loop_change, loop_frames, transient_frames, video_frames
 
 MAX_FRAMES = 16
 SHEET_PX = 1536
@@ -13,9 +13,9 @@ _RECT = {
 
 
 def _review_motion(path, *, transient=False, boundary=False, **sampling):
-    webp = animated_webp(path, transient=transient, boundary=boundary, **sampling)
-    if webp is not None:
-        return webp
+    cycle = animated_image(path, transient=transient, boundary=boundary, **sampling)
+    if cycle is not None:
+        return cycle
     if transient:
         return (*transient_frames(path), {})
     frames, duration = loop_frames(path) if boundary else video_frames(path, **sampling)
@@ -87,8 +87,8 @@ async def _view_video(args: dict) -> dict:
 TOOLS: dict[str, dict] = {
     "view_video": {
         "description": (
-            "Look inside a video or one animated WebP cycle (2-900 frames, up to 64 MiB, "
-            "8,847,360 pixels/frame, transparency shown on light gray). "
+            "Look inside a video or one animated WebP, GIF or APNG cycle (2-900 frames, up to 64 MiB, "
+            "8,847,360 pixels/frame, transparency shown on light gray, separate poster excluded). "
             "Sample at evenly spaced midpoints between start and end "
             "seconds (whole video by default). The sheet and frames_at_s report the displayed frames’ "
             "actual start times relative to the video. Times can repeat or precede start. url is "

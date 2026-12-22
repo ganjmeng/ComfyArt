@@ -242,81 +242,118 @@ def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
                 for f in [*tail, *head]], duration
 
 
-def animated_webp(path: str, *, boundary=False, transient=False, count=8, start=0.0, end=None, at_s=None):
-    """Inspect one WebP cycle. libwebp applies blend and disposal before each frame is read."""
+def animated_image(path: str, *, boundary=False, transient=False, count=8, start=0.0, end=None, at_s=None):
+    """Inspect one playback cycle. Dispatch by signature, including APNG stored as .png."""
     with open(path, "rb") as source:
         header = source.read(30)
-        if not (len(header) == 30 and header[:4] == b"RIFF" and header[8:16] == b"WEBPVP8X"
-                and header[20] & 2):
+        if header.startswith((b"GIF87a", b"GIF89a")):
+            fmt = "GIF"
+        elif header.startswith(b"\x89PNG\r\n\x1a\n"):
+            fmt = "PNG"
+        elif (len(header) == 30 and header[:4] == b"RIFF" and header[8:16] == b"WEBPVP8X"
+              and header[20] & 2):
+            fmt = "WEBP"
+        else:
             return None
-        # Pillow loads the entire WebP and allocates its canvas at open.
-        width = 1 + int.from_bytes(header[24:27], "little")
-        height = 1 + int.from_bytes(header[27:30], "little")
-        if width * height > 4096 * 2160 or source.seek(0, 2) > 64 * 1024 * 1024:
-            raise ValueError("animated WebP exceeds 8,847,360 pixels or 64 MiB")
+        if source.seek(0, 2) > 64 * 1024 * 1024:
+            raise ValueError("animated image exceeds 64 MiB")
         source.seek(0)
-        # Opaque subframes can leave transparent canvas margins without setting
-        # VP8X's alpha flag. Ask libwebp for RGBA on a private decoder copy.
         decoder = source
-        if not (header[20] & 0x10):
-            decoder = io.BytesIO(source.read())
-            decoder.seek(20)
-            decoder.write(bytes([header[20] | 0x10]))
-            decoder.seek(0)
+        if fmt == "WEBP":
+            # Pillow allocates WebP's canvas at open. Opaque subframes can leave
+            # transparent margins without VP8X's alpha flag. Change only a copy.
+            width = 1 + int.from_bytes(header[24:27], "little")
+            height = 1 + int.from_bytes(header[27:30], "little")
+            if width * height > 4096 * 2160:
+                raise ValueError("animated WebP exceeds 8,847,360 pixels")
+            if not (header[20] & 0x10):
+                decoder = io.BytesIO(source.read())
+                decoder.seek(20)
+                decoder.write(bytes([header[20] | 0x10]))
+                decoder.seek(0)
         try:
-            with Image.open(decoder, formats=["WEBP"]) as im:
-                if im.size != (width, height) or not 2 <= im.n_frames <= 900:
-                    raise ValueError("animated WebP requires 2-900 frames and a consistent canvas")
-                return _webp_cycle(im, boundary, transient, count, start, end, at_s)
-        except (EOFError, OSError) as exc:
-            raise ValueError("cannot decode animated WebP") from exc
+            with Image.open(decoder, formats=[fmt]) as im:
+                if im.width * im.height > 4096 * 2160:
+                    raise ValueError("animated image exceeds 8,847,360 pixels")
+                if fmt == "WEBP" and im.size != (width, height):
+                    raise ValueError("inconsistent WebP canvas")
+                if not im.is_animated:
+                    return None
+                return _image_cycle(im, boundary, transient, count, start, end, at_s)
+        except (EOFError, OSError, SyntaxError) as exc:
+            raise ValueError(f"cannot decode animated {fmt}") from exc
 
 
-def _webp_cycle(im, boundary, transient, count, start, end, at_s):
+def _image_cycle(im, boundary, transient, count, start, end, at_s):
     def visible():
-        if im.mode == "RGB":
+        if im.mode == "RGB" and "transparency" not in im.info:
             return im.copy()
+        rgba = im if im.mode == "RGBA" else im.convert("RGBA")
         frame = Image.new("RGB", im.size, "#e5e5e5")
-        frame.paste(im, mask=im.getchannel("A"))
+        frame.paste(rgba, mask=rgba.getchannel("A"))
         return frame
 
+    # The optional APNG fallback poster has no place on the playback clock.
+    first = int(im.format == "PNG" and im.info.get("default_image", False))
+    size = im.size
+
+    def clear_poster():
+        # Pillow can blend the first APNG frame over the fallback poster.
+        # Start both decoding passes on a blank canvas instead.
+        if first:
+            im.seek(0)
+            im.load()
+            im.paste(0, (0, 0, *size))
+
+    clear_poster()
     # Store times, not a decoded movie. Only the flash detector needs thumbnails.
     starts, elapsed = [], 0
     previews = deque(maxlen=3)
     best = None
-    for index in range(im.n_frames):
-        im.seek(index)
+    # GIF.n_frames scans the entire file. Stop on the first excess frame instead.
+    for index in range(901):
+        try:
+            im.seek(first + index)
+        except EOFError:
+            break
+        if index == 900 or im.size != size:
+            raise ValueError("animated image requires 2-900 frames and a consistent canvas")
         im.load()
         starts.append(elapsed)
-        delay = im.info["duration"]
-        elapsed += 100 if delay <= 10 else delay  # Chromium's short-delay rule
+        delay = im.info.get("duration", 0)
+        # Chromium displays delays up to 10ms for 100ms. APNG also allows fractional ms.
+        elapsed += 100 if delay <= 10 else Fraction(str(delay))
         if transient:
             previews.append(visible().resize((128, 128), Image.Resampling.BOX))
             if len(previews) == 3:
                 score, x, y = _reversal(*previews)
                 if best is None or score > best[0]:
                     best = score, x, y, index
+    n = len(starts)
+    if n < 2 or (im.format != "GIF" and n != im.n_frames - first):
+        raise ValueError("incomplete animated image cycle")
     candidate = None
     if transient:
         if best is None:
             raise ValueError("transient requires at least three frames")
         score, x, y, last = best
         indices = [last - 2, last - 1, last]
-        candidate = _transient_report(im.n_frames, im.size, score, x, y)
+        candidate = _transient_report(n, im.size, score, x, y)
     elif boundary:
-        split = min(2, im.n_frames - 1)
-        indices = [*range(max(split, im.n_frames - 2), im.n_frames), *range(split)]
+        split = min(2, n - 1)
+        indices = [*range(max(split, n - 2), n), *range(split)]
     else:
         ticks = _sample_ticks(elapsed, Fraction(1, 1000), count, start, end, at_s)
         indices = [bisect_right(starts, tick) - 1 for tick in ticks]
     # Decode selected frames in order, even for a loop seam or repeated times.
+    clear_poster()
     selected = {}
     for i in sorted(set(indices)):
-        im.seek(i)
+        im.seek(first + i)
         im.load()
         selected[i] = visible()
-    frames = [(starts[i] / 1000, selected[i]) for i in indices]
-    return frames, elapsed / 1000, candidate, {"cycle_frames": im.n_frames, "preview_matte": "#e5e5e5"}
+    frames = [(float(starts[i] / 1000), selected[i]) for i in indices]
+    return frames, float(elapsed / 1000), candidate, {"cycle_frames": n, "preview_matte": "#e5e5e5"}
 
 
 def loop_change(frames: list[tuple[float, Image.Image]], *, chroma: bool = False) -> dict | None:
