@@ -139,6 +139,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await call("update_shapes", {"updates": [{"id": label, "text": copy}]})
             target = {"ids": [label]}
             preview = (await call("get_canvas", target))["shapes"][0]
+            assert preview["auto_size"] and preview["align"] == "left"
             assert preview["name"] == "A" * 199 and preview["text_truncated"] and "text" not in preview
             chunks = []
             cursor = 0
@@ -159,10 +160,11 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
               window.__caEditor.updateShape({id, type: 'ca-text', props: {rich}})
             }""", [label, rich])
             await call("update_shapes", {"updates": [{"id": label, "width": 0}]}, error="finite positive")
-            await call("update_shapes", {"updates": [{"id": label, "width": 180, "text": "Title"}]})
+            await call("update_shapes", {"updates": [{"id": label, "width": 180, "align": "right", "text": "Title"}]})
             single = await measured_height(1, -0.5)
             read_props = "id => window.__caEditor.getShape(id).props"
             resized = await page.evaluate(read_props, label)
+            assert resized["align"] == "right"
             assert not resized["autoSize"] and resized["w"] == 180 and resized["rich"] == rich
             await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption"}]})
             assert (await page.evaluate(read_props, label))["rich"] is None
@@ -179,6 +181,10 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             await call("update_shapes", {"updates": [{"id": label, "line_height": 0.4}]}, error="line_height")
             await call("style_text", {"id": label}, error="requires id and at least one text style")
             await call("style_text", {"id": label, "font": " , "}, error="font must")
+            await call("style_text", {"id": label, "align": "justify"}, error="align")
+            await call("style_text", {"id": label, "align": "center"})
+            aligned = (await call("get_canvas", {"ids": [label]}))["shapes"][0]
+            assert aligned["align"] == "center" and not aligned["auto_size"]
             await call("style_text", {"id": label, "font": "serif"})
             assert (await call("get_canvas", {"ids": [label]}))["shapes"][0]["font"] == "serif"
             await call("style_text", {"id": label, "font_size": 0}, error="finite positive")
@@ -186,12 +192,13 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
                                   ({"font_weight": 700}, "require an editable text shape"),
                                   ({"line_height": 1}, "require an editable text shape"),
                                   ({"letter_spacing": 1}, "require an editable text shape"),
+                                  ({"align": "right"}, "get_canvas"),
                                   ({"text": "Wrong layer"}, "get_canvas")]:
                 await call("update_shapes", {"updates": [{"id": label, "text": "Unexpected"},
                                                           {"id": child, **invalid}]}, error=hint)
             await call("style_text", {"id": label, "font_size": 24, "font_weight": 650,
                                       "line_height": 1.5, "letter_spacing": 1.5})
-            await call("update_shapes", {"updates": [{"id": label, "font": " sans-serif "}]})
+            await call("update_shapes", {"updates": [{"id": label, "font": " sans-serif ", "align": "left"}]})
             styled = await measured_height(spaced)
             scene = await call("get_canvas", {})
             layers = {s["id"]: s for s in scene["shapes"]}
@@ -201,7 +208,7 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             assert subset["shapes"] == wanted[1:]
             assert not (await call("get_canvas", {"ids": []}))["shapes"]
             text = layers[label]
-            assert text["font"] == "sans-serif"
+            assert text["font"] == "sans-serif" and text["align"] == "left"
             assert 71 <= styled <= 73 and text["line_height"] == 1.5 and text["letter_spacing"] == 1.5
             assert (text["font_size"], text["font_weight"], text["name"]) == (24, 650, "Title\nCaption")
 

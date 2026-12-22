@@ -160,7 +160,7 @@ function describe(editor: Editor, shape: TLShape) {
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
-    ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
+    ...(text ? { align: text.align, auto_size: text.autoSize, font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
     ...(crop ? { crop: {
       left: image.flipX ? 1 - crop.bottomRight.x : crop.topLeft.x,
       top: image.flipY ? 1 - crop.bottomRight.y : crop.topLeft.y,
@@ -375,7 +375,10 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
 }
 
-function textStyleProps({ font, font_weight: weight, line_height: line, letter_spacing: letter }: Args): Partial<TextShape['props']> {
+function textStyleProps({ align, font, font_weight: weight, line_height: line, letter_spacing: letter }: Args): Partial<TextShape['props']> {
+  if (align !== undefined && !['left', 'center', 'right'].includes(align)) {
+    throw new CanvasInputError('align must be left, center or right')
+  }
   if (font !== undefined && (typeof font !== 'string' || !cssFamily(font))) {
     throw new CanvasInputError('font must be a non-empty family name')
   }
@@ -389,6 +392,7 @@ function textStyleProps({ font, font_weight: weight, line_height: line, letter_s
     throw new Error('letter_spacing must be a finite number of at least -20 px')
   }
   return {
+    ...(align === undefined ? {} : { align }),
     ...(font === undefined ? {} : { font: font.trim() }),
     ...(weight === undefined ? {} : { weight }),
     ...(line === undefined ? {} : { line }),
@@ -402,7 +406,6 @@ function textProps(args: Args): Partial<TextShape['props']> {
     ...(args.font_size ? { size: Number(args.font_size) } : {}),
     ...textStyleProps(args),
     ...(args.color ? { color: String(args.color) } : {}),
-    ...(args.align ? { align: String(args.align) } : {}),
     ...(args.width ? { w: Number(args.width), autoSize: false } : {}),
   }
 }
@@ -766,7 +769,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       }
       const restyle = Object.keys(textStyle).length > 0
       if (shape.type !== TEXT) {
-        if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
+        if (u.text != null || u.align !== undefined) throw new CanvasInputError(t('err.editableTextRequired'))
         if (restyle) throw new Error('font, font_size, font_weight, line_height and letter_spacing require an editable text shape')
       }
       return { u, id: shape.id, textStyle, restyle }
