@@ -597,7 +597,7 @@ def _skill_read_data(content):
     return _parse_json(content) or {}
 
 
-def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap: int = _SUMMARY_CAP) -> str:
+def _summary_parts(groups, previous):
     previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
     answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
     lines = [line for line in previous_lines if not line.startswith(_ASK_ANSWER_LINE)]
@@ -635,21 +635,29 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
                         lines.append("  → Skill reference omitted.")
                         continue
                 lines.append("  → " + " ".join(c.split())[:160])
-    from .local_llm import truncate_to_tokens
-    # Keep recent, complete user answers before spending room on generic tool excerpts.
-    retained = []
-    answer_room = cap // 2
+    return answers, lines
+
+
+def _answer_records(answers):
     for line in dict.fromkeys(reversed(answers)):
         record = _parse_json(line.removeprefix(_ASK_ANSWER_LINE))
         core = line
         if record and "option_reasons" in record:
             del record["option_reasons"]
             core = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
-        size = text_tokens(core + "\n")
-        if size <= cap and (not retained or size <= answer_room):
+        yield core, line, text_tokens(core + "\n")
+
+
+def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap: int = _SUMMARY_CAP) -> str:
+    from .local_llm import truncate_to_tokens
+    # Fit complete choices first. A fixed fraction can drop the first question
+    # of a card even when all its answers fit alongside the recent tool steps.
+    answers, lines = _summary_parts(groups, previous)
+    retained = []
+    for core, line, size in _answer_records(answers):
+        if size <= cap:
             retained.append((core, line, size))
             cap -= size
-            answer_room -= size
     # Keep the selected labels before spending any remaining space on option reasons.
     answer_lines = []
     for core, full, size in retained:
@@ -774,6 +782,16 @@ def _fit_design_reads(candidates, available):
     return keep
 
 
+def _has_ask(group):
+    return any(_is_ask_user((c.get("function") or {}).get("name")) for c in group[0].get("tool_calls") or [])
+
+
+def _shorten_result(message):
+    from .local_llm import truncate_to_tokens
+    content = message["content"]
+    return {**message, "content": truncate_to_tokens(content, max(50, text_tokens(content) // 2)) + " …[compressed]"}
+
+
 def compress(messages: list[dict], *, window: int, policy: RunPolicy,
              summary_indices: Optional[list[int]] = None, active_skill: str = "") -> tuple[list[dict], bool]:
     """Return (messages, compressed). Keeps system/goal/history head, the plan, and the last
@@ -789,35 +807,51 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
     head, groups = _groups(pruned)
     previous = tuple(m for i, m in enumerate(head) if i in positions)
     head = [m for i, m in enumerate(head) if i not in positions]
-    prior_answers = any(f"\n{_ASK_ANSWER_LINE}" in m["content"] for m in previous)
+    row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
+    header = message_tokens(row, img)
     keep = min(policy["verbatim_steps"], len(groups))
+    # A tighter fit can fold more steps. Measure each new card only once.
+    measured = 0
+    answer_sizes = {}
     while True:
         old, recent = groups[:-keep] if keep else groups, groups[-keep:] if keep else []
         tail = [m for g in recent for m in g]
         room = limit - messages_tokens(head + tail, img)
-        folded_ask = any(_is_ask_user((call.get("function") or {}).get("name"))
-                         for group in old for message in group for call in message.get("tool_calls") or [])
-        answer_room = min(_SUMMARY_CAP, limit // 10) if prior_answers or folded_ask else 0
+        cards = [g for g in old[measured:] if _has_ask(g)]
+        answers, _ = _summary_parts(cards, previous if not measured else ())
+        measured = len(old)
+        answer_sizes.update((line, size) for _, line, size in _answer_records(answers) if size <= _SUMMARY_CAP)
+        answer_room = header + min(_SUMMARY_CAP, sum(answer_sizes.values())) if answer_sizes else 0
         if room >= answer_room or keep <= 1:
             break
         keep -= 1
     summary = []
     if previous or old:
-        row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
-        # Even a huge retained tool result should leave room for a record of prior steps.
-        reserve = max(answer_room, min(_SUMMARY_RESERVE, limit // 10))
+        # If a single large canvas snapshot needs truncation anyway, do it
+        # before fitting reads. Otherwise the freed space arrives one step
+        # too late and the next request has already lost the active brief.
+        if answer_room and room < answer_room and len(tail) == 2:
+            calls = tail[0].get("tool_calls") or []
+            result = tail[1]
+            content = result.get("content")
+            if (len(calls) == 1 and (calls[0].get("function") or {}).get("name") == "get_canvas"
+                    and result.get("role") == "tool" and isinstance(content, str) and text_tokens(content) > 60):
+                tail[1] = _shorten_result(result)
+                room += message_tokens(result, img) - message_tokens(tail[1], img)
+        # Never truncate a recent answer's JSON just to fit older history.
+        reserve = 0 if any(map(_has_ask, recent)) else min(max(answer_room, _SUMMARY_RESERVE), limit // 10)
         # User decisions and the latest steps take priority over visual references.
         # Let long briefs use spare space only after reserving the full
         # summary. Never take more than half the compressed context.
-        available = min(limit // 4, room - reserve)
-        spare = room - _SUMMARY_CAP - message_tokens(row, img)
+        available = min(limit // 4, room - max(reserve, answer_room))
+        spare = room - _SUMMARY_CAP - header
         retained = _design_reads(groups, len(old), active_skill, max(available, min(limit // 2, spare)), img)
         if retained:
             reads = [m for i, group in enumerate(old) if i in retained for m in group]
             old = [group for i, group in enumerate(old) if i not in retained]
             tail = reads + tail
             room -= messages_tokens(reads, img)
-        cap = min(_SUMMARY_CAP, max(room, reserve) - message_tokens(row, img))
+        cap = min(_SUMMARY_CAP, max(room, reserve) - header)
         if cap > 0:
             condensed = _summarize(old, previous=previous, cap=cap)
             if condensed:
@@ -827,7 +861,6 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
         summary_indices[:] = [len(head)] if summary else []
     out = head + summary + tail
     # Still over (huge recent tool results): truncate the largest tool contents.
-    from .local_llm import truncate_to_tokens
     guard = 0
     while messages_tokens(out, img) > limit and guard < 50:
         guard += 1
@@ -836,13 +869,12 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
                   key=lambda i: message_tokens(out[i], img), default=None)
         if idx is None:
             break
-        c = out[idx]["content"]
-        out[idx] = {**out[idx], "content": truncate_to_tokens(c, max(50, text_tokens(c) // 2)) + " …[compressed]"}
+        out[idx] = _shorten_result(out[idx])
     # A tight refit must never leave a partial decision or a broken JSON binding.
     if summary and messages_tokens(out, img) > limit:
         room = limit - messages_tokens(head + out[len(head) + 1:], img)
         row = {"role": "user", "content": f"{_SUMMARY_HEAD}\n"}
-        cap = room - message_tokens(row, img)
+        cap = room - header
         condensed = _summarize(old, previous=previous, cap=cap) if cap > 0 else ""
         if condensed and message_tokens({**row, "content": row["content"] + condensed}, img) <= room:
             out[len(head)]["content"] = row["content"] + condensed

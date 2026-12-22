@@ -172,3 +172,64 @@ def test_short_skill_instructions_never_become_user_text_after_save():
                                active_skill=args["id"])
     assert changed and "scarlet" not in str(result)
     assert [m for m in result if "margin" in str(m)] == [new[1]]
+
+
+def test_design_direction_answers_survive_summary_rollover():
+    from ComfyArt.bot.agent_loop import _ASK_ANSWER_LINE
+    from ComfyArt.bot.run_budget import text_tokens
+
+    directions = [
+        ("palette", "夜间市集海报用哪组主色？", "靛蓝底搭配暖橙灯光", "深绿底搭配乳白灯光", ""),
+        ("layout", "摊位和节目时间怎么排？", "用双栏分别列出摊位和节目", "沿街道插画标注摊位和节目",
+         "把最后一班接驳车的时间单独放在底栏。"),
+        ("type", "主标题用哪种字形？", "用圆体保留手写招牌的亲切感", "用窄黑体强调街头感", ""),
+    ]
+    questions, answers, expected = [], {}, {}
+    for key, prompt, label, alternative, other in directions:
+        questions.append({
+            "id": key, "prompt": prompt, "allow_other": True,
+            "options": [{"id": "first", "label": label}, {"id": "second", "label": alternative}],
+        })
+        answers[key] = {"selected": ["first"], "other_text": other}
+        expected[key] = {
+            "question_id": key, "selected": [{"id": "first", "label": label}],
+            "other_text": other, "prompt": prompt,
+        }
+    ask = step("directions", "ask_user", {"questions": questions}, {"status": "answered", "answers": answers})
+    brief = step("brief", "skill", {"action": "read", "id": "market"},
+                 {"id": "market", "instructions": "Keep the lanterns."})
+    goal = [{"role": "user", "content": "Prepare a poster."}]
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 50}, env={})
+    core_size = sum(text_tokens(_ASK_ANSWER_LINE + json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
+                    for row in expected.values())
+    indices = []
+    messages = goal + brief + ask
+    for i in range(2):
+        canvas = step(f"inspect{i}", "get_canvas", {}, {"note": "street " * 120})
+        # The last snapshot leaves too little for the card. Shortening
+        # it once makes enough room for all three answers and the brief.
+        limit = messages_tokens(goal + canvas) + core_size - 30
+        messages, changed = compress(messages + canvas, window=2 * limit, policy=policy,
+                                     summary_indices=indices, active_skill="market")
+        assert changed and messages_tokens(messages) <= limit
+        assert messages[2:4] == brief and messages[-2] == canvas[0]
+        content = messages[indices[0]]["content"]
+        rows = [json.loads(line.removeprefix(_ASK_ANSWER_LINE))
+                for line in content.splitlines() if line.startswith(_ASK_ANSWER_LINE)]
+        assert len(rows) == len(expected)
+        assert {row["question_id"]: row for row in rows} == expected
+
+
+def test_latest_ask_answer_stays_whole_when_only_the_exchange_fits():
+    goal = [{"role": "user", "content": "整理展览导览折页。"}]
+    old = step("canvas", "get_canvas", {}, {"width": 840})
+    notes = "保留手绘地图原有的铅笔笔触与图例，入口处标出无障碍路线，背页留出观众写笔记的空白。" * 8
+    ask = step("layout", "ask_user", {
+        "questions": [{"id": "cover", "prompt": "封面保留哪张地图？", "allow_other": True,
+                       "options": [{"id": "original", "label": "保留手绘原图"}, {"id": "new", "label": "重新绘制"}]}],
+    }, {"status": "answered", "answers": {"cover": {"selected": ["original"], "other_text": notes}}})
+    limit = messages_tokens(goal + ask)
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 50}, env={})
+    result, changed = compress(goal + old + ask, window=2 * limit, policy=policy)
+    assert changed and messages_tokens(result) <= limit
+    assert result[-2:] == ask
