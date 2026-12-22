@@ -628,10 +628,11 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
                 if m.get("tool_call_id") in skill_reads:
                     data = _skill_read_data(m.get("content"))
                     if (data.get("path") in _DESIGN_DOCUMENTS or isinstance(data.get("design_review"), dict)
+                            or (not data.get("path") and ("instructions" in data or "content" in data))
                             or c.startswith("[cached]")):
                         # This summary is a user message. Don't turn superseded or
                         # over-budget package prose into apparent user directions.
-                        lines.append("  → Design reference omitted.")
+                        lines.append("  → Skill reference omitted.")
                         continue
                 lines.append("  → " + " ".join(c.split())[:160])
     from .local_llm import truncate_to_tokens
@@ -719,7 +720,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 continue
             path = args.get("path") or ""
             offset = args.get("offset", 0)
-            if (path and path not in _DESIGN_DOCUMENTS) or (not path and offset):
+            if path and path not in _DESIGN_DOCUMENTS:
                 continue
             if type(offset) is not int or offset < 0 or (path, offset) in seen_pages:
                 continue
@@ -745,11 +746,21 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             if path:
                 if data.get("path") != path or not isinstance(data.get("content"), str):
                     continue
-            elif not isinstance(data.get("design_review"), dict):
-                continue
-            bucket = extra if path in seen_docs else primary
+            else:
+                # SKILL.md has no path. A short brief returns instructions,
+                # while a paged one returns content and its original offset.
+                whole = not offset and (isinstance(data.get("design_review"), dict)
+                                        or isinstance(data.get("instructions"), str))
+                page = data.get("offset") == offset and isinstance(data.get("content"), str)
+                if data.get("path") or not (whole or page):
+                    continue
+            # Prefer the opening brief and the newest page of each design
+            # document before spending the remaining space on continuations.
+            continuation = not path and offset > 0
+            bucket = extra if continuation or path in seen_docs else primary
             bucket.append((index, messages_tokens(group, image_tokens)))
-            seen_docs.add(path)
+            if not continuation:
+                seen_docs.add(path)
     return _fit_design_reads(primary + extra, available)
 
 
@@ -796,7 +807,11 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
         # Even a huge retained tool result should leave room for a record of prior steps.
         reserve = max(answer_room, min(_SUMMARY_RESERVE, limit // 10))
         # User decisions and the latest steps take priority over visual references.
-        retained = _design_reads(groups, len(old), active_skill, min(limit // 4, room - reserve), img)
+        # Let long briefs use spare space only after reserving the full
+        # summary. Never take more than half the compressed context.
+        available = min(limit // 4, room - reserve)
+        spare = room - _SUMMARY_CAP - message_tokens(row, img)
+        retained = _design_reads(groups, len(old), active_skill, max(available, min(limit // 2, spare)), img)
         if retained:
             reads = [m for i, group in enumerate(old) if i in retained for m in group]
             old = [group for i, group in enumerate(old) if i not in retained]
