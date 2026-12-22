@@ -489,6 +489,29 @@ def test_current_receipt_must_cover_requested_targets(goal):
     assert result.from_native_export and not result.passed
 
 
+def test_split_pages_need_one_current_png_per_page():
+    blocks, live = [], {}
+    for index in range(3):
+        frame = f"shape:page{index}"
+        request = {**REQUEST, "id": frame}
+        receipt = {**CURRENT_RECEIPT, **request, "url": RECEIPT["url"].replace("final", f"page{index}")}
+        blocks += export_blocks(receipt, request=request, call=f"export{index}")
+        live[frame] = LIVE[FRAME]
+
+    def verify(goal, history):
+        return agent_loop._check_delivery(goal, history, canvas_export_revisions=live)
+
+    repeat = export_blocks(receipt, request=request, call="again")
+    for goal in ("请把这三页分别导出为 PNG。", "Export the three slides as separate PNGs.",
+                 "Export three separate 2048x1152 PNGs."):
+        assert verify(goal, blocks[:2]).missing == 2
+        assert verify(goal, blocks[2:] + repeat).missing == 1
+        assert verify(goal, blocks).passed
+    for single in ("请将第3页导出为 PNG。", "Export three pages as one PNG.",
+                   "Export three pages as separate PNGs or as one composite PNG."):
+        assert verify(single, blocks[:2]).passed
+
+
 def test_separate_side_exports_need_two_current_frames():
     back = {**REQUEST, "id": "shape:reverse"}
     live = {**LIVE, back["id"]: LIVE[FRAME]}
@@ -517,6 +540,8 @@ def test_unnamed_exports_fill_each_size_once_per_request():
     blocks = export_blocks() + export_blocks({**CURRENT_RECEIPT, **square}, request=square, call="square")
     live = {**LIVE, square["id"]: ArtboardState((1080, 1080), CURRENT_REVISION)}
     assert agent_loop._check_delivery(goal, blocks, canvas_export_revisions=live).passed
+    split = goal.replace("two PNGs", "two pages as separate PNGs")
+    assert agent_loop._check_delivery(split, blocks, canvas_export_revisions=live).passed
     for separator in (" or ", " instead of "):
         assert not agent_loop._check_delivery(goal.replace(" and ", separator), blocks, canvas_export_revisions=live).passed
 

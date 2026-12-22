@@ -990,8 +990,8 @@ def _requested_export_sizes(text: str, goal: sc_mod.Goal) -> list[tuple[int, int
     clause, = clauses
     if sc_mod._CANVAS_REFERENCE.search(clause) or not sc_mod._EXPORT_TARGET.search(clause):
         return []
-    counts = sc_mod._export_counts(sc_mod._EXPORT_DIMENSIONS.sub(" ", clause),
-                                   sc_mod._ARTBOARD_COUNT, sc_mod._PNG_COUNT)
+    counts = sc_mod._export_counts(sc_mod._EXPORT_DIMENSIONS.sub(" ", clause.strip()),
+                                   sc_mod._ARTBOARD_COUNT, sc_mod._PNG_COUNT, _SPLIT_PNG_COUNT)
     items = list(sc_mod._EXPORT_DIMENSIONS.finditer(clause))
     if set(counts) != {goal.count} or len(items) != goal.count:
         return []
@@ -1018,22 +1018,40 @@ _SEPARATE_SIDES = re.compile(
 )
 
 
-def _separate_side_exports(text: str) -> bool:
+# Count only explicit output quantities, never page ordinals, source pages,
+# or a multi-page spread flattened to one file. Dimensions are removed first.
+_SPLIT_PNG_COUNT = re.compile(
+    r"^(?:[把将將]?\s*(?:[这這那])?\s*(\d{1,3}|[一两兩二三四五六七八九十]{1,2})\s*"
+    r"(?:[页頁]\s*(?:分[别別开開]|各|[,，]?\s*每[页頁]|[为為]\s*[单單][独獨]的?)\s*"
+    r"(?:[为為成]\s*)?(?:一[张張份]\s*)?|[张張份个個幅]\s*(?:[独獨]立|[单單][独獨])的?\s*)png(?![a-z0-9])"
+    r"|(?:(?:the|these)\s+)?(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)\s+"
+    r"(?:(?:(?:pages|slides)\s+as\s+)?separate\s+pngs?\b"
+    r"|(?:pages|slides)\s*,?\s*(?:one|a)\s+png\s+(?:per|for each)\s+(?:page|slide)\b))",
+    re.I,
+)
+
+
+def _separate_png_count(text: str) -> int:
     clauses = sc_mod._export_clauses(sc_mod._delivery_scope(text))
     if len(clauses) != 1 or sc_mod._CANVAS_REFERENCE.search(clauses[0]):
-        return False
+        return 0
     clause = clauses[0].strip()
-    return bool(_SEPARATE_SIDES.match(clause) and not re.search(r"\b(?:or|instead)\b|或|改[为為]", clause, re.I))
+    if re.search(r"\b(?:or|instead)\b|或|改[为為]", clause, re.I):
+        return 0
+    if _SEPARATE_SIDES.match(clause):
+        return 2
+    counts = sc_mod._export_counts(sc_mod._EXPORT_DIMENSIONS.sub(" ", clause), _SPLIT_PNG_COUNT)
+    return counts[0] if counts else 0
 
 
 def _check_delivery(text, blocks, canvas_ids=None, **evidence) -> sc_mod.SelfCheck:
     check = sc_mod.check(text, blocks, canvas_ids, **evidence)
     if not check.from_native_export or not check.goal:
         return check
-    if check.goal.count == 1 and not check.goal.reviewed and _separate_side_exports(text):
+    if not check.goal.reviewed:
         # For unnamed boards the base check already retains every eligible
         # receipt. Count distinct current frames, never calls or generated images.
-        check.goal.count = 2
+        check.goal.count = max(check.goal.count, _separate_png_count(text))
     if check.artboard_exports or check.text_replacements:
         return check
     sizes = _requested_export_sizes(text, check.goal)
