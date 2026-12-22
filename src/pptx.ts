@@ -174,7 +174,7 @@ function lineLayout(p: TextShape['props'], k: number, ctx: CanvasRenderingContex
 }
 
 async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number, ctx: CanvasRenderingContext2D | null, ramps: Gradients) {
-  if (s.rotation) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
+  if (s.rotation && s.type !== TEXT) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
     const asset = editor.getAsset((s as TLImageShape).props.assetId!)
     if (asset?.props.src) {
@@ -184,8 +184,18 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
   }
   if (s.type === TEXT) {
     const p = (s as TextShape).props
+    // DrawingML rotates the original box about its centre. The page bounds
+    // already include rotation (including parent groups), so use only their centre.
+    const { a, b } = editor.getShapePageTransform(s)
+    const rotate = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360
+    const w = p.w * k, h = p.h * k
+    if (s.rotation && (p.stroke || p.transform !== 'none' || p.decoration !== 'none' ||
+      alphaOf(p.color) < 1 || [s, ...editor.getShapeAncestors(s.id)].some(layer => layer.opacity < 1))) {
+      return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
+    }
     return slide.addText(p.rich ? textRuns(p.rich, k) : p.text, {
-      ...at, fontFace: p.font.split(',')[0].replace(/['"]/g, '').trim(), fontSize: p.size * k * PT_PER_IN,
+      x: at.x + (at.w - w) / 2, y: at.y + (at.h - h) / 2, w, h, rotate,
+      fontFace: p.font.split(',')[0].replace(/['"]/g, '').trim(), fontSize: p.size * k * PT_PER_IN,
       charSpacing: p.letter * k * PT_PER_IN,
       color: hex(p.color), bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', fit: 'none', ...lineLayout(p, k, ctx),
     })

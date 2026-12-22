@@ -23,7 +23,7 @@ const shapes: Record<string, { type: string; x: number; y: number; w: number; h:
   // #169: a frame holding text boxes and a solid rect, for the editable-text PPT
   'shape:f3': { type: 'frame', x: 0, y: 1100, w: 800, h: 600 },
   'shape:f4': { type: 'frame', x: 0, y: 1900, w: 600, h: 600 },
-  'shape:t1': { type: 'ca-text', x: 100, y: 1200, w: 400, h: 100 },
+  'shape:t1': { type: 'ca-text', x: 550, y: 1200, w: 100, h: 400 },
   'shape:t2': { type: 'ca-text', x: 100, y: 1500, w: 400, h: 100 },
   'shape:r1': { type: 'ca-vector', x: 100, y: 1400, w: 200, h: 100 },
   'shape:bleed': { type: 'ca-vector', x: -30, y: 2000, w: 660, h: 100 },
@@ -39,7 +39,7 @@ const shapes: Record<string, { type: string; x: number; y: number; w: number; h:
 const gradient = { kind: 'rect', fillType: 'linear', dash: 'solid', blend: 'normal', stroke: '', strokeWidth: 0, radius: 0 }
 const opaqueStops = [{ offset: 0, color: '#112233' }, { offset: 1, color: '#AABBCC' }]
 const props: Record<string, Record<string, unknown>> = {
-  'shape:t1': { text: 'Hello ComfyArt', font: "'Inter', sans-serif", size: 24, line: 1.25, letter: 6, color: '#112233', weight: 700, align: 'left',
+  'shape:t1': { w: 400, h: 100, text: 'Hello ComfyArt', font: "'Inter', sans-serif", size: 24, line: 1.25, letter: 6, color: '#112233', weight: 700, align: 'left',
     rich: { type: 'doc', content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Hello ' }, { type: 'text', text: '可编辑文字' },
         { type: 'text', text: ' mixed', marks: [{ type: 'italic' }, { type: 'underline' }, { type: 'textStyle', attrs: { color: '#AA0000', fontSize: '12px', fontFamily: 'Georgia' } }] }] },
@@ -70,6 +70,8 @@ const toImageCalls: unknown[] = []
 const editor = {
   getShape: (id: string) => shapes[id] && { id, type: shapes[id].type, meta: fills[id] ? { style: { fill: fills[id] } } : {},
     rotation: 0, opacity: id === 'shape:translucent' || id === 'shape:r1' ? 0.5 : 1, props: { w: shapes[id].w, h: shapes[id].h, ...props[id] } },
+  // The rich title inherits a quarter turn. Only its page bounds swap axes.
+  getShapePageTransform: (s: { id: string }) => s.id === 'shape:t1' ? { a: 0, b: -1 } : { a: 1, b: 0 },
   getShapePageBounds: (ref: string | { id: string }) => { const s = shapes[typeof ref === 'string' ? ref : ref.id]; return { x: s.x, y: s.y, w: s.w, h: s.h, maxX: s.x + s.w, maxY: s.y + s.h } },
   getShapeAncestors: (ref: string | { id: string }) => {
     const id = typeof ref === 'string' ? ref : ref.id

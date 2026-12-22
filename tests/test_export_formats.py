@@ -164,6 +164,12 @@ def test_pptx_editable_text_keeps_text_runs(exported):
         slide = ET.fromstring(z.read("ppt/slides/slide1.xml"))
         square = ET.fromstring(z.read("ppt/slides/slide2.xml"))
     assert slide.find(".//{*}bg//{*}srgbClr").get("val") == "172A46"
+    # The rich title stays centred at (600, 300) in frame coordinates.
+    title = slide.find(f".//{{*}}sp/{{*}}spPr/{a}xfrm")
+    assert int(title.get("rot")) == 270 * 60000
+    off, ext = title.find(f"{a}off"), title.find(f"{a}ext")
+    actual = [int(off.get("x")), int(off.get("y")), int(ext.get("cx")), int(ext.get("cy"))]
+    assert actual == [round(px * 13.333 / 800 * EMU) for px in (400, 250, 400, 100)]
     # The solid frame background stays behind the editable artwork.
     rect, artwork, *guards = square.findall(".//{*}sp/{*}spPr")
     assert rect.find(f"{a}solidFill/{a}srgbClr").get("val") == "DEFABC"
