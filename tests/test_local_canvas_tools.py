@@ -77,13 +77,27 @@ async def test_get_canvas_reports_only_same_frame_text_box_overlaps(monkeypatch)
     assert await get_canvas({"export_revisions_for": ["shape:f"]}) == scene
 
 
-def test_canvas_pagination_drops_cross_page_overlap_hints():
+def test_canvas_pagination_keeps_only_visible_overlap_hints_without_displacing_shapes():
     from ComfyArt.bot.local_llm import TOOL_RESULT_CAP, cap_tool_result
 
-    shapes = [{"id": sid, "name": "x" * (TOOL_RESULT_CAP // 2)} for sid in ("shape:a", "shape:b")]
-    raw = json.dumps({"page": "page:1", "shapes": shapes, "text_box_overlaps": [["shape:a", "shape:b"]]})
-    page = json.loads(cap_tool_result(raw, "get_canvas", {}, "en"))
-    assert page["shapes"] == shapes[:1] and page["next_offset"] == 1
+    shapes = [{"id": sid, "name": "x" * (TOOL_RESULT_CAP // 3)} for sid in ("shape:a", "shape:b", "shape:c")]
+    scene = {"page": "page:1", "shapes": shapes,
+             "text_box_overlaps": [["shape:a", "shape:c"], ["shape:a", "shape:b"]]}
+
+    def read():
+        result = cap_tool_result(json.dumps(scene), "get_canvas", {"offset": 6}, "en")
+        assert len(result) <= TOOL_RESULT_CAP
+        return json.loads(result)
+
+    page = read()
+    assert page["shapes"] == shapes[:2] and page["next_offset"] == 8
+    assert page["text_box_overlaps"] == [["shape:a", "shape:b"]]
+
+    # Fill the page exactly with the same two records. Hints must yield to layers.
+    del page["text_box_overlaps"]
+    shapes[1]["name"] += "x" * (TOOL_RESULT_CAP - len(json.dumps(page, separators=(",", ":"))))
+    page = read()
+    assert page["shapes"] == shapes[:2] and page["next_offset"] == 8
     assert "text_box_overlaps" not in page
 
 
