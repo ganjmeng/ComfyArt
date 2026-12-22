@@ -330,7 +330,7 @@ async function viewSourceImage(args: Args) {
     }
     src = attached
   } else {
-    if (args.ids !== undefined || args.crop !== undefined || typeof id !== 'string' || !id ||
+    if (args.ids !== undefined || typeof id !== 'string' || !id ||
         typeof path !== 'string' || !path) {
       throw new CanvasInputError('preview an installed skill_image with id and path alone')
     }

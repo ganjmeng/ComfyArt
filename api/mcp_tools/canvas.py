@@ -221,6 +221,53 @@ def crop_measurements(sw, sh, x, y, width, height):
     }
 
 
+def read_crop_pixels(args: dict, reply: dict, image: str, *, fingerprint=False):
+    """Validate source geometry and preview PNG. Fingerprint only full-resolution pixels."""
+    crop = args.get("crop")
+    if not isinstance(crop, dict) or not isinstance(image, str):
+        return None
+    rect = {k: crop.get(k) for k in ("x", "y", "width", "height")}
+    x, y, w, h = rect.values()
+    sw, sh = reply.get("source_width"), reply.get("source_height")
+    limit = args.get("max_px", 1024)
+    if (not all(type(n) is int and 0 <= n < 2**53 for n in (x, y, w, h, sw, sh, limit))
+            or min(w, h, limit) < 1 or x + w > sw or y + h > sh or reply.get("crop") != rect):
+        return None
+    if (not all(type(v) is int for v in reply["crop"].values())
+            or any(type(reply.get(k)) is not int for k in ("width", "height"))):
+        return None
+    # Match previewPixels in the browser, including Math.round on half pixels.
+    scale = min(1, min(limit, 2048) / max(w, h))
+    size = tuple(max(1, int(n * scale + 0.5)) for n in (w, h))
+    if (reply.get("width"), reply.get("height")) != size:
+        return None
+    try:
+        with Image.open(io.BytesIO(base64.b64decode(image, validate=True)), formats=["PNG"]) as png:
+            if png.size != size:
+                return None
+            png.load()
+            digest = hashlib.sha256(png.convert("RGBA").tobytes()).digest() if fingerprint and size == (w, h) else None
+            return (sw, sh, x, y, w, h), digest
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return None
+
+
+def _check_skill_crop(args: dict, reply: dict):
+    sample = read_crop_pixels(args, reply, reply.get("png"))
+    if not sample:
+        raise ValueError("Unconfirmed skill image crop. Refresh the editor and check source coordinates.")
+    (sw, sh, x, y, w, h), _ = sample
+    if "contrast_against" in args["crop"]:
+        margins = reply.get("contrast_margins_px", False)
+        if margins is not None and not (
+            isinstance(margins, dict) and margins.keys() == {"left", "right", "top", "bottom"}
+            and all(type(n) is int and n >= 0 for n in margins.values())
+            and margins["left"] + margins["right"] < w and margins["top"] + margins["bottom"] < h
+        ):
+            raise ValueError("Missing or invalid contrast margins for the requested skill image crop")
+    return crop_measurements(sw, sh, x, y, w, h)
+
+
 def _tile_source(shape_id, reply, crop):
     info = {"crop": crop} if crop else {}
     sw, sh = reply.get("source_width"), reply.get("source_height")
@@ -395,6 +442,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     or not all(isinstance(i, str) and i.strip() for i in ids) or len(set(ids)) != len(ids)):
                 raise ValueError("Use text_rows with 2–36 distinct text ids and optional page only")
         thumbnail_px = None
+        if action == "view_canvas" and "skill_image" in args and "ids" in args:
+            raise ValueError("Preview an installed skill_image alone, without ids")
         if action == "view_canvas" and ("thumbnail_px" in args or "thumbnail_width" in args):
             if "thumbnail_px" in args and "thumbnail_width" in args:
                 raise ValueError("Choose thumbnail_px or thumbnail_width, not both")
@@ -764,7 +813,6 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
             return {**multi_angle.mark_unknown(multi_meta, type(exc).__name__), **unresolved}
         return unresolved
     except Exception as exc:
-        import asyncio
         import aiohttp
         if multi_meta is not None and isinstance(exc, (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, OSError)):
             # The reservation stays. A timeout is not a free slot and is not a new submit.
@@ -804,6 +852,8 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         # Older clients ignore the new selector and render the page instead.
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:
             raise ValueError("This client cannot preview that installed image. Refresh the canvas.")
+        if "crop" in args:
+            result.update(await asyncio.to_thread(_check_skill_crop, args, result))
     image = result.pop("png", None)
     if image:
         result["_images"] = [{"data": image, "mime": "image/png"}]
@@ -1373,13 +1423,14 @@ SPECS: dict[str, dict] = {
              "Use separate text_offset reads for the copy. No pagination or revisions in this request."},
          "text_offset": {"type": "integer", "minimum": 0}, "export_revisions_for": _IDS}),
     "view_canvas": _tool(
-        "Preview an installed image before placement with skill_image {id, path} alone (no ids or crop). "
+        "Preview an installed image before placement with skill_image {id, path} without ids. "
+        "Use its original source_width and source_height for an optional crop. Still preview only. "
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
         "pixel dimensions from that preview. Do not mix uploads and canvas shapes. "
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
-        "With crop, pass one upright "
+        "With crop, use the source selector above or one upright "
         "artboard or static project image id and an integer-pixel rectangle from its top left. Use 1x "
         "artboard coordinates or the image's original pixels (get_canvas pixels, not displayed width/height). "
         "An uncropped, unflipped image shows source detail alone. Use its artboard for the layout. "
