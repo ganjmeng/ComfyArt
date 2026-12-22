@@ -807,6 +807,17 @@ function QuestionBlock({ q, st, review, onChange }: {
   )
 }
 
+// Looking at the canvas unmounts the chat. Keep edits and the submit lock only
+// for this live ask, never by a reusable question id or in browser storage.
+type QuestionDraft = {
+  states: Record<string, QState>
+  page: number
+  furthest: number
+  scrollTop: number
+  request?: Promise<void>
+}
+const questionDrafts = new WeakMap<BotBlock, QuestionDraft>()
+
 /** #328/#330: reference-style Question card — multi-q + in-card paging. */
 function QuestionCard({ b }: { b: BotBlock }) {
   const chatId = useValue(chatIdAtom)
@@ -819,11 +830,13 @@ function QuestionCard({ b }: { b: BotBlock }) {
   // Only those cards require a scroll to the bottom before submission.
   const scrollToSubmit = scrollCard && declaredPages > 1
   const allowSkip = b.allow_skip !== false
-  const [page, setPage] = useState(1)
-  const [furthest, setFurthest] = useState(1)
-  const [states, setStates] = useState<Record<string, QState>>(() => initQStates(questions))
+  const [draft] = useState(() => questionDrafts.get(b))
+  const [page, setPage] = useState(draft?.page ?? 1)
+  const [furthest, setFurthest] = useState(draft?.furthest ?? 1)
+  const [states, setStates] = useState(() => draft?.states ?? initQStates(questions))
   const [error, setError] = useState('')
-  const [sending, setSending] = useState(false)
+  const [request, setRequest] = useState(draft?.request)
+  const sending = !!request
   const retryFocus = useRef<HTMLButtonElement | null>(null)
   useLayoutEffect(() => {
     if (error && document.activeElement === document.body) retryFocus.current?.focus()
@@ -835,6 +848,27 @@ function QuestionCard({ b }: { b: BotBlock }) {
     if (!el) return
     setAtEnd(el.scrollHeight - el.clientHeight <= 2 || el.scrollTop + el.clientHeight >= el.scrollHeight - 2)
   }
+  useLayoutEffect(() => {
+    if (draft && bodyRef.current) bodyRef.current.scrollTop = draft.scrollTop
+  }, [draft])
+  useLayoutEffect(() => {
+    if (b.status !== 'pending') return
+    const body = bodyRef.current
+    return () => {
+      questionDrafts.set(b, { states, page, furthest, scrollTop: body?.scrollTop ?? 0, request })
+    }
+  }, [b, states, page, furthest, request])
+  useLayoutEffect(() => {
+    if (!request) return
+    let mounted = true
+    void request.catch((e) => {
+      if (!mounted) return
+      const message = errorText(e)
+      setError(message === t('wsErr.generic') ? t('chatMessage.answerFailed') : message)
+      setRequest(undefined)
+    })
+    return () => { mounted = false }
+  }, [request])
   useLayoutEffect(() => { if (scrollToSubmit) syncEnd() })
   if (b.status !== 'pending') return <QuestionAnswered b={b} />
 
@@ -864,16 +898,11 @@ function QuestionCard({ b }: { b: BotBlock }) {
     if (sending) return
     const active = document.activeElement
     retryFocus.current = active instanceof HTMLButtonElement && active.closest('.ca-q__foot') ? active : null
-    setSending(true)
     setError('')
     const qs = questions
     const flatSel = qs.length === 1 ? (answers[qs[0].id]?.selected ?? []) : []
     const flatOther = qs.length === 1 ? (answers[qs[0].id]?.other_text ?? '') : ''
-    void answerAsk(b.ask_id!, flatSel, flatOther, answers).catch((e) => {
-      const message = errorText(e)
-      setError(message === t('wsErr.generic') ? t('chatMessage.answerFailed') : message)
-      setSending(false)
-    })
+    setRequest(answerAsk(b.ask_id!, flatSel, flatOther, answers))
   }
   const onSkip = () => resolve(Object.fromEntries(questions.map((q) => [q.id, { selected: [] as string[] }])))
   const onNext = () => { if (!pageOk) return; go(page + 1) }

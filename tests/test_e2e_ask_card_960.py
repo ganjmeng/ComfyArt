@@ -199,6 +199,12 @@ async def test_fullapp_card1_appears_answers_and_continues(app_url, mock_ws, age
         await dock.get_by_role("alert").wait_for(timeout=5000)
         await pw.expect(submit).to_be_focused()
         assert await dock.locator(".ca-chat__hint").inner_text() == LOC[lang]["chatMessage.answerFailed"]
+        # Checking the canvas before retry must keep all three edits and the scroll position.
+        await pg.get_by_title(LOC[lang]["agentPanel.collapseChat"], exact=True).click()
+        await dock.wait_for(state="detached")
+        await pg.get_by_title(LOC[lang]["app.expandChat"], exact=True).click()
+        await pw.expect(submit).to_contain_text(LOC[lang]["chatMessage.submit"])
+        assert (await read_page(dock))["selected"] == [1, 1, 1]
         await submit.click(timeout=5000)
         retry = await asyncio.wait_for(pending.get(), 5)
         assert retry.request.post_data_json == first.request.post_data_json
