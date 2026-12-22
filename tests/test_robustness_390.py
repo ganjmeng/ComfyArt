@@ -341,3 +341,31 @@ async def test_ac2_declared_window_reaches_history_budget():
     narrow = LocalLlmProvider._history_messages(history, context_window=32_000)
     assert [m["content"] for m in wide] == [m["text"] for m in history]
     assert len(narrow) < len(history)
+
+
+async def test_edited_copy_follows_the_original_answer_after_compression(monkeypatch):
+    old = "5 km every day"
+    change = "Keep the route. Change the caption to 3.75 km on Sundays only."
+    history = [{"role": "user", "text": "Design a trail sign."},
+               {"role": "assistant", "question_answers": [{"question_id": "caption", "other_text": old}]},
+               {"role": "assistant", "text": "draft " * 5000},
+               {"role": "user", "text": change},
+               *({"role": "user", "text": f"recent {i}"} for i in range(6))]
+    turn = _turn()
+    turn.history = history
+    provider = _p()
+    model = Model("Trail sign").install(monkeypatch, provider)
+    for messages in (local_llm.fit_history(history, context_window=WINDOW),
+                     await _hist(provider, turn), await _hist(provider, turn)):
+        summary, answer, revision, *tail = messages
+        assert old in answer["content"] and answer["role"] == "assistant"
+        assert revision["role"] == "user" and change in revision["content"]
+        assert old not in summary["content"] and "3.75" not in summary["content"]
+        assert [m["content"] for m in tail] == [m["text"] for m in history[-6:]]
+        assert local_llm._message_tokens(messages[:3]) <= local_llm.summary_token_cap(WINDOW)
+    assert len(model.calls) == 1 and "3.75" not in model.calls[0][2]
+    assert history[3]["text"] == change
+    # An edit too long for the record allowance must not resurrect the old choice.
+    history[3]["text"] = "3.75 km on Sundays only. " + "Conditions " * 500
+    tight = local_llm.fit_history(history, context_window=WINDOW)
+    assert old not in str(tight) and "3.75" not in str(tight)

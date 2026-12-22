@@ -2001,16 +2001,32 @@ def _owner_kw(turn) -> dict:
 
 
 def _separate_history_data(head: list[list[dict]]) -> list[tuple[dict, str]]:
-    """Keep reference notes and answers out of both summarizers, on grouped copies only."""
+    """Keep reference notes, answers and follow-ups out of both summarizers, on grouped copies only."""
     from ..api.bot_turns import format_ref_lines
 
     records = []
+    answered = follow_up = False
     for msg in (message for turn in head for message in turn):
         answers = msg.pop("question_answers", None)
         if answers:
             records.append((msg, _answer_history(answers)))
+            answered = follow_up = True
         refs = msg.get("refs") or []
-        if msg["role"] != "user" or not any(isinstance(r, dict) and r.get("notes") for r in refs):
+        if msg["role"] != "user":
+            continue
+        direct, follow_up = follow_up, False
+        if not any(isinstance(r, dict) and r.get("notes") for r in refs):
+            # A later correction in a summary would appear *before* the old card.
+            # Keep the whole edit in the same chronological, newest-first budget.
+            if answered:
+                suffix = "\n".join(format_ref_lines(refs))
+                text = _plain(_THINK_RE.sub("", msg["text"].removesuffix(suffix)))
+                if text and (direct or _DECISION_RE.search(text) or re.search(
+                        r"更正|改用|换成|调整为|纠正|\b(?:change|replace|instead|correction|revise)\b", text, re.I)):
+                    records.append((msg, "Historical user edit only. No new action or approval.\n"
+                                    + json.dumps({"edit": text}, ensure_ascii=False)))
+                    # Cleared below on a successful fit. Never summarize a partial value.
+                    msg["text"] = "A user edit did not fit. Confirm the revised details before using older answers."
             continue
         # blocks_text appends these lines. Remove only the canonical suffix,
         # never a user-written mention of an attachment in the brief.
