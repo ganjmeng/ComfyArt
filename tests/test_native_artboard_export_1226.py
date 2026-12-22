@@ -184,6 +184,13 @@ async def test_mcp_export_saves_exact_png_and_keeps_editable_artboard(app_url, m
             resized = await page.evaluate(read_props, label)
             assert resized["align"] == "right"
             assert not resized["autoSize"] and resized["w"] == 180 and resized["rich"] == rich
+            # Query the label alone. The frame is far from the page origin.
+            await call("update_shapes", {"updates": [{"id": label, "x": 4180, "width": 60}]})
+            bounds = (await call("get_canvas", {"ids": [label]}))["shapes"][0]
+            assert bounds["text_box_overflow"] == {"right": 20}
+            await call("update_shapes", {"updates": [{"id": label, "x": 4010, "width": 180}]})
+            assert "text_box_overflow" not in (await call("get_canvas", {"ids": [label]}))["shapes"][0]
+
             await call("update_shapes", {"updates": [{"id": label, "text": "Title\nCaption"}]})
             assert (await page.evaluate(read_props, label))["rich"] is None
             double = await measured_height(single)

@@ -1429,6 +1429,9 @@ SPECS: dict[str, dict] = {
         "A ca-text name is a preview (text_truncated when shortened). Before replacing long copy, "
         "use ids=[one ca-text id] and text_offset=0 alone on that page. Concatenate shapes[0].text "
         "using text_offset=shapes[0].next_text_offset until absent (UTF-16 units). Never replace from a preview. "
+        "On measured ca-text layers directly inside a frame, text_box_overflow reports how far the box "
+        "extends beyond each affected frame edge (left, top, right, bottom) in rounded pixels. "
+        "Inspect the frame to confirm visible clipping. "
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
         "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",

@@ -197,6 +197,8 @@ AGENT_GUIDE = (
     "Use thumbnail_grayscale=true with a thumbnail size to see whether the active label or marker "
     "still stands out without color. This is a visual check, not a color vision simulation. "
     "Respect explicit margins. Do not assume extra copy when none was requested. "
+    "When get_canvas reports text_box_overflow, inspect the indicated frame edge in view_canvas. "
+    "A wide box can still have all letters visible. Preserve intentional bleed and exact copy. "
     "For layered delivery, check the assembled design for occlusion at the intended size. "
     "Distinguish simulated overlays from checks on the actual platform. "
     "Compare visible source and output details by role. Check the relative size and position of "

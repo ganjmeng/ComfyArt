@@ -155,6 +155,21 @@ function nameOf(editor: Editor, shape: TLShape): string {
   return mediaAsset(editor, shape)?.props.name || (shape.props as { name?: string }).name || ''
 }
 
+// Compare the measured box in its parent’s coordinates. Both the label and
+// the frame can rotate. Page-aligned bounds would lose the relative angle.
+function textBoxOverflow(editor: Editor, shape: TextShape, frame: TLFrameShape) {
+  const { w, h } = shape.props
+  if (h <= 1) return undefined // initial layout placeholder
+  const corners = editor.getShapeLocalTransform(shape).applyToPoints(new Box(0, 0, w, h).corners)
+  const box = Box.FromPoints(corners)
+  const distances = {
+    left: -box.minX, top: -box.minY,
+    right: box.maxX - frame.props.w, bottom: box.maxY - frame.props.h,
+  }
+  const edges = Object.entries(distances).filter(([, px]) => px >= 0.5)
+  return edges.length ? Object.fromEntries(edges.map(([edge, px]) => [edge, Math.round(px)])) : undefined
+}
+
 function describe(editor: Editor, shape: TLShape) {
   const b = editor.getShapePageBounds(shape)!
   const parent = editor.getShape(shape.parentId as TLShapeId)
@@ -163,6 +178,8 @@ function describe(editor: Editor, shape: TLShape) {
   const media = mediaAsset(editor, shape)
   const text = shape.type === TEXT ? (shape as TextShape).props : null
   const copy = text?.rich ? plainOf(text.rich) : text?.text
+  const overflow = copy?.trim() && parent?.type === 'frame'
+    ? textBoxOverflow(editor, shape as TextShape, parent) : undefined
   const image = shape.type === 'image' ? shape.props : null
   // tldraw stores the crop in mirrored space. place_image takes original asset coordinates.
   const crop = image?.crop
@@ -170,6 +187,7 @@ function describe(editor: Editor, shape: TLShape) {
     id: shape.id,
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
     name: (copy === undefined ? nameOf(editor, shape) : copy.slice(0, textBoundary(copy, TEXT_PREVIEW))) || undefined,
+    ...(overflow ? { text_box_overflow: overflow } : {}),
     ...(copy && copy.length > TEXT_PREVIEW ? { text_truncated: true } : {}),
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
     x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
