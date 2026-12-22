@@ -759,3 +759,29 @@ def test_review_step_yields_to_delivery_records_at_result_limit(monkeypatch):
     receipt = json.loads(local_llm.cap_tool_result(text, "wait_generation", {}, "zh"))
     assert receipt == json.loads(normal)
     assert "未返回成品像素" in receipt["review_hint"]
+
+async def test_answering_a_card_allows_fresh_pixels_for_the_same_artboard(monkeypatch):
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    views = 0
+
+    async def relay(session, endpoint, name, args):
+        nonlocal views
+        if name == "ask_user":
+            return '{"status":"answered"}', []
+        views += 1
+        return '{"width":320}', ["data:image/png;base64,iVBORw0KGgo="]
+
+    monkeypatch.setattr(provider, "_mcp_call_tool", relay)
+    turn = SimpleNamespace(chat_id="proof", user_text="", mcp_endpoint="unused")
+    seen = set()
+
+    async def emit(_):
+        pass
+
+    for i, name in enumerate(("view_canvas", "ask_user", "view_canvas", "view_canvas")):
+        args = {"ids": ["shape:poster"]} if name == "view_canvas" else {}
+        item = {"name": name, "args": args, "id": str(i), "skill_key": "", "cached": False}
+        result = await provider._emit_mcp(item, session=None, turn=turn, emit=emit, handle=TurnHandle(),
+                                          done=[], lang="en", skill_cache={}, llm_model="", viewed_canvas=seen)
+        assert len(result) == (2 if i in (0, 2) else 1)
+    assert views == 2

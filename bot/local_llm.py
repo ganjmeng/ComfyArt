@@ -555,11 +555,11 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
 
 
 _VIEW_CANVAS_UNCHANGED_NOTE = {
-    "zh": ("[unchanged] 这些画布元素自上次查看以来未发生任何变化，不再重复附图。"
+    "zh": ("[unchanged] 本轮工具记录没有新的画布修改，本次复用上次预览，未重新读取画布。"
            "如果要求的成品均已落到画布，请停止继续调用 view_canvas，直接向用户输出最终总结；"
            "若需修改画布，请直接执行编辑或生成工具。"),
-    "en": ("[unchanged] These canvas shapes have not changed since you last inspected them, so no image "
-           "is re-attached. If all requested deliverables are already on the canvas, stop calling "
+    "en": ("[unchanged] No canvas edit was recorded by the tools. The previous preview is reused without a "
+           "fresh canvas read. If all requested deliverables are already on the canvas, stop calling "
            "view_canvas and write the final summary for the user; otherwise proceed directly to the "
            "next edit or generation tool."),
 }
@@ -3103,6 +3103,10 @@ class LocalLlmProvider(AgentProvider):
         skill_key = item["skill_key"]
         cached = item["cached"] = item["cached"] and skill_key in skill_cache
         view_key = _view_canvas_key(name, args)
+        # A person can edit the canvas while the question is open. Invalidate
+        # before waiting so a timeout also requires fresh pixels on the next view.
+        if viewed_canvas is not None and _tool_base(name) == "ask_user":
+            viewed_canvas.clear()
         view_unchanged = _already_viewed(view_key, viewed_canvas)
         price = 0.0
         if run is not None and name in PAID_TOOLS:
