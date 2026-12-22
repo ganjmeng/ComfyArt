@@ -597,6 +597,10 @@ def _skill_read_data(content):
     return _parse_json(content) or {}
 
 
+def _is_skill_read(fn):
+    return fn.get("name") == "skill" and (_parse_json(fn.get("arguments")) or {}).get("action") == "read"
+
+
 def _summary_parts(groups, previous):
     previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
     answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
@@ -613,10 +617,8 @@ def _summary_parts(groups, previous):
                         asks[tc["id"]] = fn
                         lines.append("- ask_user")
                     else:
-                        if name == "skill" and tc.get("id"):
-                            args = _parse_json(fn.get("arguments")) or {}
-                            if args.get("action") == "read":
-                                skill_reads.add(tc["id"])
+                        if tc.get("id") and _is_skill_read(fn):
+                            skill_reads.add(tc["id"])
                         arguments = " ".join(str(fn.get("arguments") or "").split())
                         lines.append(f"- {name}({arguments[:120]})")
             elif m.get("role") == "tool":
@@ -627,7 +629,9 @@ def _summary_parts(groups, previous):
                     continue
                 if m.get("tool_call_id") in skill_reads:
                     data = _skill_read_data(m.get("content"))
-                    if data.get("path") and isinstance(data.get("content"), str):
+                    if ((c.lstrip().startswith(("{", "[cached]")) and c.endswith("…[compressed]"))
+                            or "omitted" in data
+                            or data.get("path") and isinstance(data.get("content"), str)):
                         # A prefix may end mid-value and is not a user instruction.
                         lines.append("  → Skill file omitted. Re-read the source before using its values.")
                         continue
@@ -835,7 +839,17 @@ def _has_ask(group):
     return any(_is_ask_user((c.get("function") or {}).get("name")) for c in group[0].get("tool_calls") or [])
 
 
-def _shorten_result(message):
+def _shorten_result(message, history=()):
+    # The last batch may be too large even after folding everything else.
+    # Match only this result's call, including in a batch with other tools.
+    if message.get("role") == "tool" and (uid := message.get("tool_call_id")):
+        batch = next((m for m in reversed(history) if m.get("role") == "assistant"), {})
+        if any(call.get("id") == uid and _is_skill_read(call.get("function") or {})
+               for call in batch.get("tool_calls") or ()):
+            data = _skill_read_data(message["content"])
+            if "error" not in data and any(k in data for k in ("content", "instructions", "design_review")):
+                note = "Skill page omitted. Re-read the same page with a smaller limit before using it."
+                return {**message, "content": json.dumps({"omitted": note})}
     from .local_llm import truncate_to_tokens
     content = message["content"]
     return {**message, "content": truncate_to_tokens(content, max(50, text_tokens(content) // 2)) + " …[compressed]"}
@@ -918,7 +932,7 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
                   key=lambda i: message_tokens(out[i], img), default=None)
         if idx is None:
             break
-        out[idx] = _shorten_result(out[idx])
+        out[idx] = _shorten_result(out[idx], out[:idx])
     # A tight refit must never leave a partial decision or a broken JSON binding.
     if summary and messages_tokens(out, img) > limit:
         room = limit - messages_tokens(head + out[len(head) + 1:], img)

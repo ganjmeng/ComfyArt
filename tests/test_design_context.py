@@ -258,3 +258,23 @@ def test_bundled_rows_stay_in_complete_tool_exchanges_or_require_rereading():
     room = sum(messages_tokens(pair) for pair in pages)
     assert not _design_reads(pages, 2, "leaf", room - 1, policy["image_tokens"])
     assert _design_reads(pages + [pages[1]], 3, "leaf", room, policy["image_tokens"]) == {0, 2}
+
+
+def test_oversized_latest_checklist_never_becomes_a_partial_instruction():
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 50}, env={})
+    goal = [{"role": "user", "content": "Verify both editions before delivery."}]
+    args = {"action": "read", "id": "exhibit", "path": "design-contract.md", "offset": 240}
+    body = "REMOVE THE CAPTION on proofs. " + "Check registration. " * 125 + "Keep it on the final."
+    read = step("rules", "skill", args, {"id": "exhibit", "path": args["path"], "offset": 240, "content": body})
+    first, changed = compress(goal + read, window=880, policy=policy, active_skill="exhibit")
+    assert changed and messages_tokens(first) <= 440
+    assert first[-2] == read[0] and first[-1]["tool_call_id"] == "rules"
+    assert "REMOVE THE CAPTION" not in first[-1]["content"]
+    assert "limit" in json.loads(first[-1]["content"])["omitted"]
+    assert json.loads(read[-1]["content"])["content"] == body
+
+    work = step("view", "get_canvas", {}, {"note": "proof " * 1800})
+    last = step("end", "view_canvas", {}, {"width": 320})
+    second, changed = compress(first + work + last, window=2400, policy=policy, active_skill="exhibit")
+    assert changed and "REMOVE THE CAPTION" not in str(second)
+    assert "Re-read" in str(second)
