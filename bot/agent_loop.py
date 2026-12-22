@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from asyncio import to_thread
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 
 import aiohttp
 import json
@@ -316,6 +316,12 @@ class RunContext:
     single_image_gens: int = 0
     # Quote id or unquoted attempts -> frame outcomes, including pending transfers.
     quote_submit_charge: dict = field(default_factory=dict)
+    # Complete receipts failed the live layer or local file check. Continue is read-only.
+    recheck_images: int = 0
+    unreadable_images: bool = False  # recomputed on each live check
+    duplicate_images: bool = False
+    # Only the unfinished batch. Paid calls have their own admission ledger.
+    completed_writes: dict[str, str] = field(default_factory=dict)
 
     # -- persistence -------------------------------------------------------------
     def state(self, messages: Optional[list] = None) -> dict:
@@ -339,7 +345,8 @@ class RunContext:
                 "quote_submit_charge": json.loads(json.dumps(charge, default=str)),
                 "confirmed_image_quote": self.confirmed_image_quote,
                 "confirmed_image_rows": self.confirmed_image_rows,
-                "confirmed_plan_scope": self.confirmed_plan_scope}
+                "confirmed_plan_scope": self.confirmed_plan_scope,
+                "recheck_images": self.recheck_images, "completed_writes": dict(self.completed_writes)}
 
     def load_persisted_counters(self, state: Optional[dict]) -> None:
         """Restore quote-attempt counters from a checkpoint. A missing key stays 0.
@@ -973,6 +980,58 @@ def _unavailable_saved_exports(saved: dict[str, tuple[str, str]]) -> set[str]:
     return unavailable
 
 
+def _static_pixels(image) -> bytes | None:
+    """Compare decoded pixels, ignoring compression and file labels. Never compare animation covers."""
+    if getattr(image, "is_animated", False) or image.mode not in {"L", "LA", "P", "RGB", "RGBA"}:
+        return None
+    # Keep display metadata that can change how identical samples render.
+    display = (image.size, image.getexif().get(274, 1), image.info.get("gamma"), image.info.get("srgb"),
+               image.info.get("chromaticity"))
+    digest = sha256(repr(display).encode())
+    digest.update(image.info.get("icc_profile") or b"")
+    # Palette and transparency are resolved in strips to bound extra memory on large prints.
+    for y in range(0, image.height, 128):
+        strip = image.crop((0, y, image.width, min(y + 128, image.height)))
+        digest.update(strip.convert("RGBA").tobytes())
+    return digest.digest()
+
+
+def _inspect_outputs(urls: set[str]) -> tuple[set[str], dict[str, bytes]]:
+    """Check local generated raster files once each. Never fetch a model-supplied URL."""
+    from pathlib import Path
+    from urllib.parse import parse_qs
+
+    import folder_paths
+    from PIL import Image
+
+    from ..api._common import view_path
+
+    unreadable = set()
+    pixels = {}
+    for url in urls:
+        if not url.startswith("/api/view?"):
+            continue
+        query = parse_qs(url.partition("?")[2], keep_blank_values=True)
+        if query.get("type") != ["output"] or query.get("subfolder") != ["wavespeed"]:
+            continue
+        names = query.get("filename", [])
+        if len(names) != 1 or not re.fullmatch(r"ws_[\w.-]+\.(?:png|jpe?g|webp|gif)", names[0], re.I):
+            continue
+        try:
+            path = Path(view_path(url)).resolve()
+            if path.parent != Path(folder_paths.get_output_directory()).resolve() / "wavespeed":
+                unreadable.add(url)
+                continue
+            # A truncated PNG can still have a valid header and dimensions.
+            with Image.open(path, formats=("PNG", "JPEG", "WEBP", "GIF")) as image:
+                image.load()
+                if len(urls) > 1 and (key := _static_pixels(image)) is not None:
+                    pixels[url] = key
+        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+            unreadable.add(url)
+    return unreadable, pixels
+
+
 def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: int = 0) -> dict:
     """Both languages, so the card follows a UI language switch. tone: neutral|warn|error|ok."""
     key = stop.code if stop.code in CARD_COPY else stop.reason.value
@@ -1003,6 +1062,21 @@ def card_copy(ctx: RunContext, stop: Stop, check: sc_mod.SelfCheck, remaining: i
             body = f"已导出 {n} 张画板。" if lk == "zh" else f"Exported {n} {board}."
         elif check.from_native_export and key == "stuck:self_check_failed":
             body = _native_export_pause_note(check, lk)
+        elif ctx.recheck_images and key == "stuck:self_check_failed":
+            title = (f"已生成 {ctx.recheck_images} 张图，画布上核实 {n} 张" if lk == "zh" else
+                     f"Verified {n} of {ctx.recheck_images} images on the canvas")
+            body = ("请确认原图层已显示且在画板内。重新核对不会再次生成。"
+                    if lk == "zh" else "Show the original layers and check their placement. "
+                    "Rechecking won't generate new images.")
+            if ctx.unreadable_images:
+                body = ("部分本地图片缺失或无法读取。请恢复原文件后重新核对，不会再次生成。"
+                        if lk == "zh" else "Some local images are missing or unreadable. Restore the original "
+                        "files and recheck without generating again.")
+            elif ctx.duplicate_images:
+                body = ("不同文件的画面完全相同，只计一张。恢复各版原件后，请重新打开项目再核对，不会再次生成。"
+                        if lk == "zh" else "Identical images in separate files count only once. Restore the originals, "
+                        "then reopen the project and recheck without generating again.")
+            primary = "重新核对" if lk == "zh" else "Recheck canvas"
         out[lk] = {"title": title, "body": body,
                    "primary": primary, "secondary": secondary}
         if (stop.reason in (StopReason.BUDGET, StopReason.STUCK) and key not in ("budget", "stuck")
@@ -1113,9 +1187,13 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         # #1144: a fresh RunContext starts the quote counters at 0. Copy them from
         # the checkpoint or the same confirmed quote is submitted again.
         ctx.load_persisted_counters(st)
+        if not turn.user_text.strip() and type(st.get("recheck_images")) is int and st["recheck_images"] > 0:
+            ctx.recheck_images = st["recheck_images"]
         messages = list(st.get("messages_compact") or messages)
         ctx.summary_indices = _restore_summary_indices(st, messages, resumed["goal"])
         replay = _dangling_tool_calls(messages)
+        if replay and isinstance(st.get("completed_writes"), dict):
+            ctx.completed_writes = dict(st["completed_writes"])
         if turn.user_text.strip():
             messages.append({"role": "user", "content": turn.user_text})
     else:
@@ -1173,7 +1251,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     async def emit_budget() -> None:
         await emit(BotEvent(t="run_budget", input={"run_id": ctx.run_id, **ctx.budget.ui()}))
 
-    async def goal_check(*, final: bool = False) -> sc_mod.SelfCheck:
+    async def goal_check(*, final: bool = False, offer_recheck: bool = False) -> sc_mod.SelfCheck:
         """Verify tool receipts against the live canvas without adding a chat block."""
         def review_frames():
             from ..api.reviewed_artboard import current_frames
@@ -1181,9 +1259,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             return current_frames(turn.chat_id)
 
         pre = sc_mod.check(ctx.goal, ctx.blocks, review_frames=review_frames)
-        if not pre.applies or not (pre.placed_ids or pre.exported_artboards):
+        if handle.stop_requested or not pre.applies or not (pre.placed_ids or pre.exported_artboards):
             return pre
         args = {"export_revisions_for": pre.export_frame_ids} if pre.export_frame_ids else {}
+        if not pre.from_native_export and pre.candidate_ids:
+            # Filter before the canvas page limit, including every copy, not just estimated placements.
+            args["ids"] = pre.candidate_ids
         if pre.text_replacements:
             args["_verify_texts"] = [
                 {"id": sid, "text": replacement.text,
@@ -1193,12 +1274,16 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         try:
             raw, _imgs = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", args)
             data = json.loads(raw)
-        except Exception:  # noqa: BLE001 - fall back to the tool-reported shapes
-            return pre
+        except Exception:  # noqa: BLE001 - a lost canvas read cannot verify distinct outputs
+            data = None
         shapes = data.get("shapes") if isinstance(data, dict) else None
         if not isinstance(shapes, list):
+            if ctx.recheck_images:
+                return sc_mod.check(ctx.goal, ctx.blocks, set(), canvas_urls={}, review_frames=review_frames)
+            if pre.counted_delivery and pre.goal and pre.goal.count > 1:
+                # Keep generated counts, but do not certify URL-backed placements from IDs alone.
+                return sc_mod.check(ctx.goal, ctx.blocks, canvas_urls={}, review_frames=review_frames)
             return pre
-        shapes = [s for s in shapes if isinstance(s, dict) and s.get("id")]
         # A size-only canvas reply cannot attest to the contents of a saved PNG.
         revisions = data.get("export_revisions")
         states = {
@@ -1210,36 +1295,84 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
         verified = data.get("verified_text_ids")
         verified_ids = {sid for sid in verified if isinstance(sid, str)} if isinstance(verified, list) else None
         unavailable = None
-        if final and states:
+        if final and states and not handle.stop_requested:
             saved = {frame: export.saved_png for frame, export in pre.artboard_exports.items()
                      if export.saved_png is not None and states.get(frame) == export}
             if saved:
                 unavailable = await to_thread(_unavailable_saved_exports, saved)
-        layers = None
-        if pre.from_native_export and (pre.generated or pre.goal.layout_layers):
+        check_layers = pre.from_native_export and (pre.generated or pre.goal.layout_layers)
+        if not handle.stop_requested and check_layers:
             # The revision response only contains frames, not their children or generated images.
             try:
-                full, _ = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas", {})
+                child_ids = [sid for children in pre.goal.layout_layers.values() for sid in children]
+                ids = list(dict.fromkeys([*pre.candidate_ids, *child_ids]))
+                full, _ = await provider._mcp_call_tool(session, turn.mcp_endpoint, "get_canvas",
+                                                        {"ids": ids} if ids else {})
                 shapes = json.loads(full)["shapes"]
             except Exception:
                 return pre
             if not isinstance(shapes, list):
                 return pre
-            layers = {s["id"]: (s["frame"], s["type"]) for s in shapes if isinstance(s, dict)
-                      and all(isinstance(s.get(k), str) for k in ("id", "frame", "type"))}
-        return sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in shapes if isinstance(s, dict) and s.get("id")},
-                            canvas_export_revisions=states, verified_text_ids=verified_ids, live_layers=layers,
-                            unavailable_export_ids=unavailable, review_frames=review_frames)
+        # get_canvas keeps hidden layers addressable for edits. Only visible copies
+        # can satisfy delivery. Older editors omit the visibility field.
+        visible = [s for s in shapes if isinstance(s, dict) and s.get("id") and s.get("visible") is not False]
+        pixels = {}
+        if (final and not handle.stop_requested and pre.counted_delivery and pre.goal.kind == "image"
+                and not pre.from_native_export and not pre.by_kind):
+            candidates = set(pre.candidate_ids)
+            urls = {s["url"] for s in visible if s["id"] in candidates and isinstance(s.get("url"), str)}
+            bad, pixels = await to_thread(_inspect_outputs, urls)
+            ctx.unreadable_images = bool(bad)
+            if bad:
+                visible = [s for s in visible if not isinstance(s.get("url"), str) or s["url"] not in bad]
+        layers = None
+        if check_layers:
+            layers = {s["id"]: (s["frame"], s["type"]) for s in visible
+                      if all(isinstance(s.get(k), str) for k in ("id", "frame", "type"))}
+        canvas_urls = {str(s["id"]): s["url"] for s in visible if isinstance(s.get("url"), str)}
+        checked = sc_mod.check(ctx.goal, ctx.blocks, {str(s["id"]) for s in visible}, canvas_urls=canvas_urls,
+                               canvas_export_revisions=states, verified_text_ids=verified_ids, live_layers=layers,
+                               unavailable_export_ids=unavailable, review_frames=review_frames)
+        if pixels:
+            # Count only receipt-matched placements, in delivery order. Keep all jobs for recheck.
+            seen = set()
+            distinct = []
+            for sid in checked.placed_ids:
+                key = pixels.get(canvas_urls.get(sid, ""))
+                if key is not None:
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                distinct.append(sid)
+            ctx.duplicate_images = len(distinct) < checked.placed
+            checked.placed_ids = distinct
+            checked.placed = len(distinct)
+        # Only offer a read-only recheck if the same live URLs would otherwise
+        # satisfy the entire request. A partial generation still needs the agent.
+        if (offer_recheck and not handle.stop_requested and not checked.passed and pre.passed and not pre.failures
+                and not pre.from_native_export and not pre.by_kind and not pre.pending
+                and pre.goal.kind == "image" and pre.counted_delivery and pre.generated == pre.goal.count
+                and (ctx.unreadable_images or ctx.duplicate_images
+                     or any(isinstance(s, dict) and s.get("visible") is False for s in shapes))):
+            files = {s["id"]: s["url"] for s in shapes if isinstance(s, dict)
+                     and isinstance(s.get("id"), str) and isinstance(s.get("url"), str) and s["url"]}
+            # An ID-only legacy receipt can't detect a replacement at the same ID.
+            if (sc_mod.check(ctx.goal, ctx.blocks, set(files), canvas_urls=files, review_frames=review_frames).passed
+                    and not sc_mod.check(ctx.goal, ctx.blocks, set(files), canvas_urls={}, review_frames=review_frames).placed):
+                ctx.recheck_images = pre.goal.count
+        return checked
 
     async def finish(stop: Stop, *, remaining: int = 0, extra_error: str = "",
-                     export_reply: str | None = None) -> TurnResult:
-        check = await goal_check(final=True)
-        if stop.code == "stuck:repeat" and handle.stop_requested:
+                     closing_reply: str | None = None, stopped_check: sc_mod.SelfCheck | None = None) -> TurnResult:
+        check = stopped_check or await goal_check(
+            final=True, offer_recheck=stop.code in ("done", "stuck:self_check_failed"))
+        # Stop can close the session or race a successful final canvas response.
+        if handle.stop_requested and stop.code in {"done", "stuck:repeat", "stuck:self_check_failed"}:
             stop = Stop(StopReason.USER_STOP, step=stop.step)
-        if stop.reason == StopReason.DONE and (check.from_native_export or export_reply is not None) and not check.passed:
+        if stop.reason == StopReason.DONE and (check.from_native_export or closing_reply is not None) and not check.passed:
             stop = Stop(StopReason.STUCK, "self_check_failed", step=stop.step)
-        if export_reply and stop.reason == StopReason.DONE and check.from_native_export and check.passed:
-            await rec_emit(BotEvent(t="delta", text=export_reply))
+        if closing_reply and stop.reason == StopReason.DONE and check.passed:
+            await rec_emit(BotEvent(t="delta", text=closing_reply))
         # Every stop except done can be continued / retried from its checkpoint.
         status = "done" if stop.reason == StopReason.DONE else "paused"
         detail = stop.sub or stop.reason.value
@@ -1285,7 +1418,9 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             return TurnResult(usage=usage, aborted=True, run=run_info)
         if stop.reason == StopReason.AWAITING_CONFIRM:  # #418: not approved ends normally, never a user stop
             return TurnResult(usage=usage, run=run_info)
-        if stop.code == "budget:paused" or stop.code == "stuck:timeout":
+        # The actionable card already reports the placement count. Don't append
+        # a second generic error suggesting the files are missing.
+        if stop.code in ("budget:paused", "stuck:timeout") or (ctx.recheck_images and stop.code == "stuck:self_check_failed"):
             return TurnResult(usage=usage, run=run_info)
         text = extra_error or stop_text(stop, ctx.lang, ctx.done, ctx.budget.limits.hard_steps, check)
         return TurnResult(usage=usage, error=text, run=run_info)
@@ -1298,6 +1433,17 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     export_hint = False
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
+        if ctx.recheck_images:
+            # A retry of this card must never enter the model/tool loop, even
+            # after a disconnect or if a layer now points at a different file.
+            check = await goal_check(final=True)
+            n = ctx.recheck_images
+            if (handle.stop_requested or not check.applies or not check.canvas_checked or not check.passed
+                    or check.goal.kind != "image" or check.goal.count != n or check.generated != n or check.from_native_export):
+                return await finish(Stop(StopReason.STUCK, "self_check_failed", step=first_step), stopped_check=check)
+            note = (f"已重新核对画布图层和本次生成的 {n} 张图的来源。" if ctx.lang == "zh"
+                    else f"Rechecked the canvas layers and sources for {n} generated images.")
+            return await finish(Stop(StopReason.DONE, step=first_step), closing_reply=note, stopped_check=check)
         if resumed is None:
             from .shot_plan import run_plan_card
             plan_stop = await run_plan_card(ctx, turn, handle, messages)
@@ -1427,19 +1573,25 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                                       request_tokens=billed_input)
             if reasoning.strip():
                 await emit(BotEvent(t="thinking", text=reasoning.strip()))
-            export_reply = ""
-            if content:
-                # Publish a native export closing reply only after the final live canvas check.
-                if not tool_calls and sc_mod.check(ctx.goal, ctx.blocks).from_native_export:
-                    export_reply = content
-                else:
-                    await rec_emit(BotEvent(t="delta", text=content))
+            if content and tool_calls:
+                await rec_emit(BotEvent(t="delta", text=content))
             if not tool_calls:
                 check = await goal_check()
+                if handle.stop_requested:
+                    return await finish(Stop(StopReason.USER_STOP, step=ctx.budget.used.steps), stopped_check=check)
+                # Even legacy jobs can have produced every requested file while
+                # none of their layers are visible. Don't prompt another purchase.
+                generated_set = (check.canvas_checked and check.goal and check.candidate_ids
+                                 and check.generated >= check.goal.count)
+                protected = check.counted_delivery or check.by_kind or generated_set
+                defer = check.from_native_export or (check.applies and bool(protected or check.placed_ids))
+                if content and not defer:
+                    await rec_emit(BotEvent(t="delta", text=content))
                 if check.applies and not check.passed:
-                    # Never request a new paid generation to repair a paired delivery.
+                    # Never request another purchase to repair a paired or counted delivery.
                     # An existing in-flight job can still be awaited.
-                    if (not ctx.selfcheck_nudged and (not check.by_kind or check.in_flight)
+                    if (not ctx.selfcheck_nudged
+                            and (check.in_flight or not protected)
                             and (not check.from_native_export or check.failed_placement_ids)):
                         ctx.selfcheck_nudged = True
                         lk = "zh" if ctx.lang == "zh" else "en"
@@ -1462,7 +1614,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     return await finish(Stop(StopReason.STUCK, "self_check_failed", step=ctx.budget.used.steps))
                 ctx.budget.end_step()
                 return await finish(Stop(StopReason.DONE, step=ctx.budget.used.steps),
-                                    export_reply=export_reply if check.from_native_export else None)
+                                    closing_reply=content if defer else None)
 
             messages.append(_assistant_history_message(message, content, tool_calls))
             n_before = len(messages)
@@ -1485,6 +1637,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             finally:
                 if pure_wait:
                     ctx.budget.resume_wall()
+            ctx.completed_writes.clear()
             reason_next = reasoning_boost.wrote_memory(ctx.blocks[b_before:])
             # Tool results are charged as input of the next request (they are re-sent with it).
             ctx.budget.end_step()

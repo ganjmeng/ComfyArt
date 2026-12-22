@@ -1731,6 +1731,7 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
     """#234: one record per turn — each placed shape (id, type, model, one-sentence
     prompt) and each failed attempt. Raw tool JSON and screenshots are not kept."""
     pending: list[dict] = []
+    jobs: dict[str, dict] = {}
     shapes: list[dict] = []
     failures: list[dict] = []
     seen: set[str] = set()
@@ -1747,64 +1748,95 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
             "prompt": _one_sentence(_strip_screenshots(prompt), 120),
         })
 
-    def slot_for(job: str) -> Optional[dict]:
-        if job:
-            for slot in reversed(pending):
-                if job in slot["ids"]:
-                    return slot
-        for slot in reversed(pending):
-            if slot["tool"] in _SHAPE_TYPE:
-                return slot
-        return None
+    def take_call(tool: str, call_id: str) -> Optional[dict]:
+        # Parallel calls can finish out of order. A missing ID in older
+        # transcripts permits FIFO pairing, a conflicting ID never does.
+        anonymous = None
+        for i, slot in enumerate(pending):
+            if slot["tool"] != tool:
+                continue
+            if not call_id or slot["call_id"] == call_id:
+                return pending.pop(i)
+            if not slot["call_id"] and anonymous is None:
+                anonymous = i
+        return pending.pop(anonymous) if anonymous is not None else None
 
     for block in blocks or []:
         if not isinstance(block, dict):
             continue
         kind = block.get("type")
         name = _tool_base(str(block.get("name") or ""))
+        call_id = str(block.get("id") or "")
         if kind == "tool_use":
+            if name not in _SHAPE_TYPE:
+                continue
             args = block.get("input") if isinstance(block.get("input"), dict) else {}
             prompt = str(args.get("prompt") or args.get("text") or args.get("to") or "")
             model = str(args.get("model") or args.get("edit_model") or "")
-            pending.append({"tool": name, "prompt": prompt, "model": model, "ids": []})
+            pending.append({"tool": name, "prompt": prompt, "model": model, "call_id": call_id})
             continue
         if kind != "tool_result":
             continue
+        slot = take_call(name, call_id) if name in _SHAPE_TYPE else None
         text = str(block.get("text") or "")
         data = _json_obj(text)
         status = str(block.get("status") or "")
         failed = (status in ("error", "cancelled")
                   or text.startswith("[tool error]") or text.startswith("[error]")
                   or (isinstance(data, dict) and (
-                      data.get("cancelled") or data.get("status") in ("error", "declined", "cancelled"))))
+                      data.get("cancelled") or data.get("status") in ("error", "failed", "declined", "cancelled"))))
         if failed:
             failures.append({"attempt": name or "tool", "reason": _failure_reason(text, data)})
             continue
         if not isinstance(data, dict):
             continue
         model = str(data.get("model") or "")
-        slot = next((s for s in reversed(pending) if s["tool"] == name), None)
         if slot is not None:
             if model and not slot["model"]:
                 slot["model"] = model
-            slot["ids"] = [str(i) for i in (data.get("ids") or []) if i]
+            ids = data.get("ids")
+            if (_SHAPE_TYPE[name] in ("image", "video", "audio", "model3d") and isinstance(ids, list)
+                    and not data.get("error") and data.get("submitted") is not False):
+                for job in ids:
+                    if job:
+                        jobs.setdefault(str(job), slot)
         if name == "wait_generation":
             for res in data.get("results") or []:
                 if not isinstance(res, dict):
                     continue
-                if res.get("status") in ("error", "declined", "cancelled") or res.get("error") or res.get("cancelled"):
+                job = str(res.get("id") or res.get("job_id") or "")
+                # A wait can query earlier turns. Don't attach their layers or
+                # failures to this turn, even if they arrive before ours.
+                if job and jobs and job not in jobs:
+                    continue
+                if (res.get("status") in ("error", "failed", "declined", "cancelled")
+                        or res.get("error") or res.get("cancelled")):
                     failures.append({
                         "attempt": name,
                         "reason": _failure_reason(str(res.get("error") or res.get("status") or ""), res),
                     })
                     continue
-                job = str(res.get("id") or "")
-                owner = slot_for(job)
-                kind_name = _SHAPE_TYPE.get((owner or {}).get("tool") or "", "shape")
-                model_name = (owner or {}).get("model") or ""
-                prompt = (owner or {}).get("prompt") or ""
+                if (res.get("status") in ("running", "unknown id") or res.get("placed") is False
+                        or res.get("generation_succeeded") is False):
+                    continue
+                # An anonymous legacy wait may name its holder as a shape.
+                # Keep a shared media type, but don't guess between prompts.
+                owner = jobs.get(job)
+                media = "shape"
+                if not job and jobs:
+                    first = next(iter(jobs.values()))
+                    if all(slot is first for slot in jobs.values()):
+                        owner = first
+                    else:
+                        kinds = {_SHAPE_TYPE[slot["tool"]] for slot in jobs.values()}
+                        if len(kinds) == 1:
+                            media = kinds.pop()
                 for sid in _shape_ids(res.get("shapes")):
-                    add_shape(sid, kind_name, model_name, prompt)
+                    source = owner if job else jobs.get(sid, owner)
+                    if source is None:
+                        add_shape(sid, media, "", "")
+                    else:
+                        add_shape(sid, _SHAPE_TYPE[source["tool"]], source["model"], source["prompt"])
             continue
         if name in _SHAPE_TYPE:
             owner = slot or {}
@@ -2097,11 +2129,23 @@ def _user_content(text: str, attachments: Optional[list[dict]]):
     return [{"type": "text", "text": text}, *images]
 
 
+def _user_message(text: str, attachments: Optional[list[dict]]) -> dict:
+    content = _user_content(text, attachments)
+    message = {"role": "user", "content": content}
+    if isinstance(content, list):
+        # Both references and tool previews use role=user. Keep their origin
+        # through JSON checkpoints even when the brief quotes a tool label.
+        message["_user_attachments"] = True
+    return message
+
+
 KEEP_SCREENSHOTS = 2  # #233: only the latest N tool screenshots go to the LLM each round
 _TOOL_IMAGES_PREFIX = "Images returned by "
 
 
 def _tool_image_parts(message: dict) -> list[dict] | None:
+    if message.get("_user_attachments"):
+        return None
     content = message.get("content")
     if (message.get("role") == "user" and isinstance(content, list) and content and isinstance(content[0], dict)
             and str(content[0].get("text", "")).startswith(_TOOL_IMAGES_PREFIX)):
@@ -2114,7 +2158,11 @@ def _group_tool_replies(messages: list[dict]) -> list[dict]:
     ordered = []
     for replies, group in groupby(messages, lambda m: m.get("role") == "tool" or _tool_image_parts(m) is not None):
         if not replies:
-            ordered.extend(group)
+            for message in group:
+                if "_user_attachments" in message:
+                    message = message.copy()
+                    del message["_user_attachments"]
+                ordered.append(message)
             continue
         followups = []
         for message in group:
@@ -3118,6 +3166,11 @@ class LocalLlmProvider(AgentProvider):
                     await emit(BotEvent(t="notify", text=notice))
                 return [{"role": "tool", "tool_call_id": tc_id or name, "content": shown}]
         await emit(BotEvent(t="tool_use", name=name, input=args, id=tc_id))
+        if handle.stop_requested and name not in PAID_TOOLS:
+            # The row is visible but the canvas command has not been sent.
+            text = json.dumps({"status": "cancelled", "submitted": False})
+            await emit(BotEvent(t="tool_result", name=name, text=text, id=tc_id, detail="cancelled"))
+            return [{"role": "tool", "tool_call_id": tc_id or name, "content": text}]
         tool_failed = False
         images: list[str] = []
         from .agent_loop import lease_heartbeat
@@ -3234,9 +3287,35 @@ class LocalLlmProvider(AgentProvider):
         chat_id = getattr(turn, "chat_id", "") or ""
         has_quote = any((call.get("function") or {}).get("name") == QUOTE_TOOL for call in tool_calls)
         failed_quote = _confirmed_submit_failure(run_for_plan) if has_quote else None
+        chunks: list[Optional[list]] = [None] * len(tool_calls)
+
+        def keep_answered_calls() -> None:
+            # A deliberate stop is not a crash. A dangling call makes resume replay
+            # the entire batch, including canvas mutations that already succeeded.
+            row = messages[-1] if messages else {}
+            calls = row.get("tool_calls")
+            if row.get("role") != "assistant" or not calls:
+                return
+            answered = [call for call, chunk in zip(calls, chunks) if chunk]
+            if answered:
+                messages[-1] = {**row, "tool_calls": answered}
+            elif row.get("content"):
+                messages[-1] = {k: v for k, v in row.items() if k != "tool_calls"}
+            else:
+                messages.pop()
+
+        def stopped_batch() -> TurnResult:
+            keep_answered_calls()
+            # Pair tool replies before any accompanying preview messages.
+            messages.extend(chunk[0] for chunk in chunks if chunk)
+            for chunk in chunks:
+                if chunk:
+                    messages.extend(chunk[1:])
+            return TurnResult(aborted=True, usage=usage)
+
         for tool_call in tool_calls:
             if handle.stop_requested:
-                return TurnResult(aborted=True, usage=usage)
+                return stopped_batch()
             fn = tool_call.get("function") or {}
             name = str(fn.get("name") or "")
             tc_id = str(tool_call.get("id") or "")
@@ -3339,7 +3418,6 @@ class LocalLlmProvider(AgentProvider):
             if it["name"] == "generate_image" and it["args"].get(RATIO_REFUSAL_994):
                 it["refuse"] = json.dumps(it["args"][RATIO_REFUSAL_994], ensure_ascii=False)
         quote_item = next((it for it in parsed if it["name"] == QUOTE_TOOL), None)
-        chunks: list[Optional[list]] = [None] * len(parsed)
 
         ran: list[int] = []
 
@@ -3359,7 +3437,24 @@ class LocalLlmProvider(AgentProvider):
             and _confirmed_submit_failure(run_for_plan) is None
             and _has_implicit_frame_history(run_for_plan))
 
+        # Free writes run before the paid gate, even when listed after it.
+        # A crash there saves the assistant batch before its replies are appended.
+        # Reuse only this exact write. Reads must see the current canvas.
+        writes = getattr(run_for_plan, "completed_writes", None)
+        last_free = max((i for i, it in enumerate(parsed)
+                         if it["name"] not in PAID_TOOLS and it["name"] != QUOTE_TOOL), default=-1)
+
         async def run_mcp(i: int) -> None:
+            item = parsed[i]
+            name = item["name"]
+            key = None
+            if (writes is not None and len(parsed) > 1 and name not in PAID_TOOLS
+                    and _tool_base(name) not in _NON_CANVAS_WRITE_TOOLS | {"wait_generation"}):
+                signature = json.dumps([i, item["id"], name, item["args"]], sort_keys=True)
+                key = hashlib.sha256(signature.encode()).hexdigest()
+                if isinstance(writes.get(key), str):
+                    chunks[i] = [{"role": "tool", "tool_call_id": item["id"] or name, "content": writes[key]}]
+                    return
             ran.append(i)
             chunks[i] = await self._emit_mcp(
                 parsed[i], session=session, turn=turn, emit=emit, handle=handle,
@@ -3367,8 +3462,19 @@ class LocalLlmProvider(AgentProvider):
                 run=loop.get("run"), cache_hits=loop["cache_hits"],
                 viewed_canvas=viewed_canvas, crop_baselines=loop.setdefault("crop_baselines", {}))
 
+            if key is not None and chunks[i] and len(chunks[i]) == 1:
+                result = chunks[i][0]["content"]
+                if isinstance(result, str) and not result.lstrip().startswith(("[error]", "[tool error]")):
+                    writes[key] = result
+                    # Quote and paid gates checkpoint themselves. Between free tools
+                    # there may otherwise be no durable record of the first edit.
+                    if i < last_free and not handle.stop_requested:
+                        run_for_plan.checkpoint(messages)
+
         # Checklist (and any other free tool) lands before the confirm card.
         for i, it in enumerate(parsed):
+            if handle.stop_requested:
+                return stopped_batch()
             if it.get("reject"):
                 chunks[i] = await self._emit_result(
                     it, it["reject"], emit=emit, done=done, lang=lang, is_error=True)
@@ -3416,6 +3522,8 @@ class LocalLlmProvider(AgentProvider):
             if it["name"] not in PAID_TOOLS and it["name"] != QUOTE_TOOL:
                 await run_mcp(i)
 
+        if handle.stop_requested:
+            return stopped_batch()
         paid = [it for i, it in enumerate(parsed)
                 if chunks[i] is None and it["name"] in PAID_TOOLS and not it.get("refuse")]
         decision = ""
@@ -3460,6 +3568,8 @@ class LocalLlmProvider(AgentProvider):
                 if requires_start:
                     quote_options["force_confirm"] = True
                 quote = await self._quote_steps(steps, lang, **quote_options)
+                if handle.stop_requested:
+                    return stopped_batch()
             except Exception as e:
                 _log.exception("[ComfyArt/local-llm] plan quote failed")
                 quote_error = f"[error] {type(e).__name__}: {e}"
@@ -3494,7 +3604,7 @@ class LocalLlmProvider(AgentProvider):
                             choice = "error"
                         confirmation_id = str(spec.get("confirmation_id") or "")
                         if handle.stop_requested:
-                            return TurnResult(aborted=True, usage=usage)
+                            return stopped_batch()
                         if choice == "expired" and requotes < MAX_REQUOTES:
                             # The card outlived its lifetime. The same frozen steps are priced again
                             # and a new live card replaces it; the expired Start approved nothing.
@@ -3577,6 +3687,8 @@ class LocalLlmProvider(AgentProvider):
                                                     Stop(StopReason.AWAITING_CONFIRM, "not_approved", step=step))
                         break
 
+        if handle.stop_requested:
+            return stopped_batch()
         if quote is not None and decision == "start":
             # #909: no whole-group count in the user's message -> the plan the card
             # showed sets the paid-guard cap (an explicit "做 3 张" still wins).
@@ -3637,6 +3749,8 @@ class LocalLlmProvider(AgentProvider):
 
         lang_key = "zh" if lang == "zh" else "en"
         for i, it in enumerate(parsed):
+            if handle.stop_requested:
+                return stopped_batch()
             if chunks[i] is not None:
                 continue
             name = it["name"]
@@ -3667,8 +3781,6 @@ class LocalLlmProvider(AgentProvider):
                 continue
             if name in PAID_TOOLS and decision == "cancel":
                 continue  # do not emit a paid row: the user stopped before anything ran
-            if name in PAID_TOOLS and handle.stop_requested:
-                continue  # #419: stopped before this step was submitted: skip it, no row, no charge, no placeholder
             if name in PAID_TOOLS and gate.blocks(name, it["args"], it.get("model_args")):
                 chunks[i] = await self._emit_result(
                     it, _PLAN_REFUSE[lang_key], emit=emit, done=done, lang=lang, is_error=True)
@@ -3715,6 +3827,12 @@ class LocalLlmProvider(AgentProvider):
                 if quote is not None and len(paid) == len(quote.lines):
                     line_key = next((ln.key for p_it, ln in zip(paid, quote.lines) if p_it is it), None)
                 loop.setdefault("submitted", set()).add(line_key or plan_key)
+
+        if handle.stop_requested:
+            return stopped_batch()
+        if decision == "cancel" and run_for_plan is not None and getattr(
+                run_for_plan.pending_stop, "code", "") == "user_stop:quote_declined":
+            keep_answered_calls()
 
         # All tools and batches share one screenshot cap. Only intersect:
         # a retained screenshot must never restore a view invalidated by a write.
@@ -3981,15 +4099,15 @@ class LocalLlmProvider(AgentProvider):
                 if tools:  # #235 synthetic tool: not an MCP tool, so external agents never see it
                     tools = [*tools, _QUOTE_PLAN_TOOL]
                 system = (system_prompt_for_turn(turn.goal_text, turn.lang) if tools else "")
-                user_msg = _user_content(turn.user_text, turn.attachments)
+                user_msg = _user_message(turn.user_text, turn.attachments)
                 window = await self._context_window(session, model)
                 history_msgs = await self._history_with_model_summary(
                     session, base, model, turn, window,
-                    reserved=_content_tokens(system) + _content_tokens(user_msg))
+                    reserved=_content_tokens(system) + _content_tokens(user_msg["content"]))
                 messages: list[dict] = [
                     *([{"role": "system", "content": system}] if system else []),
                     *history_msgs,
-                    {"role": "user", "content": user_msg},
+                    user_msg,
                 ]
 
                 usage: Optional[dict] = None

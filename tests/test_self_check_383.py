@@ -212,6 +212,8 @@ def test_still_and_video_delivery(brief):
     timeout = {"type": "tool_result", "name": "wait_generation", "status": "error"}
     pending = check(brief, video + image + [timeout], ids(1))
     assert pending.in_flight and pending.pending_ids == ["v"]
+    declined_audio = dict(done, name="generate_music", text='{"cancelled":true}')
+    assert check(brief, image + [declined_audio], ids(1)).applies
     both = image + video + [done]
     other = dict(done, text='{"results":[{"id":"x","status":"done","shapes":["shape:x"]}]}')
     assert not check(brief, both + [other], ids(1) | {"shape:x"}).passed
@@ -225,3 +227,63 @@ def test_single_output_video_and_cover():
     assert check("为一段视频做一张封面图", gen_blocks(1)).passed
     for brief in ("无需生成图片和视频，只交付 HTML", "Create an image and a video script"):
         assert not check(brief, []).by_kind
+
+
+def test_delivery_is_per_job_not_per_copy_or_poll():
+    blocks = gen_blocks(2)
+    row = {"id": "j0", "status": "done", "delivered": 1, "shapes": ["gone", "a", "copy"]}
+    wait = dict(blocks[-1], text=json.dumps({"results": [row]}))
+    sc = check("画两张海报", blocks[:-1] + [wait, wait], {"a", "copy"})
+    assert (sc.generated, sc.placed_ids, sc.pending_ids) == (1, ["a"], ["j1"])
+    assert sc.in_flight
+    second = dict(row, id="j1", shapes=["b"])
+    done = dict(wait, text=json.dumps({"results": [row, second]}))
+    assert check("画两张海报", blocks[:-1] + [wait, done], {"a", "b"}).passed
+
+
+@pytest.mark.parametrize("flags", [
+    {"delivered": 0}, {"delivered": True}, {"generation_succeeded": False},
+    {"placed": False}, {"status": "unknown id"},
+])
+def test_unverified_wait_cannot_supply_a_placement(flags):
+    blocks = gen_blocks(1)
+    receipt = json.loads(blocks[-1]["text"])
+    receipt["results"][0].update(flags)
+    blocks[-1]["text"] = json.dumps(receipt)
+    sc = check("画一张海报", blocks)
+    assert not sc.placed_ids and not sc.passed and sc.missing == 1
+
+
+def test_confirmed_count_cannot_override_review_only_or_accept_foreign_job():
+    plan = [{"type": "tool_use", "name": "quote_plan", "input": {
+        "steps": [{"tool": "generate_image", "arguments": {"count": 4}}]}},
+        {"type": "tool_result", "name": "quote_plan", "text": '{"ok":true,"start":true}'}]
+    blocks = plan + gen_blocks(1)
+    blocks[-1]["text"] = json.dumps({"results": [
+        dict(id="old", status="done", delivered=4, shapes=["a", "b", "c", "d"])]})
+    sc = check("设计一套移动端界面", blocks)
+    assert sc.goal.count == 4 and not sc.placed_ids and sc.pending_ids == ["j0"]
+    assert not check("只审图，不生成。原简报：设计一套移动端界面", blocks).applies
+    no_job = gen_blocks(1)
+    no_job[1]["text"] = '{"error":"submission failed"}'
+    no_job[-1] = blocks[-1]
+    sc = check("画一张图", no_job)
+    assert sc.counted_delivery and not sc.passed
+
+
+def test_separate_jobs_cannot_deliver_the_same_file_twice():
+    blocks = gen_blocks(2)
+    first_layers = ["shape:a", "shape:a-copy"]
+    second_layers = ["shape:b", "shape:b-copy"]
+    first = {"id": "j0", "status": "done", "delivered": 1,
+             "urls": ["/api/view?filename=poster-a.png"], "shapes": first_layers}
+    second = dict(first, id="j1")
+    blocks[-1]["text"] = json.dumps({"results": [first, second]})
+
+    duplicate = check("画两张海报", blocks, set(first_layers))
+    assert (duplicate.passed, duplicate.placed, duplicate.missing) == (False, 1, 1)
+
+    second.update(urls=["/api/view?filename=poster-b.png"], shapes=second_layers)
+    blocks[-1]["text"] = json.dumps({"results": [first, second]})
+    distinct = check("画两张海报", blocks, set(first_layers + second_layers))
+    assert (distinct.passed, distinct.placed, distinct.missing) == (True, 2, 0)

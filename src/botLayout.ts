@@ -140,6 +140,15 @@ function nameOf(editor: Editor, shape: TLShape): string {
   return mediaAsset(editor, shape)?.props.name || (shape.props as { name?: string }).name || ''
 }
 
+// Use page geometry, never the viewport. Panning away must not invalidate a delivery.
+function visibleOnCanvas(editor: Editor, shape: TLShape) {
+  if (editor.isShapeHidden(shape) || shape.opacity === 0) return false
+  if (!editor.getShape(shape.parentId as TLShapeId)) return true
+  if (editor.getShapeAncestors(shape).some(parent => parent.opacity === 0)) return false
+  const bounds = editor.getShapeMaskedPageBounds(shape)
+  return !!bounds && bounds.w > 0 && bounds.h > 0
+}
+
 function describe(editor: Editor, shape: TLShape) {
   const b = editor.getShapePageBounds(shape)!
   const parent = editor.getShape(shape.parentId as TLShapeId)
@@ -152,6 +161,7 @@ function describe(editor: Editor, shape: TLShape) {
   const crop = image?.crop
   return {
     id: shape.id,
+    ...(!visibleOnCanvas(editor, shape) ? { visible: false } : {}),
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
     name: nameOf(editor, shape) || undefined,
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
@@ -571,7 +581,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         ...(verifyTexts ? { verified_text_ids: verifyTexts.slice(0, MAX_SHAPES).flatMap((item) => {
           if (typeof item?.id !== 'string' || typeof item.text !== 'string') return []
           const shape = editor.getShape(item.id as TLShapeId)
-          if (shape?.type !== TEXT) return []
+          if (shape?.type !== TEXT || !visibleOnCanvas(editor, shape)) return []
           if (!frames.some(frame => (item.frame_id === undefined || item.frame_id === frame.id) &&
               editor.hasAncestor(shape, frame.id))) return []
           const { text, rich } = (shape as TextShape).props

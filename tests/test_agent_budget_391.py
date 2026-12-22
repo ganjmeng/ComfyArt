@@ -670,3 +670,94 @@ def _known_low_price(monkeypatch):
         return [("known-low/model", 0.01)]
     from ComfyArt.bot.local_llm import LocalLlmProvider as _P
     monkeypatch.setattr(_P, "_models_for", _cheap_models)
+
+
+@pytest.mark.parametrize("delivered", [1, 4])
+async def test_counted_delivery_checked_before_closing(monkeypatch, store, delivered):
+    ids = [f"shape:{n}" for n in range(4)]
+
+    def mcp(name, args, n):
+        if name == "generate_image":
+            return '{"ids":["job"]}'
+        if name == "wait_generation":
+            return json.dumps({"results": [dict(id="job", status="done", delivered=delivered, shapes=ids)]})
+        assert name == "get_canvas"
+        return json.dumps({"shapes": [{"id": i} for i in ids]})
+
+    claim = "四张海报已完成"
+    rig = Rig(monkeypatch, [calls(("generate_image", {"prompt": "spring", "count": 4})),
+                            calls(("wait_generation", {"ids": ["job"]})), reply(claim)], store=store, mcp=mcp)
+    res, events = await rig.send("生成四张海报")
+    assert len(rig.paid_mcp()) == 1 and len(rig.requests) == 3
+    assert res.run["self_check"]["missing"] == 4 - delivered
+    assert stop_of(res)["code"] == ("done" if delivered == 4 else "stuck:self_check_failed")
+    assert [e.text for e in events if e.t == "delta" and claim in e.text] == ([claim] if delivered == 4 else [])
+
+
+@pytest.mark.parametrize("final_canvas", ["distinct-sources", "replaced-source", "unavailable"])
+async def test_closing_rechecks_live_sources_for_each_output(monkeypatch, store, final_canvas):
+    first = "/api/view?filename=poster-a.png"
+    second = "/api/view?filename=poster-b.png"
+    shapes = ["shape:a", "shape:a-copy", "shape:b"]
+    canvas_reads = 0
+
+    def mcp(name, args, n):
+        nonlocal canvas_reads
+        if name == "generate_image":
+            return '{"ids":["job"]}'
+        if name == "wait_generation":
+            return json.dumps({"results": [
+                dict(id="job", status="done", delivered=2, urls=[first, second], shapes=shapes)
+            ]})
+        assert name == "get_canvas"
+        canvas_reads += 1
+        if canvas_reads == 2 and final_canvas == "unavailable":
+            raise aiohttp.ClientConnectionError("canvas connection lost")
+        last = first if canvas_reads == 2 and final_canvas == "replaced-source" else second
+        return json.dumps({"shapes": [
+            {"id": sid, "url": url} for sid, url in zip(shapes, [first, first, last])
+        ]})
+
+    claim = "两张海报已完成"
+    rig = Rig(monkeypatch, [calls(("generate_image", {"prompt": "spring", "count": 2})),
+                            calls(("wait_generation", {"ids": ["job"]})), reply(claim)], store=store, mcp=mcp)
+    res, events = await rig.send("生成两张海报")
+
+    expected_ids = {
+        "distinct-sources": [shapes[0], shapes[2]],
+        "replaced-source": [shapes[0]],
+        "unavailable": [],
+    }[final_canvas]
+    passed = final_canvas == "distinct-sources"
+    assert canvas_reads == 2
+    assert len(rig.paid_mcp()) == 1 and len(rig.requests) == 3
+    assert stop_of(res)["code"] == ("done" if passed else "stuck:self_check_failed")
+    assert res.run["self_check"]["generated"] == 2
+    assert res.run["self_check"]["missing"] == 2 - len(expected_ids)
+    assert res.run["self_check"]["placed_ids"] == expected_ids
+    assert [e.text for e in events if e.t == "delta" and claim in e.text] == ([claim] if passed else [])
+
+
+async def test_delivery_reads_all_candidate_layers_beyond_first_canvas_page(monkeypatch, store):
+    a, copy, b = "shape:a", "shape:copy", "shape:b"
+    urls = ["/api/view?filename=a.png", "/api/view?filename=b.png"]
+    # The original moved to another page. Its copy and B follow 300 unrelated layers.
+    page = [{"id": f"shape:note{i}"} for i in range(300)] + [
+        {"id": copy, "url": urls[0]}, {"id": b, "url": urls[1]}]
+
+    def mcp(name, args, n):
+        if name == "generate_image":
+            return '{"ids":["pair"]}'
+        if name == "wait_generation":
+            return json.dumps({"results": [dict(id="pair", status="done", delivered=2,
+                                                urls=urls, shapes=[a, copy, b])]})
+        assert name == "get_canvas"
+        return json.dumps({"shapes": [s for s in page if "ids" not in args or s["id"] in args["ids"]][:300]})
+
+    rig = Rig(monkeypatch, [calls(("generate_image", {"prompt": "menu", "count": 2})),
+                            calls(("wait_generation", {"ids": ["pair"]})), reply("Ready")], store=store, mcp=mcp)
+    result, events = await rig.send("Generate two images for the menu")
+    assert result.run["self_check"]["placed_ids"] == [copy, b]
+    assert [set(args["ids"]) for name, args in rig.mcp if name == "get_canvas"] == [{a, copy, b}] * 2
+    assert len(rig.paid_mcp()) == 1 and stop_of(result)["code"] == "done"
+    assert [e.text for e in events if e.t == "delta"] == ["Ready"]

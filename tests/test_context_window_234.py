@@ -12,6 +12,9 @@ import json
 from ComfyArt.bot.local_llm import (
     LocalLlmProvider,
     summary_token_cap,
+    _prune_screenshots,
+    _group_tool_replies,
+    _user_message,
     _VERBATIM_TURNS,
     context_window_tokens,
     count_tokens,
@@ -156,6 +159,54 @@ def test_each_turn_records_shape_id_and_model():
     assert "prompt=a watercolor cat." in msgs[1]["content"]
 
 
+def test_parallel_generation_history_keeps_only_current_jobs_with_matching_call_ids():
+    blocks = [
+        {"type": "tool_use", "name": "generate_image", "id": f"call:{subject}",
+         "input": {"prompt": f"Draw a {subject}"}}
+        for subject in ("cat", "dog")
+    ]
+    blocks.extend(
+        {"type": "tool_result", "name": "generate_image", "id": f"call:{subject}", "status": "success",
+         "text": json.dumps({"ids": [f"job:{subject}"], "model": f"model/{subject}"})}
+        for subject in ("dog", "cat")
+    )
+    blocks.extend([
+        {"type": "tool_use", "name": "wait_generation", "id": "call:wait",
+         "input": {"ids": ["job:old", "job:dog", "job:cat"]}},
+        {"type": "tool_result", "name": "wait_generation", "id": "call:wait", "status": "success",
+         "text": json.dumps({"status": "done", "results": [
+             {"id": f"job:{subject}", "status": "done", "shapes": [f"shape:{subject}"]}
+             for subject in ("old", "dog", "cat")
+         ]})},
+    ])
+
+    recorded = turn_result_from_blocks(blocks)
+    history = LocalLlmProvider._history_messages([{"role": "assistant", "text": "done", "result": recorded}])
+    assert "shape:old" not in history[0]["content"]
+    assert {shape["id"]: (shape["type"], shape["prompt"], shape["model"]) for shape in recorded["shapes"]} == {
+        "shape:cat": ("image", "Draw a cat", "model/cat"),
+        "shape:dog": ("image", "Draw a dog", "model/dog"),
+    }
+
+
+def test_history_and_delivery_distinguish_job_alias_from_anonymous_wait():
+    from ComfyArt.bot.self_check import check
+
+    submit = [{"type": "tool_use", "name": "generate_image", "input": {"prompt": "Blue iris"}},
+              {"type": "tool_result", "name": "generate_image", "text": '{"ids":["iris"]}'}]
+
+    def wait(**ids):
+        return {"type": "tool_result", "name": "wait_generation",
+                "text": json.dumps({"results": [dict(ids, status="done", shapes=["shape:flower"])]})}
+
+    old = submit + [wait(job_id="previous")]
+    assert turn_result_from_blocks(old) is None
+    assert check("Make one image", old).pending_ids == ["iris"]
+    for receipt in (wait(job_id="iris"), wait()):
+        assert turn_result_from_blocks(submit + [receipt])["shapes"][0]["prompt"] == "Blue iris"
+    assert turn_result_from_blocks([wait(job_id="previous")])["shapes"][0]["type"] == "shape"
+
+
 def test_replay_attaches_the_turn_result():
     from ComfyArt.api import chat_store
     from ComfyArt.api.bot_turns import _replay_history
@@ -221,3 +272,33 @@ async def test_send_counts_tokens_against_the_model_window(monkeypatch):
 
 async def _noop(_ev):
     return None
+
+
+async def test_screenshot_pruning_preserves_user_attachments_with_tool_intro(monkeypatch):
+    provider = LocalLlmProvider(base_url=lambda: "http://x/v1")
+    screenshot_urls = [f"https://example.com/screenshot-{i}.jpg" for i in range(3)]
+
+    async def fake_call(session, endpoint, name, args):
+        return "{}", screenshot_urls
+
+    monkeypatch.setattr(provider, "_mcp_call_tool", fake_call)
+    tool_reply, screenshots = await provider._emit_mcp(
+        {"name": "view_canvas", "args": {}, "id": "view", "skill_key": "", "cached": False},
+        session=None, turn=TurnRequest(chat_id="c", user_text=""), emit=_noop,
+        handle=TurnHandle(), done=[], lang="en", skill_cache={}, llm_model="m1",
+    )
+    image = {"media_type": "image/png", "data": (
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOoWHACAAN0AeF2Y/iPAAAAAElFTkSuQmCC"
+    )}
+    intro = "Images returned by view_canvas:"
+    for brief in (intro, f"{intro}\nUse these two references in the layout."):
+        user = _user_message(brief, [image, image])
+        saved = json.loads(json.dumps([user, tool_reply, screenshots]))
+        kept_user, _, kept_screenshots = _group_tool_replies(_prune_screenshots(saved))
+
+        assert kept_screenshots["content"][1] == {"type": "text", "text": "[older screenshot omitted]"}
+        assert kept_screenshots["content"][2:] == screenshots["content"][2:]
+        assert kept_user == {"role": "user", "content": user["content"]}
+        assert kept_user["content"][0]["text"] == brief
+        assert saved == [user, tool_reply, screenshots]
+        assert [part["type"] for part in kept_user["content"]] == ["text", "image_url", "image_url"]
