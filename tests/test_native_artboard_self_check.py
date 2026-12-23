@@ -762,6 +762,18 @@ async def test_export_hint_is_transient_and_cannot_complete_a_read_loop(monkeypa
     assert not any(event.t == "delta" or hint in event.text for event in events)
 
 
+def test_identical_png_warning_tracks_latest_receipt_per_board():
+    other = {**REQUEST, "id": "shape:encore"}
+    saved = {**CURRENT_RECEIPT, **other, "url": RECEIPT["url"].replace("final", "encore")}
+    history = export_blocks() + export_blocks(saved, request=other, call="second")
+    prompt = "Export two separate PNGs."
+    check = agent_loop._check_delivery(prompt, history)
+    assert agent_loop._duplicate_png(check, {other["id"]})
+    assert not agent_loop._duplicate_png(check, {"shape:unrelated"})
+    history += export_blocks({**saved, "sha256": "c" * 64}, request=other, call="corrected")
+    assert not agent_loop._duplicate_png(agent_loop._check_delivery(prompt, history), {other["id"]})
+
+
 def test_required_copy_overflow_requests_visual_check():
     from types import SimpleNamespace
 

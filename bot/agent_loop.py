@@ -1135,14 +1135,38 @@ def _export_slots(sizes, exports, ids):
     return [by_size[size].pop() if by_size.get(size) else None for size in sizes]
 
 
-def _export_followup(obs: list[StepObservation], lang: str) -> str:
+def _duplicate_png(check: sc_mod.SelfCheck, recent: set[str]) -> bool:
+    """Compare only the latest eligible receipt per board, including earlier batches."""
+    if not check.from_native_export or not check.goal or check.goal.count < 2:
+        return False
+    fingerprints = {
+        frame: (state.size, state.saved_png[1])
+        for frame, state in check.artboard_exports.items()
+        if state.content_revision and state.saved_png and frame not in check.failed_placement_ids
+    }
+    # Extra candidates could be discarded drafts. Don't guess which should be delivered.
+    if len(fingerprints) > check.goal.count:
+        return False
+    counts = Counter(fingerprints.values())
+    return any(counts[key] > 1 for frame, key in fingerprints.items() if frame in recent)
+
+
+def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) -> str:
     """A valid receipt can still contain layout warnings. Keep tool data out of system text."""
+    warning = ""
+    if duplicate:
+        warning = ("不同画板的导出回执显示 PNG 字节相同。对照简报与回执核对每页内容，避免漏交。"
+                   "保留有意的副本和已批准版本。不要重复导出未改版本或发起付费生成。"
+                   "无法确认时如实说明，遵循用户指定的回复格式。\n" if lang == "zh" else
+                   "Receipts for different boards report identical PNG bytes. Check each page against the brief "
+                   "for a missing deliverable. Keep intentional copies and approved versions. Do not repeat an "
+                   "unchanged export or start paid generation. Disclose uncertainty and follow the requested format.\n")
     for observation in obs:
         receipt = _parse_json(observation.result) or {}
         counts = (receipt.get("text_box_overflow_count"), receipt.get("text_box_overlap_count"))
         overflows = receipt.get("required_text_overflows")
         if (isinstance(overflows, list) and overflows) or any(type(n) is int and n > 0 for n in counts):
-            return ("导出回执提示文字框越界或重叠。逐张检查有提示的画板，内容匹配不能证明文字完整可见。"
+            return warning + ("导出回执提示文字框越界或重叠。逐张检查有提示的画板，内容匹配不能证明文字完整可见。"
                     "若尚未核实且允许查看，用 view_canvas 按交付尺寸检查相关文字，示例可能不全。"
                     "区分有意排版和实际截字或遮挡。无法核实时说明。不要擅改已批准的版本。"
                     "只有确认缺陷且允许修改时才修正、复查并重新导出受影响的画板。不要重复导出未改版本。"
@@ -1153,6 +1177,8 @@ def _export_followup(obs: list[StepObservation], lang: str) -> str:
                     "from clipped or obscured text. Disclose uncertainty. Preserve approved versions. "
                     "Only fix confirmed defects when authorized, then recheck and re-export changed boards only. "
                     "Check all deliverables and follow the requested reply format.")
+    if warning:
+        return warning.rstrip()
     return ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
             "用用户的语言简短回复，遵循用户指定的回复格式、长度和必答内容，依据实际结果回答。若指定了格式，只输出所要求的内容，不另加导出确认、前言或结语。"
             "原生导出不套用生成后的审图、完成摘要和下一步建议模板。"
@@ -1847,7 +1873,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "budget_loop": True, "run": ctx,
             "keep_screenshots": policy["keep_screenshots"], "identical": IdenticalCallGuard()}
     gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
-    export_hint = ""
+    export_batch = None
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
         if resumed is None:
@@ -1885,10 +1911,12 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 await emit(BotEvent(t="run_compress", input={"run_id": ctx.run_id, "count": ctx.compressions}))
             request_messages = prune_images(
                 _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
-            if export_hint and request_messages and request_messages[0].get("role") == "system":
+            if export_batch and request_messages and request_messages[0].get("role") == "system":
                 # One request only. Preserve the tool JSON, user messages and saved transcript.
-                hint = export_hint
-                missing = _missing_export_sizes(ctx.goal, _check_delivery(ctx.goal, ctx.blocks), receipts=True)
+                observations, recent = export_batch
+                delivery = _check_delivery(ctx.goal, ctx.blocks)
+                hint = _export_followup(observations, ctx.lang, duplicate=_duplicate_png(delivery, recent))
+                missing = _missing_export_sizes(ctx.goal, delivery, receipts=True)
                 if missing and len(missing) <= 240:
                     hint += (f"\n按简报顺序，以下尺寸仍缺导出回执。请另核对同尺寸页面的内容。\n{missing}"
                              if ctx.lang == "zh" else
@@ -1900,7 +1928,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             elif edit_hint := _shape_edit_hint(ctx.tracker, ctx.lang):
                 # Keep the loop note beside the latest tool results, out of the checkpoint.
                 request_messages = [*request_messages, {"role": "user", "content": edit_hint}]
-            export_hint = ""
+            export_batch = None
             try:
                 if replay is not None:
                     # Crash mid-step: re-dispatch the exact same tool calls (same step + tool_call_id), so the
@@ -2124,7 +2152,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                     and all(o.tool == "export_artboard" and not o.failed for o in obs)):
                 exports = sc_mod._artboard_exports(ctx.blocks[b_before:])
                 if exports and len(exports) == len(obs) and all(s.content_revision for s in exports.values()):
-                    export_hint = _export_followup(obs, ctx.lang)
+                    export_batch = obs, set(exports)
             ctx.checkpoint(messages)
             await emit_budget()
     except LeaseLost:
