@@ -195,7 +195,19 @@ async def test_export_requires_matching_rows_on_the_verified_artboard(monkeypatc
         await export(request)
     assert exports
     reply = receipt
-    assert (await export(request))["rows_checked"] == len(expected_rows)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    row_args = request["required_rows"]
+    clean_export = await export(request)
+    assert clean_export["rows_checked"] == len(expected_rows)
+    assert "text_box_overlaps" not in clean_export
+    assert "text_box_overlaps" not in await read(row_args)
+
+    shapes = [{**cells[0], "width": 16}, *cells[1:]]
+    checked, exported = await read(row_args), await export(request)
+    assert checked["rows_match"] is True
+    assert exported["rows_checked"] == len(expected_rows)
+    for result in (checked, exported):
+        assert result["text_box_overlaps"] == [ids[:2]]
 
 
 async def test_required_text_requires_complete_ordered_coverage(monkeypatch):
@@ -503,6 +515,10 @@ async def test_long_row_review_preserves_pairs_and_rejects_edits_between_pages(m
             break
         page = await read({**args, "row_cursor": page["next_row_cursor"]})
     assert seen == args["ids"][1::2]
+    cells[0]["width"] = 110
+    with pytest.raises(ValueError, match="restart"):
+        await read({**args, "row_cursor": cursor})
+    cells[0]["width"] = 90
     cells[1]["name"] = brief[0][1]
     with pytest.raises(ValueError, match="restart"):
         await read({**args, "row_cursor": cursor})

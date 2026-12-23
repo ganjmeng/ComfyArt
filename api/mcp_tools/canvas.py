@@ -651,11 +651,21 @@ def _bounded_rows(result: dict, shapes: list[dict], cursor: str | None) -> dict:
     def encode(value):
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
+    def with_hints(page):
+        # Reserve room for complete data rows before optional layout warnings.
+        pairs = _text_box_overlaps(shapes)
+        while pairs:
+            candidate = {**page, "text_box_overlaps": pairs}
+            if len(encode(candidate)) <= TOOL_RESULT_CAP:
+                return candidate
+            pairs.pop()
+        return page
+
     if not cursor and len(encode(result)) <= TOOL_RESULT_CAP:
-        return result
+        return with_hints(result)
 
     # Include matching cells too: an edit may leave the number of matches unchanged.
-    cells = sorted((s["id"], s["frame"], s["name"], s["x"], s["y"]) for s in shapes)
+    cells = sorted((s["id"], s["frame"], s["name"], s["x"], s["y"], s["width"], s["height"]) for s in shapes)
     revision = hashlib.sha256(encode([result, cells]).encode()).hexdigest()[:20]
     key = "text_rows" if "text_rows" in result else "row_differences"
     rows = result[key]
@@ -672,7 +682,7 @@ def _bounded_rows(result: dict, shapes: list[dict], cursor: str | None) -> dict:
         if end < len(rows):
             page["next_row_cursor"] = f"{revision}.{end}"
         if len(encode(page)) <= TOOL_RESULT_CAP:
-            return page
+            return with_hints(page)
     raise ValueError("Select fewer complete rows to fit the tool result limit")
 
 
@@ -2314,7 +2324,8 @@ SPECS: dict[str, dict] = {
                                       **{k: {f: v for f, v in spec.items() if f != "description"}
                                          for k, spec in _ROW_INPUTS.items()}}, ["ids"]),
              "description": "Recheck selected table data on this board before export. Pass the same ids and "
-             "either expected_csv or expected_rows as get_canvas. Returns rows_checked (count). "
+             "either expected_csv or expected_rows as get_canvas. Returns rows_checked and optional "
+             "text_box_overlaps. Review intersecting cells visually even when values match. "
              "Does not check visibility or unselected layers."},
          "required_skill_image": {**_SKILL_IMAGE, "description":
              "Require exactly one layer from this installed image source on this board. Includes crops and obscured layers. "
@@ -2461,8 +2472,9 @@ async def _check_export_rows(frame: str, request: dict) -> tuple[str, dict]:
     if result["frame"] != frame or not result["rows_match"]:
         raise ValueError("Rows do not match this artboard. Use get_canvas with the required_rows fields to inspect.")
     checks = {"rows_checked": result["matching_rows"]}
-    if "csv_sha256" in result:
-        checks["csv_sha256"] = result["csv_sha256"]
+    for key in ("csv_sha256", "text_box_overlaps"):
+        if key in result:
+            checks[key] = result[key]
     return revision, checks
 
 
