@@ -784,6 +784,31 @@ def _currency_review(data: list[list[str]]) -> dict:
     return {"row_count": len(rows), "rows": rows[:8]} if rows else {}
 
 
+def _quantity_review(data: list[list[str]]) -> dict:
+    """Flag inconsistent measurements in localized copy, without converting or exposing values."""
+    quantity = re.compile(
+        r"(?<![0-9.,])([+−-]?[0-9]+(?:[.,][0-9]+)?)\s*"
+        r"(°\s*[CF]|kW|W|V|mL|ml|L|kg|g|mm|cm|Hz)(?![A-Za-z])"
+    )
+
+    def measurements(text: str) -> list[tuple[str, str]]:
+        values = []
+        for number, unit in quantity.findall(unicodedata.normalize("NFKC", text)):
+            whole, _, fraction = number.replace(",", ".").replace("−", "-").partition(".")
+            digits = whole.lstrip("+-0") or "0"
+            sign = "-" if whole.startswith("-") else ""
+            value = sign + digits + "." + fraction.rstrip("0")
+            values.append((value, "".join(unit.split()).replace("ml", "mL")))
+        return sorted(values)
+
+    rows = []
+    for index, row in enumerate(data, 1):
+        source = measurements(row[1])
+        if any(measurements(cell) != source for cell in row[2:]):
+            rows.append(index)
+    return {"row_count": len(rows), "rows": rows[:8]} if rows else {}
+
+
 def _table_review(data: list[list[str]], has_header: bool) -> dict:
     """Pick close reading targets from checked text. No font or CSS measurements."""
     def units(text: str) -> int:
@@ -1325,6 +1350,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result["images_unverified"] = "Keep the placed id. Check the saved page before claiming embedded images."
         if action == "place_html":
             result.pop("currency_review", None)
+            result.pop("quantity_review", None)
         if action == "place_html" and "copy_languages" in args:
             result.pop("csv_sha256", None)
             result.pop("copy_unverified", None)
@@ -1338,6 +1364,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result["csv_sha256"] = csv_digest
                 if review := _currency_review(data):
                     result["currency_review"] = review
+                if review := _quantity_review(data):
+                    result["quantity_review"] = review
         if action == "place_html" and "table_ids" in args:
             result.pop("csv_sha256", None)
             result.pop("tables_unverified", None)
@@ -2686,7 +2714,9 @@ SPECS: dict[str, dict] = {
              "and aria-labelledby. Checks static copy only, not image contents or screen reader output. "
              "Returns checked_languages and checked_copy_rows. Optional currency_review gives row_count and "
              "up to 8 one-based CSV data rows to inspect for shared $/¥ signs or differing currency markers "
-             "(symbols and selected codes). Not a price check. Verify visibility and switching separately."},
+             "(symbols and selected codes). Not a price check. Optional quantity_review gives row_count and up to 8 "
+             "one-based CSV data row numbers with differing measurements across languages (selected units, "
+             "no conversion). Verify visibility and switching separately."},
          "expected_csv": {**_ROW_INPUTS["expected_csv"], "description":
              "With table_ids or copy_languages, read a complete installed CSV (up to 12000 UTF-16 units). "
              "Use has_header to exclude the first row from the 1–128 data rows of at least two nonblank single-line cells."},

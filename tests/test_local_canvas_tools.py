@@ -1082,6 +1082,27 @@ async def test_place_html_reviews_price_markers_only_after_copy_check(monkeypatc
         {"row": 2, "reason": "shared_symbol"}, {"row": 3, "reason": "different_markers"}]}
 
 
+async def test_place_html_localized_measurements_need_checked_copy(monkeypatch):
+    ref = {"id": "kit", "path": "specs.csv", "has_header": True}
+    text = 'id,en,fr\nload,12 V / 2.5 W,"2,5 W / 12 V"\nlow,−4°C,4 °C\nnet,180 g,180 kg\nmax,30 W,Max'
+    counts = iter([3, 4])
+
+    async def read(options):
+        return {**ref, "content": text, "offset": 0, "total_chars": len(text),
+                "has_more": False, "next_offset": None}
+
+    async def submit(*args, **kwargs):
+        return {"id": "shape:p", "checked_languages": ["en", "fr"], "checked_copy_rows": next(counts),
+                "quantity_review": {"untrusted": True}}
+
+    monkeypatch.setitem(canvas.TOOLS["skill"], "handler", read)
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    place = canvas.TOOLS["place_html"]["handler"]
+    args = {"html": "<html></html>", "copy_languages": ["en", "fr"], "expected_csv": ref}
+    assert "quantity_review" not in await place(args)
+    assert (await place(args))["quantity_review"] == {"row_count": 3, "rows": [2, 3, 4]}
+
+
 async def test_place_html_error_bad_html(bot_client):
     await _open(bot_client)
     call = await _call(bot_client, "place_html", {"html": ""})
