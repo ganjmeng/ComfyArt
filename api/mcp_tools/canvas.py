@@ -500,21 +500,24 @@ def _compare_rows(source: list[str], target: list[str], scene: dict, expected: d
             or not all(isinstance(s, dict) and isinstance(s.get("id"), str) for s in shapes)):
         raise ValueError("Cannot compare an incomplete selection. Check page and ids.")
 
-    def index(ids):
+    def index(ids, *, require_values: bool):
         wanted = set(ids)
         group = _text_rows(ids, {**scene, "shapes": [s for s in shapes if s["id"] in wanted]})
         by_label = {}
         for row in group["text_rows"]:
             label = tuple(c["text"] for c in row[:key_columns])
-            if len(row) <= key_columns or len({c["x"] for c in row}) != len(row):
-                raise ValueError("Use distinct columns with at least one value after the label columns")
+            if len(row) < key_columns or len({c["x"] for c in row}) != len(row):
+                raise ValueError("Use distinct columns and include every label column")
+            if require_values and len(row) == key_columns:
+                raise ValueError("Include at least one value after each source key")
             if label in by_label:
                 raise ValueError("Use unique leftmost labels or set row_key_columns for variants")
             by_label[label] = [{"id": c["id"], "text": c["text"]} for c in row]
         return group["frame"], by_label
 
-    first, reference = index(source) if expected is None else (None, expected)
-    second, current = index(target)
+    first, reference = index(source, require_values=True) if expected is None else (None, expected)
+    # A surviving key still identifies the layer to repair when all its values disappeared.
+    second, current = index(target, require_values=False)
     if first == second:
         raise ValueError("Compare rows from two different frames")
     matches = 0
@@ -649,11 +652,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             ids = args.get("ids")
             source = args.pop("compare_rows_to") if compare else []
             groups = [ids, source] if compare else [ids]
+            min_target = key_columns if compare or expected is not None else 2
             if (args.keys() - {"page", "ids"}
-                    or any(not isinstance(g, list) or not key_columns < len(g) <= 36 for g in groups)
+                    or not isinstance(ids, list) or not min_target <= len(ids) <= 36
+                    or (compare and (not isinstance(source, list) or not key_columns < len(source) <= 36))
                     or not all(isinstance(i, str) and i.strip() for g in groups for i in g)
                     or len(set(ids + source)) != len(ids) + len(source)):
-                raise ValueError("Use 2–36 distinct text ids per frame with optional page only")
+                raise ValueError("Use distinct text ids (up to 36 per frame), complete keys and optional page only")
             if compare:
                 args["ids"] = source + ids
         thumbnail = None
@@ -1668,7 +1673,7 @@ SPECS: dict[str, dict] = {
              "Include all cells of each selected row. Check wrapping and ambiguous alignment with view_canvas."},
          "row_key_columns": {"type": "integer", "minimum": 1, "maximum": 35, "description":
              "For expected_rows or compare_rows_to, match rows by this many leading cells (default 1). "
-             "Use 2 for repeated names with distinct sizes. Keys must be unique. Leave at least one value."},
+             "Use 2 for repeated names with distinct sizes. Keys must be unique. Each source key needs a value."},
          "expected_rows": {"type": "array", "minItems": 1, "maxItems": 18,
              "items": {"type": "array", "minItems": 2, "maxItems": 36,
                        "items": {"type": "string", "minLength": 1, "maxLength": 160}},
@@ -1677,8 +1682,9 @@ SPECS: dict[str, dict] = {
              "in display order. Same comparison as compare_rows_to, but source_frame is null and source "
              "cells have text only. Do not combine the two."},
          "compare_rows_to": {"type": "array", "items": _ID, "minItems": 2, "maxItems": 36, "description":
-             "Source text IDs. Supply target ids on another frame on the same page. Use 2–36 distinct IDs "
-             "per frame, complete single-line rows as for text_rows. Match by leading key cells, "
+             "Source text IDs (2–36). Supply 1–36 distinct target ids on another frame on the same page. "
+             "Select all cells in each single-line row. A target key alone is reported as a difference. "
+             "Match by leading key cells, "
              "compare exact text left to right regardless of row order. Returns rows_match, matching_rows "
              "and row_differences with source and target cells (empty if absent). Selected rows only."},
          "find_skill_image": {**_SKILL_IMAGE, "description":

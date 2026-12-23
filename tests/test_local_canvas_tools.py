@@ -202,6 +202,25 @@ async def test_variant_prices_follow_both_label_and_size(monkeypatch):
         cells[8]["name"], cells[11]["name"] = "10", "18"
 
 
+async def test_missing_values_keep_the_target_labels_for_repair(monkeypatch):
+    brief = [["East", "00:45"], ["West", "23:40"]]
+    target = [{"id": f"shape:{i}", "type": "ca-text", "frame": "shape:card", "name": text,
+               "x": i % 2 * 100, "y": i // 2 * 48, "width": 80, "height": 24}
+              for i, text in enumerate(["East", "00:45", "West"])]
+
+    async def submit(action, fields, *_, **kwargs):
+        return {"page": "page:test", "shapes": [c for c in target if c["id"] in fields["ids"]]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    for start in (0, 2):
+        result = await read({"ids": [c["id"] for c in target[start:]], "expected_rows": brief[start // 2:]})
+        assert not result["rows_match"] and result["matching_rows"] == (1 if start == 0 else 0)
+        diff, = result["row_differences"]
+        assert diff == {"source": [{"text": "West"}, {"text": "23:40"}],
+                        "target": [{"id": "shape:2", "text": "West"}]}
+
+
 async def test_check_rows_against_brief_without_copying_errors_from_another_frame(monkeypatch):
     cells = [{"id": f"shape:{i}", "frame": "shape:f", "type": "ca-text", "name": text,
               "x": (i % 2) * 100, "y": (i // 2) * 50, "width": 90, "height": 32}
