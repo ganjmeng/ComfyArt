@@ -604,3 +604,30 @@ def test_large_web_page_keeps_its_receipt_without_promoting_html():
         summary = folded[indices[0]]["content"]
         assert "shape:guide-2" in summary and "copy_unverified" in summary
         assert "draft-copy" not in summary and "inspect-draft" not in summary
+
+
+def test_bundle_sheet_survives_only_with_its_pixels_and_ordered_sources():
+    refs = [{"id": k, "path": "marks/sign.png"} for k in ("moon", "dawn")]
+    args = {"contact_sheet": True, "skill_images": refs}
+    sheet = step("sources", "view_canvas", args, {"tiles": [{"skill_image": r} for r in refs]})
+    sheet.append({"role": "user", "content": [
+        {"type": "text", "text": "Images returned by view_canvas:"},
+        {"type": "image_url", "image_url": {"url": "data:image/png;base64,YWJj"}},
+    ]})
+    policy = {"verbatim_steps": 1, "compress_percent": 60}
+    tail = step("work", "get_canvas", {}, {"note": "layers " * 18000}) + step("next", "focus", {}, {})
+
+    def fit(extra=(), **options):
+        result, changed = compress([*sheet, *extra, *tail], window=16000, active_skill="moon",
+                                   policy=resolve_policy(user={**policy, **options}, env={}))
+        assert changed
+        assert all("marks/sign.png" not in str(m) for m in result if m["role"] == "user")
+        return result
+
+    result = fit()
+    assert result[result.index(sheet[0]):][:3] == sheet
+    wrong = step("wrong", "view_canvas", args, {"tiles": [{"skill_image": r} for r in reversed(refs)]})
+    orphan = [wrong[0], {**wrong[1], "tool_call_id": "orphan"}, sheet[2]]
+    for output in (fit(keep_screenshots=0), fit([*wrong, sheet[2]]), fit(orphan),
+                   fit(step("save", "skill", {"action": "save"}, {"saved": True}))):
+        assert "marks/sign.png" not in str(output) and sheet[2] not in output
