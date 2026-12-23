@@ -410,7 +410,7 @@ def _view_canvas_key(name: str, args: dict) -> str:
         return ""
     ids = args.get("ids") if isinstance(args, dict) else None
     # Installed files can change independently of the page, including under the same id and path.
-    if isinstance(args, dict) and "skill_image" in args:
+    if isinstance(args, dict) and ("skill_image" in args or "skill_images" in args):
         return ""
     # A later message can reuse an upload alias without changing the canvas.
     if isinstance(ids, list) and any(isinstance(i, str) and i.startswith("loose:") for i in ids):

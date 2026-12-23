@@ -253,6 +253,12 @@ def crop_measurements(sw, sh, x, y, width, height):
     }
 
 
+def _preview_size(w, h, limit):
+    # Match previewPixels in the browser, including Math.round on half pixels.
+    scale = min(1, min(limit, 2048) / max(w, h))
+    return tuple(max(1, int(n * scale + 0.5)) for n in (w, h))
+
+
 def _crop_geometry(args, reply):
     crop = args.get("crop")
     if not isinstance(crop, dict):
@@ -267,9 +273,7 @@ def _crop_geometry(args, reply):
     if (not all(type(v) is int for v in reply["crop"].values())
             or any(type(reply.get(k)) is not int for k in ("width", "height"))):
         return None
-    # Match previewPixels in the browser, including Math.round on half pixels.
-    scale = min(1, min(limit, 2048) / max(w, h))
-    size = tuple(max(1, int(n * scale + 0.5)) for n in (w, h))
+    size = _preview_size(w, h, limit)
     if (reply.get("width"), reply.get("height")) != size:
         return None
     return (sw, sh, x, y, w, h), size
@@ -336,13 +340,25 @@ def _chat_image_url(source: str) -> str:
     return url
 
 
-async def _contact_sheet(args, timeout):
+def _skill_image_ref(ref):
+    return (isinstance(ref, dict) and set(ref) == {"id", "path"}
+            and all(isinstance(v, str) and v.strip() for v in ref.values()))
+
+
+def _sheet_sources(args):
+    if "skill_images" in args:
+        refs = args["skill_images"]
+        if (set(args) - {"skill_images", "max_px", "tile_width"}
+                or not isinstance(refs, list) or not 2 <= len(refs) <= 6
+                or not all(_skill_image_ref(r) for r in refs)
+                or len({(r["id"], r["path"]) for r in refs}) != len(refs)):
+            raise ValueError("Use 2–6 distinct skill_images with id and path, without ids or crops")
+        return [None] * len(refs), refs, None
+
     ids = args.get("ids")
     ref = args.get("skill_image")
     if "skill_image" in args:
-        if (not isinstance(ref, dict) or set(ref) != {"id", "path"}
-                or not all(isinstance(v, str) and v.strip() for v in ref.values())
-                or "tile_crops" not in args):
+        if not _skill_image_ref(ref) or "tile_crops" not in args:
             raise ValueError("Preview a skill_image alone or give {id, path} and tile_crops starting with its crop")
     # Only the first id may name an upload. Resolve it once before any tile
     # is rendered, and send its local URL to that single editor command only.
@@ -354,7 +370,12 @@ async def _contact_sheet(args, timeout):
             or ("tile_crops" not in args and len(set(ids)) != len(ids))):
         raise ValueError("Use 2–6 distinct contact sheet tiles, including any skill image, without crop")
     if ref is not None:
-        ids = [None, *ids]  # Source tile has no canvas shape id.
+        return [None, *ids], [ref] + [None] * len(ids), upload
+    return ids, [None] * len(ids), upload
+
+
+async def _contact_sheet(args, timeout):
+    ids, refs, upload = _sheet_sources(args)
     crops = args.get("tile_crops")
     if "tile_crops" in args:
         if not isinstance(crops, list) or len(crops) != len(ids):
@@ -396,7 +417,7 @@ async def _contact_sheet(args, timeout):
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
-    for i, shape_id in enumerate(ids):
+    for i, (shape_id, ref) in enumerate(zip(ids, refs)):
         remaining = deadline - loop.time()
         if remaining <= 0:
             raise ValueError("Contact sheet timed out. Review fewer items together.")
@@ -415,13 +436,19 @@ async def _contact_sheet(args, timeout):
         if not reply.get("png"):
             raise ValueError(f"No preview for {shape_id}")
         info = _tile_source(shape_id, reply, crops[i] if crops else None)
-        if ref is not None or upload:
-            if shape_id is None:
-                if reply.get("skill_image") != ref:
-                    raise ValueError("Unconfirmed skill image in contact sheet")
-                info["skill_image"] = ref
-            elif "skill_image" in reply:
-                raise ValueError("Unexpected skill image for a selected crop")
+        if ref is not None:
+            if reply.get("skill_image") != ref or "source_width" not in info:
+                raise ValueError("Unconfirmed skill image in contact sheet")
+            info["skill_image"] = ref
+            if not crops:
+                size = _preview_size(info["source_width"], info["source_height"], options["max_px"])
+                if (any(type(reply.get(k)) is not int for k in ("width", "height"))
+                        or (reply["width"], reply["height"]) != size):
+                    raise ValueError("Unconfirmed skill image preview dimensions")
+                confirmed_sizes.append(size)
+        elif "skill_image" in reply:
+            raise ValueError("Unexpected skill image for a selected shape")
+        if crops and (refs[0] is not None or upload):
             sample = _crop_geometry(options, reply)
             if not sample or not isinstance(reply["png"], str):
                 raise ValueError("Unconfirmed contact sheet crop dimensions")
@@ -1173,8 +1200,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if "skill_images" in args:
                 images = args["skill_images"]
                 if (not isinstance(images, list) or not 1 <= len(images) <= 12
-                        or any(not isinstance(ref, dict) or set(ref) != {"id", "path"}
-                               or not all(isinstance(v, str) and v.strip() for v in ref.values()) for ref in images)):
+                        or not all(_skill_image_ref(ref) for ref in images)):
                     raise ValueError("Use 1–12 installed skill_images with id and path")
             args.pop("_table_rows", None)
             args.pop("_table_header", None)
@@ -1319,6 +1345,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     raise ValueError("Use crop.check_ids with 1–12 distinct child ids on one artboard")
             if "skill_image" in args and "ids" in args and args.get("contact_sheet") is not True:
                 raise ValueError("Preview an installed skill_image alone, without ids")
+            if "skill_images" in args and args.get("contact_sheet") is not True:
+                raise ValueError("Use skill_images with contact_sheet=true")
             thumbnail = thumbnail_request(args)
             args.pop("thumbnail_sampling", None)
             args.pop("thumbnail_spread", None)
@@ -2495,6 +2523,10 @@ SPECS: dict[str, dict] = {
         "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
         "against the original for cut strokes; intentional bleed is fine.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
+         "skill_images": {"type": "array", "items": _SKILL_IMAGE, "minItems": 2, "maxItems": 6,
+             "description": "With contact_sheet=true, compare 2–6 distinct whole installed images in order. "
+             "Use {id, path} per image, optionally max_px and tile_width. No ids, crops or skill_image. "
+             "Each tile echoes skill_image and the original source dimensions."},
          "thumbnail_px": {"type": "integer", "minimum": 64, "maximum": 512, "description":
              "For a whole preview only (no crop or contact_sheet), also return a smaller second image "
              "with this long edge and thumbnail.width/height. In color, omitted if already small enough."},

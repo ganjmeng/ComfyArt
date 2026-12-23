@@ -1582,3 +1582,42 @@ async def test_canvas_pair_is_read_again_when_only_the_thumbnail_survives(monkey
         )
     assert calls == ["shape:poster", "shape:logo", "shape:poster"]
     assert messages[-1]["content"] == _VIEW_CANVAS_UNCHANGED_NOTE["en"]
+
+
+async def test_bundled_reference_sheet_checks_each_source_before_selection(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    refs = [{"id": kit, "path": "marks/sign.png"} for kit in ("cobalt", "coral")]
+    args = {"contact_sheet": True, "skill_images": refs, "tile_width": 32}
+    assert not _view_canvas_key("view_canvas", args)
+    view = canvas._relay("view_canvas")
+    calls = []
+    fault = None
+
+    async def render(action, options, *_, **kwargs):
+        ref = options["skill_image"]
+        calls.append(ref)
+        assert action == "view_canvas" and set(options) == {"skill_image", "max_px"}
+        w, h, color = (64, 32, "blue") if ref == refs[0] else (48, 72, "red")
+        png = io.BytesIO()
+        Image.new("RGB", (w, h + int(fault == "png" and ref == refs[1])), color).save(png, "PNG")
+        return dict(skill_image=refs[0] if fault == "alias" else ref,
+                    source_width=w, source_height=h, width=w, height=h,
+                    png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    for bad in ({"ids": []}, {"skill_images": refs[:1]}, {"skill_images": refs * 2},
+                {"tile_crops": []}, {"skill_images": [refs[0], {}]}, {"contact_sheet": False}):
+        with pytest.raises(ValueError, match="skill_images"):
+            await view({**args, **bad})
+    assert not calls
+    result = await view(args)
+    assert calls == refs == [t["skill_image"] for t in result["tiles"]]
+    assert [t["height"] for t in result["tiles"]] == [16, 48]
+    with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as sheet:
+        assert [sheet.getpixel((t["x"], t["y"])) for t in result["tiles"]] == [(0, 0, 255), (255, 0, 0)]
+    for fault in ("alias", "png"):
+        with pytest.raises(ValueError, match="skill image|tile size"):
+            await view(args)
