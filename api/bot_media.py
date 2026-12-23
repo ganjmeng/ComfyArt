@@ -132,15 +132,41 @@ class ImageUnreadable(Exception):
     """The chat attachment is not a local image file, or its pixels do not decode."""
 
 
+def _planner_srgb(frame: Image.Image, profile: bytes) -> Image.Image:
+    # An untagged JPEG is displayed as sRGB. Interpret the source channels
+    # before stripping its profile, particularly for print references.
+    try:
+        from PIL import ImageCms
+    except ImportError:
+        return frame.convert("RGB")
+    try:
+        return ImageCms.profileToProfile(
+            frame, io.BytesIO(profile), ImageCms.createProfile("sRGB"), outputMode="RGB"
+        )
+    except (ImageCms.PyCMSError, ImportError, OSError, ValueError):
+        # An invalid profile or a Pillow build without LittleCMS must not
+        # turn otherwise readable artwork into a failed attachment.
+        return frame.convert("RGB")
+
+
 def _encode_planner(im: Image.Image, *, full_chroma: bool = False) -> dict:
     from PIL import ImageOps
 
-    frame = im.convert("RGB")
+    profile = im.info.get("icc_profile")
+    # Keep CMYK channels and alpha until the preview is bounded.
+    frame = im if profile and im.mode in ("RGB", "CMYK", "RGBA") else im.convert("RGB")
     frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
     # Match the displayed reference. Rotate only the bounded preview, never
     # allocate a second full-resolution copy just to apply EXIF orientation.
     if frame.getexif().get(274, 1) in range(2, 9):
         frame = ImageOps.exif_transpose(frame)
+    if isinstance(profile, bytes) and profile:
+        rgb = _planner_srgb(frame, profile)
+        if frame.mode == "RGBA":
+            background = Image.new("RGB", frame.size, "#e5e5e5")
+            background.paste(rgb, mask=frame.getchannel("A"))
+            rgb = background
+        frame = rgb
     width, height = frame.size
     buf = io.BytesIO()
     frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY, subsampling=0 if full_chroma else -1)
@@ -208,11 +234,14 @@ def planner_jpeg(data: bytes, *, canvas_preview: bool = False) -> dict:
                         frame = _planner_gray16(im)
                     elif "A" in im.getbands() or "transparency" in im.info:
                         rgba = im if im.mode == "RGBA" else im.convert("RGBA")
-                        frame = Image.new("RGB", im.size, "#e5e5e5")
-                        frame.paste(rgba, mask=rgba)
-                        # Compositing on a new background drops the source metadata.
-                        if "exif" in im.info:
-                            frame.info["exif"] = im.info["exif"]
+                        if rgba.info.get("icc_profile"):
+                            # The neutral backdrop belongs to sRGB, not the source profile.
+                            frame = rgba
+                        else:
+                            frame = Image.new("RGB", im.size, "#e5e5e5")
+                            frame.paste(rgba, mask=rgba)
+                            if "exif" in im.info:
+                                frame.info["exif"] = im.info["exif"]
                     long_edge = max(im.size)
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))

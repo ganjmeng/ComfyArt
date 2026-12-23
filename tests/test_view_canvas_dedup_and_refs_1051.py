@@ -471,6 +471,32 @@ async def test_canvas_review_preserves_one_pixel_color_in_small_previews(monkeyp
                 assert image.getpixel((17, 30)) == pytest.approx((224, 45, 100), abs=25)
 
 
+def test_planner_converts_profile_before_compositing():
+    import base64
+    from io import BytesIO
+    from PIL import Image, features
+
+    if not features.check("littlecms2"):
+        pytest.skip("Pillow without LittleCMS")
+    from PIL import ImageCms
+
+    # Swap red/blue primaries in an in-memory matrix profile. No system
+    # profiles or third-party fixture files required.
+    matrix = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
+    red, blue = matrix.index(b"rXYZ"), matrix.index(b"bXYZ")
+    matrix[red:red + 4], matrix[blue:blue + 4] = b"bXYZ", b"rXYZ"
+    source = Image.new("RGBA", (96, 32), (210, 80, 30, 255))
+    source.paste((210, 80, 30, 0), (48, 0, 96, 32))
+    for profile, expected in [(bytes(matrix), (30, 80, 210)), (b"invalid", (210, 80, 30))]:
+        png = BytesIO()
+        source.save(png, "PNG", icc_profile=profile)
+        url = local_llm.planner_image_url("data:image/png;base64," + base64.b64encode(png.getvalue()).decode())
+        with Image.open(BytesIO(base64.b64decode(url.split(",")[1]))) as preview:
+            assert preview.format == "JPEG" and not preview.info.get("icc_profile")
+            assert preview.getpixel((12, 16)) == pytest.approx(expected, abs=4)
+            assert preview.getpixel((74, 16)) == pytest.approx((229,) * 3, abs=4)
+
+
 @pytest.mark.parametrize("mode,width", [("P", 3200), ("1", 3200), ("I;16", 3200), ("I;16", 240)])
 def test_planner_preserves_png_tones_before_scaling(mode, width):
     import base64
