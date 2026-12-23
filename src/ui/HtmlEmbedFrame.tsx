@@ -35,6 +35,12 @@ function anchorLink(node: DefaultTreeAdapterTypes.Element) {
       ? node.attrs.find(attr => attr.name === 'href' && attr.namespace === html.NS.XLINK) : undefined)
 }
 
+// Strip only the leading HTML whitespace also handled by the preview.
+// In particular a leading non-breaking space makes this a different URL.
+function fragmentHref(value?: string) {
+  return value?.replace(/^[ \t\r\n\f]+/, '')
+}
+
 type RequiredNavigation = { nav_ids: string[]; target_ids: string[] }
 
 function validIds(ids: unknown): ids is string[] {
@@ -277,7 +283,8 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
     { node: typeof source === 'string' ? parseCheckedPage(source) : source },
   ]
   const ids = new Map<string, PageElement | null>()
-  const targets: string[] = []
+  const targets: { raw: string; target: string }[] = []
+  const namedAnchors = new Map<string, PageElement>()
   const viewports: string[] = []
   while (pending.length) {
     const entry = pending.pop()!
@@ -301,6 +308,8 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
     const id = attr('id')
     if (id) ids.set(id, ids.has(id) ? null : node)
     if (node.namespaceURI === html.NS.HTML) {
+      const name = node.tagName === 'a' && attr('name')
+      if (name && !namedAnchors.has(name)) namedAnchors.set(name, node)
       if (node.tagName === 'base') throw new Error('Remove base for same-page preview navigation')
       if (node.tagName === 'meta' && node.parentNode?.nodeName === 'head' && attr('name')?.toLowerCase() === 'viewport') {
         viewports.push(attr('content') ?? '')
@@ -308,14 +317,15 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
     }
     if (node.tagName !== 'a' || attr('data-nav') === undefined
       || (node.namespaceURI !== html.NS.HTML && node.namespaceURI !== html.NS.SVG)) continue
-    const href = anchorLink(node)?.value.trim()
+    const href = fragmentHref(anchorLink(node)?.value)
     const index = targets.length + 1
     if (!href?.startsWith('#') || href.length === 1) {
       throw new Error(`Use a local href="#id" on a[data-nav] link ${index} without onclick, download or other targets`)
     }
     try {
-      const target = decodeURIComponent(href.slice(1))
-      targets.push(target)
+      const raw = new URL(href, 'about:srcdoc').hash.slice(1)
+      const target = decodeURIComponent(raw)
+      targets.push({ raw, target })
       if (menu) {
         const links = menu.get(target) ?? []
         links.push(node)
@@ -330,7 +340,12 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
     throw new Error('Use one viewport meta in head with width=device-width')
   }
   if (!targets.length) throw new Error('Mark same-page links with a[data-nav] and href="#id"')
-  for (const [i, target] of targets.entries()) {
+  for (const [i, { raw, target }] of targets.entries()) {
+    // A literal percent-encoded id or legacy anchor can win before UTF-8 decoding.
+    const anchor = namedAnchors.get(raw)
+    if (raw !== target && (ids.has(raw) || (anchor && anchor !== ids.get(target)))) {
+      throw new Error(`Ambiguous encoded destination for a[data-nav] link ${i + 1}`)
+    }
     if (!ids.get(target)) throw new Error(`Expected exactly one target id for a[data-nav] link ${i + 1}`)
   }
   if (required) {
@@ -374,7 +389,7 @@ function embeddedHtml(source: string) {
     if (!anchor && !(isHtml && node.tagName === 'area')) continue
     const link = anchorLink(node)
     const key = link?.namespace === html.NS.XLINK ? 'xlink:href' : 'href'
-    const href = link?.value.replace(/^[ \t\r\n\f]+/, '')
+    const href = fragmentHref(link?.value)
     const location = node.sourceCodeLocation?.attrs?.[key]
     if (!href?.startsWith('#') || !location) continue
 

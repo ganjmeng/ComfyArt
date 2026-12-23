@@ -73,6 +73,14 @@ async function main() {
     html: navPage(navLink), check_navigation: true,
   }, () => {}, ''), /target id.*link 1/) // Abort before touching the editor.
 
+  const cafe = '<a data-nav href="#caf%C3%A9">Menu</a><section id="café"></section>'
+  assert.equal(checkPageNavigation(navPage(cafe)), 1)
+  for (const extra of ['<p id="caf%C3%A9"></p>', '<a name="caf%C3%A9"></a>']) {
+    assert.throws(() => checkPageNavigation(navPage(cafe + extra)), /Ambiguous encoded/)
+  }
+  assert.throws(() => checkPageNavigation(navPage(cafe.replace('#', '&nbsp;#'))), /local href/)
+  assert.throws(() => checkPageNavigation(navPage(cafe.replace('A9', 'A9&nbsp;'))), /target id/)
+
   const requiredNavigation = { nav_ids: ['wide', 'small'], target_ids: ['details'] }
   const wideNav = `<nav id="wide">${navLink}</nav>`
   const smallNav = `<nav id="small">${navLink}</nav>`
