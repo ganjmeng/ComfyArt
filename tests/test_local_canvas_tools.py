@@ -174,6 +174,34 @@ async def test_compare_rows_checks_cells_by_label_across_frames(monkeypatch):
         await read(args)
 
 
+async def test_variant_prices_follow_both_label_and_size(monkeypatch):
+    brief = [["A", "S", "10"], ["A", "L", "18"]]
+    rows = brief + [["A", "L", "10"], ["A", "S", "18"]]
+    cells = [{"id": f"shape:{i}-{j}", "type": "ca-text", "frame": f"shape:{i // 2}",
+              "name": text, "x": j * 80, "y": i * 40, "width": 70, "height": 24}
+             for i, row in enumerate(rows) for j, text in enumerate(row)]
+    ids = [cell["id"] for cell in cells]
+
+    async def submit(action, fields, *_, **kwargs):
+        assert fields in ({"ids": ids}, {"ids": ids[6:]})
+        return {"page": "page:test", "shapes": [c for c in reversed(cells) if c["id"] in fields["ids"]]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    for ref in ({"expected_rows": brief}, {"compare_rows_to": ids[:6]}):
+        args = {"ids": ids[6:], **ref}
+        with pytest.raises(ValueError, match="unique"):
+            await read(args)
+        args["row_key_columns"] = 2
+        result = await read(args)
+        assert result["row_key_columns"] == 2 and not result["rows_match"]
+        assert [(d["source"][1]["text"], d["target"][2]["id"]) for d in result["row_differences"]] == [
+            ("S", ids[11]), ("L", ids[8])]
+        cells[8]["name"], cells[11]["name"] = "18", "10"
+        assert (await read(args))["matching_rows"] == 2
+        cells[8]["name"], cells[11]["name"] = "10", "18"
+
+
 async def test_check_rows_against_brief_without_copying_errors_from_another_frame(monkeypatch):
     cells = [{"id": f"shape:{i}", "frame": "shape:f", "type": "ca-text", "name": text,
               "x": (i % 2) * 100, "y": (i // 2) * 50, "width": 90, "height": 32}

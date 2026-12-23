@@ -473,26 +473,28 @@ def _text_rows(ids: list[str], scene: dict) -> dict:
     return {"page": scene["page"], "frame": frame, "text_rows": rows}
 
 
-def _brief_rows(rows: list) -> dict:
+def _brief_rows(rows: list, key_columns: int) -> dict:
     """Validate literal copy before reading the canvas. Never forward it to the editor."""
     if not isinstance(rows, list) or not 1 <= len(rows) <= 18:
         raise ValueError("Use 1–18 expected rows from the brief")
     reference = {}
     count = 0
     for row in rows:
-        if not isinstance(row, list) or not 2 <= len(row) <= 36 - count:
-            raise ValueError("Use at least two cells per row and at most 36 cells total")
+        if not isinstance(row, list) or not key_columns < len(row) <= 36 - count:
+            raise ValueError("Leave a value after the label columns in each row and use at most 36 cells total")
         if not all(isinstance(t, str) and 0 < len(t) <= 160 and t.strip() and t.splitlines() == [t] for t in row):
             raise ValueError("Expected cells must be nonblank single-line strings of at most 160 characters")
-        if row[0] in reference:
-            raise ValueError("Use unique leftmost labels in the brief")
-        reference[row[0]] = [{"text": text} for text in row]
+        key = tuple(row[:key_columns])
+        if key in reference:
+            raise ValueError("Use unique leftmost labels in the brief or set row_key_columns for variants")
+        reference[key] = [{"text": text} for text in row]
         count += len(row)
     return reference
 
 
-def _compare_rows(source: list[str], target: list[str], scene: dict, expected: dict | None = None) -> dict:
-    """Join selected rows by their exact leftmost label, independent of display order."""
+def _compare_rows(source: list[str], target: list[str], scene: dict, expected: dict | None,
+                  key_columns: int) -> dict:
+    """Join by exact leading cells, preserving cell boundaries and ignoring row order."""
     shapes = scene.get("shapes")
     if (not isinstance(shapes, list) or len(shapes) != len(source) + len(target)
             or not all(isinstance(s, dict) and isinstance(s.get("id"), str) for s in shapes)):
@@ -503,9 +505,11 @@ def _compare_rows(source: list[str], target: list[str], scene: dict, expected: d
         group = _text_rows(ids, {**scene, "shapes": [s for s in shapes if s["id"] in wanted]})
         by_label = {}
         for row in group["text_rows"]:
-            label = row[0]["text"]
-            if len(row) < 2 or label in by_label or len({c["x"] for c in row}) != len(row):
-                raise ValueError("Select rows with unique leftmost labels and distinct value columns")
+            label = tuple(c["text"] for c in row[:key_columns])
+            if len(row) <= key_columns or len({c["x"] for c in row}) != len(row):
+                raise ValueError("Use distinct columns with at least one value after the label columns")
+            if label in by_label:
+                raise ValueError("Use unique leftmost labels or set row_key_columns for variants")
             by_label[label] = [{"id": c["id"], "text": c["text"]} for c in row]
         return group["frame"], by_label
 
@@ -623,11 +627,18 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if not isinstance(rows, bool):
             raise ValueError("text_rows must be a boolean")
         compare = action == "get_canvas" and "compare_rows_to" in args
+        key_columns = 1
+        if action == "get_canvas" and "row_key_columns" in args:
+            key_columns = args.pop("row_key_columns")
+            if not compare and "expected_rows" not in args:
+                raise ValueError("Use row_key_columns with expected_rows or compare_rows_to")
+            if type(key_columns) is not int or not 1 <= key_columns <= 35:
+                raise ValueError("row_key_columns must be an integer from 1 to 35")
         expected = None
         if action == "get_canvas" and "expected_rows" in args:
             if compare:
                 raise ValueError("Choose expected_rows or compare_rows_to, not both")
-            expected = _brief_rows(args.pop("expected_rows"))
+            expected = _brief_rows(args.pop("expected_rows"), key_columns)
         cursor = None
         row_request = rows or compare or expected is not None
         if action == "get_canvas" and "row_cursor" in args:
@@ -639,7 +650,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             source = args.pop("compare_rows_to") if compare else []
             groups = [ids, source] if compare else [ids]
             if (args.keys() - {"page", "ids"}
-                    or any(not isinstance(g, list) or not 2 <= len(g) <= 36 for g in groups)
+                    or any(not isinstance(g, list) or not key_columns < len(g) <= 36 for g in groups)
                     or not all(isinstance(i, str) and i.strip() for g in groups for i in g)
                     or len(set(ids + source)) != len(ids) + len(source)):
                 raise ValueError("Use 2–36 distinct text ids per frame with optional page only")
@@ -794,8 +805,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result["thumbnail"] = info
                 result["_images"].append(image)
         if row_request:
-            grouped = (_compare_rows(source, ids, result, expected) if compare or expected is not None
-                       else _text_rows(ids, result))
+            grouped = (_compare_rows(source, ids, result, expected, key_columns)
+                       if compare or expected is not None else _text_rows(ids, result))
+            if key_columns > 1:
+                grouped["row_key_columns"] = key_columns
             return _bounded_rows(grouped, result["shapes"], cursor)
         if action == "get_canvas" and "find_text" in args:
             if not _confirmed_frame_search(args["ids"], result, "text_hits"):
@@ -1653,16 +1666,19 @@ SPECS: dict[str, dict] = {
              "With ids of 2–36 short single-line ca-text layers directly in one frame. Optional page and row_cursor. "
              "Returns text_rows of {id,text,x,y} by page box centre from top to bottom, then left to right. "
              "Include all cells of each selected row. Check wrapping and ambiguous alignment with view_canvas."},
+         "row_key_columns": {"type": "integer", "minimum": 1, "maximum": 35, "description":
+             "For expected_rows or compare_rows_to, match rows by this many leading cells (default 1). "
+             "Use 2 for repeated names with distinct sizes. Keys must be unique. Leave at least one value."},
          "expected_rows": {"type": "array", "minItems": 1, "maxItems": 18,
              "items": {"type": "array", "minItems": 2, "maxItems": 36,
                        "items": {"type": "string", "minLength": 1, "maxLength": 160}},
              "description": "Check selected text ids on one frame against complete rows copied from the brief "
-             "(36 single-line cells total at most). Each row starts with a unique label followed by values "
+             "(36 single-line cells total at most). Each row starts with its key followed by values "
              "in display order. Same comparison as compare_rows_to, but source_frame is null and source "
              "cells have text only. Do not combine the two."},
          "compare_rows_to": {"type": "array", "items": _ID, "minItems": 2, "maxItems": 36, "description":
              "Source text IDs. Supply target ids on another frame on the same page. Use 2–36 distinct IDs "
-             "per frame, complete single-line rows as for text_rows. Match by unique leftmost label, "
+             "per frame, complete single-line rows as for text_rows. Match by leading key cells, "
              "compare exact text left to right regardless of row order. Returns rows_match, matching_rows "
              "and row_differences with source and target cells (empty if absent). Selected rows only."},
          "find_skill_image": {**_SKILL_IMAGE, "description":
