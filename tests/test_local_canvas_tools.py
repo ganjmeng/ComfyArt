@@ -1103,6 +1103,28 @@ async def test_place_html_localized_measurements_need_checked_copy(monkeypatch):
     assert (await place(args))["quantity_review"] == {"row_count": 3, "rows": [2, 3, 4]}
 
 
+async def test_crop_check_requires_geometry_for_each_layer(monkeypatch):
+    ids = ["shape:title", "shape:time"]
+    title = {"id": ids[0], "outside": False, "overflow_px": {}}
+    time = {"id": ids[1], "outside": True, "overflow_px": {"right": 24}}
+    layers = [title, time]
+
+    async def submit(*args, **kwargs):
+        return {"crop_layers": layers}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    view = canvas.TOOLS["view_canvas"]["handler"]
+    crop = {"x": 8, "y": 8, "width": 280, "height": 400, "check_ids": ids}
+    args = {"ids": ["shape:sheet"], "crop": crop}
+    assert (await view(args))["crop_layers"] == layers
+    for invalid in ({"id": ids[1]}, {**time, "outside": 1}, {**time, "overflow_px": None},
+                    *({**time, "overflow_px": {key: px}} for key, px in
+                      (("width", 1), ("left", True), ("top", 0), ("bottom", -1), ("right", 1.5)))):
+        layers[1] = invalid
+        with pytest.raises(ValueError, match="Layer crop checks unavailable"):
+            await view(args)
+
+
 async def test_place_html_error_bad_html(bot_client):
     await _open(bot_client)
     call = await _call(bot_client, "place_html", {"html": ""})

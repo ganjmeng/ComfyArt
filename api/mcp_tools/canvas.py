@@ -1041,6 +1041,23 @@ def _detail_crop(args, detail, result):
         return dict(x=left, y=top, width=right - left, height=bottom - top)
 
 
+def _confirmed_crop_layers(layers: object, ids: list[str]) -> bool:
+    """A layer ID alone does not confirm that its bounds were checked."""
+    if not isinstance(layers, list) or len(layers) != len(ids):
+        return False
+    for layer, sid in zip(layers, ids):
+        if (not isinstance(layer, dict) or layer.get("id") != sid
+                or type(layer.get("outside")) is not bool):
+            return False
+        edges = layer.get("overflow_px")
+        if not isinstance(edges, dict) or edges.keys() - {"left", "right", "top", "bottom"}:
+            return False
+        for px in edges.values():
+            if not (type(px) is int or (type(px) is float and px.is_integer())) or px <= 0:
+                return False
+    return True
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         args = dict(args)
@@ -1393,8 +1410,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result["navigation_unverified"] = "Check unavailable. Keep the placed id and inspect manually."
         if action == "view_canvas" and isinstance(args.get("crop"), dict) and "check_ids" in args["crop"]:
             layers = result.get("crop_layers")
-            if (not isinstance(layers, list) or not all(isinstance(layer, dict) for layer in layers)
-                    or [layer.get("id") for layer in layers] != args["crop"]["check_ids"]):
+            if not _confirmed_crop_layers(layers, args["crop"]["check_ids"]):
                 raise ValueError("Layer crop checks unavailable. Refresh the editor and use one artboard.")
         if thumbnail:
             only = thumbnail.only
