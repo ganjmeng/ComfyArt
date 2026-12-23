@@ -1299,6 +1299,40 @@ async def test_contact_sheet_fits_same_image_crops_without_resizing(monkeypatch,
         assert [image.getpixel(point) for point in positions] == colors
 
 
+@pytest.mark.parametrize("cropped", [False, True])
+async def test_sheet_tile_width_survives_planner_resize(monkeypatch, cropped):
+    import base64
+    import io
+    from PIL import Image
+
+    png = io.BytesIO()
+    Image.new("RGB", (800, 350), "navy").save(png, "PNG")
+
+    async def render(action, options, *_, **kwargs):
+        return dict(id=options["ids"][0], crop=options.get("crop"), source_width=800, source_height=350,
+                    png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    args = dict(contact_sheet=True, ids=["shape:a", "shape:b"], tile_width=800, max_px=2048)
+    if cropped:
+        args["tile_crops"] = [dict(x=0, y=0, width=800, height=350)] * 2
+    sheet = await view(args)
+    assert [(t["id"], t["width"], t["y"]) for t in sheet["tiles"]] == [
+        ("shape:a", 800, 2), ("shape:b", 800, 356)]
+    url = "data:image/png;base64," + sheet["_images"][0]["data"]
+    jpeg = local_llm.planner_image_url(url, canvas_preview=True)
+    with Image.open(io.BytesIO(base64.b64decode(jpeg.split(",")[1]))) as preview:
+        assert preview.size == (sheet["width"], sheet["height"]) == (804, 708)
+
+    token = canvas.MCP_EXTERNAL.set(True)
+    try:
+        external = await view(args)
+        assert (external["width"], external["height"]) == (1608, 354)
+    finally:
+        canvas.MCP_EXTERNAL.reset(token)
+
+
 async def test_crop_pixels_compare_first_real_readback_across_edits(monkeypatch):
     import base64
     import io

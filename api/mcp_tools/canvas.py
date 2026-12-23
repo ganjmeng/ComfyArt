@@ -240,7 +240,7 @@ def _tile_columns(sizes, columns, limit):
     # while wide crops may fit only when stacked.
     max_rows = limit // (max(h for _, h in sizes) + 4)
     if max_rows * max_columns < len(sizes):
-        raise ValueError("Reduce tile_width or increase max_px to fit the contact sheet")
+        raise ValueError(f"Contact sheet cannot fit within {limit}px. Use fewer tiles or reduce tile_width.")
     min_columns = math.ceil(len(sizes) / max_rows)
     return min(max(columns, min_columns), max_columns)
 
@@ -374,9 +374,14 @@ async def _contact_sheet(args, timeout):
     sizes = None
     whole_width = None
     if "tile_width" in args:
+        # The planner downsamples the entire sheet. Fit the grid to its
+        # actual budget first so the requested width survives that step.
+        if not MCP_EXTERNAL.get():
+            from ..bot_media import PLANNER_LONG_EDGE
+            limit = min(limit, PLANNER_LONG_EDGE)
         width = args["tile_width"]
         if type(width) is not int or not 1 <= width <= limit - 4:
-            raise ValueError("Use a positive integer tile_width that fits max_px with a 4px gutter")
+            raise ValueError(f"Use a positive integer tile_width up to {limit - 4}px to allow a 4px gutter")
         if crops:
             sizes = [_tile_size(c["width"], c["height"], width) for c in crops]
             columns = _tile_columns(sizes, columns, limit)
@@ -2506,7 +2511,7 @@ SPECS: dict[str, dict] = {
              "relative to the tile, allowing for padding. No crop. max_px at least 128."},
          "tile_width": {"type": "integer", "minimum": 1, "description":
              "On a contact sheet, preview each whole shape or tile_crops region at this exact pixel width. Preserves aspect ratio. "
-             "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},
+             "No enlargement. Include 4px per cell within max_px (1568 cap for the built-in planner, 2048 externally)."},
          "tile_crops": {"type": "array", "items": _schema(_CROP_RECT, list(_CROP_RECT)),
              "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
              "The first id may be one loose:N image from this chat. Remaining ids must be canvas shapes. "
