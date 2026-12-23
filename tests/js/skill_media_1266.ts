@@ -78,6 +78,18 @@ async function main() {
     check_navigation: true, required_navigation: requiredNavigation,
   }, () => {}, ''), /(?=.*\bsmall\b)(?=.*\bdetails\b)/)
 
+  const checkCompact = (inner: string) => checkPageNavigation(
+    navPage(wideNav + `<nav id="small">${inner}</nav>` + navTarget), requiredNavigation)
+  const icon = '<svg aria-hidden="true"><title>Decoration</title><path d="M1 1"/></svg>'
+  const compactLink = (attrs: string, label = icon) => `<a data-nav href="#details" ${attrs}>${label}</a>`
+  for (const link of [compactLink(''), compactLink('aria-labelledby="missing"'),
+    compactLink('', '<span hidden>Details</span>'), compactLink('', '<script>label()</script>')]) {
+    assert.throws(() => checkCompact(link), /label.*details.*small/)
+  }
+  assert.equal(checkCompact(compactLink('aria-label="Details"')), 2)
+  assert.equal(checkCompact(compactLink('aria-labelledby="later"') + '<span id="later" hidden>Details</span>'), 2)
+  assert.equal(checkCompact(compactLink('') + compactLink('', '<img alt="Details">')), 3)
+
   const withCopy = (copy: string) => navPage(navLink + navTarget + '\n' + copy)
   assert.throws(() => LAYOUT_HANDLERS.place_html({} as Editor, {
     html: withCopy('<p data-zh="按下"定时"后指示灯亮">Timer</p>'), check_navigation: true,

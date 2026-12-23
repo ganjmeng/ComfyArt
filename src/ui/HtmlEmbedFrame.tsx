@@ -151,16 +151,49 @@ export function checkPageTables(source: PageSource, ids: string[], rows: string[
   return { checked_tables: ids, rows_per_table: rows.length, ...(header !== undefined && { table_header_checked: true }) }
 }
 
+type PageElement = DefaultTreeAdapterTypes.Element
+
+// Look for an authored name, not a computed accessibility tree. In particular,
+// an SVG path or a decorative glyph hidden from readers isn't a text label.
+function hasLinkName(link: PageElement, byId: Map<string, PageElement | null>) {
+  const attr = (el: PageElement, key: string) => el.attrs.find(a => !a.namespace && a.name === key)?.value
+  const named = (text?: string) => !!text && /[^\s\u200b-\u200f\u2060]/u.test(text)
+  const hidden = (el: PageElement) => attr(el, 'hidden') !== undefined || attr(el, 'aria-hidden')?.toLowerCase() === 'true'
+  if (hidden(link)) return false
+
+  const hasContent = (root: PageElement) => {
+    const todo: DefaultTreeAdapterTypes.Node[] = [root]
+    while (todo.length) {
+      const node = todo.pop()!
+      if ('value' in node && named(node.value)) return true
+      if (!('tagName' in node) || (node !== root && hidden(node))
+        || ['script', 'style', 'template', 'noscript', 'desc', 'metadata'].includes(node.tagName)) continue
+      if (named(attr(node, 'aria-label')) || (node.tagName === 'img' && named(attr(node, 'alt')))) return true
+      for (const child of node.childNodes) todo.push(child)
+    }
+    return named(attr(root, 'title'))
+  }
+
+  // A directly referenced label may itself be hidden. Resolve after traversal
+  // so forward references work and duplicate IDs don't pick a random element.
+  for (const id of attr(link, 'aria-labelledby')?.split(/\s+/) ?? []) {
+    const label = byId.get(id)
+    if (label && hasContent(label)) return true
+  }
+  return hasContent(link)
+}
+
 // Check the authored fallback, without executing scripts or treating template contents as live.
 export function checkPageNavigation(source: PageSource, required?: RequiredNavigation): number {
   if (required !== undefined && (!validIds(required?.nav_ids) || !validIds(required?.target_ids))) {
     throw new Error('Use distinct nav_ids and target_ids for required_navigation')
   }
-  const menus = new Map<string, Set<string>>()
-  const pending: { node: DefaultTreeAdapterTypes.Node; menu?: Set<string> }[] = [
+  type Menu = Map<string, PageElement[]>
+  const menus = new Map<string, Menu>()
+  const pending: { node: DefaultTreeAdapterTypes.Node; menu?: Menu }[] = [
     { node: typeof source === 'string' ? parseCheckedPage(source) : source },
   ]
-  const ids = new Map<string, number>()
+  const ids = new Map<string, PageElement | null>()
   const targets: string[] = []
   const viewports: string[] = []
   while (pending.length) {
@@ -172,7 +205,7 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
       const id = node.attrs.find(a => !a.namespace && a.name === 'id')?.value
       menu = undefined
       if (id && required.nav_ids.includes(id)) {
-        menu = new Set<string>()
+        menu = new Map()
         menus.set(id, menu)
       }
     }
@@ -183,7 +216,7 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
     const { attrs } = node
     const attr = (key: string) => attrs.find(a => !a.namespace && a.name === key)?.value
     const id = attr('id')
-    if (id) ids.set(id, (ids.get(id) ?? 0) + 1)
+    if (id) ids.set(id, ids.has(id) ? null : node)
     if (node.namespaceURI === html.NS.HTML) {
       if (node.tagName === 'base') throw new Error('Remove base for same-page preview navigation')
       if (node.tagName === 'meta' && node.parentNode?.nodeName === 'head' && attr('name')?.toLowerCase() === 'viewport') {
@@ -200,7 +233,11 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
     try {
       const target = decodeURIComponent(href.slice(1))
       targets.push(target)
-      menu?.add(target)
+      if (menu) {
+        const links = menu.get(target) ?? []
+        links.push(node)
+        menu.set(target, links)
+      }
     } catch {
       throw new Error(`Invalid fragment encoding on a[data-nav] link ${index}`)
     }
@@ -211,14 +248,18 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
   }
   if (!targets.length) throw new Error('Mark same-page links with a[data-nav] and href="#id"')
   for (const [i, target] of targets.entries()) {
-    if (ids.get(target) !== 1) throw new Error(`Expected exactly one target id for a[data-nav] link ${i + 1}`)
+    if (!ids.get(target)) throw new Error(`Expected exactly one target id for a[data-nav] link ${i + 1}`)
   }
   if (required) {
     for (const id of required.nav_ids) {
       const links = menus.get(id)
-      if (!links || ids.get(id) !== 1) throw new Error(`Expected one nav with id "${id}"`)
+      if (!links || !ids.get(id)) throw new Error(`Expected one nav with id "${id}"`)
       for (const target of required.target_ids) {
-        if (!links.has(target)) throw new Error(`Missing a[data-nav] link to "#${target}" in nav "${id}"`)
+        const entries = links.get(target)
+        if (!entries) throw new Error(`Missing a[data-nav] link to "#${target}" in nav "${id}"`)
+        if (!entries.some(link => hasLinkName(link, ids))) {
+          throw new Error(`Add a text label or aria-label to a link to "#${target}" in nav "${id}"`)
+        }
       }
     }
   }
