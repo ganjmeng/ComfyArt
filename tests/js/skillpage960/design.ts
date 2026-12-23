@@ -358,3 +358,23 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   assert.equal(more.line_offsets[0], prefix.length / 400 * 12)
   await assert.rejects(sheet({ find_text: 'B-1' }))
 }
+
+// The line that uses an image explains its role, even when it is on another page.
+{
+  const gap = '🖋 detail\r\n'.repeat(340)
+  const role = 'Borrow spacing only from ![type][ink].'
+  const avoid = 'Avoid the glare in `photo.png`.'
+  const read = await install({
+    'SKILL.md': gap + avoid, 'photo.png': 'surface',
+    'DESIGN.md': '[ink]: photo.png\r\n' + gap + role,
+    'notes/spec.md': gap + avoid, 'notes/photo.png': 'different surface',
+  })
+  const first = await read()
+  const spec = first.design_review
+  assert.deepEqual(spec.image_paths, ['photo.png'])
+  assert.equal((await read({ path: spec.path, offset: spec.image_line_offsets[0] })).content, role)
+  assert.equal((await read({ offset: first.image_line_offsets[0] })).content, avoid)
+  const guide = await read({ path: 'notes/spec.md' })
+  assert.deepEqual(guide.image_paths, ['notes/photo.png'])
+  assert.equal((await read({ path: guide.path, offset: guide.image_line_offsets[0] })).content, avoid)
+}

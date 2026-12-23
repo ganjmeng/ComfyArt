@@ -127,16 +127,16 @@ function* imageSpans(source: string) {
     for (const { 0: ticks, index } of line.matchAll(/`+/g)) {
       if (delimiter) {
         if (ticks !== delimiter) continue
-        if (ticks.length === 1 && start > 0) yield { text: line.slice(start, index), literal: true }
+        if (ticks.length === 1 && start > 0) yield { offset, text: line.slice(start, index), literal: true }
         delimiter = ''
       } else {
         if (line[index - 1] === '\\') continue
-        yield { text: line.slice(start, index) }
+        yield { offset, text: line.slice(start, index) }
         delimiter = ticks
       }
       start = index + ticks.length
     }
-    if (!delimiter) yield { text: line.slice(start), whole: start === 0 }
+    if (!delimiter) yield { offset, text: line.slice(start), whole: start === 0 }
   }
 }
 
@@ -167,9 +167,9 @@ function* localImageLinks(source: string) {
       if (label && !references.has(label)) references.set(label, match[2] ?? match[3])
     }
   }
-  for (const { text, literal, whole } of imageSpans(source)) {
+  for (const { offset, text, literal, whole } of imageSpans(source)) {
     if (literal) {
-      yield text
+      yield { target: text, offset }
       continue
     }
     if (whole && definition.test(text)) continue
@@ -177,7 +177,7 @@ function* localImageLinks(source: string) {
       const target = angle ?? bare ?? references.get(referenceLabel(label || alt))
       if (!target || target.length > 768) continue
       try {
-        yield decodeURIComponent(target.replace(/\\([()])/g, '$1'))
+        yield { target: decodeURIComponent(target.replace(/\\([()])/g, '$1')), offset }
       } catch {
         // Ignore only the malformed destination.
       }
@@ -188,13 +188,14 @@ function* localImageLinks(source: string) {
 // Resolve against this installed bundle, never a URL or a basename.
 export function linkedDesignImages(source: string, images: Record<string, string>, documentPath = '') {
   const directory = documentPath.slice(0, documentPath.lastIndexOf('/') + 1)
-  const paths = new Set<string>()
-  for (const target of localImageLinks(source)) {
+  // Retain the first use, not a reference definition or a later repeat.
+  const paths = new Map<string, number>()
+  for (const { target, offset } of localImageLinks(source)) {
     const path = directory + target.replace(/^\.\//, '')
     if (path.length > 192 || /[:\\?#\x00-\x1f]/.test(path)) continue
     if (path.split('/').some(part => !part || part === '.' || part === '..')) continue
-    if (Object.hasOwn(images, path)) paths.add(path)
+    if (Object.hasOwn(images, path) && !paths.has(path)) paths.set(path, offset)
     if (paths.size === 12) break
   }
-  return [...paths]
+  return paths
 }

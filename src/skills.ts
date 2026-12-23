@@ -1593,15 +1593,36 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   const identity = { id: skill.id, name: skill.name }
   // Use the same bundle-relative links for SKILL.md and its guides. Index the
   // whole document on the first read without rewriting text or page offsets.
+  // Add context only after reserving the original path lists and resource
+  // directory. A filename alone cannot distinguish a palette from an anti-example.
+  let documentLines: number[] | undefined
+  let designLines: number[] | undefined
+  const withImageLines = (fields: Record<string, unknown>, whole = false) => {
+    const fits = (candidate: Record<string, unknown>) =>
+      textPageFits(whole ? candidate : { ...candidate, content: ' '.repeat(1000) })
+    const note = ' In image_paths order, read each first use at image_line_offsets in this document. Check what to borrow or avoid.'
+    if (documentLines && !whole) {
+      const located = { ...fields, image_line_offsets: documentLines, image_note: fields.image_note + note }
+      if (fits(located)) fields = located
+    }
+    if (designLines) {
+      const review = fields.design_review as Record<string, unknown>
+      const located = { ...fields, design_review: { ...review, image_line_offsets: designLines, guidance: review.guidance + note } }
+      if (fits(located)) fields = located
+    }
+    return fields
+  }
   const indexImages = async (fields: Record<string, unknown>, content: string, path = '') => {
     if (range.offset || !mayReferenceImages(content)) return
-    const paths = linkedDesignImages(content, await images(), path)
+    const links = linkedDesignImages(content, await images(), path)
+    const paths = [...links.keys()]
     while (paths.length) {
       const index = {
         image_paths: paths,
         image_note: 'First local images in this document. Read these exact bundle paths with skill(action="read", id, path).',
       }
       if (textPageFits({ ...fields, ...index, content: ' '.repeat(1000) })) {
+        documentLines = paths.map(p => links.get(p)!)
         Object.assign(fields, index)
         return
       }
@@ -1632,7 +1653,7 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     if (/\.md$/i.test(path)) await indexImages(fields, content, path)
     const whole = { ...fields, content }
     if (!range.explicit && content.length <= SKILL_READ_PAGE && textPageFits(whole)) return whole
-    const page = skillReadPage(content, range, fields)
+    const page = skillReadPage(content, range, withImageLines(fields))
     // Keep the original text and page boundaries even if the index cannot fit.
     if (reference && content.length > SKILL_READ_PAGE && page.offset && !page.has_more && page.content) {
       const offsets = tokenLocations(path, content)
@@ -1660,11 +1681,13 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
       if (fits(review)) {
         base.design_review = review
         if (source && mayReferenceImages(source)) {
-          const paths = linkedDesignImages(source, await images())
+          const links = linkedDesignImages(source, await images())
+          const paths = [...links.keys()]
           const guidance = review.guidance + ' Preview relevant image_paths with skill(action="read", id, path) then view_canvas(skill_image). Find more paths with skill(action="resources", id, query).'
           while (paths.length) {
             const visual = { ...review, guidance, image_paths: paths }
             if (fits(visual)) {
+              if (!('text' in review)) designLines = paths.map(p => links.get(p)!)
               base.design_review = visual
               break
             }
@@ -1688,9 +1711,9 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   }
   if (!range.explicit && skill.instructions.length <= SKILL_READ_PAGE) {
     const whole = { ...fields, instructions: skill.instructions, images: Object.values(await images()) }
-    if (textPageFits(whole)) return whole
+    if (textPageFits(whole)) return withImageLines(whole, true)
   }
-  return skillReadPage(skill.instructions, range, fields)
+  return skillReadPage(skill.instructions, range, withImageLines(fields))
 }
 
 /** #460/#461 — Explore wall + conversational creator (form kept as fallback). */
