@@ -574,6 +574,53 @@ async def test_thumbnail_only_isolates_first_read_and_allows_later_overview(monk
     assert calls == [frame, frame]
 
 
+async def test_thumbnail_background_on_transparent_mark(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+    from ComfyArt.api import bot_turns
+
+    source = Image.new("RGBA", (96, 64), (230, 0, 0, 0))
+    source.putpixel((1, 0), (255, 255, 255, 128))
+    source.putpixel((2, 0), (255, 255, 255, 255))
+    png = io.BytesIO()
+    source.save(png, "PNG")
+    upload = "/api/view?filename=wordmark.png"
+    monkeypatch.setattr(bot_turns, "loose_src_map", lambda *_, **kw: {"loose:0": upload})
+
+    async def render(action, args, *_, **kwargs):
+        assert action == "view_canvas" and args == expected
+        return {"png": base64.b64encode(png.getvalue()).decode(), **echo}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    first = {"thumbnail_width": 96, "thumbnail_only": True, "thumbnail_background": "#10204A"}
+    skill = {"skill_image": {"id": "kit", "path": "wordmark.png"}}
+    loose = {"ids": ["loose:0"]}
+    expected, echo = skill, skill
+    result = await view({**first, **skill})
+    assert result["thumbnail"] == {"width": 96, "height": 64, "background": "#10204a"}
+    with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as image:
+        assert [image.getpixel((x, 0)) for x in range(3)] == [
+            (16, 32, 74, 255), (136, 144, 165, 255), (255, 255, 255, 255)]
+    expected, echo = {**loose, "_attached_image": upload}, {}
+    with pytest.raises(ValueError, match="Unconfirmed"):
+        await view({**first, **loose})
+    echo = {"id": "loose:0"}
+    result = await view({**first, **loose, "thumbnail_grayscale": True})
+    with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as image:
+        assert image.getpixel((0, 0)) == (32, 255)
+
+    def key(color):
+        return _view_canvas_key("view_canvas", {**first, **loose, "thumbnail_background": color})
+
+    assert key("#10204a") == key("#10204A") != key("#ffffff")
+    for extra in ({}, {"ids": ["shape:proof"]}, {**loose, "thumbnail_only": False},
+                  {**loose, "thumbnail_background": "#abc"}, {**loose, "thumbnail_background": None}):
+        with pytest.raises(ValueError, match="thumbnail_background"):
+            await view({**first, **extra})
+
+
 async def test_older_thumbnail_relay_cannot_attach_overview_to_first_read(monkeypatch):
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
 
@@ -585,6 +632,25 @@ async def test_older_thumbnail_relay_cannot_attach_overview_to_first_read(monkey
     text, images = await provider._mcp_call_tool(None, "unused", "view_canvas",
                                                   {"thumbnail_px": 144, "thumbnail_only": True})
     assert text.startswith("[tool error]") and not images
+
+
+@pytest.mark.parametrize("metadata", [{}, {"background": "#f0e0c0"}, {"background": "#10204a"}])
+async def test_thumbnail_relay_requires_matching_background_receipt(monkeypatch, metadata):
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    receipt = {"thumbnail_only": True, "thumbnail": {"width": 96, "height": 64, **metadata}}
+
+    async def relay(*_, **kwargs):
+        return {"result": {"content": [{"type": "text", "text": json.dumps(receipt)},
+                                       {"type": "image", "data": "thumbnail"}]}}
+
+    monkeypatch.setattr(provider, "_request_auxiliary_json", relay)
+    text, images = await provider._mcp_call_tool(None, "unused", "view_canvas", {
+        "ids": ["loose:0"], "thumbnail_px": 96, "thumbnail_only": True, "thumbnail_background": "#10204A",
+    })
+    if metadata.get("background") == "#10204a":
+        assert json.loads(text) == receipt and images == ["data:image/png;base64,thumbnail"]
+    else:
+        assert text.startswith("[tool error]") and not images
 
 
 async def test_skill_source_and_placed_crop_contact_sheet(monkeypatch):

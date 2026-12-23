@@ -2537,6 +2537,11 @@ class LocalLlmProvider(AgentProvider):
         if _tool_base(name) == "view_canvas" and arguments.get("thumbnail_only") is True:
             # An older relay may ignore the flag and send the overview first.
             receipt = _json_obj(text) or {}
+            if "thumbnail_background" in arguments:
+                info = receipt.get("thumbnail")
+                color = arguments["thumbnail_background"]
+                if not isinstance(info, dict) or not isinstance(color, str) or info.get("background") != color.lower():
+                    return "[tool error] Thumbnail background unconfirmed. Check the MCP server version.", []
             if receipt.get("thumbnail_only") is not True or len(images) != 1:
                 return "[tool error] Thumbnail-only preview unavailable. Check the MCP server version.", []
         return text, images

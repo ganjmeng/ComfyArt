@@ -395,7 +395,7 @@ async def _contact_sheet(args, timeout):
     )
 
 
-def thumbnail_request(args: dict) -> tuple[str, int, bool, bool] | None:
+def thumbnail_request(args: dict) -> tuple[str, int, bool, bool, str | None] | None:
     """Use the same size and color mode for rendering and preview reuse."""
     only = args.get("thumbnail_only", False)
     if type(only) is not bool:
@@ -403,6 +403,15 @@ def thumbnail_request(args: dict) -> tuple[str, int, bool, bool] | None:
     gray = args.get("thumbnail_grayscale", False)
     if type(gray) is not bool:
         raise ValueError("thumbnail_grayscale must be a boolean")
+    background = args.get("thumbnail_background")
+    if "thumbnail_background" in args:
+        ids = args.get("ids")
+        upload = (isinstance(ids, list) and len(ids) == 1 and isinstance(ids[0], str)
+                  and re.fullmatch(r"loose:[0-9]+", ids[0]))
+        if (not only or not isinstance(background, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", background)
+                or not (upload or isinstance(args.get("skill_image"), dict))):
+            raise ValueError("Use thumbnail_background #RRGGBB with thumbnail_only=true and a skill_image or one loose:N")
+        background = background.lower()
     if "thumbnail_px" not in args and "thumbnail_width" not in args:
         if only:
             raise ValueError("thumbnail_only requires thumbnail_width or thumbnail_px")
@@ -417,10 +426,10 @@ def thumbnail_request(args: dict) -> tuple[str, int, bool, bool] | None:
         raise ValueError(f"{field} must be an integer from 64 to 512")
     if "crop" in args or args.get("contact_sheet"):
         raise ValueError(f"Use {field} on a whole preview without crop or contact_sheet")
-    return field, limit, gray, only
+    return field, limit, gray, only, background
 
 
-def _review_thumbnail(data: str, limit: int, by_width: bool = False, grayscale: bool = False, only: bool = False):
+def _review_thumbnail(data: str, limit: int, by_width: bool, grayscale: bool, only: bool, background: str | None):
     """Downsample the assembled preview, never a separate canvas read or source asset."""
     with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
         if max(image.size) > 2048:
@@ -429,8 +438,13 @@ def _review_thumbnail(data: str, limit: int, by_width: bool = False, grayscale: 
             return None
         # Convert indexed PNGs before scaling so they also get antialiasing.
         small = image.convert("RGBA")
+        if background:
+            # Simulate the actual placement before resampling or discarding alpha in the planner JPEG.
+            small = Image.alpha_composite(Image.new("RGBA", image.size, background), small)
         small.thumbnail((limit, image.height if by_width else limit), Image.Resampling.LANCZOS)
         info = {"width": small.width, "height": small.height}
+        if background:
+            info["background"] = background
         if grayscale:
             small = small.convert("LA")  # Keep alpha, including at antialiased edges.
             info["grayscale"] = True
@@ -785,6 +799,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             thumbnail = thumbnail_request(args)
             args.pop("thumbnail_grayscale", None)
             args.pop("thumbnail_only", None)
+            args.pop("thumbnail_background", None)
             if thumbnail:
                 args.pop(thumbnail[0])
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
@@ -920,9 +935,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     or [layer.get("id") for layer in layers] != args["crop"]["check_ids"]):
                 raise ValueError("Layer crop checks unavailable. Refresh the editor and use one artboard.")
         if thumbnail and result.get("_images"):
-            field, limit, gray, only = thumbnail
+            field, limit, gray, only, background = thumbnail
+            if background and "_attached_image" in args and result.get("id") != args["ids"][0]:
+                raise ValueError("Unconfirmed upload preview. Refresh the canvas.")
             pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], limit,
-                                           field == "thumbnail_width", gray, only)
+                                           field == "thumbnail_width", gray, only, background)
             if pair:
                 info, image = pair
                 if only:
@@ -1865,6 +1882,9 @@ SPECS: dict[str, dict] = {
          "thumbnail_only": {"type": "boolean", "description":
              "With thumbnail_width or thumbnail_px return only the thumbnail and its actual dimensions. "
              "Never enlarges. Read it before requesting the overview separately. Does not clear prior context."},
+         "thumbnail_background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description":
+             "With thumbnail_only=true on a skill_image or one loose:N, composite transparency on this solid "
+             "color before scaling and grayscale. Returns thumbnail.background. Opaque pixels stay opaque."},
          "thumbnail_grayscale": {"type": "boolean", "description":
              "With thumbnail_width or thumbnail_px, convert the thumbnail to grayscale even when already small. "
              "The overview stays in color unless omitted. Check for cues that rely on color alone."},
