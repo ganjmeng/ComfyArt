@@ -66,16 +66,46 @@ function decorations(layer: string, marks: RichDoc['marks'] = []) {
   }
 }
 
-function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number, decoration: string): PptxGenJS.TextProps[] {
+// The canvas applies text-transform across inline styles. Export the visible
+// spelling without flattening the runs or changing the source document.
+function displayRuns(parts: string[], transform: string): string[] {
+  if (transform === 'uppercase') return parts.map(part => part.toUpperCase())
+  if (transform === 'lowercase') {
+    // Greek final sigma depends on neighbours. Use each lowered run's length
+    // for the split because e.g. dotted capital I expands to two code points.
+    const lower = parts.join('').toLowerCase()
+    let start = 0
+    return parts.map(part => {
+      const end = start + part.toLowerCase().length
+      const text = lower.slice(start, end)
+      start = end
+      return text
+    })
+  }
+  if (transform !== 'capitalize') return parts
+  const starts = new Set<number>()
+  for (const word of new Intl.Segmenter(undefined, { granularity: 'word' }).segment(parts.join(''))) {
+    if (word.isWordLike) starts.add(word.index)
+  }
+  let offset = 0
+  return parts.map(part => {
+    const text = part.replace(/\p{Ll}/gu, (c, i) => starts.has(offset + i) ? c.toUpperCase() : c)
+    offset += part.length
+    return text
+  })
+}
+
+function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number, decoration: string, transform: string): PptxGenJS.TextProps[] {
   const paragraphs = doc.content ?? []
   return paragraphs.flatMap((para, i) => {
     const nodes = para.content ?? [{ type: 'text', text: '' }]
+    const text = displayRuns(nodes.map(n => n.type === 'hardBreak' ? '\n' : n.text ?? ''), transform)
     return nodes.map((n, j) => {
       const style = n.marks?.find((m) => m.type === 'textStyle')?.attrs ?? {}
       const color = style.color || baseColor
       const size = parseFloat(style.fontSize)
       return {
-        text: n.type === 'hardBreak' ? '\n' : n.text ?? '',
+        text: text[j],
         options: {
           color: hex(color), transparency: transparency(color, opacity),
           ...(style.fontFamily?.trim() ? { fontFace: slideFont(style.fontFamily) } : {}),
@@ -233,11 +263,12 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       : undefined
     // Impress clips translucent text to its untracked width when spacing is positive.
     const translucent = alphaOf(p.color) < 1 || opacity < 1
-    if ((p.stroke && !outline) || (p.letter > 0 && translucent) ||
+    if ((p.transform === 'capitalize' && !Intl.Segmenter) ||
+      (p.stroke && !outline) || (p.letter > 0 && translucent) ||
       ((s.rotation || outline) && (p.transform !== 'none' || p.decoration !== 'none' || translucent))) {
       return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
     }
-    return slide.addText(p.rich ? textRuns(p.rich, k, p.color, opacity, p.decoration) : p.text, {
+    return slide.addText(p.rich ? textRuns(p.rich, k, p.color, opacity, p.decoration, p.transform) : displayRuns([p.text], p.transform)[0], {
       ...nativeBox(editor, s as TextShape, at, k),
       fontFace: slideFont(p.font), fontSize: p.size * k * PT_PER_IN,
       ...decorations(p.decoration),

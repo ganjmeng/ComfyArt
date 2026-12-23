@@ -196,7 +196,8 @@ def test_pptx_editable_text_keeps_text_runs(exported):
     assert call["bounds"] == {"x": 0, "y": 2000, "w": 600, "h": 100}
     assert call["padding"] == 0 and not call["background"]
     runs = slide.findall(f".//{a}r")
-    assert [r.find(f"{a}t").text for r in runs] == ["Hello ", "可编辑文字", " mixed", "第二段", "AI 设计 · 排版", "Next"]
+    # A style boundary inside hello must not create a second capital.
+    assert [r.find(f"{a}t").text for r in runs] == ["He", "llo 可编辑文字", " Mixed", "第二段", "ai 设计 · 排版", "next"]
     # A deleted amount must stay struck, without crossing into the next run.
     assert [r.find(f"{a}rPr").get("strike") for r in runs] == [
         "sngStrike", None, "sngStrike", None, "sngStrike", "sngStrike",
@@ -241,7 +242,7 @@ def test_pptx_one_ppr_per_paragraph_first_child(exported):
                 slide = ET.fromstring(z.read("ppt/slides/slide1.xml"))
     paras = [p for p in slide.iter(f"{a}p") if p.find(f"{a}r") is not None]
     # Both rich-text paragraphs and the plain-text paragraphs preserve their alignment.
-    assert [[r.find(f"{a}t").text for r in p.findall(f"{a}r")] for p in paras] == [["Hello ", "可编辑文字", " mixed"], ["第二段"], ["AI 设计 · 排版"], ["Next"]]
+    assert [[r.find(f"{a}t").text for r in p.findall(f"{a}r")] for p in paras] == [["He", "llo 可编辑文字", " Mixed"], ["第二段"], ["ai 设计 · 排版"], ["next"]]
     assert [p.find(f"{a}pPr").get("algn") for p in paras] == ["l", "l", "l", "l"]
     # Preserve the canvas baseline pitch in points without forcing mixed-size rich runs into one fixed line.
     pitches = [p.find(f"{a}pPr/{a}lnSpc/{a}spcPts") for p in paras]
