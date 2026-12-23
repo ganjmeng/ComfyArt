@@ -762,6 +762,17 @@ async def test_export_hint_is_transient_and_cannot_complete_a_read_loop(monkeypa
     assert not any(event.t == "delta" or hint in event.text for event in events)
 
 
+def test_required_copy_overflow_requests_visual_check():
+    from types import SimpleNamespace
+
+    receipt = {"layers_checked": True, "required_text_overflows": [{"index": 0, "right": 18}]}
+    observation = SimpleNamespace(result=json.dumps(receipt))
+    assert "view_canvas" in agent_loop._export_followup([observation], "en")
+    receipt["required_text_overflows"] = []
+    observation.result = json.dumps(receipt)
+    assert "view_canvas" not in agent_loop._export_followup([observation], "en")
+
+
 @pytest.mark.parametrize("batch", [False, True])
 async def test_export_hint_lists_only_missing_size_slots(monkeypatch, saved_export_png, batch):
     from ComfyArt.api.run_store_sqlite import SqliteRunStore

@@ -1140,14 +1140,15 @@ def _export_followup(obs: list[StepObservation], lang: str) -> str:
     for observation in obs:
         receipt = _parse_json(observation.result) or {}
         counts = (receipt.get("text_box_overflow_count"), receipt.get("text_box_overlap_count"))
-        if any(type(n) is int and n > 0 for n in counts):
-            return ("导出回执提示文字框越界或重叠。逐张检查有提示的画板，行内容匹配不能证明文字完整可见。"
+        overflows = receipt.get("required_text_overflows")
+        if (isinstance(overflows, list) and overflows) or any(type(n) is int and n > 0 for n in counts):
+            return ("导出回执提示文字框越界或重叠。逐张检查有提示的画板，内容匹配不能证明文字完整可见。"
                     "若尚未核实且允许查看，用 view_canvas 按交付尺寸检查相关文字，示例可能不全。"
                     "区分有意排版和实际截字或遮挡。无法核实时说明。不要擅改已批准的版本。"
                     "只有确认缺陷且允许修改时才修正、复查并重新导出受影响的画板。不要重复导出未改版本。"
                     "核对所有交付项，按用户要求的格式回复。" if lang == "zh" else
                     "Export receipts flag text boxes outside the frame or overlapping. Check each flagged board. "
-                    "Matching rows do not prove visibility. If unverified and permitted, use view_canvas at delivery "
+                    "Matching content does not prove visibility. If unverified and permitted, use view_canvas at delivery "
                     "size to inspect the affected text. Examples may be incomplete. Distinguish intentional layout "
                     "from clipped or obscured text. Disclose uncertainty. Preserve approved versions. "
                     "Only fix confirmed defects when authorized, then recheck and re-export changed boards only. "

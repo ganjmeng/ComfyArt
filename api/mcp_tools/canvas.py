@@ -2402,7 +2402,8 @@ SPECS: dict[str, dict] = {
          "background": {"type": "boolean"},
          "required_text": {**_REQUIRED_TEXT, "description":
              "Each identifying string must match exactly one whole editable text layer on this board before export. "
-             "Checks include hidden layers. Inspect visibility separately. No OCR."},
+             "Checks include hidden layers. For measured direct children, required_text_overflows reports "
+             "zero-based string index and box overhang in pixels. Inspect visibility separately. No OCR."},
          "required_rows": {**_schema({"ids": _IDS, "page": {"type": "string"},
                                       **{k: {f: v for f, v in spec.items() if f != "description"}
                                          for k, spec in _ROW_INPUTS.items()}}, ["ids"]),

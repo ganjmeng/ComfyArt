@@ -527,19 +527,27 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
   try {
     if (review && review.revision !== revision) throw new CanvasInputError('artboard changed since review')
     // Check inside the revision watch: resolving a bundled image can yield to edits.
+    const requiredOverflows: { index: number, [edge: string]: number }[] = []
     const checkLayers = args.required_text !== undefined || args.required_skill_image !== undefined
     if (checkLayers) {
       const page = editor.getAncestorPageId(frame)
       if (!page) throw new CanvasInputError('Expected an artboard on a page')
       const ids = [frame.id]
       if (args.required_text !== undefined) {
-        const hits = await searchFrames(editor, { ids, required_text: args.required_text }, { id: page })
+        const exactLayers: TextShape[] = []
+        const hits = await searchFrames(editor, { ids, required_text: args.required_text }, { id: page, exactLayers })
         if (!('text_coverage' in hits)) throw new CanvasInputError('Could not verify required_text')
         const counts = hits.text_coverage[0].exact
         const mismatch = counts.findIndex((n: number) => n !== 1)
         if (mismatch >= 0) {
           throw new CanvasInputError(`required_text[${mismatch}] matched ${counts[mismatch]} whole layers. Check the artboard and copy.`)
         }
+        // Count all matches as before. Measure only unique, laid-out direct children.
+        exactLayers.forEach((shape, index) => {
+          if (shape.parentId !== frame.id || !(shape.props.h > 1)) return
+          const edges = textBoxOverflow(editor, shape, frame)
+          if (edges) requiredOverflows.push({ index, ...edges })
+        })
       }
       if (args.required_skill_image !== undefined) {
         const hits = await searchFrames(editor, { ids, find_skill_image: args.required_skill_image }, { id: page })
@@ -559,6 +567,8 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
     if (review && digest !== review.sha256) throw new CanvasInputError('rendered PNG differs from the reviewed artboard')
     currentFrame()
+    // These checks belong to this request, not to the saved canvas metadata.
+    const warnings = requiredOverflows.length ? { required_text_overflows: requiredOverflows } : {}
     const delivery = { width, height, format: 'png', content_revision: revision, sha256: digest,
       ...(checkLayers && { layers_checked: true }) }
     if (review) {
@@ -569,7 +579,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
         throw new CanvasInputError('saved PNG differs from the reviewed artboard')
       }
       currentFrame()
-      return { id: frame.id, status: 'done', ...delivery, url: review.url }
+      return { id: frame.id, status: 'done', ...delivery, url: review.url, ...warnings }
     }
     const name = frame.props.name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').trim().replace(/^\.+/, '') || 'artboard'
     // Identical artwork on separately named or duplicated boards must remain independently downloadable.
@@ -583,7 +593,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       const bounds = editor.getShapePageBounds(current)
       if (bounds) fitDelivery(editor, bounds)
     }
-    return { id: frame.id, status: 'done', ...saved }
+    return { id: frame.id, status: 'done', ...saved, ...warnings }
   } finally {
     dispose()
   }
@@ -674,7 +684,7 @@ function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
   return { id }
 }
 
-function searchFrames(editor: Editor, args: Args, owningPage?: { id: string }) {
+function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exactLayers?: TextShape[] }) {
   const { ids, find_text: query, find_skill_image: image, required_text: required } = args
   const key = required !== undefined ? 'required_text' : image !== undefined ? 'find_skill_image' : 'find_text'
   const width = args.preview_width
@@ -710,8 +720,10 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string }) {
         const { rich, text } = shape.props
         const copy = rich ? plainOf(rich) : text
         required.forEach((value, i) => {
-          if (copy === value) exact[i]++
-          else if (copy.includes(value)) partial[i]++
+          if (copy === value) {
+            exact[i]++
+            if (owningPage?.exactLayers) owningPage.exactLayers[i] = shape
+          } else if (copy.includes(value)) partial[i]++
         })
       }
       return { frame: frame.id, exact, partial }
