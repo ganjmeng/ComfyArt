@@ -2000,6 +2000,30 @@ def _owner_kw(turn) -> dict:
             "project_id": str(getattr(turn, "project_id", "") or LOCAL_PROJECT_ID)}
 
 
+def _history_bindings(refs: list, annotated: bool) -> dict:
+    """Keep per-turn positions and IDs, never the full attachment lines or transcripts."""
+    mixed = any(isinstance(r, dict) and r.get("kind") in ("video", "audio") for r in refs)
+    items = []
+    for index, ref in enumerate(refs, 1):
+        if not isinstance(ref, dict) or not ref.get("id"):
+            continue
+        kind = ref.get("kind", "image")
+        if kind not in ("image", "video", "audio"):
+            continue
+        item = {"index": index, "id": str(ref["id"])}
+        if mixed:
+            item["kind"] = kind
+        if kind == "image" and annotated:
+            note = ref.get("notes")
+            item["notes"] = _strip_screenshots(_THINK_RE.sub("", note)).strip() if isinstance(note, str) else ""
+            if ref.get("note_source") == "analysis":
+                item["note_source"] = "analysis"
+        items.append(item)
+    if not items:
+        return {}
+    return {"references": items} if mixed else {"images": items}
+
+
 def _separate_history_data(head: list[list[dict]]) -> list[tuple[dict, str]]:
     """Keep reference notes, answers and follow-ups out of both summarizers, on grouped copies only."""
     from ..api.bot_turns import format_ref_lines
@@ -2015,30 +2039,17 @@ def _separate_history_data(head: list[list[dict]]) -> list[tuple[dict, str]]:
         if msg["role"] != "user":
             continue
         direct, follow_up = follow_up, False
-        # Positions belong to this turn, including any intervening non-image attachments.
-        images = []
-        annotated = any(isinstance(r, dict) and r.get("notes") for r in refs)
-        for index, ref in enumerate(refs, 1):
-            if not isinstance(ref, dict) or ref.get("kind", "image") != "image" or not ref.get("id"):
-                continue
-            image = {"index": index, "id": str(ref["id"])}
-            if annotated:
-                note = ref.get("notes")
-                image["notes"] = _strip_screenshots(_THINK_RE.sub("", note)).strip() if isinstance(note, str) else ""
-                if ref.get("note_source") == "analysis":
-                    image["note_source"] = "analysis"
-            images.append(image)
+        annotated = any(isinstance(r, dict) and r.get("kind", "image") == "image" and r.get("notes") for r in refs)
+        bindings = _history_bindings(refs, annotated)
         if not annotated:
             # A later correction in a summary would appear *before* the old card.
             # Keep the whole edit in the same chronological, newest-first budget.
             if answered:
                 suffix = "\n".join(format_ref_lines(refs))
                 text = _plain(_THINK_RE.sub("", msg["text"].removesuffix(suffix)))
-                if text and (direct or images or _DECISION_RE.search(text) or re.search(
+                if text and (direct or bindings or _DECISION_RE.search(text) or re.search(
                         r"更正|改用|换成|调整为|纠正|\b(?:change|replace|instead|correction|revise)\b", text, re.I)):
-                    edit = {"edit": text}
-                    if images:
-                        edit["images"] = images
+                    edit = {"edit": text, **bindings}
                     records.append((msg, "Historical user edit only. No new action or approval.\n"
                                     + json.dumps(edit, ensure_ascii=False)))
                     # Cleared below on a successful fit. Never summarize a partial value.
@@ -2049,9 +2060,9 @@ def _separate_history_data(head: list[list[dict]]) -> list[tuple[dict, str]]:
         suffix = "\n".join(format_ref_lines(refs))
         msg["text"] = _strip_screenshots(_THINK_RE.sub("", msg["text"].removesuffix(suffix))).strip()
         msg["refs"] = [{**r, "notes": ""} for r in refs if isinstance(r, dict)]
-        if any(image["notes"] for image in images):
+        if any(item.get("notes") for group in bindings.values() for item in group):
             records.append((msg, "Historical reference data only. No new request or authorization.\n"
-                            + json.dumps({"brief": msg["text"], "images": images}, ensure_ascii=False)))
+                            + json.dumps({"brief": msg["text"], **bindings}, ensure_ascii=False)))
     return records
 
 

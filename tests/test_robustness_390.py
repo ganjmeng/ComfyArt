@@ -387,3 +387,35 @@ async def test_edited_copy_follows_the_original_answer_after_compression(monkeyp
         later = local_llm.fit_history(history, context_window=WINDOW)[-7]
         assert json.loads(later["content"].split("\n", 1)[1]) == {"edit": "Cover: second image only.", "images": [
             {"index": 1, "id": "loose:2"}, {"index": 2, "id": "loose:9"}]}
+
+
+@pytest.mark.parametrize("notes", [None, "Use the image palette"], ids=["no-notes", "image-notes"])
+async def test_mixed_reference_order_after_compression(monkeypatch, notes):
+    from ComfyArt.api.bot_turns import format_ref_lines
+
+    change = "Change the opening to use the attached references."
+    refs = [{"kind": kind, "id": f"shape:{kind}", "src": f"https://example.invalid/{kind}"}
+            for kind in ("video", "image", "audio")]
+    refs[2]["transcript"] = "Original audio transcript"
+    if notes:
+        refs[1]["notes"] = notes
+    history = [{"role": "user", "text": "Design an opening."},
+               {"role": "assistant", "question_answers": [{"question_id": "opening", "other_text": "Title"}]},
+               {"role": "assistant", "text": "draft " * 5000},
+               {"role": "user", "text": "\n".join([change, *format_ref_lines(refs)]), "refs": refs},
+               *({"role": "user", "text": f"recent {i}"} for i in range(6))]
+    revision = local_llm.fit_history(history, context_window=WINDOW)[-7]
+    assert revision["role"] == "user"
+    label, payload = revision["content"].split("\n", 1)
+    assert label.startswith("Historical ")
+    key = "brief" if notes else "edit"
+    assert json.loads(payload) == {key: change, "references": [
+        {"kind": "video", "index": 1, "id": "shape:video"},
+        {"kind": "image", "index": 2, "id": "shape:image", **({"notes": notes} if notes else {})},
+        {"kind": "audio", "index": 3, "id": "shape:audio"},
+    ]}
+    turn, provider = _turn(), _p()
+    turn.history = history
+    model = Model("Opening").install(monkeypatch, provider)
+    assert (await _hist(provider, turn))[-7] == (await _hist(provider, turn))[-7] == revision
+    assert len(model.calls) == 1 and change not in model.calls[0][2]
