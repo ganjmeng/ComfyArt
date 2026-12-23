@@ -689,14 +689,47 @@ async def test_thumbnail_glare_is_a_separate_opaque_first_read(monkeypatch):
         await view(glare)
 
 
+def _first_read_png(width=96, height=64):
+    import base64
+    import io
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (width, height), "gray").save(buf, "PNG")
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+async def test_first_read_rejects_overview_or_cues_before_caching(monkeypatch):
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    args = dict(thumbnail_only=True, thumbnail_px=96)
+    info = dict(width=96, height=64)
+    receipt = dict(thumbnail_only=True, thumbnail=info)
+    small = _first_read_png()
+
+    async def relay(*_, **kwargs):
+        return {"result": {"content": [{"type": "text", "text": json.dumps(reply)},
+                                       {"type": "image", "data": pixels}]}}
+
+    monkeypatch.setattr(provider, "_request_auxiliary_json", relay)
+    tall = dict(receipt, thumbnail=dict(info, height=120)), _first_read_png(96, 120)
+    for reply, pixels in [(receipt, _first_read_png(480, 320)), (receipt, small[:-40]),
+                          (dict(receipt, title="cue"), small), (dict(receipt, thumbnail=dict(info, id="cue")), small),
+                          tall]:
+        text, images = await provider._mcp_call_tool(None, "unused", "view_canvas", args)
+        assert text.startswith("[tool error]") and "cue" not in text and not images
+    reply, pixels = tall
+    width = dict(thumbnail_only=True, thumbnail_width=96)
+    assert (await provider._mcp_call_tool(None, "unused", "view_canvas", width))[1]
+
+
 async def test_thumbnail_glare_requires_both_requested_modes(monkeypatch):
     provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
-    info = {"glare": True}
+    info = {"width": 96, "height": 64, "glare": True}
 
     async def relay(*_, **kwargs):
         return {"result": {"content": [
             {"type": "text", "text": json.dumps({"thumbnail_only": True, "thumbnail": info})},
-            {"type": "image", "data": "pixels"}]}}
+            {"type": "image", "data": _first_read_png()}]}}
 
     monkeypatch.setattr(provider, "_request_auxiliary_json", relay)
     args = dict(thumbnail_width=96, thumbnail_only=True, thumbnail_glare=True, thumbnail_grayscale=True)
@@ -810,14 +843,14 @@ async def test_thumbnail_relay_requires_matching_background_receipt(monkeypatch,
 
     async def relay(*_, **kwargs):
         return {"result": {"content": [{"type": "text", "text": json.dumps(receipt)},
-                                       {"type": "image", "data": "thumbnail"}]}}
+                                       {"type": "image", "data": _first_read_png()}]}}
 
     monkeypatch.setattr(provider, "_request_auxiliary_json", relay)
     text, images = await provider._mcp_call_tool(None, "unused", "view_canvas", {
         "ids": ["loose:0"], "thumbnail_px": 96, "thumbnail_only": True, "thumbnail_background": "#10204A",
     })
     if metadata.get("background") == "#10204a":
-        assert json.loads(text) == receipt and images == ["data:image/png;base64,thumbnail"]
+        assert json.loads(text) == receipt and images == ["data:image/png;base64," + _first_read_png()]
     else:
         assert text.startswith("[tool error]") and not images
 

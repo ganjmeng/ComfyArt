@@ -465,6 +465,35 @@ def _crop_readback(args: dict, reply: dict, image: str):
     return (target, *geometry), digest
 
 
+def _valid_first_read(args: dict, receipt: dict, image: str) -> bool:
+    """A legacy relay may label an overview as a thumbnail or include the answer in its metadata."""
+    from PIL import Image
+    from ..api.bot_media import PLANNER_LONG_EDGE
+    from ..api.mcp_tools.canvas import thumbnail_request
+
+    info = receipt.get("thumbnail")
+    if (receipt.keys() != {"thumbnail_only", "thumbnail"} or receipt["thumbnail_only"] is not True
+            or not isinstance(info, dict) or not image.startswith("data:image/png;base64,")):
+        return False
+    try:
+        field, limit, gray, _, background, glare = thumbnail_request(args)
+        size = info.get("width"), info.get("height")
+        if (not all(type(n) is int and 0 < n <= PLANNER_LONG_EDGE for n in size)
+                or (size[0] if field == "thumbnail_width" else max(size)) > limit
+                or info.keys() - {"width", "height", "grayscale", "glare", "background"}
+                or info.get("glare", False) is not glare or info.get("grayscale", False) is not gray
+                or info.get("background") != background):
+            return False
+        data = base64.b64decode(image.split(",", 1)[1], validate=True)
+        with Image.open(io.BytesIO(data), formats=["PNG"]) as png:
+            if png.size != size or png.is_animated or "exif" in png.info:
+                return False
+            png.load()
+            return True
+    except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
+        return False
+
+
 def _thumbnail_readback(args: dict, reply: dict, image: str):
     """Compare the planner's rendition at the requested scale, never the full export."""
     from PIL import Image
@@ -2576,19 +2605,11 @@ class LocalLlmProvider(AgentProvider):
         if result.get("isError"):
             return "[tool error] " + text, []
         if _tool_base(name) == "view_canvas" and arguments.get("thumbnail_only") is True:
-            # An older relay may ignore the flag and send the overview first.
+            # Validate before emitting, caching, or downsampling the first observation.
             receipt = _json_obj(text) or {}
-            info = receipt.get("thumbnail")
-            if (not isinstance(info, dict)
-                    or info.get("glare", False) is not arguments.get("thumbnail_glare", False)
-                    or info.get("grayscale", False) is not arguments.get("thumbnail_grayscale", False)):
-                return "[tool error] Thumbnail viewing conditions unconfirmed. Check the MCP server version.", []
-            if "thumbnail_background" in arguments:
-                color = arguments["thumbnail_background"]
-                if not isinstance(color, str) or info.get("background") != color.lower():
-                    return "[tool error] Thumbnail background unconfirmed. Check the MCP server version.", []
-            if receipt.get("thumbnail_only") is not True or len(images) != 1:
-                return "[tool error] Thumbnail-only preview unavailable. Check the MCP server version.", []
+            if len(images) != 1 or not await asyncio.to_thread(_valid_first_read, arguments, receipt, images[0]):
+                return "[tool error] Thumbnail-only preview unconfirmed. Check the MCP server version.", []
+            text = json.dumps(receipt)
         return text, images
 
     @staticmethod
