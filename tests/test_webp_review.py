@@ -53,6 +53,8 @@ async def test_webp_review_loop_boundary_order(webp_review):
     assert result["loop_cut_after"] == 2
     assert result["play_count"] == 0
     assert result["seam_timing_ms"] == {"first": 100, "last": 400, "median": 250}
+    assert result["longest_hold"] == {"at_s": 0.8, "duration_ms": 400, "median_ms": 250,
+                                      "intervals": 4, "includes_last": True}
 
 
 async def test_webp_review_midpoint_samples_and_out_of_range(webp_review):

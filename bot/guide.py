@@ -186,6 +186,8 @@ AGENT_GUIDE = (
     "If motion elsewhere masks a suspected local flash, repeat with transient=true, crop and "
     "scan_crop=true. Verify transient.scan_px matches crop_px. Compare the three images in context. "
     "For a seamless loop, check the transition with view_video(url, loop_boundary=true). "
+    "For unexpected pauses compare longest_hold.duration_ms to median_ms and inspect at_s=[longest_hold.at_s]. "
+    "Video excludes the final delay. A long hold may be intentional. "
     "For animated images verify play_count (0 infinite, 1 plays once) against the requested repeat "
     "behavior. Compare seam_timing_ms with the median for unexpected pauses. "
     "Compare the last and first frames against their neighbors for jumps in text, light and position. "

@@ -241,13 +241,35 @@ def _transient_report(count, size, score, x, y, scan_box):
 
 
 def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
+    frames, duration, _ = loop_review(path)
+    return frames, duration
+
+
+def _longest_hold(edges_ms, *, includes_last: bool) -> dict:
+    """Return a seek point inside the first longest measured interval, not on a rounded edge."""
+    holds = [end - start for start, end in zip(edges_ms, edges_ms[1:])]
+    if edges_ms[0] < 0 or min(holds) <= 0:
+        return {}  # Ambiguous presentation order. Keep the boundary previews.
+    index = holds.index(max(holds))
+    return {"longest_hold": {
+        "at_s": float((edges_ms[index] + edges_ms[index + 1]) / 2000),
+        "duration_ms": round(float(holds[index]), 3),
+        "median_ms": round(float(median(holds)), 3),
+        "intervals": len(holds),
+        "includes_last": includes_last,
+    }}
+
+
+def loop_review(path: str) -> tuple[list[tuple[float, Image.Image]], float, dict]:
     """Decode short loops through EOF, including delayed frames. Never guess the last PTS."""
     with av.open(path) as container:
         if not container.streams.video:
             raise ValueError("no video stream")
         stream = container.streams.video[0]
         head, tail = [], deque(maxlen=2)
+        timestamps = []
         for index, frame in enumerate(_short_frames(container, stream, "loop_boundary")):
+            timestamps.append(frame.pts)
             if index < 2:
                 head.append(frame)
             else:
@@ -258,8 +280,11 @@ def loop_frames(path: str) -> tuple[list[tuple[float, Image.Image]], float]:
         duration = video_duration(container, origin, last=tail[-1] if tail else head[-1])
         if not tail:
             tail.append(head.pop())
-        return [(float((f.pts - origin) * stream.time_base), _display_frame(f, stream))
-                for f in [*tail, *head]], duration
+        # An audio tail or a container estimate is not a reliable end for the last frame.
+        edges = [(pts - origin) * stream.time_base * 1000 for pts in timestamps]
+        frames = [(float((f.pts - origin) * stream.time_base), _display_frame(f, stream))
+                  for f in [*tail, *head]]
+        return frames, duration, _longest_hold(edges, includes_last=False)
 
 
 def animated_image(path: str, *, boundary=False, transient=False, scan_box=None, count=8, start=0.0, end=None, at_s=None):
@@ -409,11 +434,11 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box):
         animation["play_count"] = plays
     if boundary:
         # Use the same display clock as sampling, including short-delay corrections.
-        holds = [b - a for a, b in zip(starts, starts[1:] + [elapsed])]
+        animation.update(_longest_hold([*starts, elapsed], includes_last=True))
         animation["seam_timing_ms"] = {
-            "first": round(float(holds[0]), 3),
-            "last": round(float(holds[-1]), 3),
-            "median": round(float(median(holds)), 3),
+            "first": round(float(starts[1]), 3),
+            "last": round(float(elapsed - starts[-1]), 3),
+            "median": animation["longest_hold"]["median_ms"],
         }
     return frames, float(elapsed / 1000), candidate, animation
 

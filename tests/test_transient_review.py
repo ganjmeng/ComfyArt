@@ -70,3 +70,17 @@ async def test_transient_review_rejects_conflicts_and_requires_three_frames(fres
     args["url"] = _clip(fresh_user_dir, [8, 9])
     with pytest.raises(ValueError, match="transient"):
         await view(args)
+
+
+async def test_boundary_locates_a_long_interior_hold_without_guessing_the_video_end(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    url = _clip(fresh_user_dir, [8, 9, 10, 15, 16, 17])
+    result = await view({"url": url, "loop_boundary": True})
+    assert result["frames_at_s"] == [4, 4.5, 0, 0.5]
+    hold = result["longest_hold"]
+    assert hold == {"at_s": 2.25, "duration_ms": 2500, "median_ms": 500,
+                    "intervals": 5, "includes_last": False}
+    detail = await view({"url": url, "at_s": [hold["at_s"]]})
+    assert detail["frames_at_s"] == [1] and "longest_hold" not in detail

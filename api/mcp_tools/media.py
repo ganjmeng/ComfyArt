@@ -2,7 +2,7 @@ import asyncio
 import math
 
 from .._common import view_path
-from ..bot_media import animated_image, contact_sheet, jpeg, loop_change, loop_frames, transient_frames, video_frames
+from ..bot_media import animated_image, contact_sheet, jpeg, loop_change, loop_review, transient_frames, video_frames
 
 MAX_FRAMES = 16
 SHEET_PX = 1536
@@ -18,7 +18,10 @@ def _review_motion(path, *, transient=False, boundary=False, scan_box=None, **sa
         return cycle
     if transient:
         return (*transient_frames(path, scan_box=scan_box), {})
-    frames, duration = loop_frames(path) if boundary else video_frames(path, **sampling)
+    if boundary:
+        frames, duration, timing = loop_review(path)
+        return frames, duration, None, timing
+    frames, duration = video_frames(path, **sampling)
     return frames, duration, None, {}
 
 
@@ -60,14 +63,14 @@ async def _view_video(args: dict) -> dict:
         if not math.isfinite(start) or (end is not None and not math.isfinite(end)):
             raise ValueError("video sample times must be finite")
         sampling = {"count": count, "start": start, "end": end}
-    frames, duration, candidate, animation = await asyncio.to_thread(_review_motion, path, **sampling)
+    frames, duration, candidate, metadata = await asyncio.to_thread(_review_motion, path, **sampling)
     sizes = {image.size for _, image in frames}
     if box and (len(sizes) != 1 or box[2] > frames[0][1].width or box[3] > frames[0][1].height):
         raise ValueError("crop must fit every sampled frame of a fixed display size")
     sheet = await asyncio.to_thread(
         lambda: jpeg(contact_sheet(frames, SHEET_PX, precise=True, crop_box=box), SHEET_PX)
     )
-    result = {**animation, "duration_s": round(duration, 3 if animation else 2),
+    result = {**metadata, "duration_s": round(duration, 3 if "cycle_frames" in metadata else 2),
               "frames_at_s": [round(at, 6) for at, _ in frames],
               "_images": [{"data": sheet["data"], "mime": sheet["media_type"]}]}
     if candidate:
@@ -103,6 +106,9 @@ TOOLS: dict[str, dict] = {
             "those instants so you can match samples across clips. For loops up to 900 frames use "
             "loop_boundary=true for the last two then first two frames with actual timestamps. "
             "Clips under four frames show each frame once. loop_cut_after counts frames before the cut. "
+            "When timestamps increase, longest_hold reports duration_ms, median_ms, number of intervals "
+            "and the first longest interval's midpoint at_s for reinspection. Video uses adjacent timestamps "
+            "only (includes_last=false). Animated images include the final delay. Timing cannot detect identical frames. "
             "For animated images compare seam_timing_ms first and last frame holds with the full-cycle "
             "median to check for pauses. A one-play file has no automatic cut back to the start. "
             "Optional loop_change locates the 8x8 grid cell with the largest increase over both neighbors "
