@@ -247,10 +247,15 @@ const indexedMarks = [
   '![Seal](<marks/round seal.png> "Proof 3")',
   '![Repeated][ PRIMARY   MARK ]',
   '![Unbound][example]',
+  '![Proof](marks/proof%20(front).png) ![Detail][detail]',
+  '![Stamp](marks/stamp\\(ink\\).png)',
+  '![Extra][extra] ![Open](marks/open(.png)',
   '~~~md', '[example]: hidden.png', '~~~',
   'Read the proof in order. '.repeat(160),
   '[back]: marks/back.png',
   '[primary mark]: marks/blue%20ink.png "Plate A"',
+  '[detail]: marks/detail(front).png "Plate B"',
+  '[extra]: marks/extra).png',
   '[unused]: hidden.png',
 ].join('\r\n')
 const readMarks = await install({
@@ -258,11 +263,18 @@ const readMarks = await install({
   'editions/press/marks/back.png': 'back',
   'editions/press/marks/blue ink.png': 'front',
   'editions/press/marks/round seal.png': 'seal',
+  'editions/press/marks/proof (front).png': 'proof',
+  'editions/press/marks/detail(front).png': 'detail',
+  'editions/press/marks/stamp(ink).png': 'stamp',
+  'editions/press/marks/open(.png': 'unclosed target',
+  'editions/press/marks/extra).png': 'unbalanced target',
   'editions/press/hidden.png': 'not referenced',
 })
 const firstMarks = await readMarks({ path: guideFile, limit: 300 })
 assert.deepEqual(firstMarks.image_paths, [
   'editions/press/marks/blue ink.png', 'editions/press/marks/back.png', 'editions/press/marks/round seal.png',
+  'editions/press/marks/proof (front).png', 'editions/press/marks/detail(front).png',
+  'editions/press/marks/stamp(ink).png',
 ])
 assert.equal(firstMarks.content, indexedMarks.slice(0, 300))
 assert.equal((await readMarks({ path: guideFile, offset: firstMarks.next_offset })).image_paths, undefined)

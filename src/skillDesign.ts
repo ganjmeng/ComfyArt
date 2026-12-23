@@ -113,7 +113,11 @@ function* imageSpans(source: string) {
 
 // One-line Markdown destinations with an optional title. Resolve references
 // within the current document, in order of use rather than declaration.
-const destination = String.raw`(?:<([^<>\r\n]{1,768})>|([^\s<>()]{1,768}))(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?`
+// A bare filename can contain balanced groups (e.g. "ink(2).png").
+// Keep the outer link delimiter distinct from a literal escaped parenthesis.
+const pathChar = String.raw`(?:[^\s<>()\\]|\\[()])`
+const barePath = String.raw`(?:${pathChar}|\(${pathChar}*\))+`
+const destination = String.raw`(?:<([^<>\r\n]{1,768})>|(${barePath}))(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?`
 const definition = new RegExp(String.raw`^ {0,3}\[([^\[\]]{1,256})\]:[ \t]*${destination}[ \t]*$`)
 const inline = String.raw`\[[^\[\]]{0,256}\]\([ \t]*${destination}[ \t]*\)`
 // An explicit destination or label takes precedence over a shortcut with the same alt text.
@@ -142,9 +146,9 @@ function* localImageLinks(source: string) {
     if (whole && definition.test(text)) continue
     for (const [, angle, bare, alt, label] of text.matchAll(link)) {
       const target = angle ?? bare ?? references.get(referenceLabel(label || alt))
-      if (!target) continue
+      if (!target || target.length > 768) continue
       try {
-        yield decodeURIComponent(target)
+        yield decodeURIComponent(target.replace(/\\([()])/g, '$1'))
       } catch {
         // Ignore only the malformed destination.
       }
