@@ -191,6 +191,39 @@ async def test_static_artboard_must_decode(tmp_path, monkeypatch, kind):
             await export(args)
 
 
+@pytest.mark.parametrize("mode", ["RGBA", "LA", "P", "RGB", "L"])
+def test_artboard_export_requires_visible_pixels(tmp_path, monkeypatch, mode):
+    from hashlib import sha256
+    from PIL import Image
+
+    # Hidden color is not visible ink. Even one faint mark on clear film is.
+    hidden, ink = {
+        "RGBA": ((9, 31, 55, 0), (0, 0, 0, 1)),
+        "LA": ((31, 0), (0, 1)),
+        "P": (1, 2),
+        "RGB": ((9, 31, 55), (0, 0, 0)),
+        "L": (31, 0),
+    }[mode]
+    path = tmp_path / "film.png"
+    image = Image.new(mode, (61, 83), hidden)
+    if mode == "P":
+        image.putpalette([25, 36, 77, 80, 90, 40, 0, 0, 0])
+        image.putpixel((0, 0), 0)
+        image.info["transparency"] = bytes([0, 0])
+    elif "A" not in mode:
+        image.info["transparency"] = hidden
+    image.save(path)
+    monkeypatch.setattr(canvas, "view_path", lambda url: path)
+    digest = sha256(path.read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="fully transparent"):
+        canvas.verified_artboard_png("film", image.size, digest)
+    assert digest not in canvas._DECODED_ARTBOARDS
+    image.putpixel((60, 82), ink)
+    image.save(path)
+    data = path.read_bytes()
+    assert canvas.verified_artboard_png("film", image.size) == (data, sha256(data).hexdigest())
+
+
 async def test_export_requires_confirmation_only_for_requested_layers(monkeypatch):
     frame = {"id": "shape:page", "width": 30, "height": 40}
     receipt = {**frame, "status": "done", "format": "png", "sha256": "a" * 64, "content_revision": "b" * 64,

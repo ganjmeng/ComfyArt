@@ -3072,6 +3072,22 @@ def _complete_png_rows(data: bytes, size: tuple[int, int]) -> bool:
     return False
 
 
+def _fully_transparent(image: Image.Image) -> bool:
+    """Test decoded coverage without allocating another full-size artboard."""
+    if "A" in image.getbands():
+        return image.getbbox() is None
+    key = image.info.get("transparency")
+    if key is None:
+        return False
+    if isinstance(key, bytes):
+        # Palette tRNS: indices beyond the supplied alpha table are opaque.
+        return all(i < len(key) and key[i] == 0
+                   for i, count in enumerate(image.histogram()) if count)
+    # A single color key hides the whole board only for a constant image.
+    expected = tuple((v, v) for v in key) if isinstance(key, tuple) else (key, key)
+    return image.getextrema() == expected
+
+
 # Preview, selection and delivery often reread the same PNG. Only reuse
 # successful decodes in this process, never a digest supplied by a receipt.
 _DECODED_ARTBOARDS: deque[str] = deque(maxlen=32)
@@ -3103,8 +3119,11 @@ def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None 
                 raise ValueError("unexpected PNG scanline length")
             with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
                 image.load()
+                invisible = _fully_transparent(image)
         except (OSError, SyntaxError, ValueError, zlib.error, Image.DecompressionBombError) as e:
             raise ValueError("exported artboard PNG pixels could not be decoded") from e
+        if invisible:
+            raise ValueError("Exported artboard PNG is fully transparent. Check layer visibility and placement before exporting again.")
         _DECODED_ARTBOARDS.append(digest)
     return data, digest
 
