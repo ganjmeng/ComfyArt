@@ -15,7 +15,7 @@ import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
-import { matchedFontSize, plainOf } from './richText'
+import { matchedFontSize, plainOf, reviseInlineText } from './richText'
 import { fitTextPage, textBoundary, textPageFits } from './textPage'
 import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
@@ -1127,7 +1127,13 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (current.type === TEXT) {
           // Layout revisions may echo the current copy. Keep its inline marks in that case.
           const replace = u.text != null && String(u.text) !== current.props.text
-          if (replace) Object.assign(props, { text: String(u.text), rich: null })
+          if (replace) {
+            const text = String(u.text)
+            // An explicit typography change must not be masked by old inline overrides.
+            const reset = u.font != null || u.font_size != null || u.font_weight != null || u.color != null
+            const rich = current.props.rich && !reset ? reviseInlineText(current.props.rich, text) : null
+            Object.assign(props, { text, rich })
+          }
           if (u.width != null) props.autoSize = false
           // Re-measure wrapped text even when its frame is offscreen.
           if (replace || restyle || u.width != null) props.h = 1

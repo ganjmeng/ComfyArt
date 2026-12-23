@@ -26,6 +26,40 @@ export function plainOf(doc: RichDoc): string {
   return (doc.content ?? []).map((p) => (p.content ?? []).map((n) => (n.type === 'hardBreak' ? '\n' : n.text ?? '')).join('')).join('\n')
 }
 
+// A copy correction should not flatten a whole styled label. Only splice when
+// exactly one run can explain the edit. Shared boundaries and repeated text
+// can admit multiple answers, so keep the existing plain replacement there.
+export function reviseInlineText(doc: RichDoc, text: string): RichDoc | null {
+  const before = plainOf(doc)
+  if (before === text) return doc
+  let prefix = 0, suffix = 0
+  const limit = Math.min(before.length, text.length)
+  while (prefix < limit && before[prefix] === text[prefix]) prefix++
+  while (suffix < limit && before.at(-1 - suffix) === text.at(-1 - suffix)) suffix++
+
+  let offset = 0
+  let revised: RichDoc | null = null
+  const paragraphs = doc.content ?? []
+  for (const [i, paragraph] of paragraphs.entries()) {
+    const runs = paragraph.content ?? []
+    for (const [j, run] of runs.entries()) {
+      const start = offset
+      offset += run.type === 'hardBreak' ? 1 : run.text?.length ?? 0
+      const tail = before.length - offset
+      if (run.type !== 'text' || !run.text || start > prefix || tail > suffix || start + tail > text.length) continue
+      const replacement = text.slice(start, text.length - tail)
+      if (revised || !replacement || /[\r\n]/.test(replacement)) return null
+      const content = runs.slice()
+      content[j] = { ...run, text: replacement }
+      const updated = paragraphs.slice()
+      updated[i] = { ...paragraph, content }
+      revised = { ...doc, content: updated }
+    }
+    offset++ // plainOf joins paragraphs with a newline
+  }
+  return revised
+}
+
 export const hasMarks = (doc: RichDoc) => (doc.content ?? []).some((p) => (p.content ?? []).some((n) => n.marks?.some((m) => m.type !== 'textStyle' || Object.values(m.attrs ?? {}).some((v) => v != null))))
 
 function markStyle(marks: JSONContent['marks']): CSSProperties {

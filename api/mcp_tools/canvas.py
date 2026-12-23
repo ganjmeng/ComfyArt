@@ -2430,7 +2430,9 @@ SPECS: dict[str, dict] = {
         "(degrees), name (frames), text, align, font (family), font_size (px), letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
         "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
         "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "
-        "text IDs. If auto_size is true, set width with align to give the column room. A text style on another shape type rejects the full batch.",
+        "text IDs. Copy corrections confined to one unambiguous run retain inline styling unless also changing "
+        "font, font_size, font_weight or color. Multi-run or structural replacements reset to plain text. "
+        "If auto_size is true, set width with align to give the column room. A text style on another shape type rejects the full batch.",
         {"updates": {"type": "array", "items": _schema({
             "id": _ID, "x": _POINT, "y": _POINT, "width": _POINT, "height": _POINT, "rotation": _POINT,
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},

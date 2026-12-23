@@ -211,6 +211,20 @@ async function main() {
   assert.throws(() => typePreview('*'), /view_canvas/)
   shapes.set(note.id, note)
 
+  // A local correction keeps the display type and fine print on the same layer.
+  const price = { type: 'paragraph', content: [span('DAY PASS ', '28px'), span('$24', '42px')] }
+  const ticket = { type: 'doc', content: [price] }
+  const label = { ...note.props, text: 'DAY PASS $24', rich: ticket, h: 55 }
+  shapes.set(note.id, { ...note, props: label })
+  const revise = (text: string) => LAYOUT_HANDLERS.update_shapes(lookupEditor, { updates: [{ id: note.id, text }] }, () => {}, '')
+  await revise('DAY PASS $19')
+  assert.deepEqual(label.rich.content[0].content, [span('DAY PASS ', '28px'), span('$19', '42px')])
+  assert.equal(price.content[1].text, '$24')
+  assert.equal(label.h, 1)
+  await revise('DAY PASS\n$19')
+  assert.equal(label.rich, null)
+  shapes.set(note.id, note)
+
   const required = ['5 m', '支持连拍', 'Only at low speed', 'Absent']
   const other = { ...frame, id: 'shape:other' }
   shapes.set(other.id, other)
