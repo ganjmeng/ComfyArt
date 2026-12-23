@@ -191,7 +191,7 @@ def current_skill_from_messages(messages: list) -> str:
     return ""
 
 
-def _selection_from_chat(chat_id: str) -> tuple[str, str]:
+def _selection_from_chat(chat_id: str) -> tuple[str, str, str]:
     """#1072 / #1067: skill loaded on this chat (composer chip or start line).
 
     Follow-up turns often have no re-attached skill chip, and replayed history
@@ -200,16 +200,16 @@ def _selection_from_chat(chat_id: str) -> tuple[str, str]:
     ask_user already uses (`context_from_chat` + `resolve`).
     """
     if not chat_id:
-        return "", ""
+        return "", "", ""
     try:
         from ..api.skill_param_guard import context_from_chat
         from .skill_output import OUTPUTS, resolve
         context = context_from_chat(chat_id)
         skill = context.skill_id or resolve(context.skill) or ""
         presets = OUTPUTS.get(skill, {}).get("presets") or {}
-        return skill, context.preset_id if context.preset_id in presets else ""
+        return skill, context.preset_id if context.preset_id in presets else "", context.skill_id
     except Exception:  # noqa: BLE001 — lookup must never break a turn
-        return "", ""
+        return "", "", ""
 
 
 def current_skill_from_chat(chat_id: str) -> str:
@@ -237,13 +237,18 @@ def bind_skill_selection(ctx, messages: list, chat_id: str, *, checkpoint: dict 
     if checkpoint is not None and "current_skill" in checkpoint:
         ctx.current_skill = checkpoint["current_skill"]
         ctx.current_preset = checkpoint.get("current_preset", "")
+        ctx.current_skill_id = checkpoint.get("current_skill_id", "")
         return
     explicit = current_skill_from_messages(messages)
+    skill, preset, installed_id = _selection_from_chat(chat_id)
+    ctx.current_skill = explicit or skill
+    # A display name may equal another package's ID. Only pin an ID from
+    # the selected chip, never a resolved alias or a different run's chip.
+    ctx.current_skill_id = installed_id if checkpoint is None and installed_id == ctx.current_skill else ""
     if explicit or checkpoint is not None:
-        ctx.current_skill = explicit or current_skill_from_chat(chat_id)
         ctx.current_preset = current_preset_from_messages(messages)
         return
-    ctx.current_skill, ctx.current_preset = _selection_from_chat(chat_id)
+    ctx.current_preset = preset
     if not ctx.current_preset or not messages or messages[-1].get("role") != "user":
         return
     # A chip is display-only in replay. Give the planner the same catalog facts
@@ -265,11 +270,12 @@ def autofill_skill_read(ctx: Optional["RunContext"], name: str, args: dict) -> d
     """#705: `skill {"action":"read"}` with no id/name inside a skill run reads the run's skill; logged in the run log.
     #1048: the run's template is the only preset a skill read may see. An agent-supplied
     preset is replaced, so a plaza default read cannot pull collection presets."""
-    if ctx is None or name != "skill" or str(args.get("action") or "").lower() != "read":
+    action = str(args.get("action") or "").lower()
+    if ctx is None or name != "skill" or action not in ("read", "resources"):
         return args
     active = str(ctx.current_skill or "").strip()
     target = str(args.get("id") or "").strip() or str(args.get("name") or "").strip()
-    want = str(getattr(ctx, "current_preset", "") or "").strip() if active else ""
+    want = str(getattr(ctx, "current_preset", "") or "").strip() if active and action == "read" else ""
     if want and target and target != active:
         # A secondary skill's default read must not expose collection dimensions.
         # Compare known aliases, but never equate two unknown installed ids.
@@ -286,8 +292,9 @@ def autofill_skill_read(ctx: Optional["RunContext"], name: str, args: dict) -> d
         return args if out == args else out
     args = out
     ctx.skill_autofills += 1
-    record = {"event": "skill_autofill", "run_id": ctx.run_id, "filled": {"name": ctx.current_skill},
-              "detail": f"skill read had no id/name; filled name={ctx.current_skill!r} from the run's skill"}
+    key = "id" if getattr(ctx, "current_skill_id", "") == active else "name"
+    record = {"event": "skill_autofill", "run_id": ctx.run_id, "filled": {key: active},
+              "detail": f"skill {action} had no id/name; filled {key}={active!r} from the run's skill"}
     _log.info("[ComfyArt/agent] %s", json.dumps(record, ensure_ascii=False))
     if ctx.store:
         try:
@@ -295,7 +302,7 @@ def autofill_skill_read(ctx: Optional["RunContext"], name: str, args: dict) -> d
                                   workspace_id=ctx.workspace_id, project_id=ctx.project_id)
         except Exception:  # noqa: BLE001 — logging must never break the run
             _log.debug("skill_autofill run log failed", exc_info=True)
-    return {**args, "name": ctx.current_skill}
+    return {**args, key: active}
 
 
 def _result_failed(b: dict) -> bool:
@@ -338,6 +345,7 @@ class RunContext:
     confirmer: Any = None
     current_skill: str = ""                         # #705: skill the run was started from (auto-fills empty reads)
     current_preset: str = ""                        # #979: template the skill run was started from
+    current_skill_id: str = ""                     # exact selection, not a display name
     skill_autofills: int = 0
     plan_gate_active: bool = False                  # #710: multi-shot plan card is open or confirmed
     shot_confirmed: bool = False
@@ -371,6 +379,7 @@ class RunContext:
             gens = 0
         return {"messages_compact": self.messages if messages is None else messages,
                 "current_skill": self.current_skill, "current_preset": self.current_preset,
+                "current_skill_id": self.current_skill_id,
                 "run_summary_indices": self.summary_indices, "artifacts": self.artifacts, "paid": self.paid,
                 "blocks": self.blocks[-400:], "done": self.done, "budget": self.budget.snapshot(),
                 "tracker": self.tracker.snapshot(), "compressions": self.compressions,

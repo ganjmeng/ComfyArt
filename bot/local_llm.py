@@ -3305,7 +3305,7 @@ class LocalLlmProvider(AgentProvider):
             current_skill = getattr(run, "current_skill", "") if run is not None else ""
             if run is not None:  # #705: empty skill read in a skill run -> the run's skill
                 from .agent_loop import autofill_skill_read
-                filled = autofill_skill_read(run, name, args)
+                filled = autofill_skill_read(run, _tool_base(name), args)
                 if filled is not args:
                     args = filled
             if _tool_base(name) == "generate_image":

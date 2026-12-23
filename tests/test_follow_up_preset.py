@@ -51,9 +51,9 @@ async def test_follow_up_retains_template_until_skill_is_reselected(bot_client, 
     assert (args["ratio"], args["width"], args["height"]) == ("16:9", 2048, 1152)
 
     await send("Start a new packaging design", skill_id=skill_id)
-    assert agent_loop._selection_from_chat(chat_id) == (skill_id, "")
+    assert agent_loop._selection_from_chat(chat_id) == (skill_id, "", skill_id)
     await send("Use my own skill", skill_id="custom-box", skill="包装设计", preset={"id": "gold"})
-    assert agent_loop._selection_from_chat(chat_id) == ("custom-box", "")
+    assert agent_loop._selection_from_chat(chat_id) == ("custom-box", "", "custom-box")
 
 
 def test_staged_template_ignores_queued_selections_and_resume_keeps_its_own_run(monkeypatch):
@@ -97,7 +97,7 @@ async def test_style_only_template_survives_for_resend_without_becoming_a_plan(b
         chip = next(b for b in user["blocks"] if b["type"] == "skill")
         assert chip.get("preset_id") == ("t2" if key == "t2" else None)
         assert "Keep both frames aligned." not in str(user["blocks"])
-        assert agent_loop._selection_from_chat(chat["id"]) == (sid, "")
+        assert agent_loop._selection_from_chat(chat["id"]) == (sid, "", sid)
 
 
 def test_read_scopes_template_to_its_skill_even_when_another_id_is_supplied():
@@ -109,3 +109,24 @@ def test_read_scopes_template_to_its_skill_even_when_another_id_is_supplied():
     assert other["preset"] == "pet"
     ctx.current_skill = "local-a"
     assert "preset" not in agent_loop.autofill_skill_read(ctx, "skill", {"action": "read", "name": "local-b"})
+
+
+def test_resumed_resource_pages_keep_chip_id_even_when_another_bundle_has_that_name(monkeypatch):
+    chip = {"type": "skill", "skill_id": "alpine", "name": "Field Guide"}
+    monkeypatch.setattr(chat_store, "list_messages", lambda cid: [{"role": "user", "blocks": [chip]}])
+    ctx = SimpleNamespace(run_id="r", store=None, skill_autofills=0)
+    agent_loop.bind_skill_selection(ctx, [{"role": "user", "content": "Continue"}], "chat")
+    read = {"action": "read", "path": "references/route.md"}
+    assert agent_loop.autofill_skill_read(ctx, "skill", read) == {**read, "id": "alpine"}
+
+    checkpoint = vars(ctx).copy()
+    chip.update(skill_id="coast", name="alpine")
+    agent_loop.bind_skill_selection(ctx, [], "chat", checkpoint=checkpoint)
+    page = {"action": "resources", "offset": 2, "limit": 2}
+    assert agent_loop.autofill_skill_read(ctx, "skill", page) == {**page, "id": "alpine"}
+    other = {**page, "id": "coast"}
+    assert agent_loop.autofill_skill_read(ctx, "skill", other) == other
+
+    del checkpoint["current_skill_id"]
+    agent_loop.bind_skill_selection(ctx, [], "chat", checkpoint=checkpoint)
+    assert agent_loop.autofill_skill_read(ctx, "skill", read) == {**read, "name": "alpine"}
