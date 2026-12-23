@@ -562,6 +562,36 @@ def _text_rows(ids: list[str], scene: dict) -> dict:
     return {"page": scene["page"], "frame": frame, "text_rows": rows}
 
 
+async def _read_skill_csv(ref: dict) -> tuple[str, bool]:
+    """Join a bounded source before parsing. Page boundaries can fall inside quoted fields."""
+    parts = []
+    total = None
+    offset = 0
+    for _ in range(8):
+        page = await TOOLS["skill"]["handler"]({"action": "read", "id": ref["id"], "path": ref["path"],
+                                               "offset": offset, "limit": 3000})
+        text = page.get("content") if isinstance(page, dict) else None
+        size = page.get("total_chars") if isinstance(page, dict) else None
+        if (not isinstance(text, str) or not 0 < len(text) <= 3000
+                or page.get("id") != ref["id"] or page.get("path") != ref["path"]
+                or type(page.get("offset")) is not int or page["offset"] != offset
+                or type(size) is not int or not 0 < size <= 12000 or (total is not None and total != size)):
+            raise ValueError("Expected consistent CSV pages from one installed file (up to 12000 UTF-16 units)")
+        total = size
+        units = len(text.encode("utf-16-le")) // 2
+        offset += units
+        more = offset < total
+        cursor = page.get("next_offset", -1)
+        if (units > 3000 or offset > total or page.get("has_more") is not more
+                or (more and (type(cursor) is not int or cursor != offset))
+                or (not more and cursor is not None)):
+            raise ValueError("Incomplete CSV page. Check the source and read it again.")
+        parts.append(text)
+        if not more:
+            return "".join(parts), len(parts) > 1
+    raise ValueError("CSV exceeds eight read pages. Read the full source and use expected_rows.")
+
+
 async def _skill_csv_rows(ref: dict, key_columns: int) -> tuple[dict, str]:
     """Use a complete installed file as the source, never a model-transcribed subset."""
     if (not isinstance(ref, dict) or ref.keys() != {"id", "path", "has_header"}
@@ -570,17 +600,10 @@ async def _skill_csv_rows(ref: dict, key_columns: int) -> tuple[dict, str]:
             or not ref["path"].lower().endswith(".csv") or "\\" in ref["path"]
             or any(p in ("", ".", "..") for p in ref["path"].split("/"))):
         raise ValueError("Use expected_csv with installed skill id, relative CSV path and boolean has_header")
-    limit = 3000
-    page = await TOOLS["skill"]["handler"]({"action": "read", "id": ref["id"], "path": ref["path"],
-                                           "offset": 0, "limit": limit})
-    text = page.get("content") if isinstance(page, dict) else None
-    if (not isinstance(text, str) or not 0 < len(text) <= limit
-            or page.get("id") != ref["id"] or page.get("path") != ref["path"]
-            or type(page.get("offset")) is not int or page["offset"] != 0
-            or page.get("has_more") is not False or page.get("next_offset", -1) is not None
-            or type(page.get("total_chars")) is not int
-            or not page["total_chars"] == len(text.encode("utf-16-le")) // 2 <= limit):
-        raise ValueError("Need one complete CSV read page. For longer files read all pages and use expected_rows.")
+    text, paged = await _read_skill_csv(ref)
+    # No file revision is exposed by the editor. Confirm a paged read before using it.
+    if paged and text != (await _read_skill_csv(ref))[0]:
+        raise ValueError("CSV changed during paging. Recheck the source before delivery.")
     try:
         rows = list(csv.reader(io.StringIO(text.removeprefix("\ufeff"), newline=""), strict=True))
     except csv.Error as exc:
@@ -1891,7 +1914,7 @@ _ROW_INPUTS = {
     "expected_csv": {**_schema({"id": {"type": "string"}, "path": {"type": "string"},
                                 "has_header": {"type": "boolean"}}, ["id", "path", "has_header"]),
         "description": "Instead of expected_rows, check ids against an installed skill's complete CSV "
-        "(relative path, one read page up to 3000 UTF-16 units). Skip the first row only if has_header. "
+        "(relative path, up to 8 pages and 12000 UTF-16 units). Skip the first row only if has_header. "
         "Same limits and keys as expected_rows. csv_sha256 identifies the UTF-8 source text."},
     "expected_rows": {"type": "array", "minItems": 1, "maxItems": 18,
         "items": {"type": "array", "minItems": 2, "maxItems": 36,

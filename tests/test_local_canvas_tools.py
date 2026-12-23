@@ -470,6 +470,34 @@ async def test_check_rows_against_brief_without_copying_errors_from_another_fram
             await read({**args, "expected_rows": invalid})
 
 
+async def test_skill_csv_reassembles_quoted_fields_and_checks_the_second_read(monkeypatch):
+    import hashlib
+
+    ref = {"id": "press", "path": "ink.csv", "has_header": True}
+    a, b = 'Stock,Tone\r\n"纸🍋,', ' smooth",Ochre\r\n'
+    split, size = len(a) + 1, len(a + b) + 1
+    calls = []
+    change = False
+
+    async def read(args):
+        offset = args["offset"]
+        calls.append(offset)
+        tail = b.replace("Ochre", "Azure") if change and len(calls) > 2 else b
+        return {**ref, "offset": offset, "total_chars": size, "content": tail if offset else a,
+                "has_more": not offset, "next_offset": None if offset else split}
+
+    monkeypatch.setitem(canvas.TOOLS["skill"], "handler", read)
+    rows, digest = await canvas._skill_csv_rows(ref, 1)
+    assert calls == [0, split, 0, split]
+    assert rows[("纸🍋, smooth",)][1]["text"] == "Ochre"
+    assert digest == hashlib.sha256((a + b).encode()).hexdigest()
+
+    calls.clear()
+    change = True
+    with pytest.raises(ValueError, match="changed"):
+        await canvas._skill_csv_rows(ref, 1)
+
+
 async def test_check_rows_against_installed_csv(monkeypatch):
     content = 'Item,Size,Price\r\n"Tea, 🍋",90 ml,from £18\r\n"Tea, 🍋",180 ml,£24\r\n'
     ref = {"id": "kit", "path": "references/menu.csv", "has_header": True}
