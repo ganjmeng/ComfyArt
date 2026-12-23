@@ -867,6 +867,13 @@ def _canvas_listing(group):
     return isinstance(args, dict) and args.keys() <= {"page", "offset", "limit"}
 
 
+def _listing_page(group, budget):
+    from .local_llm import _canvas_page
+    args = _parse_json(group[0]["tool_calls"][0]["function"]["arguments"])
+    page = _canvas_page(group[1]["content"], args.get("offset", 0), token_limit=budget)
+    return {**group[1], "content": page} if page is not None else None
+
+
 def _has_ask(group):
     return any(_is_ask_user((c.get("function") or {}).get("name")) for c in group[0].get("tool_calls") or [])
 
@@ -949,7 +956,8 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
             content = result.get("content")
             if (len(calls) == 1 and (calls[0].get("function") or {}).get("name") == "get_canvas"
                     and result.get("role") == "tool" and isinstance(content, str) and text_tokens(content) > 60):
-                tail[1] = _shorten_result(result)
+                page = _listing_page(tail, text_tokens(content) // 2) if _canvas_listing(tail) else None
+                tail[1] = page or _shorten_result(result)
                 room += message_tokens(result, img) - message_tokens(tail[1], img)
         # Never truncate a recent answer's JSON just to fit older history.
         reserve = 0 if any(map(_has_ask, recent)) else min(max(answer_room, _SUMMARY_RESERVE), limit // 10)
@@ -974,6 +982,19 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
                     old.append(recent.pop(index))
                     tail = [m for group in recent for m in group]
                     room += freed
+            elif listings and len(recent) == 1 and isinstance(tail[1].get("content"), str):
+                # Trade only the listing body for a smaller, resumable page.
+                # Reserve the original call, reply envelope and user answers.
+                space = room + text_tokens(tail[1]["content"])
+                candidates = fit_reads(space)
+                cost = sum(messages_tokens(old[i], img) for i in candidates)
+                budget = space - cost - max(reserve, answer_room)
+                if candidates and budget > 0:
+                    page = _listing_page(recent[0], budget)
+                    if page is not None:
+                        tail[1] = page
+                        room = space - text_tokens(page["content"])
+                        retained = candidates
         if retained:
             reads = [m for i, group in enumerate(old) if i in retained for m in group]
             old = [group for i, group in enumerate(old) if i not in retained]
@@ -1796,6 +1817,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                         "artboards. The app checks the artboard revision. Otherwise continue or ask.")
                 system = request_messages[0]
                 request_messages = [{**system, "content": system["content"] + "\n\n" + hint}, *request_messages[1:]]
+                # Include the one-shot instruction in this request's token estimate only.
+                request_messages = fit_request(request_messages, window)
             elif edit_hint := _shape_edit_hint(ctx.tracker, ctx.lang):
                 # Keep the loop note beside the latest tool results, out of the checkpoint.
                 request_messages = [*request_messages, {"role": "user", "content": edit_hint}]

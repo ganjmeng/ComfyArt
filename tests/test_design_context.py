@@ -366,3 +366,31 @@ def test_fold_one_older_canvas_listing_only_when_it_recovers_the_brief():
     assert result[-6:] == brief + edit + latest
     targeted = step("hit", "get_canvas", {"ids": ["shape:a"]}, {"shapes": "layout " * 300})
     assert brief[1] not in fold(targeted)
+
+
+def test_latest_canvas_listing_can_page_around_active_design_without_skipping_layers():
+    from ComfyArt.bot.local_llm import system_prompt_for_turn
+
+    active = "edition"
+    rule = step("layout", "skill", {"action": "read", "id": active, "path": "DESIGN.md"},
+                {"id": active, "path": "DESIGN.md", "content": "Keep line weights consistent. " * 8})
+    shapes = [{"id": f"shape:{i}", "name": "夜行 " * 9} for i in range(51)]
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
+    head = [{"role": "system", "content": system_prompt_for_turn("Check all labels.", "en")},
+            {"role": "user", "content": "Check all labels."}]
+    messages = head + rule
+    indices = []
+    offset = 0
+    while offset < len(shapes):
+        listing = step(str(offset), "get_canvas", {"offset": offset},
+                       {"page": "page:a", "shapes": shapes[offset:], "next_offset": len(shapes)})
+        messages, changed = compress(messages + listing, window=10_000, policy=policy,
+                                     summary_indices=indices, active_skill=active)
+        assert messages_tokens(messages) <= 6000
+        assert rule[1] in messages and messages[-2] == listing[0]
+        if not offset:
+            assert changed and json.loads(messages[-1]["content"])["truncated"]
+        page = json.loads(messages[-1]["content"])
+        assert offset < page["next_offset"] <= len(shapes)
+        assert page["shapes"] == shapes[offset:page["next_offset"]]
+        offset = page["next_offset"]

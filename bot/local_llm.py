@@ -552,7 +552,7 @@ _VIEW_CANVAS_UNCHANGED_NOTE = {
 }
 
 
-def _canvas_page(text: str, offset: int) -> str | None:
+def _canvas_page(text: str, offset: int, *, token_limit: Optional[int] = None) -> str | None:
     """Fit whole layer records in the planner budget without skipping the remaining browser batch."""
     try:
         scene = json.loads(text)
@@ -568,6 +568,9 @@ def _canvas_page(text: str, offset: int) -> str | None:
     def encode(data):
         return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
+    def fits(value):
+        return len(value) <= TOOL_RESULT_CAP and (token_limit is None or count_tokens(value) <= token_limit)
+
     # Reserve room for complete layers before considering optional layout hints.
     overlaps = scene.pop("text_box_overlaps", None)
     shapes = scene.pop("shapes")
@@ -575,7 +578,7 @@ def _canvas_page(text: str, offset: int) -> str | None:
     first_page = {**scene, "shapes": shapes[:1]}
     if len(shapes) > 1:
         first_page.update(truncated=True, next_offset=offset + 1)
-    if len(encode(first_page)) > TOOL_RESULT_CAP:
+    if not fits(encode(first_page)):
         scene = {key: scene[key] for key in ("page", "truncated", "next_offset") if key in scene}
         scene["metadata_omitted"] = True
     batch = []
@@ -583,7 +586,7 @@ def _canvas_page(text: str, offset: int) -> str | None:
         page = {**scene, "shapes": batch + [shape]}
         if i + 1 < len(shapes):
             page.update(truncated=True, next_offset=offset + i + 1)
-        if len(encode(page)) > TOOL_RESULT_CAP:
+        if not fits(encode(page)):
             if batch:
                 break
             if not isinstance(shape, dict):
@@ -603,10 +606,10 @@ def _canvas_page(text: str, offset: int) -> str | None:
                     and all(isinstance(sid, str) and sid in visible for sid in pair)):
                 continue
             candidate = encode({**page, "text_box_overlaps": kept + [pair]})
-            if len(candidate) <= TOOL_RESULT_CAP:
+            if fits(candidate):
                 kept.append(pair)
                 out = candidate
-    return out if len(out) <= TOOL_RESULT_CAP else None
+    return out if fits(out) else None
 
 
 def _compact_wait_result(text: str) -> Optional[str]:
