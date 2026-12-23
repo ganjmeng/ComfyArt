@@ -526,6 +526,29 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
   }
   try {
     if (review && review.revision !== revision) throw new CanvasInputError('artboard changed since review')
+    // Check inside the revision watch: resolving a bundled image can yield to edits.
+    const checkLayers = args.required_text !== undefined || args.required_skill_image !== undefined
+    if (checkLayers) {
+      const page = editor.getAncestorPageId(frame)
+      if (!page) throw new CanvasInputError('Expected an artboard on a page')
+      const ids = [frame.id]
+      if (args.required_text !== undefined) {
+        const hits = await searchFrames(editor, { ids, required_text: args.required_text }, { id: page })
+        if (!('text_coverage' in hits)) throw new CanvasInputError('Could not verify required_text')
+        const counts = hits.text_coverage[0].exact
+        const mismatch = counts.findIndex((n: number) => n !== 1)
+        if (mismatch >= 0) {
+          throw new CanvasInputError(`required_text[${mismatch}] matched ${counts[mismatch]} whole layers. Check the artboard and copy.`)
+        }
+      }
+      if (args.required_skill_image !== undefined) {
+        const hits = await searchFrames(editor, { ids, find_skill_image: args.required_skill_image }, { id: page })
+        if (!('image_hits' in hits) || hits.image_hits[0].ids.length !== 1) {
+          throw new CanvasInputError('Expected exactly one required_skill_image layer. Check the artboard and image source.')
+        }
+      }
+      currentFrame()
+    }
     const { blob } = await exportImage(editor, [frame.id], {
       format: 'png', scale: 1, pixelRatio: 1, background: args.background === true,
     })
@@ -536,7 +559,8 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
     const digest = bytesToHex(sha256(new Uint8Array(await blob.arrayBuffer())))
     if (review && digest !== review.sha256) throw new CanvasInputError('rendered PNG differs from the reviewed artboard')
     currentFrame()
-    const delivery = { width, height, format: 'png', content_revision: revision, sha256: digest }
+    const delivery = { width, height, format: 'png', content_revision: revision, sha256: digest,
+      ...(checkLayers && { layers_checked: true }) }
     if (review) {
       const saved = await fetch(review.url, {
         cache: 'no-store', credentials: 'same-origin', mode: 'same-origin', redirect: 'error',
@@ -650,7 +674,7 @@ function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
   return { id }
 }
 
-function searchFrames(editor: Editor, args: Args) {
+function searchFrames(editor: Editor, args: Args, owningPage?: { id: string }) {
   const { ids, find_text: query, find_skill_image: image, required_text: required } = args
   const key = required !== undefined ? 'required_text' : image !== undefined ? 'find_skill_image' : 'find_text'
   const width = args.preview_width
@@ -661,7 +685,7 @@ function searchFrames(editor: Editor, args: Args) {
       Object.keys(args).some(field => !['ids', 'page', key, 'preview_width'].includes(field))) {
     throw new CanvasInputError(`Use ${key} with 1–12 distinct frame ids and optional page`)
   }
-  const page = pageOf(editor, args.page)
+  const page = owningPage ?? pageOf(editor, args.page)
   function frameOnPage(id: unknown) {
     const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
     if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== page.id) {

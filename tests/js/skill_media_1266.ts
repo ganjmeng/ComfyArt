@@ -91,7 +91,7 @@ async function main() {
   assert.deepEqual(result.skill_image, { id: second, path })
   assert.equal((await tool('text', { action: 'read', id: second, path: textPath })).content, 'Use warm white type.')
 
-  const frame = { id: 'shape:fr', type: 'frame', props: { w: 200, h: 200 } }
+  const frame = { id: 'shape:fr', type: 'frame', props: { w: 200, h: 200 }, meta: {} }
   const shapes = new Map<string, any>([[frame.id, frame]])
   const assets = new Map<string, any>()
   const editor = {
@@ -146,8 +146,15 @@ async function main() {
   assert.equal(assets.size, 1)
 
   // Both installations expose the same filename. Check the actual asset, including trimmed copies.
+  let renderCalls = 0
   const lookupEditor = Object.assign({}, editor, {
     getCurrentPage: () => ({ id: 'page:1' }), getAncestorPageId: () => 'page:1',
+    getSortedChildIdsForParent: (id: string) =>
+      [...shapes.values()].filter((shape) => shape.parentId === id).map((shape) => shape.id),
+    toImage: () => {
+      renderCalls++
+      throw new Error('test render')
+    },
   }) as unknown as Editor
   const locate = async (skillId: string) => LAYOUT_HANDLERS.get_canvas(lookupEditor, {
     ids: [frame.id], find_skill_image: { id: skillId, path },
@@ -182,6 +189,31 @@ async function main() {
       { frame: frame.id, exact: [0, 0, 1, 0], partial: [0, 0, 0, 0] },
     ],
   })
+
+  const firstImage = { id: first, path }
+  const otherImage = await place({ ...args, frame: other.id, skill_image: firstImage })
+  const exportBoard = async (board: typeof frame, requirements: object) =>
+    LAYOUT_HANDLERS.export_artboard(lookupEditor, {
+      id: board.id, width: board.props.w, height: board.props.h, ...requirements,
+    }, () => {}, '')
+  const exactText = { required_text: [note.props.text] }
+  const secondImage = { required_skill_image: result.skill_image }
+  await assert.rejects(exportBoard(other, exactText), /required_text/, 'text on another artboard does not count')
+  await assert.rejects(exportBoard(other, { required_text: ['支持连拍'] }), /required_text/, 'partial text does not count')
+  await assert.rejects(exportBoard(other, { required_text: ['5 m'] }), /required_text/, 'two exact text layers do not count')
+  await assert.rejects(exportBoard(other, secondImage), /required_skill_image/, 'the same filename in another installation does not count')
+  await assert.rejects(exportBoard(frame, { ...exactText, ...secondImage }), /required_skill_image/, 'two source layers do not count')
+  assert.equal(renderCalls, 0)
+
+  const duplicateImage = shapes.get(canvasCopy.id)
+  shapes.delete(canvasCopy.id)
+  await assert.rejects(exportBoard(frame, { ...exactText, ...secondImage }), /test render/)
+  await assert.rejects(exportBoard(other, { required_skill_image: firstImage }), /test render/)
+  assert.equal(renderCalls, 2)
+  shapes.set(canvasCopy.id, duplicateImage)
+  assets.delete(shapes.get(otherImage.id).props.assetId)
+  shapes.delete(otherImage.id)
+
   for (const layer of [other, ...copies]) shapes.delete(layer.id)
   shapes.delete(note.id)
 

@@ -127,6 +127,29 @@ async def test_find_text_never_treats_legacy_frame_previews_as_no_matches(monkey
         await canvas.TOOLS["get_canvas"]["handler"](args)
 
 
+async def test_export_requires_confirmation_only_for_requested_layers(monkeypatch):
+    frame = {"id": "shape:page", "width": 30, "height": 40}
+    receipt = {**frame, "status": "done", "format": "png", "sha256": "a" * 64, "content_revision": "b" * 64,
+               "url": "/api/view?filename=page.png&subfolder=comfyart&type=input"}
+
+    async def submit(action, fields, *_, **kwargs):
+        assert action == "export_artboard" and fields == request
+        return reply
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    monkeypatch.setattr(canvas, "verified_artboard_png", lambda *args: None)
+    export = canvas.TOOLS["export_artboard"]["handler"]
+    request, reply = frame, receipt
+    assert await export(request) == receipt
+    for requirement in ({"required_text": ["B"]}, {"required_skill_image": {"id": "kit", "path": "b.png"}}):
+        request = {**frame, **requirement}
+        for reply in (receipt, {**receipt, "layers_checked": 1}):
+            with pytest.raises(ValueError, match="layer checks unavailable"):
+                await export(request)
+        reply = {**receipt, "layers_checked": True}
+        assert await export(request) == reply
+
+
 async def test_required_text_requires_complete_ordered_coverage(monkeypatch):
     args = {"ids": ["shape:a", "shape:b"], "required_text": ["5 m", "支持连拍"]}
     page = {"page": "page:1"}

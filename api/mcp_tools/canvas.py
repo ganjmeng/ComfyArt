@@ -60,6 +60,9 @@ _IMAGE_BOUNDS = _schema({e: {"type": "number", "minimum": 0, "maximum": 1} for e
 
 _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, ["id", "path"])
 
+_REQUIRED_TEXT = {"type": "array", "minItems": 1, "maxItems": 12, "uniqueItems": True,
+                  "items": {"type": "string", "minLength": 1, "maxLength": 128}}
+
 _GRADIENT_TYPES = ("linear", "radial")
 _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
 _ARROW_COORD = {"type": "number", "minimum": -100000, "maximum": 100000}
@@ -1813,8 +1816,7 @@ SPECS: dict[str, dict] = {
              "Locate the installed skill image by local source in 1–12 frame ids. Only ids and optional page. "
              "Returns image_hits in frame order, each with frame and matching image layer ids (empty if absent). "
              "Includes copies, crops and obscured layers. This checks source identity, not visibility or pixel fidelity."},
-         "required_text": {"type": "array", "minItems": 1, "maxItems": 12, "uniqueItems": True,
-             "items": {"type": "string", "minLength": 1, "maxLength": 128}, "description":
+         "required_text": {**_REQUIRED_TEXT, "description":
              "Check required copy across 1–12 frame ids, optional page only. Each text_coverage row lists "
              "editable layer counts in query order. exact counts whole plain-text matches including case and "
              "spaces. partial counts other layers containing the string, even if negated. Includes obscured "
@@ -2215,6 +2217,12 @@ SPECS: dict[str, dict] = {
         "its reviewed_artboard binding. Returns the PNG URL, SHA-256, content revision and editable artboard id.",
         {"id": _ID, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
          "background": {"type": "boolean"},
+         "required_text": {**_REQUIRED_TEXT, "description":
+             "Each identifying string must match exactly one whole editable text layer on this board before export. "
+             "Checks include hidden layers. Inspect visibility separately. No OCR."},
+         "required_skill_image": {**_SKILL_IMAGE, "description":
+             "Require exactly one layer from this installed image source on this board. Includes crops and obscured layers. "
+             "Successful requested layer checks return layers_checked=true. Inspect the rendered design separately."},
          "reviewed_artboard": _schema({"ask_id": {"type": "string"}, "question_id": {"type": "string"}},
                                      ["ask_id", "question_id"])},
         ["id", "width", "height"], timeout=SLOW_S),
@@ -2360,6 +2368,8 @@ async def _export_artboard(args: dict) -> dict:
     if pin and (result["url"] != pin["url"] or result["content_revision"] != pin["revision"]
                 or result.get("sha256") != pin["sha256"]):
         raise ValueError("The artboard export no longer matches the approved review")
+    if ("required_text" in args or "required_skill_image" in args) and result.get("layers_checked") is not True:
+        raise ValueError("Export layer checks unavailable. A PNG may have been saved. Refresh the editor and inspect the board.")
     if not valid_content_revision(result["sha256"]):
         raise ValueError("saved PNG bytes do not match the rendered artboard")
     verified_artboard_png(result["url"], size, result["sha256"])
