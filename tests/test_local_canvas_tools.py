@@ -1624,3 +1624,13 @@ async def test_offline_page_flags_inactive_controls_without_replaying_source(mon
     assert not canvas._offline_action_review(
         '<details><summary>Reserve</summary></details><button popovertarget="info">Map</button>'
         '<div id="info" popover>Here</div><template><button>Later</button></template>')
+
+
+def test_copy_review_carries_only_bounded_disclosure_hints():
+    from ComfyArt.bot.agent_loop import _page_history
+    from ComfyArt.bot.local_llm import _html_review_note
+
+    result = {"id": "shape:night", "disclosure_review": {"row_count": 2, "rows": [3, 5], "text": "private"}}
+    assert _html_review_note(result) == "disclosure_review rows=3,5"
+    summary = _page_history(json.dumps(result))
+    assert "disclosure_review" in summary and "private" not in summary and "rows" not in summary

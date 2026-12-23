@@ -108,6 +108,29 @@ export function pageImageSlots(source: string, count: number) {
 
 type PageSource = string | DefaultTreeAdapterTypes.Document
 
+// Source state only. A matching label can require an extra interaction.
+// In a closed details only the first direct HTML summary stays exposed.
+function behindDisclosure(element: PageElement) {
+  let branch: PageElement | undefined
+  let node: DefaultTreeAdapterTypes.ParentNode | null = element
+  while (node && 'tagName' in node) {
+    if (node.namespaceURI === html.NS.HTML) {
+      if (node.attrs.some(a => !a.namespace && a.name === 'popover')) return true
+      if (!node.attrs.some(a => !a.namespace && a.name === 'open')) {
+        if (node.tagName === 'dialog') return true
+        if (node.tagName === 'details') {
+          const first = node.childNodes.find(child => 'tagName' in child
+            && child.namespaceURI === html.NS.HTML && child.tagName === 'summary')
+          if (!branch || first !== branch) return true
+        }
+      }
+    }
+    branch = node
+    node = node.parentNode
+  }
+  return false
+}
+
 // Bind each translation to its element, independent of layout order. A match in
 // script source, a template or another label cannot stand in for the fallback.
 export function checkPageCopy(source: PageSource, languages: string[], rows: [string, string][]) {
@@ -116,6 +139,7 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
   }
   const expected = new Map(rows.map(([id, digest], i) => [id, { digest, row: i + 1 }] as const))
   const found = new Set<string>()
+  const folded: number[] = []
   const pending: DefaultTreeAdapterTypes.Node[] = [typeof source === 'string' ? parseCheckedPage(source) : source]
   const encoder = new TextEncoder()
   while (pending.length) {
@@ -132,6 +156,7 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
     found.add(id)
     const hidden = hidingAttribute(node)
     if (hidden) throw new Error(`${label} needs exposed copy. Check ${hidden} on the element and its ancestors.`)
+    if (behindDisclosure(node)) folded.push(entry.row)
     const values = languages.map(lang => attr(`data-${lang}`))
     if (node.namespaceURI === html.NS.HTML && node.tagName === 'img') {
       // A localized caption elsewhere cannot stand in for this image's own fallback.
@@ -157,7 +182,11 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
   for (const [id, entry] of expected) {
     if (!found.has(id)) throw new Error(`Missing element for copy row ${entry.row}`)
   }
-  return { checked_languages: languages, checked_copy_rows: found.size }
+  folded.sort((a, b) => a - b)
+  return {
+    checked_languages: languages, checked_copy_rows: found.size,
+    ...(folded.length > 0 && { disclosure_review: { row_count: folded.length, rows: folded.slice(0, 8) } }),
+  }
 }
 
 // Table checks stop at the table because responsive layouts can switch containers.

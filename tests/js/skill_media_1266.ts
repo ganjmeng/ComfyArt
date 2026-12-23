@@ -159,6 +159,15 @@ async function main() {
     `<div inert>${hoursCopy}</div>`, `<datalist>${hoursCopy}</datalist>`]) {
     assert.throws(() => checkHours(bad), /Copy row 1 needs exposed copy/)
   }
+  const hoursSpan = hoursCopy.replace('<p ', '<span ').replace('</p>', '</span>')
+  const closed = '<details><summary>Hours</summary>' + hoursSpan + '</details>'
+  assert.deepEqual(checkHours(closed).disclosure_review, { row_count: 1, rows: [1] })
+  assert.equal(checkHours('<details><summary>' + hoursSpan + '</summary></details>').disclosure_review, undefined)
+  assert.equal(checkHours('<details open="false">' + hoursSpan + '</details>').disclosure_review, undefined)
+  for (const wrapper of ['<dialog>', '<div popover>', '<details><summary>Hours</summary><summary>']) {
+    assert.deepEqual(checkHours(wrapper + hoursSpan).disclosure_review?.rows, [1])
+  }
+  assert.throws(() => checkHours('<div inert>' + closed + '</div>'), /needs exposed copy/)
   const digestCells = (cells: string[]) => createHash('sha256').update(JSON.stringify(cells)).digest('hex')
   const altRow: [string, string] = ['pier', digestCells(['pier', 'Dock & gate 4', '四号闸门'])]
   const imageCopy = '<img id="pier" data-en="Dock &amp; gate 4" data-zh="四号闸门" alt="Dock &amp; gate 4">'
