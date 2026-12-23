@@ -352,6 +352,27 @@ async def test_add_shape_rejects_invalid_gradient_before_browser(bot_client, gra
     assert not any(event == "comfyart-mcp-command" for event, _ in SENT)
 
 
+async def test_rectangle_radius_validation_before_relay(monkeypatch):
+    calls = []
+
+    async def submit(action, args, *rest, **kw):
+        calls.append((action, args))
+        return {"shapes": ["shape:a"]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    add = canvas.TOOLS["add_shape"]["handler"]
+    rect = {"kind": "rect", "frame": "shape:f", "radius": 18,
+            "items": [{"x": 0, "y": 0, "width": 80, "height": 50, "radius": 0}]}
+    with pytest.raises(ValueError, match="radius"):
+        await add({**rect, "kind": "ellipse"})
+    with pytest.raises(ValueError, match="radius"):
+        await add({**rect, "items": [{"radius": -2}]})
+    with pytest.raises(ValueError, match="radius"):
+        await canvas.TOOLS["update_shapes"]["handler"]({"updates": [{"id": "shape:a", "radius": True}]})
+    await add(rect)
+    assert calls == [("add_shape", rect)]
+
+
 async def test_add_shape_error_bad_kind(bot_client):
     await _open(bot_client)
     call = await _call(bot_client, "add_shape", {"kind": "triangle"})

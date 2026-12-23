@@ -295,12 +295,14 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       })
     }
     if ((p.kind === 'rect' || p.kind === 'ellipse') && p.fillType === 'solid' && p.dash === 'solid' && p.blend === 'normal') {
-      const shape = p.kind === 'ellipse' ? pptx.ShapeType.ellipse : p.radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect
+      // PptxGenJS expects inches and computes the DrawingML adjustment itself.
+      const radius = p.kind === 'rect' ? Math.max(0, Math.min(p.radius, p.w / 2, p.h / 2)) : 0
+      const shape = p.kind === 'ellipse' ? pptx.ShapeType.ellipse : radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect
       return slide.addShape(shape, {
         ...nativeBox(editor, s as VectorShape, at, k),
         ...(p.fill ? { fill: { color: hex(p.fill), transparency: transparency(p.fill, opacity) } } : { fill: { type: 'none' } as never }),
         ...(p.stroke && p.strokeWidth ? { line: { color: hex(p.stroke), transparency: transparency(p.stroke, opacity), width: p.strokeWidth * k * PT_PER_IN } } : {}),
-        ...(p.kind === 'rect' && p.radius ? { rectRadius: Math.min(0.5, p.radius / Math.min(p.w, p.h)) } : {}),
+        ...(radius ? { rectRadius: radius * k } : {}),
       })
     }
   }

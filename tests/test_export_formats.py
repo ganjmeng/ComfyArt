@@ -180,11 +180,14 @@ def test_pptx_editable_text_keeps_text_runs(exported):
         round(px * 13.333 / 800 * EMU) for px in (100, 300, 200, 100)
     ]
     # The solid frame background stays behind the editable artwork.
-    (rect,) = square.findall(".//{*}sp/{*}spPr")
+    rect, button = square.findall(".//{*}sp/{*}spPr")
     assert rect.find(f"{a}solidFill/{a}srgbClr").get("val") == "DEFABC"
     pos, size = rect.find(f"{a}xfrm/{a}off"), rect.find(f"{a}xfrm/{a}ext")
     assert abs(int(pos.get("x")) / EMU - 13.333 / 8) < 0.001 and int(pos.get("y")) == 0
     assert int(size.get("cx")) == int(size.get("cy")) == round(13.333 * 0.75 * EMU)
+    # The second board is fitted to a different aspect ratio. Its pill stays a native semicircle at both ends.
+    pill = button.find(f"{a}prstGeom[@prst='roundRect']/{a}avLst/{a}gd[@name='adj']")
+    assert pill is not None and pill.get("fmla") == "val 50000"
     # One raster clipped to the fitted square. No oversize artwork behind white guards.
     (picture,) = square.findall(".//{*}pic/{*}spPr")
     crop = picture.find(f"{a}xfrm")

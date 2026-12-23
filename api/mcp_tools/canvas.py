@@ -60,6 +60,8 @@ _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, [
 _GRADIENT_TYPES = ("linear", "radial")
 _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
 _ARROW_COORD = {"type": "number", "minimum": -100000, "maximum": 100000}
+_RECT_RADIUS = {"type": "number", "minimum": 0,
+                "description": "Rectangle corner radius in px. Use 0 for square corners. Renders up to half the short side."}
 _ARROW_FIELDS = {
     "end_x": _ARROW_COORD, "end_y": _ARROW_COORD,
     "bend": {"type": "number", "description": "Signed midpoint offset in px along the unit normal (-dy, dx), at most half the endpoint distance in magnitude. Default 0."},
@@ -79,6 +81,14 @@ _GRADIENT = _schema({
                             "description": "Hex color, including #RGBA or #RRGGBBAA for alpha."},
               }, ["offset", "color"])},
 }, ["type", "stops"])
+
+
+def _validate_radius(args: dict, kind: str) -> None:
+    if "radius" not in args:
+        return
+    value = args["radius"]
+    if kind != "rect" or type(value) not in (int, float) or not 0 <= value < math.inf:
+        raise ValueError("radius requires a rectangle and a finite nonnegative number")
 
 
 def _validate_arrow(args: dict) -> None:
@@ -332,8 +342,16 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     size = update["font_size"]
                     if type(size) not in (int, float) or not 0 < size < float("inf"):
                         raise ValueError("font_size must be a finite positive number")
+                # The editor checks the target kind before applying any update.
+                _validate_radius(update, "rect")
         if action == "add_shape":
             _validate_arrow(args)
+            _validate_radius(args, args.get("kind"))
+            items = args.get("items")
+            if isinstance(items, list):
+                for item in items:
+                    if isinstance(item, dict):
+                        _validate_radius(item, args.get("kind"))
         if action == "add_gradient_shape":
             if any(field not in args for field in _GRADIENT_SHAPE_FIELDS):
                 raise ValueError("add_gradient_shape requires kind, frame, x, y, width, height and gradient")
@@ -1548,12 +1566,12 @@ SPECS: dict[str, dict] = {
         "For a single arrow, supply frame, local x/y and end_x/end_y (±100000 px, at least 4 px apart), "
         "optionally bend, stroke (#RRGGBB, default #333333) and stroke_width only. For repeated non-arrow shapes in a frame, "
         "send 1-64 items instead of top-level geometry. Each uses the shared kind and sides, with optional "
-        "fill/stroke hex overrides. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
+        "fill/stroke hex overrides. Rectangles can share a radius or set it per item. First is backmost. Returns {shapes: [ids in order]} for items or {id} for one.",
         {"kind": {"type": "string", "enum": [*_VECTOR_KINDS, "arrow"]}, **_REGION, **_ARROW_FIELDS,
          "sides": {"type": "integer"}, "fill": {"type": "string"}, "stroke": {"type": "string"},
-         "frame": _PLACE["frame"], "gradient": _GRADIENT,
+         "frame": _PLACE["frame"], "gradient": _GRADIENT, "radius": _RECT_RADIUS,
          "items": {"type": "array", "minItems": 1, "maxItems": 64,
-             "items": _schema({**_REGION, "fill": {"type": "string"}, "stroke": {"type": "string"}}, list(_REGION))}},
+             "items": _schema({**_REGION, "radius": _RECT_RADIUS, "fill": {"type": "string"}, "stroke": {"type": "string"}}, list(_REGION))}},
         ["kind"]),
     "add_gradient_shape": _tool(
         "Add an editable vector gradient inside an existing artboard. Use this for photo edge fades, "
@@ -1613,7 +1631,7 @@ SPECS: dict[str, dict] = {
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
             "align": _ALIGN, "text_stroke": _TEXT_STROKE, "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
             "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
-            "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
+            "radius": _RECT_RADIUS, "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
         ["updates"]),
     "style_text": _tool(
         "Style an existing editable text layer, keeping its id and copy. "
