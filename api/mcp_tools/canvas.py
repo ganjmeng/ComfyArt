@@ -939,6 +939,31 @@ def _currency_review(data: list[list[str]]) -> dict:
     return {"row_count": len(rows), "rows": rows[:8]} if rows else {}
 
 
+def _time_review(data: list[list[str]]) -> dict:
+    """Compare explicit clock readings in display order. A cue, not a timezone conversion."""
+    clock = re.compile(
+        r"(?<![0-9])(?<![0-9]:)(?:(上午|下午)\s*)?([01]?[0-9]|2[0-3])"
+        r"\s*[:h]\s*([0-5][0-9])(?![0-9]|:[0-9])(?:\s*([ap])\.?m\.?(?![a-z]))?", re.I
+    )
+
+    def readings(text: str) -> list[int]:
+        text = re.sub(r"https?://\S+", "", unicodedata.normalize("NFKC", text), flags=re.I)
+        times = []
+        for period, hour, minute, suffix in clock.findall(text):
+            h = int(hour)
+            if 1 <= h <= 12 and (period or suffix):
+                h = h % 12 + (12 if period == "下午" or suffix.lower() == "p" else 0)
+            times.append(60 * h + int(minute))
+        return times
+
+    rows = []
+    for index, row in enumerate(data, 1):
+        source = readings(row[1])
+        if any(readings(cell) != source for cell in row[2:]):
+            rows.append(index)
+    return {"row_count": len(rows), "rows": rows[:8]} if rows else {}
+
+
 def _quantity_review(data: list[list[str]]) -> dict:
     """Flag inconsistent measurements in localized copy, without converting or exposing values."""
     number = r"[+−-]?[0-9]+(?:[.,][0-9]+)?"
@@ -1592,6 +1617,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if action == "place_html":
             result.pop("currency_review", None)
             result.pop("quantity_review", None)
+            result.pop("time_review", None)
             disclosure = result.pop("disclosure_review", None)
         if action == "place_html" and "copy_languages" in args:
             result.pop("csv_sha256", None)
@@ -1613,6 +1639,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                         result["disclosure_review"] = {"row_count": total, "rows": rows}
                 if review := _currency_review(data):
                     result["currency_review"] = review
+                if review := _time_review(data):
+                    result["time_review"] = review
                 if review := _quantity_review(data):
                     result["quantity_review"] = review
         if action == "place_html" and "table_ids" in args:
@@ -3001,7 +3029,9 @@ SPECS: dict[str, dict] = {
              "Not a price check. Optional quantity_review gives row_count and up to 8 "
              "one-based CSV data row numbers with differing measurements across languages (selected units, "
              "including ordered 2D/3D dimensions in mm or cm, "
-             "no conversion). Verify visibility and switching separately."},
+             "no conversion). Optional time_review gives row_count and up to 8 one-based CSV data row "
+             "numbers where clock readings differ in value, count or order (H:MM or H h MM, no zone conversion). "
+             "Verify visibility and switching separately."},
          "expected_csv": {**_ROW_INPUTS["expected_csv"], "description":
              "With table_ids or copy_languages, read a complete installed CSV (up to 12000 UTF-16 units). "
              "Use has_header to exclude the first row from the 1–128 data rows of at least two nonblank single-line cells."},

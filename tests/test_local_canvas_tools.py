@@ -1199,6 +1199,19 @@ async def test_place_html_localized_measurements_need_checked_copy(monkeypatch):
     assert (await place(args))["quantity_review"] == {"row_count": 3, "rows": [2, 3, 4]}
 
 
+def test_time_review_keeps_order_and_clock_period():
+    assert canvas._time_review([
+        ["mid", "00:00", "12:00 AM", "0 h 00"],
+        ["entry", "上午9:05", "9:05\u00a0AM", "9\u202fh 05"],
+        ["show", "下午７：３０", "7:30 p.m.", "19h30"],
+        ["swap", "18:00–21:00", "9:00 PM to 6:00 PM", "18h00–21h00"],
+        ["lost", "10:15 / 11:45", "10:15 AM", "10h15 / 11h45"],
+        ["fee", "¥19.30", "£19.30", "19 €"],
+        ["link", "https://example.org/19:30", "https://example.org/20:45", "https://example.org/21:15"],
+        ["night", "00:00", "12:00 PM", "0 h 00"],
+    ]) == {"row_count": 3, "rows": [4, 5, 8]}
+
+
 def test_quantity_review_preserves_bounds_and_tolerances():
     assert canvas._quantity_review([
         ["dial", "40–96 °C", "45至96°C"],

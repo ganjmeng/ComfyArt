@@ -89,6 +89,8 @@ AGENT_GUIDE = (
     "keep the placed id and check manually. Inspect currency_review rows against the source in every language. "
     "Match each price to its item and serving basis in the approved copy, even under the same currency. "
     "Check grouping and decimal marks against the brief, and per-person versus total terms. Never infer currency from a symbol or locale. "
+    "Check time_review rows against the approved schedule. Pair each time with its event and day, "
+    "including midnight and time zones, before suggesting edits. Keep the original until confirmed. "
     "Inspect quantity_review rows for differing values, signs, units or missing specs. Keep dimension axes in "
     "brief order and read every value with its unit at narrow width. Read both bounds "
     "of each range and distinguish a setpoint from its tolerance at final size. Separate documented "

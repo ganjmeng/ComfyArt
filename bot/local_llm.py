@@ -1817,7 +1817,7 @@ def _html_review_note(data: dict) -> str:
     notes = [key for key in ("copy_unverified", "images_unverified", "tables_unverified",
                              "navigation_unverified", "actions_unverified") if data.get(key)]
     if "copy_unverified" not in notes:
-        for key in ("quantity_review", "currency_review", "disclosure_review"):
+        for key in ("quantity_review", "currency_review", "time_review", "disclosure_review"):
             review = data.get(key)
             if not isinstance(review, dict):
                 continue

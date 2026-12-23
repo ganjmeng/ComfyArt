@@ -158,6 +158,7 @@ def test_each_turn_records_shape_id_and_model():
 
 def test_html_review_follows_its_page_through_compaction():
     receipt = {"id": "shape:spec", "checked_copy_rows": 11,
+               "time_review": {"row_count": 1, "rows": [2]},
                "quantity_review": {"row_count": 2, "rows": [3, 7]},
                "currency_review": {"row_count": 1, "rows": [{"row": 8, "reason": "private"}]},
                "navigation_unverified": "private"}
@@ -171,6 +172,7 @@ def test_html_review_follows_its_page_through_compaction():
     assert old["role"] == "system"
     for text in (recent, old["content"]):
         assert "shape:spec" in text and "navigation_unverified" in text
+        assert "time_review rows=2" in text
         assert "quantity_review rows=3,7" in text and "currency_review rows=8" in text
         assert "private" not in text
 
