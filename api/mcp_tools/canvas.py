@@ -690,21 +690,39 @@ def _bounded_rows(result: dict, shapes: list[dict], cursor: str | None) -> dict:
     if overlaps:
         result = {**result, "text_box_overlap_count": len(overlaps)}
 
+    # Preserve the editor's frame-local measurements. Page bounds alone
+    # cannot tell which edge clips a rotated label, or when its frame shrank.
+    overflows = []
+    for shape in shapes:
+        box = shape.get("text_box_overflow")
+        if isinstance(box, dict):
+            edges = {k: box[k] for k in ("left", "top", "right", "bottom")
+                     if type(box.get(k)) is int and box[k] > 0}
+            if edges:
+                overflows.append({"id": shape["id"], **edges})
+    if overflows:
+        result = {**result, "text_box_overflow_count": len(overflows)}
+
     def with_hints(page):
-        # Prioritize cells on this page instead of repeating the same eight
-        # examples. Matched rows can still overlap, so keep them as fallbacks.
-        pairs = overlaps
-        if overlaps and (cursor or "next_row_cursor" in page):
+        # Prefer the current page, keeping matched rows as fallbacks.
+        pairs, boxes = overlaps, overflows
+        if (pairs or boxes) and (cursor or "next_row_cursor" in page):
             visible = {c["id"] for row in page.get("text_rows", []) for c in row}
             for diff in page.get("row_differences", []):
                 visible.update(c["id"] for c in diff["source"] + diff["target"] if "id" in c)
-            pairs = sorted(overlaps, key=visible.isdisjoint)
-        pairs = pairs[:8]
-        while pairs:
-            candidate = {**page, "text_box_overlaps": pairs}
+            pairs = sorted(pairs, key=visible.isdisjoint)
+            boxes = sorted(boxes, key=lambda box: box["id"] not in visible)
+        # Share the remaining budget between the two kinds of warnings.
+        pairs, boxes = pairs[:8], boxes[:8]
+        while pairs or boxes:
+            candidate = dict(page)
+            if pairs:
+                candidate["text_box_overlaps"] = pairs
+            if boxes:
+                candidate["text_box_overflows"] = boxes
             if len(encode(candidate)) <= TOOL_RESULT_CAP:
                 return candidate
-            pairs.pop()
+            (pairs if len(pairs) > len(boxes) else boxes).pop()
         return page
 
     if not cursor and len(encode(result)) <= TOOL_RESULT_CAP:
@@ -712,7 +730,8 @@ def _bounded_rows(result: dict, shapes: list[dict], cursor: str | None) -> dict:
 
     # Include matching cells too: an edit may leave the number of matches unchanged.
     cells = sorted((s["id"], s["frame"], s["name"], s["x"], s["y"], s["width"], s["height"]) for s in shapes)
-    revision = hashlib.sha256(encode([result, cells]).encode()).hexdigest()[:20]
+    snapshot = [result, cells, sorted(overflows, key=lambda box: box["id"])]
+    revision = hashlib.sha256(encode(snapshot).encode()).hexdigest()[:20]
     key = "text_rows" if "text_rows" in result else "row_differences"
     rows = result[key]
     start = 0
@@ -1945,6 +1964,8 @@ SPECS: dict[str, dict] = {
         "Optional text_box_overlaps lists up to 8 pairs of text IDs with intersecting bounds in the "
         "same frame in this batch. Check with view_canvas before adjusting; overlap can be intentional. "
         "Row checks report text_box_overlap_count for all selected pairs that intersect, across pages. "
+        "text_box_overflow_count counts selected boxes beyond frame edges. text_box_overflows gives up to "
+        "8 examples with layer id and edge distances in pixels. Inspect with view_canvas even if rows_match. "
         "If examples are incomplete, inspect smaller groups of neighboring rows. "
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
@@ -2386,7 +2407,8 @@ SPECS: dict[str, dict] = {
              "description": "Recheck selected table data on this board before export. Pass the same ids and "
              "either expected_csv or expected_rows as get_canvas. Keep match_row_order for ordered lists. Returns rows_checked and optional "
              "text_box_overlap_count with up to 8 example pairs in text_box_overlaps. "
-             "Review intersecting cells visually even when values match. "
+             "text_box_overflow_count and text_box_overflows flag boxes extending outside the artboard. "
+             "Review intersecting or overflowing cells visually even when values match. "
              "Does not check visibility or unselected layers."},
          "required_skill_image": {**_SKILL_IMAGE, "description":
              "Require exactly one layer from this installed image source on this board. Includes crops and obscured layers. "
@@ -2533,7 +2555,8 @@ async def _check_export_rows(frame: str, request: dict) -> tuple[str, dict]:
     if result["frame"] != frame or not result["rows_match"]:
         raise ValueError("Rows do not match this artboard. Use get_canvas with the required_rows fields to inspect.")
     checks = {"rows_checked": result["matching_rows"]}
-    for key in ("csv_sha256", "text_box_overlaps", "text_box_overlap_count", "match_row_order"):
+    for key in ("csv_sha256", "text_box_overlaps", "text_box_overlap_count", "match_row_order",
+                "text_box_overflows", "text_box_overflow_count"):
         if key in result:
             checks[key] = result[key]
     return revision, checks
