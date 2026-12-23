@@ -819,9 +819,23 @@ def _quantity_review(data: list[list[str]]) -> dict:
         rf"([–—‐−~至到±-]|(?i:to|bis|à))\s*)?({number})\s*({unit})"
     )
 
+    axis = rf"({number})\s*(mm|cm)?\s*[×xX]\s*"
+    dimensions = re.compile(
+        rf"(?<![A-Za-z0-9.,]){axis}(?:{axis})?({number})\s*(mm|cm)(?![A-Za-z])"
+    )
+
     def measurements(text: str) -> list[tuple[str, ...]]:
         values = []
-        for start, first, op, end, last in quantity.findall(unicodedata.normalize("NFKC", text)):
+
+        # Whole specs can move in translation. Their axes must stay in order.
+        def take_dimensions(match: re.Match) -> str:
+            a, ua, b, ub, c, unit = match.groups()
+            sides = ((a, ua), (b, ub), (c, unit))
+            values.append(("dimensions", *(_review_decimal(n) + (u or unit) for n, u in sides if n)))
+            return "|"
+
+        remaining = dimensions.sub(take_dimensions, unicodedata.normalize("NFKC", text))
+        for start, first, op, end, last in quantity.findall(remaining):
             # Keep both endpoints and their relation together when translations reorder specs.
             kind = "tolerance" if op == "±" else "range" if op else "single"
             values.append((kind, _review_decimal(start) if start else "",
@@ -2761,6 +2775,7 @@ SPECS: dict[str, dict] = {
              "(symbols and selected codes) or differing simple amounts next to a single common marker. "
              "Not a price check. Optional quantity_review gives row_count and up to 8 "
              "one-based CSV data row numbers with differing measurements across languages (selected units, "
+             "including ordered 2D/3D dimensions in mm or cm, "
              "no conversion). Verify visibility and switching separately."},
          "expected_csv": {**_ROW_INPUTS["expected_csv"], "description":
              "With table_ids or copy_languages, read a complete installed CSV (up to 12000 UTF-16 units). "

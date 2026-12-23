@@ -1130,6 +1130,16 @@ def test_quantity_review_preserves_bounds_and_tolerances():
     ]) == {"row_count": 3, "rows": [1, 2, 5]}
 
 
+def test_quantity_review_preserves_dimension_groups():
+    assert canvas._quantity_review([
+        ["case", "36 × 27 × 8 cm", "38 x 27 x 8 cm"],
+        ["panels", "36×27×8 cm / 42×32×9 cm", "36×32×8 cm / 42×27×9 cm"],
+        ["trim", "5 cm × 8 cm", "8 cm × 5 cm"],
+        ["kit", "3 W / 1.5 × 9 cm / 20×30 mm", "20 mm X 30 mm / 1,50 cm × 9 cm / 3W"],
+        ["box", "36 × 27 × 8 cm, 4 kg", "36×27×8 cm, 5 kg"],
+    ]) == {"row_count": 4, "rows": [1, 2, 3, 5]}
+
+
 async def test_crop_check_requires_geometry_for_each_layer(monkeypatch):
     ids = ["shape:title", "shape:time"]
     title = {"id": ids[0], "outside": False, "overflow_px": {}}
