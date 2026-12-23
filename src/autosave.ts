@@ -17,20 +17,30 @@ export const saveNow = () => flushCurrent?.() ?? Promise.resolve()
 export function startAutosave(editor: Editor, id: string, canSave: () => boolean, onSaved: () => void) {
   let timer = 0
   let changed = 0
+  let revision = 0
   let running: Promise<void> | null = null
   const save = async () => {
     clearTimeout(timer)
     timer = 0
     if (!canSave()) return
     while (running) await running
+    if (flushCurrent !== save || !canSave()) return
+    const savingRevision = revision
+    const snapshot = getSnapshot(editor.store)
+    const count = editor.store.query.records('shape').get().length
     saveStateAtom.set({ state: 'saving' })
-    running = saveProject(id, getSnapshot(editor.store), editor.getDocumentSettings().name, coversOf(editor.store.allRecords()))
+    running = saveProject(id, snapshot, editor.getDocumentSettings().name, coversOf(editor.store.allRecords()))
       .then(() => {
-        saveStateAtom.set({ state: 'saved', time: Date.now() })
+        if (flushCurrent !== save) return
+        // A later edit already marked the document pending. Its own save must
+        // complete before it is safe to close, even for edits in the same ms.
+        if (savingRevision === revision) saveStateAtom.set({ state: 'saved', time: Date.now() })
         onSaved()
-        maybeSaveVersion(id, () => getSnapshot(editor.store), editor.store.query.records('shape').get().length)
+        maybeSaveVersion(id, () => snapshot, count)
       })
-      .catch((e) => { saveStateAtom.set({ state: 'error', error: errorText(e) }) })
+      .catch((e) => {
+        if (flushCurrent === save) saveStateAtom.set({ state: 'error', error: errorText(e) })
+      })
       .finally(() => { running = null })
     await running
   }
@@ -40,6 +50,7 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
     else void save()
   }
   const stop = editor.store.listen(() => {
+    revision++
     changed = Date.now()
     if (saveStateAtom.get().state !== 'pending') saveStateAtom.set({ state: 'pending' })
     if (!timer) timer = window.setTimeout(due, SAVE_DELAY)
@@ -55,7 +66,7 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
       stop()
       clearTimeout(timer)
       window.removeEventListener('beforeunload', warn)
-      flushCurrent = null
+      if (flushCurrent === save) flushCurrent = null
     },
   }
 }
