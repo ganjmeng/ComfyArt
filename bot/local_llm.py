@@ -413,7 +413,7 @@ def _view_canvas_key(name: str, args: dict) -> str:
     if isinstance(args, dict) and args.get("contact_sheet"):
         limit = args.get("max_px", 1024)
         if type(limit) is not int or set(args) - {
-            "ids", "max_px", "contact_sheet", "tile_crops", "tile_width", "thumbnail_grayscale",
+            "ids", "max_px", "contact_sheet", "tile_crops", "tile_width", "thumbnail_grayscale", "thumbnail_only",
         }:
             return ""
         key = [ids, min(limit, 2048)]
@@ -431,8 +431,8 @@ def _view_canvas_key(name: str, args: dict) -> str:
     limit = args.get("max_px") if isinstance(args, dict) else None
     size = max(1, min(2048, limit)) if type(limit) is int and limit else 1024
     if thumb is not None:
-        # A color preview cannot replace a grayscale check, even at the same size.
-        return "pair:" + json.dumps([targets, size, thumb], separators=(",", ":"))
+        # Single thumbnails, pairs and overviews are different observations.
+        return "thumb:" + json.dumps([targets, size, thumb], separators=(",", ":"))
     return f"view:{size}:" + json.dumps(targets, separators=(",", ":"))
 
 
@@ -525,10 +525,10 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         data["review_next"] = {"name": "view_canvas", "arguments": args}
         receipt_hint = data["review_hint"]
         data["review_hint"] += (
-            " 如允许且尚未看到成品，先用 review_next 只读核对简报。超过六张分批检查。"
+            " 如允许且尚未看到成品，需检验小图时先逐张按目标尺寸用 thumbnail_only=true 读图，再用 review_next 核对简报。超过六张分批检查。"
             if lang == "zh" else
-            " If permitted and not yet seen, use review_next to check the brief before reporting. "
-            "Review remaining images in batches of up to six."
+            " If permitted and not yet seen, check required small sizes first with thumbnail_only=true "
+            "per image. Then use review_next to check the brief, in batches of up to six."
         )
         # Never truncate an otherwise usable receipt to fit optional guidance.
         suggested = json.dumps(data, ensure_ascii=False)
@@ -2510,6 +2510,11 @@ class LocalLlmProvider(AgentProvider):
                   and b.get("type") == "image" and b.get("data")]
         if result.get("isError"):
             return "[tool error] " + text, []
+        if _tool_base(name) == "view_canvas" and arguments.get("thumbnail_only") is True:
+            # An older relay may ignore the flag and send the overview first.
+            receipt = _json_obj(text) or {}
+            if receipt.get("thumbnail_only") is not True or len(images) != 1:
+                return "[tool error] Thumbnail-only preview unavailable. Check the MCP server version.", []
         return text, images
 
     @staticmethod

@@ -358,12 +358,17 @@ async def _contact_sheet(args, timeout):
     return await asyncio.to_thread(_compose_sheet, previews, columns, side, sizes, tile_info, whole_width)
 
 
-def thumbnail_request(args: dict) -> tuple[str, int, bool] | None:
+def thumbnail_request(args: dict) -> tuple[str, int, bool, bool] | None:
     """Use the same size and color mode for rendering and preview reuse."""
+    only = args.get("thumbnail_only", False)
+    if type(only) is not bool:
+        raise ValueError("thumbnail_only must be a boolean")
     gray = args.get("thumbnail_grayscale", False)
     if type(gray) is not bool:
         raise ValueError("thumbnail_grayscale must be a boolean")
     if "thumbnail_px" not in args and "thumbnail_width" not in args:
+        if only:
+            raise ValueError("thumbnail_only requires thumbnail_width or thumbnail_px")
         if gray:
             raise ValueError("thumbnail_grayscale requires thumbnail_width or thumbnail_px")
         return None
@@ -375,15 +380,15 @@ def thumbnail_request(args: dict) -> tuple[str, int, bool] | None:
         raise ValueError(f"{field} must be an integer from 64 to 512")
     if "crop" in args or args.get("contact_sheet"):
         raise ValueError(f"Use {field} on a whole preview without crop or contact_sheet")
-    return field, limit, gray
+    return field, limit, gray, only
 
 
-def _review_thumbnail(data: str, limit: int, by_width: bool = False, grayscale: bool = False):
+def _review_thumbnail(data: str, limit: int, by_width: bool = False, grayscale: bool = False, only: bool = False):
     """Downsample the assembled preview, never a separate canvas read or source asset."""
     with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
         if max(image.size) > 2048:
             raise ValueError("Canvas preview exceeded the 2048px limit")
-        if not grayscale and (image.width if by_width else max(image.size)) <= limit:
+        if not only and not grayscale and (image.width if by_width else max(image.size)) <= limit:
             return None
         # Convert indexed PNGs before scaling so they also get antialiasing.
         small = image.convert("RGBA")
@@ -393,6 +398,8 @@ def _review_thumbnail(data: str, limit: int, by_width: bool = False, grayscale: 
             small = small.convert("LA")  # Keep alpha, including at antialiased edges.
             info["grayscale"] = True
         buffer = io.BytesIO()
+        if only:
+            small.info.clear()  # A first read should carry pixels alone, even at native size.
         small.save(buffer, format="PNG")
         return info, {
             "data": base64.b64encode(buffer.getvalue()).decode("ascii"), "mime": "image/png",
@@ -650,6 +657,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 raise ValueError("Preview an installed skill_image alone, without ids")
             thumbnail = thumbnail_request(args)
             args.pop("thumbnail_grayscale", None)
+            args.pop("thumbnail_only", None)
             if thumbnail:
                 args.pop(thumbnail[0])
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
@@ -775,11 +783,15 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     or [layer.get("id") for layer in layers] != args["crop"]["check_ids"]):
                 raise ValueError("Layer crop checks unavailable. Refresh the editor and use one artboard.")
         if thumbnail and result.get("_images"):
-            field, limit, gray = thumbnail
+            field, limit, gray, only = thumbnail
             pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], limit,
-                                           field == "thumbnail_width", gray)
+                                           field == "thumbnail_width", gray, only)
             if pair:
-                result["thumbnail"], image = pair
+                info, image = pair
+                if only:
+                    # Omit the overview and source metadata that could cue the transcription.
+                    return {"thumbnail": info, "thumbnail_only": True, "_images": [image]}
+                result["thumbnail"] = info
                 result["_images"].append(image)
         if row_request:
             grouped = (_compare_rows(source, ids, result, expected) if compare or expected is not None
@@ -1694,9 +1706,12 @@ SPECS: dict[str, dict] = {
              "For a fixed viewing width, use instead of thumbnail_px. Return the whole preview plus a "
              "second image at this width, preserving aspect ratio. In color, omitted if already this narrow or "
              "narrower. Check actual thumbnail.width/height. No crop or contact_sheet."},
+         "thumbnail_only": {"type": "boolean", "description":
+             "With thumbnail_width or thumbnail_px return only the thumbnail and its actual dimensions. "
+             "Never enlarges. Read it before requesting the overview separately. Does not clear prior context."},
          "thumbnail_grayscale": {"type": "boolean", "description":
-             "With thumbnail_width or thumbnail_px, keep the first preview in color and return a grayscale "
-             "second image even when already small. Never enlarges. Check for cues that rely on color alone."},
+             "With thumbnail_width or thumbnail_px, convert the thumbnail to grayscale even when already small. "
+             "The overview stays in color unless omitted. Check for cues that rely on color alone."},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 shapes in order. Repeat an id only for different tile_crops. "
              "Each tile gives its preview rectangle in sheet pixels. For crop-ready whole shapes, "

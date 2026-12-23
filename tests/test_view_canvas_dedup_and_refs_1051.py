@@ -539,6 +539,54 @@ async def test_dual_scale_review_uses_one_canvas_snapshot(monkeypatch):
         await view({"thumbnail_grayscale": True})
 
 
+async def test_thumbnail_only_isolates_first_read_and_allows_later_overview(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    png = io.BytesIO()
+    Image.new("RGB", (384, 512), "#234567").save(png, "PNG")
+    raw = base64.b64encode(png.getvalue()).decode()
+    calls = []
+
+    async def render(action, args, *_, **kwargs):
+        calls.append(args)
+        return {"png": raw, "width": 384, "height": 512, "name": "Do not cue the reader"}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    frame = {"ids": ["shape:proof"]}
+    pair = {**frame, "thumbnail_width": 96}
+    first = {**pair, "thumbnail_only": True}
+    result = await view(first)
+    small, = result.pop("_images")
+    assert result == {"thumbnail": {"width": 96, "height": 128}, "thumbnail_only": True}
+    with Image.open(io.BytesIO(base64.b64decode(small["data"]))) as image:
+        assert image.size == (96, 128)
+    seen = {_view_canvas_key("view_canvas", first)}
+    for other in [frame, pair, {**first, "thumbnail_grayscale": True}]:
+        assert not local_llm._already_viewed(_view_canvas_key("view_canvas", other), seen)
+    assert (await view(pair))["_images"] == [{"data": raw, "mime": "image/png"}, small]
+    for bad in [{"thumbnail_only": True}, {**pair, "thumbnail_only": 1}]:
+        with pytest.raises(ValueError, match="thumbnail_only"):
+            await view(bad)
+        assert not _view_canvas_key("view_canvas", bad)
+    assert calls == [frame, frame]
+
+
+async def test_older_thumbnail_relay_cannot_attach_overview_to_first_read(monkeypatch):
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+
+    async def legacy(*_, **kwargs):
+        return {"result": {"content": [{"type": "text", "text": '{"width":1024}'},
+                                        {"type": "image", "data": "overview"}]}}
+
+    monkeypatch.setattr(provider, "_request_auxiliary_json", legacy)
+    text, images = await provider._mcp_call_tool(None, "unused", "view_canvas",
+                                                  {"thumbnail_px": 144, "thumbnail_only": True})
+    assert text.startswith("[tool error]") and not images
+
+
 async def test_contact_sheet_keeps_order_and_refuses_incomplete_previews(monkeypatch):
     import base64
     import io
@@ -827,7 +875,9 @@ async def test_wait_suggests_only_placed_image_previews_for_review(monkeypatch, 
         if count > 1:
             args["contact_sheet"] = True
         assert receipt["review_next"] == {"name": "view_canvas", "arguments": args}
+        assert "thumbnail_only=true" in receipt["review_hint"]
     else:
+        assert "thumbnail_only" not in receipt["review_hint"]
         assert "review_next" not in receipt
 
 
