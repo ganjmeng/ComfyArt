@@ -5,6 +5,7 @@ import type { Editor } from 'tldraw'
 
 import { LAYOUT_HANDLERS } from '../../src/botLayout'
 import { BUILTIN_SKILLS, importZip, listedSkills, skillTool } from '../../src/skills'
+import { checkPageNavigation } from '../../src/ui/HtmlEmbedFrame'
 import { observeRead, requests, skillFiles, storedImages, textReads } from './skill_media_1266_store'
 
 const firstPng = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGMMtl3MwMDAxMDAwMDAAAAOPgE3qD3vhwAAAABJRU5ErkJggg=='
@@ -37,6 +38,28 @@ async function kit(png: string, text: string) {
 }
 
 async function main() {
+  const viewport = '<meta name="viewport" content="width=device-width, initial-scale=1">'
+  const navLink = '<a data-nav href="#details">Details</a>'
+  const navTarget = '<section id="details"></section>'
+  const navPage = (body: string, head = viewport) => `<html><head>${head}</head><body>${body}</body></html>`
+  assert.equal(checkPageNavigation(navPage(`${navLink}${navTarget}<svg>
+    <a data-nav xlink:href="#missing" href="#%E8%AF%B4%E6%98%8E"></a><g id="说明"></g>
+    <a data-nav xlink:href="#legacy"></a><g id="legacy"></g>
+  </svg>`)), 3)
+  for (const [reason, source] of [
+    ['missing target', navPage(navLink)],
+    ['duplicate target', navPage(navLink + navTarget + navTarget)],
+    ['target in template', navPage(`${navLink}<template>${navTarget}</template>`)],
+    ['target in script text', navPage(`${navLink}<script>const markup = '${navTarget}'</script>`)],
+    ['missing marked link', navPage(`${navLink.replace(' data-nav', '')}${navTarget}`)],
+    ['viewport outside head', navPage(`${viewport}${navLink}${navTarget}`, '')],
+    ['invalid viewport width', navPage(navLink + navTarget, viewport.replace('device-width', 'device-width-extra'))],
+    ['base href', navPage(navLink + navTarget, `${viewport}<base href="/other/">`)],
+  ]) assert.throws(() => checkPageNavigation(source), reason)
+  assert.throws(() => LAYOUT_HANDLERS.place_html({} as Editor, {
+    html: navPage(navLink), check_navigation: true,
+  }, () => {}, ''), /target id.*link 1/) // Abort before touching the editor.
+
   const first = await kit(firstPng, 'Use cool white type.')
   const second = await kit(secondPng, 'Use warm white type.')
   const ids = [first, second]

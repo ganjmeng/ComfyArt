@@ -657,6 +657,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     or not isinstance(query, str) or not query.strip() or len(query.encode("utf-16-le")) > 240
                     or type(offset) is not int or offset < 0):
                 raise ValueError("Use find_text with a bundled text path, read and optional offset")
+        if action == "place_html" and type(args.get("check_navigation", False)) is not bool:
+            raise ValueError("check_navigation must be a boolean")
         if action == "place_image" and "keep_visible" in args:
             _check_image_detail(args.get("crop"), args.pop("keep_visible"))
         if action == "get_canvas" and "find_skill_image" in args:
@@ -843,6 +845,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             log.error("%s", e)
             return {"status": "failed", "generation_succeeded": False, "error": str(e), "kind": "unregisteredModel",
                     "user_message": _unregistered_copy()}
+        if action == "place_html" and args.get("check_navigation"):
+            # Older editors can place the page without running the requested check.
+            if type(result.get("checked_links")) is not int or result["checked_links"] < 1:
+                result.pop("checked_links", None)
+                result["navigation_unverified"] = "Check unavailable. Keep the placed id and inspect manually."
         if action == "view_canvas" and isinstance(args.get("crop"), dict) and "check_ids" in args["crop"]:
             layers = result.get("crop_layers")
             if (not isinstance(layers, list) or not all(isinstance(layer, dict) for layer in layers)
@@ -2059,9 +2066,13 @@ SPECS: dict[str, dict] = {
         "Placement alone does not verify interaction. Report untested steps. "
         'For scripted same-page navigation, keep href="#section" for fallback. Preview can rewrite it '
         'to about:srcdoc#section. Mark these links with data-nav, bind via a[data-nav] and read link.hash '
-        'instead of matching raw href. Keep focus and aria-current in sync with the destination.',
+        'instead of matching raw href. Keep focus and aria-current in sync with the destination. '
+        'For responsive same-page navigation set check_navigation=true. Correct errors before placing.',
         {"html": {"type": "string"}, "name": {"type": "string"}, "x": _POINT, "y": _POINT,
-         "width": _POINT, "height": _POINT},
+         "width": _POINT, "height": _POINT, "check_navigation": {"type": "boolean", "description":
+             "Before placement require one device-width viewport in head, no base and at least one a[data-nav]. "
+             "Each marked link must point to a unique local id without onclick, download or a different target. "
+             "checked_links counts static links only. Visibility and interactions remain untested."}},
         ["html"]),
     "create_slides": _tool(
         "Build a slide deck as 1280x720 frames with editable title and bullet text; slides with image "

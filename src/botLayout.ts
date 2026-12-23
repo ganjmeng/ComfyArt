@@ -9,6 +9,7 @@ import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
 import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
+import { checkPageNavigation } from './ui/HtmlEmbedFrame'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
@@ -844,7 +845,16 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
   },
   place_html: (editor, args, _onError, chat) => {
-    const id = placeHtml(editor, String(args.html), String(args.name ?? t('botCommands.webPage')))
+    const source = String(args.html)
+    let checked: number | undefined
+    if (args.check_navigation === true) {
+      try {
+        checked = checkPageNavigation(source)
+      } catch (e) {
+        throw new CanvasInputError(e instanceof Error ? e.message : 'Cannot check page navigation')
+      }
+    }
+    const id = placeHtml(editor, source, String(args.name ?? t('botCommands.webPage')))
     // A frame under the viewport center can capture a new shape. Tool coordinates are page-local.
     editor.reparentShapes([id], editor.getCurrentPageId())
     editor.updateShape<HtmlShape>({
@@ -854,7 +864,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       props: { ...(args.width ? { w: Number(args.width) } : {}), ...(args.height ? { h: Number(args.height) } : {}) },
     })
     if (chat && args.x == null && args.y == null) placeInChatFrame(editor, id, chat)
-    return { id }
+    return checked === undefined ? { id } : { id, checked_links: checked }
   },
   create_slides: (editor, args, onError) => {
     if (!Array.isArray(args.slides) || !args.slides.length) throw new Error('slides must be a non-empty array')

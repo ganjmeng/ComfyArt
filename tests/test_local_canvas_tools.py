@@ -431,6 +431,23 @@ async def test_place_html_happy(bot_client):
     assert _payload(data) == {"id": "shape:html1"}
 
 
+async def test_place_html_keeps_legacy_id_when_navigation_unverified(monkeypatch):
+    calls = []
+
+    async def submit(action, fields, *_, **kwargs):
+        calls.append(fields)
+        return {"id": "shape:page"}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    place = canvas.TOOLS["place_html"]["handler"]
+    args = {"html": "<html></html>", "check_navigation": True}
+    result = await place(args)
+    assert result["id"] == "shape:page" and result["navigation_unverified"]
+    with pytest.raises(ValueError, match="check_navigation"):
+        await place({**args, "check_navigation": "yes"})
+    assert calls == [args]
+
+
 async def test_place_html_error_bad_html(bot_client):
     await _open(bot_client)
     call = await _call(bot_client, "place_html", {"html": ""})
