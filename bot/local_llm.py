@@ -1730,6 +1730,9 @@ def _shape_line(shape: dict) -> str:
 def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
     """#234: one record per turn — each placed shape (id, type, model, one-sentence
     prompt) and each failed attempt. Raw tool JSON and screenshots are not kept."""
+    from .generation_bind import PendingToolCalls
+
+    calls = PendingToolCalls()
     pending: list[dict] = []
     shapes: list[dict] = []
     failures: list[dict] = []
@@ -1747,15 +1750,9 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
             "prompt": _one_sentence(_strip_screenshots(prompt), 120),
         })
 
-    def slot_for(job: str) -> Optional[dict]:
-        if job:
-            for slot in reversed(pending):
-                if job in slot["ids"]:
-                    return slot
-        for slot in reversed(pending):
-            if slot["tool"] in _SHAPE_TYPE:
-                return slot
-        return None
+    def slot_for(job: str) -> dict:
+        # Never borrow the last generation when a wait contains an unrelated job.
+        return next((s for s in reversed(pending) if job in s["ids"]), {})
 
     for block in blocks or []:
         if not isinstance(block, dict):
@@ -1766,10 +1763,11 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
             args = block.get("input") if isinstance(block.get("input"), dict) else {}
             prompt = str(args.get("prompt") or args.get("text") or args.get("to") or "")
             model = str(args.get("model") or args.get("edit_model") or "")
-            pending.append({"tool": name, "prompt": prompt, "model": model, "ids": []})
+            calls.start(name, block, {"tool": name, "prompt": prompt, "model": model})
             continue
         if kind != "tool_result":
             continue
+        slot = calls.finish(name, block)
         text = str(block.get("text") or "")
         data = _json_obj(text)
         status = str(block.get("status") or "")
@@ -1783,11 +1781,11 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
         if not isinstance(data, dict):
             continue
         model = str(data.get("model") or "")
-        slot = next((s for s in reversed(pending) if s["tool"] == name), None)
-        if slot is not None:
-            if model and not slot["model"]:
-                slot["model"] = model
-            slot["ids"] = [str(i) for i in (data.get("ids") or []) if i]
+        if slot and model and not slot["model"]:
+            slot["model"] = model
+        if slot and name in _SHAPE_TYPE and isinstance(data.get("ids"), list):
+            slot["ids"] = {str(i) for i in data["ids"] if i}
+            pending.append(slot)
         if name == "wait_generation":
             for res in data.get("results") or []:
                 if not isinstance(res, dict):
@@ -1798,19 +1796,18 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
                         "reason": _failure_reason(str(res.get("error") or res.get("status") or ""), res),
                     })
                     continue
-                job = str(res.get("id") or "")
+                job = str(res.get("id") or res.get("job_id") or "")
                 owner = slot_for(job)
-                kind_name = _SHAPE_TYPE.get((owner or {}).get("tool") or "", "shape")
-                model_name = (owner or {}).get("model") or ""
-                prompt = (owner or {}).get("prompt") or ""
+                kind_name = _SHAPE_TYPE.get(owner.get("tool") or "", "shape")
+                model_name = owner.get("model") or ""
+                prompt = owner.get("prompt") or ""
                 for sid in _shape_ids(res.get("shapes")):
                     add_shape(sid, kind_name, model_name, prompt)
             continue
         if name in _SHAPE_TYPE:
-            owner = slot or {}
             kind_name = "frame" if name == "create_slides" else _SHAPE_TYPE[name]
-            model_name = owner.get("model") or model
-            prompt = owner.get("prompt") or ""
+            model_name = slot.get("model") or model
+            prompt = slot.get("prompt") or ""
             if data.get("id"):
                 add_shape(str(data["id"]), kind_name, model_name, prompt)
             for sid in _shape_ids(data.get("frames")):

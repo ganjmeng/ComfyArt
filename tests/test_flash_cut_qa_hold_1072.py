@@ -18,7 +18,7 @@ from types import SimpleNamespace
 
 from ComfyArt.api import chat_store
 from ComfyArt.bot.generation_bind import annotate_wait_generation_results, job_descriptors_from_blocks
-from ComfyArt.bot.local_llm import _resolve_active_skill
+from ComfyArt.bot.local_llm import _resolve_active_skill, turn_result_from_blocks
 from ComfyArt.bot.plan_quote import build_quote
 from ComfyArt.bot.self_check import apply_to_blocks, check
 from ComfyArt.bot.agent_loop import current_skill_from_chat, current_skill_from_messages
@@ -310,3 +310,40 @@ def test_instructions_require_shape_id_style_binding_on_the_pick_card():
     assert "never map thumbnails by concurrent completion order or positional index" in instr
     assert "verify each style label matches its job_id/shape_id" in instr
     assert "bind each option's image / shape_id strictly" in instr
+
+
+def test_parallel_receipts_keep_their_own_option_and_batch():
+    steps = [{"arguments": {"prompt": p}, "text": p.upper()} for p in ("ink", "sand")]
+    blocks = [{"type": "tool_use", "name": "quote_plan", "input": {"steps": steps}}]
+    for key, prompt in (("a", "ink"), ("b", "sand")):
+        blocks.append({"type": "tool_use", "name": "generate_image", "id": key, "input": {"prompt": prompt}})
+    for key, ids in (("other", ["orphan"]), ("b", ["s1", "s2"]), ("a", ["i"])):
+        blocks.append({"type": "tool_result", "name": "generate_image", "id": key, "text": json.dumps({"ids": ids})})
+
+    rows = [{"id": key, "shapes": [key + "-shape"]} for key in ("s2", "i", "s1", "orphan")]
+    annotate_wait_generation_results({"results": rows}, blocks)
+    assert [(r["shape_id"], r.get("prompt"), r.get("label")) for r in rows] == [
+        ("s2-shape", "sand", "SAND"), ("i-shape", "ink", "INK"),
+        ("s1-shape", "sand", "SAND"), ("orphan-shape", None, None),
+    ]
+
+    blocks.append({"type": "tool_result", "name": "wait_generation", "text": json.dumps({"results": rows})})
+    recorded = turn_result_from_blocks(blocks)
+    assert [(r["id"], r["prompt"]) for r in recorded["shapes"]] == [
+        ("s2-shape", "sand"), ("i-shape", "ink"), ("s1-shape", "sand"), ("orphan-shape", ""),
+    ]
+
+
+def test_legacy_calls_do_not_guess_overlapping_prompts_or_conflicting_labels():
+    steps = [{"arguments": {"prompt": "leaf"}, "text": label} for label in ("oak", "elm")]
+    use = {"type": "tool_use", "name": "edit_image", "input": {"prompt": "leaf"}}
+
+    def result(job):
+        return {"type": "tool_result", "name": "edit_image", "text": json.dumps({"ids": [job]})}
+
+    jobs = job_descriptors_from_blocks([
+        {"type": "tool_use", "name": "quote_plan", "input": {"steps": steps}},
+        use, use, result("one"), use, result("two"), result("three"), use, result("solo"),
+    ])
+    assert [jobs[key]["prompt"] for key in ("one", "two", "three", "solo")] == ["", "", "", "leaf"]
+    assert all(not job["label"] for job in jobs.values())

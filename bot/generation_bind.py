@@ -8,9 +8,6 @@ turn's generate_* tool_use / tool_result and the matching quote_plan step.
 """
 from __future__ import annotations
 
-from typing import Optional
-
-
 _PAID_GEN = {"generate_image", "generate_video", "edit_video", "edit_image", "animate_image"}
 
 
@@ -30,6 +27,29 @@ def _shape_ids(value: object) -> list[str]:
     return [str(i) for i in _ids(value) if i]
 
 
+class PendingToolCalls:
+    """Correlate receipts by normalized tool and call id, including legacy turns."""
+
+    def __init__(self) -> None:
+        self._calls: dict[tuple[str, str], tuple[int, dict]] = {}
+
+    def start(self, name: str, block: dict, metadata: dict) -> None:
+        key = (name, str(block.get("id") or ""))
+        # If calls overlap without unique ids, drain the entire group without
+        # guessing. A later sequential use can safely reuse the same id.
+        if key in self._calls:
+            self._calls[key] = (self._calls[key][0] + 1, {})
+        else:
+            self._calls[key] = (1, metadata)
+
+    def finish(self, name: str, block: dict) -> dict:
+        key = (name, str(block.get("id") or ""))
+        count, metadata = self._calls.pop(key, (0, {}))
+        if count > 1:
+            self._calls[key] = (count - 1, {})
+        return metadata
+
+
 def job_descriptors_from_blocks(blocks: list[dict]) -> dict[str, dict]:
     """Map each submitted generate_* job id to `{prompt, label, tool}`.
 
@@ -37,7 +57,7 @@ def job_descriptors_from_blocks(blocks: list[dict]) -> dict[str, dict]:
     the step text is left empty (the prompt alone still identifies the style).
     """
     labels_by_prompt: dict[str, str] = {}
-    pending: list[dict] = []
+    pending = PendingToolCalls()
     out: dict[str, dict] = {}
     for b in blocks or []:
         if not isinstance(b, dict):
@@ -45,6 +65,7 @@ def job_descriptors_from_blocks(blocks: list[dict]) -> dict[str, dict]:
         kind = b.get("type")
         name = _base(b.get("name"))
         if kind == "tool_use" and name == "quote_plan":
+            labels_by_prompt.clear()
             inp = b.get("input") if isinstance(b.get("input"), dict) else {}
             for step in inp.get("steps") or []:
                 if not isinstance(step, dict):
@@ -52,27 +73,34 @@ def job_descriptors_from_blocks(blocks: list[dict]) -> dict[str, dict]:
                 args = step.get("arguments") if isinstance(step.get("arguments"), dict) else {}
                 prompt = str(args.get("prompt") or "").strip()
                 label = str(step.get("text") or "").strip()
-                if prompt and label:
-                    labels_by_prompt[prompt] = label
+                if prompt:
+                    # Two steps can share the same prompt but use different references.
+                    if labels_by_prompt.setdefault(prompt, label) != label:
+                        labels_by_prompt[prompt] = ""
             continue
-        if kind == "tool_use" and name in _PAID_GEN:
+        if name not in _PAID_GEN:
+            continue
+        if kind == "tool_use":
             inp = b.get("input") if isinstance(b.get("input"), dict) else {}
             prompt = str(inp.get("prompt") or inp.get("text") or "").strip()
-            pending.append({"tool": name, "prompt": prompt, "label": labels_by_prompt.get(prompt, "")})
+            pending.start(name, b, {"prompt": prompt, "label": labels_by_prompt.get(prompt, "")})
             continue
-        if kind != "tool_result" or name not in _PAID_GEN:
+        if kind != "tool_result":
             continue
-        data = _json_obj(b.get("text"))
-        ids = [str(i) for i in (data.get("ids") or []) if i]
-        slot = pending.pop(0) if pending else {"tool": name, "prompt": "", "label": ""}
-        # If prompts were recorded out of pending order, still prefer an exact prompt match later.
+        slot = pending.finish(name, b)
+        if b.get("status") in ("cancelled", "error"):
+            continue
+        ids = _json_obj(b.get("text")).get("ids")
+        if not isinstance(ids, list):
+            continue
         for job_id in ids:
-            out[job_id] = {
-                "job_id": job_id,
-                "tool": slot.get("tool") or name,
-                "prompt": slot.get("prompt") or "",
-                "label": slot.get("label") or labels_by_prompt.get(slot.get("prompt") or "", ""),
-            }
+            if job_id:
+                job_id = str(job_id)
+                if slot or job_id not in out:
+                    out[job_id] = {
+                        "job_id": job_id, "tool": name,
+                        "prompt": slot.get("prompt", ""), "label": slot.get("label", ""),
+                    }
     return out
 
 
