@@ -1914,18 +1914,20 @@ export function presetInputValues(preset: SkillPreset, text: string): Record<str
  *  one takes its label with it), so a template prompt never reaches the agent with `{{x}}`, `undefined`, an empty
  *  slot or a `Motion: Look:` shell. Whitespace/punctuation left behind is collapsed. */
 export function interpolatePresetPrompt(prompt: string, values: Record<string, string>): string {
-  const fill = (key: string) => (values[key] ?? '').trim()
+  // Only tidy the template. Internal spaces, line breaks and punctuation
+  // in user copy must survive unchanged, including in labeled slots.
+  const fill = (key: string) => Object.hasOwn(values, key) ? (values[key] ?? '').trim() : ''
   return prompt
     .replace(PRESET_LABEL_PLACEHOLDER_RE, (_m, label: string, key: string) => {
-      const value = fill(key)
-      return value ? `${label}: ${value}` : ''
+      return fill(key) ? `${label}: {{${key}}}` : ''
     })
-    .replace(PRESET_PLACEHOLDER_RE, (_m, key: string) => fill(key))
+    .replace(PRESET_PLACEHOLDER_RE, (slot, key: string) => fill(key) ? slot : '')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/[ \t]+([,.;:!?，。；：！？])/g, '$1')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+    .replace(PRESET_PLACEHOLDER_RE, (_m, key: string) => fill(key))
 }
 
 /** #978 — the selected template's instruction block for this run, ready for the message body.

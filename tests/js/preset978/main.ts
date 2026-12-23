@@ -40,6 +40,15 @@ const clothing = by('clothing-swap')
 
 // Template skills: the selected template's prompt must be in the body, with this run's values.
 out.brandFood = await run({ skillId: 'brand-identity-director', presetId: 'geometric', values: { brand_info: 'Wildpeak Coffee', visual_direction: 'warm light, handmade, generous white space' } })
+const exactBrandCopy = 'Studio  09 / SALON : 19 h 30 !'
+const { payload: brandCopyPayload } = await run({
+  skillId: 'brand-identity-director',
+  presetId: 'geometric',
+  values: { brand_info: exactBrandCopy },
+})
+if (!(brandCopyPayload as { preset?: { prompt: string } }).preset?.prompt.includes(exactBrandCopy)) {
+  throw new Error('Geometric preset prompt must preserve spacing and punctuation in brand_info')
+}
 out.packagingMulti = await run({ skillId: 'packaging-design-director', presetId: 'playful', values: { product_info: 'AURELIA 30ml serum', visual_direction: 'clean studio, soft shadow' } })
 // Selected template, optional value left empty: the placeholder must disappear, not leak {{visual_direction}}.
 out.brandNoVisual = await run({ skillId: 'brand-identity-director', presetId: 'geometric', values: { brand_info: 'Wildpeak Coffee' } })
