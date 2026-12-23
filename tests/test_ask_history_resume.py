@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from ComfyArt.api import bot_asks, bot_turns, chat_store
@@ -118,3 +120,40 @@ def test_non_answers_stay_out_of_history(kind, status, selected):
     })
     block = {"type": "ask", **spec, "kind": kind, "status": status, "selected": selected}
     assert bot_turns._recorded_question_answers(block) == []
+
+
+def test_thumbnail_selection_survives_summary_and_history():
+    from ComfyArt.api.mcp_tools.bot_tools import question_result
+    from ComfyArt.bot.agent_loop import _summarize_ask_answers
+
+    options = [{"id": i, "label": i.upper(), "image_url": f"/api/view?filename={i}.png"} for i in ("a", "b")]
+    args = {"questions": [{"id": "cover", "prompt": "Pick one cover", "options": options}]}
+    spec = bot_asks.validate_spec(args)
+    results = [{"status": "done", "urls": [o["image_url"]], "shapes": ["shape:" + o["id"]]}
+               for o in reversed(options)]
+    bot_asks.pin_option_shapes(spec, [{"type": "tool_result", "name": "mcp__art__wait_generation",
+                                      "text": json.dumps({"results": results})}])
+    outcome = {"status": "answered", "answers": {"cover": {"selected": ["b"]}}}
+    result = question_result(spec, outcome, "")
+    assert result["selected_images"] == [{"question_id": "cover", "option_id": "b", "shape_id": "shape:b"}]
+    line, = _summarize_ask_answers({"arguments": json.dumps(args)}, json.dumps(result))
+    replay, = bot_turns._recorded_question_answers({"type": "ask", **spec, **outcome})
+    assert replay["selected"] == [{"id": "b", "label": "B", "shape_id": "shape:b"}]
+    assert "shape:b" in line and "shape:a" not in line
+    assert "/api/view" not in json.dumps([line, replay, result])
+
+
+def test_ambiguous_thumbnails_never_guess_a_reference():
+    urls = ["board", "board", "batch", "copy", "removed", "unknown"]
+    options = [{"id": str(i), "label": str(i), "image_url": url, "shape_id": "shape:forged"}
+               for i, url in enumerate(urls)]
+    spec = bot_asks.validate_spec({"prompt": "Choose a layout", "options": options})
+    rows = [{"status": "done", "urls": sources, "shapes": shapes} for sources, shapes in [
+        (["board"], ["shape:board"]), (["batch", "other"], ["shape:first", "shape:last"]),
+        (["copy"], ["shape:left"]), (["copy"], ["shape:right"]), (["removed"], ["shape:old"]),
+    ]]
+    bot_asks.pin_option_shapes(spec, [
+        {"type": "tool_result", "name": "wait_generation", "text": json.dumps({"results": rows})},
+        {"type": "tool_result", "name": "delete_shapes", "text": json.dumps({"deleted": ["shape:old"]})},
+    ])
+    assert all("shape_id" not in o for o in spec["options"])

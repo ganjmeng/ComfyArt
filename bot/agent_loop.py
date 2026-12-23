@@ -600,6 +600,16 @@ def _summarize_ask_answers(function: dict, content: str) -> list[str]:
         ids = row.get("selected") if isinstance(row.get("selected"), list) else []
         selected = [{"id": value, **({"label": labels[value]} if value in labels else {})}
                     for value in ids if isinstance(value, str) and value]
+        images = answer.get("selected_images")
+        if isinstance(images, list):
+            from ..api.bot_asks import valid_option_shape
+
+            shapes = {i["option_id"]: i["shape_id"] for i in images if isinstance(i, dict)
+                      and i.get("question_id") == key and isinstance(i.get("option_id"), str)
+                      and valid_option_shape(i.get("shape_id"))}
+            for item in selected:
+                if item["id"] in labels and item["id"] in shapes:
+                    item["shape_id"] = shapes[item["id"]]
         other = row.get("other_text")
         other = other if isinstance(other, str) and other.strip() else ""
         if selected or other:

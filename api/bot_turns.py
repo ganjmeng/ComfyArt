@@ -287,7 +287,11 @@ def _recorded_question_answers(block: dict) -> list[dict]:
             continue
         record = {"ask_id": block.get("ask_id"), "question_id": qid, "prompt": prompt}
         if selected:
+            shapes = bot_asks.option_shapes(options)
             record["selected"] = [{"id": key, "label": labels[key]} for key in selected]
+            for item in record["selected"]:
+                if item["id"] in shapes:
+                    item["shape_id"] = shapes[item["id"]]
         if question.get("allow_other") and isinstance(other, str) and other.strip():
             record["other_text"] = other.strip()
         if selected or "other_text" in record:

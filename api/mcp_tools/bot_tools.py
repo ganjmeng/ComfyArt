@@ -91,6 +91,7 @@ async def ask_user(args: dict) -> dict:
         raise
     from .. import reviewed_artboard
     await reviewed_artboard.pin_review(chat_id, spec)
+    bot_asks.pin_option_shapes(spec, state.blocks)
     outcome = await _await_ask(chat_id, state, spec)
     return question_result(spec, outcome, skill)
 
@@ -125,6 +126,9 @@ def question_result(spec: dict, outcome: dict, skill: str) -> dict:
         result["skipped"] = True
     else:
         result["note"] = bot_asks.answer_note(skill)
+        images = bot_asks.selected_option_images(spec, outcome)
+        if images:
+            result["selected_images"] = images
     # product-to-packaging: images 2-4 follow the card's scope answer (skipped -> core three).
     from .. import product_packaging
     plan = product_packaging.record_card_answer(spec, answers)

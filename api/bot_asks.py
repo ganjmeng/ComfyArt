@@ -175,6 +175,88 @@ def _store_delete(ask_id: str) -> None:
         log.warning("ask store delete failed for %s: %s", ask_id, e)
 
 
+def pin_option_shapes(spec: dict, blocks: list[dict]) -> None:
+    """Bind ordinary thumbnails to unambiguous placements before persisting the card."""
+    questions = [q for q in spec.get("questions", []) if not q.get("collect_option_reasons")]
+    wanted = {o["image_url"] for q in questions for o in q["options"] if o.get("image_url")}
+    if not wanted:
+        return
+
+    from ..bot.local_llm import _json_obj, _tool_base
+
+    candidates: dict[str, set[str]] = {}
+    deleted = set()
+    sources: dict[str, set[str]] = {}
+    for block in blocks:
+        if (not isinstance(block, dict) or block.get("type") != "tool_result"
+                or block.get("status") not in (None, "success", "done", "ok")):
+            continue
+        name = _tool_base(str(block.get("name") or ""))
+        if name not in ("wait_generation", "delete_shapes"):
+            continue
+        data = _json_obj(str(block.get("text") or "")) or {}
+        if data.get("error") or data.get("cancelled") or data.get("success") is False:
+            continue
+        if (name == "delete_shapes" and data.get("status") in (None, "ok", "done", "success")
+                and isinstance(data.get("deleted"), list)):
+            deleted.update(s for s in data["deleted"] if isinstance(s, str))
+        if name != "wait_generation" or not isinstance(data.get("results"), list):
+            continue
+        for row in data["results"]:
+            if (not isinstance(row, dict) or row.get("status") != "done"
+                    or row.get("placed") is False or row.get("generation_succeeded") is False
+                    or row.get("error") or row.get("cancelled")):
+                continue
+            urls, shapes = row.get("urls"), row.get("shapes")
+            if not isinstance(urls, list):
+                continue
+            # The editor finds shapes by source. Batch arrays have no positional contract.
+            shape = shapes[0] if len(urls) == 1 and isinstance(shapes, list) and len(shapes) == 1 else None
+            for url in urls:
+                if isinstance(url, str):
+                    if isinstance(shape, str):
+                        sources.setdefault(shape, set()).add(url)
+                    if url in wanted:
+                        candidates.setdefault(url, set()).add(shape if isinstance(shape, str) else "")
+
+    for question in questions:
+        urls = [o.get("image_url") for o in question["options"]]
+        for option, url in zip(question["options"], urls):
+            shapes = candidates.get(url, set())
+            if len(shapes) == 1 and urls.count(url) == 1:
+                shape = next(iter(shapes))
+                if shape not in deleted and sources.get(shape) == {url} and valid_option_shape(shape):
+                    option["shape_id"] = shape
+
+
+def valid_option_shape(value: object) -> bool:
+    return isinstance(value, str) and bool(re.fullmatch(r"shape:(?!job_)[\w-]+", value))
+
+
+def option_shapes(options: list[dict]) -> dict[str, str]:
+    return {o["id"]: o["shape_id"] for o in options if isinstance(o, dict)
+            and isinstance(o.get("id"), str) and valid_option_shape(o.get("shape_id"))}
+
+
+def selected_option_images(spec: dict, outcome: dict) -> list[dict]:
+    """Only the selected options, scoped to their question. No thumbnail URLs."""
+    if outcome.get("status") != "answered" or outcome.get("skipped"):
+        return []
+    questions, answers = spec.get("questions") or [], outcome.get("answers")
+    images = []
+    for q in questions:
+        row = answers.get(q["id"]) if isinstance(answers, dict) else None
+        if answers is None and len(questions) == 1:
+            row = outcome
+        if not isinstance(row, dict) or not isinstance(row.get("selected"), list):
+            continue
+        shapes = option_shapes(q["options"])
+        for key in row["selected"]:
+            if isinstance(key, str) and key in shapes:
+                images.append({"question_id": q["id"], "option_id": key, "shape_id": shapes[key]})
+    return images
+
+
 def _parse_option(raw: dict, i: int, seen_ids: set[str]) -> dict:
     if not isinstance(raw, dict):
         raise ValueError(f"options[{i}] must be an object")
