@@ -175,12 +175,14 @@ def _store_delete(ask_id: str) -> None:
         log.warning("ask store delete failed for %s: %s", ask_id, e)
 
 
-def _batch_thumbnails(urls: list, shapes: object, observed: dict[str, str]) -> dict[str, str]:
-    """Only pair a complete batch with a one-to-one source match, never by order."""
-    if (len(urls) < 2 or not isinstance(shapes, list) or len(shapes) != len(urls)
+def _thumbnail_placements(urls: list, shapes: object, observed: dict[str, str]) -> dict[str, str]:
+    """Later canvas evidence can disprove a single placement or resolve an unordered batch."""
+    if (not urls or not isinstance(shapes, list) or len(shapes) != len(urls)
             or not all(isinstance(url, str) and url for url in urls)
             or not all(valid_option_shape(sid) for sid in shapes)):
         return {}
+    if len(urls) == 1 and shapes[0] not in observed:
+        return {urls[0]: shapes[0]}
     by_url = {observed[sid]: sid for sid in shapes if sid in observed}
     if len(by_url) != len(urls) or by_url.keys() != set(urls):
         return {}
@@ -239,11 +241,10 @@ def pin_option_shapes(spec: dict, blocks: list[dict]) -> None:
             count = row.get("delivered")
             if count is not None and (type(count) is not int or count != len(urls)):
                 continue
-            batch = _batch_thumbnails(urls, shapes, observed)
-            single = len(urls) == 1 and isinstance(shapes, list) and len(shapes) == 1
+            placements = _thumbnail_placements(urls, shapes, observed)
             for url in urls:
                 if isinstance(url, str):
-                    shape = shapes[0] if single else batch.get(url)
+                    shape = placements.get(url)
                     if isinstance(shape, str):
                         sources.setdefault(shape, set()).add(url)
                     if url in wanted:

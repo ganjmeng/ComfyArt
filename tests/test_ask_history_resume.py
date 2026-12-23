@@ -171,6 +171,30 @@ def test_batch_thumbnail_uses_later_canvas_sources_instead_of_the_first_shape():
     assert not selected([wait, canvas(layers), canvas([dict(layers[0], url=urls[0])])])
 
 
+def test_replaced_image_keeps_answer_without_replaying_stale_layer():
+    from ComfyArt.api.mcp_tools.bot_tools import question_result
+
+    options = [{"id": key, "label": key, "image_url": f"/{key}.png"} for key in ("oak", "ink")]
+    rows = [{"status": "done", "shapes": ["shape:" + o["id"]], "urls": [o["image_url"]]} for o in options]
+    wait = {"type": "tool_result", "name": "wait_generation", "text": json.dumps({"results": rows})}
+    changed = {"type": "tool_result", "name": "get_canvas", "text": json.dumps({"shapes": [
+        {"id": "shape:oak", "type": "image", "url": "/new.png"},
+        {"id": "shape:ink", "type": "image", "url": "/ink.png"},
+    ]})}
+    args = {"questions": [{"id": "cover", "prompt": "Select a cover", "options": options}]}
+    spec = bot_asks.validate_spec(args)
+    bot_asks.pin_option_shapes(spec, [wait, changed])
+    assert bot_asks.option_shapes(spec["questions"][0]["options"]) == {"ink": "shape:ink"}
+    outcome = {"status": "answered", "answers": {"cover": {"selected": ["oak"]}}}
+    assert "selected_images" not in question_result(spec, outcome, "")
+    replay, = bot_turns._recorded_question_answers({"type": "ask", **spec, **outcome})
+    assert replay["selected"] == [{"id": "oak", "label": "oak"}]
+
+    fresh = bot_asks.validate_spec(args)
+    bot_asks.pin_option_shapes(fresh, [changed, wait])
+    assert question_result(fresh, outcome, "")["selected_images"][0]["shape_id"] == "shape:oak"
+
+
 def test_ambiguous_thumbnails_never_guess_a_reference():
     urls = ["board", "board", "batch", "copy", "removed", "unknown"]
     options = [{"id": str(i), "label": str(i), "image_url": url, "shape_id": "shape:forged"}
