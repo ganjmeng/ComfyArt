@@ -175,6 +175,26 @@ def test_html_review_follows_its_page_through_compaction():
         assert "private" not in text
 
 
+def test_later_deletion_retires_only_the_old_page_review(monkeypatch):
+    from ComfyArt.api import bot_turns
+
+    def receipt(name, **data):
+        return {"type": "tool_result", "name": name, "status": "success", "text": json.dumps(data)}
+
+    old = receipt("place_html", id="shape:page", navigation_unverified="Check")
+    new = receipt("place_html", id="shape:page", images_unverified="Check")
+    rows = [
+        {"id": "a", "role": "assistant", "status": "done",
+         "blocks": [old, receipt("place_html", id="shape:other")]},
+        {"id": "b", "role": "assistant", "status": "done",
+         "blocks": [receipt("delete_shapes", deleted=["shape:page"]), new]},
+    ]
+    monkeypatch.setattr(bot_turns.chat_store, "list_messages", lambda _: rows)
+    history = bot_turns._replay_history("chat", "next")
+    assert [[s["id"] for s in m["result"]["shapes"]] for m in history] == [["shape:other"], ["shape:page"]]
+    assert history[1]["result"]["shapes"][0]["placement_review"] == "images_unverified"
+
+
 def test_replay_attaches_the_turn_result():
     from ComfyArt.api import chat_store
     from ComfyArt.api.bot_turns import _replay_history

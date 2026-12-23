@@ -10,6 +10,7 @@ from server import PromptServer
 
 from ..bot import BotEvent, TurnHandle, TurnRequest, get_provider
 from ..bot.local_llm import (
+    _deleted_shape_ids, _tool_base,
     ask_card_lang, is_english_skill_first_prefix, localize_first_sentence,
     remaining_shape_ids, turn_result_from_blocks,
 )
@@ -320,6 +321,19 @@ def unverified_write_notice(blocks: list[dict]) -> dict | None:
                     "actually done — the canvas is unchanged."}
 
 
+def _turn_deletions(blocks: list[dict]):
+    for block in blocks:
+        if (not isinstance(block, dict) or block.get("type") != "tool_result"
+                or _tool_base(str(block.get("name") or "")) != "delete_shapes"):
+            continue
+        try:
+            data = json.loads(block.get("text") or "")
+        except (ValueError, TypeError):
+            continue
+        if isinstance(data, dict):
+            yield from _deleted_shape_ids(block, data)
+
+
 def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
     rows = _replay_uploads(chat_store.list_messages(chat_id))
     current = next((r for r in rows if r["id"] == current_message_id), None)
@@ -327,7 +341,10 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
     if current and current.get("parent_id"):
         skip.add(current["parent_id"])
     history = []
-    for row in rows:
+    # Work back from the newest turn. A deletion invalidates earlier placements,
+    # never a replacement that later reused the same id.
+    removed: set[str] = set()
+    for row in reversed(rows):
         if row["id"] in skip or row["role"] not in ("user", "assistant") or row["status"] == "queued":
             continue
         text = blocks_text(row["blocks"])
@@ -339,10 +356,16 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
         # so later context can keep id / type / model / prompt without the raw tool output.
         if row["role"] == "assistant":
             recorded = turn_result_from_blocks(row["blocks"])
+            if recorded and removed:
+                recorded["shapes"] = [s for s in recorded["shapes"] if s["id"] not in removed]
+                if not recorded["shapes"] and not recorded["failures"]:
+                    recorded = None
+            removed.update(_turn_deletions(row["blocks"]))
             if recorded:
                 item["result"] = recorded
         if text or item.get("result") or refs:
             history.append(item)
+    history.reverse()
     return history
 
 
