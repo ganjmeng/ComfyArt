@@ -655,6 +655,52 @@ def _latest_bundle_sheet(groups, folded, active_skill):
             return
 
 
+def _download_check(fn):
+    if fn.get("name") == "get_canvas":
+        args = _parse_json(fn.get("arguments")) or {}
+        if "html_download" in args:
+            return args
+
+
+def _download_baseline(groups):
+    """Keep the latest folded check as historical tool data, never as user instructions."""
+    for index in reversed(range(len(groups))):
+        group = groups[index]
+        calls = group[0].get("tool_calls") or []
+        for call in calls:
+            args = _download_check(call.get("function") or {})
+            if not args:
+                continue
+            # An ambiguous or failed attempt supersedes earlier measurements too.
+            uid = call.get("id")
+            if (len(calls) != 1 or len(group) != 2 or not isinstance(uid, str) or not uid
+                    or group[1].get("role") != "tool"
+                    or group[1].get("tool_call_id") != uid or args.get("html_download") is not True
+                    or args.keys() - {"html_download", "ids", "page"}):
+                return
+            data = _parse_json(group[1].get("content")) or {}
+            page, info = data.get("page"), data.get("html_download")
+            if (data.keys() - {"page", "html_download", "historical"} or not isinstance(info, dict)
+                    or not isinstance(page, str) or not re.fullmatch(r"page:[a-zA-Z0-9_-]{1,128}", page)):
+                return
+            requested = args.get("page", page)
+            if (not isinstance(requested, str) or not requested.strip()
+                    or requested.startswith("page:") and requested != page):
+                return
+            sid, size, digest = info.get("id"), info.get("bytes"), info.get("sha256")
+            if (not isinstance(sid, str) or not re.fullmatch(r"shape:[a-zA-Z0-9_-]{1,128}", sid)
+                    or args.get("ids") != [sid] or type(size) is not int or not 0 < size < 2**53
+                    or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest)):
+                return
+            # Replace any page name with the resolved id. Drop narration and arbitrary tool fields.
+            query = {"ids": [sid], "page": page, "html_download": True}
+            receipt = {"historical": "Baseline only. Inspect again after reopening.", "page": page,
+                       "html_download": {"id": sid, "bytes": size, "sha256": digest}}
+            fn = {"name": "get_canvas", "arguments": json.dumps(query)}
+            return index, [{"role": "assistant", "tool_calls": [{"type": "function", "id": uid, "function": fn}]},
+                           {"role": "tool", "tool_call_id": uid, "content": json.dumps(receipt)}]
+
+
 def _row_check(fn):
     if fn.get("name") == "get_canvas":
         args = _parse_json(fn.get("arguments")) or {}
@@ -744,6 +790,10 @@ def _summary_parts(groups, previous):
                             if tc.get("id"):
                                 pages.add(tc["id"])
                             continue
+                        if _download_check(fn):
+                            row_checks.add(tc.get("id"))
+                            lines.append("- get_canvas: HTML bytes omitted. Inspect again before comparing.")
+                            continue
                         if _bundle_sheet(fn):
                             sheets.add(tc.get("id"))
                             lines.append("- view_canvas: Reference sheet omitted. Recheck sources before choosing.")
@@ -780,8 +830,8 @@ def _summary_parts(groups, previous):
                 uid = m.get("tool_call_id")
                 if uid in row_checks or uid in sheets:
                     continue
-                # Never put an orphaned sheet reply into a user-role summary.
-                if sheets and not any(c.get("id") == uid for c in g[0].get("tool_calls") or []):
+                # Never put an orphaned inspection reply into a user-role summary.
+                if (sheets or row_checks) and not any(c.get("id") == uid for c in g[0].get("tool_calls") or []):
                     continue
                 if m.get("tool_call_id") in skill_saves:
                     receipt = _parse_json(m.get("content")) or {}
@@ -1139,6 +1189,8 @@ def _shorten_result(message, history=()):
         match = next((c.get("function") or {} for c in batch.get("tool_calls") or () if c.get("id") == uid), {})
         if match.get("name") == "place_html":
             return {**message, "content": json.dumps(_page_receipt(message["content"]), separators=(",", ":"))}
+        if _download_check(match):
+            return {**message, "content": '{"omitted":"Inspect HTML download again."}'}
         if _bundle_sheet(match):
             note = "Tile sources omitted. Recheck a smaller sheet before choosing."
             return {**message, "content": json.dumps({"omitted": note})}
@@ -1262,6 +1314,14 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
             available = room - header - _SUMMARY_CAP - sum(messages_tokens(old[i], img) for i in retained)
             if messages_tokens(old[sheet], img) <= min(available, limit // 4):
                 retained.add(sheet)
+        # Lower priority than decisions, source reads and the latest visual evidence.
+        baseline = _download_baseline(old)
+        if baseline:
+            index, pair = baseline
+            available = room - max(reserve, answer_room) - sum(messages_tokens(old[i], img) for i in retained)
+            if messages_tokens(pair, img) <= min(available, limit // 4):
+                old[index] = pair
+                retained.add(index)
         if retained:
             reads = [m for i, group in enumerate(old) if i in retained for m in group]
             old = [group for i, group in enumerate(old) if i not in retained]

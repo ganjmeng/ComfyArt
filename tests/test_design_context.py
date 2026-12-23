@@ -631,3 +631,23 @@ def test_bundle_sheet_survives_only_with_its_pixels_and_ordered_sources():
     for output in (fit(keep_screenshots=0), fit([*wrong, sheet[2]]), fit(orphan),
                    fit(step("save", "skill", {"action": "save"}, {"saved": True}))):
         assert "marks/sign.png" not in str(output) and sheet[2] not in output
+
+
+def test_download_baseline_stays_whole_and_out_of_the_user_summary():
+    from ComfyArt.bot.agent_loop import _shorten_result, _summarize
+
+    sid = "shape:" + "x" * 72
+    args = {"ids": [sid], "page": "Private page title", "html_download": True}
+    info = {"id": sid, "bytes": 4367, "sha256": "ab" * 32}
+    pair = step("read", "get_canvas", args, {"page": "page:one", "html_download": info})
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 50}, env={})
+    history, indices = [{"role": "user", "content": "Check delivery"}, *pair], []
+    for i in range(2):
+        pad = step(f"pad{i}", "focus", {}, {"text": "layer " * 9000})
+        tail = step(f"end{i}", "focus", {}, {})
+        history, changed = compress(history + pad + tail, window=8000, policy=policy, summary_indices=indices)
+        assert changed and messages_tokens(history) <= 4000 and args["page"] not in str(history)
+        result, = [json.loads(m["content"]) for m in history if m.get("tool_call_id") == "read"]
+        assert result["historical"] and result["html_download"] == info and result["page"] == "page:one"
+    assert info["sha256"] not in _summarize([pair])
+    assert "omitted" in json.loads(_shorten_result(pair[1], pair[:1])["content"])
