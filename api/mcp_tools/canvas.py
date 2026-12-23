@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import csv
 import hashlib
 import io
 import json
@@ -555,6 +556,35 @@ def _text_rows(ids: list[str], scene: dict) -> dict:
     return {"page": scene["page"], "frame": frame, "text_rows": rows}
 
 
+async def _skill_csv_rows(ref: dict, key_columns: int) -> tuple[dict, str]:
+    """Use a complete installed file as the source, never a model-transcribed subset."""
+    if (not isinstance(ref, dict) or ref.keys() != {"id", "path", "has_header"}
+            or type(ref["has_header"]) is not bool
+            or not all(isinstance(v, str) and v and v == v.strip() for v in (ref["id"], ref["path"]))
+            or not ref["path"].lower().endswith(".csv") or "\\" in ref["path"]
+            or any(p in ("", ".", "..") for p in ref["path"].split("/"))):
+        raise ValueError("Use expected_csv with installed skill id, relative CSV path and boolean has_header")
+    limit = 3000
+    page = await TOOLS["skill"]["handler"]({"action": "read", "id": ref["id"], "path": ref["path"],
+                                           "offset": 0, "limit": limit})
+    text = page.get("content") if isinstance(page, dict) else None
+    if (not isinstance(text, str) or not 0 < len(text) <= limit
+            or page.get("id") != ref["id"] or page.get("path") != ref["path"]
+            or type(page.get("offset")) is not int or page["offset"] != 0
+            or page.get("has_more") is not False or page.get("next_offset", -1) is not None
+            or type(page.get("total_chars")) is not int
+            or not page["total_chars"] == len(text.encode("utf-16-le")) // 2 <= limit):
+        raise ValueError("Need one complete CSV read page. For longer files read all pages and use expected_rows.")
+    try:
+        rows = list(csv.reader(io.StringIO(text.removeprefix("\ufeff"), newline=""), strict=True))
+    except csv.Error as exc:
+        raise ValueError("Invalid CSV quoting") from exc
+    if not rows or any(len(row) != len(rows[0]) for row in rows):
+        raise ValueError("Use a rectangular CSV without blank rows")
+    data = rows[1:] if ref["has_header"] else rows
+    return _brief_rows(data, key_columns), hashlib.sha256(text.encode()).hexdigest()
+
+
 def _brief_rows(rows: list, key_columns: int) -> dict:
     """Validate literal copy before reading the canvas. Never forward it to the editor."""
     if not isinstance(rows, list) or not 1 <= len(rows) <= 18:
@@ -768,11 +798,14 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if not isinstance(rows, bool):
             raise ValueError("text_rows must be a boolean")
         compare = action == "get_canvas" and "compare_rows_to" in args
+        csv_request = action == "get_canvas" and "expected_csv" in args
+        if csv_request and (compare or rows or "expected_rows" in args):
+            raise ValueError("Use expected_csv alone with target ids and optional row_key_columns, page or row_cursor")
         key_columns = 1
         if action == "get_canvas" and "row_key_columns" in args:
             key_columns = args.pop("row_key_columns")
-            if not compare and "expected_rows" not in args:
-                raise ValueError("Use row_key_columns with expected_rows or compare_rows_to")
+            if not compare and not csv_request and "expected_rows" not in args:
+                raise ValueError("Use row_key_columns with expected_csv, expected_rows or compare_rows_to")
             if type(key_columns) is not int or not 1 <= key_columns <= 35:
                 raise ValueError("row_key_columns must be an integer from 1 to 35")
         expected = None
@@ -781,7 +814,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 raise ValueError("Choose expected_rows or compare_rows_to, not both")
             expected = _brief_rows(args.pop("expected_rows"), key_columns)
         cursor = None
-        row_request = rows or compare or expected is not None
+        row_request = rows or compare or csv_request or expected is not None
         if action == "get_canvas" and "row_cursor" in args:
             cursor = args.pop("row_cursor")
             if not row_request or not isinstance(cursor, str) or not re.fullmatch(r"[0-9a-f]{20}\.[1-9][0-9]?", cursor):
@@ -789,8 +822,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if row_request:
             ids = args.get("ids")
             source = args.pop("compare_rows_to") if compare else []
+            if csv_request:
+                ref = args.pop("expected_csv")
             groups = [ids, source] if compare else [ids]
-            min_target = key_columns if compare or expected is not None else 2
+            min_target = key_columns if compare or csv_request or expected is not None else 2
             if (args.keys() - {"page", "ids"}
                     or not isinstance(ids, list) or not min_target <= len(ids) <= 36
                     or (compare and (not isinstance(source, list) or not key_columns < len(source) <= 36))
@@ -799,6 +834,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 raise ValueError("Use distinct text ids (up to 36 per frame), complete keys and optional page only")
             if compare:
                 args["ids"] = source + ids
+            if csv_request:
+                expected, csv_digest = await _skill_csv_rows(ref, key_columns)
         thumbnail = None
         if action == "view_canvas":
             if isinstance(args.get("crop"), dict) and "check_ids" in args["crop"]:
@@ -969,6 +1006,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                        if compare or expected is not None else _text_rows(ids, result))
             if key_columns > 1:
                 grouped["row_key_columns"] = key_columns
+            if csv_request:
+                grouped["csv_sha256"] = csv_digest
             return _bounded_rows(grouped, result["shapes"], cursor)
         if action == "get_canvas" and "required_text" in args and not _confirmed_text_coverage(args, result):
             raise ValueError("Text coverage unavailable. Refresh the editor and check frame ids.")
@@ -1823,7 +1862,7 @@ SPECS: dict[str, dict] = {
         "With export_revisions_for, return only the specified artboards' ids, sizes and content revisions.",
         {"page": {"type": "string"}, "ids": _IDS, "offset": {"type": "integer", "minimum": 0},
          "row_cursor": {"type": "string", "description":
-             "Continue text_rows, compare_rows_to or expected_rows with the same arguments and next_row_cursor. "
+             "Continue text_rows, expected_csv, compare_rows_to or expected_rows with the same arguments and next_row_cursor. "
              "Read all pages before editing. rows_match and matching_rows cover the full selection. "
              "Restart from the first page after edits."},
          "text_rows": {"type": "boolean", "description":
@@ -1831,8 +1870,13 @@ SPECS: dict[str, dict] = {
              "Returns text_rows of {id,text,x,y} by page box centre from top to bottom, then left to right. "
              "Include all cells of each selected row. Check wrapping and ambiguous alignment with view_canvas."},
          "row_key_columns": {"type": "integer", "minimum": 1, "maximum": 35, "description":
-             "For expected_rows or compare_rows_to, match rows by this many leading cells (default 1). "
+             "For expected_csv, expected_rows or compare_rows_to, match rows by this many leading cells (default 1). "
              "Use 2 for repeated names with distinct sizes. Keys must be unique. Each source key needs a value."},
+         "expected_csv": {**_schema({"id": {"type": "string"}, "path": {"type": "string"},
+                                     "has_header": {"type": "boolean"}}, ["id", "path", "has_header"]),
+             "description": "Instead of expected_rows, check ids against an installed skill's complete CSV "
+             "(relative path, one read page up to 3000 UTF-16 units). Skip the first row only if has_header. "
+             "Same limits and keys as expected_rows. csv_sha256 identifies the UTF-8 source text."},
          "expected_rows": {"type": "array", "minItems": 1, "maxItems": 18,
              "items": {"type": "array", "minItems": 2, "maxItems": 36,
                        "items": {"type": "string", "minLength": 1, "maxLength": 160}},

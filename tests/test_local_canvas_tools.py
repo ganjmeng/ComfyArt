@@ -374,6 +374,59 @@ async def test_check_rows_against_brief_without_copying_errors_from_another_fram
             await read({**args, "expected_rows": invalid})
 
 
+async def test_check_rows_against_installed_csv(monkeypatch):
+    content = 'Item,Size,Price\r\n"Tea, 🍋",90 ml,from £18\r\n"Tea, 🍋",180 ml,£24\r\n'
+    ref = {"id": "kit", "path": "references/menu.csv", "has_header": True}
+    page = {"id": ref["id"], "path": ref["path"], "content": content, "offset": 0,
+            "total_chars": len(content.encode("utf-16-le")) // 2, "next_offset": None, "has_more": False}
+    cells = [{"id": f"shape:{i}", "frame": "shape:f", "type": "ca-text", "name": value,
+              "x": i % 3 * 100, "y": i // 3 * 50, "width": 90, "height": 24}
+             for i, value in enumerate(["Tea, 🍋", "180 ml", "£24", "Tea, 🍋", "90 ml", "£18"])]
+    args = {"ids": [cell["id"] for cell in cells], "expected_csv": ref, "row_key_columns": 2}
+    calls = []
+    response = page
+
+    async def submit(action, fields, *_, **kwargs):
+        calls.append(action)
+        if action == "skill":
+            assert fields == {"action": "read", "id": ref["id"], "path": ref["path"], "offset": 0, "limit": 3000}
+            return response
+        assert action == "get_canvas" and fields == {"ids": args["ids"]}
+        return {"page": "page:test", "shapes": cells[::-1]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    result = await read(args)
+    assert calls == ["skill", "get_canvas"]
+    assert not result["rows_match"] and result["matching_rows"] == 1 and result["row_key_columns"] == 2
+    diff, = result["row_differences"]
+    assert diff == {"source": [{"text": cell} for cell in ("Tea, 🍋", "90 ml", "from £18")],
+                    "target": [{"id": cell["id"], "text": cell["name"]} for cell in cells[3:]]}
+    cells[-1]["name"] = "from £18"
+    result = await read(args)
+    assert result["rows_match"] and result["matching_rows"] == 2 and not result.get("row_differences")
+    for invalid in ({"id": "other"}, {"path": "menu.csv"}, {"total_chars": len(content)},
+                    {"offset": 1}, {"next_offset": 10}, {"has_more": True}):
+        response = {**page, **invalid}
+        calls.clear()
+        with pytest.raises(ValueError):
+            await read(args)
+        assert calls == ["skill"]
+    for malformed in ('A,B\nX,Y,Z', 'A,B\nX,"Y', 'A,B\n', 'A,B\nX,Y\nX,Z'):
+        response = {**page, "content": malformed, "total_chars": len(malformed)}
+        calls.clear()
+        with pytest.raises(ValueError):
+            await read({**args, "row_key_columns": 1})
+        assert calls == ["skill"]
+    for invalid in ({"expected_csv": {**ref, "has_header": "true"}}, {"text_rows": True},
+                    {"expected_csv": {**ref, "path": "../menu.csv"}},
+                    {"expected_rows": [["Tea, 🍋", "90 ml", "from £18"]]}, {"compare_rows_to": args["ids"]}):
+        calls.clear()
+        with pytest.raises(ValueError):
+            await read({**args, **invalid})
+        assert not calls
+
+
 async def test_long_row_review_preserves_pairs_and_rejects_edits_between_pages(monkeypatch):
     from ComfyArt.api.mcp import _payload_to_content
     from ComfyArt.bot._cli_common import TOOL_RESULT_CAP
