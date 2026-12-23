@@ -104,6 +104,21 @@ async function main() {
   }
   out.caseDistinctPacks = caseDistinctPacks
 
+  // A display name can repeat or even equal a different installation's id.
+  await S.saveSkill({ id: 'proof-alias', name: 'print-proof', instructions: 'Alias', custom: true })
+  for (const args of [
+    { action: 'read', name, path: relativePath },
+    { action: 'resources', name: 'CASE STUDY' },
+    { action: 'read', name: 'print-proof' },
+  ]) {
+    const result = await safe(() => S.skillTool(args)) as { error?: string }
+    if (!result.error?.includes('Ambiguous skill name') || !result.error.includes('exact id')) {
+      throw new Error('Ambiguous package reads must request an exact id')
+    }
+  }
+  const pinned = await S.skillTool({ action: 'read', id: 'print-proof', path: relativePath }) as { content: string }
+  if (pinned.content !== 'Cobalt ink') throw new Error('The exact id must still address the first package')
+
   console.log(JSON.stringify(out))
 }
 main()

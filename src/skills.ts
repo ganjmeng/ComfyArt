@@ -1562,13 +1562,19 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   // never the agent's own read by id or name.
   // A display name may also be another installation's id. Never let it redirect a pinned read.
   const folders = await installedSkillFolders()
-  let [skill] = await loadSkillDefinitions(folders, [key])
+  let skill = id.trim() ? (await loadSkillDefinitions(folders, [key]))[0] : undefined
   if (!skill) {
     const skills = await loadSkillDefinitions(folders)
     const norm = (v: string) => v.trim().toLowerCase()
     const folded = norm(key)
-    const match = skills.find((s) => s.name === key)
-      ?? skills.find((s) => folded === norm(s.id) || folded === norm(s.name))
+    // A second ZIP can use the same title and relative file paths. Never
+    // choose its design brief by installation order. Keep exact case first.
+    const exact = skills.filter((s) => s.id === key || s.name === key)
+    const matches = exact.length ? exact : skills.filter((s) => norm(s.id) === folded || norm(s.name) === folded)
+    if (matches.length > 1) {
+      throw new Error('Ambiguous skill name. Use skill action="list" with query to find the intended installed id, then retry by exact id.')
+    }
+    const [match] = matches
     if (!match) {
       throw new Error(`unknown skill ${JSON.stringify(id || args.name)} — use skill action="list" with query to find an installed id`)
     }
