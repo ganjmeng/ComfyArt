@@ -471,6 +471,41 @@ async def test_canvas_review_preserves_one_pixel_color_in_small_previews(monkeyp
                 assert image.getpixel((17, 30)) == pytest.approx((224, 45, 100), abs=25)
 
 
+@pytest.mark.parametrize(
+    "fmt,orientation,size,red_at,blue_at,background_at",
+    [
+        ("JPEG", 6, (48, 64), (35, 16), (11, 48), (23, 32)),
+        ("PNG", 2, (64, 48), (47, 12), (15, 36), (31, 24)),
+    ],
+)
+def test_planner_orientation(fmt, orientation, size, red_at, blue_at, background_at):
+    import base64
+    from io import BytesIO
+
+    from PIL import Image, ImageDraw
+
+    background = (229, 229, 229)
+    red, blue = (230, 30, 40), (25, 65, 230)
+    transparent = fmt == "PNG"
+    image = Image.new("RGBA" if transparent else "RGB", (64, 48),
+                      (0, 255, 0, 0) if transparent else background)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((8, 4, 24, 20), fill=red)
+    draw.rectangle((40, 28, 56, 44), fill=blue)
+    exif = Image.Exif()
+    exif[274] = orientation
+    source = BytesIO()
+    image.save(source, fmt, exif=exif)
+
+    encoded = base64.b64encode(source.getvalue()).decode("ascii")
+    url = local_llm.planner_image_url(f"data:image/{fmt.lower()};base64,{encoded}")
+    assert url.startswith("data:image/jpeg;base64,")
+    with Image.open(BytesIO(base64.b64decode(url.split(",", 1)[1]))) as preview:
+        assert preview.size == size
+        for point, color in ((red_at, red), (blue_at, blue), (background_at, background)):
+            assert preview.getpixel(point) == pytest.approx(color, abs=18)
+
+
 async def test_dual_scale_review_uses_one_canvas_snapshot(monkeypatch):
     import base64
     import io

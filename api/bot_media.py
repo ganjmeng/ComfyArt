@@ -133,8 +133,14 @@ class ImageUnreadable(Exception):
 
 
 def _encode_planner(im: Image.Image, *, full_chroma: bool = False) -> dict:
+    from PIL import ImageOps
+
     frame = im.convert("RGB")
     frame.thumbnail((PLANNER_LONG_EDGE, PLANNER_LONG_EDGE))
+    # Match the displayed reference. Rotate only the bounded preview, never
+    # allocate a second full-resolution copy just to apply EXIF orientation.
+    if frame.getexif().get(274, 1) in range(2, 9):
+        frame = ImageOps.exif_transpose(frame)
     width, height = frame.size
     buf = io.BytesIO()
     frame.save(buf, "JPEG", quality=PLANNER_JPEG_QUALITY, subsampling=0 if full_chroma else -1)
@@ -186,6 +192,9 @@ def planner_jpeg(data: bytes, *, canvas_preview: bool = False) -> dict:
                         rgba = im if im.mode == "RGBA" else im.convert("RGBA")
                         frame = Image.new("RGB", im.size, "#e5e5e5")
                         frame.paste(rgba, mask=rgba)
+                        # Compositing on a new background drops the source metadata.
+                        if "exif" in im.info:
+                            frame.info["exif"] = im.info["exif"]
                     long_edge = max(im.size)
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))
