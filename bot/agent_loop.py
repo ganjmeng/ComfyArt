@@ -649,6 +649,26 @@ def _csv_recheck(groups, folded, active_skill):
             return index, [group[0], {**group[1], "content": json.dumps(note)}]
 
 
+_PAGE_LINE = "- place_html: "
+
+
+def _page_receipt(content):
+    result = _parse_json(content) or {}
+    sid = result.get("id")
+    if ("error" in result or result.get("status") not in (None, "ok", "success")
+            or result.get("success") is False or result.get("ok") is False
+            or not isinstance(sid, str) or not re.fullmatch(r"shape:[a-zA-Z0-9_-]{1,128}", sid)):
+        return {"omitted": "Placement unconfirmed. Inspect the canvas before retrying."}
+    pending = {key: True for key in ("navigation_unverified", "tables_unverified", "copy_unverified") if key in result}
+    return {"id": sid, **pending, "omitted": "Recheck the current page before using it."}
+
+
+def _page_history(content):
+    # This summary has user role. Keep neither markup nor a stale approval.
+    receipt = _page_receipt(content)
+    return _PAGE_LINE + json.dumps(receipt, separators=(",", ":"))
+
+
 def _summary_parts(groups, previous):
     previous_lines = [line for summary in previous for line in summary["content"].partition("\n")[2].split("\n")]
     answers = [line for line in previous_lines if line.startswith(_ASK_ANSWER_LINE)]
@@ -658,6 +678,7 @@ def _summary_parts(groups, previous):
         skill_reads = set()
         skill_saves = set()
         row_checks = set()
+        pages = set()
         for m in _hide_unanswered_ask_choices(list(g)):
             if m.get("role") == "assistant":
                 for tc in m.get("tool_calls") or []:
@@ -667,6 +688,10 @@ def _summary_parts(groups, previous):
                         asks[tc["id"]] = fn
                         lines.append("- ask_user")
                     else:
+                        if name == "place_html":
+                            if tc.get("id"):
+                                pages.add(tc["id"])
+                            continue
                         # Never promote cell text or a partial source binding into the user summary.
                         if _row_check(fn):
                             if tc.get("id"):
@@ -692,6 +717,9 @@ def _summary_parts(groups, previous):
                 ask = asks.get(m.get("tool_call_id"))
                 if ask:
                     answers.extend(_summarize_ask_answers(ask, c))
+                    continue
+                if m.get("tool_call_id") in pages:
+                    lines.append(_page_history(m.get("content")))
                     continue
                 if m.get("tool_call_id") in row_checks:
                     continue
@@ -790,7 +818,7 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
     for line in reversed(lines):
         size = text_tokens(line + "\n")
         if size > cap:
-            if not kept:
+            if not kept and not line.startswith(_PAGE_LINE):
                 kept.append(truncate_to_tokens(line, cap))
             break
         kept.append(line)
@@ -1005,12 +1033,28 @@ def _answered_card(group):
     return isinstance(content, str) and bool(_summarize_ask_answers(calls[0]["function"], content))
 
 
+def _omit_placed_html(group):
+    """Only compact answered calls in the model history. Keep parallel results intact."""
+    answered = {m.get("tool_call_id") for m in group[1:] if m.get("role") == "tool"}
+    calls = []
+    for call in group[0].get("tool_calls") or ():
+        fn = call.get("function") or {}
+        if fn.get("name") == "place_html" and call.get("id") and call["id"] in answered:
+            omitted = '{"omitted":"Page source omitted from history. Do not replay."}'
+            if len(str(fn.get("arguments") or "")) > len(omitted):
+                call = {**call, "function": {**fn, "arguments": omitted}}
+        calls.append(call)
+    return [{**group[0], "tool_calls": calls}, *group[1:]] if calls else group
+
+
 def _shorten_result(message, history=()):
     # The last batch may be too large even after folding everything else.
     # Match only this result's call, including in a batch with other tools.
     if message.get("role") == "tool" and (uid := message.get("tool_call_id")):
         batch = next((m for m in reversed(history) if m.get("role") == "assistant"), {})
         match = next((c.get("function") or {} for c in batch.get("tool_calls") or () if c.get("id") == uid), {})
+        if match.get("name") == "place_html":
+            return {**message, "content": json.dumps(_page_receipt(message["content"]), separators=(",", ":"))}
         if _row_check(match):
             return {**message, "content": json.dumps(_row_reminder(message))}
         if _skill_action(match) == "read":
@@ -1058,6 +1102,11 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
         if keep == 1 and room < 0 and _answered_card(recent[0]):
             keep = 0
             continue
+        # A self-contained page can exceed the entire window in the assistant
+        # arguments alone. Shortening the tool reply would lose the receipt.
+        if keep == 1 and room < answer_room:
+            tail = _omit_placed_html(recent[0])
+            room = limit - messages_tokens(head + tail, img)
         if room >= answer_room or keep <= 1:
             break
         keep -= 1
@@ -1136,14 +1185,19 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
     out = head + summary + tail
     # Still over (huge recent tool results): truncate the largest tool contents.
     guard = 0
+    exhausted = set()
     while messages_tokens(out, img) > limit and guard < 50:
         guard += 1
         idx = max((i for i, m in enumerate(out) if m.get("role") in ("tool", "user") and isinstance(m.get("content"), str)
-                   and i >= len(head) + len(summary) and text_tokens(m["content"]) > 60),
+                   and i not in exhausted and i >= len(head) + len(summary) and text_tokens(m["content"]) > 60),
                   key=lambda i: message_tokens(out[i], img), default=None)
         if idx is None:
             break
-        out[idx] = _shorten_result(out[idx], out[:idx])
+        shorter = _shorten_result(out[idx], out[:idx])
+        if message_tokens(shorter, img) >= message_tokens(out[idx], img):
+            # An atomic receipt may not shrink further. Try the next result.
+            exhausted.add(idx)
+        out[idx] = shorter
     # A tight refit must never leave a partial decision or a broken JSON binding.
     if summary and messages_tokens(out, img) > limit:
         room = limit - messages_tokens(head + out[len(head) + 1:], img)

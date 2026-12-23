@@ -537,3 +537,31 @@ def test_large_recent_row_result_omits_partial_values_in_a_parallel_step():
     assert changed and result[:2] == view
     assert "private-cell" not in str(result)
     assert "Recheck" in json.loads(result[-1]["content"])["omitted"]
+
+
+def test_large_web_page_keeps_its_receipt_without_promoting_html():
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
+    page = step("site", "place_html", {"html": "<p>draft-copy</p>" * 3000},
+                {"id": "shape:guide-2", "copy_unverified": "inspect-draft"})
+    other = step("parallel", "view_canvas", {}, {"width": 620})
+    batch = {**page[0], "tool_calls": page[0]["tool_calls"] + other[0]["tool_calls"]}
+    history = [{"role": "user", "content": "Publish a visitor guide"}] + [batch, other[1], page[1]]
+    indices = []
+    compact, changed = compress(history, window=3000, policy=policy, summary_indices=indices)
+    assert changed and messages_tokens(compact) <= 1800
+    assert "draft-copy" in str(history) and "draft-copy" not in str(compact)
+    assert compact[-2:] == history[-2:] and compact[1]["tool_calls"][1] == batch["tool_calls"][1]
+
+    oversized = step("long", "place_html", {"html": "story " * 5000},
+                     {"id": "shape:long", "detail": "draft-copy " * 5000, "tables_unverified": True})
+    reduced, _ = compress(history[:1] + oversized, window=3000, policy=policy)
+    receipt = json.loads(reduced[-1]["content"])
+    assert receipt["id"] == "shape:long" and receipt["tables_unverified"] and "detail" not in receipt
+
+    for source in (history, compact):
+        indices = []
+        recent = step("scan", "get_canvas", {}, {"note": "scan " * 4000}) + other
+        folded, _ = compress(source + recent, window=3000, policy=policy, summary_indices=indices)
+        summary = folded[indices[0]]["content"]
+        assert "shape:guide-2" in summary and "copy_unverified" in summary
+        assert "draft-copy" not in summary and "inspect-draft" not in summary
