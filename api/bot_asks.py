@@ -175,6 +175,18 @@ def _store_delete(ask_id: str) -> None:
         log.warning("ask store delete failed for %s: %s", ask_id, e)
 
 
+def _batch_thumbnails(urls: list, shapes: object, observed: dict[str, str]) -> dict[str, str]:
+    """Only pair a complete batch with a one-to-one source match, never by order."""
+    if (len(urls) < 2 or not isinstance(shapes, list) or len(shapes) != len(urls)
+            or not all(isinstance(url, str) and url for url in urls)
+            or not all(valid_option_shape(sid) for sid in shapes)):
+        return {}
+    by_url = {observed[sid]: sid for sid in shapes if sid in observed}
+    if len(by_url) != len(urls) or by_url.keys() != set(urls):
+        return {}
+    return by_url
+
+
 def pin_option_shapes(spec: dict, blocks: list[dict]) -> None:
     """Bind ordinary thumbnails to unambiguous placements before persisting the card."""
     questions = [q for q in spec.get("questions", []) if not q.get("collect_option_reasons")]
@@ -187,15 +199,28 @@ def pin_option_shapes(spec: dict, blocks: list[dict]) -> None:
     candidates: dict[str, set[str]] = {}
     deleted = set()
     sources: dict[str, set[str]] = {}
-    for block in blocks:
+    # Only observations made after delivery can resolve its shape ids.
+    observed: dict[str, str] = {}
+    for block in reversed(blocks):
         if (not isinstance(block, dict) or block.get("type") != "tool_result"
                 or block.get("status") not in (None, "success", "done", "ok")):
             continue
         name = _tool_base(str(block.get("name") or ""))
-        if name not in ("wait_generation", "delete_shapes"):
+        if name not in ("wait_generation", "delete_shapes", "get_canvas"):
             continue
         data = _json_obj(str(block.get("text") or "")) or {}
         if data.get("error") or data.get("cancelled") or data.get("success") is False:
+            continue
+        if (name == "get_canvas" and data.get("status") in (None, "ok", "done", "success")
+                and isinstance(data.get("shapes"), list)):
+            for layer in data["shapes"]:
+                if not isinstance(layer, dict) or not valid_option_shape(layer.get("id")):
+                    continue
+                sid = layer["id"]
+                url = layer.get("url") if layer.get("type") == "image" else None
+                # Conflicting observations are not proof of identity.
+                if not isinstance(url, str) or observed.setdefault(sid, url) != url:
+                    observed[sid] = ""
             continue
         if (name == "delete_shapes" and data.get("status") in (None, "ok", "done", "success")
                 and isinstance(data.get("deleted"), list)):
@@ -211,9 +236,14 @@ def pin_option_shapes(spec: dict, blocks: list[dict]) -> None:
             if not isinstance(urls, list):
                 continue
             # The editor finds shapes by source. Batch arrays have no positional contract.
-            shape = shapes[0] if len(urls) == 1 and isinstance(shapes, list) and len(shapes) == 1 else None
+            count = row.get("delivered")
+            if count is not None and (type(count) is not int or count != len(urls)):
+                continue
+            batch = _batch_thumbnails(urls, shapes, observed)
+            single = len(urls) == 1 and isinstance(shapes, list) and len(shapes) == 1
             for url in urls:
                 if isinstance(url, str):
+                    shape = shapes[0] if single else batch.get(url)
                     if isinstance(shape, str):
                         sources.setdefault(shape, set()).add(url)
                     if url in wanted:

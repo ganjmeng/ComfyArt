@@ -143,6 +143,34 @@ def test_thumbnail_selection_survives_summary_and_history():
     assert "/api/view" not in json.dumps([line, replay, result])
 
 
+def test_batch_thumbnail_uses_later_canvas_sources_instead_of_the_first_shape():
+    from ComfyArt.api.mcp_tools.bot_tools import question_result
+    from ComfyArt.bot.generation_bind import annotate_wait_generation_results
+
+    options = [{"id": i, "label": i, "image_url": f"/api/view?filename={i}.png"} for i in ("red", "blue")]
+    urls = [o["image_url"] for o in options]
+    row = {"id": "shape:holder", "status": "done", "urls": urls, "shapes": ["shape:x", "shape:y"]}
+    payload = annotate_wait_generation_results({"results": [row]}, [])
+    assert "shape_id" not in row
+    wait = {"type": "tool_result", "name": "wait_generation", "text": json.dumps(payload)}
+    layers = [{"id": "shape:x", "type": "image", "url": urls[1]},
+              {"id": "shape:y", "type": "image", "url": urls[0]}]
+
+    def canvas(items):
+        return {"type": "tool_result", "name": "get_canvas", "text": json.dumps({"shapes": items})}
+
+    def selected(blocks):
+        spec = bot_asks.validate_spec({"prompt": "Pick a cover", "options": options})
+        bot_asks.pin_option_shapes(spec, blocks)
+        return question_result(spec, {"status": "answered", "selected": ["blue"]}, "").get("selected_images")
+
+    assert [item["shape_id"] for item in selected([wait, canvas(layers)])] == ["shape:x"]
+    assert not selected([canvas(layers), wait])
+    assert not selected([wait, canvas(layers[:1])])
+    assert not selected([wait, canvas([layers[0], dict(layers[1], url=urls[1])])])
+    assert not selected([wait, canvas(layers), canvas([dict(layers[0], url=urls[0])])])
+
+
 def test_ambiguous_thumbnails_never_guess_a_reference():
     urls = ["board", "board", "batch", "copy", "removed", "unknown"]
     options = [{"id": str(i), "label": str(i), "image_url": url, "shape_id": "shape:forged"}

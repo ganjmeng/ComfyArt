@@ -125,16 +125,15 @@ def annotate_wait_generation_results(payload: dict, blocks: list[dict]) -> dict:
         label = meta.get("label") or item.get("label") or ""
         if label:
             item["label"] = label
-        shapes = item.get("shapes")
-        shape_id = item.get("shape_id") or ""
-        if not shape_id:
-            ids = _shape_ids(shapes)
-            if ids:
-                shape_id = ids[0]
-            elif isinstance(shapes, list) and shapes and isinstance(shapes[0], str):
-                shape_id = shapes[0]
-        if shape_id:
-            item["shape_id"] = str(shape_id)
+        # A batch has no canonical first shape. Leave the full result lists
+        # intact for matching against a later get_canvas observation.
+        ids = _shape_ids(item.get("shapes"))
+        urls = item.get("urls")
+        count = item.get("delivered")
+        if (not item.get("shape_id") and len(ids) == 1
+                and (urls is None or (isinstance(urls, list) and len(urls) == 1))
+                and (count is None or (type(count) is int and count == 1))):
+            item["shape_id"] = ids[0]
     return payload
 
 
