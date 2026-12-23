@@ -996,9 +996,7 @@ def _export_check(native_goal, exports, required, canvas_export_revisions, unava
 
 
 def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Optional[set], *, paired: bool = False) -> SelfCheck:
-    from .local_llm import (
-        _SHAPE_TYPE, _deleted_shape_ids, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks,
-    )
+    from .local_llm import _SHAPE_TYPE, _json_obj, _shape_ids, _tool_base, turn_result_from_blocks
     if goal:
         planned = confirmed_plan_count(blocks, goal.kind)
         if planned > goal.count:
@@ -1062,12 +1060,7 @@ def _generation_check(goal: Optional[Goal], blocks: list[dict], canvas_ids: Opti
             continue
         if not isinstance(data, dict):
             continue
-        if name == "delete_shapes":
-            # A later read can fail. Do not fall back to a placement we know was removed.
-            for sid in _deleted_shape_ids(b, data):
-                html_ids.pop(sid, None)
-                paired_ids.pop(sid, None)
-        elif name == "add_text" and goal.kind == "text" and data.get("id"):
+        if name == "add_text" and goal.kind == "text" and data.get("id"):
             text_out += 1
         elif name == "place_html" and goal.kind == "html" and not data.get("error"):
             sid = data.get("id")

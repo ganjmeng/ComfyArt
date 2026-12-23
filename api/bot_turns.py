@@ -11,7 +11,7 @@ from server import PromptServer
 from ..bot import BotEvent, TurnHandle, TurnRequest, get_provider
 from ..bot.local_llm import (
     ask_card_lang, is_english_skill_first_prefix, localize_first_sentence,
-    turn_result_from_blocks,
+    remaining_shape_ids, turn_result_from_blocks,
 )
 from ..bot._cli_common import resolve_comfy_mcp_argv
 from ..bot.agent_host import COMFY_MCP_ALLOWED_TOOLS
@@ -590,7 +590,9 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
                                  if b.get("type") == "text" else b) for b in state.blocks]
         elif goal_text:
             already = bool(error) and any(k in error for k in ("目标核对未通过", "Goal check failed"))
-            state.blocks, self_check_info = _sc.apply_to_blocks(goal_text, state.blocks, lang, note=not already)
+            state.blocks, self_check_info = _sc.apply_to_blocks(
+                goal_text, state.blocks, lang, canvas_ids=remaining_shape_ids(state.blocks), note=not already,
+            )
         if self_check_info.get("self_check") == "fail" and error:
             error = _sc.scrub_done_claims(error)
     if error:

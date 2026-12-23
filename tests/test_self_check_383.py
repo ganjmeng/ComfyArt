@@ -5,6 +5,7 @@ import json
 
 import pytest
 
+from ComfyArt.bot.agent_loop import _check_delivery
 from ComfyArt.bot.self_check import apply_to_blocks, check, parse_goal, scrub_done_claims
 
 DONE_WORDS = ("完成", "已完成", "Done")
@@ -74,10 +75,10 @@ def test_deleted_html_is_not_a_delivery_when_canvas_read_fails():
     brief = "Deliver only HTML"
     old = receipt("place_html", id="shape:old")
     remove = receipt("mcp__comfyart__delete_shapes", deleted=["shape:old"])
-    assert check(brief, [old, remove]).missing == 1
-    assert check(brief, [old, dict(remove, status="error")]).passed
+    assert _check_delivery(brief, [old, remove]).missing == 1
+    assert _check_delivery(brief, [old, dict(remove, status="error")]).passed
     revised = [old, receipt("place_html", id="shape:new"), remove]
-    assert check(brief, revised).placed_ids == ["shape:new"]
+    assert _check_delivery(brief, revised).placed_ids == ["shape:new"]
     assert [s["id"] for s in turn_result_from_blocks(revised)["shapes"]] == ["shape:new"]
 
 
@@ -235,7 +236,7 @@ def test_still_and_video_delivery(brief):
     sc = check(brief, both, ids(1) | {"shape:v"})
     assert sc.passed and sc.generated == 1 and sc.to_dict()["by_kind"]["video"]["placed_ids"] == ["shape:v"]
     removed = {"type": "tool_result", "name": "delete_shapes", "text": '{"deleted":["shape:v"]}'}
-    assert check(brief, both + [removed]).missing == 1
+    assert _check_delivery(brief, both + [removed]).missing == 1
 
 
 def test_single_output_video_and_cover():

@@ -1843,6 +1843,17 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
     return {"shapes": list(shapes.values()), "failures": failures}
 
 
+def remaining_shape_ids(blocks: list[dict]) -> Optional[set[str]]:
+    """Restrict receipt-only checks after a delete. None leaves ordinary turns unchanged."""
+    for block in blocks or []:
+        if (isinstance(block, dict) and block.get("type") == "tool_result"
+                and _tool_base(str(block.get("name") or "")) == "delete_shapes"
+                and _deleted_shape_ids(block, _json_obj(str(block.get("text") or "")) or {})):
+            record = turn_result_from_blocks(blocks) or {}
+            return {shape["id"] for shape in record.get("shapes", [])}
+    return None
+
+
 def _result_suffix(result: Optional[dict]) -> str:
     if not isinstance(result, dict):
         return ""

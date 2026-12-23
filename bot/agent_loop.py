@@ -1102,7 +1102,13 @@ def _separate_png_count(text: str) -> int:
 
 
 def _check_delivery(text, blocks, canvas_ids=None, **evidence) -> sc_mod.SelfCheck:
-    check = sc_mod.check(text, blocks, canvas_ids, **evidence)
+    from .local_llm import remaining_shape_ids
+
+    # A live read is authoritative. If it fails, don't count a deleted draft.
+    candidates = remaining_shape_ids(blocks) if canvas_ids is None else canvas_ids
+    check = sc_mod.check(text, blocks, candidates, **evidence)
+    if canvas_ids is None and not check.from_native_export:
+        check.canvas_checked = False
     if not check.from_native_export or not check.goal:
         return check
     if not check.goal.reviewed:
