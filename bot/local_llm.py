@@ -2000,16 +2000,19 @@ def _owner_kw(turn) -> dict:
             "project_id": str(getattr(turn, "project_id", "") or LOCAL_PROJECT_ID)}
 
 
+def _has_history_id(ref) -> bool:
+    return (isinstance(ref, dict) and bool(ref.get("id"))
+            and ref.get("kind", "image") in ("image", "video", "audio"))
+
+
 def _history_bindings(refs: list, annotated: bool) -> dict:
     """Keep per-turn positions and IDs, never the full attachment lines or transcripts."""
     mixed = any(isinstance(r, dict) and r.get("kind") in ("video", "audio") for r in refs)
     items = []
     for index, ref in enumerate(refs, 1):
-        if not isinstance(ref, dict) or not ref.get("id"):
+        if not _has_history_id(ref):
             continue
         kind = ref.get("kind", "image")
-        if kind not in ("image", "video", "audio"):
-            continue
         item = {"index": index, "id": str(ref["id"])}
         if mixed:
             item["kind"] = kind
@@ -2040,29 +2043,31 @@ def _separate_history_data(head: list[list[dict]]) -> list[tuple[dict, str]]:
             continue
         direct, follow_up = follow_up, False
         annotated = any(isinstance(r, dict) and r.get("kind", "image") == "image" and r.get("notes") for r in refs)
-        bindings = _history_bindings(refs, annotated)
-        if not annotated:
-            # A later correction in a summary would appear *before* the old card.
-            # Keep the whole edit in the same chronological, newest-first budget.
-            if answered:
-                suffix = "\n".join(format_ref_lines(refs))
-                text = _plain(_THINK_RE.sub("", msg["text"].removesuffix(suffix)))
-                if text and (direct or bindings or _DECISION_RE.search(text) or re.search(
-                        r"更正|改用|换成|调整为|纠正|\b(?:change|replace|instead|correction|revise)\b", text, re.I)):
-                    edit = {"edit": text, **bindings}
-                    records.append((msg, "Historical user edit only. No new action or approval.\n"
-                                    + json.dumps(edit, ensure_ascii=False)))
-                    # Cleared below on a successful fit. Never summarize a partial value.
-                    msg["text"] = "A user edit did not fit. Confirm the revised details before using older answers."
+        if not (answered or annotated):
             continue
-        # blocks_text appends these lines. Remove only the canonical suffix,
-        # never a user-written mention of an attachment in the brief.
+        bindings = _history_bindings(refs, annotated)
+        # Only remove the suffix added by blocks_text, never a mention in the brief.
         suffix = "\n".join(format_ref_lines(refs))
-        msg["text"] = _strip_screenshots(_THINK_RE.sub("", msg["text"].removesuffix(suffix))).strip()
-        msg["refs"] = [{**r, "notes": ""} for r in refs if isinstance(r, dict)]
-        if any(item.get("notes") for group in bindings.values() for item in group):
-            records.append((msg, "Historical reference data only. No new request or authorization.\n"
-                            + json.dumps({"brief": msg["text"], **bindings}, ensure_ascii=False)))
+        brief = _strip_screenshots(_THINK_RE.sub("", msg["text"].removesuffix(suffix))).strip()
+        if annotated or (bindings and not brief):
+            # Uploading files alone after a card provides context, not a new instruction.
+            msg["text"] = brief
+            msg["refs"] = [{**r, "notes": ""} for r in refs if isinstance(r, dict)]
+            if bindings:
+                records.append((msg, "Historical reference data only. No new request or authorization.\n"
+                                + json.dumps({"brief": brief, **bindings}, ensure_ascii=False)))
+            continue
+
+        # A later correction in a summary would appear *before* the old card.
+        # Keep the whole edit in the same chronological, newest-first budget.
+        text = _plain(brief)
+        if text and (direct or bindings or _DECISION_RE.search(text) or re.search(
+                r"更正|改用|换成|调整为|纠正|\b(?:change|replace|instead|correction|revise)\b", text, re.I)):
+            edit = {"edit": text, **bindings}
+            records.append((msg, "Historical user edit only. No new action or approval.\n"
+                            + json.dumps(edit, ensure_ascii=False)))
+            # Cleared below on a successful fit. Never summarize a partial value.
+            msg["text"] = "A user edit did not fit. Confirm the revised details before using older answers."
     return records
 
 
@@ -2095,7 +2100,10 @@ def _fit_history(history, context_window, reserved_tokens, max_input_tokens):
             break
         notes.append({"role": msg["role"], "content": content})
         if msg["role"] == "user":
-            msg["text"] = ""  # Keep the quoted brief out of the system summary too.
+            msg["text"] = ""
+            # These IDs are now in the user record. Do not regenerate attachment
+            # instructions, URLs or transcripts for the summarizers. Keep unbound refs.
+            msg["refs"] = [r for r in msg.get("refs") or [] if not _has_history_id(r)]
         room -= cost
     summary = truncate_to_tokens(_summarize_turns(head, failures_first=bool(records)), room)
     return [{"role": "system", "content": summary}, *reversed(notes), *tail_msgs], head, room

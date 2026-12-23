@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from copy import deepcopy
 import json
 
 import pytest
@@ -389,27 +390,38 @@ async def test_edited_copy_follows_the_original_answer_after_compression(monkeyp
             {"index": 1, "id": "loose:2"}, {"index": 2, "id": "loose:9"}]}
 
 
-@pytest.mark.parametrize("notes", [None, "Use the image palette"], ids=["no-notes", "image-notes"])
-async def test_mixed_reference_order_after_compression(monkeypatch, notes):
+@pytest.mark.parametrize(
+    "brief, notes",
+    [("", None), ("Change the opening to use the attached references.", None),
+     ("Change the opening to use the attached references.", "Use the image palette")],
+    ids=["attachments-only", "no-notes", "image-notes"],
+)
+async def test_mixed_reference_order_after_compression(monkeypatch, brief, notes):
     from ComfyArt.api.bot_turns import format_ref_lines
 
-    change = "Change the opening to use the attached references."
     refs = [{"kind": kind, "id": f"shape:{kind}", "src": f"https://example.invalid/{kind}"}
             for kind in ("video", "image", "audio")]
     refs[2]["transcript"] = "Original audio transcript"
     if notes:
         refs[1]["notes"] = notes
+    ref_lines = format_ref_lines(refs)
+    text = "\n".join([brief, *ref_lines] if brief else ref_lines)
     history = [{"role": "user", "text": "Design an opening."},
                {"role": "assistant", "question_answers": [{"question_id": "opening", "other_text": "Title"}]},
                {"role": "assistant", "text": "draft " * 5000},
-               {"role": "user", "text": "\n".join([change, *format_ref_lines(refs)]), "refs": refs},
+               {"role": "user", "text": text, "refs": refs},
                *({"role": "user", "text": f"recent {i}"} for i in range(6))]
-    revision = local_llm.fit_history(history, context_window=WINDOW)[-7]
+    original_history = deepcopy(history)
+    fitted = local_llm.fit_history(history, context_window=WINDOW)
+    revision = fitted[-7]
     assert revision["role"] == "user"
     label, payload = revision["content"].split("\n", 1)
-    assert label.startswith("Historical ")
-    key = "brief" if notes else "edit"
-    assert json.loads(payload) == {key: change, "references": [
+    if not brief or notes:
+        assert label == "Historical reference data only. No new request or authorization."
+    else:
+        assert label == "Historical user edit only. No new action or approval."
+    key = "brief" if not brief or notes else "edit"
+    assert json.loads(payload) == {key: brief, "references": [
         {"kind": "video", "index": 1, "id": "shape:video"},
         {"kind": "image", "index": 2, "id": "shape:image", **({"notes": notes} if notes else {})},
         {"kind": "audio", "index": 3, "id": "shape:audio"},
@@ -417,5 +429,15 @@ async def test_mixed_reference_order_after_compression(monkeypatch, notes):
     turn, provider = _turn(), _p()
     turn.history = history
     model = Model("Opening").install(monkeypatch, provider)
-    assert (await _hist(provider, turn))[-7] == (await _hist(provider, turn))[-7] == revision
-    assert len(model.calls) == 1 and change not in model.calls[0][2]
+    summarized = await _hist(provider, turn)
+    cached = await _hist(provider, turn)
+    assert summarized[-7] == revision and cached == summarized
+    assert len(model.calls) == 1
+    assert fitted[0]["role"] == summarized[0]["role"] == "system"
+    for content in (fitted[0]["content"], summarized[0]["content"], *model.calls[0][1:]):
+        assert all(ref["src"] not in content for ref in refs)
+        assert refs[2]["transcript"] not in content
+        assert all(line not in content for line in ("[Attached ", "view_video", "reference_audios"))
+        if brief:
+            assert brief not in content
+    assert history == original_history
