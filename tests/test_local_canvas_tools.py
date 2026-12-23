@@ -54,6 +54,24 @@ def _payload(data: dict) -> dict:
     return json.loads(_text(data))
 
 
+async def test_contain_requires_unambiguous_placement(monkeypatch):
+    args = dict(id="shape:ref", frame="shape:board", x=5, y=0, width=120, height=60, fit="contain")
+    bounds = dict(x=35, y=0, width=60, height=60)
+    calls = []
+
+    async def submit(action, fields, *_, **kwargs):
+        calls.append((action, fields))
+        return {"id": "shape:logo", "placed_bounds": bounds}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    place = canvas.TOOLS["place_image"]["handler"]
+    for conflict in ({"fit": "stretch"}, {"crop": {}}, {"keep_visible": {}}):
+        with pytest.raises(ValueError, match="fit=contain"):
+            await place({**args, **conflict})
+    assert (await place(args))["placed_bounds"] == bounds
+    assert calls == [("place_image", args)]
+
+
 async def test_keep_visible_rejects_clipped_detail_before_placement(monkeypatch):
     calls = []
 

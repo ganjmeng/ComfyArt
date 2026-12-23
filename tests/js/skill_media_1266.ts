@@ -162,6 +162,17 @@ async function main() {
   assert.equal(shapes.get(canvasCopy.id).props.assetId, shape.props.assetId)
   assert.equal(assets.size, 1)
 
+  // Fit the intact asset, not the visible half of its source layer.
+  const slot = { id, frame: frame.id, x: 8, y: 20, width: 90, height: 42, fit: 'contain' }
+  const fit = await place(slot)
+  const fitted = shapes.get(fit.id)
+  assert.deepEqual(fit, { id: fit.id, crop_width_px: 2, crop_height_px: 2, scale_x: 21, scale_y: 21,
+    placed_bounds: { x: 32, y: 20, width: 42, height: 42 } })
+  assert.deepEqual([fitted.x, fitted.y, fitted.props.w, fitted.props.h, fitted.props.crop], [32, 20, 42, 42, null])
+  assert.equal(fitted.props.assetId, shape.props.assetId)
+  await assert.rejects(place({ ...slot, crop: args.crop }), /fit=contain/)
+  shapes.delete(fit.id)
+
   // Both installations expose the same filename. Check the actual asset, including trimmed copies.
   let renderCalls = 0
   const lookupEditor = Object.assign({}, editor, {

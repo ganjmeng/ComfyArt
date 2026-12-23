@@ -83,14 +83,32 @@ function coverDetail(detail: Args, relativeAspect: number) {
 function imagePlacement(editor: Editor, args: Args, source: { w: number; h: number }) {
   const frame = typeof args.frame === 'string' ? editor.getShape(args.frame as TLShapeId) : undefined
   if (frame?.type !== 'frame') throw new Error('destination must be a frame')
-  const { x, y, width, height } = args
+  let { x, y, width, height } = args
   if (![x, y, width, height].every(Number.isFinite) || x < 0 || y < 0 || width <= 0 || height <= 0 ||
       x + width > frame.props.w || y + height > frame.props.h) {
     throw new Error('the destination rectangle must be inside the frame')
   }
+  // Full references use the slot as a maximum box. Leave the margins
+  // editable on the artboard instead of stretching or padding the asset.
+  const contain = args.fit === 'contain'
+  if (args.fit !== undefined) {
+    if (!contain || args.crop !== undefined || args.keep_visible !== undefined) {
+      throw new CanvasInputError('Use fit=contain alone, without crop or keep_visible')
+    }
+    const scale = Math.min(width / source.w, height / source.h)
+    const w = Math.min(width, source.w * scale)
+    const h = Math.min(height, source.h * scale)
+    if (![source.w, source.h, scale, w, h].every(n => Number.isFinite(n) && n > 0)) {
+      throw new CanvasInputError('Expected positive, finite image dimensions')
+    }
+    x += (width - w) / 2
+    y += (height - h) / 2
+    width = w
+    height = h
+  }
   const applied = args.crop === undefined && args.keep_visible !== undefined
     ? coverDetail(args.keep_visible, (width / height) / (source.w / source.h)) : undefined
-  const { left, top, right, bottom } = applied ?? args.crop ?? {}
+  const { left, top, right, bottom } = contain ? { left: 0, top: 0, right: 1, bottom: 1 } : applied ?? args.crop ?? {}
   if (![left, top, right, bottom].every(Number.isFinite) || left < 0 || top < 0 || right > 1 || bottom > 1 ||
       left >= right || top >= bottom) {
     throw new Error('crop must be ordered normalized bounds inside the original image')
@@ -110,7 +128,14 @@ function imagePlacement(editor: Editor, args: Args, source: { w: number; h: numb
     scale_y: Number((height / cropHeight).toPrecision(10)),
   }
   const valid = Object.values(metrics).every(value => Number.isFinite(value) && value > 0)
-  return { frame, x, y, props: { w: width, h: height, crop }, metrics: valid ? { ...metrics, ...(applied && { applied_crop: applied }) } : undefined }
+  return {
+    frame, x, y, props: { w: width, h: height, crop: contain ? null : crop },
+    metrics: valid ? {
+      ...metrics,
+      ...(applied && { applied_crop: applied }),
+      ...(contain && { placed_bounds: { x, y, width, height } }),
+    } : undefined,
+  }
 }
 
 function checkAttachedImage(args: Args, id: unknown) {

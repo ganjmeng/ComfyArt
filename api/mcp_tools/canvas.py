@@ -838,6 +838,9 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                         or len(set(ids)) != len(ids)):
                     raise ValueError("Use 1–12 distinct ids without spaces in each required_navigation list")
         detail = args.get("keep_visible") if action == "place_image" else None
+        if action == "place_image" and "fit" in args:
+            if args["fit"] != "contain" or "crop" in args or "keep_visible" in args:
+                raise ValueError("Use fit=contain alone, without crop or keep_visible")
         if action == "place_image" and "keep_visible" in args:
             _check_image_detail(args)
             if "crop" in args:
@@ -2377,15 +2380,19 @@ SPECS: dict[str, dict] = {
     "place_image": _tool(
         "Place a new editable copy of an image inside a frame without changing its source. "
         "Supply a canvas shape id, an attached image id (loose:N in this chat only), or skill_image {id, path} from skill(action='read', id, path), which also reports source_width and source_height. "
-        "x, y, width and height are frame-local canvas units. Crop uses normalized 0–1 bounds measured "
+        "x, y, width and height are frame-local canvas units. Use fit=contain alone to center the whole "
+        "source without distortion inside that box. Otherwise crop uses normalized 0–1 bounds measured "
         "on the original asset, even if already cropped. Supply crop, keep_visible or both. Use 0, 0, 1, 1 for the whole image. "
-        "Match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id. "
+        "For explicit crops, match the destination aspect ratio to the cropped image. No generation or upload. Returns the new shape id. "
         "When available, crop_width_px and crop_height_px estimate the crop from recorded asset dimensions "
         "(SVG preview only). scale_x and scale_y are canvas units per source pixel. Above 1, inspect detail "
         "at 1:1 before delivery. Enlarging adds no source detail.",
         {"id": {"type": "string", "description": "Canvas image shape id or attached image id such as loose:0. Never a URL."},
          "skill_image": _SKILL_IMAGE,
          "frame": _PLACE["frame"], **_REGION,
+         "fit": {"type": "string", "enum": ["contain"], "description":
+             "Keep the complete original image. Omit crop and keep_visible. Leaves unused space clear. "
+             "Returns placed_bounds with the actual frame-local x, y, width and height."},
          "crop": _IMAGE_BOUNDS,
          "keep_visible": {**_IMAGE_BOUNDS, "description":
              "Protected detail in normalized original bounds including desired padding. "
