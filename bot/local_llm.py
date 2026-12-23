@@ -640,7 +640,7 @@ def _canvas_page(text: str, offset: int) -> str | None:
     return out if len(out) <= TOOL_RESULT_CAP else None
 
 
-def _compact_wait_result(text: str) -> Optional[str]:
+def _compact_wait_result(text: str, *, final_lang: Optional[str] = None) -> Optional[str]:
     """Keep the whole batch parseable for model, placement and goal checks."""
     data = _json_obj(text)
     if not data or not isinstance(data.get("results"), list):
@@ -655,7 +655,65 @@ def _compact_wait_result(text: str) -> Optional[str]:
             del item["prompt"]
             item["prompt_omitted"] = True
     packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    return packed if len(packed) <= TOOL_RESULT_CAP else None
+    if len(packed) <= TOOL_RESULT_CAP:
+        return packed
+    if final_lang is None:
+        return None  # Let the hint builder withdraw optional review steps first.
+
+    return _bounded_wait_receipt(data, final_lang)
+
+
+def _bounded_wait_receipt(data: dict, lang: str) -> str:
+    """Reduce an already prompt-free receipt only after optional review steps have yielded."""
+    # A cut JSON prefix loses *every* placement in self_check. Keep whole records
+    # and do not enable automatic model fallback based on a reduced receipt.
+    for key in ("review_next", "review_remaining", "refs_hint", "review_hint"):
+        data.pop(key, None)
+    data["fallback_blocked"] = True
+
+    def encode(payload):
+        return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
+    packed = encode(data)
+    if len(packed) <= TOOL_RESULT_CAP:
+        return packed
+
+    # Keep the shortest preview links when possible. Never split a job's list
+    # or discard its only locator. The shapes remain available via get_canvas.
+    candidates = []
+    for row in data["results"]:
+        if (not isinstance(row, dict) or row.get("status") != "done" or row.get("placed") is not True
+                or row.get("error") or row.get("cancelled") or row.get("generation_succeeded") is False):
+            continue
+        shapes, urls = row.get("shapes"), row.get("urls")
+        if not (isinstance(shapes, list) and shapes and isinstance(urls, list) and urls
+                and all(isinstance(s, str) and re.fullmatch(r"shape:\S+", s) for s in shapes)
+                and all(isinstance(u, str) and u for u in urls)):
+            continue
+        saved = len(encode({"urls": urls})) - len(encode({"urls_omitted": len(urls)}))
+        if saved > 0:
+            candidates.append((saved, row))
+    zh = lang == "zh"
+    data["review_hint"] = (
+        "部分链接已省略。用 get_canvas 按图形 ID 只读核对，未预览的作品不要评价，不要重新生成。"
+        if zh else "Some links omitted. Check shape IDs with get_canvas. Do not describe unseen work or regenerate."
+    )
+    remaining = len(encode(data))
+    for saved, row in sorted(candidates, key=lambda pair: pair[0], reverse=True):
+        row["urls_omitted"] = len(row.pop("urls"))
+        remaining -= saved
+        if remaining <= TOOL_RESULT_CAP:
+            return encode(data)
+
+    # Do not turn an unrepresentable error, cancellation or batch into an
+    # apparent success. Never invent a synthetic result row for this summary.
+    note = (
+        "回执过长，交付未核实。用原任务 ID 分批调用 wait_generation，单条仍过长请用 get_canvas 核对，勿重新生成。"
+        if zh else "Receipt too long. Delivery unverified. Use wait_generation on smaller groups of original IDs. "
+        "For a single job check get_canvas. Do not resubmit."
+    )
+    return encode({"receipt_incomplete": True, "fallback_blocked": True,
+                   "results_omitted": len(data["results"]), "note": note})
 
 
 def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
@@ -667,7 +725,7 @@ def cap_tool_result(text: str, name: str, args: dict, lang: str) -> str:
     if len(text) <= TOOL_RESULT_CAP:
         return text
     if _tool_base(name) == "wait_generation":
-        packed = _compact_wait_result(text)
+        packed = _compact_wait_result(text, final_lang=lang)
         if packed is not None:
             return packed
     if _tool_base(name) == "get_canvas":
