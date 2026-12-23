@@ -660,6 +660,46 @@ async def test_blind_canvas_missing_image_raises_without_leaking_metadata(monkey
     assert "Do not cue the reader" not in str(exc.value)
 
 
+async def test_thumbnail_vision_separates_readbacks_and_preserves_source(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    source = Image.new("RGBA", (96, 64), "red")
+    frame = {"ids": ["shape:map"]}
+
+    async def render(action, options, *_, **kwargs):
+        assert options == frame
+        png = io.BytesIO()
+        source.save(png, "PNG")
+        return dict(png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    normal = dict(frame, thumbnail_only=True, thumbnail_width=96)
+    keys = {_view_canvas_key("view_canvas", normal)}
+    for mode, red in [("protanopia", (109, 95, 0)), ("deuteranopia", (163, 144, 0)), ("tritanopia", (255, 0, 15))]:
+        args = dict(normal, thumbnail_vision=mode)
+        key = _view_canvas_key("view_canvas", args)
+        assert key and key not in keys
+        keys.add(key)
+        receipt = await view(args)
+        preview, = receipt.pop("_images")
+        url = "data:image/png;base64," + preview["data"]
+        assert local_llm._valid_first_read(args, receipt, url)
+        assert not local_llm._valid_first_read(normal, receipt, url)
+        with Image.open(io.BytesIO(base64.b64decode(preview["data"]))) as image:
+            assert image.getpixel((0, 0)) == pytest.approx(red, abs=1)
+    assert source.getpixel((0, 0)) == (255, 0, 0, 255)
+    source.putpixel((0, 0), (0, 0, 0, 254))
+    with pytest.raises(ValueError, match="opaque"):
+        await view(args)
+    for change in ({"thumbnail_only": False}, {"thumbnail_vision": []}, {"thumbnail_vision": "other"},
+                   {"thumbnail_glare": True}, {"thumbnail_grayscale": True}):
+        with pytest.raises(ValueError, match="thumbnail_vision"):
+            await view({**args, **change})
+
+
 async def test_thumbnail_glare_is_a_separate_opaque_first_read(monkeypatch):
     import base64
     import io

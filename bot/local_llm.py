@@ -476,11 +476,12 @@ def _valid_first_read(args: dict, receipt: dict, image: str) -> bool:
             or not isinstance(info, dict) or not image.startswith("data:image/png;base64,")):
         return False
     try:
-        field, limit, gray, _, background, glare = thumbnail_request(args)
+        field, limit, gray, _, background, glare, vision = thumbnail_request(args)
         size = info.get("width"), info.get("height")
         if (not all(type(n) is int and 0 < n <= PLANNER_LONG_EDGE for n in size)
                 or (size[0] if field == "thumbnail_width" else max(size)) > limit
-                or info.keys() - {"width", "height", "grayscale", "glare", "background"}
+                or info.keys() - {"width", "height", "grayscale", "glare", "background", "vision"}
+                or info.get("vision") != vision or ("vision" in info and vision is None)
                 or info.get("glare", False) is not glare or info.get("grayscale", False) is not gray
                 or info.get("background") != background):
             return False
@@ -502,6 +503,7 @@ def _thumbnail_readback(args: dict, reply: dict, image: str):
     info = reply.get("thumbnail")
     if (not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str) or not ids[0].startswith("shape:")
             or reply.get("thumbnail_only") is not True or not isinstance(info, dict)
+            or info.get("vision") != args.get("thumbnail_vision")
             or info.get("glare", False) is not args.get("thumbnail_glare", False)
             or info.get("grayscale", False) is not args.get("thumbnail_grayscale", False)
             or not image.startswith("data:image/jpeg;base64,")):
