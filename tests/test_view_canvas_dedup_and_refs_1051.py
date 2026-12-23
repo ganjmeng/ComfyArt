@@ -706,6 +706,42 @@ async def test_thumbnail_glare_requires_both_requested_modes(monkeypatch):
     assert (await call(None, "unused", "view_canvas", args))[1]
 
 
+async def test_upload_preview_tracks_current_file_and_region(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+    from ComfyArt.api import bot_turns
+
+    alias = "loose:7"
+    upload = {alias: "/api/view?filename=first.png"}
+    monkeypatch.setattr(bot_turns, "loose_src_map", lambda *a, **kw: upload)
+    png = io.BytesIO()
+    Image.new("RGB", (96, 64), "blue").save(png, "PNG")
+
+    async def render(action, args, *_, **kw):
+        assert args["_attached_image"] == upload[alias]
+        return {"png": base64.b64encode(png.getvalue()).decode(), **echo}
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    rect = dict(x=4, y=0, width=96, height=64)
+    args = {"ids": [alias]}
+    first = dict(args, thumbnail_width=96, thumbnail_only=True)
+    detail = dict(args, crop=rect)
+    assert not any(_view_canvas_key("view_canvas", a) for a in (args, first, detail))
+    echo = {"id": alias}
+    assert (await view(args))["id"] == alias
+    upload[alias] = "/api/view?filename=second.png"
+    for echo in ({}, {"id": "loose:8"}, {"id": alias, "skill_image": {}}, {"id": alias, "crop": rect}):
+        with pytest.raises(ValueError, match="Unconfirmed upload"):
+            await view(first)
+    echo = dict(id=alias, crop=rect, width=96, height=64, source_width=100, source_height=64)
+    assert (await view(detail))["crop"] == rect
+    echo["crop"] = dict(rect, x=0)
+    with pytest.raises(ValueError, match="Unconfirmed upload crop"):
+        await view(detail)
+
+
 async def test_thumbnail_background_on_transparent_mark(monkeypatch):
     import base64
     import io
@@ -743,10 +779,11 @@ async def test_thumbnail_background_on_transparent_mark(monkeypatch):
     with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as image:
         assert image.getpixel((0, 0)) == (32, 255)
 
-    def key(color):
-        return _view_canvas_key("view_canvas", {**first, **loose, "thumbnail_background": color})
+    def appearance(color):
+        return canvas.thumbnail_request({**first, **loose, "thumbnail_background": color})
 
-    assert key("#10204a") == key("#10204A") != key("#ffffff")
+    assert appearance("#10204a") == appearance("#10204A") != appearance("#ffffff")
+    assert not _view_canvas_key("view_canvas", {**first, **loose})
     for extra in ({}, {"ids": ["shape:proof"]}, {**loose, "thumbnail_only": False},
                   {**loose, "thumbnail_background": "#abc"}, {**loose, "thumbnail_background": None}):
         with pytest.raises(ValueError, match="thumbnail_background"):

@@ -1195,8 +1195,6 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 if only:
                     raise ValueError("thumbnail_only requires preview pixels. Refresh the canvas.")
                 return result
-            if (background or glare) and "_attached_image" in args and result.get("id") != args["ids"][0]:
-                raise ValueError("Unconfirmed upload preview. Refresh the canvas.")
             pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], limit,
                                            field == "thumbnail_width", gray, only, background, glare)
             if pair:
@@ -1506,6 +1504,13 @@ async def _relay_run(action: str, args: dict, fallback_for: str, timeout: float)
         if choice.get("requested_model"):
             result["requested_model"] = choice["requested_model"]
             result["model_fallback_reason"] = choice["fallback_reason"]
+    # Check the upload before thumbnail_only strips source metadata.
+    if action == "view_canvas" and "_attached_image" in args and (result.get("png") or result.get("_images")):
+        if (result.get("id") != args["ids"][0] or "skill_image" in result
+                or ("crop" not in args and result.get("crop") is not None)):
+            raise ValueError("Unconfirmed upload preview. Refresh the canvas.")
+        if "crop" in args and not await asyncio.to_thread(read_crop_pixels, args, result, result.get("png")):
+            raise ValueError("Unconfirmed upload crop. Refresh the canvas and check source coordinates.")
     if action == "view_canvas" and "skill_image" in args:
         # Older clients ignore the new selector and render the page instead.
         if not isinstance(args["skill_image"], dict) or result.get("skill_image") != args["skill_image"]:

@@ -412,6 +412,9 @@ def _view_canvas_key(name: str, args: dict) -> str:
     # Installed files can change independently of the page, including under the same id and path.
     if isinstance(args, dict) and "skill_image" in args:
         return ""
+    # A later message can reuse an upload alias without changing the canvas.
+    if isinstance(ids, list) and any(isinstance(i, str) and i.startswith("loose:") for i in ids):
+        return ""
     if (isinstance(args, dict) and ("tile_crops" in args or "tile_width" in args)
             and args.get("contact_sheet") is not True):
         return ""
@@ -423,9 +426,6 @@ def _view_canvas_key(name: str, args: dict) -> str:
         except ValueError:
             return ""
     if isinstance(args, dict) and args.get("contact_sheet"):
-        # A later message can reuse an upload alias without changing the canvas.
-        if isinstance(ids, list) and any(isinstance(i, str) and i.startswith("loose:") for i in ids):
-            return ""
         limit = args.get("max_px", 1024)
         if type(limit) is not int or set(args) - {
             "ids", "max_px", "contact_sheet", "tile_crops", "tile_width", "thumbnail_grayscale", "thumbnail_only",
