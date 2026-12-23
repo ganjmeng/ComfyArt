@@ -660,6 +660,52 @@ async def test_blind_canvas_missing_image_raises_without_leaking_metadata(monkey
     assert "Do not cue the reader" not in str(exc.value)
 
 
+async def test_thumbnail_glare_is_a_separate_opaque_first_read(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    source = Image.new("RGBA", (96, 64), (0, 128, 255, 255))
+    frame = {"ids": ["shape:slide"]}
+
+    async def render(action, options, *_, **kwargs):
+        assert options == frame
+        png = io.BytesIO()
+        source.save(png, "PNG")
+        return dict(png=base64.b64encode(png.getvalue()).decode(), name="no hints")
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    normal = dict(frame, thumbnail_only=True, thumbnail_width=96)
+    glare = dict(normal, thumbnail_glare=True)
+    assert _view_canvas_key("view_canvas", glare) != _view_canvas_key("view_canvas", normal)
+    result = await view(glare)
+    preview, = result.pop("_images")
+    assert result == {"thumbnail_only": True, "thumbnail": {"width": 96, "height": 64, "glare": True}}
+    with Image.open(io.BytesIO(base64.b64decode(preview["data"]))) as image:
+        assert image.getpixel((0, 0)) == (62, 138, 255)
+    source.putpixel((0, 0), (0, 0, 0, 254))
+    with pytest.raises(ValueError, match="opaque"):
+        await view(glare)
+
+
+async def test_thumbnail_glare_requires_both_requested_modes(monkeypatch):
+    provider = LocalLlmProvider(base_url="http://127.0.0.1:1/v1")
+    info = {"glare": True}
+
+    async def relay(*_, **kwargs):
+        return {"result": {"content": [
+            {"type": "text", "text": json.dumps({"thumbnail_only": True, "thumbnail": info})},
+            {"type": "image", "data": "pixels"}]}}
+
+    monkeypatch.setattr(provider, "_request_auxiliary_json", relay)
+    args = dict(thumbnail_width=96, thumbnail_only=True, thumbnail_glare=True, thumbnail_grayscale=True)
+    call = provider._mcp_call_tool
+    assert not (await call(None, "unused", "view_canvas", args))[1]
+    info["grayscale"] = True
+    assert (await call(None, "unused", "view_canvas", args))[1]
+
+
 async def test_thumbnail_background_on_transparent_mark(monkeypatch):
     import base64
     import io

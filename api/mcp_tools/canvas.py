@@ -425,11 +425,14 @@ async def _contact_sheet(args, timeout):
     )
 
 
-def thumbnail_request(args: dict) -> tuple[str, int, bool, bool, str | None] | None:
+def thumbnail_request(args: dict) -> tuple[str, int, bool, bool, str | None, bool] | None:
     """Use the same size and color mode for rendering and preview reuse."""
     only = args.get("thumbnail_only", False)
     if type(only) is not bool:
         raise ValueError("thumbnail_only must be a boolean")
+    glare = args.get("thumbnail_glare", False)
+    if type(glare) is not bool or (glare and not only):
+        raise ValueError("Use boolean thumbnail_glare with thumbnail_only=true")
     gray = args.get("thumbnail_grayscale", False)
     if type(gray) is not bool:
         raise ValueError("thumbnail_grayscale must be a boolean")
@@ -456,10 +459,20 @@ def thumbnail_request(args: dict) -> tuple[str, int, bool, bool, str | None] | N
         raise ValueError(f"{field} must be an integer from 64 to 512")
     if "crop" in args or args.get("contact_sheet"):
         raise ValueError(f"Use {field} on a whole preview without crop or contact_sheet")
-    return field, limit, gray, only, background
+    return field, limit, gray, only, background, glare
 
 
-def _review_thumbnail(data: str, limit: int, by_width: bool, grayscale: bool, only: bool, background: str | None):
+def _glare_channel(code: int) -> int:
+    # Add ambient white equal to 5% of peak white in linear light and renormalize.
+    # Even black ends above the sRGB encoding curve's linear segment.
+    v = code / 255
+    linear = v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    washed = (linear + 0.05) / 1.05
+    return round(255 * (1.055 * washed ** (1 / 2.4) - 0.055))
+
+
+def _review_thumbnail(data: str, limit: int, by_width: bool, grayscale: bool, only: bool,
+                      background: str | None, glare: bool = False):
     """Downsample the assembled preview, never a separate canvas read or source asset."""
     with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
         if max(image.size) > 2048:
@@ -471,6 +484,8 @@ def _review_thumbnail(data: str, limit: int, by_width: bool, grayscale: bool, on
         if background:
             # Simulate the actual placement before resampling or discarding alpha in the planner JPEG.
             small = Image.alpha_composite(Image.new("RGBA", image.size, background), small)
+        if glare and small.getextrema()[3][0] != 255:
+            raise ValueError("Thumbnail glare needs an opaque design. Include the intended background first.")
         height = image.height if by_width else limit
         if only and by_width and not MCP_EXTERNAL.get():
             # Size once so the planner JPEG keeps the dimensions reported for a tall first read.
@@ -480,6 +495,9 @@ def _review_thumbnail(data: str, limit: int, by_width: bool, grayscale: bool, on
         info = {"width": small.width, "height": small.height}
         if background:
             info["background"] = background
+        if glare:
+            small = small.convert("RGB").point([_glare_channel(i) for i in range(256)] * 3)
+            info["glare"] = True
         if grayscale:
             small = small.convert("LA")  # Keep alpha, including at antialiased edges.
             info["grayscale"] = True
@@ -992,6 +1010,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if "skill_image" in args and "ids" in args and args.get("contact_sheet") is not True:
                 raise ValueError("Preview an installed skill_image alone, without ids")
             thumbnail = thumbnail_request(args)
+            args.pop("thumbnail_glare", None)
             args.pop("thumbnail_grayscale", None)
             args.pop("thumbnail_only", None)
             args.pop("thumbnail_background", None)
@@ -1142,15 +1161,15 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     or [layer.get("id") for layer in layers] != args["crop"]["check_ids"]):
                 raise ValueError("Layer crop checks unavailable. Refresh the editor and use one artboard.")
         if thumbnail:
-            field, limit, gray, only, background = thumbnail
+            field, limit, gray, only, background, glare = thumbnail
             if not result.get("_images"):
                 if only:
                     raise ValueError("thumbnail_only requires preview pixels. Refresh the canvas.")
                 return result
-            if background and "_attached_image" in args and result.get("id") != args["ids"][0]:
+            if (background or glare) and "_attached_image" in args and result.get("id") != args["ids"][0]:
                 raise ValueError("Unconfirmed upload preview. Refresh the canvas.")
             pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], limit,
-                                           field == "thumbnail_width", gray, only, background)
+                                           field == "thumbnail_width", gray, only, background, glare)
             if pair:
                 info, image = pair
                 if only:
@@ -2131,6 +2150,10 @@ SPECS: dict[str, dict] = {
          "thumbnail_background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description":
              "With thumbnail_only=true on a skill_image or one loose:N, composite transparency on this solid "
              "color before scaling and grayscale. Returns thumbnail.background. Opaque pixels stay opaque."},
+         "thumbnail_glare": {"type": "boolean", "description":
+             "With thumbnail_only=true, stress-test a dark silhouette or fine copy on an opaque composition. "
+             "Assume sRGB, add 5% ambient white in linear light and normalize. Returns thumbnail.glare=true. "
+             "Inspect the normal thumbnail separately. This is not a calibrated projector preview."},
          "thumbnail_grayscale": {"type": "boolean", "description":
              "With thumbnail_width or thumbnail_px, convert the thumbnail to grayscale even when already small. "
              "The overview stays in color unless omitted. Check for cues that rely on color alone."},

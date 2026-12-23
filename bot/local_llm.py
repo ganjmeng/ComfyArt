@@ -473,6 +473,7 @@ def _thumbnail_readback(args: dict, reply: dict, image: str):
     info = reply.get("thumbnail")
     if (not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str) or not ids[0].startswith("shape:")
             or reply.get("thumbnail_only") is not True or not isinstance(info, dict)
+            or info.get("glare", False) is not args.get("thumbnail_glare", False)
             or info.get("grayscale", False) is not args.get("thumbnail_grayscale", False)
             or not image.startswith("data:image/jpeg;base64,")):
         return None
@@ -2577,10 +2578,14 @@ class LocalLlmProvider(AgentProvider):
         if _tool_base(name) == "view_canvas" and arguments.get("thumbnail_only") is True:
             # An older relay may ignore the flag and send the overview first.
             receipt = _json_obj(text) or {}
+            info = receipt.get("thumbnail")
+            if (not isinstance(info, dict)
+                    or info.get("glare", False) is not arguments.get("thumbnail_glare", False)
+                    or info.get("grayscale", False) is not arguments.get("thumbnail_grayscale", False)):
+                return "[tool error] Thumbnail viewing conditions unconfirmed. Check the MCP server version.", []
             if "thumbnail_background" in arguments:
-                info = receipt.get("thumbnail")
                 color = arguments["thumbnail_background"]
-                if not isinstance(info, dict) or not isinstance(color, str) or info.get("background") != color.lower():
+                if not isinstance(color, str) or info.get("background") != color.lower():
                     return "[tool error] Thumbnail background unconfirmed. Check the MCP server version.", []
             if receipt.get("thumbnail_only") is not True or len(images) != 1:
                 return "[tool error] Thumbnail-only preview unavailable. Check the MCP server version.", []
