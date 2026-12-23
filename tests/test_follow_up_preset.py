@@ -98,3 +98,14 @@ async def test_style_only_template_survives_for_resend_without_becoming_a_plan(b
         assert chip.get("preset_id") == ("t2" if key == "t2" else None)
         assert "Keep both frames aligned." not in str(user["blocks"])
         assert agent_loop._selection_from_chat(chat["id"]) == (sid, "")
+
+
+def test_read_scopes_template_to_its_skill_even_when_another_id_is_supplied():
+    ctx = SimpleNamespace(current_skill="brand-identity-director", current_preset="geometric")
+    read = {"action": "read", "name": "Brand Identity", "preset": "pet"}
+    assert agent_loop.autofill_skill_read(ctx, "skill", read)["preset"] == "geometric"
+    other = {**read, "id": "motion-poster-generator"}
+    assert "preset" not in agent_loop.autofill_skill_read(ctx, "skill", other)
+    assert other["preset"] == "pet"
+    ctx.current_skill = "local-a"
+    assert "preset" not in agent_loop.autofill_skill_read(ctx, "skill", {"action": "read", "name": "local-b"})

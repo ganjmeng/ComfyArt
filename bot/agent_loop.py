@@ -267,19 +267,23 @@ def autofill_skill_read(ctx: Optional["RunContext"], name: str, args: dict) -> d
     preset is replaced, so a plaza default read cannot pull collection presets."""
     if ctx is None or name != "skill" or str(args.get("action") or "").lower() != "read":
         return args
-    want = str(getattr(ctx, "current_preset", "") or "").strip()
+    active = str(ctx.current_skill or "").strip()
+    target = str(args.get("id") or "").strip() or str(args.get("name") or "").strip()
+    want = str(getattr(ctx, "current_preset", "") or "").strip() if active else ""
+    if want and target and target != active:
+        # A secondary skill's default read must not expose collection dimensions.
+        # Compare known aliases, but never equate two unknown installed ids.
+        from .skill_output import resolve
+        owner = resolve(active)
+        if not owner or resolve(target) != owner:
+            want = ""
     out = dict(args)
-    changed = False
-    if str(out.get("preset") or "").strip() != want:
-        if want:
-            out["preset"] = want
-        else:
-            out.pop("preset", None)
-        changed = True
-    if not ctx.current_skill:
-        return out if changed else args
-    if str(out.get("id") or "").strip() or str(out.get("name") or "").strip():
-        return out if changed else args
+    if want:
+        out["preset"] = want
+    else:
+        out.pop("preset", None)
+    if not active or target:
+        return args if out == args else out
     args = out
     ctx.skill_autofills += 1
     record = {"event": "skill_autofill", "run_id": ctx.run_id, "filled": {"name": ctx.current_skill},
