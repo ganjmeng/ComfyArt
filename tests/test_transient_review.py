@@ -87,3 +87,23 @@ async def test_boundary_locates_a_long_interior_hold_without_guessing_the_video_
                     "intervals": 5, "includes_last": False}
     detail = await view({"url": url, "at_s": [hold["at_s"]]})
     assert detail["frames_at_s"] == [1] and "longest_hold" not in detail
+
+
+async def test_loop_boundary_finds_a_flash_at_either_end(fresh_user_dir):
+    from ComfyArt.api.mcp_tools.media import TOOLS
+
+    view = TOOLS["view_video"]["handler"]
+    ticks = [8, 9, 10, 11]
+    for frame, flash in (("first", ticks[0]), ("last", ticks[-1])):
+        url = _clip(fresh_user_dir, ticks, flash=flash)
+        result = await view({"url": url, "loop_boundary": True})
+        assert "loop_change" not in result
+        reversal = result["seam_reversal"]
+        assert reversal["frame"] == frame
+        assert reversal["box_px"] == list(FLASH_BOX)
+        assert reversal["score"] > 200
+
+    for clip_ticks, flash in ((ticks, None), (ticks[:3], ticks[0])):
+        url = _clip(fresh_user_dir, clip_ticks, flash=flash)
+        result = await view({"url": url, "loop_boundary": True})
+        assert "seam_reversal" not in result

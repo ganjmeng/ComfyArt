@@ -2,7 +2,7 @@ import asyncio
 import math
 
 from .._common import view_path
-from ..bot_media import animated_image, contact_sheet, jpeg, loop_change, loop_review, transient_frames, video_frames
+from ..bot_media import animated_image, contact_sheet, jpeg, loop_change, loop_reversal, loop_review, transient_frames, video_frames
 
 MAX_FRAMES = 16
 SHEET_PX = 1536
@@ -87,6 +87,8 @@ async def _view_video(args: dict) -> dict:
             result["loop_change"] = region
         if color := await asyncio.to_thread(loop_change, frames, chroma=True):
             result["loop_color_change"] = color
+        if pulse := await asyncio.to_thread(loop_reversal, frames):
+            result["seam_reversal"] = pulse
     return result
 
 
@@ -116,6 +118,8 @@ TOOLS: dict[str, dict] = {
             "mean absolute luma changes 0-255 before/cut/after). "
             "Optional loop_color_change independently locates the largest such jump in Cb or Cr "
             "(same fields, channel names the measured chroma band). Inspect this box even if luma is steady. "
+            "Optional seam_reversal flags the strongest one-frame RGB reversal across a hypothetical loop "
+            "(frame first or last, score 1-255 at 128x128, full-frame box_px). Check the original detail. "
             "For suspected single-frame flicker use transient=true with url and optional crop and scan_crop "
             "(3-900 frames). Scan all interior frames for a local change that immediately reverses. "
             "Returns before/candidate/after, frames_scanned, strongest 8x8 grid box_px on the full frame "
@@ -129,7 +133,7 @@ TOOLS: dict[str, dict] = {
             "For any mode, inspect the whole frame first. source_px gives its displayed width and height "
             "when constant. Optional crop selects the same detail before resizing, in those pixels from "
             "the top left. crop_px gives left/top/right/bottom, right and bottom exclusive. "
-            "Both loop measurements use full frames and can fall outside the crop. "
+            "Loop measurements use full frames and can fall outside the crop. "
             "Check the pixels: motion can also cause a change."),
         "inputSchema": {"type": "object", "properties": {
             "url": {"type": "string"}, "loop_boundary": {"type": "boolean"}, "frames": {"type": "integer"},

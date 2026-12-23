@@ -193,7 +193,7 @@ AGENT_GUIDE = (
     "first_s and last_s. Identical previews may hide small changes. "
     "For animated images verify play_count (0 infinite, 1 plays once) against the requested repeat "
     "behavior. Compare seam_timing_ms with the median for unexpected pauses. "
-    "Compare the last and first frames against their neighbors for jumps in text, light and position. "
+    "Compare the last and first frames with their neighbors for jumps in text, light and position. Check seam_reversal.box_px for a one-frame flash. "
     "If a mark or gesture is too small to assess, check a view_video crop at the same times. "
     "Use each clip's displayed source_px. Check the full frame before treating a crop edge as missing content. "
     "Still samples alone cannot confirm smooth playback. "

@@ -468,6 +468,25 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box):
     return frames, float(elapsed / 1000), candidate, animation
 
 
+def loop_reversal(frames: list[tuple[float, Image.Image]]) -> dict | None:
+    """Check the two frames skipped by the interior scan, assuming cyclic playback."""
+    if len(frames) != 4 or len({im.size for _, im in frames}) != 1:
+        return None
+    w, h = frames[0][1].size
+    if min(w, h) < 8:
+        return None
+    # A flash changes both sides equally, so cut - max(before, after) can be zero.
+    # Boundary order is penultimate, last, first, second. No further decoding.
+    previews = [_transient_preview(im, None).convert("RGB") for _, im in frames]
+    last = _reversal(*previews[:3])
+    first = _reversal(*previews[1:])
+    edge, (score, x, y) = ("first", first) if first[0] > last[0] else ("last", last)
+    if not score:
+        return None
+    return {"frame": edge, "score": score,
+            "box_px": [x * w // 8, y * h // 8, (x + 1) * w // 8, (y + 1) * h // 8]}
+
+
 def loop_change(frames: list[tuple[float, Image.Image]], *, chroma: bool = False) -> dict | None:
     """Locate a local change at the cut above both neighboring transitions, without grading motion."""
     if len(frames) != 4 or len({im.size for _, im in frames}) != 1:
