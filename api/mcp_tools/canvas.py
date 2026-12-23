@@ -3290,7 +3290,8 @@ SPECS: dict[str, dict] = {
          "find_text": {"type": "string", "description":
              "Read with path only. Literal case-sensitive substring (1–120 UTF-16 units). Returns up to 12 "
              "non-overlapping match_offsets and corresponding line_offsets, no text. Continue with the same "
-             "find_text and offset=next_search_offset if present. Omit find_text to read at a line offset. No limit."},
+             "find_text and offset=next_search_offset if present. Markdown may include image_paths on matching "
+             "lines. Omit find_text to read at a line offset. No limit."},
          "offset": {"type": "integer", "description": "Use next_offset from the previous page. List/resources count entries; read uses a UTF-16 text offset."},
          "limit": {"type": "integer", "description": "Maximum entries for list/resources (20) or UTF-16 text units for read (3000)."},
          "design": _schema({key: {"type": "string", "minLength": 1}

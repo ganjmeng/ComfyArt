@@ -414,3 +414,22 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   assert.deepEqual(page.image_line_offsets, [lead.length, lead.length, lead.length])
   assert.deepEqual(page.image_repeat_lines, { 1: [lead.length + guide.indexOf(tail)] })
 }
+
+// Search can reach a later gallery row without expanding the first page.
+{
+  const early = Array.from({ length: 12 }, (_, i) => 'early-' + i + '.png')
+  const lead = early.map(p => '𠮷 ![cover](' + p + ')\r\n').join('')
+  const row = 'needle needle ![one](a.png) ![two][ink] <img src="c.png"> ![x](../x.png) ![x](https://example.org/x.png)'
+  const path = 'notes/list.md'
+  const read = await install({
+    [path]: lead + row + '\r\n![other](x.png)\r\n\r\n[ink]: b.png',
+    ...Object.fromEntries([...early, 'a.png', 'b.png', 'c.png', 'x.png'].map(p => ['notes/' + p, p])),
+    'x.png': 'root',
+  })
+  assert.deepEqual((await read({ path })).image_paths, early.map(p => 'notes/' + p))
+  const hits = await read({ path, find_text: 'needle' })
+  assert.deepEqual(hits.line_offsets, [lead.length, lead.length])
+  assert.deepEqual(hits.image_paths, ['notes/a.png', 'notes/b.png', 'notes/c.png'])
+  assert.deepEqual(hits.image_line_offsets, [lead.length, lead.length, lead.length])
+  assert.equal(hits.content, undefined)
+}

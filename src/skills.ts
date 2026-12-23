@@ -1667,7 +1667,20 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
     const raw = skill.custom ? await read(`${skill.id}/files/${path}`) : skill.files![path]
     if (typeof search === 'string') {
       if (raw == null) throw new Error('Skill text unavailable. Check the installed resource before searching.')
-      return skillTextMatches(raw, search, range.offset, { ...identity, path })
+      const hits = skillTextMatches(raw, search, range.offset, { ...identity, path })
+      if (!hits.line_offsets.length || !/\.md$/i.test(path) || !mayReferenceImages(raw)) return hits
+      const links = linkedDesignImages(raw, await images(), path, new Set(hits.line_offsets))
+      const paths = [...links.keys()]
+      while (paths.length) {
+        const located = {
+          ...hits, image_paths: paths, image_line_offsets: paths.map(p => links.get(p)![0]),
+          image_note: 'Sample of bundled images on matching lines, paired with each first matching line offset. '
+            + 'Check the full row and usage restrictions before reading a candidate by its exact path.',
+        }
+        if (textPageFits(located)) return located
+        paths.pop()
+      }
+      return hits
     }
     const content = raw ?? ''
     const fields: Record<string, unknown> = { ...identity, path }

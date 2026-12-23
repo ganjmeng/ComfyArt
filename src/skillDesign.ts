@@ -228,12 +228,14 @@ function* localImageLinks(source: string) {
 }
 
 // Resolve against this installed bundle, never a URL or a basename.
-export function linkedDesignImages(source: string, images: Record<string, string>, documentPath = '') {
+export function linkedDesignImages(source: string, images: Record<string, string>, documentPath = '', atLines?: ReadonlySet<number>) {
   const directory = documentPath.slice(0, documentPath.lastIndexOf('/') + 1)
   // A later caption may restrict how an earlier sample can be used. Keep
   // scanning after the path limit, with bounded storage for each known image.
   const paths = new Map<string, number[]>()
   for (const { target, offset } of localImageLinks(source)) {
+    // Resolve definitions across the document, but spend the path budget only on requested uses.
+    if (atLines && !atLines.has(offset)) continue
     const path = directory + target.replace(/^\.\//, '')
     if (path.length > 192 || /[:\\?#\x00-\x1f]/.test(path)) continue
     if (path.split('/').some(part => !part || part === '.' || part === '..')) continue
