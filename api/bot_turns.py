@@ -263,8 +263,8 @@ def _recorded_question_answers(block: dict) -> list[dict]:
         return []
     records = []
     for question in questions:
-        if not isinstance(question, dict) or question.get("collect_option_reasons"):
-            continue  # Reviews have their own evidence and binding below.
+        if not isinstance(question, dict):
+            continue
         qid, prompt = question.get("id"), question.get("prompt")
         if not isinstance(qid, str) or not isinstance(prompt, str):
             continue
@@ -286,7 +286,24 @@ def _recorded_question_answers(block: dict) -> list[dict]:
         if any(not isinstance(key, str) or key not in labels for key in selected):
             continue
         record = {"ask_id": block.get("ask_id"), "question_id": qid, "prompt": prompt}
-        if selected:
+        if question.get("collect_option_reasons") is True:
+            # Keep rejected alternatives and their reasons with the selected one.
+            raw = answer.get("option_reasons")
+            reasons = raw if isinstance(raw, dict) else {}
+            record["choices"] = []
+            for key, label in labels.items():
+                reason = reasons.get(key)
+                record["choices"].append({
+                    "id": key, "label": label, "selected": key in selected,
+                    "reason": reason if isinstance(reason, str) and len(reason) <= 500 else None,
+                })
+            if question.get("reviewed_artboards"):
+                from .reviewed_artboard import binding
+
+                delivery = binding(block, block, qid)
+                if delivery:
+                    record["reviewed_artboard"], record["reviewed_artboard_frame_id"] = delivery
+        elif selected:
             shapes = bot_asks.option_shapes(options)
             record["selected"] = [{"id": key, "label": labels[key]} for key in selected]
             for item in record["selected"]:
@@ -299,50 +316,7 @@ def _recorded_question_answers(block: dict) -> list[dict]:
     return records
 
 
-def _recorded_option_reviews(block: dict) -> list[str]:
-    questions, answers = block.get("questions"), block.get("answers")
-    if block.get("status") != "answered" or not isinstance(questions, list) or not isinstance(answers, dict):
-        return []
-    lines = []
-    for question in questions:
-        if not isinstance(question, dict) or question.get("collect_option_reasons") is not True:
-            continue
-        question_id, options = question.get("id"), question.get("options")
-        if not isinstance(question_id, str) or not isinstance(options, list):
-            continue
-        answer = answers.get(question_id)
-        if not isinstance(answer, dict) or not isinstance(answer.get("selected"), list):
-            continue
-        selected = answer["selected"]
-        reasons = answer.get("option_reasons")
-        reasons = reasons if isinstance(reasons, dict) else {}
-        choices = []
-        for option in options:
-            if not isinstance(option, dict) or not isinstance(option.get("id"), str) or not isinstance(option.get("label"), str):
-                continue
-            option_id = option["id"]
-            reason = reasons.get(option_id)
-            choices.append({"id": option_id, "label": option["label"], "selected": option_id in selected,
-                            "reason": reason if isinstance(reason, str) and len(reason) <= 500 else None})
-        other = answer.get("other_text")
-        other = other.strip() if isinstance(other, str) else ""
-        if not other and not any(choice["selected"] for choice in choices):
-            continue
-        review = {"ask_id": block.get("ask_id"), "question_id": question_id, "choices": choices}
-        if question.get("reviewed_artboards"):
-            from .reviewed_artboard import binding
-
-            delivery = binding(block, block, question_id)
-            if delivery:
-                review["reviewed_artboard"], review["reviewed_artboard_frame_id"] = delivery
-        if other:
-            review["other_text"] = other
-        lines.append("[Historical user option review; no new action or approval: "
-                     + json.dumps(review, ensure_ascii=False) + "]")
-    return lines
-
-
-def blocks_text(blocks: list[dict]) -> str:
+def blocks_text(blocks: list[dict], *, include_reviews: bool = True) -> str:
     """Plain text, recorded option reviews, and canonical image-ref lines."""
     parts = []
     for b in blocks:
@@ -355,8 +329,11 @@ def blocks_text(blocks: list[dict]) -> str:
             parts.append(f"[attached document {b.get('name') or ''}: {b.get('url') or ''}]")
         elif kind == "notice" and b.get("text"):
             parts.append(f"[notice: {b.get('text')}]")
-        elif kind == "ask":
-            parts.extend(_recorded_option_reviews(b))
+        elif kind == "ask" and include_reviews:
+            for record in _recorded_question_answers(b):
+                if "choices" in record:
+                    parts.append("[Historical user option review; no new action or approval: "
+                                 + json.dumps(record, ensure_ascii=False) + "]")
         # thinking / tool_use / tool_result / kit / skill: omitted on purpose
     parts.extend(format_ref_lines(refs_from_blocks(blocks)))
     return "\n".join(p for p in parts if p.strip()).strip()
@@ -389,7 +366,8 @@ def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
     for row in rows:
         if row["id"] in skip or row["role"] not in ("user", "assistant") or row["status"] == "queued":
             continue
-        text = blocks_text(row["blocks"])
+        # Assistant cards travel once as structured answers, outside free-text summaries.
+        text = blocks_text(row["blocks"], include_reviews=False)
         refs = refs_from_blocks(row["blocks"])
         item = {"role": row["role"], "text": text}
         if refs:

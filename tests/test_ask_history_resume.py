@@ -77,6 +77,35 @@ async def test_restored_question_answers_reach_next_turn(bot_client, fake_provid
         assert hidden not in text
 
 
+def test_review_replays_with_its_question_and_later_edit(monkeypatch):
+    spec = bot_asks.validate_spec({"questions": [
+        {**DIRECTION, "collect_option_reasons": True}, TAGLINE,
+    ]})
+    card = {"type": "ask", **spec, "ask_id": "review", "status": "answered", "answers": {
+        "direction": {"selected": ["linen"], "option_reasons": {
+            "linen": "Quiet edges", "chrome_default": "Glare obscures the title"}},
+        "tagline": {"other_text": "Morning bread"},
+    }}
+    rows = [{"role": "user", "blocks": [{"type": "text", "text": "brief " * 15000}]},
+            {"role": "assistant", "blocks": [card]},
+            {"role": "user", "blocks": [{"type": "text", "text": "Keep the title, omit the border"}]}]
+    rows.extend({"role": "user", "blocks": [{"type": "text", "text": f"step {i}"}]} for i in range(6))
+    monkeypatch.setattr(chat_store, "list_messages", lambda _: [dict(r, id=str(i), status="done") for i, r in enumerate(rows)])
+    history = bot_turns._replay_history("chat", "next")
+    review, copy = history[1]["question_answers"]
+    assert review["prompt"] == DIRECTION["prompt"] and copy["other_text"] == "Morning bread"
+    assert [(o["selected"], o["reason"]) for o in review["choices"]] == [
+        (True, "Quiet edges"), (False, "Glare obscures the title")]
+    assert "Quiet edges" in bot_turns.blocks_text([card])
+    assert "Quiet edges" not in history[1]["text"]
+    replay, evicted, _ = _fit_history(history, 6000, 0, 0)
+    assert evicted and "Quiet edges" not in str(_render_turns(evicted))
+    assert replay[1]["role"] == "assistant" and "Quiet edges" in replay[1]["content"]
+    assert replay[2]["role"] == "user" and "omit the border" in replay[2]["content"]
+    for messages in (fit_history(history), replay):
+        assert str(messages).count("Glare obscures") == 1
+
+
 def test_flat_question_answer_replays():
     spec = bot_asks.validate_spec(DIRECTION)
     block = {"type": "ask", **spec, "status": "answered", "selected": ["linen"]}
