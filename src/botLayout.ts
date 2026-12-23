@@ -9,7 +9,7 @@ import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
 import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
-import { checkPageCopy, checkPageNavigation, checkPageTables, parseCheckedPage } from './ui/HtmlEmbedFrame'
+import { checkPageCopy, checkPageNavigation, checkPageTables, pageImageSlots, parseCheckedPage } from './ui/HtmlEmbedFrame'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
@@ -277,6 +277,43 @@ async function blobBase64(blob: Blob): Promise<string> {
   let s = ''
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(s)
+}
+
+// The agent supplies references, never base64. Keep original bytes inside the
+// saved shape so an exported page needs neither an active skill nor a server.
+async function embedPageImages(source: string, images: { id: string; path: string }[]) {
+  if (!Array.isArray(images) || images.some(ref => !ref || typeof ref.id !== 'string' || !ref.id.trim()
+      || typeof ref.path !== 'string' || !ref.path.trim() || Object.keys(ref).length !== 2)) {
+    throw new CanvasInputError('Use installed skill_images with id and path')
+  }
+  const { head, slots } = pageImageSlots(source, images.length)
+  const policy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'"
+  const edits = [{ start: head, end: head, text: `<meta http-equiv="Content-Security-Policy" content="${policy}">` }]
+  let remaining = 4 * 1024 * 1024
+  for (const [i, { id, path }] of images.entries()) {
+    const ref = await skillImageSource(id, path)
+    const response = await fetch(viewUrl(ref), {
+      cache: 'no-store', credentials: 'same-origin', mode: 'same-origin', redirect: 'error',
+    })
+    if (!response.ok) throw new CanvasInputError(`Cannot read skill image ${i + 1}`)
+    const blob = await response.blob()
+    remaining -= blob.size
+    if (remaining < 0) throw new CanvasInputError('Use up to 4 MiB of images per static HTML page')
+    const format = ref.filename.split('.').pop()!.toLowerCase().replace(/^jpg$/, 'jpeg')
+    const type = `image/${format}`
+    // The local view endpoint can return a generic MIME type. Reject broken
+    // images before creating a layer and use the installed raster extension.
+    const decoded = await createImageBitmap(blob.slice(0, blob.size, type))
+    decoded.close()
+    edits.push({ ...slots[i], text: `src="data:${type};base64,${await blobBase64(blob)}"` })
+  }
+  const parts: string[] = []
+  let offset = 0
+  for (const { start, end, text } of edits.sort((a, b) => a.start - b.start)) {
+    parts.push(source.slice(offset, start), text)
+    offset = end
+  }
+  return parts.join('') + source.slice(offset)
 }
 
 // Measure before downscaling: thin strokes can disappear in a mobile preview.
@@ -1169,8 +1206,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (required !== undefined && args.check_navigation !== true) {
       throw new CanvasInputError('required_navigation needs check_navigation=true')
     }
-    let tables
-    let copy
+    let tables: ReturnType<typeof checkPageTables> | undefined
+    let copy: ReturnType<typeof checkPageCopy> | undefined
     try {
       if (args.check_navigation === true || args.table_ids !== undefined || args.copy_languages !== undefined) {
         const page = parseCheckedPage(source)
@@ -1186,18 +1223,30 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     } catch (e) {
       throw new CanvasInputError(e instanceof Error ? e.message : 'Cannot check page')
     }
-    const id = placeHtml(editor, source, String(args.name ?? t('botCommands.webPage')))
-    // A frame under the viewport center can capture a new shape. Tool coordinates are page-local.
-    editor.reparentShapes([id], editor.getCurrentPageId())
-    editor.updateShape<HtmlShape>({
-      id, type: HTML,
-      ...(args.x != null ? { x: Number(args.x) } : {}),
-      ...(args.y != null ? { y: Number(args.y) } : {}),
-      props: { ...(args.width ? { w: Number(args.width) } : {}), ...(args.height ? { h: Number(args.height) } : {}) },
+    const place = (html: string) => {
+      const id = placeHtml(editor, html, String(args.name ?? t('botCommands.webPage')))
+      // A frame under the viewport center can capture a new shape. Tool coordinates are page-local.
+      editor.reparentShapes([id], editor.getCurrentPageId())
+      editor.updateShape<HtmlShape>({
+        id, type: HTML,
+        ...(args.x != null ? { x: Number(args.x) } : {}),
+        ...(args.y != null ? { y: Number(args.y) } : {}),
+        props: { ...(args.width ? { w: Number(args.width) } : {}), ...(args.height ? { h: Number(args.height) } : {}) },
+      })
+      if (chat && args.x == null && args.y == null) placeInChatFrame(editor, id, chat)
+      return { id, ...tables, ...copy, ...(checked !== undefined && { checked_links: checked }),
+        ...(required && { navigation_checked: true }) }
+    }
+    if (args.skill_images === undefined) return place(source)
+    const page = editor.getCurrentPageId()
+    return embedPageImages(source, args.skill_images).then(html => {
+      if (editor.getCurrentPageId() !== page || editor.getIsReadonly() || (chat && chatIdAtom.get() !== chat)) {
+        throw new CanvasInputError('Page changed while preparing skill images')
+      }
+      return { ...place(html), embedded_images: args.skill_images.length }
+    }, error => {
+      throw new CanvasInputError(error instanceof Error ? error.message : 'Cannot embed skill images')
     })
-    if (chat && args.x == null && args.y == null) placeInChatFrame(editor, id, chat)
-    return { id, ...tables, ...copy, ...(checked !== undefined && { checked_links: checked }),
-      ...(required && { navigation_checked: true }) }
   },
   create_slides: (editor, args, onError) => {
     if (!Array.isArray(args.slides) || !args.slides.length) throw new Error('slides must be a non-empty array')

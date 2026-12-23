@@ -44,8 +44,9 @@ function validIds(ids: unknown): ids is string[] {
 
 // HTML recovery can silently split translated copy or discard the second value.
 // Limit diagnostics to checked placements. Opening a saved page stays permissive.
-export function parseCheckedPage(source: string) {
+export function parseCheckedPage(source: string, sourceCodeLocationInfo = false) {
   return parse(source, {
+    sourceCodeLocationInfo,
     onParseError({ code, startLine, startCol, startOffset }) {
       const at = `${startLine}:${startCol}`
       if (code === ErrorCodes.duplicateAttribute) {
@@ -58,6 +59,45 @@ export function parseCheckedPage(source: string) {
       }
     },
   })
+}
+
+// Only replace attributes on parsed HTML images. Text, templates and script
+// strings that look like placeholders must never receive the package bytes.
+export function pageImageSlots(source: string, count: number) {
+  if (!Number.isInteger(count) || count < 1 || count > 12) throw new Error('Use 1–12 skill_images')
+  const doc = parseCheckedPage(source, true)
+  const pending: DefaultTreeAdapterTypes.Node[] = [doc]
+  const slots: { start: number; end: number }[] = []
+  let head: number | undefined
+  while (pending.length) {
+    const node = pending.pop()!
+    if ('childNodes' in node) for (const child of node.childNodes) pending.push(child)
+    if (!('tagName' in node)) continue
+    if (node.tagName === 'head' && node.parentNode?.nodeName === 'html') {
+      head = node.sourceCodeLocation?.startTag?.endOffset
+    }
+    const key = 'data-skill-image'
+    const marker = node.attrs.find(a => !a.namespace && a.name === key)
+    if (!marker) continue
+    const location = node.sourceCodeLocation?.attrs?.[key]
+    const index = Number(marker.value) - 1
+    if (node.namespaceURI !== html.NS.HTML || node.tagName !== 'img' || !location
+        || node.parentNode?.nodeName === 'picture' || node.attrs.some(a => a.name === 'src' || a.name === 'srcset')) {
+      throw new Error('Use data-skill-image on a standalone img without src or srcset')
+    }
+    if (!node.attrs.some(a => a.name === 'alt' && !a.namespace)) {
+      throw new Error('Give each skill image alt text or alt="" for decoration')
+    }
+    if (!/^[1-9]\d*$/.test(marker.value) || index >= count || slots[index]) {
+      throw new Error('Match each skill_images entry to one unique data-skill-image number starting at 1')
+    }
+    slots[index] = { start: location.startOffset, end: location.endOffset }
+  }
+  if (head === undefined) throw new Error('Include an explicit head for a static page with skill_images')
+  for (let i = 0; i < count; i++) {
+    if (!slots[i]) throw new Error(`Missing img with data-skill-image="${i + 1}"`)
+  }
+  return { head, slots }
 }
 
 type PageSource = string | DefaultTreeAdapterTypes.Document

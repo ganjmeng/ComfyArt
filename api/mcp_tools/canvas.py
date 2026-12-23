@@ -911,6 +911,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                         or len(set(ids)) != len(ids)):
                     raise ValueError("Use 1–12 distinct ids without spaces in each required_navigation list")
         if action == "place_html":
+            if "skill_images" in args:
+                images = args["skill_images"]
+                if (not isinstance(images, list) or not 1 <= len(images) <= 12
+                        or any(not isinstance(ref, dict) or set(ref) != {"id", "path"}
+                               or not all(isinstance(v, str) and v.strip() for v in ref.values()) for ref in images)):
+                    raise ValueError("Use 1–12 installed skill_images with id and path")
             args.pop("_table_rows", None)
             args.pop("_table_header", None)
             check_header = args.get("check_table_header", False)
@@ -1182,6 +1188,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             region = _detail_crop(args, detail, result)
             if region:
                 result["detail_crop"] = region
+        if action == "place_html" and "skill_images" in args:
+            count = result.get("embedded_images")
+            if type(count) is not int or count != len(args["skill_images"]):
+                result.pop("embedded_images", None)
+                result["images_unverified"] = "Keep the placed id. Check the saved page before claiming embedded images."
         if action == "place_html" and "copy_languages" in args:
             result.pop("csv_sha256", None)
             result.pop("copy_unverified", None)
@@ -2501,6 +2512,11 @@ SPECS: dict[str, dict] = {
              "Before placement require one device-width viewport in head, no base and at least one a[data-nav]. "
              "Each marked link must point to a unique local id without onclick, download or a different target. "
              "checked_links counts static links only. Visibility and interactions remain untested."},
+         "skill_images": {"type": "array", "minItems": 1, "maxItems": 12, "items": _SKILL_IMAGE,
+             "description": "Offline static pages only. Embed approved installed raster originals (4 MiB total) "
+             'in order using one <img data-skill-image="1" alt="..."> per entry, starting at 1. '
+             "Include an explicit head. Omit src, srcset and picture. Inline CSS only. Scripts, forms and "
+             "external resources are blocked. Returns embedded_images count. Check visibility separately."},
          "table_ids": {**_NAV_IDS, "description":
              "With expected_csv, list each HTML table id (one responsive table or separate layouts). "
              "Each table must match every CSV data row in order before placement. Use tbody with plain text "

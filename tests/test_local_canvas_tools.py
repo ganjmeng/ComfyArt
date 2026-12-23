@@ -879,6 +879,26 @@ async def test_place_design_error_not_a_mockup(bot_client):
 
 # --- place_html --------------------------------------------------------------------------------------
 
+async def test_place_html_confirms_embedded_skill_images(monkeypatch):
+    ref = {"id": "prints", "path": "cover.png"}
+    args = {"html": '<head></head><img data-skill-image="1" alt="Cover">', "skill_images": [ref]}
+    replies = iter([True, 0, 1])
+
+    async def submit(action, fields, *_, **kwargs):
+        assert action == "place_html" and fields == args
+        return {"id": "shape:page", "embedded_images": next(replies)}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    place = canvas.TOOLS["place_html"]["handler"]
+    for bad in ([], [ref] * 13, [{"path": "cover.png"}], [dict(ref, url="external")]):
+        with pytest.raises(ValueError, match="skill_images"):
+            await place(dict(args, skill_images=bad))
+    for _ in range(2):
+        result = await place(args)
+        assert result["id"] == "shape:page" and "images_unverified" in result and "embedded_images" not in result
+    assert await place(args) == {"id": "shape:page", "embedded_images": 1}
+
+
 async def test_place_html_happy(bot_client):
     await _open(bot_client)
     html = """<!doctype html><a data-nav href="#intro">Read</a><h1 id="intro">Hi</h1>

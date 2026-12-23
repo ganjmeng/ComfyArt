@@ -6,7 +6,7 @@ import { Mat, type Editor } from 'tldraw'
 import { LAYOUT_HANDLERS } from '../../src/botLayout'
 import { BUILTIN_SKILLS, importZip, listedSkills, skillTool } from '../../src/skills'
 import { createHash } from 'node:crypto'
-import { checkPageCopy, checkPageNavigation, checkPageTables } from '../../src/ui/HtmlEmbedFrame'
+import { checkPageCopy, checkPageNavigation, checkPageTables, pageImageSlots } from '../../src/ui/HtmlEmbedFrame'
 import { observeRead, requests, skillFiles, storedImages, textReads } from './skill_media_1266_store'
 
 const firstPng = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGMMtl3MwMDAxMDAwMDAAAAOPgE3qD3vhwAAAABJRU5ErkJggg=='
@@ -39,6 +39,18 @@ async function kit(png: string, text: string) {
 }
 
 async function main() {
+  // Resolve by ordinal, even when the HTML order differs from the package image list.
+  const top = '<head><meta charset="utf-8"></head><body>'
+  const imageSlot = (n: number) => `<img alt="Print ${n}" data-skill-image="${n}">`
+  const pair = top + '<!-- 🪴 -->' + imageSlot(2) + imageSlot(1)
+  const { slots } = pageImageSlots(pair, 2)
+  assert.deepEqual(slots.map(({ start, end }) => pair.slice(start, end)),
+    ['data-skill-image="1"', 'data-skill-image="2"'])
+  for (const bad of [imageSlot(1) + imageSlot(1), `<template>${imageSlot(1)}</template>`, `<picture>${imageSlot(1)}</picture>`,
+    imageSlot(1).replace('<img', '<img src="old.png"')]) {
+    assert.throws(() => pageImageSlots(top + bad, 1), /skill.image/i)
+  }
+
   const viewport = '<meta name="viewport" content="width=device-width, initial-scale=1">'
   const navLink = '<a data-nav href="#details">Details</a>'
   const navTarget = '<section id="details"></section>'
