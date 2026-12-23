@@ -1,4 +1,4 @@
-import { atom, getSnapshot, type Editor } from 'tldraw'
+import { atom, getSnapshot, react, type Editor } from 'tldraw'
 
 import { maybeSaveVersion } from './history'
 import { errorText } from './jobs'
@@ -19,8 +19,8 @@ export async function duplicateCurrentProject(id: string) {
   const session = current
   if (!session || session.id !== id || !session.canSave()) return
   const { editor } = session
-  // Store listeners run on the next frame. Compare immutable document records
-  // as well, so a last edit cannot slip through before the pending notification.
+  // Compare immutable records too: the document may have changed and saved
+  // again while the duplicate request was in flight.
   const records = Object.values(editor.store.serialize('document'))
   const unchanged = () => {
     if (current !== session || !session.canSave() || saveStateAtom.get().state !== 'saved') return false
@@ -70,12 +70,19 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
     if (wait > 0) timer = window.setTimeout(due, wait)
     else void save()
   }
-  const stop = editor.store.listen(() => {
+  // store.listen batches until the next frame. A save response or navigation
+  // can arrive first. Observe document changes at transaction commit instead,
+  // leaving session updates (selection, zoom) out of the save queue.
+  const histories = Array.from(editor.store.scopedTypes.document, type => editor.store.query.filterHistory(type))
+  const pending = { state: 'pending' } as const
+  const stop = react('ComfyArt document autosave', () => {
+    for (const history of histories) history.get()
     revision++
+    if (revision === 1) return // Initial subscription, no edit.
     changed = Date.now()
-    if (saveStateAtom.get().state !== 'pending') saveStateAtom.set({ state: 'pending' })
+    saveStateAtom.set(pending)
     if (!timer) timer = window.setTimeout(due, SAVE_DELAY)
-  }, { scope: 'document' })
+  })
   const warn = (e: BeforeUnloadEvent) => {
     if (saveStateAtom.get().state !== 'saved' && canSave()) e.preventDefault()
   }

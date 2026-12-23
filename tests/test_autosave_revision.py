@@ -9,7 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 
 
-@pytest.mark.parametrize("case", ["autosave_revision", "duplicate_project"])
+@pytest.mark.parametrize("case", ["autosave_revision", "autosave_before_frame", "duplicate_project"])
 def test_autosave_revision(case):
     build = ROOT / "node_modules/.bin/rolldown"
     if not build.exists() or not shutil.which("node"):
