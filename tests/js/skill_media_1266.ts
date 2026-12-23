@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import { strToU8, zipSync } from 'fflate'
 import { Mat, type Editor } from 'tldraw'
 
-import { LAYOUT_HANDLERS } from '../../src/botLayout'
+import { LAYOUT_HANDLERS, measureContrast } from '../../src/botLayout'
 import { BUILTIN_SKILLS, importZip, listedSkills, skillTool } from '../../src/skills'
 import { createHash } from 'node:crypto'
 import { checkPageActions, checkPageCopy, checkPageNavigation, checkPageTables, pageImageSlots } from '../../src/ui/HtmlEmbedFrame'
@@ -39,6 +39,19 @@ async function kit(png: string, text: string) {
 }
 
 async function main() {
+  {
+    const pixels = new Uint8ClampedArray(5 * 7 * 4)
+    pixels[0] = 63
+    pixels[(2 * 5 + 1) * 4 + 1] = 64
+    pixels[(4 * 5 + 3) * 4 + 2] = 65
+    assert.deepEqual(measureContrast(5, 7, '#000000', () => pixels), {
+      contrast_margins_px: { left: 1, right: 1, top: 2, bottom: 2 },
+      contrast_grid_pct: [[0, 0, 0], [0, 25, 0], [0, 0, 16.7]],
+    })
+    const blank = (width: number) => measureContrast(width, 4, '#000000', () => new Uint8ClampedArray(width * 16))
+    assert.deepEqual(blank(2), { contrast_margins_px: null })
+    assert.deepEqual(blank(4).contrast_grid_pct, Array(3).fill([0, 0, 0]))
+  }
   {
     const href = 'https://events.example.org/join?a=1&b=2'
     const link = '<a id="join" href="https://events.example.org/join?a=1&amp;b=2">Join</a>'

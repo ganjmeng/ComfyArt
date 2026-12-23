@@ -2643,7 +2643,10 @@ SPECS: dict[str, dict] = {
         "To check callout alignment, compare matching crops of the "
         "unmarked source and the artboard at the target detail. For a mark on plain paper, crop tightly to its placed rectangle and set crop.contrast_against to "
         "the background #RRGGBB. contrast_margins_px counts clear pixels per side at 1x before scaling "
-        "(any RGB channel differs by at least 64 after compositing, null if none). Check zero edges "
+        "(any RGB channel differs by at least 64 after compositing, null if none). For crops at least "
+        "3x3, contrast_grid_pct gives the percentage of such pixels within each cell of a 3x3 grid, "
+        "rows top to bottom, columns left to right. Rounded to 0.1%, measured before preview scaling. "
+        "If absent, coverage is unknown. Check zero edges "
         "against the original for cut strokes; intentional bleed is fine.",
         {"ids": _IDS, "skill_image": _SKILL_IMAGE, "max_px": {"type": "integer"},
          "skill_images": {"type": "array", "items": _SKILL_IMAGE, "minItems": 2, "maxItems": 6,

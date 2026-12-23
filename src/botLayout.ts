@@ -317,30 +317,51 @@ async function embedPageImages(source: string, images: { id: string; path: strin
 }
 
 // Measure before downscaling: thin strokes can disappear in a mobile preview.
-function contrastMargins(image: ImageBitmap | HTMLImageElement, x: number, y: number, w: number, h: number, paper: string) {
+const CONTRAST_STRIP = 256
+
+function cropContrast(image: ImageBitmap | HTMLImageElement, x: number, y: number, w: number, h: number, paper: string) {
   const canvas = document.createElement('canvas')
   canvas.width = w
-  canvas.height = Math.min(h, 256)
+  canvas.height = Math.min(h, CONTRAST_STRIP)
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   ctx.fillStyle = paper
+  return measureContrast(w, h, paper, (row, rows) => {
+    ctx.fillRect(0, 0, w, rows)
+    ctx.drawImage(image, x, y + row, w, rows, 0, 0, w, rows)
+    return ctx.getImageData(0, 0, w, rows).data
+  })
+}
+
+// Measure composited source pixels, before the preview is scaled. Use each
+// cell's actual area so the last row and column can include remainder pixels.
+export function measureContrast(w: number, h: number, paper: string,
+  read: (row: number, rows: number) => Uint8ClampedArray) {
+  const xs = [0, Math.floor(w / 3), Math.floor(2 * w / 3), w]
+  const ys = [0, Math.floor(h / 3), Math.floor(2 * h / 3), h]
+  const hits = Array.from({ length: 3 }, () => [0, 0, 0])
   const rgb = parseInt(paper.slice(1), 16)
   const r = rgb >> 16, g = (rgb >> 8) & 255, b = rgb & 255
   let left = w, top = h, right = w, bottom = h
-  for (let row = 0; row < h; row += canvas.height) {
-    const rows = Math.min(canvas.height, h - row)
-    ctx.fillRect(0, 0, w, rows)
-    ctx.drawImage(image, x, y + row, w, rows, 0, 0, w, rows)
-    const { data } = ctx.getImageData(0, 0, w, rows)
+  for (let row = 0; row < h; row += CONTRAST_STRIP) {
+    const data = read(row, Math.min(CONTRAST_STRIP, h - row))
     for (let i = 0; i < data.length; i += 4) {
       if (Math.max(Math.abs(data[i] - r), Math.abs(data[i + 1] - g), Math.abs(data[i + 2] - b)) < 64) continue
       const px = (i / 4) % w, py = row + Math.floor(i / 4 / w)
+      const band = py < ys[1] ? 0 : py < ys[2] ? 1 : 2
+      hits[band][px < xs[1] ? 0 : px < xs[2] ? 1 : 2]++
       left = Math.min(left, px)
       top = Math.min(top, py)
       right = Math.min(right, w - px - 1)
       bottom = Math.min(bottom, h - py - 1)
     }
   }
-  return left === w ? null : { left, top, right, bottom }
+  const margins = left === w ? null : { left, top, right, bottom }
+  if (w < 3 || h < 3) return { contrast_margins_px: margins }
+  const grid = hits.map((line, y) => line.map((count, x) => {
+    const area = (xs[x + 1] - xs[x]) * (ys[y + 1] - ys[y])
+    return Math.round(1000 * count / area) / 10
+  }))
+  return { contrast_margins_px: margins, contrast_grid_pct: grid }
 }
 
 function cropSource(editor: Editor, target: TLShape | undefined) {
@@ -421,7 +442,7 @@ async function previewPixels(image: HTMLImageElement | ImageBitmap, limit: numbe
   return {
     width: canvas.width, height: canvas.height,
     ...(crop ? { crop: { x, y, width, height } } : {}),
-    ...(paper === undefined ? {} : { contrast_margins_px: contrastMargins(image, x, y, width, height, paper) }),
+    ...(paper === undefined ? {} : cropContrast(image, x, y, width, height, paper)),
     png: await blobBase64(await canvasBlob(canvas, 'image/png')),
   }
 }
