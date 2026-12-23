@@ -97,6 +97,29 @@ def _gen(user_text, ref, refs=("shape:r",), skill="before-after", **extra):
     return apply_generate(args, skill, user_text=user_text, ref_image=ref)
 
 
+def test_rotated_reference_agrees_for_card_and_follow_ref():
+    photo = Image.new("RGB", (320, 240), "#224455")
+    exif = Image.Exif()
+    exif[274] = 6
+    buf = io.BytesIO()
+    photo.save(buf, "JPEG", exif=exif)
+    ref = buf.getvalue()
+    assert _gen("compare", ref)["ratio"] == "4:5"
+    assert _gen("比例 1:1", ref)["ratio"] == "1:1"
+    args = {"prompt": "ink", "refs": ["shape:r"]}
+    result = apply_generate(args, "style-transfer", ref_image=ref)
+    assert (result["width"], result["height"]) == (1536, 2048)
+
+
+def test_card_ignores_hidden_color_of_transparent_margin():
+    # Transparent and opaque pixels have identical RGB. Only alpha defines the card.
+    card = Image.new("RGBA", (320, 200), (24, 30, 35, 0))
+    card.paste((24, 30, 35, 255), (90, 10, 230, 190))
+    buf = io.BytesIO()
+    card.save(buf, "PNG")
+    assert reference_ratio(buf.getvalue()) == "4:5"
+
+
 def test_priority_user_ratio_then_reference_then_default():
     out = _gen("make a before-after card", COVER)
     assert (out["width"], out["height"], out["ratio"]) == (1024, 1280, "4:5")
