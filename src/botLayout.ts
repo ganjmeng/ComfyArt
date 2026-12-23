@@ -13,7 +13,7 @@ import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
-import { inheritTextStyle, plainOf, reviseRichText } from './richText'
+import * as richText from './richText'
 import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
@@ -142,6 +142,11 @@ function nameOf(editor: Editor, shape: TLShape): string {
 
 function describe(editor: Editor, shape: TLShape) {
   const b = editor.getShapePageBounds(shape)!
+  const x = Math.round(b.x)
+  const y = Math.round(b.y)
+  // Keep the rounded bounds for layout checks. update_shapes moves the precise
+  // page origin, which can differ even on unrotated paths or nested layers.
+  const { e, f } = editor.getShapePageTransform(shape)
   const parent = editor.getShape(shape.parentId as TLShapeId)
   const gen = genInfoOf(shape)
   const job = jobOf(shape)
@@ -155,9 +160,10 @@ function describe(editor: Editor, shape: TLShape) {
     type: shape.type === GENERATOR ? (job ? 'generating' : 'generator') : shape.type,
     name: nameOf(editor, shape) || undefined,
     ...(shape.type === VECTOR ? { kind: shape.props.kind } : {}),
-    x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.w), height: Math.round(b.h),
+    x, y, width: Math.round(b.w), height: Math.round(b.h),
+    ...(e !== x || f !== y ? { page_origin: { x: e, y: f } } : {}),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
-    ...(text ? { font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color, text_stroke: text.stroke } : {}),
+    ...(text ? { align: text.align, auto_size: text.autoSize, font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color, text_stroke: text.stroke } : {}),
     ...(crop ? { crop: {
       left: image.flipX ? 1 - crop.bottomRight.x : crop.topLeft.x,
       top: image.flipY ? 1 - crop.bottomRight.y : crop.topLeft.y,
@@ -372,7 +378,10 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
 }
 
-function textStyleProps({ font, font_weight: weight, line_height: line, letter_spacing: letter, text_stroke: stroke }: Args): Partial<TextShape['props']> {
+function textStyleProps({ align, font, font_weight: weight, line_height: line, letter_spacing: letter, text_stroke: stroke }: Args): Partial<TextShape['props']> {
+  if (align !== undefined && !['left', 'center', 'right'].includes(align)) {
+    throw new CanvasInputError('align must be left, center or right')
+  }
   if (stroke !== undefined && (typeof stroke !== 'string' || (stroke !== '' && !/^#[0-9a-f]{6}$/i.test(stroke)))) {
     throw new CanvasInputError('text_stroke must be #RRGGBB or an empty string')
   }
@@ -390,6 +399,7 @@ function textStyleProps({ font, font_weight: weight, line_height: line, letter_s
   }
   return {
     ...(stroke === undefined ? {} : { stroke }),
+    ...(align === undefined ? {} : { align }),
     ...(font === undefined ? {} : { font: font.trim() }),
     ...(weight === undefined ? {} : { weight }),
     ...(line === undefined ? {} : { line }),
@@ -403,7 +413,6 @@ function textProps(args: Args): Partial<TextShape['props']> {
     ...(args.font_size ? { size: Number(args.font_size) } : {}),
     ...textStyleProps(args),
     ...(args.color ? { color: String(args.color) } : {}),
-    ...(args.align ? { align: String(args.align) } : {}),
     ...(args.width ? { w: Number(args.width), autoSize: false } : {}),
   }
 }
@@ -579,7 +588,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
           if (!frames.some(frame => (item.frame_id === undefined || item.frame_id === frame.id) &&
               editor.hasAncestor(shape, frame.id))) return []
           const { text, rich } = (shape as TextShape).props
-          return (rich ? plainOf(rich) : text) === item.text ? [shape.id] : []
+          return (rich ? richText.plainOf(rich) : text) === item.text ? [shape.id] : []
         }) } : {}),
       }
     }
@@ -731,8 +740,14 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
     const updates = (args.updates as Args[]).map((u) => {
       const shape = shapeOf(editor, u.id)
+      if ((u.x !== undefined && !Number.isFinite(u.x)) || (u.y !== undefined && !Number.isFinite(u.y))) {
+        throw new CanvasInputError('x and y must be finite page coordinates')
+      }
       if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
         throw new Error('font_size must be a finite positive number')
+      }
+      if (shape.type === TEXT && u.width != null && (!Number.isFinite(u.width) || u.width <= 0)) {
+        throw new CanvasInputError('text width must be a finite positive number')
       }
       const textStyle = {
         ...(u.font_size !== undefined ? { size: u.font_size } : {}),
@@ -745,7 +760,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       // An outline changes paint, not text metrics.
       const restyle = Object.keys(textStyle).some(key => key !== 'stroke')
       if (shape.type !== TEXT) {
-        if (u.text != null) throw new CanvasInputError(t('err.editableTextRequired'))
+        if (u.text != null || u.align !== undefined) throw new CanvasInputError(t('err.editableTextRequired'))
         if (restyle) throw new Error('font, font_size, font_weight, line_height and letter_spacing require an editable text shape')
       }
       return { u, id: shape.id, textStyle, restyle }
@@ -755,26 +770,32 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       for (const { u, id, textStyle, restyle } of updates) {
         if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
         const current = editor.getShape(id)!
+        // A rotated layer's bounding box can start far from its origin.
+        // Read the current page origin after reparenting or earlier moves in the batch.
         const point = u.x != null || u.y != null
-          ? editor.getPointInParentSpace(id, { x: Number(u.x ?? editor.getShapePageBounds(current)!.x), y: Number(u.y ?? editor.getShapePageBounds(current)!.y) })
+          ? editor.getPointInParentSpace(id, {
+            x: u.x ?? editor.getShapePageTransform(id).e,
+            y: u.y ?? editor.getShapePageTransform(id).f,
+          })
           : null
         const props: Record<string, unknown> = { ...textStyle }
         if (u.width != null && 'w' in current.props) props.w = Number(u.width)
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
-        if (current.type === TEXT && (u.text != null || restyle || u.color != null)) {
+        if (current.type === TEXT) {
+          const replace = u.text != null && String(u.text) !== current.props.text
           let rich = current.props.rich
-          if (u.text != null) {
+          if (replace) {
             props.text = String(u.text)
-            rich = reviseRichText(rich, String(u.text))
+            if (rich) rich = richText.reviseInlineText(rich, String(u.text))
           }
-          if (u.color != null) props.color = String(u.color)
-          if (rich) rich = inheritTextStyle(rich, { ...textStyle, color: u.color })
+          if (rich) rich = richText.inheritTextStyle(rich, { ...textStyle, color: u.color })
           if (rich !== current.props.rich) props.rich = rich
+          if (u.width != null) props.autoSize = false
+          // Re-measure wrapped text even when its frame is offscreen.
+          if (replace || restyle || u.width != null) props.h = 1
         }
-        if (current.type === TEXT && (u.text != null || restyle || (u.width != null && !current.props.autoSize))) {
-          props.h = 1 // Re-measure wrapped text even when its frame is offscreen.
-        }
+        if (u.color != null && current.type === TEXT) props.color = String(u.color)
         if (u.color != null && current.type === VECTOR) props.fill = String(u.color)
         editor.updateShape({
           id, type: current.type,

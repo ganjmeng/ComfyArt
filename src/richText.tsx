@@ -46,46 +46,39 @@ export function plainOf(doc: RichDoc): string {
   return (doc.content ?? []).map((p) => (p.content ?? []).map((n) => (n.type === 'hardBreak' ? '\n' : n.text ?? '')).join('')).join('\n')
 }
 
-/** Agent updates send the entire plain string, even for a one-character edit.
- * Preserve the document for a resend or a correction within one styled run.
- * A rewrite spanning different runs or new lines has no reliable style mapping. */
-export function reviseRichText(doc: RichDoc | null, text: string): RichDoc | null {
-  if (!doc) return null
-  const old = plainOf(doc)
-  if (text === old) return doc
-
-  let start = 0
-  while (start < old.length && old[start] === text[start]) start++
-  let end = old.length, nextEnd = text.length
-  while (end > start && nextEnd > start && old[end - 1] === text[nextEnd - 1]) {
-    end--
-    nextEnd--
-  }
-  const replacement = text.slice(start, nextEnd)
-  if (replacement.includes('\n')) return null
+// A copy correction should not flatten a whole styled label. Only splice when
+// exactly one run can explain the edit. Shared boundaries and repeated text
+// can admit multiple answers, so keep the existing plain replacement there.
+export function reviseInlineText(doc: RichDoc, text: string): RichDoc | null {
+  const before = plainOf(doc)
+  if (before === text) return doc
+  let prefix = 0, suffix = 0
+  const limit = Math.min(before.length, text.length)
+  while (prefix < limit && before[prefix] === text[prefix]) prefix++
+  while (suffix < limit && before.at(-1 - suffix) === text.at(-1 - suffix)) suffix++
 
   let offset = 0
-  for (const [i, paragraph] of (doc.content ?? []).entries()) {
-    const content = paragraph.content ?? []
-    for (const [j, run] of content.entries()) {
-      if (run.type === 'hardBreak') {
-        offset++
-        continue
-      }
-      const value = run.text ?? ''
-      if (value && start >= offset && end <= offset + value.length) {
-        const updated = value.slice(0, start - offset) + replacement + value.slice(end - offset)
-        const children = content.slice()
-        children.splice(j, 1, ...(updated ? [{ ...run, text: updated }] : []))
-        const paragraphs = doc.content!.slice()
-        paragraphs[i] = { ...paragraph, content: children }
-        return { ...doc, content: paragraphs }
-      }
-      offset += value.length
+  let revised: RichDoc | null = null
+  const paragraphs = doc.content ?? []
+  for (const [i, paragraph] of paragraphs.entries()) {
+    const runs = paragraph.content ?? []
+    for (const [j, run] of runs.entries()) {
+      const start = offset
+      offset += run.type === 'hardBreak' ? 1 : run.text?.length ?? 0
+      const tail = before.length - offset
+      if (run.type !== 'text' || !run.text || start > prefix || tail > suffix || start + tail > text.length) continue
+      const replacement = text.slice(start, text.length - tail)
+      if (revised || /[\r\n]/.test(replacement)) return null
+      const content = runs.slice()
+      if (replacement) content[j] = { ...run, text: replacement }
+      else content.splice(j, 1)
+      const updated = paragraphs.slice()
+      updated[i] = { ...paragraph, content }
+      revised = { ...doc, content: updated }
     }
-    offset++ // Paragraph boundary, as in plainOf.
+    offset++ // plainOf joins paragraphs with a newline
   }
-  return null
+  return revised
 }
 
 /** A whole-layer style edit supersedes only the corresponding inline attributes.

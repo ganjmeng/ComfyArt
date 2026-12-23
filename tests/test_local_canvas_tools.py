@@ -392,6 +392,23 @@ async def test_create_frame_error_missing_child(bot_client):
     assert "no shape" in _text(data)
 
 
+async def test_aligned_outline_is_validated_as_one_update(monkeypatch):
+    calls = []
+
+    async def submit(action, args, *rest, **kw):
+        calls.append((action, args))
+        return {"updated": ["shape:label"]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    style = {"id": "shape:label", "align": "right", "text_stroke": "#223344"}
+    for invalid in ({"font_size": -1}, {"align": "justify"}, {"text_stroke": "#bad"}):
+        with pytest.raises(ValueError):
+            await canvas.TOOLS["update_shapes"]["handler"]({"updates": [style, {"id": "shape:other", **invalid}]})
+    assert not calls
+    await canvas.TOOLS["style_text"]["handler"](style)
+    assert calls == [("update_shapes", {"updates": [style]})]
+
+
 # --- update_shapes / delete_shapes -------------------------------------------------------------------
 
 async def test_update_shapes_happy(bot_client):
