@@ -776,7 +776,8 @@ async def test_export_hint_lists_only_missing_size_slots(monkeypatch, saved_expo
     def mcp(name, args, _):
         if name == TOOL:
             assert args in requests
-            return json.dumps({**receipt, **args})
+            warning = {"text_box_overflow_count": 1} if args["id"] == "shape:second" else {}
+            return json.dumps({**receipt, **args, **warning})
         assert name == "get_canvas"
         return json.dumps(live_artboard())
 
@@ -788,6 +789,11 @@ async def test_export_hint_lists_only_missing_size_slots(monkeypatch, saved_expo
     assert current.startswith(before + "\n\n")
     hint = current[len(before):]
     assert "2048×1152" not in hint
+    assert ("view_canvas" in hint) == batch
+    assert ("无需再调用 get_canvas" in hint) != batch
+    if batch:
+        assert "文字框越界" not in after
+        assert any('"text_box_overflow_count"' in m.get("content", "") for m in rig.requests[1] if m["role"] == "tool")
     state = json.dumps(rig.store.get_run(result.run["run_id"])["state"], ensure_ascii=False)
     for slot in ("1. 1080×1080", "3. 1080×1080"):
         assert slot in hint

@@ -1135,6 +1135,37 @@ def _export_slots(sizes, exports, ids):
     return [by_size[size].pop() if by_size.get(size) else None for size in sizes]
 
 
+def _export_followup(obs: list[StepObservation], lang: str) -> str:
+    """A valid receipt can still contain layout warnings. Keep tool data out of system text."""
+    for observation in obs:
+        receipt = _parse_json(observation.result) or {}
+        counts = (receipt.get("text_box_overflow_count"), receipt.get("text_box_overlap_count"))
+        if any(type(n) is int and n > 0 for n in counts):
+            return ("导出回执提示文字框越界或重叠。逐张检查有提示的画板，行内容匹配不能证明文字完整可见。"
+                    "若尚未核实且允许查看，用 view_canvas 按交付尺寸检查相关文字，示例可能不全。"
+                    "区分有意排版和实际截字或遮挡。无法核实时说明。不要擅改已批准的版本。"
+                    "只有确认缺陷且允许修改时才修正、复查并重新导出受影响的画板。不要重复导出未改版本。"
+                    "核对所有交付项，按用户要求的格式回复。" if lang == "zh" else
+                    "Export receipts flag text boxes outside the frame or overlapping. Check each flagged board. "
+                    "Matching rows do not prove visibility. If unverified and permitted, use view_canvas at delivery "
+                    "size to inspect the affected text. Examples may be incomplete. Distinguish intentional layout "
+                    "from clipped or obscured text. Disclose uncertainty. Preserve approved versions. "
+                    "Only fix confirmed defects when authorized, then recheck and re-export changed boards only. "
+                    "Check all deliverables and follow the requested reply format.")
+    return ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
+            "用用户的语言简短回复，遵循用户指定的回复格式、长度和必答内容，依据实际结果回答。若指定了格式，只输出所要求的内容，不另加导出确认、前言或结语。"
+            "原生导出不套用生成后的审图、完成摘要和下一步建议模板。"
+            "无需再调用 get_canvas 或重复导出同一版本。分开交付时，继续导出其余已准备好的画板。应用会核对画板修订。"
+            "有未完成或不确定的事项时，继续处理或询问用户。" if lang == "zh" else
+            "Check the saved PNG against the requested dimensions, count and all deliverables. "
+            "If all are satisfied, reply briefly in the user's language, following their requested format, "
+            "length and required details. Ground the reply in actual results. If a format is specified, give only "
+            "the requested content, without a separate export confirmation, preamble or sign-off. Skip the post-generation "
+            "review, Done and next-step template for native exports. Do not call get_canvas "
+            "or repeat an unchanged export. For separate files, continue exporting the remaining ready "
+            "artboards. The app checks the artboard revision. Otherwise continue or ask.")
+
+
 def _missing_export_sizes(text, check, *, receipts=False):
     if not check.from_native_export or not check.goal or check.text_replacements:
         return ""
@@ -1815,7 +1846,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
     loop = {"repeat": 0, "last_key": "", "cache_hits": 0, "gens": gens, "budget_loop": True, "run": ctx,
             "keep_screenshots": policy["keep_screenshots"], "identical": IdenticalCallGuard()}
     gate = _PlanGate(turn.chat_id, ctx.confirmed_plan_scope)
-    export_hint = False
+    export_hint = ""
     reason_next = False  # #413: set after a step that wrote memory; consumed by the next request
     try:
         if resumed is None:
@@ -1855,18 +1886,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
                 _hide_unanswered_ask_choices(messages), policy["keep_screenshots"])
             if export_hint and request_messages and request_messages[0].get("role") == "system":
                 # One request only. Preserve the tool JSON, user messages and saved transcript.
-                hint = ("核对刚保存的 PNG 与用户要求的尺寸、数量和全部交付项。若全部满足，"
-                        "用用户的语言简短回复，遵循用户指定的回复格式、长度和必答内容，依据实际结果回答。若指定了格式，只输出所要求的内容，不另加导出确认、前言或结语。"
-                        "原生导出不套用生成后的审图、完成摘要和下一步建议模板。"
-                        "无需再调用 get_canvas 或重复导出同一版本。分开交付时，继续导出其余已准备好的画板。应用会核对画板修订。"
-                        "有未完成或不确定的事项时，继续处理或询问用户。" if ctx.lang == "zh" else
-                        "Check the saved PNG against the requested dimensions, count and all deliverables. "
-                        "If all are satisfied, reply briefly in the user's language, following their requested format, "
-                        "length and required details. Ground the reply in actual results. If a format is specified, give only "
-                        "the requested content, without a separate export confirmation, preamble or sign-off. Skip the post-generation "
-                        "review, Done and next-step template for native exports. Do not call get_canvas "
-                        "or repeat an unchanged export. For separate files, continue exporting the remaining ready "
-                        "artboards. The app checks the artboard revision. Otherwise continue or ask.")
+                hint = export_hint
                 missing = _missing_export_sizes(ctx.goal, _check_delivery(ctx.goal, ctx.blocks), receipts=True)
                 if missing and len(missing) <= 240:
                     hint += (f"\n按简报顺序，以下尺寸仍缺导出回执。请另核对同尺寸页面的内容。\n{missing}"
@@ -1879,7 +1899,7 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             elif edit_hint := _shape_edit_hint(ctx.tracker, ctx.lang):
                 # Keep the loop note beside the latest tool results, out of the checkpoint.
                 request_messages = [*request_messages, {"role": "user", "content": edit_hint}]
-            export_hint = False
+            export_hint = ""
             try:
                 if replay is not None:
                     # Crash mid-step: re-dispatch the exact same tool calls (same step + tool_call_id), so the
@@ -2102,7 +2122,8 @@ async def run(provider, *, session, turn, emit, handle, base: str, model: str, t
             if (obs and len(tool_calls) == len(obs)
                     and all(o.tool == "export_artboard" and not o.failed for o in obs)):
                 exports = sc_mod._artboard_exports(ctx.blocks[b_before:])
-                export_hint = bool(exports and len(exports) == len(obs) and all(s.content_revision for s in exports.values()))
+                if exports and len(exports) == len(obs) and all(s.content_revision for s in exports.values()):
+                    export_hint = _export_followup(obs, ctx.lang)
             ctx.checkpoint(messages)
             await emit_budget()
     except LeaseLost:
