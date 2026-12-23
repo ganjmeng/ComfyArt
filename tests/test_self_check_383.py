@@ -65,6 +65,22 @@ def test_review_with_explicit_export_or_html_delivery_is_checked():
     assert check(brief, []).missing == 1
 
 
+def test_deleted_html_is_not_a_delivery_when_canvas_read_fails():
+    from ComfyArt.bot.local_llm import turn_result_from_blocks
+
+    def receipt(name, **fields):
+        return {"type": "tool_result", "name": name, "text": json.dumps(fields)}
+
+    brief = "Deliver only HTML"
+    old = receipt("place_html", id="shape:old")
+    remove = receipt("mcp__comfyart__delete_shapes", deleted=["shape:old"])
+    assert check(brief, [old, remove]).missing == 1
+    assert check(brief, [old, dict(remove, status="error")]).passed
+    revised = [old, receipt("place_html", id="shape:new"), remove]
+    assert check(brief, revised).placed_ids == ["shape:new"]
+    assert [s["id"] for s in turn_result_from_blocks(revised)["shapes"]] == ["shape:new"]
+
+
 def test_explicit_html_delivery_requires_a_live_page():
     brief = "设计图评审平台，仅交付可离线操作的 HTML，包含两个视图。"
     placed = [{"type": "tool_result", "name": "place_html", "text": '{"id":"shape:h"}'}]
@@ -218,6 +234,8 @@ def test_still_and_video_delivery(brief):
     assert check(brief, both, {"shape:v"}).goal.kind == "image"
     sc = check(brief, both, ids(1) | {"shape:v"})
     assert sc.passed and sc.generated == 1 and sc.to_dict()["by_kind"]["video"]["placed_ids"] == ["shape:v"]
+    removed = {"type": "tool_result", "name": "delete_shapes", "text": '{"deleted":["shape:v"]}'}
+    assert check(brief, both + [removed]).missing == 1
 
 
 def test_single_output_video_and_cover():

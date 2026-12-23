@@ -1735,25 +1735,34 @@ def _shape_line(shape: dict) -> str:
             f"model={shape.get('model') or ''} prompt={prompt}")
 
 
+def _deleted_shape_ids(block: dict, data: dict) -> list[str]:
+    """Only a successful delete_shapes receipt can revoke an earlier placement."""
+    deleted = data.get("deleted")
+    if (block.get("status") not in (None, "", "ok", "success", "done")
+            or data.get("status") not in (None, "", "ok", "success", "done")
+            or data.get("error") or data.get("cancelled") or data.get("success") is False
+            or not isinstance(deleted, list)):
+        return []
+    return [sid for sid in deleted if isinstance(sid, str) and sid.strip()]
+
+
 def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
     """#234: one record per turn — each placed shape (id, type, model, one-sentence
     prompt) and each failed attempt. Raw tool JSON and screenshots are not kept."""
     pending: list[dict] = []
-    shapes: list[dict] = []
+    shapes: dict[str, dict] = {}
     failures: list[dict] = []
-    seen: set[str] = set()
 
     def add_shape(sid: str, kind: str, model: str, prompt: str) -> None:
         sid = str(sid or "").strip()
-        if not sid or sid in seen:
+        if not sid or sid in shapes:
             return
-        seen.add(sid)
-        shapes.append({
+        shapes[sid] = {
             "id": sid,
             "type": kind or "shape",
             "model": model or "",
             "prompt": _one_sentence(_strip_screenshots(prompt), 120),
-        })
+        }
 
     def slot_for(job: str) -> Optional[dict]:
         if job:
@@ -1789,6 +1798,10 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
             failures.append({"attempt": name or "tool", "reason": _failure_reason(text, data)})
             continue
         if not isinstance(data, dict):
+            continue
+        if name == "delete_shapes":
+            for sid in _deleted_shape_ids(block, data):
+                shapes.pop(sid, None)
             continue
         model = str(data.get("model") or "")
         slot = next((s for s in reversed(pending) if s["tool"] == name), None)
@@ -1827,7 +1840,7 @@ def turn_result_from_blocks(blocks: Optional[list[dict]]) -> Optional[dict]:
                 add_shape(str(sid), kind_name, model_name, prompt)
     if not shapes and not failures:
         return None
-    return {"shapes": shapes, "failures": failures}
+    return {"shapes": list(shapes.values()), "failures": failures}
 
 
 def _result_suffix(result: Optional[dict]) -> str:
