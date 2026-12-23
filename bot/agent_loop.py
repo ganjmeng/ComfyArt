@@ -1314,12 +1314,14 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
                    "Receipts for different boards report identical PNG bytes. Check each page against the brief "
                    "for a missing deliverable. Keep intentional copies and approved versions. Do not repeat an "
                    "unchanged export or start paid generation. Disclose uncertainty and follow the requested format.\n")
-    hidden = layout = covered = image_overlap = False
+    hidden = layout = covered = image_overlap = low_contrast = False
     for observation in obs:
         receipt = _parse_json(observation.result) or {}
         for prefix in ("required_text", "row_text"):
             covers = receipt.get(f"{prefix}_covered")
             covered |= isinstance(covers, list) and bool(covers)
+            faint = receipt.get(f"{prefix}_low_contrast")
+            low_contrast |= isinstance(faint, list) and any(type(i) is int and i >= 0 for i in faint)
             images = receipt.get(f"{prefix}_image_overlaps")
             image_overlap |= isinstance(images, list) and bool(images)
             indices = receipt.get(f"{prefix}_hidden")
@@ -1341,7 +1343,10 @@ def _export_followup(obs: list[StepObservation], lang: str, *, duplicate=False) 
     if image_overlap:
         warning += ("上方图片框与必需文字框相交，图片可能有透明区域。核对成品文字是否可读。" if lang == "zh" else
                     "An image above required text intersects its box. It may have transparent areas. Check legibility. ")
-    if hidden or layout or covered or image_overlap:
+    if low_contrast:
+        warning += ("必需文字与底色的估算对比度低于 3:1。按交付尺寸核对文字能否看清。" if lang == "zh" else
+                    "Estimated contrast below 3:1 for required text. Check readability at delivery size. ")
+    if hidden or layout or covered or image_overlap or low_contrast:
         return warning + ("逐张检查有提示的画板，内容匹配不能证明完整可见。"
                 "若尚未核实且允许查看，用 view_canvas 按交付尺寸检查相关内容，示例可能不全。"
                 "区分有意排版和实际缺失、截字或遮挡。无法核实时说明。不要擅改已批准的版本。"

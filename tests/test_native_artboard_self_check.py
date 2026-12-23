@@ -863,3 +863,17 @@ def test_covered_copy_prompts_visual_check_without_echoing_tool_data():
     assert "view_canvas" not in hint("untrusted")
     assert "solid rectangle" in hint([0]) and "view_canvas" in hint([0])
     assert "untrusted" not in hint(["untrusted"])
+
+
+def test_low_contrast_prompts_review_for_text_and_row_indices_only():
+    from types import SimpleNamespace
+
+    def hint(key, indices, lang="en"):
+        receipt = json.dumps({key: indices})
+        return agent_loop._export_followup([SimpleNamespace(result=receipt)], lang)
+
+    for key in ("required_text_low_contrast", "row_text_low_contrast"):
+        assert "view_canvas" in hint(key, [0]) and "3:1" in hint(key, [0], "zh")
+        assert "view_canvas" not in hint(key, [False, -1, "untrusted"])
+        assert "untrusted" not in hint(key, [1, "untrusted"])
+        assert "view_canvas" not in hint(key, [])

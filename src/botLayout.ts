@@ -22,7 +22,7 @@ import { exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
 import { HTML, type HtmlShape } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
-import { TEXT, type TextShape } from './shapes/TextShape'
+import { readableTextColor, TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 import { skillImageSource, skillTool } from './skills'
 import { loadPaper, normalized } from './vectorPath'
@@ -556,6 +556,10 @@ function checkExportDetail(editor: Editor, frame: TLFrameShape, id: TLShapeId, d
   }
 }
 
+function overlapsBox(box: Box, width: number, height: number) {
+  return box.maxX > 1e-6 && box.maxY > 1e-6 && box.x < width - 1e-6 && box.y < height - 1e-6
+}
+
 // Test both rectangles' local axes so rotation and mere edge contact do not
 // create spurious intersections. An image box says nothing about pixel alpha.
 function textBoxObstructions(editor: Editor, shape: TextShape, siblings: readonly TLShapeId[]) {
@@ -564,17 +568,15 @@ function textBoxObstructions(editor: Editor, shape: TextShape, siblings: readonl
   if (at < 0 || at === siblings.length - 1 || !(w > 0)) return
   const transform = editor.getShapeLocalTransform(shape)
   const corners = transform.applyToPoints(new Box(0, 0, w, h).corners)
-  const overlaps = (box: Box, width: number, height: number) =>
-    box.maxX > 1e-6 && box.maxY > 1e-6 && box.x < width - 1e-6 && box.y < height - 1e-6
   let image = false
   for (let i = at + 1; i < siblings.length; i++) {
     const layer = editor.getShape(siblings[i])
     if (!image && layer?.type === 'image' && layer.opacity > 0 && !editor.isShapeHidden(layer)) {
       const { w: iw, h: ih } = layer.props
       const matrix = editor.getShapeLocalTransform(layer)
-      if (iw > 0 && ih > 0 && overlaps(Box.FromPoints(matrix.clone().invert().applyToPoints(corners)), iw, ih)) {
+      if (iw > 0 && ih > 0 && overlapsBox(Box.FromPoints(matrix.clone().invert().applyToPoints(corners)), iw, ih)) {
         const points = matrix.applyToPoints(new Box(0, 0, iw, ih).corners)
-        image = overlaps(Box.FromPoints(transform.clone().invert().applyToPoints(points)), w, h)
+        image = overlapsBox(Box.FromPoints(transform.clone().invert().applyToPoints(points)), w, h)
       }
     }
     if (layer?.type !== VECTOR || layer.opacity !== 1) continue
@@ -585,6 +587,51 @@ function textBoxObstructions(editor: Editor, shape: TextShape, siblings: readonl
     if (local.every(({ x, y }) => x >= -1e-6 && y >= -1e-6 && x <= p.w + 1e-6 && y <= p.h + 1e-6)) return 'covered'
   }
   return image ? 'image' : undefined
+}
+
+// WCAG relative luminance for opaque sRGB hex colors. Unknown paint stays
+// unassessed: an absent warning is not a pass for small type or complex art.
+function textLuminance(color: string) {
+  const hex = color.trim()
+  if (!/^#(?:[a-f0-9]{3}f?|[a-f0-9]{6}(?:ff)?)$/i.test(hex)) return
+  const rgb = hex.length <= 5 ? hex.slice(1, 4).replace(/./g, '$&$&') : hex.slice(1, 7)
+  const linear = (i: number) => {
+    const c = parseInt(rgb.slice(i, i + 2), 16) / 255
+    return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4
+  }
+  return .2126 * linear(0) + .7152 * linear(2) + .0722 * linear(4)
+}
+
+function textBoxLowContrast(editor: Editor, shape: TextShape, siblings: readonly TLShapeId[]) {
+  const { w, h, color, stroke, rich } = shape.props
+  if (shape.opacity !== 1 || !color || stroke || rich || !(w > 0)) return false
+  const ink = textLuminance(readableTextColor(color))
+  if (ink === undefined) return false
+
+  // Only use the first intersecting layer behind the label. Test containment
+  // in that sibling's own coordinates, including relative rotations.
+  const transform = editor.getShapeLocalTransform(shape)
+  const corners = transform.applyToPoints(new Box(0, 0, w, h).corners)
+  for (let i = siblings.indexOf(shape.id) - 1; i >= 0; i--) {
+    const layer = editor.getShape(siblings[i])
+    if (!layer) return false
+    if (layer.opacity === 0 || editor.isShapeHidden(layer)) continue
+    if (layer.type !== VECTOR && layer.type !== TEXT && layer.type !== 'image') return false
+    const { w: width, h: height } = layer.props
+    if (!(width > 0 && height > 0) || (layer.type === TEXT && height <= 1)) return false
+    const matrix = editor.getShapeLocalTransform(layer)
+    const box = Box.FromPoints(matrix.clone().invert().applyToPoints(corners))
+    if (!overlapsBox(box, width, height)) continue
+    const points = matrix.applyToPoints(new Box(0, 0, width, height).corners)
+    if (!overlapsBox(Box.FromPoints(transform.clone().invert().applyToPoints(points)), w, h)) continue
+    if (layer.type !== VECTOR || layer.opacity !== 1 || box.x < -1e-6 || box.y < -1e-6 ||
+        box.maxX > width + 1e-6 || box.maxY > height + 1e-6) return false
+    const p = layer.props
+    if (p.kind !== 'rect' || p.radius !== 0 || p.fillType !== 'solid' || p.blend !== 'normal' || p.stroke) return false
+    const paper = textLuminance(p.fill)
+    return paper !== undefined && (Math.max(ink, paper) + .05) / (Math.min(ink, paper) + .05) < 3
+  }
+  return false
 }
 
 function matchesImageSource(editor: Editor, shape: TLShape, source: string) {
@@ -647,6 +694,7 @@ async function exportArtboard(editor: Editor, args: Args, chat: string, review?:
       const obstruction = textBoxObstructions(editor, shape, siblings)
       if (obstruction === 'covered') flag('covered')
       if (obstruction === 'image') flag('image_overlaps')
+      if (!obstruction && frame.opacity === 1 && textBoxLowContrast(editor, shape, siblings)) flag('low_contrast')
     }
     const upload = args.required_upload
     const skillImage = args.required_skill_image

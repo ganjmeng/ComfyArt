@@ -2589,7 +2589,9 @@ SPECS: dict[str, dict] = {
              "of measured direct text boxes fully behind one opaque, solid hex-filled rectangular sibling "
              "with square corners and normal blend. required_text_image_overlaps flags other measured direct "
              "matches by zero-based index when a higher sibling image box overlaps. Inspect actual pixels for "
-             "transparency, crop and legibility. No OCR."},
+             "transparency, crop and legibility. required_text_low_contrast flags zero-based indices below "
+             "3:1 for plain opaque hex text on a fully backing solid hex rectangle. This is a layer estimate. "
+             "Inspect small type and complex backgrounds separately even without warnings. No OCR."},
          "required_rows": {**_schema({"ids": _IDS, "page": {"type": "string"},
                                       **{k: {f: v for f, v in spec.items() if f != "description"}
                                          for k, spec in _ROW_INPUTS.items()}}, ["ids"]),
@@ -2597,7 +2599,7 @@ SPECS: dict[str, dict] = {
              "either expected_csv or expected_rows as get_canvas. Repeat row_direction and match_row_order if used. Returns rows_checked and optional "
              "text_box_overlap_count with up to 8 example pairs in text_box_overlaps. "
              "text_box_overflow_count and text_box_overflows flag boxes extending outside the artboard. "
-             "row_text_hidden, row_text_covered and row_text_image_overlaps follow the required_text checks "
+             "row_text_hidden, row_text_covered, row_text_image_overlaps and row_text_low_contrast follow the required_text checks "
              "using zero-based positions in required_rows.ids. Layers also in required_text report there only. "
              "Inspect flagged cells visually even when values match. Unselected layers remain unchecked."},
          "required_upload": {"type": "string", "pattern": "^loose:[0-9]+$", "description":

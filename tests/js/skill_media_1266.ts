@@ -340,6 +340,22 @@ async function main() {
     toImage: async () => ({ blob: new Blob(['fixture']) }) } as unknown as Editor
   const bitmap = globalThis.createImageBitmap
   Object.assign(globalThis, { createImageBitmap: async () => ({ width: 200, height: 200, close() {} }) })
+  // Matching copy can fade into its backing panel even when nothing covers it.
+  shapes.delete(note.id)
+  shapes.set(panel.id, panel)
+  const time = { ...note, x: 10, y: 10, opacity: 1, props: { ...note.props, color: '#aaa', w: 80, h: 25 } }
+  shapes.set(note.id, time)
+  const contrast = async (selection: object) => await LAYOUT_HANDLERS.export_artboard(preview,
+    { id: frame.id, width: 200, height: 200, ...selection }, () => {}, '') as any
+  assert.deepEqual((await contrast(exactText)).required_text_low_contrast, [0])
+  assert.deepEqual((await contrast({ _row_text_ids: [note.id] })).row_text_low_contrast, [0])
+  panel.props.fill = '#ffffff50'
+  assert.equal((await contrast(exactText)).required_text_low_contrast, undefined)
+  panel.props.fill = '#fff'
+  time.props.color = '#224'
+  assert.equal((await contrast(exactText)).required_text_low_contrast, undefined)
+  shapes.delete(panel.id)
+  shapes.set(panel.id, panel)
   const check = async () => (await LAYOUT_HANDLERS.export_artboard(preview,
     { id: frame.id, width: 200, height: 200, ...exactText }, () => {}, '') as any).required_text_covered
   const upload = { required_upload: 'loose:0', _attached_image: asset.props.src }
