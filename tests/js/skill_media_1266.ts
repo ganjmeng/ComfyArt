@@ -5,7 +5,8 @@ import { Mat, type Editor } from 'tldraw'
 
 import { LAYOUT_HANDLERS } from '../../src/botLayout'
 import { BUILTIN_SKILLS, importZip, listedSkills, skillTool } from '../../src/skills'
-import { checkPageNavigation } from '../../src/ui/HtmlEmbedFrame'
+import { createHash } from 'node:crypto'
+import { checkPageNavigation, checkPageTables } from '../../src/ui/HtmlEmbedFrame'
 import { observeRead, requests, skillFiles, storedImages, textReads } from './skill_media_1266_store'
 
 const firstPng = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGMMtl3MwMDAxMDAwMDAAAAOPgE3qD3vhwAAAABJRU5ErkJggg=='
@@ -76,6 +77,16 @@ async function main() {
     html: navPage(wideNav + '<nav id="small"></nav>' + navTarget),
     check_navigation: true, required_navigation: requiredNavigation,
   }, () => {}, ''), /(?=.*\bsmall\b)(?=.*\bdetails\b)/)
+
+  const rates = ['wide', 'small']
+  const row = createHash('sha256').update(JSON.stringify(['Ink & paper', 'from £9'])).digest('hex')
+  const menuTable = (id: string) => `<table id="${id}"><tr><th>Ink &amp; paper</th><td>from £9</td></tr></table>`
+  const wide = menuTable('wide')
+  const small = menuTable('small')
+  assert.equal(checkPageTables(wide + small, rates, [row]).rows_per_table, 1)
+  for (const wrong of [small.replace('from ', ''), small.replace('9', '8'), small + small, `<template>${small}</template>`]) {
+    assert.throws(() => checkPageTables(wide + wrong, rates, [row]), /small/)
+  }
 
   const first = await kit(firstPng, 'Use cool white type.')
   const second = await kit(secondPng, 'Use warm white type.')

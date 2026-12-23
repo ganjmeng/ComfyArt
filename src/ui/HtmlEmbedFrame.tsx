@@ -1,3 +1,5 @@
+import { sha256 } from '@noble/hashes/sha2.js'
+import { bytesToHex } from '@noble/hashes/utils.js'
 import { html, parse, type DefaultTreeAdapterTypes } from 'parse5'
 import { useMemo } from 'react'
 
@@ -38,6 +40,48 @@ type RequiredNavigation = { nav_ids: string[]; target_ids: string[] }
 function validIds(ids: unknown): ids is string[] {
   return Array.isArray(ids) && ids.length > 0 && ids.length <= 12 && new Set(ids).size === ids.length
     && ids.every(id => typeof id === 'string' && /^\S{1,128}$/u.test(id))
+}
+
+// Compare the parsed fallback, not markup found in scripts or template content.
+export function checkPageTables(source: string, ids: string[], rows: string[]) {
+  if (!validIds(ids) || !Array.isArray(rows) || !rows.length || rows.length > 128) {
+    throw new Error('Use table_ids with expected_csv')
+  }
+  type Element = DefaultTreeAdapterTypes.Element
+  const tables = new Map<string, Element>()
+  const pending: DefaultTreeAdapterTypes.Node[] = [parse(source)]
+  while (pending.length) {
+    const node = pending.pop()!
+    if ('childNodes' in node) for (const child of node.childNodes) pending.push(child)
+    if (!('tagName' in node)) continue
+    const id = node.attrs.find(a => !a.namespace && a.name === 'id')?.value
+    if (!id || !ids.includes(id)) continue
+    if (node.namespaceURI !== html.NS.HTML || node.tagName !== 'table' || tables.has(id)) {
+      throw new Error(`Expected exactly one table with id "${id}"`)
+    }
+    tables.set(id, node)
+  }
+  const children = (node: Element) => node.childNodes.filter((child): child is Element => 'tagName' in child)
+  const encode = new TextEncoder()
+  for (const id of ids) {
+    const table = tables.get(id)
+    if (!table) throw new Error(`Missing table "${id}"`)
+    const body = children(table).filter(el => el.tagName === 'tbody').flatMap(children)
+    if (body.length !== rows.length) throw new Error(`Table "${id}" needs ${rows.length} body rows`)
+    body.forEach((row, i) => {
+      const cells = children(row).map(cell => {
+        if (!['th', 'td'].includes(cell.tagName) || cell.attrs.some(a => ['rowspan', 'colspan'].includes(a.name))
+            || cell.childNodes.some(n => !('value' in n))) {
+          throw new Error(`Use plain text cells without spans in table "${id}" row ${i + 1}`)
+        }
+        return cell.childNodes.map(n => 'value' in n ? n.value : '').join('')
+      })
+      if (row.tagName !== 'tr' || bytesToHex(sha256(encode.encode(JSON.stringify(cells)))) !== rows[i]) {
+        throw new Error(`Table "${id}" row ${i + 1} differs from the CSV. Check cell text and order.`)
+      }
+    })
+  }
+  return { checked_tables: ids, rows_per_table: rows.length }
 }
 
 // Check the authored fallback, without executing scripts or treating template contents as live.

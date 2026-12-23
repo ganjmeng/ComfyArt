@@ -9,7 +9,7 @@ import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
 import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
-import { checkPageNavigation } from './ui/HtmlEmbedFrame'
+import { checkPageNavigation, checkPageTables } from './ui/HtmlEmbedFrame'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
@@ -1095,12 +1095,12 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (required !== undefined && args.check_navigation !== true) {
       throw new CanvasInputError('required_navigation needs check_navigation=true')
     }
-    if (args.check_navigation === true) {
-      try {
-        checked = checkPageNavigation(source, required)
-      } catch (e) {
-        throw new CanvasInputError(e instanceof Error ? e.message : 'Cannot check page navigation')
-      }
+    let tables
+    try {
+      if (args.check_navigation === true) checked = checkPageNavigation(source, required)
+      if (args.table_ids !== undefined) tables = checkPageTables(source, args.table_ids, args._table_rows)
+    } catch (e) {
+      throw new CanvasInputError(e instanceof Error ? e.message : 'Cannot check page')
     }
     const id = placeHtml(editor, source, String(args.name ?? t('botCommands.webPage')))
     // A frame under the viewport center can capture a new shape. Tool coordinates are page-local.
@@ -1112,9 +1112,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       props: { ...(args.width ? { w: Number(args.width) } : {}), ...(args.height ? { h: Number(args.height) } : {}) },
     })
     if (chat && args.x == null && args.y == null) placeInChatFrame(editor, id, chat)
-    return checked === undefined ? { id } : {
-      id, checked_links: checked, ...(required && { navigation_checked: true }),
-    }
+    return { id, ...tables, ...(checked !== undefined && { checked_links: checked }),
+      ...(required && { navigation_checked: true }) }
   },
   create_slides: (editor, args, onError) => {
     if (!Array.isArray(args.slides) || !args.slides.length) throw new Error('slides must be a non-empty array')

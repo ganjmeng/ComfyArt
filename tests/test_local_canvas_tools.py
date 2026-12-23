@@ -918,6 +918,34 @@ async def test_place_html_validates_required_navigation_and_browser_confirmation
     assert calls == [args, args]
 
 
+async def test_place_html_checks_each_csv_table(monkeypatch):
+    import hashlib
+
+    content = 'Name,Rate\nInk & paper,from £9'
+    ref = {"id": "kit", "path": "rates.csv", "has_header": True}
+    ids = ["wide", "small"]
+    args = {"html": "<html></html>", "table_ids": ids, "expected_csv": ref}
+
+    async def read(options):
+        return {**ref, "content": content, "offset": 0, "total_chars": len(content),
+                "has_more": False, "next_offset": None}
+
+    replies = iter([{"csv_sha256": "untrusted"}, {"checked_tables": ids[:1], "rows_per_table": 1}, {"checked_tables": ids, "rows_per_table": 1}])
+
+    async def submit(action, fields, *_, **kwargs):
+        assert "expected_csv" not in fields
+        assert fields["_table_rows"] == [hashlib.sha256('["Ink & paper","from £9"]'.encode()).hexdigest()]
+        return {"id": "shape:page", **next(replies)}
+
+    monkeypatch.setitem(canvas.TOOLS["skill"], "handler", read)
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    place = canvas.TOOLS["place_html"]["handler"]
+    for _ in range(2):
+        result = await place(args)
+        assert result["tables_unverified"] and "checked_tables" not in result and "csv_sha256" not in result
+    assert (await place(args))["csv_sha256"] == hashlib.sha256(content.encode()).hexdigest()
+
+
 async def test_place_html_error_bad_html(bot_client):
     await _open(bot_client)
     call = await _call(bot_client, "place_html", {"html": ""})

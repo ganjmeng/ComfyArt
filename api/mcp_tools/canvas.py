@@ -624,7 +624,7 @@ async def _read_skill_csv(ref: dict) -> tuple[str, bool]:
     raise ValueError("CSV exceeds eight read pages. Read the full source and use expected_rows.")
 
 
-async def _skill_csv_rows(ref: dict, key_columns: int) -> tuple[dict, str]:
+async def _skill_csv_data(ref: dict) -> tuple[list[list[str]], str]:
     """Use a complete installed file as the source, never a model-transcribed subset."""
     if (not isinstance(ref, dict) or ref.keys() != {"id", "path", "has_header"}
             or type(ref["has_header"]) is not bool
@@ -643,7 +643,12 @@ async def _skill_csv_rows(ref: dict, key_columns: int) -> tuple[dict, str]:
     if not rows or any(len(row) != len(rows[0]) for row in rows):
         raise ValueError("Use a rectangular CSV without blank rows")
     data = rows[1:] if ref["has_header"] else rows
-    return _brief_rows(data, key_columns), hashlib.sha256(text.encode()).hexdigest()
+    return data, hashlib.sha256(text.encode()).hexdigest()
+
+
+async def _skill_csv_rows(ref: dict, key_columns: int) -> tuple[dict, str]:
+    data, digest = await _skill_csv_data(ref)
+    return _brief_rows(data, key_columns), digest
 
 
 def _brief_rows(rows: list, key_columns: int) -> dict:
@@ -869,6 +874,21 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                         or not all(isinstance(i, str) and re.fullmatch(r"\S{1,128}", i) for i in ids)
                         or len(set(ids)) != len(ids)):
                     raise ValueError("Use 1–12 distinct ids without spaces in each required_navigation list")
+        if action == "place_html":
+            args.pop("_table_rows", None)
+            if "table_ids" in args or "expected_csv" in args:
+                ids = args.get("table_ids")
+                if (not isinstance(ids, list) or not 1 <= len(ids) <= 12
+                        or not all(isinstance(i, str) and re.fullmatch(r"\S{1,128}", i) for i in ids)
+                        or len(set(ids)) != len(ids) or "expected_csv" not in args):
+                    raise ValueError("Use expected_csv and 1–12 distinct table_ids without spaces")
+                data, csv_digest = await _skill_csv_data(args.pop("expected_csv"))
+                if (not 1 <= len(data) <= 128 or len(data[0]) < 2
+                        or any(not t.strip() or t.splitlines() != [t] for row in data for t in row)):
+                    raise ValueError("Use 1–128 CSV rows with two or more nonblank single-line cells each")
+                # The editor only needs ordered row fingerprints, never the original file.
+                args["_table_rows"] = [hashlib.sha256(json.dumps(
+                    row, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest() for row in data]
         detail = args.get("keep_visible") if action == "place_image" else None
         if action == "place_image" and "fit" in args:
             if args["fit"] != "contain" or "crop" in args or "keep_visible" in args:
@@ -1096,6 +1116,17 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             region = _detail_crop(args, detail, result)
             if region:
                 result["detail_crop"] = region
+        if action == "place_html" and "table_ids" in args:
+            result.pop("csv_sha256", None)
+            result.pop("tables_unverified", None)
+            count = result.get("rows_per_table")
+            if (result.get("checked_tables") != args["table_ids"] or type(count) is not int
+                    or count != len(args["_table_rows"])):
+                result.pop("checked_tables", None)
+                result.pop("rows_per_table", None)
+                result["tables_unverified"] = "Check unavailable. Keep the placed id and inspect manually."
+            else:
+                result["csv_sha256"] = csv_digest
         if action == "place_html" and args.get("check_navigation"):
             # Older editors can place the page without running the requested check.
             required = args.get("required_navigation")
@@ -2380,6 +2411,14 @@ SPECS: dict[str, dict] = {
              "Before placement require one device-width viewport in head, no base and at least one a[data-nav]. "
              "Each marked link must point to a unique local id without onclick, download or a different target. "
              "checked_links counts static links only. Visibility and interactions remain untested."},
+         "table_ids": {**_NAV_IDS, "description":
+             "With expected_csv, list each HTML table id (one responsive table or separate layouts). "
+             "Each table must match every CSV data row in order before placement. Use tbody with plain text "
+             "th/td cells, no spans. Only static body rows checked, not visibility, scripts, thead or tfoot. "
+             "Returns checked_tables, rows_per_table and csv_sha256."},
+         "expected_csv": {**_ROW_INPUTS["expected_csv"], "description":
+             "With table_ids, read a complete installed CSV (up to 12000 UTF-16 units). Skip the first row "
+             "only if has_header. Use 1–128 data rows with at least two nonblank single-line cells each."},
          "required_navigation": {**_schema({"nav_ids": _NAV_IDS, "target_ids": _NAV_IDS}, ["nav_ids", "target_ids"]),
              "description": "With check_navigation=true list each desktop and mobile nav element id in nav_ids "
              "and required section ids in target_ids (without #). Each nav must independently contain a[data-nav] "
