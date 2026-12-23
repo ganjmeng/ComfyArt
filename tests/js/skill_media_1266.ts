@@ -123,6 +123,12 @@ async function main() {
     }, () => {}, ''), /copy row 1/i)
   }
 
+  const checkHours = (html: string) => checkPageCopy(html, ['en', 'zh'], labels)
+  assert.equal(checkHours(`<div aria-hidden="false">${hoursCopy}</div>`).checked_copy_rows, 1)
+  for (const bad of [hoursCopy.replace('<p', '<p hidden="false"'), `<section aria-hidden="true">${hoursCopy}</section>`,
+    `<div inert>${hoursCopy}</div>`, `<datalist>${hoursCopy}</datalist>`]) {
+    assert.throws(() => checkHours(bad), /Copy row 1 needs exposed copy/)
+  }
   const digestCells = (cells: string[]) => createHash('sha256').update(JSON.stringify(cells)).digest('hex')
   const altRow: [string, string] = ['pier', digestCells(['pier', 'Dock & gate 4', '四号闸门'])]
   const imageCopy = '<img id="pier" data-en="Dock &amp; gate 4" data-zh="四号闸门" alt="Dock &amp; gate 4">'

@@ -2619,7 +2619,7 @@ SPECS: dict[str, dict] = {
              "Each table must match every CSV data row in order before placement. Use tbody with plain text "
              "th/td cells, no spans. Only static body rows checked by default. Visibility, scripts and tfoot untested. "
              "Returns checked_tables, rows_per_table and csv_sha256. When a checked cell or ancestor through "
-             "its table has hidden or aria-hidden=true, table_hidden_cell_count counts affected cells and "
+             "its table has hidden, inert or aria-hidden=true, table_hidden_cell_count counts affected cells and "
              "table_hidden_cells lists up to 8 locations (1-based row and column, or row=header). "
              "table_review locates the longest adjacent pair and space/tab-delimited token by estimated "
              "text length across verified rows (same indexing). Inspect spacing and wrapping in every layout. "
@@ -2631,7 +2631,8 @@ SPECS: dict[str, dict] = {
              "description": "Instead of table_ids, verify exact static copy from expected_csv with has_header=true. "
              "Header must be id then these lowercase languages in order, e.g. id,zh,en. For each unique id "
              "use one plain text element or informative img with data-zh and data-en. Its text or img alt "
-             "must match the first language. For checked images avoid hidden, aria-hidden, overriding roles "
+             "must match the first language. Keep checked copy outside hidden, aria-hidden=true, inert and "
+             "datalist subtrees. For checked images avoid overriding roles "
              "and aria-labelledby. Checks static copy only, not image contents or screen reader output. "
              "Returns checked_languages and checked_copy_rows. Verify visibility and switching separately."},
          "expected_csv": {**_ROW_INPUTS["expected_csv"], "description":

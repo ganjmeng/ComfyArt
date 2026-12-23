@@ -124,6 +124,8 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
     const label = `Copy row ${entry.row}`
     if (found.has(id)) throw new Error(`${label} has a duplicate id`)
     found.add(id)
+    const hidden = hidingAttribute(node)
+    if (hidden) throw new Error(`${label} needs exposed copy. Check ${hidden} on the element and its ancestors.`)
     const values = languages.map(lang => attr(`data-${lang}`))
     if (node.namespaceURI === html.NS.HTML && node.tagName === 'img') {
       // A localized caption elsewhere cannot stand in for this image's own fallback.
@@ -131,7 +133,7 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
       if (!alt?.trim() || alt !== values[0]) throw new Error(`${label} needs alt in the first language`)
       const role = attr('role')?.trim().toLowerCase()
       const name = attr('aria-label')
-      if ((role && role !== 'img') || hidingAttribute(node) || attr('aria-labelledby')?.trim()
+      if ((role && role !== 'img') || attr('aria-labelledby')?.trim()
           || (name?.trim() && name !== alt)) {
         throw new Error(`${label} needs an exposed image without a conflicting accessible name`)
       }
@@ -153,10 +155,12 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
 }
 
 // Table checks stop at the table because responsive layouts can switch containers.
-// A checked image needs its own alternative available on the static page.
+// A matching translation is insufficient if its subtree excludes it from readers.
 function hidingAttribute(element: PageElement, boundary?: PageElement) {
   let node: DefaultTreeAdapterTypes.ParentNode | null = element
   while (node && 'tagName' in node) {
+    if (node.namespaceURI === html.NS.HTML && node.tagName === 'datalist') return 'datalist'
+    if (node.attrs.some(a => a.name === 'inert' && !a.namespace)) return 'inert'
     if (node.attrs.some(a => a.name === 'hidden' && !a.namespace)) return 'hidden'
     if (node.attrs.some(a => a.name === 'aria-hidden' && !a.namespace && a.value.trim().toLowerCase() === 'true')) {
       return 'aria-hidden'
