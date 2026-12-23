@@ -202,6 +202,20 @@ async def test_export_requires_matching_rows_on_the_verified_artboard(monkeypatc
     assert "text_box_overlaps" not in clean_export
     assert "text_box_overlaps" not in await read(row_args)
 
+    ordered_request = {**request, "required_rows": {**row_args, "match_row_order": True}}
+    shapes = [{**cell, "y": 15 - cell["y"]} for cell in cells]
+    assert (await export(request))["rows_checked"] == len(expected_rows)
+    exports.clear()
+    with pytest.raises(ValueError):
+        await export(ordered_request)
+    with pytest.raises(ValueError, match="match_row_order"):
+        await export({**request, "required_rows": {**row_args, "match_row_order": "true"}})
+    assert not exports
+    shapes = cells
+    ordered_export = await export(ordered_request)
+    assert ordered_export["rows_checked"] == len(expected_rows)
+    assert ordered_export["match_row_order"] is True
+
     shapes = [{**cells[0], "width": 16}, *cells[1:]]
     checked, exported = await read(row_args), await export(request)
     assert checked["rows_match"] is True
@@ -350,6 +364,12 @@ async def test_compare_rows_checks_cells_by_label_across_frames(monkeypatch):
     monkeypatch.setattr(canvas, "submit_command", submit)
     read = canvas.TOOLS["get_canvas"]["handler"]
     assert (await read(args))["rows_match"]
+    ordered = await read({**args, "match_row_order": True})
+    assert ordered["rows_match"] is False and ordered["matching_rows"] == 0
+    assert [
+        ([cell["id"] for cell in diff["source"]], [cell["id"] for cell in diff["target"]])
+        for diff in ordered["row_differences"]
+    ] == [(ids[:3], ids[6:9]), (ids[3:6], ids[9:])]
     shapes[8]["name"], shapes[11]["name"] = "£12", "£18"
     shapes[7]["name"] = "90 cl"
     result = await read(args)
@@ -378,8 +398,9 @@ async def test_variant_prices_follow_both_label_and_size(monkeypatch):
     read = canvas.TOOLS["get_canvas"]["handler"]
     for ref in ({"expected_rows": brief}, {"compare_rows_to": ids[:6]}):
         args = {"ids": ids[6:], **ref}
-        with pytest.raises(ValueError, match="unique"):
-            await read(args)
+        for ordered in (False, True):
+            with pytest.raises(ValueError, match="unique"):
+                await read({**args, "match_row_order": ordered})
         args["row_key_columns"] = 2
         result = await read(args)
         assert result["row_key_columns"] == 2 and not result["rows_match"]
@@ -416,8 +437,8 @@ async def test_check_rows_against_brief_without_copying_errors_from_another_fram
     ids = [c["id"] for c in cells]
 
     async def submit(action, fields, *_, **kwargs):
-        assert fields == {"ids": ids}
-        return {"page": "page:test", "shapes": cells[::-1]}
+        assert fields in ({"ids": ids}, {"ids": ids[2:]})
+        return {"page": "page:test", "shapes": [cell for cell in reversed(cells) if cell["id"] in fields["ids"]]}
 
     monkeypatch.setattr(canvas, "submit_command", submit)
     read = canvas.TOOLS["get_canvas"]["handler"]
@@ -429,6 +450,17 @@ async def test_check_rows_against_brief_without_copying_errors_from_another_fram
     assert diff["target"][1] == {"id": ids[1], "text": "£18"}
     cells[1]["name"] = "from £18"
     assert (await read(args))["rows_match"]
+    ordered = await read({**args, "match_row_order": True})
+    assert ordered["rows_match"] is False and ordered["matching_rows"] == 0
+    assert ordered["row_differences"][0] == {
+        "source": [{"text": "Floor"}, {"text": "£24"}],
+        "target": [{"id": ids[0], "text": "Balcony"}, {"id": ids[1], "text": "from £18"}],
+    }
+    ordered = await read({**args, "ids": ids[2:], "match_row_order": True})
+    assert ordered["rows_match"] is False and ordered["matching_rows"] == 1
+    assert ordered["row_differences"] == [
+        {"source": [{"text": "Balcony"}, {"text": "from £18"}], "target": []},
+    ]
     for invalid in ([], [["Floor"]], [["Floor", 24]], [["Floor", "£24"]] * 2):
         with pytest.raises(ValueError):
             await read({**args, "expected_rows": invalid})
@@ -465,6 +497,11 @@ async def test_check_rows_against_installed_csv(monkeypatch):
     cells[-1]["name"] = "from £18"
     result = await read(args)
     assert result["rows_match"] and result["matching_rows"] == 2 and not result.get("row_differences")
+    ordered = await read({**args, "match_row_order": True})
+    assert ordered["rows_match"] is False and ordered["matching_rows"] == 0
+    assert [(diff["source"][1]["text"], diff["target"][1]["text"]) for diff in ordered["row_differences"]] == [
+        ("90 ml", "180 ml"), ("180 ml", "90 ml"),
+    ]
     for invalid in ({"id": "other"}, {"path": "menu.csv"}, {"total_chars": len(content)},
                     {"offset": 1}, {"next_offset": 10}, {"has_more": True}):
         response = {**page, **invalid}

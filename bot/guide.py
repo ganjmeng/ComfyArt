@@ -212,6 +212,7 @@ AGENT_GUIDE = (
     "remain unverified. Follow row_cursor=next_row_cursor to the end. Inspect row_differences for "
     "swaps before reuse. Even if rows_match, inspect text_box_overlaps with view_canvas at delivery size. "
     "Confirm grouping visually before edits and recheck from page one. "
+    "When the brief specifies a sequence, set match_row_order=true for both review and export. "
     "For export_artboard pass the same ids and expected_csv or expected_rows inside required_rows, "
     "including row_key_columns and page if used. Omit the cursor. Check headers separately.\n"
     "Across artboards check agreed labels, numbers with units and conditions together using "

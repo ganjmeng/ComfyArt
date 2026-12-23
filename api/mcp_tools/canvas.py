@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import re
+from itertools import zip_longest
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -605,8 +606,8 @@ def _brief_rows(rows: list, key_columns: int) -> dict:
 
 
 def _compare_rows(source: list[str], target: list[str], scene: dict, expected: dict | None,
-                  key_columns: int) -> dict:
-    """Join by exact leading cells, preserving cell boundaries and ignoring row order."""
+                  key_columns: int, *, match_row_order: bool) -> dict:
+    """Compare whole rows by key, or by position when the source sequence matters."""
     shapes = scene.get("shapes")
     if (not isinstance(shapes, list) or len(shapes) != len(source) + len(target)
             or not all(isinstance(s, dict) and isinstance(s.get("id"), str) for s in shapes)):
@@ -634,8 +635,12 @@ def _compare_rows(source: list[str], target: list[str], scene: dict, expected: d
         raise ValueError("Compare rows from two different frames")
     matches = 0
     differences = []
-    for key in dict.fromkeys([*reference, *current]):
-        a, b = reference.get(key, []), current.get(key, [])
+    if match_row_order:
+        # Both indices retain the source or top-to-bottom display order. Include missing tails.
+        pairs = zip_longest(reference.values(), current.values(), fillvalue=[])
+    else:
+        pairs = ((reference.get(key, []), current.get(key, [])) for key in dict.fromkeys([*reference, *current]))
+    for a, b in pairs:
         if [c["text"] for c in a] == [c["text"] for c in b]:
             matches += 1
         else:
@@ -810,7 +815,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         compare = action == "get_canvas" and "compare_rows_to" in args
         csv_request = action == "get_canvas" and "expected_csv" in args
         if csv_request and (compare or rows or "expected_rows" in args):
-            raise ValueError("Use expected_csv alone with target ids and optional row_key_columns, page or row_cursor")
+            raise ValueError("Use expected_csv alone with target ids and optional row_key_columns, match_row_order, page or row_cursor")
         key_columns = 1
         if action == "get_canvas" and "row_key_columns" in args:
             key_columns = args.pop("row_key_columns")
@@ -823,6 +828,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if compare:
                 raise ValueError("Choose expected_rows or compare_rows_to, not both")
             expected = _brief_rows(args.pop("expected_rows"), key_columns)
+        match_order = False
+        if action == "get_canvas" and "match_row_order" in args:
+            match_order = args.pop("match_row_order")
+            if not isinstance(match_order, bool) or not (compare or csv_request or expected is not None):
+                raise ValueError("Use boolean match_row_order with expected_csv, expected_rows or compare_rows_to")
         cursor = None
         row_request = rows or compare or csv_request or expected is not None
         if action == "get_canvas" and "row_cursor" in args:
@@ -1012,8 +1022,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result["thumbnail"] = info
                 result["_images"].append(image)
         if row_request:
-            grouped = (_compare_rows(source, ids, result, expected, key_columns)
+            grouped = (_compare_rows(source, ids, result, expected, key_columns, match_row_order=match_order)
                        if compare or expected is not None else _text_rows(ids, result))
+            if match_order:
+                grouped["match_row_order"] = True
             if key_columns > 1:
                 grouped["row_key_columns"] = key_columns
             if csv_request:
@@ -1852,6 +1864,9 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
 
 
 _ROW_INPUTS = {
+    "match_row_order": {"type": "boolean", "description":
+        "For expected_csv, expected_rows or compare_rows_to, set true to compare each row by position "
+        "from top to bottom, including keys. Unique keys still required. Default matches by key in any order."},
     "row_key_columns": {"type": "integer", "minimum": 1, "maximum": 35, "description":
         "For expected_csv, expected_rows or compare_rows_to, match rows by this many leading cells (default 1). "
         "Use 2 for repeated names with distinct sizes. Keys must be unique. Each source key needs a value."},
@@ -1903,7 +1918,7 @@ SPECS: dict[str, dict] = {
              "Source text IDs (2–36). Supply 1–36 distinct target ids on another frame on the same page. "
              "Select all cells in each single-line row. A target key alone is reported as a difference. "
              "Match by leading key cells, "
-             "compare exact text left to right regardless of row order. Returns rows_match, matching_rows "
+             "compare exact text left to right in any row order unless match_row_order is true. Returns rows_match, matching_rows "
              "and row_differences with source and target cells (empty if absent). Selected rows only."},
          "find_skill_image": {**_SKILL_IMAGE, "description":
              "Locate the installed skill image by local source in 1–12 frame ids. Only ids and optional page. "
@@ -2324,7 +2339,7 @@ SPECS: dict[str, dict] = {
                                       **{k: {f: v for f, v in spec.items() if f != "description"}
                                          for k, spec in _ROW_INPUTS.items()}}, ["ids"]),
              "description": "Recheck selected table data on this board before export. Pass the same ids and "
-             "either expected_csv or expected_rows as get_canvas. Returns rows_checked and optional "
+             "either expected_csv or expected_rows as get_canvas. Keep match_row_order for ordered lists. Returns rows_checked and optional "
              "text_box_overlaps. Review intersecting cells visually even when values match. "
              "Does not check visibility or unselected layers."},
          "required_skill_image": {**_SKILL_IMAGE, "description":
@@ -2472,7 +2487,7 @@ async def _check_export_rows(frame: str, request: dict) -> tuple[str, dict]:
     if result["frame"] != frame or not result["rows_match"]:
         raise ValueError("Rows do not match this artboard. Use get_canvas with the required_rows fields to inspect.")
     checks = {"rows_checked": result["matching_rows"]}
-    for key in ("csv_sha256", "text_box_overlaps"):
+    for key in ("csv_sha256", "text_box_overlaps", "match_row_order"):
         if key in result:
             checks[key] = result[key]
     return revision, checks
