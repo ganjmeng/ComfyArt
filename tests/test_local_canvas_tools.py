@@ -1082,6 +1082,21 @@ async def test_place_html_reviews_price_markers_only_after_copy_check(monkeypatc
         {"row": 2, "reason": "shared_symbol"}, {"row": 3, "reason": "different_markers"}]}
 
 
+def test_localized_amount_review_keeps_prices_private():
+    assert canvas._currency_review([
+        ["tea", "EUR 7.40", "8,40 EUR"],
+        ["cake", "£5.20", "5,30 £"],
+        ["pair", "€07.00 / €9", "９ € / 7,0 €"],
+        ["date", "EUR menu starts 2026-09-21", "EUR dès le 22 septembre"],
+        ["set", "€8 and €8", "8 €"],
+        ["credit", "€−0,00", "€0.00"],
+    ]) == {"row_count": 3, "rows": [
+        {"row": 1, "reason": "different_amounts"},
+        {"row": 2, "reason": "different_amounts"},
+        {"row": 5, "reason": "different_amounts"},
+    ]}
+
+
 async def test_place_html_localized_measurements_need_checked_copy(monkeypatch):
     ref = {"id": "kit", "path": "specs.csv", "has_header": True}
     text = 'id,en,fr\nload,12 V / 2.5 W,"2,5 W / 12 V"\nlow,−4°C,4 °C\nnet,180 g,180 kg\nmax,30 W,Max'

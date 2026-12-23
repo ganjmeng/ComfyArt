@@ -759,6 +759,13 @@ async def _skill_csv_data(ref: dict, *, header: list[str] | None = None,
     return data, hashlib.sha256(text.encode()).hexdigest()
 
 
+def _review_decimal(number: str) -> str:
+    whole, _, fraction = number.replace(",", ".").replace("−", "-").partition(".")
+    digits = whole.lstrip("+-0") or "0"
+    sign = "-" if whole.startswith("-") else ""
+    return sign + digits + "." + fraction.rstrip("0")
+
+
 def _currency_review(data: list[list[str]]) -> dict:
     """Locate source rows to reread, without inferring a currency or quoting private copy."""
     # Symbols cover all scripts. Match a limited set of common codes too, so
@@ -771,6 +778,19 @@ def _currency_review(data: list[list[str]]) -> dict:
             return set()
         return set(codes.findall(text)) | {c for c in text if unicodedata.category(c) == "Sc"}
 
+    def amounts(text: str, marker: str) -> list[str]:
+        # Compare simple decimals adjacent to the marker, ignoring unrelated numbers.
+        unit = re.escape(marker)
+        if marker.isalpha():
+            unit = rf"(?<![A-Za-z]){unit}(?![A-Za-z])"
+        number = r"([+−-]?[0-9]+(?:[.,][0-9]+)?)"
+        pairs = re.findall(
+            rf"{unit}\s*{number}(?![0-9]|[.,][0-9])|(?<![0-9.,]){number}\s*{unit}",
+            unicodedata.normalize("NFKC", text),
+        )
+        values = (_review_decimal(left or right) for left, right in pairs)
+        return sorted("0." if value == "-0." else value for value in values)
+
     rows = []
     for index, row in enumerate(data, 1):
         signs = [markers(cell) for cell in row[1:]]  # Skip the element id.
@@ -778,6 +798,12 @@ def _currency_review(data: list[list[str]]) -> dict:
             reason = "shared_symbol"
         elif any(s != signs[0] for s in signs[1:]):
             reason = "different_markers"
+        elif len(signs) > 1 and len(signs[0]) == 1:
+            marker = next(iter(signs[0]))
+            source = amounts(row[1], marker)
+            if all(amounts(cell, marker) == source for cell in row[2:]):
+                continue
+            reason = "different_amounts"
         else:
             continue
         rows.append({"row": index, "reason": reason})
@@ -794,10 +820,7 @@ def _quantity_review(data: list[list[str]]) -> dict:
     def measurements(text: str) -> list[tuple[str, str]]:
         values = []
         for number, unit in quantity.findall(unicodedata.normalize("NFKC", text)):
-            whole, _, fraction = number.replace(",", ".").replace("−", "-").partition(".")
-            digits = whole.lstrip("+-0") or "0"
-            sign = "-" if whole.startswith("-") else ""
-            value = sign + digits + "." + fraction.rstrip("0")
+            value = _review_decimal(number)
             values.append((value, "".join(unit.split()).replace("ml", "mL")))
         return sorted(values)
 
@@ -2729,8 +2752,9 @@ SPECS: dict[str, dict] = {
              "datalist subtrees. For checked images avoid overriding roles "
              "and aria-labelledby. Checks static copy only, not image contents or screen reader output. "
              "Returns checked_languages and checked_copy_rows. Optional currency_review gives row_count and "
-             "up to 8 one-based CSV data rows to inspect for shared $/¥ signs or differing currency markers "
-             "(symbols and selected codes). Not a price check. Optional quantity_review gives row_count and up to 8 "
+             "up to 8 one-based CSV data rows to inspect for shared $/¥ signs, differing markers "
+             "(symbols and selected codes) or differing simple amounts next to a single common marker. "
+             "Not a price check. Optional quantity_review gives row_count and up to 8 "
              "one-based CSV data row numbers with differing measurements across languages (selected units, "
              "no conversion). Verify visibility and switching separately."},
          "expected_csv": {**_ROW_INPUTS["expected_csv"], "description":
