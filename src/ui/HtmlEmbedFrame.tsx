@@ -315,16 +315,39 @@ function publicDestination(value: unknown) {
   }
 }
 
-function inlineHidden(element: PageElement) {
+// Source evidence only. A media query or a scripted menu can change the
+// computed style. Withhold confirmation on a suspect route, keeping the page.
+function inlineBarrier(element: PageElement, link = true) {
+  let visibility: string | undefined
+  let pointer: string | undefined
   let node: DefaultTreeAdapterTypes.ParentNode | null = element
   while (node && 'tagName' in node) {
+    if (link && node.attrs.some(a => a.name === 'aria-disabled' && a.value.trim().toLowerCase() === 'true')) {
+      return 'disabled'
+    }
     const style = node.attrs.find(a => a.name === 'style' && !a.namespace)?.value
-    if (style && /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:!important\s*)?(?:;|$)/i.test(style)) {
-      return true
+    if (style) {
+      const values = new Map<string, string>()
+      const important = new Set<string>()
+      for (const part of style.toLowerCase().split(';')) {
+        const match = /^\s*(display|visibility|pointer-events)\s*:\s*([\w-]+)\s*(!\s*important)?\s*$/.exec(part)
+        if (!match) continue
+        const [, key, value, priority] = match
+        if (priority) important.add(key)
+        else if (important.has(key)) continue
+        values.set(key, value)
+      }
+      // A descendant can restore visibility or pointer events, but not display.
+      if (values.get('display') === 'none') return 'hidden'
+      const visible = values.get('visibility')
+      if (visible === 'visible' || visible === 'hidden' || visible === 'collapse') visibility ??= visible
+      const events = values.get('pointer-events')
+      if (events === 'none' || events === 'auto') pointer ??= events
     }
     node = node.parentNode
   }
-  return false
+  if (visibility === 'hidden' || visibility === 'collapse') return 'hidden'
+  if (link && pointer === 'none') return 'pointer'
 }
 
 export function checkPageActions(source: PageSource, actions: { id: string; href: string }[]) {
@@ -341,19 +364,21 @@ export function checkPageActions(source: PageSource, actions: { id: string; href
     const id = node.attrs.find(a => a.name === 'id' && !a.namespace)?.value
     if (id) ids.set(id, ids.has(id) ? null : node)
   }
+  let review = false
   for (const [index, { id, href }] of actions.entries()) {
     const link = ids.get(id)
+    const barrier = link && inlineBarrier(link)
     if (!link || link.namespaceURI !== html.NS.HTML || link.tagName !== 'a' || anchorLink(link)?.value !== href
-      || !hasLinkName(link, ids) || behindDisclosure(link) || inlineHidden(link)
-      || link.attrs.some(a => a.name === 'aria-disabled' && a.value.trim().toLowerCase() === 'true')) {
+      || !hasLinkName(link, ids) || behindDisclosure(link) || barrier === 'hidden' || barrier === 'disabled') {
       throw new Error('Required action ' + (index + 1) + ' needs one exposed, named link to the confirmed destination')
     }
+    if (barrier === 'pointer') review = true
   }
-  return actions.length
+  return review ? undefined : actions.length
 }
 
 // Check the authored fallback, without executing scripts or treating template contents as live.
-export function checkPageNavigation(source: PageSource, required?: RequiredNavigation): number {
+export function checkPageNavigation(source: PageSource, required?: RequiredNavigation): number | undefined {
   if (required !== undefined && (!validIds(required?.nav_ids) || !validIds(required?.target_ids))) {
     throw new Error('Use distinct nav_ids and target_ids for required_navigation')
   }
@@ -435,6 +460,7 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
     }
     if (!ids.get(target)) throw new Error(`Expected exactly one target id for a[data-nav] link ${i + 1}`)
   }
+  let review = false
   if (required) {
     for (const [row, id] of required.nav_ids.entries()) {
       const links = menus.get(id)
@@ -447,20 +473,23 @@ export function checkPageNavigation(source: PageSource, required?: RequiredNavig
           || hidingAttribute(destination, undefined, true))) {
           throw new Error(`Expose the required destination "#${target}" in the static page`)
         }
+        if (destination && inlineBarrier(destination, false)) review = true
         // Coverage alone cannot distinguish two labels whose destinations were swapped.
         const linkId = bindings?.[row][col]
-        if (linkId !== undefined) {
-          const link = ids.get(linkId)
-          if (!link || !entries.includes(link) || !hasLinkName(link, ids)) {
-            throw new Error('Expected a unique, named link "' + linkId + '" to "#' + target + '" in nav "' + id + '"')
+        const candidates = entries.filter(link =>
+          (linkId === undefined || ids.get(linkId) === link) && hasLinkName(link, ids))
+        const barriers = candidates.map(link => inlineBarrier(link))
+        if (!barriers.some(reason => reason !== 'disabled')) {
+          if (linkId !== undefined) {
+            throw new Error('Expected a unique, enabled, named link "' + linkId + '" to "#' + target + '" in nav "' + id + '"')
           }
-        } else if (!entries.some(link => hasLinkName(link, ids))) {
-          throw new Error(`Add a text label or aria-label to an exposed link to "#${target}" in nav "${id}"`)
+          throw new Error('Add a text label or aria-label to an enabled, exposed link to "#' + target + '" in nav "' + id + '"')
         }
+        if (!barriers.includes(undefined)) review = true
       }
     }
   }
-  return targets.length
+  return review ? undefined : targets.length
 }
 
 function embeddedHtml(source: string) {

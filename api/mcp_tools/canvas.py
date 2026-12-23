@@ -1652,9 +1652,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result["detail_crop"] = region
         if action == "place_html":
             result.pop("actions_unverified", None)
+            action_style = result.pop("action_style_review", None) is True
+            nav_style = result.pop("navigation_style_review", None) is True
             checked = result.pop("checked_actions", None)
             if "required_actions" in args:
-                if type(checked) is int and checked == len(args["required_actions"]):
+                if action_style:
+                    result["actions_unverified"] = {"check": "pointer-events"}
+                elif type(checked) is int and checked == len(args["required_actions"]):
                     result["checked_actions"] = checked
                 else:
                     result["actions_unverified"] = {"check": "unavailable"}
@@ -1717,13 +1721,16 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             mapped = required and "link_ids" in required
             if not mapped:
                 result.pop("link_ids_checked", None)
-            if (type(result.get("checked_links")) is not int or result["checked_links"] < minimum
+            if (nav_style or type(result.get("checked_links")) is not int or result["checked_links"] < minimum
                     or (mapped and result.get("link_ids_checked") is not True)
                     or (required and result.get("navigation_checked") is not True)):
                 result.pop("checked_links", None)
                 result.pop("navigation_checked", None)
                 result.pop("link_ids_checked", None)
-                result["navigation_unverified"] = "Check unavailable. Keep the placed id and inspect manually."
+                result["navigation_unverified"] = (
+                    "Inline styles may block a required link or destination. Keep the placed id. "
+                    "Check visibility and tap through each menu at its intended width."
+                    if nav_style else "Check unavailable. Keep the placed id and inspect manually.")
         if thumbnail:
             only = thumbnail.only
             if not result.get("_images"):
@@ -3092,7 +3099,7 @@ SPECS: dict[str, dict] = {
                               ["id", "href"]),
              "description": "Omit if none confirmed. Bind each required public action by unique HTML anchor id to its confirmed "
              "absolute HTTPS, mailto or tel href. Use a named native link without onclick, download or target. "
-             "Returns checked_actions count. Static source only. Verify visibility and behavior separately."},
+             "Returns checked_actions count or actions_unverified. Static source only. Verify visibility and behavior separately."},
          "required_navigation": {**_schema({
              "nav_ids": _NAV_IDS, "target_ids": _NAV_IDS,
              "link_ids": {"type": "array", "minItems": 1, "maxItems": 12, "items": _NAV_IDS},
@@ -3104,7 +3111,7 @@ SPECS: dict[str, dict] = {
              "or datalist subtrees in the static fallback. Targets may use hidden=until-found. "
              "Nested menus count separately. Optional link_ids binds specific a[data-nav] ids to destinations. "
              "Supply one row per nav_id, in target_ids order, independent of layout order. Use unique ids. "
-             "Returns navigation_checked=true and, when requested, link_ids_checked=true."}},
+             "Returns navigation_checked=true and, when requested, link_ids_checked=true, or navigation_unverified."}},
         ["html"]),
     "create_slides": _tool(
         "Build a slide deck as 1280x720 frames with editable title and bullet text; slides with image "

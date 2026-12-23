@@ -968,7 +968,8 @@ async def test_place_html_validates_required_navigation_and_browser_confirmation
     required = {"nav_ids": ["wide", "small"], "target_ids": ["details"]}
     args = {"html": "<html></html>", "check_navigation": True, "required_navigation": required}
     replies = iter([{"id": "shape:page", "checked_links": 2},
-                    {"id": "shape:page", "checked_links": 2, "navigation_checked": True}])
+                    {"id": "shape:page", "checked_links": 2, "navigation_checked": True},
+                    {"id": "shape:page", "navigation_style_review": True, "action_style_review": True}])
     calls = []
 
     async def submit(action, fields, *_, **kwargs):
@@ -989,6 +990,10 @@ async def test_place_html_validates_required_navigation_and_browser_confirmation
     verified = await place(args)
     assert verified["checked_links"] == 2 and verified["navigation_checked"] is True
     assert calls == [args, args]
+    review = await place({**args, "required_actions": [{"id": "join", "href": "https://example.org/join"}]})
+    assert review["id"] == "shape:page" and "Inline styles" in review["navigation_unverified"]
+    assert review["actions_unverified"] == {"check": "pointer-events"}
+    assert "checked_links" not in review and "checked_actions" not in review
 
 
 async def test_place_html_requires_link_confirmation_when_mapping_menus(monkeypatch):

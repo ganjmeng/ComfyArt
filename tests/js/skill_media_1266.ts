@@ -57,6 +57,8 @@ async function main() {
     const link = '<a id="join" href="https://events.example.org/join?a=1&amp;b=2">Join</a>'
     const check = (html: string) => checkPageActions(html, [{ id: 'join', href }])
     assert.equal(check(link), 1)
+    assert.equal(check('<div style="pointer-events: none">' + link + '</div>'), undefined)
+    assert.equal(check(link.replace('<a ', '<a style="pointer-events:none;pointer-events:auto" ')), 1)
     for (const html of [link + link, link.replace('/join?', '/map?'), '<template>' + link + '</template>',
       '<details><summary>Info</summary>' + link + '</details>', link.replace('Join', ' ')]) {
       assert.throws(() => check(html), /Required action 1/)
@@ -169,6 +171,17 @@ async function main() {
   assert.equal(checkPageNavigation(navPage(wideNav + smallNav + reveal), requiredNavigation), 2)
   assert.throws(() => checkCompact(compactLink('', '<span inert>More</span>')), /label.*small/)
   assert.equal(checkCompact(`<span inert>${navLink}</span><details><summary>Menu</summary>${navLink}</details>`), 3)
+
+  const blocked = compactLink('style="pointer-events:none"', 'Details')
+  assert.equal(checkCompact(blocked), undefined)
+  assert.equal(checkCompact(blocked + navLink), 3)
+  assert.throws(() => checkCompact('<div aria-disabled="true">' + navLink + '</div>'), /enabled/)
+  assert.equal(checkCompact('<div style="pointer-events:none">' +
+    compactLink('style="pointer-events:auto"', 'Details') + '</div>'), 2)
+  assert.equal(checkPageNavigation(navPage(wideNav + smallNav +
+    '<div style="display:none">' + navTarget + '</div>'), requiredNavigation), undefined)
+  const bound = menuPage('sale', 'lineup', '<a data-nav href="#sale">Other</a>')
+  assert.equal(checkPageNavigation(bound.replace('id="buy"', 'id="buy" style="visibility:hidden"'), routes), undefined)
 
   const withCopy = (copy: string) => navPage(navLink + navTarget + '\n' + copy)
   assert.throws(() => LAYOUT_HANDLERS.place_html({} as Editor, {

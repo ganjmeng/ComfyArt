@@ -1287,8 +1287,10 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       if (chat && args.x == null && args.y == null) placeInChatFrame(editor, id, chat)
       return { id, ...tables, ...copy, ...(actions !== undefined && { checked_actions: actions }),
         ...(checked !== undefined && { checked_links: checked }),
-        ...(required && { navigation_checked: true }),
-        ...(required?.link_ids && { link_ids_checked: true }) }
+        ...(args.required_actions && actions === undefined && { action_style_review: true }),
+        ...(required && checked === undefined && { navigation_style_review: true }),
+        ...(required && checked !== undefined && { navigation_checked: true }),
+        ...(required?.link_ids && checked !== undefined && { link_ids_checked: true }) }
     }
     if (args.skill_images === undefined) return place(source)
     const page = editor.getCurrentPageId()
