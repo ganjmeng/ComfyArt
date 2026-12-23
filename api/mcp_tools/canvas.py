@@ -322,6 +322,17 @@ def _tile_source(shape_id, reply, crop):
     return dict(info, source_width=sw, source_height=sh)
 
 
+def _chat_image_url(source: str) -> str:
+    from ..bot_turns import loose_src_map
+
+    if MCP_EXTERNAL.get():
+        raise ValueError("Use a chat image id only in its chat")
+    url = loose_src_map(BOT_CHAT_ID.get() or "", images_only=True, history=True).get(source, "")
+    if not url.startswith("/api/view?") or not parse_qs(urlsplit(url).query).get("filename"):
+        raise ValueError("No matching image upload in this chat")
+    return url
+
+
 async def _contact_sheet(args, timeout):
     ids = args.get("ids")
     ref = args.get("skill_image")
@@ -330,9 +341,13 @@ async def _contact_sheet(args, timeout):
                 or not all(isinstance(v, str) and v.strip() for v in ref.values())
                 or "tile_crops" not in args):
             raise ValueError("Preview a skill_image alone or give {id, path} and tile_crops starting with its crop")
+    # Only the first id may name an upload. Resolve it once before any tile
+    # is rendered, and send its local URL to that single editor command only.
+    upload = (ids[0] if isinstance(ids, list) and ids and "tile_crops" in args
+              and isinstance(ids[0], str) and re.fullmatch(r"loose:[0-9]+", ids[0]) else None)
     if (set(args) - {"ids", "max_px", "tile_crops", "tile_width", "skill_image"} or not isinstance(ids, list)
             or not 2 <= len(ids) + int(ref is not None) <= 6
-            or not all(isinstance(i, str) and re.fullmatch(r"shape:\S+", i) for i in ids)
+            or not all(isinstance(i, str) and re.fullmatch(r"shape:\S+", i) for i in (ids[1:] if upload else ids))
             or ("tile_crops" not in args and len(set(ids)) != len(ids))):
         raise ValueError("Use 2–6 distinct contact sheet tiles, including any skill image, without crop")
     if ref is not None:
@@ -369,6 +384,7 @@ async def _contact_sheet(args, timeout):
     previews = []
     tile_info = []
     confirmed_sizes = []
+    attached = _chat_image_url(upload) if upload else None
     # Share one command budget. Do not silently drop a failed tile or shift later positions.
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
@@ -377,6 +393,8 @@ async def _contact_sheet(args, timeout):
         if remaining <= 0:
             raise ValueError("Contact sheet timed out. Review fewer items together.")
         options = {"skill_image": ref} if shape_id is None else {"ids": [shape_id]}
+        if upload and shape_id == upload:
+            options["_attached_image"] = attached
         options["max_px"] = max(sizes[i]) if sizes else side - 4
         if crops:
             options["crop"] = crops[i]
@@ -389,13 +407,13 @@ async def _contact_sheet(args, timeout):
         if not reply.get("png"):
             raise ValueError(f"No preview for {shape_id}")
         info = _tile_source(shape_id, reply, crops[i] if crops else None)
-        if ref is not None:
+        if ref is not None or upload:
             if shape_id is None:
                 if reply.get("skill_image") != ref:
                     raise ValueError("Unconfirmed skill image in contact sheet")
                 info["skill_image"] = ref
             elif "skill_image" in reply:
-                raise ValueError("Expected a canvas crop, received a skill image")
+                raise ValueError("Unexpected skill image for a selected crop")
             sample = _crop_geometry(options, reply)
             if not sample or not isinstance(reply["png"], str):
                 raise ValueError("Unconfirmed contact sheet crop dimensions")
@@ -1004,7 +1022,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         # #952: chat-uploaded images are exposed as loose:N; resolve to the
         # upload URL before the page looks the id up as a canvas shape.
         try:
-            from ..bot_turns import loose_src_map, resolve_loose_refs
+            from ..bot_turns import resolve_loose_refs
             chat_id = BOT_CHAT_ID.get() or ""
             if action in ("place_image", "view_canvas"):
                 args.pop("_attached_image", None)
@@ -1013,12 +1031,9 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     if len(ids) != 1:
                         raise ValueError("Preview one chat image at a time without canvas shapes")
                     source = ids[0]
-                    if MCP_EXTERNAL.get() or "skill_image" in args:
+                    if "skill_image" in args:
                         raise ValueError("Use a chat image id only in its chat and without skill_image")
-                    url = loose_src_map(chat_id, images_only=True, history=True).get(source, "")
-                    if not url.startswith("/api/view?") or not parse_qs(urlsplit(url).query).get("filename"):
-                        raise ValueError("No matching image upload in this chat")
-                    args["_attached_image"] = url
+                    args["_attached_image"] = _chat_image_url(source)
             args = resolve_loose_refs(args, chat_id)
         except ValueError as e:
             return {"status": "failed", "generation_succeeded": False, "submitted": False, "error": str(e)}
@@ -2056,7 +2071,7 @@ SPECS: dict[str, dict] = {
         "Use its source_width and source_height for an optional pixel crop. For a single skill_image crop, "
         "reuse source_bounds as place_image.keep_visible or an exact crop on that same source. Still preview only. "
         "Preview one attached image with ids=['loose:0'] before placement. For a crop use the original "
-        "pixel dimensions from that preview. Do not mix uploads and canvas shapes. "
+        "pixel dimensions from that preview. Mix an upload and canvas shapes only with contact_sheet and tile_crops. "
         "Otherwise render real pixels of the current page (default), of some shapes or frames (ids), so you can "
         "see layout and results. max_px caps the long side (default 1024). For one crop-ready id, use "
         "source_width and source_height from the overview for crop coordinates, not preview or bounds size. "
@@ -2098,7 +2113,8 @@ SPECS: dict[str, dict] = {
              "No enlargement. The sheet including 4px per cell must fit max_px (cap 2048)."},
          "tile_crops": {"type": "array", "items": _schema(_CROP_RECT, list(_CROP_RECT)),
              "description": "Only with contact_sheet=true. One source pixel rectangle per id in order. "
-             "To compare an installed reference with 1–5 canvas crops, supply skill_image and prepend "
+             "The first id may be one loose:N image from this chat. Remaining ids must be canvas shapes. "
+             "To compare an installed reference with 1–5 other crops, supply skill_image and prepend "
              "its rectangle to tile_crops. The first tile then has skill_image instead of id. "
              "Use each source's own dimensions. Returned tiles[].crop is in source pixels. "
              "When source dimensions are confirmed, crop_margins_px and crop_area_percent describe the "

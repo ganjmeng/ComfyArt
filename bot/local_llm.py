@@ -423,6 +423,9 @@ def _view_canvas_key(name: str, args: dict) -> str:
         except ValueError:
             return ""
     if isinstance(args, dict) and args.get("contact_sheet"):
+        # A later message can reuse an upload alias without changing the canvas.
+        if isinstance(ids, list) and any(isinstance(i, str) and i.startswith("loose:") for i in ids):
+            return ""
         limit = args.get("max_px", 1024)
         if type(limit) is not int or set(args) - {
             "ids", "max_px", "contact_sheet", "tile_crops", "tile_width", "thumbnail_grayscale", "thumbnail_only",

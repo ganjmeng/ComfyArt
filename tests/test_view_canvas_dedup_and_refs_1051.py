@@ -739,6 +739,37 @@ async def test_thumbnail_relay_requires_matching_background_receipt(monkeypatch,
         assert text.startswith("[tool error]") and not images
 
 
+async def test_upload_crop_sheet_resolves_only_the_chat_tile(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+    from ComfyArt.api import bot_turns
+
+    source = "/api/view?filename=mark.png"
+    ids = ["loose:2", "shape:f"]
+    args = dict(contact_sheet=True, ids=ids, tile_crops=[dict(x=x, y=0, width=3, height=2) for x in (0, 7)])
+    png = io.BytesIO()
+    Image.new("RGB", (3, 2), "green").save(png, "PNG")
+    calls = []
+
+    async def render(action, options, *_, **kwargs):
+        target, = options["ids"]
+        calls.append(target)
+        assert options.get("_attached_image") == (source if target == ids[0] else None)
+        return dict(id=target, crop=options["crop"], source_width=10, source_height=2,
+                    width=3, height=2, png=base64.b64encode(png.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    monkeypatch.setattr(bot_turns, "loose_src_map", lambda *a, **kw: {ids[0]: source})
+    view = canvas._relay("view_canvas")
+    assert not _view_canvas_key("view_canvas", args)
+    tiles = (await view(args))["tiles"]
+    assert calls == ids and tiles[1]["pixels_match_first"] and source not in json.dumps(tiles)
+    with pytest.raises(ValueError):
+        await view({**args, "ids": ids[::-1]})
+    assert calls == ids
+
+
 async def test_skill_source_and_placed_crop_contact_sheet(monkeypatch):
     import base64
     import io
