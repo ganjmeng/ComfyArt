@@ -294,6 +294,26 @@ async function main() {
   assert.equal(label.rich, null)
   shapes.set(note.id, note)
 
+  // Single-axis moves preserve the rotated layer's other page coordinate without measuring it.
+  const motions: number[][] = []
+  let origin = Mat.Translate(90, 120)
+  const rotated = {
+    ...lookupEditor,
+    getShapePageTransform: () => Mat.Compose(origin, Mat.Rotate(Math.PI / 2)),
+    getPointInParentSpace: (_id: string, point: object) => point,
+    updateShape: ({ x, y }: { x: number; y: number }) => {
+      origin = Mat.Translate(x, y)
+      motions.push([x, y])
+    },
+  } as unknown as Editor
+  const move = (...changes: object[]) => LAYOUT_HANDLERS.update_shapes(rotated, {
+    updates: changes.map(change => ({ id: note.id, ...change })),
+  }, () => {}, '')
+  assert.throws(() => move({ x: 15 }, { y: Infinity }), /finite/)
+  assert.deepEqual(motions, [])
+  move({ y: 0 }, { x: 0 }, { x: 23, y: -4 })
+  assert.deepEqual(motions, [[90, 0], [0, 0], [23, -4]])
+
   const required = ['5 m', '支持连拍', 'Only at low speed', 'Absent']
   const other = { ...frame, id: 'shape:other' }
   shapes.set(other.id, other)

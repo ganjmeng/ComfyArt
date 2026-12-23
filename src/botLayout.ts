@@ -1272,6 +1272,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     if (!Array.isArray(args.updates)) throw new Error('updates must be an array')
     const updates = (args.updates as Args[]).map((u) => {
       const shape = shapeOf(editor, u.id)
+      if ((u.x !== undefined && !Number.isFinite(u.x)) || (u.y !== undefined && !Number.isFinite(u.y))) {
+        throw new CanvasInputError('x and y must be finite page coordinates')
+      }
       if (u.font_size !== undefined && (!Number.isFinite(u.font_size) || u.font_size <= 0)) {
         throw new Error('font_size must be a finite positive number')
       }
@@ -1294,8 +1297,13 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       for (const { u, id, textStyle, restyle } of updates) {
         if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
         const current = editor.getShape(id)!
+        // A rotated layer's bounding box can start far from its origin.
+        // Read the current page origin after reparenting or earlier moves in the batch.
         const point = u.x != null || u.y != null
-          ? editor.getPointInParentSpace(id, { x: Number(u.x ?? editor.getShapePageBounds(current)!.x), y: Number(u.y ?? editor.getShapePageBounds(current)!.y) })
+          ? editor.getPointInParentSpace(id, {
+            x: u.x ?? editor.getShapePageTransform(id).e,
+            y: u.y ?? editor.getShapePageTransform(id).f,
+          })
           : null
         const props: Record<string, unknown> = { ...textStyle }
         if (u.width != null && 'w' in current.props) props.w = Number(u.width)

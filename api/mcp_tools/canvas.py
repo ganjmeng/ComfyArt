@@ -1077,6 +1077,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             for update in args["updates"]:
                 if not isinstance(update, dict):
                     continue
+                for axis in ("x", "y"):
+                    if axis in update:
+                        value = update[axis]
+                        if type(value) not in (int, float) or not -math.inf < value < math.inf:
+                            raise ValueError("x and y must be finite page coordinates")
                 _validate_text_style(update)
                 if "font_size" in update:
                     size = update["font_size"]
@@ -2633,7 +2638,8 @@ SPECS: dict[str, dict] = {
                                      ["ask_id", "question_id"])},
         ["id", "width", "height"], timeout=SLOW_S),
     "update_shapes": _tool(
-        "Change shapes: each update has id plus any of x, y (page coordinates), width, height, rotation "
+        "Each update has id plus any of x, y (layer origin in page coordinates, "
+        "omitted axes stay fixed even on rotated layers), width, height, rotation "
         "(degrees), name (frames), text, align, font (family), font_size (px), letter_spacing (px), line_height (multiplier) and font_weight (CSS integer, 1 to 1000) "
         "for native editable ca-text shapes, color (hex; text color or shape fill), opacity "
         "(0-1), frame (move into a frame id, or '' for the page). Use get_canvas to find editable "

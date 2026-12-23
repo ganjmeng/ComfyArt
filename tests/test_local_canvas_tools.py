@@ -1257,6 +1257,18 @@ async def test_create_frame_error_missing_child(bot_client):
 
 # --- update_shapes / delete_shapes -------------------------------------------------------------------
 
+async def test_update_position_rejects_invalid_batch_before_relay(monkeypatch):
+    async def submit(*args, **kwargs):
+        pytest.fail("invalid batch reached the canvas")
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    for bad in ("4", True, None, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="finite"):
+            await canvas.TOOLS["update_shapes"]["handler"]({
+                "updates": [{"id": "shape:a", "x": 0}, {"id": "shape:b", "y": bad}],
+            })
+
+
 async def test_update_shapes_happy(bot_client):
     await _open(bot_client)
     args = {"updates": [{"id": "shape:t1", "text": "SALE", "color": "#FF0000",
