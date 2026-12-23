@@ -91,7 +91,7 @@ async def ask_user(args: dict) -> dict:
         raise
     from .. import reviewed_artboard
     await reviewed_artboard.pin_review(chat_id, spec)
-    bot_asks.pin_option_shapes(spec, state.blocks)
+    bot_asks.pin_option_shapes(spec, getattr(state, "blocks", None) or [])
     outcome = await _await_ask(chat_id, state, spec)
     return question_result(spec, outcome, skill)
 

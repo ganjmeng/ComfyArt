@@ -157,3 +157,20 @@ def test_ambiguous_thumbnails_never_guess_a_reference():
         {"type": "tool_result", "name": "delete_shapes", "text": json.dumps({"deleted": ["shape:old"]})},
     ])
     assert all("shape_id" not in o for o in spec["options"])
+
+
+@pytest.mark.asyncio
+async def test_choice_without_a_turn_transcript_retains_text_only(monkeypatch):
+    from ComfyArt.api.mcp_tools import bot_tools
+
+    async def reply(chat_id, state, spec):
+        return {"status": "answered", "selected": ["fog"]}
+
+    monkeypatch.setattr(bot_tools, "bot_turn_state", lambda: ("external", object()))
+    monkeypatch.setattr(bot_tools, "_active_skill", lambda _: "")
+    monkeypatch.setattr(bot_tools, "_await_ask", reply)
+    result = await bot_tools.ask_user({"prompt": "Choose a finish", "options": [
+        {"id": "fog", "label": "Frosted", "image_url": "/api/view?filename=fog.png"},
+        {"id": "gloss", "label": "Glossy"},
+    ]})
+    assert result["selected"] == ["fog"] and "selected_images" not in result
