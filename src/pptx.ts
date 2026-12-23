@@ -57,7 +57,16 @@ const transparency = (color: string, opacity = 1) => (1 - alphaOf(color) * opaci
 const slideFont = (font: string) => pptxFontFace(font)
   .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number): PptxGenJS.TextProps[] {
+// Canvas decorations apply to the whole layer, including styled spans.
+// Write each run explicitly so a mark on one price cannot affect its neighbour.
+function decorations(layer: string, marks: RichDoc['marks'] = []) {
+  return {
+    ...(layer === 'line-through' || marks.some(m => m.type === 'strike') ? { strike: true } : {}),
+    ...(layer === 'underline' || marks.some(m => m.type === 'underline') ? { underline: { style: 'sng' as const } } : {}),
+  }
+}
+
+function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number, decoration: string): PptxGenJS.TextProps[] {
   const paragraphs = doc.content ?? []
   return paragraphs.flatMap((para, i) => {
     const nodes = para.content ?? [{ type: 'text', text: '' }]
@@ -73,7 +82,7 @@ function textRuns(doc: RichDoc, k: number, baseColor: string, opacity: number): 
           ...(size ? { fontSize: size * k * PT_PER_IN } : {}),
           ...(n.marks?.some((m) => m.type === 'bold') ? { bold: true } : {}),
           ...(n.marks?.some((m) => m.type === 'italic') ? { italic: true } : {}),
-          ...(n.marks?.some((m) => m.type === 'underline') ? { underline: { style: 'sng' as const } } : {}),
+          ...decorations(decoration, n.marks),
           ...(j === nodes.length - 1 && i < paragraphs.length - 1 ? { breakLine: true } : {}),
         },
       }
@@ -223,9 +232,10 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
       ((s.rotation || outline) && (p.transform !== 'none' || p.decoration !== 'none' || translucent))) {
       return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
     }
-    return slide.addText(p.rich ? textRuns(p.rich, k, p.color, opacity) : p.text, {
+    return slide.addText(p.rich ? textRuns(p.rich, k, p.color, opacity, p.decoration) : p.text, {
       x: at.x + (at.w - w) / 2, y: at.y + (at.h - h) / 2, w, h, rotate,
       fontFace: slideFont(p.font), fontSize: p.size * k * PT_PER_IN,
+      ...decorations(p.decoration),
       charSpacing: p.letter * k * PT_PER_IN, outline,
       color: hex(p.color), transparency: transparency(p.color, opacity),
       bold: p.weight >= 600, align: p.align as 'left' | 'center' | 'right', valign: 'top', fit: 'none', ...lineLayout(p, k, ctx),

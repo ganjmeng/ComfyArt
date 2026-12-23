@@ -190,6 +190,10 @@ def test_pptx_editable_text_keeps_text_runs(exported):
     assert call["padding"] == 0 and not call["background"]
     runs = slide.findall(f".//{a}r")
     assert [r.find(f"{a}t").text for r in runs] == ["Hello ", "可编辑文字", " mixed", "第二段", "AI 设计 · 排版", "Next"]
+    # A deleted amount must stay struck, without crossing into the next run.
+    assert [r.find(f"{a}rPr").get("strike") for r in runs] == [
+        "sngStrike", None, "sngStrike", None, "sngStrike", "sngStrike",
+    ]
     rpr = runs[0].find(f"{a}rPr")
     assert rpr.get("b") == "1" and rpr.find(f"{a}latin").get("typeface") == "Inter"
     assert rpr.find(f"{a}solidFill/{a}srgbClr").get("val") == "112233"
