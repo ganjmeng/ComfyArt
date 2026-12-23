@@ -99,6 +99,20 @@ async function main() {
     }, () => {}, ''), /copy row 1/i)
   }
 
+  const digestCells = (cells: string[]) => createHash('sha256').update(JSON.stringify(cells)).digest('hex')
+  const headerHash = digestCells(['Pass', 'Member', 'Guest'])
+  const feeRows = [digestCells(['Day', '€8', '€12'])]
+  const feeTable = (id: string) => `<table id="${id}"><thead><tr><th>Pass</th><th>Member</th><th>Guest</th></tr></thead>
+    <tbody><tr><td>Day</td><td>€8</td><td>€12</td></tr></tbody></table>`
+  const fees = feeTable('full') + feeTable('phone')
+  const feeIds = ['full', 'phone']
+  assert.equal(checkPageTables(fees, feeIds, feeRows, headerHash).table_header_checked, true)
+  const swapped = feeTable('full') + feeTable('phone').replace('Member</th><th>Guest', 'Guest</th><th>Member')
+  assert.equal(checkPageTables(swapped, feeIds, feeRows).table_header_checked, undefined)
+  assert.throws(() => LAYOUT_HANDLERS.place_html({} as Editor, {
+    html: swapped, table_ids: feeIds, _table_rows: feeRows, check_table_header: true, _table_header: headerHash,
+  }, () => {}, ''), /phone.*header/)
+
   const rates = ['wide', 'small']
   const row = createHash('sha256').update(JSON.stringify(['Ink & paper', 'from £9'])).digest('hex')
   const menuTable = (id: string) => `<table id="${id}"><tr><th>Ink &amp; paper</th><td>from £9</td></tr></table>`

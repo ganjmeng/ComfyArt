@@ -642,7 +642,8 @@ async def _read_skill_csv(ref: dict) -> tuple[str, bool]:
     raise ValueError("CSV exceeds eight read pages. Read the full source and use expected_rows.")
 
 
-async def _skill_csv_data(ref: dict, *, header: list[str] | None = None) -> tuple[list[list[str]], str]:
+async def _skill_csv_data(ref: dict, *, header: list[str] | None = None,
+                          keep_header: bool = False) -> tuple[list[list[str]], str]:
     """Use a complete installed file as the source, never a model-transcribed subset."""
     if (not isinstance(ref, dict) or ref.keys() != {"id", "path", "has_header"}
             or type(ref["has_header"]) is not bool
@@ -650,6 +651,8 @@ async def _skill_csv_data(ref: dict, *, header: list[str] | None = None) -> tupl
             or not ref["path"].lower().endswith(".csv") or "\\" in ref["path"]
             or any(p in ("", ".", "..") for p in ref["path"].split("/"))):
         raise ValueError("Use expected_csv with installed skill id, relative CSV path and boolean has_header")
+    if keep_header and not ref["has_header"]:
+        raise ValueError("Use check_table_header with has_header=true")
     text, paged = await _read_skill_csv(ref)
     # No file revision is exposed by the editor. Confirm a paged read before using it.
     if paged and text != (await _read_skill_csv(ref))[0]:
@@ -662,7 +665,7 @@ async def _skill_csv_data(ref: dict, *, header: list[str] | None = None) -> tupl
         raise ValueError("Use a rectangular CSV without blank rows")
     if header is not None and (not ref["has_header"] or rows[0] != header):
         raise ValueError("Use has_header=true and CSV columns id followed by copy_languages in order")
-    data = rows[1:] if ref["has_header"] else rows
+    data = rows[1:] if ref["has_header"] and not keep_header else rows
     return data, hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -896,6 +899,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     raise ValueError("Use 1–12 distinct ids without spaces in each required_navigation list")
         if action == "place_html":
             args.pop("_table_rows", None)
+            args.pop("_table_header", None)
+            check_header = args.get("check_table_header", False)
+            if type(check_header) is not bool or (check_header and "table_ids" not in args):
+                raise ValueError("Use boolean check_table_header with table_ids and expected_csv")
             args.pop("_copy_rows", None)
             if "copy_languages" in args:
                 langs = args["copy_languages"]
@@ -911,8 +918,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     raise ValueError("Use expected_csv and 1–12 distinct table_ids without spaces")
             if "copy_languages" in args or "table_ids" in args:
                 header = ["id", *args["copy_languages"]] if "copy_languages" in args else None
-                data, csv_digest = await _skill_csv_data(args.pop("expected_csv", None), header=header)
-                if (not 1 <= len(data) <= 128 or len(data[0]) < 2
+                data, csv_digest = await _skill_csv_data(
+                    args.pop("expected_csv", None), header=header, keep_header=check_header)
+                data_rows = len(data) - (1 if check_header else 0)
+                if (not 1 <= data_rows <= 128 or len(data[0]) < 2
                         or any(not t.strip() or t.splitlines() != [t] for row in data for t in row)):
                     raise ValueError("Use 1–128 CSV rows with two or more nonblank single-line cells each")
                 # Keep source copy local. Only send fingerprints and the ids needed to locate labels.
@@ -924,6 +933,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                         raise ValueError("Use distinct copy ids without spaces (1–128 characters)")
                     args["_copy_rows"] = list(zip(keys, hashes))
                 else:
+                    if check_header:
+                        args["_table_header"] = hashes.pop(0)
                     args["_table_rows"] = hashes
         detail = args.get("keep_visible") if action == "place_image" else None
         if action == "place_image" and "fit" in args:
@@ -1167,14 +1178,17 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
         if action == "place_html" and "table_ids" in args:
             result.pop("csv_sha256", None)
             result.pop("tables_unverified", None)
+            checked_header = result.pop("table_header_checked", None)
             count = result.get("rows_per_table")
             if (result.get("checked_tables") != args["table_ids"] or type(count) is not int
-                    or count != len(args["_table_rows"])):
+                    or count != len(args["_table_rows"]) or (check_header and checked_header is not True)):
                 result.pop("checked_tables", None)
                 result.pop("rows_per_table", None)
                 result["tables_unverified"] = "Check unavailable. Keep the placed id and inspect manually."
             else:
                 result["csv_sha256"] = csv_digest
+                if check_header:
+                    result["table_header_checked"] = True
         if action == "place_html" and args.get("check_navigation"):
             # Older editors can place the page without running the requested check.
             required = args.get("required_navigation")
@@ -2472,16 +2486,19 @@ SPECS: dict[str, dict] = {
          "table_ids": {**_NAV_IDS, "description":
              "With expected_csv, list each HTML table id (one responsive table or separate layouts). "
              "Each table must match every CSV data row in order before placement. Use tbody with plain text "
-             "th/td cells, no spans. Only static body rows checked, not visibility, scripts, thead or tfoot. "
+             "th/td cells, no spans. Only static body rows checked by default. Visibility, scripts and tfoot untested. "
              "Returns checked_tables, rows_per_table and csv_sha256."},
+         "check_table_header": {"type": "boolean", "description":
+             "With table_ids and expected_csv.has_header=true, require each table to match the CSV header "
+             "in a single thead row of plain th cells without spans. Returns table_header_checked=true."},
          "copy_languages": {**_NAV_IDS, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$"},
              "description": "Instead of table_ids, verify exact static copy from expected_csv with has_header=true. "
              "Header must be id then these lowercase languages in order, e.g. id,zh,en. For each unique id "
              "use one plain text element with data-zh and data-en, displaying the first language. "
              "Returns checked_languages and checked_copy_rows. Verify visibility and switching separately."},
          "expected_csv": {**_ROW_INPUTS["expected_csv"], "description":
-             "With table_ids or copy_languages, read a complete installed CSV (up to 12000 UTF-16 units). Skip the first row "
-             "only if has_header. Use 1–128 data rows with at least two nonblank single-line cells each."},
+             "With table_ids or copy_languages, read a complete installed CSV (up to 12000 UTF-16 units). "
+             "Use has_header to exclude the first row from the 1–128 data rows of at least two nonblank single-line cells."},
          "required_navigation": {**_schema({"nav_ids": _NAV_IDS, "target_ids": _NAV_IDS}, ["nav_ids", "target_ids"]),
              "description": "With check_navigation=true list each desktop and mobile nav element id in nav_ids "
              "and required section ids in target_ids (without #). Each nav must independently contain a[data-nav] "

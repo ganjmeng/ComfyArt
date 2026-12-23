@@ -101,7 +101,7 @@ export function checkPageCopy(source: PageSource, languages: string[], rows: [st
 }
 
 // Compare the parsed fallback, not markup found in scripts or template content.
-export function checkPageTables(source: PageSource, ids: string[], rows: string[]) {
+export function checkPageTables(source: PageSource, ids: string[], rows: string[], header?: string) {
   if (!validIds(ids) || !Array.isArray(rows) || !rows.length || rows.length > 128) {
     throw new Error('Use table_ids with expected_csv')
   }
@@ -124,22 +124,31 @@ export function checkPageTables(source: PageSource, ids: string[], rows: string[
   for (const id of ids) {
     const table = tables.get(id)
     if (!table) throw new Error(`Missing table "${id}"`)
-    const body = children(table).filter(el => el.tagName === 'tbody').flatMap(children)
-    if (body.length !== rows.length) throw new Error(`Table "${id}" needs ${rows.length} body rows`)
-    body.forEach((row, i) => {
+    const checkRow = (row: Element, digest: string, label: string, heading = false) => {
       const cells = children(row).map(cell => {
-        if (!['th', 'td'].includes(cell.tagName) || cell.attrs.some(a => ['rowspan', 'colspan'].includes(a.name))
+        if (!(heading ? cell.tagName === 'th' : ['th', 'td'].includes(cell.tagName))
+            || cell.attrs.some(a => ['rowspan', 'colspan'].includes(a.name))
             || cell.childNodes.some(n => !('value' in n))) {
-          throw new Error(`Use plain text cells without spans in table "${id}" row ${i + 1}`)
+          throw new Error(`Use plain text cells without spans in table "${id}" ${label}`)
         }
         return cell.childNodes.map(n => 'value' in n ? n.value : '').join('')
       })
-      if (row.tagName !== 'tr' || bytesToHex(sha256(encode.encode(JSON.stringify(cells)))) !== rows[i]) {
-        throw new Error(`Table "${id}" row ${i + 1} differs from the CSV. Check cell text and order.`)
+      if (row.tagName !== 'tr' || bytesToHex(sha256(encode.encode(JSON.stringify(cells)))) !== digest) {
+        throw new Error(`Table "${id}" ${label} differs from the CSV. Check cell text and order.`)
       }
-    })
+    }
+    if (header !== undefined) {
+      const heads = children(table).filter(el => el.tagName === 'thead')
+      if (heads.length !== 1 || children(heads[0]).length !== 1) {
+        throw new Error(`Table "${id}" needs one thead with one header row of th cells`)
+      }
+      checkRow(children(heads[0])[0], header, 'header', true)
+    }
+    const body = children(table).filter(el => el.tagName === 'tbody').flatMap(children)
+    if (body.length !== rows.length) throw new Error(`Table "${id}" needs ${rows.length} body rows`)
+    body.forEach((row, i) => checkRow(row, rows[i], `row ${i + 1}`))
   }
-  return { checked_tables: ids, rows_per_table: rows.length }
+  return { checked_tables: ids, rows_per_table: rows.length, ...(header !== undefined && { table_header_checked: true }) }
 }
 
 // Check the authored fallback, without executing scripts or treating template contents as live.

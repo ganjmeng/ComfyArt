@@ -946,6 +946,40 @@ async def test_place_html_checks_each_csv_table(monkeypatch):
     assert (await place(args))["csv_sha256"] == hashlib.sha256(content.encode()).hexdigest()
 
 
+async def test_place_html_requires_all_table_headers_when_requested(monkeypatch):
+    import hashlib
+
+    content = "Pass,Member,Guest\nDay,€8,€12"
+    ref = {"id": "kit", "path": "rates.csv", "has_header": True}
+    args = dict(html="<html></html>", table_ids=["full", "phone"], expected_csv=ref,
+                check_table_header=True, _table_header="untrusted")
+
+    async def read(options):
+        return {**ref, "content": content, "offset": 0, "total_chars": len(content),
+                "has_more": False, "next_offset": None}
+
+    confirmations = iter([None, 1, True])
+
+    async def submit(action, fields, *_, **kwargs):
+        assert fields["_table_header"] == hashlib.sha256(b'["Pass","Member","Guest"]').hexdigest()
+        assert len(fields["_table_rows"]) == 1 and "expected_csv" not in fields
+        return dict(id="shape:page", checked_tables=fields["table_ids"], rows_per_table=1,
+                    table_header_checked=next(confirmations), csv_sha256="untrusted")
+
+    monkeypatch.setitem(canvas.TOOLS["skill"], "handler", read)
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    place = canvas.TOOLS["place_html"]["handler"]
+    with pytest.raises(ValueError, match="has_header"):
+        await place(dict(args, expected_csv=dict(ref, has_header=False)))
+    for _ in range(2):
+        result = await place(args)
+        assert result["id"] == "shape:page" and result["tables_unverified"]
+        assert not {"checked_tables", "csv_sha256", "table_header_checked"}.intersection(result)
+    result = await place(args)
+    assert result["table_header_checked"] is True and result["rows_per_table"] == 1
+    assert result["csv_sha256"] == hashlib.sha256(content.encode()).hexdigest()
+
+
 async def test_place_html_checks_copy_against_language_header(monkeypatch):
     import hashlib
 

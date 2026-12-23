@@ -1102,7 +1102,12 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         const page = parseCheckedPage(source)
         if (args.copy_languages !== undefined) copy = checkPageCopy(page, args.copy_languages, args._copy_rows)
         if (args.check_navigation === true) checked = checkPageNavigation(page, required)
-        if (args.table_ids !== undefined) tables = checkPageTables(page, args.table_ids, args._table_rows)
+        if (args.table_ids !== undefined) {
+          if (args.check_table_header && typeof args._table_header !== 'string') {
+            throw new Error('Table header check requires a current CSV header. Refresh the agent.')
+          }
+          tables = checkPageTables(page, args.table_ids, args._table_rows, args._table_header)
+        }
       }
     } catch (e) {
       throw new CanvasInputError(e instanceof Error ? e.message : 'Cannot check page')
