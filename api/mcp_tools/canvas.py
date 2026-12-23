@@ -405,9 +405,9 @@ def _distinct_shape_ids(ids) -> bool:
             and len(set(ids)) == len(ids))
 
 
-def _confirmed_text_search(frames: list[str], result: dict) -> bool:
-    # An older editor ignores find_text and returns frame previews, not a negative search.
-    hits = result.get("text_hits")
+def _confirmed_frame_search(frames: list[str], result: dict, field: str) -> bool:
+    # An older editor ignores the search and returns frame previews, not a negative search.
+    hits = result.get(field)
     return bool(result.get("page") and not result.get("truncated") and "next_offset" not in result
                 and isinstance(hits, list) and len(hits) == len(frames)
                 and all(isinstance(hit, dict) and hit.get("frame") == frame
@@ -599,6 +599,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 raise ValueError("Use find_text with a bundled text path, read and optional offset")
         if action == "place_image" and "keep_visible" in args:
             _check_image_detail(args.get("crop"), args.pop("keep_visible"))
+        if action == "get_canvas" and "find_skill_image" in args:
+            ref, frames = args["find_skill_image"], args.get("ids")
+            if (args.keys() - {"page", "ids", "find_skill_image"}
+                    or not isinstance(ref, dict) or set(ref) != {"id", "path"}
+                    or not all(isinstance(v, str) and v.strip() for v in ref.values())
+                    or not _distinct_shape_ids(frames) or not 1 <= len(frames) <= 12):
+                raise ValueError("Use find_skill_image {id, path} with 1–12 distinct frame ids and optional page only")
         if action == "get_canvas" and "find_text" in args:
             query, frames = args["find_text"], args.get("ids")
             if (args.keys() - {"page", "ids", "find_text"}
@@ -779,8 +786,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                        else _text_rows(ids, result))
             return _bounded_rows(grouped, result["shapes"], cursor)
         if action == "get_canvas" and "find_text" in args:
-            if not _confirmed_text_search(args["ids"], result):
+            if not _confirmed_frame_search(args["ids"], result, "text_hits"):
                 raise ValueError("Frame text search unavailable. Reload the updated editor and check frame ids.")
+        if action == "get_canvas" and "find_skill_image" in args:
+            if (result.get("skill_image") != args["find_skill_image"]
+                    or not _confirmed_frame_search(args["ids"], result, "image_hits")):
+                raise ValueError("Frame image search unavailable. Reload the updated editor and check frame ids.")
         if action == "get_canvas" and "compare_text_to" in args:
             # Older editors silently ignore unknown fields and only return short previews.
             if not _confirmed_text_comparison(args, result):
@@ -1642,6 +1653,10 @@ SPECS: dict[str, dict] = {
              "per frame, complete single-line rows as for text_rows. Match by unique leftmost label, "
              "compare exact text left to right regardless of row order. Returns rows_match, matching_rows "
              "and row_differences with source and target cells (empty if absent). Selected rows only."},
+         "find_skill_image": {**_SKILL_IMAGE, "description":
+             "Locate the installed skill image by local source in 1–12 frame ids. Only ids and optional page. "
+             "Returns image_hits in frame order, each with frame and matching image layer ids (empty if absent). "
+             "Includes copies, crops and obscured layers. This checks source identity, not visibility or pixel fidelity."},
          "find_text": {"type": "string", "description":
              "Find a nonblank literal substring (case sensitive, up to 512 UTF-16 units) in editable text "
              "within 1–12 frame ids on one page. Only ids and optional page. Returns text_hits in frame order, "

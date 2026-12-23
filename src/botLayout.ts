@@ -628,34 +628,64 @@ function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
   return { id }
 }
 
+function searchFrames(editor: Editor, args: Args) {
+  const { ids, find_text: query, find_skill_image: image } = args
+  const key = image !== undefined ? 'find_skill_image' : 'find_text'
+  if (!Array.isArray(ids) || !ids.length || ids.length > 12 || new Set(ids).size !== ids.length ||
+      Object.keys(args).some(field => !['ids', 'page', key].includes(field))) {
+    throw new CanvasInputError(`Use ${key} with 1–12 distinct frame ids and optional page only`)
+  }
+  const page = pageOf(editor, args.page)
+  function scan(matches: (shape: TLShape) => boolean) {
+    const hits = ids.map((id: unknown) => {
+      const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
+      if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== page.id) {
+        throw new CanvasInputError('Expected frames on the requested page')
+      }
+      const layers = [...editor.getShapeAndDescendantIds([frame.id])].filter(child => {
+        const shape = editor.getShape(child)
+        return shape && matches(shape)
+      })
+      return { frame: frame.id, ids: layers }
+    })
+    const result = image === undefined ? { page: page.id, text_hits: hits }
+      : { page: page.id, skill_image: image, image_hits: hits }
+    if (!textPageFits(result)) throw new CanvasInputError('Search fewer frames or use a more specific reference')
+    return result
+  }
+  if (image !== undefined) {
+    if (!image || typeof image.id !== 'string' || !image.id || typeof image.path !== 'string' || !image.path ||
+        Object.keys(image).some(k => k !== 'id' && k !== 'path')) {
+      throw new CanvasInputError('find_skill_image needs an installed skill id and image path')
+    }
+    // Resolve the current installation on each check. Names, crops and duplicated
+    // layers cannot identify the asset. Never fetch pixels or follow remote URLs.
+    return skillImageSource(image.id, image.path).then(ref => {
+      const source = viewUrl(ref)
+      return scan(shape => {
+        if (shape.type !== 'image') return false
+        const asset = mediaAsset(editor, shape)
+        const src = asset?.type === 'image' && asset.props.src
+        return !!src && isViewUrl(src) && viewUrl(refFromUrl(src)) === source
+      })
+    })
+  }
+  if (typeof query !== 'string' || !query.trim() || query.length > 512) {
+    throw new CanvasInputError('Use find_text with a nonblank phrase of up to 512 UTF-16 units')
+  }
+  return scan(shape => {
+    if (shape.type !== TEXT) return false
+    const { text, rich } = shape.props
+    return (rich ? plainOf(rich) : text).includes(query)
+  })
+}
+
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
     const exportIds = Array.isArray(args.export_revisions_for) ? args.export_revisions_for : null
     const verifyTexts = Array.isArray(args._verify_texts) ? args._verify_texts : null
-    if (args.find_text !== undefined) {
-      const { ids, find_text: query } = args
-      if (typeof query !== 'string' || !query.trim() || query.length > 512 ||
-          !Array.isArray(ids) || !ids.length || ids.length > 12 || new Set(ids).size !== ids.length ||
-          Object.keys(args).some(key => !['ids', 'page', 'find_text'].includes(key))) {
-        throw new CanvasInputError('Use find_text with 1–12 distinct frame ids and optional page only')
-      }
-      const page = pageOf(editor, args.page)
-      const text_hits = ids.map((id: unknown) => {
-        const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
-        if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== page.id) {
-          throw new CanvasInputError('Expected frames on the requested page')
-        }
-        const matches = [...editor.getShapeAndDescendantIds([frame.id])].filter(child => {
-          const shape = editor.getShape(child)
-          if (shape?.type !== TEXT) return false
-          const { text, rich } = shape.props
-          return (rich ? plainOf(rich) : text).includes(query)
-        })
-        return { frame: frame.id, ids: matches }
-      })
-      const result = { page: page.id, text_hits }
-      if (!textPageFits(result)) throw new CanvasInputError('Search fewer frames or use a more specific phrase')
-      return result
+    if (args.find_text !== undefined || args.find_skill_image !== undefined) {
+      return searchFrames(editor, args)
     }
     if (args.compare_text_to !== undefined) {
       const source = args.compare_text_to

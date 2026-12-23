@@ -115,11 +115,26 @@ async function main() {
     place: [imageIndex],
   })
   const unrelatedIndex = `${folder(first)}/images.json`
+  const earlier = skillFiles.get(unrelatedIndex)!
   skillFiles.set(unrelatedIndex, 'invalid JSON')
   assert.deepEqual(await skillTool({ action: 'resources', id: second, limit: 1 }), page)
   const canvasCopy = await place({ ...args, skill_image: undefined, id })
   assert.equal(shapes.get(canvasCopy.id).props.assetId, shape.props.assetId)
   assert.equal(assets.size, 1)
+
+  // Both installations expose the same filename. Check the actual asset, including trimmed copies.
+  const lookupEditor = Object.assign({}, editor, {
+    getCurrentPage: () => ({ id: 'page:1' }), getAncestorPageId: () => 'page:1',
+  }) as unknown as Editor
+  const locate = async (skillId: string) => LAYOUT_HANDLERS.get_canvas(lookupEditor, {
+    ids: [frame.id], find_skill_image: { id: skillId, path },
+  }, () => {}, '')
+  const hits = (skillId: string, layers: string[]) => ({
+    page: 'page:1', skill_image: { id: skillId, path }, image_hits: [{ frame: frame.id, ids: layers }],
+  })
+  assert.deepEqual(await locate(second), hits(second, [id, canvasCopy.id]))
+  skillFiles.set(unrelatedIndex, earlier)
+  assert.deepEqual(await locate(first), hits(first, []))
 
   const shapeCount = shapes.size
   observeRead(() => { shapes.set(id, { ...shape, x: shape.x + 5 }) })
@@ -134,6 +149,7 @@ async function main() {
   await assert.rejects(place(args), /destination frame changed/, 'must detect a replaced child asset with an unchanged frame')
   assert.equal(shapes.size, shapeCount)
   assert.equal(assets.size, 1)
+  assert.deepEqual(await locate(second), hits(second, []))
 
   observeRead(() => { shapes.set('shape:outside', { id: 'shape:outside', parentId: 'page:page' }) })
   const unrelated = await place(args)

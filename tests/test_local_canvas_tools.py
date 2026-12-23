@@ -88,6 +88,28 @@ async def test_find_text_never_treats_legacy_frame_previews_as_no_matches(monkey
         await canvas.TOOLS["get_canvas"]["handler"](args)
 
 
+async def test_find_skill_image_requires_complete_matching_source_receipt(monkeypatch):
+    ref = {"id": "duo", "path": "a/cover.png"}
+    args = {"ids": ["shape:a", "shape:b"], "find_skill_image": ref}
+    hits = [{"frame": frame, "ids": []} for frame in args["ids"]]
+    reply = {"page": "page:1", "image_hits": hits, "skill_image": ref}
+
+    async def submit(action, fields, *_, **kwargs):
+        assert fields == args
+        return reply
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    assert await read(args) == reply
+    for invalid in ({"image_hits": hits[:1]}, {"image_hits": hits[::-1]}, {"truncated": True},
+                    {"skill_image": {**ref, "path": "b/cover.png"}}, {"image_hits": None}):
+        reply = {"page": "page:1", "image_hits": hits, "skill_image": ref, **invalid}
+        with pytest.raises(ValueError, match="search unavailable"):
+            await read(args)
+    with pytest.raises(ValueError, match="find_skill_image"):
+        await read({**args, "offset": 0})
+
+
 async def test_text_rows_keep_label_unit_and_price_together(monkeypatch):
     from ComfyArt.bot.local_llm import cap_tool_result
 
