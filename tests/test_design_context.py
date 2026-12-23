@@ -311,6 +311,31 @@ def test_oversized_option_label_keeps_id_and_user_copy():
     assert answer["other_text"] == "Use Entrance 3"
 
 
+def test_compact_card_keeps_confirmed_copy():
+    from ComfyArt.bot.agent_loop import _ASK_ANSWER_LINE, _summarize
+
+    note = "净含量 450 mL，切勿套用旧版 500 mL"
+    card = step("confirm", "ask_user", {"questions": [
+        {"id": "size", "prompt": "容量？", "options": [
+            {"id": "refill", "label": "补充装，保留原版的文字层级和版式。" * 4}, {"id": "old", "label": "旧版"}]},
+        {"id": "ink", "prompt": "墨色？", "options": [{"id": "a", "label": "靛蓝"}, {"id": "b", "label": "朱红"}]},
+    ]}, {"status": "answered", "answers": {
+        "size": {"selected": ["refill"], "other_text": note}, "ink": {"selected": ["a"]},
+    }})
+    # A long label may be either the newest or the oldest selection.
+    payload = json.loads(card[1]["content"])
+    for keys in (["size", "ink"], ["ink", "size"]):
+        payload["answers"] = {key: payload["answers"][key] for key in keys}
+        card[1]["content"] = json.dumps(payload)
+        summary = _summarize([card], cap=138)
+        rows = [json.loads(line.removeprefix(_ASK_ANSWER_LINE))
+                for line in summary.splitlines() if line.startswith(_ASK_ANSWER_LINE)]
+        assert [r["question_id"] for r in rows] == keys
+        size, ink = (rows[keys.index(k)] for k in ("size", "ink"))
+        assert size["labels_omitted"] and size["selected"] == [{"id": "refill"}] and size["other_text"] == note
+        assert ink["selected"] == [{"id": "a", "label": "靛蓝"}]
+
+
 def test_bundled_rows_stay_in_complete_tool_exchanges_or_require_rereading():
     source = ["item,amount\n🍵,1", "2.50\nFig,Market"]
     split = len(source[0].encode("utf-16-le")) // 2

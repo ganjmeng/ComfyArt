@@ -683,8 +683,10 @@ def _answer_records(answers, cap=_SUMMARY_CAP):
                 if isinstance(choice, dict) and "label" in choice:
                     del choice["label"]
                     record["labels_omitted"] = True
-            core = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
-            size = text_tokens(core + "\n")
+            short = _ASK_ANSWER_LINE + json.dumps(record, ensure_ascii=False, separators=(",", ":"))
+            cost = text_tokens(short + "\n")
+            if cost < size:
+                core, size = short, cost
         yield core, line, size
 
 
@@ -693,14 +695,34 @@ def _summarize(groups: list[list[dict]], *, previous: tuple[dict, ...] = (), cap
     # Fit complete choices first. A fixed fraction can drop the first question
     # of a card even when all its answers fit alongside the recent tool steps.
     answers, lines = _summary_parts(groups, previous)
-    retained = []
-    for core, line, size in _answer_records(answers, cap):
+    records = list(_answer_records(answers, cap))
+    retained = {}
+    for core, line, size in records:
         if size <= cap:
-            retained.append((core, line, size))
+            retained[line] = (core, size)
             cap -= size
-    # Keep the selected labels before spending any remaining space on option reasons.
+    if len(retained) < len(records):
+        # A newer label can crowd out an entire earlier decision. Reclaim
+        # label space without evicting any answer that already fit.
+        compact = list(_answer_records(answers, cap=0))
+        for core, line, size in compact:
+            if line in retained and size < retained[line][1]:
+                cap += retained[line][1] - size
+                retained[line] = (core, size)
+        for core, line, size in compact:
+            if line not in retained and size <= cap:
+                retained[line] = (core, size)
+                cap -= size
+        # Restore labels before optional reasons, newest decisions first.
+        for core, line, size in records:
+            if line in retained and size - retained[line][1] <= cap:
+                cap -= size - retained[line][1]
+                retained[line] = (core, size)
     answer_lines = []
-    for core, full, size in retained:
+    for _, full, _ in records:
+        if full not in retained:
+            continue
+        core, size = retained[full]
         extra = text_tokens(full + "\n") - size if full != core else 0
         if extra <= cap:
             answer_lines.append(full)
