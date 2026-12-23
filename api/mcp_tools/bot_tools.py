@@ -91,9 +91,23 @@ async def ask_user(args: dict) -> dict:
         raise
     from .. import reviewed_artboard
     await reviewed_artboard.pin_review(chat_id, spec)
-    bot_asks.pin_option_shapes(spec, getattr(state, "blocks", None) or [])
+    blocks = getattr(state, "blocks", None) or []
+    bot_asks.pin_option_shapes(spec, blocks, prior=getattr(state, "prior_thumbnails", None))
+    start = len(blocks)
     outcome = await _await_ask(chat_id, state, spec)
-    return question_result(spec, outcome, skill)
+    result = question_result(spec, outcome, skill)
+    # Ignore a pin contradicted while the question was open. The saved
+    # card remains immutable and history applies the same evidence check.
+    if result.get("selected_images") and len(blocks) > start:
+        evidence = bot_asks.ThumbnailEvidence()
+        for block in reversed(blocks[start:]):
+            evidence.read(block)
+        urls = {(q["id"], o["id"]): o.get("image_url") for q in spec["questions"] for o in q["options"]}
+        valid = [item for item in result.pop("selected_images")
+                 if evidence.matches(item["shape_id"], urls.get((item["question_id"], item["option_id"])))]
+        if valid:
+            result["selected_images"] = valid
+    return result
 
 
 def question_result(spec: dict, outcome: dict, skill: str) -> dict:

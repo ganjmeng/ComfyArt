@@ -31,6 +31,7 @@ class _TurnState:
         self.chat_id = chat_id
         self.message_id = message_id
         self.blocks: list[dict] = []
+        self.prior_thumbnails: dict[str, str] = {}
         self.last_persist = 0.0
         self.tool_started: dict[str, float] = {}
         self.run_budget: dict = {}
@@ -253,7 +254,27 @@ def format_ref_lines(refs: list[dict], *, sheet_frames: int = 4) -> list[str]:
     return lines
 
 
-def _replay_cards(rows: list[dict], skip: set[str]) -> dict:
+def _remember_thumbnails(block: dict, records: list[dict], evidence: bot_asks.ThumbnailEvidence,
+                         prior: dict[str, str]) -> None:
+    """Index server-pinned alternatives locally. Never send rejected options to the provider."""
+    answered = {r["question_id"] for r in records if r.get("selected")}
+    if not answered:
+        return
+    for question in block["questions"]:
+        if (not isinstance(question, dict) or not isinstance(question.get("id"), str)
+                or question["id"] not in answered or not isinstance(question.get("options"), list)):
+            continue
+        for option in question["options"]:
+            if not isinstance(option, dict):
+                continue
+            url, sid = option.get("image_url"), option.get("shape_id")
+            if not isinstance(url, str) or not url or not bot_asks.valid_option_shape(sid):
+                continue
+            if not evidence.matches(sid, url) or prior.setdefault(url, sid) != sid:
+                prior[url] = ""  # stale or conflicting pins cannot be revived by older cards
+
+
+def _replay_cards(rows: list[dict], skip: set[str], prior: dict[str, str] | None = None) -> dict:
     """Only later assistant receipts may disprove a previously pinned thumbnail."""
     evidence = bot_asks.ThumbnailEvidence()
     cards = {}
@@ -265,6 +286,8 @@ def _replay_cards(rows: list[dict], skip: set[str]) -> dict:
         for block in reversed(row["blocks"]):
             if block.get("type") == "ask":
                 records = _recorded_question_answers(block, evidence=evidence, stale=stale)
+                if records and prior is not None:
+                    _remember_thumbnails(block, records, evidence, prior)
                 answers.extend(reversed(records))
             elif block.get("type") == "tool_result":
                 evidence.read(block)
@@ -387,12 +410,16 @@ def unverified_write_notice(blocks: list[dict]) -> dict | None:
 
 
 def _replay_history(chat_id: str, current_message_id: str) -> list[dict]:
+    return _replay_with_thumbnails(chat_id, current_message_id, {})
+
+
+def _replay_with_thumbnails(chat_id: str, current_message_id: str, prior: dict[str, str]) -> list[dict]:
     rows = _replay_uploads(chat_store.list_messages(chat_id))
     current = next((r for r in rows if r["id"] == current_message_id), None)
     skip = {current_message_id}
     if current and current.get("parent_id"):
         skip.add(current["parent_id"])
-    cards = _replay_cards(rows, skip)
+    cards = _replay_cards(rows, skip, prior)
     history = []
     for row in rows:
         if row["id"] in skip or row["role"] not in ("user", "assistant") or row["status"] == "queued":
@@ -605,7 +632,7 @@ async def _run_turn(chat: dict, text: str, state: _TurnState, *,
 
     # #238: external CLIs keep their own resumed session, but a cold start still needs
     # this history so the same token budget can be applied. They ignore it when resuming.
-    history = _replay_history(chat_id, state.message_id)
+    history = _replay_with_thumbnails(chat_id, state.message_id, prior=state.prior_thumbnails)
 
     comfy_mcp_argv = _comfy_mcp_argv()
     paid_guard.begin_turn(chat_id, text=text,

@@ -286,3 +286,47 @@ async def test_choice_without_a_turn_transcript_retains_text_only(monkeypatch):
         {"id": "gloss", "label": "Glossy"},
     ]})
     assert result["selected"] == ["fog"] and "selected_images" not in result
+
+
+@pytest.mark.asyncio
+async def test_reselect_prior_thumbnail_requires_fresh_unique_canvas_match(monkeypatch):
+    from ComfyArt.api.mcp_tools import bot_tools
+
+    options = [{"id": k, "label": k, "image_url": f"/{k}.png"} for k in ("dawn", "dusk")]
+    args = {"questions": [{"id": "sky", "prompt": "Which cover?", "options": options}]}
+    spec = bot_asks.validate_spec(args)
+    wait = {"type": "tool_result", "name": "wait_generation", "text": json.dumps({"results": [
+        {"status": "done", "urls": [o["image_url"]], "shapes": ["shape:" + o["id"]]} for o in options
+    ]})}
+    bot_asks.pin_option_shapes(spec, [wait])
+    first = {"type": "ask", **spec, "status": "answered", "answers": {"sky": {"selected": ["dawn"]}}}
+    rows = [{"id": "one", "role": "assistant", "blocks": [wait, first], "status": "done"}]
+    monkeypatch.setattr(chat_store, "list_messages", lambda _: rows)
+    state = bot_turns._TurnState(None, "test", "two")
+    history = bot_turns._replay_with_thumbnails("test", "two", prior=state.prior_thumbnails)
+    assert "/dusk.png" not in str(history)
+
+    def canvas(*layers):
+        return {"type": "tool_result", "name": "get_canvas", "text": json.dumps({"shapes": list(layers)})}
+
+    layer = {"type": "image", "id": "shape:dusk", "url": "/dusk.png"}
+    changed = canvas(dict(layer, url="/other.png"))
+    later = []
+
+    async def choose(*_):
+        state.blocks.extend(later)
+        return {"status": "answered", "answers": {"sky": {"selected": ["dusk"]}}}
+
+    monkeypatch.setattr(bot_tools, "bot_turn_state", lambda: ("test", state))
+    monkeypatch.setattr(bot_tools, "_active_skill", lambda _: "")
+    monkeypatch.setattr(bot_tools, "_await_ask", choose)
+    state.blocks = [canvas(layer)]
+    result = await bot_tools.ask_user(args)
+    assert result["selected_images"] == [{"question_id": "sky", "option_id": "dusk", "shape_id": "shape:dusk"}]
+    assert "/dusk.png" not in str(result)
+    for blocks in ([], [changed], [canvas(layer, dict(layer, id="shape:duplicate"))]):
+        state.blocks = blocks
+        assert "selected_images" not in await bot_tools.ask_user(args)
+    state.blocks = [canvas(layer)]
+    later.append(changed)
+    assert "selected_images" not in await bot_tools.ask_user(args)

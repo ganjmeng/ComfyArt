@@ -230,7 +230,7 @@ class ThumbnailEvidence:
         return data if name == "wait_generation" else None
 
 
-def pin_option_shapes(spec: dict, blocks: list[dict]) -> None:
+def pin_option_shapes(spec: dict, blocks: list[dict], *, prior: dict[str, str] | None = None) -> None:
     """Bind ordinary thumbnails to unambiguous placements before persisting the card."""
     questions = [q for q in spec.get("questions", []) if not q.get("collect_option_reasons")]
     wanted = {o["image_url"] for q in questions for o in q["options"] if o.get("image_url")}
@@ -265,6 +265,15 @@ def pin_option_shapes(spec: dict, blocks: list[dict]) -> None:
                         sources.setdefault(shape, set()).add(url)
                     if url in wanted:
                         candidates.setdefault(url, set()).add(shape if isinstance(shape, str) else "")
+
+    # A later card can offer a previously unchosen image. A past pin alone
+    # cannot establish that its layer is still the one on the canvas.
+    if prior:
+        missing = wanted.difference(candidates)
+        for sid, url in evidence.observed.items():
+            if url in missing and url in prior:
+                candidates.setdefault(url, set()).add(sid if prior[url] == sid else "")
+                sources.setdefault(sid, set()).add(url)
 
     for question in questions:
         urls = [o.get("image_url") for o in question["options"]]
