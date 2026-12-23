@@ -149,6 +149,22 @@ def _encode_planner(im: Image.Image, *, full_chroma: bool = False) -> dict:
             "width": width, "height": height, "jpeg_bytes": len(raw)}
 
 
+def _planner_gray16(im: Image.Image) -> Image.Image:
+    # Pillow's direct RGB conversion clips samples above 255. Resolve a PNG
+    # color key before quantizing so adjacent opaque shades stay opaque.
+    key = im.info.get("transparency")
+    levels = [229 if n == key else (n + 128) // 257 for n in range(65536)]
+    frame = Image.new("L", im.size)
+    # The 16-bit lookup needs mode I. Limit that temporary to a strip.
+    rows = max(1, 2_000_000 // im.width)
+    for y in range(0, im.height, rows):
+        strip = im.crop((0, y, im.width, min(im.height, y + rows)))
+        frame.paste(strip.convert("I").point(levels, "L"), (0, y))
+    if "exif" in im.info:
+        frame.info["exif"] = im.info["exif"]
+    return frame
+
+
 def planner_jpeg(data: bytes, *, canvas_preview: bool = False) -> dict:
     """Downscale a reference for the planning LLM. Does not touch the caller's bytes.
 
@@ -188,7 +204,9 @@ def planner_jpeg(data: bytes, *, canvas_preview: bool = False) -> dict:
                     # Match view_canvas contact sheets. Resolve color keys before
                     # reduction so hidden RGB cannot bleed into visible edges.
                     frame = im
-                    if "A" in im.getbands() or "transparency" in im.info:
+                    if im.format == "PNG" and im.mode in ("I", "I;16"):
+                        frame = _planner_gray16(im)
+                    elif "A" in im.getbands() or "transparency" in im.info:
                         rgba = im if im.mode == "RGBA" else im.convert("RGBA")
                         frame = Image.new("RGB", im.size, "#e5e5e5")
                         frame.paste(rgba, mask=rgba)
@@ -198,6 +216,9 @@ def planner_jpeg(data: bytes, *, canvas_preview: bool = False) -> dict:
                     long_edge = max(im.size)
                     if long_edge > PLANNER_LONG_EDGE * 2:
                         factor = max(2, long_edge // (PLANNER_LONG_EDGE * 2))
+                        # reduce() cannot average palette indices or bilevel samples.
+                        if frame.mode in ("P", "1"):
+                            frame = frame.convert("L" if frame.mode == "1" else "RGB")
                         frame = frame.reduce(factor)
                     return _encode_planner(frame, full_chroma=full_chroma)
         except Image.DecompressionBombError:

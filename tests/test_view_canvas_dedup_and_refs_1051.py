@@ -471,6 +471,37 @@ async def test_canvas_review_preserves_one_pixel_color_in_small_previews(monkeyp
                 assert image.getpixel((17, 30)) == pytest.approx((224, 45, 100), abs=25)
 
 
+@pytest.mark.parametrize("mode,width", [("P", 3200), ("1", 3200), ("I;16", 3200), ("I;16", 240)])
+def test_planner_preserves_png_tones_before_scaling(mode, width):
+    import base64
+    from io import BytesIO
+    from PIL import Image
+
+    source = Image.new(mode, (width, 96))
+    options = {}
+    if mode == "P":
+        source.putpalette([20, 40, 160, 240, 150, 40])
+        samples, colors = [0, 1], [(20, 40, 160), (240, 150, 40)]
+    elif mode == "1":
+        samples, colors = [0, 255], [(0, 0, 0), (255, 255, 255)]
+    else:
+        options["transparency"] = 16384
+        samples = [16384, 16385, 32768, 49152]
+        colors = [(v,) * 3 for v in (229, 64, 128, 191)]
+    step = width // len(samples)
+    for i, value in enumerate(samples):
+        source.paste(Image.new(mode, (step, source.height), value), (step * i, 0))
+    png = BytesIO()
+    source.save(png, "PNG", **options)
+    url = local_llm.planner_image_url("data:image/png;base64," + base64.b64encode(png.getvalue()).decode())
+    assert url.startswith("data:image/jpeg;base64,")
+    with Image.open(BytesIO(base64.b64decode(url.split(",")[1]))) as preview:
+        assert preview.width == min(1568, width)
+        for i, color in enumerate(colors):
+            center = int((i + 0.5) * preview.width / len(colors)), preview.height // 2
+            assert preview.getpixel(center) == pytest.approx(color, abs=4)
+
+
 @pytest.mark.parametrize(
     "fmt,orientation,size,red_at,blue_at,background_at",
     [
