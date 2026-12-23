@@ -1058,6 +1058,30 @@ async def test_place_html_checks_copy_against_language_header(monkeypatch):
     assert (await place(args))["csv_sha256"] == hashlib.sha256(content.encode()).hexdigest()
 
 
+async def test_place_html_reviews_price_markers_only_after_copy_check(monkeypatch):
+    content = "id,en,fr\nstart,Doors 18:00,Portes 18 h\npair,$37 total,37 CAD au total\npass,USD 20,20 EUR"
+    ref = {"id": "kit", "path": "prices.csv", "has_header": True}
+
+    async def read(options):
+        return {**ref, "content": content, "offset": 0, "total_chars": len(content),
+                "has_more": False, "next_offset": None}
+
+    counts = iter([2, 3])
+
+    async def submit(action, fields, *_, **kwargs):
+        assert "expected_csv" not in fields and "37 CAD" not in str(fields)
+        return {"id": "shape:p", "checked_languages": ["en", "fr"], "checked_copy_rows": next(counts),
+                "currency_review": {"untrusted": True}}
+
+    monkeypatch.setitem(canvas.TOOLS["skill"], "handler", read)
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    place = canvas.TOOLS["place_html"]["handler"]
+    args = {"html": "<html></html>", "copy_languages": ["en", "fr"], "expected_csv": ref}
+    assert "currency_review" not in await place(args)
+    assert (await place(args))["currency_review"] == {"row_count": 2, "rows": [
+        {"row": 2, "reason": "shared_symbol"}, {"row": 3, "reason": "different_markers"}]}
+
+
 async def test_place_html_error_bad_html(bot_client):
     await _open(bot_client)
     call = await _call(bot_client, "place_html", {"html": ""})

@@ -743,6 +743,31 @@ async def _skill_csv_data(ref: dict, *, header: list[str] | None = None,
     return data, hashlib.sha256(text.encode()).hexdigest()
 
 
+def _currency_review(data: list[list[str]]) -> dict:
+    """Locate source rows to reread, without inferring a currency or quoting private copy."""
+    # Symbols cover all scripts. Match a limited set of common codes too, so
+    # ordinary three-letter words and month abbreviations aren't price markers.
+    codes = re.compile(r"(?<![A-Za-z])(?:USD|CAD|AUD|NZD|SGD|HKD|TWD|JPY|CNY|EUR|GBP|INR|KRW|CHF)(?![A-Za-z])")
+
+    def markers(text: str) -> set[str]:
+        text = unicodedata.normalize("NFKC", text)
+        if not any(c.isdecimal() for c in text):
+            return set()
+        return set(codes.findall(text)) | {c for c in text if unicodedata.category(c) == "Sc"}
+
+    rows = []
+    for index, row in enumerate(data, 1):
+        signs = [markers(cell) for cell in row[1:]]  # Skip the element id.
+        if any(s.intersection({"$", "¥"}) for s in signs):
+            reason = "shared_symbol"
+        elif any(s != signs[0] for s in signs[1:]):
+            reason = "different_markers"
+        else:
+            continue
+        rows.append({"row": index, "reason": reason})
+    return {"row_count": len(rows), "rows": rows[:8]} if rows else {}
+
+
 def _table_review(data: list[list[str]], has_header: bool) -> dict:
     """Pick close reading targets from checked text. No font or CSS measurements."""
     def units(text: str) -> int:
@@ -1281,6 +1306,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if type(count) is not int or count != len(args["skill_images"]):
                 result.pop("embedded_images", None)
                 result["images_unverified"] = "Keep the placed id. Check the saved page before claiming embedded images."
+        if action == "place_html":
+            result.pop("currency_review", None)
         if action == "place_html" and "copy_languages" in args:
             result.pop("csv_sha256", None)
             result.pop("copy_unverified", None)
@@ -1292,6 +1319,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result["copy_unverified"] = "Check unavailable. Keep the placed id and inspect manually."
             else:
                 result["csv_sha256"] = csv_digest
+                if review := _currency_review(data):
+                    result["currency_review"] = review
         if action == "place_html" and "table_ids" in args:
             result.pop("csv_sha256", None)
             result.pop("tables_unverified", None)
@@ -2634,7 +2663,9 @@ SPECS: dict[str, dict] = {
              "must match the first language. Keep checked copy outside hidden, aria-hidden=true, inert and "
              "datalist subtrees. For checked images avoid overriding roles "
              "and aria-labelledby. Checks static copy only, not image contents or screen reader output. "
-             "Returns checked_languages and checked_copy_rows. Verify visibility and switching separately."},
+             "Returns checked_languages and checked_copy_rows. Optional currency_review gives row_count and "
+             "up to 8 one-based CSV data rows to inspect for shared $/¥ signs or differing currency markers "
+             "(symbols and selected codes). Not a price check. Verify visibility and switching separately."},
          "expected_csv": {**_ROW_INPUTS["expected_csv"], "description":
              "With table_ids or copy_languages, read a complete installed CSV (up to 12000 UTF-16 units). "
              "Use has_header to exclude the first row from the 1–128 data rows of at least two nonblank single-line cells."},
