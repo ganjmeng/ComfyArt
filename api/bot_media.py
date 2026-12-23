@@ -192,6 +192,25 @@ def _transient_preview(image, scan_box):
     return image.resize((128, 128), Image.Resampling.BOX)
 
 
+class _PreviewRuns:
+    """Track consecutive identical scan previews without retaining any extra images."""
+
+    def __init__(self):
+        self.length = self.longest = 0
+        self.first = 0
+        self.best = None
+
+    def observe(self, previews, start_s):
+        # PIL equality includes changing APNG delay and disposal metadata. Compare RGB alone.
+        if len(previews) < 2 or previews[-1].tobytes() != previews[-2].tobytes():
+            self.length, self.first = 1, start_s
+            return
+        self.length += 1
+        if self.length > self.longest:
+            self.longest = self.length
+            self.best = {"frames": self.length, "first_s": float(self.first), "last_s": float(start_s)}
+
+
 def transient_frames(path: str, *, scan_box=None):
     """Rank interior frames only. Keep one window and the best triplet, never the full clip."""
     with av.open(path) as container:
@@ -199,6 +218,7 @@ def transient_frames(path: str, *, scan_box=None):
             raise ValueError("no video stream")
         stream = container.streams.video[0]
         window, previews = deque(maxlen=3), deque(maxlen=3)
+        runs = _PreviewRuns()
         best = None
         for count, frame in enumerate(_short_frames(container, stream, "transient"), 1):
             geometry = frame.width, frame.height, _display_op(frame)
@@ -216,6 +236,7 @@ def transient_frames(path: str, *, scan_box=None):
                 sample = frame.to_image(width=128, height=128, interpolation="AREA")
                 op = geometry[2]
                 previews.append(sample.transpose(op) if op is not None else sample)
+            runs.observe(previews, (frame.pts - origin) * stream.time_base)
             if count >= 3:
                 score, x, y = _reversal(*previews)
                 if best is None or score > best[0]:
@@ -224,17 +245,19 @@ def transient_frames(path: str, *, scan_box=None):
             raise ValueError("transient requires at least three frames")
         score, x, y, chosen = best
         frames = [(float((f.pts - origin) * stream.time_base), _display_frame(f, stream)) for f in chosen]
-        report = _transient_report(count, frames[1][1].size, score, x, y, scan_box)
+        report = _transient_report(count, frames[1][1].size, score, x, y, scan_box, runs.best)
         return frames, video_duration(container, origin, last=frame), report
 
 
-def _transient_report(count, size, score, x, y, scan_box):
+def _transient_report(count, size, score, x, y, scan_box, repeated):
     left, top, right, bottom = scan_box or (0, 0, *size)
     w, h = right - left, bottom - top
     if min(w, h) < 8:
         raise ValueError("transient requires a fixed display size of at least 8x8")
     box = [left + x * w // 8, top + y * h // 8, left + (x + 1) * w // 8, top + (y + 1) * h // 8]
     report = {"frames_scanned": count, "score": score, "box_px": box if score else None}
+    if repeated is not None:
+        report["repeated_preview"] = repeated
     if scan_box is not None:
         report["scan_px"] = scan_box
     return report
@@ -385,6 +408,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box):
     # Store times, not a decoded movie. Only the flash detector needs thumbnails.
     starts, elapsed = [], 0
     previews = deque(maxlen=3)
+    runs = _PreviewRuns()
     best = None
     # GIF.n_frames scans the entire file. Stop on the first excess frame instead.
     for index in range(901):
@@ -401,6 +425,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box):
         elapsed += 100 if delay <= 10 else Fraction(str(delay))
         if transient:
             previews.append(_transient_preview(visible(), scan_box))
+            runs.observe(previews, starts[-1] / 1000)
             if len(previews) == 3:
                 score, x, y = _reversal(*previews)
                 if best is None or score > best[0]:
@@ -414,7 +439,7 @@ def _image_cycle(im, boundary, transient, count, start, end, at_s, scan_box):
             raise ValueError("transient requires at least three frames")
         score, x, y, last = best
         indices = [last - 2, last - 1, last]
-        candidate = _transient_report(n, im.size, score, x, y, scan_box)
+        candidate = _transient_report(n, im.size, score, x, y, scan_box, runs.best)
     elif boundary:
         split = min(2, n - 1)
         indices = [*range(max(split, n - 2), n), *range(split)]

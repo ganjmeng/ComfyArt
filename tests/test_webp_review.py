@@ -81,27 +81,32 @@ async def test_webp_transient_uses_browser_timing_and_reports_one_cycle(fresh_us
     assert result["cycle_frames"] == 3 and result["duration_s"] == 0.263
     assert result["frames_at_s"] == [0, 0.1, 0.141]
     assert result["transient"]["box_px"] == [8, 8, 12, 12]
+    assert "repeated_preview" not in result["transient"]  # First and last match, but are not adjacent.
     assert (await view({"url": url, "loop_boundary": True}))["frames_at_s"] == [0.141, 0, 0.1]
 
 
-async def test_crop_scan_isolates_a_weaker_flash_and_reports_display_coordinates(fresh_user_dir):
+@pytest.mark.parametrize("extension", ["webp", "png"])
+async def test_crop_scan_isolates_a_weaker_flash_and_reports_display_coordinates(fresh_user_dir, extension):
     from ComfyArt.api.mcp_tools.media import TOOLS
 
-    path = fresh_user_dir / "output" / "schedule.webp"
+    path = fresh_user_dir / "output" / f"schedule.{extension}"
     path.parent.mkdir(parents=True, exist_ok=True)
     dark = Image.new("RGB", (80, 64), "black")
     bright, dim = dark.copy(), dark.copy()
     bright.paste("white", (0, 0, 20, 16))
     dim.paste("#777777", (52, 46, 56, 50))
-    dark.save(path, save_all=True, append_images=[bright, dark, dark, dim, dark], duration=80, lossless=True)
+    dark.save(path, save_all=True, append_images=[bright, dark, dim, dark],
+              duration=[80, 80, 160, 80, 80], lossless=True)
     view = TOOLS["view_video"]["handler"]
-    args = {"url": "/api/view?filename=schedule.webp&type=output", "transient": True,
+    args = {"url": f"/api/view?filename=schedule.{extension}&type=output", "transient": True,
             "crop": {"x": 28, "y": 30, "width": 32, "height": 32}}
     assert (await view(args))["frames_at_s"][1] == 0.08  # Crop alone only changes the preview.
     focused = await view({**args, "scan_crop": True})
     assert focused["frames_at_s"][1] == 0.32
     assert focused["transient"]["scan_px"] == focused["crop_px"] == [28, 30, 60, 62]
     assert focused["transient"]["box_px"] == [52, 46, 56, 50]
+    # Three decoded crops match despite different durations and changes elsewhere.
+    assert focused["transient"]["repeated_preview"] == {"frames": 3, "first_s": 0, "last_s": 0.16}
     with pytest.raises(ValueError, match="scan_crop"):
         await view({**args, "transient": False, "scan_crop": True})
 
