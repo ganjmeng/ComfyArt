@@ -336,6 +336,20 @@ def test_compact_card_keeps_confirmed_copy():
         assert ink["selected"] == [{"id": "a", "label": "靛蓝"}]
 
 
+def test_changed_design_invalidates_cached_and_folded_pages():
+    from ComfyArt.bot.local_llm import _cache_skill_read
+
+    cache, groups = {}, []
+    for uid, offset, version, text in [("tail", 6, "a", "¥150"), ("new", 0, "b", "Winter")]:
+        args = {"action": "read", "path": "DESIGN.md", "offset": offset, "name": "Poster"}
+        data = {"id": "poster", "name": "Poster", "path": args["path"], "offset": offset,
+                "content": text, "total_chars": 10, "file_revision": version * 64}
+        groups.append(step(uid, "skill", args, data))
+        _cache_skill_read(cache, uid, json.dumps(data))
+    assert set(cache) == {"new"}
+    assert _design_reads(groups, 2, "poster", 4000, 800) == {1}
+
+
 def test_bundled_rows_stay_in_complete_tool_exchanges_or_require_rereading():
     source = ["item,amount\n🍵,1", "2.50\nFig,Market"]
     split = len(source[0].encode("utf-16-le")) // 2

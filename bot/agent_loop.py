@@ -814,6 +814,7 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
     seen_pages = set()
     seen_docs = set()
     complete_docs = set()
+    revisions = {}
     for index in reversed(range(len(groups))):
         group = groups[index]
         calls = group[0].get("tool_calls") or []
@@ -857,6 +858,15 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             if data.get("id") != active_skill or not skill_read_matches(selector, data):
                 continue
             seen_pages.add((path, offset))
+            # The same installation and offsets can now point at different
+            # text. Do not pair an old tail with the new first page or vice versa.
+            if ((data.get("path") or "") == path
+                    and (isinstance(data.get("content"), str) or not path and isinstance(data.get("instructions"), str))
+                    and "error" not in data and "omitted" not in data):
+                revision = data.get("file_revision")
+                if revisions.setdefault(path, revision) != revision:
+                    complete_docs.add(path)
+                    continue
             if structured:
                 if len(calls) == 1 and data.get("path") == path:
                     files.setdefault(path, []).append((index, group, offset, data))

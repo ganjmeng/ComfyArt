@@ -16,6 +16,16 @@ async function install(files: Record<string, string>) {
   }
 }
 
+const edition = await install({ 'DESIGN.md': 'Summer rate 150' })
+const firstEdition = await edition({ path: 'DESIGN.md', limit: 7 })
+const secondPage = await edition({ path: 'DESIGN.md', offset: firstEdition.next_offset })
+assert.ok(firstEdition.file_revision)
+assert.equal(firstEdition.file_revision, secondPage.file_revision)
+disk[`comfyart/skills/${firstEdition.id}/files/DESIGN.md`] = 'Winter rate 180'
+const newEdition = await edition({ path: 'DESIGN.md', limit: 7 })
+assert.equal(newEdition.total_chars, firstEdition.total_chars)
+assert.notEqual(newEdition.file_revision, firstEdition.file_revision)
+
 const paletteRules = '/* theme */\n'.repeat(300) + ':root { --ink: #123456 }'
 const readTheme = await install({ 'DESIGN.md': 'Print on white.', 'tokens.css': paletteRules, 'example/tokens.css': 'other' })
 const theme = await readTheme()

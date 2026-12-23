@@ -1,3 +1,5 @@
+import { sha256 } from '@noble/hashes/sha2.js'
+import { bytesToHex } from '@noble/hashes/utils.js'
 import { atom } from 'tldraw'
 import { applyRaw748, assetDir } from './skillRaw748'
 import { unzipSync } from 'fflate'
@@ -1350,9 +1352,8 @@ export const SKILL_NON_RETRYABLE = '[non-retryable]'
 /** #960: offsets refer to the original UTF-16 text, including for bundled files. */
 export const SKILL_READ_PAGE = 3000
 export const SKILL_READ_MAX_PAGE = 3000
-const SKILL_READ_PAGE_NOTE = 'This is one page of the real skill text, not a summary. When has_more is true, '
-  + 'call skill action="read" again with the same id/name (and the same path for a bundled file) plus '
-  + 'offset=next_offset to read the rest. One page is never the whole skill; read until has_more is false.'
+const SKILL_READ_PAGE_NOTE = 'Real text, not a summary. While has_more, repeat skill read with the same id and path, '
+  + 'offset=next_offset. Restart at 0 if file_revision changes.'
 const SKILL_READ_PAST_END = 'offset is at or past the end of the text; total_chars is its full length.'
 
 function skillReadRange(args: Record<string, unknown>) {
@@ -1388,9 +1389,12 @@ function skillTextMatches(text: string, query: string, offset: number, fields: R
 
 function skillReadPage(text: string, range: ReturnType<typeof skillReadRange>, fields: Record<string, unknown>) {
   const total = text.length
+  // Identify the whole file, even when two revisions have the same length.
+  const revision = bytesToHex(sha256(new TextEncoder().encode(text)))
   const offset = textBoundary(text, Math.min(total, range.offset))
   const at = (end: number) => ({
     ...fields,
+    file_revision: revision,
     content: text.slice(offset, end),
     offset,
     total_chars: total,

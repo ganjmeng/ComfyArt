@@ -374,6 +374,18 @@ def _skill_read_key(name: str, args: dict) -> str:
     return _call_key(name, args)
 
 
+def _cache_skill_read(cache: dict[str, str], key: str, content: str) -> None:
+    """A fresh page can supersede earlier cached offsets, including name aliases."""
+    data = _json_obj(content) or {}
+    if data.get("id") and ("file_revision" in data or "content" in data or "instructions" in data):
+        for prior_key, raw in list(cache.items()):
+            prior = _json_obj(raw) or {}
+            if (prior.get("id") == data["id"] and prior.get("path") == data.get("path")
+                    and prior.get("file_revision") != data.get("file_revision")):
+                del cache[prior_key]
+    cache[key] = content
+
+
 _CACHED_SKILL_NOTE = {
     "zh": ("[cached] 这次技能读取（同一 id/name、path、offset）本回合已经读过，内容没有变化，下面重复给出。"
            "不要再读同一段：直接用这份内容继续任务；需要后面的内容就改 offset，或换 path。\n"),
@@ -3245,8 +3257,8 @@ class LocalLlmProvider(AgentProvider):
                     else:
                         reply["crop_pixels"] = "unchanged" if crop_baselines[key] == digest else "changed"
                 result_text = json.dumps(reply, ensure_ascii=False)
-        if skill_key and successful_tool:
-            skill_cache.setdefault(skill_key, result_text)
+        if skill_key and successful_tool and not cached:
+            _cache_skill_read(skill_cache, skill_key, result_text)
         if viewed_canvas is not None and not view_unchanged:
             # A write can land before a timeout or tool error. Only a new read
             # can establish what is now visible. Never replay the write here.
