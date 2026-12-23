@@ -9,7 +9,7 @@ import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
 import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
-import { checkPageCopy, checkPageNavigation, checkPageTables, pageImageSlots, parseCheckedPage } from './ui/HtmlEmbedFrame'
+import { checkPageCopy, checkPageNavigation, checkPageTables, htmlDownload, pageImageSlots, parseCheckedPage } from './ui/HtmlEmbedFrame'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
@@ -1050,8 +1050,32 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
   })
 }
 
+// Use the toolbar's exact download bytes (including any UTF-8 marker).
+// Neither serialize the preview frame nor hand authored markup to the agent.
+async function inspectHtmlDownload(editor: Editor, args: Args) {
+  const ids = args.ids
+  if (args.html_download !== true || !Array.isArray(ids) || ids.length !== 1 || typeof ids[0] !== 'string'
+    || (args.page !== undefined && (typeof args.page !== 'string' || !args.page.trim()))
+    || Object.keys(args).some(key => !['page', 'ids', 'html_download'].includes(key))) {
+    throw new CanvasInputError('Use html_download=true with one HTML id and optional page only')
+  }
+  const page = pageOf(editor, args.page)
+  const id = ids[0] as TLShapeId
+  const layer = editor.getShape(id)
+  if (layer?.type !== HTML || !editor.getPageShapeIds(page.id).has(id)) {
+    throw new CanvasInputError('Expected one HTML layer on the requested page')
+  }
+  const blob = htmlDownload(layer.props.html)
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  if (editor.getShape(id) !== layer || !editor.getPageShapeIds(page.id).has(id)) {
+    throw new CanvasInputError('HTML layer changed during inspection. Read it again.')
+  }
+  return { page: page.id, html_download: { id, bytes: bytes.length, sha256: bytesToHex(sha256(bytes)) } }
+}
+
 export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
+    if (args.html_download !== undefined) return inspectHtmlDownload(editor, args)
     const exportIds = Array.isArray(args.export_revisions_for) ? args.export_revisions_for : null
     const verifyTexts = Array.isArray(args._verify_texts) ? args._verify_texts : null
     if (args.find_text !== undefined || args.find_skill_image !== undefined || args.required_text !== undefined) {

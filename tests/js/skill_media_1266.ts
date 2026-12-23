@@ -39,6 +39,21 @@ async function kit(png: string, text: string) {
 }
 
 async function main() {
+  {
+    const id = 'shape:handout'
+    let layer = { id, type: 'ca-html', props: { html: '<p>日程</p>' } }
+    const editor = {
+      getCurrentPage: () => ({ id: 'page:one' }), getShape: () => layer, getPageShapeIds: () => new Set([id]),
+    } as unknown as Editor
+    const read = () => LAYOUT_HANDLERS.get_canvas(editor, { ids: [id], html_download: true }, () => {}, '')
+    const bytes = Buffer.from('\uFEFF' + layer.props.html)
+    assert.deepEqual(await read(), { page: 'page:one', html_download: {
+      id, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'),
+    } })
+    const pending = read() as Promise<unknown>
+    layer = { ...layer, props: { html: 'changed' } }
+    await assert.rejects(pending, /changed/)
+  }
   // Resolve by ordinal, even when the HTML order differs from the package image list.
   const top = '<head><meta charset="utf-8"></head><body>'
   const imageSlot = (n: number) => `<img alt="Print ${n}" data-skill-image="${n}">`

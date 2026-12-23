@@ -1326,6 +1326,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             _check_image_detail(args)
             if "crop" in args:
                 del args["keep_visible"]  # already checked, preserve the explicit placement protocol
+        if action == "get_canvas" and "html_download" in args:
+            ids = args.get("ids")
+            if (args.keys() - {"page", "ids", "html_download"} or args["html_download"] is not True
+                    or not _distinct_shape_ids(ids) or len(ids) != 1
+                    or ("page" in args and not (isinstance(args["page"], str) and args["page"].strip()))):
+                raise ValueError("Use html_download=true with one HTML id and optional page only")
         if action == "get_canvas" and "find_skill_image" in args:
             ref, frames = args["find_skill_image"], args.get("ids")
             if (args.keys() - {"page", "ids", "find_skill_image"}
@@ -1653,6 +1659,14 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if csv_request:
                 grouped["csv_sha256"] = csv_digest
             return _bounded_rows(grouped, result["shapes"], cursor)
+        if action == "get_canvas" and "html_download" in args:
+            page, info = result.get("page"), result.get("html_download")
+            if (not isinstance(page, str) or not page.startswith("page:") or not page[5:].strip()
+                    or not isinstance(info, dict) or info.get("id") != args["ids"][0]
+                    or type(info.get("bytes")) is not int or info["bytes"] < 0
+                    or not isinstance(info.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", info["sha256"])):
+                raise ValueError("HTML download check unavailable. Refresh the editor and check the layer id.")
+            return {"page": page, "html_download": {key: info[key] for key in ("id", "bytes", "sha256")}}
         if action == "get_canvas" and "required_text" in args and not _confirmed_text_coverage(args, result):
             raise ValueError("Text coverage unavailable. Refresh the editor and check frame ids.")
         if action == "get_canvas" and "find_text" in args:
@@ -2569,6 +2583,10 @@ SPECS: dict[str, dict] = {
              "Match by leading key cells, "
              "compare exact cell text in any row order unless match_row_order is true. Returns rows_match, matching_rows "
              "and row_differences with source and target cells (empty if absent). Selected rows only."},
+         "html_download": {"type": "boolean", "description":
+             "Use true with ids=[one ca-html id] and optional page only. Returns page and html_download "
+             "{id, bytes, sha256} for the current toolbar download, without saving or running it. "
+             "Compare the same page and id before and after reopening. Not proof of appearance or save success."},
          "find_skill_image": {**_SKILL_IMAGE, "description":
              "Locate the installed skill image by local source in 1–12 frame ids. Only ids and optional page. "
              "Returns image_hits in frame order, each with frame and matching image layer ids (empty if absent). "

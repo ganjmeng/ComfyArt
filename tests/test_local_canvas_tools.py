@@ -1634,3 +1634,23 @@ def test_copy_review_carries_only_bounded_disclosure_hints():
     assert _html_review_note(result) == "disclosure_review rows=3,5"
     summary = _page_history(json.dumps(result))
     assert "disclosure_review" in summary and "private" not in summary and "rows" not in summary
+
+
+async def test_html_download_requires_matching_layer_and_bounded_receipt(monkeypatch):
+    args = {"ids": ["shape:page"], "html_download": True}
+    info = {"id": "shape:page", "bytes": 24, "sha256": "a" * 64}
+    replies = iter([{}, {**info, "id": "shape:other"}, {**info, "bytes": True}, {**info, "sha256": "x"},
+                    {**info, "html": "private"}])
+
+    async def submit(*_, **kwargs):
+        return {"page": "page:one", "html_download": next(replies), "shapes": [{"text": "private"}]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    for bad in ({"ids": []}, {"offset": 0}, {"html_download": 1}):
+        with pytest.raises(ValueError, match="html_download"):
+            await read({**args, **bad})
+    for _ in range(4):
+        with pytest.raises(ValueError, match="unavailable"):
+            await read(args)
+    assert await read(args) == {"page": "page:one", "html_download": info}
