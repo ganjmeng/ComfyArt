@@ -6,7 +6,7 @@ import { Mat, type Editor } from 'tldraw'
 import { LAYOUT_HANDLERS } from '../../src/botLayout'
 import { BUILTIN_SKILLS, importZip, listedSkills, skillTool } from '../../src/skills'
 import { createHash } from 'node:crypto'
-import { checkPageCopy, checkPageNavigation, checkPageTables, pageImageSlots } from '../../src/ui/HtmlEmbedFrame'
+import { checkPageActions, checkPageCopy, checkPageNavigation, checkPageTables, pageImageSlots } from '../../src/ui/HtmlEmbedFrame'
 import { observeRead, requests, skillFiles, storedImages, textReads } from './skill_media_1266_store'
 
 const firstPng = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGMMtl3MwMDAxMDAwMDAAAAOPgE3qD3vhwAAAABJRU5ErkJggg=='
@@ -39,6 +39,16 @@ async function kit(png: string, text: string) {
 }
 
 async function main() {
+  {
+    const href = 'https://events.example.org/join?a=1&b=2'
+    const link = '<a id="join" href="https://events.example.org/join?a=1&amp;b=2">Join</a>'
+    const check = (html: string) => checkPageActions(html, [{ id: 'join', href }])
+    assert.equal(check(link), 1)
+    for (const html of [link + link, link.replace('/join?', '/map?'), '<template>' + link + '</template>',
+      '<details><summary>Info</summary>' + link + '</details>', link.replace('Join', ' ')]) {
+      assert.throws(() => check(html), /Required action 1/)
+    }
+  }
   {
     const id = 'shape:handout'
     let layer = { id, type: 'ca-html', props: { html: '<p>日程</p>' } }

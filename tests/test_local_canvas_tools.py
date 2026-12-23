@@ -1654,3 +1654,22 @@ async def test_html_download_requires_matching_layer_and_bounded_receipt(monkeyp
         with pytest.raises(ValueError, match="unavailable"):
             await read(args)
     assert await read(args) == {"page": "page:one", "html_download": info}
+
+
+async def test_page_action_needs_a_matching_count_even_when_offline_scan_runs(monkeypatch):
+    args = {"html": "<head></head><button>More</button>", "skill_images": [{"id": "kit", "path": "a.png"}],
+            "required_actions": [{"id": "entry", "href": "mailto:info@example.org"}]}
+    counts = iter([True, 1])
+
+    async def submit(*_, **kwargs):
+        return {"id": "shape:one", "checked_actions": next(counts), "embedded_images": 1}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    place = canvas.TOOLS["place_html"]["handler"]
+    with pytest.raises(ValueError, match="required_actions"):
+        await place({**args, "required_actions": args["required_actions"] * 2})
+    old = await place(args)
+    assert old["id"] == "shape:one" and "checked_actions" not in old
+    assert old["actions_unverified"]["check"] == "unavailable" and old["actions_unverified"]["count"] == 1
+    new = await place(args)
+    assert new["checked_actions"] == 1 and "check" not in new["actions_unverified"]

@@ -301,6 +301,57 @@ function hasLinkName(link: PageElement, byId: Map<string, PageElement | null>) {
   return hasContent(link)
 }
 
+// Validate the brief's destinations without visiting a URL or launching a handler.
+function publicDestination(value: unknown) {
+  if (typeof value !== 'string' || value.length > 2048 || /[\s\\\x00-\x1f\x7f]/u.test(value)) return false
+  if (/^mailto:[^@?#]+@[^@?#]+(?:\?[^#]*)?$/i.test(value)) return !/%0[ad]/i.test(value)
+  if (/^tel:\+?[0-9][0-9().-]*$/i.test(value)) return true
+  if (!/^https:\/\/[^/?#]/i.test(value)) return false
+  try {
+    const url = new URL(value)
+    return !!url.hostname && !url.username && !url.password
+  } catch {
+    return false
+  }
+}
+
+function inlineHidden(element: PageElement) {
+  let node: DefaultTreeAdapterTypes.ParentNode | null = element
+  while (node && 'tagName' in node) {
+    const style = node.attrs.find(a => a.name === 'style' && !a.namespace)?.value
+    if (style && /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:!important\s*)?(?:;|$)/i.test(style)) {
+      return true
+    }
+    node = node.parentNode
+  }
+  return false
+}
+
+export function checkPageActions(source: PageSource, actions: { id: string; href: string }[]) {
+  if (!Array.isArray(actions) || !validIds(actions.map(item => item?.id))
+    || actions.some(item => !publicDestination(item.href))) {
+    throw new Error('Use distinct link ids and confirmed HTTPS, mailto or tel destinations')
+  }
+  const ids = new Map<string, PageElement | null>()
+  const pending: DefaultTreeAdapterTypes.Node[] = [typeof source === 'string' ? parseCheckedPage(source) : source]
+  while (pending.length) {
+    const node = pending.pop()!
+    if ('childNodes' in node) for (const child of node.childNodes) pending.push(child)
+    if (!('tagName' in node)) continue
+    const id = node.attrs.find(a => a.name === 'id' && !a.namespace)?.value
+    if (id) ids.set(id, ids.has(id) ? null : node)
+  }
+  for (const [index, { id, href }] of actions.entries()) {
+    const link = ids.get(id)
+    if (!link || link.namespaceURI !== html.NS.HTML || link.tagName !== 'a' || anchorLink(link)?.value !== href
+      || !hasLinkName(link, ids) || behindDisclosure(link) || inlineHidden(link)
+      || link.attrs.some(a => a.name === 'aria-disabled' && a.value.trim().toLowerCase() === 'true')) {
+      throw new Error('Required action ' + (index + 1) + ' needs one exposed, named link to the confirmed destination')
+    }
+  }
+  return actions.length
+}
+
 // Check the authored fallback, without executing scripts or treating template contents as live.
 export function checkPageNavigation(source: PageSource, required?: RequiredNavigation): number {
   if (required !== undefined && (!validIds(required?.nav_ids) || !validIds(required?.target_ids))) {

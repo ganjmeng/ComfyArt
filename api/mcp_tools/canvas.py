@@ -1252,6 +1252,15 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 raise ValueError("Use find_text with a bundled text path, read and optional offset")
         if action == "place_html" and type(args.get("check_navigation", False)) is not bool:
             raise ValueError("check_navigation must be a boolean")
+        if action == "place_html" and "required_actions" in args:
+            actions = args["required_actions"]
+            if (not isinstance(actions, list) or not 1 <= len(actions) <= 12
+                    or not all(isinstance(a, dict) and set(a) == {"id", "href"}
+                               and isinstance(a["id"], str) and re.fullmatch(r"\S{1,128}", a["id"])
+                               and isinstance(a["href"], str) and len(a["href"]) <= 2048
+                               and re.fullmatch(r"(?i)(?:https://|mailto:|tel:)\S+", a["href"]) for a in actions)
+                    or len({a["id"] for a in actions}) != len(actions)):
+                raise ValueError("Use 1–12 required_actions with distinct ids and confirmed HTTPS, mailto or tel hrefs")
         if action == "place_html" and "required_navigation" in args:
             required = args["required_navigation"]
             if (not args.get("check_navigation") or not isinstance(required, dict)
@@ -1567,8 +1576,14 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result["detail_crop"] = region
         if action == "place_html":
             result.pop("actions_unverified", None)
+            checked = result.pop("checked_actions", None)
+            if "required_actions" in args:
+                if type(checked) is int and checked == len(args["required_actions"]):
+                    result["checked_actions"] = checked
+                else:
+                    result["actions_unverified"] = {"check": "unavailable"}
             if offline_review:
-                result["actions_unverified"] = offline_review
+                result.setdefault("actions_unverified", {}).update(offline_review)
         if action == "place_html" and "skill_images" in args:
             count = result.get("embedded_images")
             if type(count) is not int or count != len(args["skill_images"]):
@@ -2987,6 +3002,12 @@ SPECS: dict[str, dict] = {
          "expected_csv": {**_ROW_INPUTS["expected_csv"], "description":
              "With table_ids or copy_languages, read a complete installed CSV (up to 12000 UTF-16 units). "
              "Use has_header to exclude the first row from the 1–128 data rows of at least two nonblank single-line cells."},
+         "required_actions": {"type": "array", "minItems": 1, "maxItems": 12,
+             "items": _schema({"id": _NAV_IDS["items"], "href": {"type": "string", "maxLength": 2048}},
+                              ["id", "href"]),
+             "description": "Omit if none confirmed. Bind each required public action by unique HTML anchor id to its confirmed "
+             "absolute HTTPS, mailto or tel href. Use a named native link without onclick, download or target. "
+             "Returns checked_actions count. Static source only. Verify visibility and behavior separately."},
          "required_navigation": {**_schema({
              "nav_ids": _NAV_IDS, "target_ids": _NAV_IDS,
              "link_ids": {"type": "array", "minItems": 1, "maxItems": 12, "items": _NAV_IDS},

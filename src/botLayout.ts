@@ -9,7 +9,7 @@ import { canvasBlob } from './canvasBlob'
 import { placeInChatFrame } from './chatFrame'
 import { isViewUrl, refFromUrl, refKind, uploadImage, viewUrl } from './comfy'
 import { placeHtml } from './embeds'
-import { checkPageCopy, checkPageNavigation, checkPageTables, htmlDownload, pageImageSlots, parseCheckedPage } from './ui/HtmlEmbedFrame'
+import { checkPageActions, checkPageCopy, checkPageNavigation, checkPageTables, htmlDownload, pageImageSlots, parseCheckedPage } from './ui/HtmlEmbedFrame'
 import { cssFamily } from './fontName'
 import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
@@ -1226,6 +1226,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   place_html: (editor, args, _onError, chat) => {
     const source = String(args.html)
     let checked: number | undefined
+    let actions: number | undefined
     const required = args.required_navigation
     if (required !== undefined && args.check_navigation !== true) {
       throw new CanvasInputError('required_navigation needs check_navigation=true')
@@ -1233,8 +1234,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     let tables: ReturnType<typeof checkPageTables> | undefined
     let copy: ReturnType<typeof checkPageCopy> | undefined
     try {
-      if (args.check_navigation === true || args.table_ids !== undefined || args.copy_languages !== undefined) {
+      if (args.required_actions !== undefined || args.check_navigation === true || args.table_ids !== undefined || args.copy_languages !== undefined) {
         const page = parseCheckedPage(source)
+        if (args.required_actions !== undefined) actions = checkPageActions(page, args.required_actions)
         if (args.copy_languages !== undefined) copy = checkPageCopy(page, args.copy_languages, args._copy_rows)
         if (args.check_navigation === true) checked = checkPageNavigation(page, required)
         if (args.table_ids !== undefined) {
@@ -1258,7 +1260,8 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         props: { ...(args.width ? { w: Number(args.width) } : {}), ...(args.height ? { h: Number(args.height) } : {}) },
       })
       if (chat && args.x == null && args.y == null) placeInChatFrame(editor, id, chat)
-      return { id, ...tables, ...copy, ...(checked !== undefined && { checked_links: checked }),
+      return { id, ...tables, ...copy, ...(actions !== undefined && { checked_actions: actions }),
+        ...(checked !== undefined && { checked_links: checked }),
         ...(required && { navigation_checked: true }),
         ...(required?.link_ids && { link_ids_checked: true }) }
     }
