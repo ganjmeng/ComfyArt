@@ -168,6 +168,21 @@ async function main() {
   assert.deepEqual(await read({ preview_width: 100 }), {
     page: 'page:1', preview_width: 100, text_hits: [{ ...hit, font_px: { [note.id]: 7.5 } }],
   })
+
+  const required = ['5 m', '支持连拍', 'Only at low speed', 'Absent']
+  const other = { ...frame, id: 'shape:other' }
+  shapes.set(other.id, other)
+  const copies = ['15 m, 15 m', '不支持连拍', '5 m', '5 m'].map((text, i) =>
+    ({ ...note, id: `shape:copy${i}`, parentId: other.id, props: { text } }))
+  for (const layer of copies) shapes.set(layer.id, layer)
+  const audit = { ids: [other.id, frame.id], required_text: required }
+  assert.deepEqual(await LAYOUT_HANDLERS.get_canvas(lookupEditor, audit, () => {}, ''), {
+    page: 'page:1', required_text: required, text_coverage: [
+      { frame: other.id, exact: [2, 0, 0, 0], partial: [1, 1, 0, 0] },
+      { frame: frame.id, exact: [0, 0, 1, 0], partial: [0, 0, 0, 0] },
+    ],
+  })
+  for (const layer of [other, ...copies]) shapes.delete(layer.id)
   shapes.delete(note.id)
 
   const shapeCount = shapes.size

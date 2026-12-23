@@ -88,6 +88,39 @@ async def test_find_text_never_treats_legacy_frame_previews_as_no_matches(monkey
         await canvas.TOOLS["get_canvas"]["handler"](args)
 
 
+async def test_required_text_requires_complete_ordered_coverage(monkeypatch):
+    args = {"ids": ["shape:a", "shape:b"], "required_text": ["5 m", "支持连拍"]}
+    page = {"page": "page:1"}
+    rows = [
+        {"frame": "shape:a", "exact": [1, 1], "partial": [0, 0]},
+        {"frame": "shape:b", "exact": [0, 0], "partial": [1, 1]},
+    ]
+    receipt = {**page, "required_text": args["required_text"], "text_coverage": rows}
+    reply = receipt
+
+    async def submit(action, fields, *_, **kwargs):
+        assert action == "get_canvas" and fields in (args, {**args, **page})
+        return reply
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    assert await read(args) == receipt
+    assert await read({**args, **page}) == receipt
+    for terms in ([], ["5 m", "5 m"], [""], [True], ["😀" * 65], [str(i) for i in range(13)]):
+        with pytest.raises(ValueError):
+            await read({**args, "required_text": terms})
+    with pytest.raises(ValueError):
+        await read({**args, "find_text": "5 m"})
+    for reply in ({**page, "shapes": [{"id": "shape:a", "type": "frame"}]},
+                  {**receipt, "truncated": True},
+                  {**receipt, "required_text": args["required_text"][::-1]},
+                  *({**receipt, "text_coverage": bad} for bad in (rows[:1], rows[::-1])),
+                  *({**receipt, "text_coverage": [{**rows[0], "exact": counts}, rows[1]]}
+                    for counts in ([1], [-1, 1], [True, 1]))):
+        with pytest.raises(ValueError):
+            await read(args)
+
+
 async def test_find_text_preview_width_requires_complete_font_receipt(monkeypatch):
     search = {"ids": ["shape:f", "shape:g"], "find_text": "20:00"}
     hits = [{"frame": "shape:f", "ids": ["shape:a"], "font_px": {"shape:a": 6.5}},

@@ -631,10 +631,10 @@ function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
 }
 
 function searchFrames(editor: Editor, args: Args) {
-  const { ids, find_text: query, find_skill_image: image } = args
-  const key = image !== undefined ? 'find_skill_image' : 'find_text'
+  const { ids, find_text: query, find_skill_image: image, required_text: required } = args
+  const key = required !== undefined ? 'required_text' : image !== undefined ? 'find_skill_image' : 'find_text'
   const width = args.preview_width
-  if (width !== undefined && (image !== undefined || !Number.isInteger(width) || width < 64 || width > 512)) {
+  if (width !== undefined && (key !== 'find_text' || !Number.isInteger(width) || width < 64 || width > 512)) {
     throw new CanvasInputError('Use preview_width (64–512 px) with find_text only')
   }
   if (!Array.isArray(ids) || !ids.length || ids.length > 12 || new Set(ids).size !== ids.length ||
@@ -642,12 +642,43 @@ function searchFrames(editor: Editor, args: Args) {
     throw new CanvasInputError(`Use ${key} with 1–12 distinct frame ids and optional page`)
   }
   const page = pageOf(editor, args.page)
+  function frameOnPage(id: unknown) {
+    const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
+    if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== page.id) {
+      throw new CanvasInputError('Expected frames on the requested page')
+    }
+    return frame
+  }
+  if (required !== undefined) {
+    if (!Array.isArray(required) || !required.length || required.length > 12 ||
+        required.some(value => typeof value !== 'string' || !value.trim() || value.length > 128) ||
+        new Set(required).size !== required.length) {
+      throw new CanvasInputError('Use 1–12 distinct nonblank strings of up to 128 UTF-16 units each')
+    }
+    // One traversal per frame. Count matching layers, not occurrences within a layer.
+    const coverage = ids.map((id: unknown) => {
+      const frame = frameOnPage(id)
+      const exact = required.map(() => 0)
+      const partial = required.map(() => 0)
+      for (const child of editor.getShapeAndDescendantIds([frame.id])) {
+        const shape = editor.getShape(child)
+        if (shape?.type !== TEXT) continue
+        const { rich, text } = shape.props
+        const copy = rich ? plainOf(rich) : text
+        required.forEach((value, i) => {
+          if (copy === value) exact[i]++
+          else if (copy.includes(value)) partial[i]++
+        })
+      }
+      return { frame: frame.id, exact, partial }
+    })
+    const result = { page: page.id, required_text: required, text_coverage: coverage }
+    if (!textPageFits(result)) throw new CanvasInputError('Check fewer frames or required strings at once')
+    return result
+  }
   function scan(matches: (shape: TLShape) => boolean) {
     const hits = ids.map((id: unknown) => {
-      const frame = typeof id === 'string' ? editor.getShape(id as TLShapeId) : undefined
-      if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== page.id) {
-        throw new CanvasInputError('Expected frames on the requested page')
-      }
+      const frame = frameOnPage(id)
       const fontPx: Record<string, number> = {}
       const layers = [...editor.getShapeAndDescendantIds([frame.id])].filter(child => {
         const shape = editor.getShape(child)
@@ -699,7 +730,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   get_canvas: (editor, args) => {
     const exportIds = Array.isArray(args.export_revisions_for) ? args.export_revisions_for : null
     const verifyTexts = Array.isArray(args._verify_texts) ? args._verify_texts : null
-    if (args.find_text !== undefined || args.find_skill_image !== undefined) {
+    if (args.find_text !== undefined || args.find_skill_image !== undefined || args.required_text !== undefined) {
       return searchFrames(editor, args)
     }
     if (args.compare_text_to !== undefined) {

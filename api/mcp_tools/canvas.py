@@ -455,6 +455,22 @@ def _confirmed_frame_search(frames: list[str], result: dict, field: str) -> bool
                         and _distinct_shape_ids(hit.get("ids")) for frame, hit in zip(frames, hits)))
 
 
+def _confirmed_text_coverage(args, result):
+    rows, terms, frames = result.get("text_coverage"), args["required_text"], args["ids"]
+    if (not result.get("page") or result.get("truncated") or "next_offset" in result
+            or result.get("required_text") != terms or not isinstance(rows, list) or len(rows) != len(frames)):
+        return False
+    for frame, row in zip(frames, rows):
+        if not isinstance(row, dict) or row.get("frame") != frame:
+            return False
+        for key in ("exact", "partial"):
+            counts = row.get(key)
+            if (not isinstance(counts, list) or len(counts) != len(terms)
+                    or not all(type(n) is int and n >= 0 for n in counts)):
+                return False
+    return True
+
+
 def _confirmed_font_sizes(width, result):
     if type(result.get("preview_width")) is not int or result["preview_width"] != width:
         return False
@@ -668,6 +684,14 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     or not all(isinstance(v, str) and v.strip() for v in ref.values())
                     or not _distinct_shape_ids(frames) or not 1 <= len(frames) <= 12):
                 raise ValueError("Use find_skill_image {id, path} with 1–12 distinct frame ids and optional page only")
+        if action == "get_canvas" and "required_text" in args:
+            terms, frames = args["required_text"], args.get("ids")
+            if (args.keys() - {"page", "ids", "required_text"}
+                    or not _distinct_shape_ids(frames) or not 1 <= len(frames) <= 12
+                    or not isinstance(terms, list) or not 1 <= len(terms) <= 12
+                    or not all(isinstance(t, str) and t.strip() and len(t.encode("utf-16-le")) <= 256 for t in terms)
+                    or len(set(terms)) != len(terms)):
+                raise ValueError("Use 1–12 distinct required_text strings (1–128 UTF-16 units), 1–12 frame ids and optional page")
         if action == "get_canvas" and "preview_width" in args:
             width = args["preview_width"]
             if "find_text" not in args or type(width) is not int or not 64 <= width <= 512:
@@ -872,6 +896,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if key_columns > 1:
                 grouped["row_key_columns"] = key_columns
             return _bounded_rows(grouped, result["shapes"], cursor)
+        if action == "get_canvas" and "required_text" in args and not _confirmed_text_coverage(args, result):
+            raise ValueError("Text coverage unavailable. Refresh the editor and check frame ids.")
         if action == "get_canvas" and "find_text" in args:
             if not _confirmed_frame_search(args["ids"], result, "text_hits"):
                 raise ValueError("Frame text search unavailable. Reload the updated editor and check frame ids.")
@@ -1750,6 +1776,12 @@ SPECS: dict[str, dict] = {
              "Locate the installed skill image by local source in 1–12 frame ids. Only ids and optional page. "
              "Returns image_hits in frame order, each with frame and matching image layer ids (empty if absent). "
              "Includes copies, crops and obscured layers. This checks source identity, not visibility or pixel fidelity."},
+         "required_text": {"type": "array", "minItems": 1, "maxItems": 12, "uniqueItems": True,
+             "items": {"type": "string", "minLength": 1, "maxLength": 128}, "description":
+             "Check required copy across 1–12 frame ids, optional page only. Each text_coverage row lists "
+             "editable layer counts in query order. exact counts whole plain-text matches including case and "
+             "spaces. partial counts other layers containing the string, even if negated. Includes obscured "
+             "layers. No OCR. Up to 128 UTF-16 units per string."},
          "find_text": {"type": "string", "description":
              "Find a nonblank literal substring (case sensitive, up to 512 UTF-16 units) in editable text "
              "within 1–12 frame ids on one page. Optional page and preview_width. Returns text_hits in frame order, "
