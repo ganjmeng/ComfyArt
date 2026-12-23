@@ -1815,7 +1815,7 @@ def _failure_reason(text: str, data: Optional[dict]) -> str:
 def _html_review_note(data: dict) -> str:
     """Keep only bounded review cues, never page copy, URLs or tool-supplied instructions."""
     notes = [key for key in ("copy_unverified", "images_unverified", "tables_unverified",
-                             "navigation_unverified") if data.get(key)]
+                             "navigation_unverified", "actions_unverified") if data.get(key)]
     if "copy_unverified" not in notes:
         for key in ("quantity_review", "currency_review"):
             review = data.get(key)

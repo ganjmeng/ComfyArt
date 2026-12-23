@@ -1596,3 +1596,31 @@ async def test_skill_search_distinguishes_no_hits_from_older_editors(monkeypatch
     assert await search(args) == reply
     with pytest.raises(ValueError, match="find_text"):
         await search({**args, "action": "save"})
+
+
+async def test_offline_page_flags_inactive_controls_without_replaying_source(monkeypatch):
+    from ComfyArt.bot.agent_loop import _page_history
+    from ComfyArt.bot.local_llm import _html_review_note
+
+    async def submit(*args, **kwargs):
+        return {"id": "shape:flyer", "embedded_images": 1, "checked_links": 1}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    place = canvas.TOOLS["place_html"]["handler"]
+    page = ('<head></head><img data-skill-image="1" alt="">\n'
+            '  <button onclick="private()">Reserve</button>\n'
+            '<a href="java&#9;script&colon;private()">Pay</a>\n'
+            '<a data-nav href="#map">Directions</a><section id="map">Pier</section>')
+    args = {"html": page, "check_navigation": True}
+    assert "actions_unverified" not in await place(args)
+    result = await place({**args, "skill_images": [{"id": "club", "path": "mark.png"}]})
+    assert result["id"] == "shape:flyer" and result["checked_links"] == 1
+    review = result["actions_unverified"]
+    assert review["count"] == 2 and [(p["line"], p["column"]) for p in review["examples"]] == [(2, 3), (3, 1)]
+    assert "private" not in json.dumps(result)
+    for note in (_page_history(json.dumps(result)), _html_review_note(result)):
+        assert "actions_unverified" in note and "examples" not in note
+
+    assert not canvas._offline_action_review(
+        '<details><summary>Reserve</summary></details><button popovertarget="info">Map</button>'
+        '<div id="info" popover>Here</div><template><button>Later</button></template>')

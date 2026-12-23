@@ -11,6 +11,7 @@ import unicodedata
 import zlib
 from collections import deque
 from functools import lru_cache
+from html.parser import HTMLParser
 from itertools import islice, zip_longest
 from pathlib import Path
 from typing import NamedTuple
@@ -802,6 +803,81 @@ def _review_decimal(number: str) -> str:
     return sign + digits + "." + fraction.rstrip("0")
 
 
+class _OfflineActions(HTMLParser):
+    """Find controls worth inspecting before handing off a script-free page.
+
+    Source hints only. Do not evaluate scripts, load URLs or echo authored attributes.
+    """
+
+    CDATA_CONTENT_ELEMENTS = ("script", "style", "textarea", "title", "iframe")
+
+    def __init__(self):
+        super().__init__()
+        self.examples = []
+        self.count = 0
+        self.templates = 0
+        self.dialog_form = False
+
+    def handle_endtag(self, tag):
+        if tag == "template":
+            self.templates = max(0, self.templates - 1)
+        elif not self.templates and tag == "form":
+            self.dialog_form = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "template":
+            self.templates += 1
+        if self.templates:
+            return
+        a = {k: v or "" for k, v in attrs}
+        if tag == "form":
+            self.dialog_form = a.get("method", "").lower() == "dialog"
+            return
+        if "hidden" in a or "inert" in a or a.get("aria-disabled", "").lower() == "true":
+            return
+        if tag in ("button", "input"):
+            kind = a.get("type", "").lower()
+            if ("disabled" in a or kind == "reset"
+                    or (tag == "input" and kind not in ("button", "submit", "image"))):
+                return
+            if a.get("popovertarget") or (a.get("commandfor") and a.get("command", "").lower() in {
+                    "show-modal", "close", "request-close", "show-popover", "hide-popover", "toggle-popover"}):
+                return
+            if (kind != "button" and (a.get("formmethod", "").lower() == "dialog"
+                    or (self.dialog_form and "formmethod" not in a and "form" not in a))):
+                return
+            reason = "button_or_submit"
+        elif tag in ("a", "area") and ("href" in a or "xlink:href" in a):
+            href = a.get("href", a.get("xlink:href", ""))
+            href = href.strip().replace("\t", "").replace("\n", "").replace("\r", "")
+            if href not in ("", "#") and not href.lower().startswith("javascript:"):
+                return
+            reason = "script_or_placeholder_link"
+        elif tag not in ("summary", "label", "select", "textarea") and (
+                "onclick" in a or a.get("role", "").lower() in ("button", "link")):
+            reason = "check_native_action"
+        else:
+            return
+        self.count += 1
+        if len(self.examples) < 8:
+            line, column = self.getpos()
+            self.examples.append({"line": line, "column": column + 1, "reason": reason})
+
+
+def _offline_action_review(source):
+    if not isinstance(source, str) or len(source) > 512_000:
+        return {"scan": "unavailable"}
+    scanner = _OfflineActions()
+    try:
+        scanner.feed(source)
+        scanner.close()
+    except (AssertionError, ValueError):
+        # A source diagnostic must not turn an existing placement into a failed tool call.
+        return {"scan": "unavailable"}
+    if scanner.count:
+        return {"count": scanner.count, "examples": scanner.examples}
+
+
 def _currency_review(data: list[list[str]]) -> dict:
     """Locate source rows to reread, without inferring a currency or quoting private copy."""
     # Symbols cover all scripts. Match a limited set of common codes too, so
@@ -1197,11 +1273,13 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                         or len(set(flat)) != len(flat)):
                     raise ValueError("Use distinct link_ids without spaces")
         if action == "place_html":
+            offline_review = None
             if "skill_images" in args:
                 images = args["skill_images"]
                 if (not isinstance(images, list) or not 1 <= len(images) <= 12
                         or not all(_skill_image_ref(ref) for ref in images)):
                     raise ValueError("Use 1–12 installed skill_images with id and path")
+                offline_review = await asyncio.to_thread(_offline_action_review, args.get("html"))
             args.pop("_table_rows", None)
             args.pop("_table_header", None)
             check_header = args.get("check_table_header", False)
@@ -1481,6 +1559,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             region = _detail_crop(args, detail, result)
             if region:
                 result["detail_crop"] = region
+        if action == "place_html":
+            result.pop("actions_unverified", None)
+            if offline_review:
+                result["actions_unverified"] = offline_review
         if action == "place_html" and "skill_images" in args:
             count = result.get("embedded_images")
             if type(count) is not int or count != len(args["skill_images"]):
@@ -2843,7 +2925,9 @@ SPECS: dict[str, dict] = {
              "description": "Offline static pages only. Embed approved installed raster originals (4 MiB total) "
              'in order using one <img data-skill-image="1" alt="..."> per entry, starting at 1. '
              "Include an explicit head. Omit src, srcset and picture. Inline CSS only. Scripts, forms and "
-             "external resources are blocked. Returns embedded_images count. Check visibility separately."},
+             "external resources are blocked. Returns embedded_images count. actions_unverified flags possible "
+             "inactive controls with up to 8 examples (1-based source line and column) or an unavailable scan. "
+             "Source hints only. Verify visibility, native targets and actual behavior separately."},
          "table_ids": {**_NAV_IDS, "description":
              "With expected_csv, list each HTML table id (one responsive table or separate layouts). "
              "Each table must match every CSV data row in order before placement. Use tbody with plain text "

@@ -709,7 +709,8 @@ def _page_receipt(content):
             or result.get("success") is False or result.get("ok") is False
             or not isinstance(sid, str) or not re.fullmatch(r"shape:[a-zA-Z0-9_-]{1,128}", sid)):
         return {"omitted": "Placement unconfirmed. Inspect the canvas before retrying."}
-    pending = {key: True for key in ("navigation_unverified", "tables_unverified", "copy_unverified") if key in result}
+    pending = {key: True for key in ("navigation_unverified", "tables_unverified", "copy_unverified",
+                                     "images_unverified", "actions_unverified") if key in result}
     return {"id": sid, **pending, "omitted": "Recheck the current page before using it."}
 
 
