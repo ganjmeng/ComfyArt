@@ -883,7 +883,14 @@ def _table_review(data: list[list[str]], has_header: bool) -> dict:
         return sum(2 if unicodedata.east_asian_width(c) in ("W", "F") else 1
                    for c in text if unicodedata.category(c) not in ("Mn", "Me", "Cf"))
 
+    def digit_edge(text, *, end=False):
+        chars = reversed(text) if end else iter(text)
+        return next((c.isdecimal() for c in chars if not c.isspace() and unicodedata.category(c) != "Cf"), False)
+
     review = {}
+    # Short values can read as one number even when a header is the widest
+    # pair. Point to one example per column boundary, without copying cells.
+    digit_pairs = {}
     pair_max = token_max = -1
     for index, cells in enumerate(data, 0 if has_header else 1):
         row = index or "header"
@@ -893,12 +900,17 @@ def _table_review(data: list[list[str]], has_header: bool) -> dict:
             if col > 1 and previous + width > pair_max:
                 pair_max = previous + width
                 review["adjacent"] = {"row": row, "columns": [col - 1, col]}
+            if (index and col > 1 and col not in digit_pairs and len(digit_pairs) < 4
+                    and digit_edge(cells[col - 2], end=True) and digit_edge(cell)):
+                digit_pairs[col] = {"row": index, "columns": [col - 1, col]}
             previous = width
             # Keep nonbreaking spaces with their amounts and units.
             longest = max(map(units, re.split(r"[ \t]+", cell)))
             if longest > token_max:
                 token_max = longest
                 review["token"] = {"row": row, "column": col}
+    if digit_pairs:
+        review["digit_pairs"] = list(digit_pairs.values())
     return review
 
 
@@ -2799,7 +2811,8 @@ SPECS: dict[str, dict] = {
              "its table has hidden, inert or aria-hidden=true, table_hidden_cell_count counts affected cells and "
              "table_hidden_cells lists up to 8 locations (1-based row and column, or row=header). "
              "table_review locates the longest adjacent pair and space/tab-delimited token by estimated "
-             "text length across verified rows (same indexing). Inspect spacing and wrapping in every layout. "
+             "text length across verified rows (same indexing). Optional digit_pairs locates adjacent trailing "
+             "and leading digits in body cells (first example per boundary, up to four). Inspect spacing and wrapping. "
              "CSS, rendered widths and containers outside the table are not checked."},
          "check_table_header": {"type": "boolean", "description":
              "With table_ids and expected_csv.has_header=true, require each table to match the CSV header "

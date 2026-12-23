@@ -1075,6 +1075,16 @@ async def test_place_html_requires_all_table_headers_when_requested(monkeypatch)
     assert result["csv_sha256"] == hashlib.sha256(content.encode()).hexdigest()
 
 
+def test_table_review_locates_short_numeric_joins_beyond_the_widest_pair():
+    rows = [["Entry 1", "2nd departure", "Track", "Stop"],
+            ["Express", "09:45 ", "\u200e３", "West"],
+            ["Line 2", "11:05", "4", "East"]]
+    review = canvas._table_review(rows, True)
+    assert review["adjacent"]["row"] == "header"
+    assert review["digit_pairs"] == [{"row": 1, "columns": [2, 3]}, {"row": 2, "columns": [1, 2]}]
+    assert "09:45" not in str(review)
+
+
 def test_table_review_picks_neighbors_and_tokens_without_echoing_copy():
     rows = [["A", "400\u00a0USD", "OK"], ["B", "双人票", "入场前 需预约"]]
     assert canvas._table_review(rows, False) == {
