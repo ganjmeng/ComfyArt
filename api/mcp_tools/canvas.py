@@ -446,7 +446,12 @@ def _review_thumbnail(data: str, limit: int, by_width: bool, grayscale: bool, on
         if background:
             # Simulate the actual placement before resampling or discarding alpha in the planner JPEG.
             small = Image.alpha_composite(Image.new("RGBA", image.size, background), small)
-        small.thumbnail((limit, image.height if by_width else limit), Image.Resampling.LANCZOS)
+        height = image.height if by_width else limit
+        if only and by_width and not MCP_EXTERNAL.get():
+            # Size once so the planner JPEG keeps the dimensions reported for a tall first read.
+            from ..bot_media import PLANNER_LONG_EDGE
+            height = min(height, PLANNER_LONG_EDGE)
+        small.thumbnail((limit, height), Image.Resampling.LANCZOS)
         info = {"width": small.width, "height": small.height}
         if background:
             info["background"] = background
@@ -1008,8 +1013,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if (not isinstance(layers, list) or not all(isinstance(layer, dict) for layer in layers)
                     or [layer.get("id") for layer in layers] != args["crop"]["check_ids"]):
                 raise ValueError("Layer crop checks unavailable. Refresh the editor and use one artboard.")
-        if thumbnail and result.get("_images"):
+        if thumbnail:
             field, limit, gray, only, background = thumbnail
+            if not result.get("_images"):
+                if only:
+                    raise ValueError("thumbnail_only requires preview pixels. Refresh the canvas.")
+                return result
             if background and "_attached_image" in args and result.get("id") != args["ids"][0]:
                 raise ValueError("Unconfirmed upload preview. Refresh the canvas.")
             pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], limit,
@@ -1972,7 +1981,8 @@ SPECS: dict[str, dict] = {
              "narrower. Check actual thumbnail.width/height. No crop or contact_sheet."},
          "thumbnail_only": {"type": "boolean", "description":
              "With thumbnail_width or thumbnail_px return only the thumbnail and its actual dimensions. "
-             "Never enlarges. Read it before requesting the overview separately. Does not clear prior context."},
+             "Never enlarges. Tall previews can be narrower to fit the agent's long-edge limit. "
+             "Read the returned dimensions before requesting the overview. Does not clear prior context."},
          "thumbnail_background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description":
              "With thumbnail_only=true on a skill_image or one loose:N, composite transparency on this solid "
              "color before scaling and grayscale. Returns thumbnail.background. Opaque pixels stay opaque."},

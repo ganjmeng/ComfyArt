@@ -574,6 +574,57 @@ async def test_thumbnail_only_isolates_first_read_and_allows_later_overview(monk
     assert calls == [frame, frame]
 
 
+@pytest.mark.parametrize("external", [False, True])
+async def test_blind_canvas_tall_thumbnail_matches_delivered_pixels(monkeypatch, external):
+    import base64
+    import io
+    from PIL import Image
+    from ComfyArt.api.bot_media import PLANNER_LONG_EDGE
+
+    png = io.BytesIO()
+    Image.new("RGB", (320, 1920), "#234567").save(png, "PNG")
+    raw = base64.b64encode(png.getvalue()).decode()
+    args = dict(ids=["shape:poster"], thumbnail_only=True, thumbnail_width=320, max_px=2048)
+
+    async def submit(*_args, **_kwargs):
+        return {"png": raw, "name": "Do not cue the reader"}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    view = canvas._relay("view_canvas")
+    token = canvas.MCP_EXTERNAL.set(external)
+    try:
+        receipt = await view(dict(args))
+    finally:
+        canvas.MCP_EXTERNAL.reset(token)
+    image, = receipt.pop("_images")
+    assert set(receipt) == {"thumbnail", "thumbnail_only"}
+    assert receipt["thumbnail_only"] is True
+    expected = (320, 1920) if external else (round(320 * PLANNER_LONG_EDGE / 1920), PLANNER_LONG_EDGE)
+    with Image.open(io.BytesIO(base64.b64decode(image["data"]))) as thumbnail:
+        assert thumbnail.size == expected
+    assert receipt["thumbnail"] == dict(zip(("width", "height"), expected))
+    if external:
+        return
+
+    url = local_llm.planner_image_url("data:image/png;base64," + image["data"], canvas_preview=True)
+    assert url.startswith("data:image/jpeg;")
+    with Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1]))) as jpeg:
+        assert jpeg.size == expected
+    size, digest = local_llm._thumbnail_readback(args, receipt, url)
+    assert size == expected and digest
+
+
+async def test_blind_canvas_missing_image_raises_without_leaking_metadata(monkeypatch):
+    async def submit(*_args, **_kwargs):
+        return {"name": "Do not cue the reader", "width": 320, "height": 1920}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    view = canvas._relay("view_canvas")
+    with pytest.raises(ValueError) as exc:
+        await view(dict(ids=["shape:poster"], thumbnail_only=True, thumbnail_width=320, max_px=2048))
+    assert "Do not cue the reader" not in str(exc.value)
+
+
 async def test_thumbnail_background_on_transparent_mark(monkeypatch):
     import base64
     import io
