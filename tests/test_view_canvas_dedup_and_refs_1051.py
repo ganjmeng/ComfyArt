@@ -746,6 +746,24 @@ async def test_thumbnail_sampling_exposes_aliasing_without_reusing_the_normal_re
             assert abs(image.convert("L").getpixel((40, 32)) - expected) <= 1
 
 
+@pytest.mark.parametrize("mode", [{"thumbnail_grayscale": True}, {"thumbnail_spread": "light"}])
+def test_thumbnail_does_not_invent_contrast_between_blue_and_gray(mode):
+    import base64
+    import io
+    from PIL import Image
+
+    # sRGB blue has Y=0.0722, almost the same as neutral 76/255 after decoding.
+    source = Image.new("RGB", (64, 32), "blue")
+    source.paste((76, 76, 76), (32, 0, 64, 32))
+    buf = io.BytesIO()
+    source.save(buf, "PNG")
+    request = canvas.thumbnail_request(dict(thumbnail_only=True, thumbnail_width=64, **mode))
+    _, preview = canvas._review_thumbnail(base64.b64encode(buf.getvalue()).decode(), request)
+    with Image.open(io.BytesIO(base64.b64decode(preview["data"]))) as image:
+        lo, hi = image.convert("L").getextrema()
+        assert 75 <= lo <= hi <= 77
+
+
 async def test_thumbnail_spread_checks_clearance_at_viewing_size(monkeypatch):
     import base64
     import io
@@ -970,7 +988,7 @@ async def test_thumbnail_background_on_transparent_mark(monkeypatch):
     echo = {"id": "loose:0"}
     result = await view({**first, **loose, "thumbnail_grayscale": True})
     with Image.open(io.BytesIO(base64.b64decode(result["_images"][0]["data"]))) as image:
-        assert image.getpixel((0, 0)) == (32, 255)
+        assert image.getpixel((0, 0)) == (34, 255)  # sRGB luminance of #10204a
 
     def appearance(color):
         return canvas.thumbnail_request({**first, **loose, "thumbnail_background": color})

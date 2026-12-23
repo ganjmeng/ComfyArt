@@ -442,10 +442,12 @@ _VISION = {
 }
 
 
-@lru_cache(maxsize=len(_VISION))
+@lru_cache(maxsize=len(_VISION) + 1)
 def _vision_filter(mode: str) -> ImageFilter.Color3DLUT:
     """Interpolate a bounded sRGB lookup table. Cache coefficients, never user pixels."""
-    matrix = _VISION[mode]
+    # Compute relative luminance in linear sRGB. Applying luma weights
+    # directly to encoded channels can invent contrast in saturated artwork.
+    matrix = ((.2126, .7152, .0722),) * 3 if mode == "luminance" else _VISION[mode]
 
     def linear(v):
         return v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
@@ -569,6 +571,8 @@ def _review_thumbnail(data: str, request: ThumbnailRequest):
             info["sampling"] = request.sampling
         if background:
             info["background"] = background
+        if request.spread or grayscale:
+            small = small.filter(_vision_filter("luminance"))
         if request.spread:
             # One pixel at the viewing size, independent of the source resolution.
             kernel = ImageFilter.MinFilter if request.spread == "dark" else ImageFilter.MaxFilter
@@ -2502,7 +2506,7 @@ SPECS: dict[str, dict] = {
              "Assume sRGB, add 5% ambient white in linear light and normalize. Returns thumbnail.glare=true. "
              "Inspect the normal thumbnail separately. This is not a calibrated projector preview."},
          "thumbnail_grayscale": {"type": "boolean", "description":
-             "With thumbnail_width or thumbnail_px, convert the thumbnail to grayscale even when already small. "
+             "With thumbnail_width or thumbnail_px, preview approximate sRGB relative luminance in grayscale. "
              "The overview stays in color unless omitted. Check for cues that rely on color alone."},
          "contact_sheet": {"type": "boolean", "description":
              "Pack 2–6 tiles in order. Repeat an id only for different tile_crops. "
