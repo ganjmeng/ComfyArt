@@ -1595,21 +1595,44 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
   // whole document on the first read without rewriting text or page offsets.
   // Add context only after reserving the original path lists and resource
   // directory. A filename alone cannot distinguish a palette from an anti-example.
-  let documentLines: number[] | undefined
-  let designLines: number[] | undefined
+  let documentLines: number[][] | undefined
+  let designLines: number[][] | undefined
   const withImageLines = (fields: Record<string, unknown>, whole = false) => {
     const fits = (candidate: Record<string, unknown>) =>
       textPageFits(whole ? candidate : { ...candidate, content: ' '.repeat(1000) })
     const note = ' In image_paths order, read each first use at image_line_offsets in this document. Check what to borrow or avoid.'
     if (documentLines && !whole) {
-      const located = { ...fields, image_line_offsets: documentLines, image_note: fields.image_note + note }
+      const located = { ...fields, image_line_offsets: documentLines.map(lines => lines[0]), image_note: fields.image_note + note }
       if (fits(located)) fields = located
     }
     if (designLines) {
       const review = fields.design_review as Record<string, unknown>
-      const located = { ...fields, design_review: { ...review, image_line_offsets: designLines, guidance: review.guidance + note } }
+      const located = { ...fields, design_review: { ...review, image_line_offsets: designLines.map(lines => lines[0]), guidance: review.guidance + note } }
       if (fits(located)) fields = located
     }
+    // Both documents get their first-use locations before any repeats.
+    // Under pressure, try just the last mention per repeated reference.
+    const addRepeats = (lines: number[][] | undefined, design: boolean) => {
+      const doc = design ? fields.design_review as Record<string, unknown> : fields
+      if (!doc?.image_line_offsets || !lines?.some(row => row.length > 1)) return
+      const key = design ? 'guidance' : 'image_note'
+      const hint = ' image_repeat_lines maps zero-based image_paths indices to later line offsets. '
+        + 'Sample only. Check later restrictions and read the full brief.'
+      for (const lastOnly of [false, true]) {
+        const repeats: Record<number, number[]> = {}
+        lines.forEach((row, i) => {
+          if (row.length > 1) repeats[i] = row.slice(lastOnly ? -1 : 1)
+        })
+        const updated = { ...doc, image_repeat_lines: repeats, [key]: doc[key] + hint }
+        const candidate = design ? { ...fields, design_review: updated } : updated
+        if (fits(candidate)) {
+          fields = candidate
+          return
+        }
+      }
+    }
+    addRepeats(documentLines, false)
+    addRepeats(designLines, true)
     return fields
   }
   const indexImages = async (fields: Record<string, unknown>, content: string, path = '') => {

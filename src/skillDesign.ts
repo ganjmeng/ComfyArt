@@ -188,14 +188,21 @@ function* localImageLinks(source: string) {
 // Resolve against this installed bundle, never a URL or a basename.
 export function linkedDesignImages(source: string, images: Record<string, string>, documentPath = '') {
   const directory = documentPath.slice(0, documentPath.lastIndexOf('/') + 1)
-  // Retain the first use, not a reference definition or a later repeat.
-  const paths = new Map<string, number>()
+  // A later caption may restrict how an earlier sample can be used. Keep
+  // scanning after the path limit, with bounded storage for each known image.
+  const paths = new Map<string, number[]>()
   for (const { target, offset } of localImageLinks(source)) {
     const path = directory + target.replace(/^\.\//, '')
     if (path.length > 192 || /[:\\?#\x00-\x1f]/.test(path)) continue
     if (path.split('/').some(part => !part || part === '.' || part === '..')) continue
-    if (Object.hasOwn(images, path) && !paths.has(path)) paths.set(path, offset)
-    if (paths.size === 12) break
+    const lines = paths.get(path)
+    if (!lines) {
+      if (paths.size < 12 && Object.hasOwn(images, path)) paths.set(path, [offset])
+    } else if (lines.at(-1) !== offset) {
+      // Preserve the opening uses and the final instruction even in a long guide.
+      if (lines.length === 12) lines.pop()
+      lines.push(offset)
+    }
   }
   return paths
 }

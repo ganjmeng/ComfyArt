@@ -378,3 +378,23 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   assert.deepEqual(guide.image_paths, ['notes/photo.png'])
   assert.equal((await read({ path: guide.path, offset: guide.image_line_offsets[0] })).content, avoid)
 }
+
+// Late restrictions matter even after the twelfth distinct image was indexed.
+{
+  const path = 'DESIGN.md'
+  const images = Array.from({ length: 13 }, (_, i) => 'set/' + i + '.png')
+  const lead = images.map(p => '![](' + p + ')').join(' ') + '\r\n' + '🎨 shade\r\n'.repeat(410)
+  const use = 'Colour only ![reference] and `set/0.png`.'
+  const tail = 'Do not place ![reference].'
+  const spec = lead + use + '\r\n' + tail + '\r\n[reference]: set/0.png'
+  const read = await install({
+    [path]: spec,
+    ...Object.fromEntries(images.map(p => [p, 'sample'])),
+  })
+  const review = (await read()).design_review
+  assert.deepEqual(review.image_paths, images.slice(0, 12))
+  assert.deepEqual(review.image_repeat_lines, { 0: [lead.length, spec.indexOf(tail)] })
+  const last = await read({ path, offset: review.image_repeat_lines[0].at(-1) })
+  assert(last.content.startsWith(tail))
+  assert.equal(last.image_repeat_lines, undefined)
+}
