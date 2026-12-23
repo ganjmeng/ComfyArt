@@ -275,7 +275,25 @@ async function started(editor: Editor, holder: TLShapeId | undefined) {
   return { ids: [holder], note: 'call wait_generation with these ids' }
 }
 
-function shapesWithSrc(editor: Editor, srcs: string[]) {
+function shapesWithSrc(editor: Editor, srcs: string[], outputIds?: TLShapeId[]) {
+  const placed: number[] = []
+  const unmatched: number[] = []
+  if (outputIds) {
+    // A crop, duplicate or another job can share the URL. Never let it stand in
+    // for a removed or replaced output, even if it is the only remaining match.
+    const layers = new Map<TLShapeId, TLShape>()
+    srcs.forEach((src, index) => {
+      const id = outputIds[index]
+      const shape = id && editor.getShape(id)
+      if (shape && !layers.has(shape.id) && fileSrc(editor, shape) === src) {
+        layers.set(shape.id, shape)
+        placed.push(index)
+      } else unmatched.push(index)
+    })
+    return { shapes: Array.from(layers.values()), placed, unmatched }
+  }
+
+  // Legacy receipts and composite placers have no one-to-one bindings.
   // Copies of one source cannot cover a missing sibling. A layer counts at most once.
   const layers = new Map<string, TLShape[]>()
   for (const src of srcs) layers.set(src, [])
@@ -283,8 +301,6 @@ function shapesWithSrc(editor: Editor, srcs: string[]) {
     const src = fileSrc(editor, shape)
     if (src) layers.get(src)?.push(shape)
   }
-  const placed: number[] = []
-  const unmatched: number[] = []
   const used = new Map<string, number>()
   srcs.forEach((src, index) => {
     const count = used.get(src) ?? 0
@@ -315,7 +331,7 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
       if (!r) return { id, status: unknown.has(id) ? 'unknown id' : 'running' }
       // P1 #911: a delivered result is a success. A size note is info only; it never turns this into a failure.
       if (!r.error) {
-        const { shapes, placed, unmatched } = shapesWithSrc(editor, r.srcs)
+        const { shapes, placed, unmatched } = shapesWithSrc(editor, r.srcs, r.outputIds)
         const deliveredSize = unmatched.length ? undefined : deliveredImageSize(editor, r.srcs, shapes)
         return {
           id, status: 'done', placed: placed.length > 0, generation_succeeded: r.srcs.length > 0, delivered: r.srcs.length,

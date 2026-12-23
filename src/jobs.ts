@@ -81,7 +81,8 @@ export const errorText = (e: unknown) => {
   }
   return localizeError(rawText(e))
 }
-export type Placer = (editor: Editor, holder: TLShape, media: Media[], job: Job, onError: ErrorSink) => Promise<void>
+// Return ids in media order for one-to-one placement. Composite placers can omit them.
+export type Placer = (editor: Editor, holder: TLShape, media: Media[], job: Job, onError: ErrorSink) => Promise<TLShapeId[] | void>
 
 export const GAP = 40
 const active = new Set<string>()
@@ -100,7 +101,7 @@ function logJobResponse(jobId: string, kind: string) {
 }
 const placers: Record<string, Placer> = {}
 
-export interface JobResult { srcs: string[]; error?: string; pending?: boolean; /** P1 #911: zh/en size notice for a delivered image */ notice?: string }
+export interface JobResult { srcs: string[]; outputIds?: TLShapeId[]; error?: string; pending?: boolean; /** P1 #911: zh/en size notice for a delivered image */ notice?: string }
 export const resultsAtom = atom<Record<string, JobResult>>('job results', {})
 // #282/#408: e2e tip shoots set the card banner without a live waiter
 if (typeof window !== 'undefined') (window as unknown as { __caResultsAtom?: typeof resultsAtom }).__caResultsAtom = resultsAtom
@@ -254,6 +255,7 @@ const defaultPlacer: Placer = async (editor, holder, media, job) => {
     })
   }, { history: 'ignore' })
   selectResults(editor, holder, ids)
+  return ids
 }
 
 export function selectResults(editor: Editor, holder: TLShape, ids: TLShapeId[]) {
@@ -322,14 +324,18 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
     // #707 + P1 hotfix (#911): a size-locked file is checked, but it is already charged, so it is
     // ALWAYS placed as returned (no resize, no crop). A failed check is logged and shown as a notice.
     const sized = lockedDeliveryNotice(holder.meta, media)
-    await (placers[job.placer ?? ''] ?? defaultPlacer)(editor, holder, media, job, onError)
+    const outputIds = await (placers[job.placer ?? ''] ?? defaultPlacer)(editor, holder, media, job, onError)
     // Neutral copy in the UI language only; the image is delivered, so this is info, not a failure.
     const notice = sized ? sizeNoticeCopy(sized) : ''
     if (sized) {
       console.warn('[size-lock] charged job %s delivered despite size check (%s): want %o got %o', job.id, sized.mode, sized.want, sized.got)
     }
     // Notice rides on the result (resultsAtom). The UI layer shows the info toast; jobs.ts stays UI-free.
-    report(holderId, { srcs: media.map((m) => m.src), ...(notice ? { notice } : {}) })
+    report(holderId, {
+      srcs: media.map((m) => m.src),
+      ...(outputIds ? { outputIds } : {}),
+      ...(notice ? { notice } : {}),
+    })
   } catch (e) {
     const seq = logJobResponse(job.id, 'error')
     const prior = terminals.get(job.id)

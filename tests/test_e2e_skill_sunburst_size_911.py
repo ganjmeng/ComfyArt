@@ -255,6 +255,21 @@ async def _case(page, mock_ws, lang, skill, refs, size, fw, fh, passes):
         await page.wait_for_timeout(500)
         await page.screenshot(path=str(Path(shots) / f"{lang}-clothing-swap-{fw}x{fh}-{'no-toast' if passes else 'toast'}.png"))
 
+    # Reuse an existing result. A duplicate shares its asset but is not this job's output.
+    if lang == "en" and not refs and not passes:
+        original, = res["shapes"]
+        await page.evaluate("(id) => { window.__caEditor.duplicateShapes([id]) }", original)
+        assert await _image_count(page) == 2
+        poll = "ids => window.__comfyartE2E.command('wait_generation', { ids, timeout_s: 1 })"
+        copied = (await page.evaluate(poll, ids))["result"]["results"][0]
+        assert copied["shapes"] == [original]
+        await page.evaluate("(id) => { window.__caEditor.deleteShape(id) }", original)
+        assert await _image_count(page) == 1
+        missing = (await page.evaluate(poll, ids))["result"]["results"][0]
+        assert missing["generation_succeeded"] and missing["urls"] == res["urls"]
+        assert not missing["placed"] and not missing["shapes"] and missing["unmatched_url_indices"] == [0]
+        assert len(mock_ws["submits"]) == before + 1
+
 
 async def _dismiss_all(page):
     for _ in range(30):
@@ -272,7 +287,7 @@ async def _toast_texts(page):
 
 
 async def _image_count(page):
-    return await page.evaluate("() => window.__caEditor.getCurrentPageShapes().filter((s) => s.type === 'image').length") >= 1
+    return await page.evaluate("() => window.__caEditor.getCurrentPageShapes().filter((s) => s.type === 'image').length")
 
 
 async def _toast(page, text):
