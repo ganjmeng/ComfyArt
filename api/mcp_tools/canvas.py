@@ -530,6 +530,9 @@ def _confirmed_text_coverage(args, result):
     if (not result.get("page") or result.get("truncated") or "next_offset" in result
             or result.get("required_text") != terms or not isinstance(rows, list) or len(rows) != len(frames)):
         return False
+    width = args.get("preview_width")
+    if width is not None and (type(result.get("preview_width")) is not int or result["preview_width"] != width):
+        return False
     for frame, row in zip(frames, rows):
         if not isinstance(row, dict) or row.get("frame") != frame:
             return False
@@ -538,6 +541,16 @@ def _confirmed_text_coverage(args, result):
             if (not isinstance(counts, list) or len(counts) != len(terms)
                     or not all(type(n) is int and n >= 0 for n in counts)):
                 return False
+        if width is not None:
+            sizes = row.get("font_px")
+            if not isinstance(sizes, list) or len(sizes) != len(terms):
+                return False
+            for count, size in zip(row["exact"], sizes):
+                if count == 0:
+                    if size is not None:
+                        return False
+                elif type(size) not in (int, float) or not 0 < size < math.inf:
+                    return False
     return True
 
 
@@ -953,7 +966,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 raise ValueError("Use find_skill_image {id, path} with 1–12 distinct frame ids and optional page only")
         if action == "get_canvas" and "required_text" in args:
             terms, frames = args["required_text"], args.get("ids")
-            if (args.keys() - {"page", "ids", "required_text"}
+            if (args.keys() - {"page", "ids", "required_text", "preview_width"}
                     or not _distinct_shape_ids(frames) or not 1 <= len(frames) <= 12
                     or not isinstance(terms, list) or not 1 <= len(terms) <= 12
                     or not all(isinstance(t, str) and t.strip() and len(t.encode("utf-16-le")) <= 256 for t in terms)
@@ -961,8 +974,8 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 raise ValueError("Use 1–12 distinct required_text strings (1–128 UTF-16 units), 1–12 frame ids and optional page")
         if action == "get_canvas" and "preview_width" in args:
             width = args["preview_width"]
-            if "find_text" not in args or type(width) is not int or not 64 <= width <= 512:
-                raise ValueError("Use preview_width (64–512 px) with find_text only")
+            if not ("find_text" in args or "required_text" in args) or type(width) is not int or not 64 <= width <= 512:
+                raise ValueError("Use preview_width (64–512 px) with find_text or required_text")
         if action == "get_canvas" and "find_text" in args:
             query, frames = args["find_text"], args.get("ids")
             if (args.keys() - {"page", "ids", "find_text", "preview_width"}
@@ -2144,7 +2157,7 @@ SPECS: dict[str, dict] = {
              "Returns image_hits in frame order, each with frame and matching image layer ids (empty if absent). "
              "Includes copies, crops and obscured layers. This checks source identity, not visibility or pixel fidelity."},
          "required_text": {**_REQUIRED_TEXT, "description":
-             "Check required copy across 1–12 frame ids, optional page only. Each text_coverage row lists "
+             "Check required copy across 1–12 frame ids, optional page and preview_width. Each text_coverage row lists "
              "editable layer counts in query order. exact counts whole plain-text matches including case and "
              "spaces. partial counts other layers containing the string, even if negated. Includes obscured "
              "layers. No OCR. Up to 128 UTF-16 units per string."},
@@ -2154,10 +2167,9 @@ SPECS: dict[str, dict] = {
              "each with frame and matching layer ids (empty if absent). Includes obscured layers. "
              "No OCR or matches across layers. Check the actual rendering separately."},
          "preview_width": {"type": "integer", "minimum": 64, "maximum": 512, "description":
-             "With find_text only. Scale each full frame to this width in pixels. Each text_hits entry "
-             "includes font_px keyed by layer id. Estimates the smallest nominal size across all matched "
-             "text in each layer, not visible glyph "
-             "height or readability. Inspect the rendering with view_canvas at this thumbnail_width."},
+             "Scale each frame to this width. With required_text, text_coverage.font_px lists the minimum "
+             "nominal size across exact layers per term, null if none. With find_text, text_hits.font_px "
+             "gives the minimum matched size per layer id. Inspect actual readability with view_canvas at this thumbnail_width."},
          "compare_text_to": {"type": "string", "description":
              "Source ca-text id. Supply ids of 1–12 other distinct ca-text layers on the same page. "
              "Compare their entire plain text including whitespace and line breaks, ignoring styling. "

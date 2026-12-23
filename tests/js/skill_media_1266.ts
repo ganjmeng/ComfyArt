@@ -298,7 +298,7 @@ async function main() {
   const other = { ...frame, id: 'shape:other' }
   shapes.set(other.id, other)
   const copies = ['15 m, 15 m', '不支持连拍', '5 m', '5 m'].map((text, i) =>
-    ({ ...note, id: `shape:copy${i}`, parentId: other.id, props: { text } }))
+    ({ ...note, id: `shape:copy${i}`, parentId: other.id, props: { text, size: 20 } }))
   for (const layer of copies) shapes.set(layer.id, layer)
   const audit = { ids: [other.id, frame.id], required_text: required }
   assert.deepEqual(await LAYOUT_HANDLERS.get_canvas(lookupEditor, audit, () => {}, ''), {
@@ -307,6 +307,15 @@ async function main() {
       { frame: frame.id, exact: [0, 0, 1, 0], partial: [0, 0, 0, 0] },
     ],
   })
+
+  // Only whole-layer matches count. The smallest run wins across duplicates.
+  const narrow = { type: 'doc', content: [{ type: 'paragraph', content: [span('5 ', '30px'), span('m', '10px')] }] }
+  shapes.set(copies[2].id, { ...copies[2], props: { ...copies[2].props, rich: narrow } })
+  const scaled = await LAYOUT_HANDLERS.get_canvas(lookupEditor, { ...audit, preview_width: 100 }, () => {}, '') as any
+  assert.equal(scaled.preview_width, 100)
+  assert.deepEqual(scaled.text_coverage[0].font_px, [5, null, null, null])
+  assert.deepEqual(scaled.text_coverage[1].font_px, [null, null, 7.5, null])
+  shapes.set(copies[2].id, copies[2])
 
   const firstImage = { id: first, path }
   const otherImage = await place({ ...args, frame: other.id, skill_image: firstImage })

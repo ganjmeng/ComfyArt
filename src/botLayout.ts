@@ -907,8 +907,8 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
   const { ids, find_text: query, find_skill_image: image, required_text: required } = args
   const key = required !== undefined ? 'required_text' : image !== undefined ? 'find_skill_image' : 'find_text'
   const width = args.preview_width
-  if (width !== undefined && (key !== 'find_text' || !Number.isInteger(width) || width < 64 || width > 512)) {
-    throw new CanvasInputError('Use preview_width (64–512 px) with find_text only')
+  if (width !== undefined && (key === 'find_skill_image' || !Number.isInteger(width) || width < 64 || width > 512)) {
+    throw new CanvasInputError('Use preview_width (64–512 px) with find_text or required_text')
   }
   if (!Array.isArray(ids) || !ids.length || ids.length > 12 || new Set(ids).size !== ids.length ||
       Object.keys(args).some(field => !['ids', 'page', key, 'preview_width'].includes(field))) {
@@ -922,6 +922,17 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
     }
     return frame
   }
+  function previewFont(shape: TextShape, query: string, frame: TLFrameShape) {
+    // Use the artboard itself, not its rotated page bounds or the editor zoom.
+    const { rich, size: base } = shape.props
+    const font = rich ? matchedFontSize(rich, query, base) : base
+    if (!Number.isFinite(font) || font <= 0) {
+      throw new CanvasInputError('Cannot estimate matching font size. Inspect with view_canvas at thumbnail_width')
+    }
+    const size = font * width / frame.props.w
+    if (!Number.isFinite(size) || size <= 0) throw new CanvasInputError('Invalid text or frame size')
+    return Number(size.toPrecision(4))
+  }
   if (required !== undefined) {
     if (!Array.isArray(required) || !required.length || required.length > 12 ||
         required.some(value => typeof value !== 'string' || !value.trim() || value.length > 128) ||
@@ -933,6 +944,7 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
       const frame = frameOnPage(id)
       const exact = required.map(() => 0)
       const partial = required.map(() => 0)
+      const sizes = width === undefined ? undefined : required.map((): number | null => null)
       for (const child of editor.getShapeAndDescendantIds([frame.id])) {
         const shape = editor.getShape(child)
         if (shape?.type !== TEXT) continue
@@ -941,13 +953,15 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
         required.forEach((value, i) => {
           if (copy === value) {
             exact[i]++
+            if (sizes) sizes[i] = Math.min(sizes[i] ?? Infinity, previewFont(shape, value, frame))
             if (owningPage?.exactLayers) owningPage.exactLayers[i] = shape
           } else if (copy.includes(value)) partial[i]++
         })
       }
-      return { frame: frame.id, exact, partial }
+      return { frame: frame.id, exact, partial, ...(sizes && { font_px: sizes }) }
     })
-    const result = { page: page.id, required_text: required, text_coverage: coverage }
+    const result = { page: page.id, required_text: required, text_coverage: coverage,
+      ...(width !== undefined && { preview_width: width }) }
     if (!textPageFits(result)) throw new CanvasInputError('Check fewer frames or required strings at once')
     return result
   }
@@ -959,15 +973,7 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
         const shape = editor.getShape(child)
         if (!shape || !matches(shape)) return false
         if (width !== undefined && shape.type === TEXT) {
-          // Use the artboard itself, not its rotated page bounds or the editor zoom.
-          const { rich, size: base } = shape.props
-          const font = rich ? matchedFontSize(rich, query, base) : base
-          if (!Number.isFinite(font) || font <= 0) {
-            throw new CanvasInputError('Cannot estimate matching font size. Inspect with view_canvas at thumbnail_width')
-          }
-          const size = font * width / frame.props.w
-          if (!Number.isFinite(size) || size <= 0) throw new CanvasInputError('Invalid text or frame size')
-          fontPx[child] = Number(size.toPrecision(4))
+          fontPx[child] = previewFont(shape, query, frame)
         }
         return true
       })

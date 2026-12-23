@@ -354,6 +354,26 @@ async def test_required_text_requires_complete_ordered_coverage(monkeypatch):
             await read(args)
 
 
+async def test_required_text_preview_needs_exact_sizes(monkeypatch):
+    args = {"ids": ["shape:a"], "required_text": ["Pass", "6+"], "preview_width": 180}
+    row = {"frame": "shape:a", "exact": [2, 0], "partial": [0, 1], "font_px": [5.5, None]}
+    receipt = {"page": "page:1", "preview_width": 180, "required_text": args["required_text"], "text_coverage": [row]}
+    reply = receipt
+
+    async def submit(action, fields, *_, **kwargs):
+        assert action == "get_canvas" and fields == args
+        return reply
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    assert await read(args) == receipt
+    for reply in ({**receipt, "preview_width": 181},
+                  *({**receipt, "text_coverage": [{**row, "font_px": sizes}]}
+                    for sizes in (None, [5.5], [True, None], [0, None], [None, None], [5.5, 10]))):
+        with pytest.raises(ValueError):
+            await read(args)
+
+
 async def test_find_text_preview_width_requires_complete_font_receipt(monkeypatch):
     search = {"ids": ["shape:f", "shape:g"], "find_text": "20:00"}
     hits = [{"frame": "shape:f", "ids": ["shape:a"], "font_px": {"shape:a": 6.5}},
