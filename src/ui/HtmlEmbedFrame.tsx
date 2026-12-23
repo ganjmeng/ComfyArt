@@ -33,15 +33,38 @@ function anchorLink(node: DefaultTreeAdapterTypes.Element) {
       ? node.attrs.find(attr => attr.name === 'href' && attr.namespace === html.NS.XLINK) : undefined)
 }
 
+type RequiredNavigation = { nav_ids: string[]; target_ids: string[] }
+
+function validIds(ids: unknown): ids is string[] {
+  return Array.isArray(ids) && ids.length > 0 && ids.length <= 12 && new Set(ids).size === ids.length
+    && ids.every(id => typeof id === 'string' && /^\S{1,128}$/u.test(id))
+}
+
 // Check the authored fallback, without executing scripts or treating template contents as live.
-export function checkPageNavigation(source: string): number {
-  const pending: DefaultTreeAdapterTypes.Node[] = [parse(source)]
+export function checkPageNavigation(source: string, required?: RequiredNavigation): number {
+  if (required !== undefined && (!validIds(required?.nav_ids) || !validIds(required?.target_ids))) {
+    throw new Error('Use distinct nav_ids and target_ids for required_navigation')
+  }
+  const menus = new Map<string, Set<string>>()
+  const pending: { node: DefaultTreeAdapterTypes.Node; menu?: Set<string> }[] = [{ node: parse(source) }]
   const ids = new Map<string, number>()
   const targets: string[] = []
   const viewports: string[] = []
-  for (let node = pending.pop(); node; node = pending.pop()) {
+  while (pending.length) {
+    const entry = pending.pop()!
+    const { node } = entry
+    let menu = entry.menu
+    if (required && 'tagName' in node && node.namespaceURI === html.NS.HTML && node.tagName === 'nav') {
+      // A nested nav owns its links, even if it isn't one of the requested menus.
+      const id = node.attrs.find(a => !a.namespace && a.name === 'id')?.value
+      menu = undefined
+      if (id && required.nav_ids.includes(id)) {
+        menu = new Set<string>()
+        menus.set(id, menu)
+      }
+    }
     if ('childNodes' in node) {
-      for (let i = node.childNodes.length - 1; i >= 0; i--) pending.push(node.childNodes[i])
+      for (let i = node.childNodes.length - 1; i >= 0; i--) pending.push({ node: node.childNodes[i], menu })
     }
     if (!('tagName' in node)) continue
     const { attrs } = node
@@ -62,7 +85,9 @@ export function checkPageNavigation(source: string): number {
       throw new Error(`Use a local href="#id" on a[data-nav] link ${index} without onclick, download or other targets`)
     }
     try {
-      targets.push(decodeURIComponent(href.slice(1)))
+      const target = decodeURIComponent(href.slice(1))
+      targets.push(target)
+      menu?.add(target)
     } catch {
       throw new Error(`Invalid fragment encoding on a[data-nav] link ${index}`)
     }
@@ -74,6 +99,15 @@ export function checkPageNavigation(source: string): number {
   if (!targets.length) throw new Error('Mark same-page links with a[data-nav] and href="#id"')
   for (const [i, target] of targets.entries()) {
     if (ids.get(target) !== 1) throw new Error(`Expected exactly one target id for a[data-nav] link ${i + 1}`)
+  }
+  if (required) {
+    for (const id of required.nav_ids) {
+      const links = menus.get(id)
+      if (!links || ids.get(id) !== 1) throw new Error(`Expected one nav with id "${id}"`)
+      for (const target of required.target_ids) {
+        if (!links.has(target)) throw new Error(`Missing a[data-nav] link to "#${target}" in nav "${id}"`)
+      }
+    }
   }
   return targets.length
 }

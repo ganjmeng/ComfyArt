@@ -543,6 +543,33 @@ async def test_place_html_keeps_legacy_id_when_navigation_unverified(monkeypatch
     assert calls == [args]
 
 
+async def test_place_html_validates_required_navigation_and_browser_confirmation(monkeypatch):
+    required = {"nav_ids": ["wide", "small"], "target_ids": ["details"]}
+    args = {"html": "<html></html>", "check_navigation": True, "required_navigation": required}
+    replies = iter([{"id": "shape:page", "checked_links": 2},
+                    {"id": "shape:page", "checked_links": 2, "navigation_checked": True}])
+    calls = []
+
+    async def submit(action, fields, *_, **kwargs):
+        calls.append(fields)
+        return next(replies)
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    place = canvas.TOOLS["place_html"]["handler"]
+    with pytest.raises(ValueError):
+        await place({**args, "check_navigation": False})
+    for key in required:
+        for invalid in ([], ["wide", "wide"], [""], ["has space"], [1], "wide", list(map(str, range(13)))):
+            with pytest.raises(ValueError):
+                await place({**args, "required_navigation": {**required, key: invalid}})
+    assert calls == []
+    legacy = await place(args)
+    assert legacy["id"] == "shape:page" and legacy["navigation_unverified"]
+    verified = await place(args)
+    assert verified["checked_links"] == 2 and verified["navigation_checked"] is True
+    assert calls == [args, args]
+
+
 async def test_place_html_error_bad_html(bot_client):
     await _open(bot_client)
     call = await _call(bot_client, "place_html", {"html": ""})

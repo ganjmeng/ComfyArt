@@ -63,6 +63,9 @@ _SKILL_IMAGE = _schema({"id": {"type": "string"}, "path": {"type": "string"}}, [
 _REQUIRED_TEXT = {"type": "array", "minItems": 1, "maxItems": 12, "uniqueItems": True,
                   "items": {"type": "string", "minLength": 1, "maxLength": 128}}
 
+_NAV_IDS = {"type": "array", "minItems": 1, "maxItems": 12, "uniqueItems": True,
+            "items": {"type": "string", "pattern": r"^\S{1,128}$"}}
+
 _GRADIENT_TYPES = ("linear", "radial")
 _VECTOR_KINDS = ("rect", "ellipse", "polygon", "star")
 _ARROW_COORD = {"type": "number", "minimum": -100000, "maximum": 100000}
@@ -721,6 +724,16 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 raise ValueError("Use find_text with a bundled text path, read and optional offset")
         if action == "place_html" and type(args.get("check_navigation", False)) is not bool:
             raise ValueError("check_navigation must be a boolean")
+        if action == "place_html" and "required_navigation" in args:
+            required = args["required_navigation"]
+            if (not args.get("check_navigation") or not isinstance(required, dict)
+                    or required.keys() != {"nav_ids", "target_ids"}):
+                raise ValueError("Use required_navigation with nav_ids, target_ids and check_navigation=true")
+            for ids in required.values():
+                if (not isinstance(ids, list) or not 1 <= len(ids) <= 12
+                        or not all(isinstance(i, str) and re.fullmatch(r"\S{1,128}", i) for i in ids)
+                        or len(set(ids)) != len(ids)):
+                    raise ValueError("Use 1–12 distinct ids without spaces in each required_navigation list")
         detail = args.get("keep_visible") if action == "place_image" else None
         if action == "place_image" and "keep_visible" in args:
             _check_image_detail(args)
@@ -926,8 +939,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                 result["detail_crop"] = region
         if action == "place_html" and args.get("check_navigation"):
             # Older editors can place the page without running the requested check.
-            if type(result.get("checked_links")) is not int or result["checked_links"] < 1:
+            required = args.get("required_navigation")
+            minimum = len(required["nav_ids"]) * len(required["target_ids"]) if required else 1
+            if (type(result.get("checked_links")) is not int or result["checked_links"] < minimum
+                    or (required and result.get("navigation_checked") is not True)):
                 result.pop("checked_links", None)
+                result.pop("navigation_checked", None)
                 result["navigation_unverified"] = "Check unavailable. Keep the placed id and inspect manually."
         if action == "view_canvas" and isinstance(args.get("crop"), dict) and "check_ids" in args["crop"]:
             layers = result.get("crop_layers")
@@ -2163,7 +2180,11 @@ SPECS: dict[str, dict] = {
          "width": _POINT, "height": _POINT, "check_navigation": {"type": "boolean", "description":
              "Before placement require one device-width viewport in head, no base and at least one a[data-nav]. "
              "Each marked link must point to a unique local id without onclick, download or a different target. "
-             "checked_links counts static links only. Visibility and interactions remain untested."}},
+             "checked_links counts static links only. Visibility and interactions remain untested."},
+         "required_navigation": {**_schema({"nav_ids": _NAV_IDS, "target_ids": _NAV_IDS}, ["nav_ids", "target_ids"]),
+             "description": "With check_navigation=true list each desktop and mobile nav element id in nav_ids "
+             "and required section ids in target_ids (without #). Each nav must independently contain a[data-nav] "
+             "links to all these sections. Nested menus count separately. Returns navigation_checked=true."}},
         ["html"]),
     "create_slides": _tool(
         "Build a slide deck as 1280x720 frames with editable title and bullet text; slides with image "

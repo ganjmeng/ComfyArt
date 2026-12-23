@@ -922,9 +922,13 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   place_html: (editor, args, _onError, chat) => {
     const source = String(args.html)
     let checked: number | undefined
+    const required = args.required_navigation
+    if (required !== undefined && args.check_navigation !== true) {
+      throw new CanvasInputError('required_navigation needs check_navigation=true')
+    }
     if (args.check_navigation === true) {
       try {
-        checked = checkPageNavigation(source)
+        checked = checkPageNavigation(source, required)
       } catch (e) {
         throw new CanvasInputError(e instanceof Error ? e.message : 'Cannot check page navigation')
       }
@@ -939,7 +943,9 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       props: { ...(args.width ? { w: Number(args.width) } : {}), ...(args.height ? { h: Number(args.height) } : {}) },
     })
     if (chat && args.x == null && args.y == null) placeInChatFrame(editor, id, chat)
-    return checked === undefined ? { id } : { id, checked_links: checked }
+    return checked === undefined ? { id } : {
+      id, checked_links: checked, ...(required && { navigation_checked: true }),
+    }
   },
   create_slides: (editor, args, onError) => {
     if (!Array.isArray(args.slides) || !args.slides.length) throw new Error('slides must be a non-empty array')

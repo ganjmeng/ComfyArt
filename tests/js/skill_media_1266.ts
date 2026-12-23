@@ -60,6 +60,23 @@ async function main() {
     html: navPage(navLink), check_navigation: true,
   }, () => {}, ''), /target id.*link 1/) // Abort before touching the editor.
 
+  const requiredNavigation = { nav_ids: ['wide', 'small'], target_ids: ['details'] }
+  const wideNav = `<nav id="wide">${navLink}</nav>`
+  const smallNav = `<nav id="small">${navLink}</nav>`
+  assert.equal(checkPageNavigation(navPage(wideNav + smallNav + navTarget), requiredNavigation), 2)
+  for (const [reason, body] of [
+    ['missing nav', wideNav],
+    ['duplicate nav ID', wideNav + smallNav + '<div id="small"></div>'],
+    ['wrong element type', wideNav + `<div id="small">${navLink}</div>`],
+    ['outside link', wideNav + `<nav id="small"></nav>${navLink}`],
+    ['nested nav link', `<nav id="small">${wideNav}</nav>`],
+    ['template link', wideNav + `<nav id="small"><template>${navLink}</template></nav>`],
+  ]) assert.throws(() => checkPageNavigation(navPage(body + navTarget), requiredNavigation), reason)
+  assert.throws(() => LAYOUT_HANDLERS.place_html({} as Editor, {
+    html: navPage(wideNav + '<nav id="small"></nav>' + navTarget),
+    check_navigation: true, required_navigation: requiredNavigation,
+  }, () => {}, ''), /(?=.*\bsmall\b)(?=.*\bdetails\b)/)
+
   const first = await kit(firstPng, 'Use cool white type.')
   const second = await kit(secondPng, 'Use warm white type.')
   const ids = [first, second]
