@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import re
+from collections import deque
 from itertools import islice, zip_longest
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -2392,7 +2393,7 @@ SPECS: dict[str, dict] = {
              "region in frame pixels for view_canvas at placement. Recheck after overlays. Invalid after moving or resizing the image."}},
         ["frame", "x", "y", "width", "height"]),
     "export_artboard": _tool(
-        "Save one exact-size PNG from a finished non-empty canvas artboard at 1x without a model call. "
+        "Save one exact-size static PNG from a finished non-empty canvas artboard at 1x without a model call. "
         "The required integer width and height must match the existing artboard and the physical PNG pixels. "
         "Optional background=true includes the canvas background. For a protected artboard review, pass "
         "its reviewed_artboard binding. Returns the PNG URL, SHA-256, content revision and editable artboard id.",
@@ -2519,12 +2520,18 @@ async def _list_models(args: dict) -> dict:
     return out
 
 
+# Preview, selection and delivery often reread the same PNG. Only reuse
+# successful decodes in this process, never a digest supplied by a receipt.
+_DECODED_ARTBOARDS: deque[str] = deque(maxlen=32)
+
+
 def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None = None) -> tuple[bytes, str]:
     try:
         data = Path(view_path(url)).read_bytes()
         with Image.open(io.BytesIO(data)) as png:
             matches = png.format == "PNG" and png.size == size
             if matches:
+                animated = png.is_animated
                 png.verify()
     except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as e:
         raise ValueError("exported artboard PNG could not be read") from e
@@ -2533,6 +2540,17 @@ def verified_artboard_png(url: str, size: tuple[int, int], expected: str | None 
     digest = hashlib.sha256(data).hexdigest()
     if expected is not None and expected != digest:
         raise ValueError("saved PNG bytes do not match the rendered artboard")
+    if animated:
+        raise ValueError("expected a static artboard PNG, got multiple frames")
+    if digest not in _DECODED_ARTBOARDS:
+        # verify() checks chunk CRCs, not the compressed pixels. Reopen the
+        # very same bytes because Pillow closes the decoder after verify().
+        try:
+            with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
+                image.load()
+        except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as e:
+            raise ValueError("exported artboard PNG pixels could not be decoded") from e
+        _DECODED_ARTBOARDS.append(digest)
     return data, digest
 
 
@@ -2593,7 +2611,10 @@ async def _export_artboard(args: dict) -> dict:
         raise ValueError("saved PNG bytes do not match the rendered artboard")
     if row_revision is not None and result["content_revision"] != row_revision:
         raise ValueError("Artboard changed after row check. A PNG may have been saved. Recheck before delivery.")
-    verified_artboard_png(result["url"], size, result["sha256"])
+    if pin:
+        verified_artboard_png(result["url"], size, result["sha256"])
+    else:
+        await asyncio.to_thread(verified_artboard_png, result["url"], size, result["sha256"])
     return {**result, **checks}
 
 

@@ -127,6 +127,43 @@ async def test_find_text_never_treats_legacy_frame_previews_as_no_matches(monkey
         await canvas.TOOLS["get_canvas"]["handler"](args)
 
 
+@pytest.mark.parametrize("kind", ["incomplete", "animated", "transparent"])
+async def test_static_artboard_must_decode(tmp_path, monkeypatch, kind):
+    from hashlib import sha256
+    from PIL import Image, PngImagePlugin
+
+    path = tmp_path / "board.png"
+    image = Image.new("RGBA", (48, 36), "#44556688")
+    image.save(path, save_all=True, append_images=[Image.new("RGBA", image.size)] if kind == "animated" else [])
+    if kind == "incomplete":
+        # Valid chunk checksums but an interrupted pixel stream.
+        png = path.read_bytes()
+        start = png.index(b"IDAT")
+        with path.open("wb") as out:
+            out.write(png[:start - 4])
+            PngImagePlugin.putchunk(out, b"IDAT", png[start + 4:start + 16])
+            PngImagePlugin.putchunk(out, b"IEND", b"")
+        with Image.open(path) as partial:
+            partial.verify()
+
+    args = {"id": "shape:board", "width": 48, "height": 36}
+    receipt = {**args, "status": "done", "format": "png", "content_revision": "a" * 64,
+               "url": "/api/view?filename=board.png&subfolder=comfyart&type=input",
+               "sha256": sha256(path.read_bytes()).hexdigest()}
+
+    async def submit(*args, **kwargs):
+        return receipt
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    monkeypatch.setattr(canvas, "view_path", lambda url: path)
+    export = canvas.TOOLS["export_artboard"]["handler"]
+    if kind == "transparent":
+        assert await export(args) == receipt
+    else:
+        with pytest.raises(ValueError, match="static artboard" if kind == "animated" else "pixels"):
+            await export(args)
+
+
 async def test_export_requires_confirmation_only_for_requested_layers(monkeypatch):
     frame = {"id": "shape:page", "width": 30, "height": 40}
     receipt = {**frame, "status": "done", "format": "png", "sha256": "a" * 64, "content_revision": "b" * 64,
