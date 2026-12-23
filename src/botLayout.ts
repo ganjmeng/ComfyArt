@@ -15,8 +15,7 @@ import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
-import { matchedFontSize, plainOf, reviseInlineText } from './richText'
-import { fitTextPage, textBoundary, textPageFits } from './textPage'
+import * as richText from './richText'
 import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
@@ -25,6 +24,7 @@ import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { readableTextColor, TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
 import { skillImageSource, skillTool } from './skills'
+import { fitTextPage, textBoundary, textPageFits } from './textPage'
 import { loadPaper, normalized } from './vectorPath'
 import { t } from './i18n'
 
@@ -229,7 +229,7 @@ function describe(editor: Editor, shape: TLShape) {
   const job = jobOf(shape)
   const media = mediaAsset(editor, shape)
   const text = shape.type === TEXT ? (shape as TextShape).props : null
-  const copy = text?.rich ? plainOf(text.rich) : text?.text
+  const copy = text?.rich ? richText.plainOf(text.rich) : text?.text
   const overflow = copy?.trim() && parent?.type === 'frame'
     ? textBoxOverflow(editor, shape as TextShape, parent) : undefined
   const image = shape.type === 'image' ? shape.props : null
@@ -245,7 +245,7 @@ function describe(editor: Editor, shape: TLShape) {
     x, y, width: Math.round(b.w), height: Math.round(b.h),
     ...(e !== x || f !== y ? { page_origin: { x: e, y: f } } : {}),
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
-    ...(text ? { align: text.align, auto_size: text.autoSize, font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color } : {}),
+    ...(text ? { align: text.align, auto_size: text.autoSize, font: text.font, font_size: text.size, font_weight: text.weight, line_height: text.line, letter_spacing: text.letter, text_color: text.color, text_stroke: text.stroke } : {}),
     ...(crop ? { crop: {
       left: image.flipX ? 1 - crop.bottomRight.x : crop.topLeft.x,
       top: image.flipY ? 1 - crop.bottomRight.y : crop.topLeft.y,
@@ -553,9 +553,12 @@ async function viewCanvasCrop(editor: Editor, args: Args) {
   }
 }
 
-function textStyleProps({ align, font, font_weight: weight, line_height: line, letter_spacing: letter }: Args): Partial<TextShape['props']> {
+function textStyleProps({ align, font, font_weight: weight, line_height: line, letter_spacing: letter, text_stroke: stroke }: Args): Partial<TextShape['props']> {
   if (align !== undefined && !['left', 'center', 'right'].includes(align)) {
     throw new CanvasInputError('align must be left, center or right')
+  }
+  if (stroke !== undefined && (typeof stroke !== 'string' || (stroke !== '' && !/^#[0-9a-f]{6}$/i.test(stroke)))) {
+    throw new CanvasInputError('text_stroke must be #RRGGBB or an empty string')
   }
   if (font !== undefined && (typeof font !== 'string' || !cssFamily(font))) {
     throw new CanvasInputError('font must be a non-empty family name')
@@ -570,6 +573,7 @@ function textStyleProps({ align, font, font_weight: weight, line_height: line, l
     throw new Error('letter_spacing must be a finite number of at least -20 px')
   }
   return {
+    ...(stroke === undefined ? {} : { stroke }),
     ...(align === undefined ? {} : { align }),
     ...(font === undefined ? {} : { font: font.trim() }),
     ...(weight === undefined ? {} : { weight }),
@@ -989,7 +993,7 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
   function previewFont(shape: TextShape, query: string, frame: TLFrameShape) {
     // Use the artboard itself, not its rotated page bounds or the editor zoom.
     const { rich, size: base } = shape.props
-    const font = rich ? matchedFontSize(rich, query, base) : base
+    const font = rich ? richText.matchedFontSize(rich, query, base) : base
     if (!Number.isFinite(font) || font <= 0) {
       throw new CanvasInputError('Cannot estimate matching font size. Inspect with view_canvas at thumbnail_width')
     }
@@ -1013,7 +1017,7 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
         const shape = editor.getShape(child)
         if (shape?.type !== TEXT) continue
         const { rich, text } = shape.props
-        const copy = rich ? plainOf(rich) : text
+        const copy = rich ? richText.plainOf(rich) : text
         required.forEach((value, i) => {
           if (copy === value) {
             exact[i]++
@@ -1067,7 +1071,7 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string, exa
   return scan(shape => {
     if (shape.type !== TEXT) return false
     const { text, rich } = shape.props
-    return (rich ? plainOf(rich) : text).includes(query)
+    return (rich ? richText.plainOf(rich) : text).includes(query)
   })
 }
 
@@ -1118,7 +1122,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
           throw new CanvasInputError('Expected editable text layers on the requested page')
         }
         const { text, rich } = shape.props
-        return rich ? plainOf(rich) : text
+        return rich ? richText.plainOf(rich) : text
       }
       const reference = read(source)
       const shapes = targets.map((id: string) => {
@@ -1146,7 +1150,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         throw new CanvasInputError('Expected one editable text layer on the requested page')
       }
       const { rich, text } = shape.props
-      const copy = rich ? plainOf(rich) : text
+      const copy = rich ? richText.plainOf(rich) : text
       if (start > copy.length || textBoundary(copy, start) !== start) {
         throw new CanvasInputError('Invalid text_offset. Restart at 0 and follow next_text_offset')
       }
@@ -1176,7 +1180,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
           if (!frames.some(frame => (item.frame_id === undefined || item.frame_id === frame.id) &&
               editor.hasAncestor(shape, frame.id))) return []
           const { text, rich } = (shape as TextShape).props
-          return (rich ? plainOf(rich) : text) === item.text ? [shape.id] : []
+          return (rich ? richText.plainOf(rich) : text) === item.text ? [shape.id] : []
         }) } : {}),
       }
     }
@@ -1389,7 +1393,12 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         ...(u.font_size !== undefined ? { size: u.font_size } : {}),
         ...textStyleProps(u),
       }
-      const restyle = Object.keys(textStyle).length > 0
+      if (u.text_stroke !== undefined && (shape.type !== TEXT || editor.getIsReadonly() ||
+          editor.isShapeOrAncestorLocked(shape) || editor.getAncestorPageId(shape) !== editor.getCurrentPageId())) {
+        throw new CanvasInputError('text_stroke updates require an editable text shape on this page')
+      }
+      // An outline changes paint, not text metrics.
+      const restyle = Object.keys(textStyle).some(key => key !== 'stroke')
       if (shape.type !== TEXT) {
         if (u.text != null || u.align !== undefined) throw new CanvasInputError(t('err.editableTextRequired'))
         if (restyle) throw new Error('font, font_size, font_weight, line_height and letter_spacing require an editable text shape')
@@ -1414,15 +1423,14 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
         if (current.type === TEXT) {
-          // Layout revisions may echo the current copy. Keep its inline marks in that case.
           const replace = u.text != null && String(u.text) !== current.props.text
+          let rich = current.props.rich
           if (replace) {
-            const text = String(u.text)
-            // An explicit typography change must not be masked by old inline overrides.
-            const reset = u.font != null || u.font_size != null || u.font_weight != null || u.color != null
-            const rich = current.props.rich && !reset ? reviseInlineText(current.props.rich, text) : null
-            Object.assign(props, { text, rich })
+            props.text = String(u.text)
+            if (rich) rich = richText.reviseInlineText(rich, String(u.text))
           }
+          if (rich) rich = richText.inheritTextStyle(rich, { ...textStyle, color: u.color })
+          if (rich !== current.props.rich) props.rich = rich
           if (u.width != null) props.autoSize = false
           // Re-measure wrapped text even when its frame is offscreen.
           if (replace || restyle || u.width != null) props.h = 1

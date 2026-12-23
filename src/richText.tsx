@@ -48,9 +48,10 @@ export function reviseInlineText(doc: RichDoc, text: string): RichDoc | null {
       const tail = before.length - offset
       if (run.type !== 'text' || !run.text || start > prefix || tail > suffix || start + tail > text.length) continue
       const replacement = text.slice(start, text.length - tail)
-      if (revised || !replacement || /[\r\n]/.test(replacement)) return null
+      if (revised || /[\r\n]/.test(replacement)) return null
       const content = runs.slice()
-      content[j] = { ...run, text: replacement }
+      if (replacement) content[j] = { ...run, text: replacement }
+      else content.splice(j, 1)
       const updated = paragraphs.slice()
       updated[i] = { ...paragraph, content }
       revised = { ...doc, content: updated }
@@ -58,6 +59,31 @@ export function reviseInlineText(doc: RichDoc, text: string): RichDoc | null {
     offset++ // plainOf joins paragraphs with a newline
   }
   return revised
+}
+
+/** A whole-layer style edit supersedes only the corresponding inline attributes.
+ * Keep other marks so a size change preserves emphasis, accents and typefaces. */
+export function inheritTextStyle(doc: RichDoc, patch: { size?: number; font?: string; color?: string; weight?: number }): RichDoc {
+  if (patch.size == null && patch.font == null && patch.color == null && patch.weight == null) return doc
+
+  function restyle(run: JSONContent): JSONContent {
+    if (!run.marks?.length) return run
+    const marks = run.marks.flatMap(mark => {
+      if (mark.type === 'bold' && patch.weight != null) return []
+      if (mark.type !== 'textStyle' || !mark.attrs) return [mark]
+      const attrs = { ...mark.attrs }
+      if (patch.size != null) delete attrs.fontSize
+      if (patch.font != null) delete attrs.fontFamily
+      if (patch.color != null) delete attrs.color
+      return Object.values(attrs).some(value => value != null) ? [{ ...mark, attrs }] : []
+    })
+    return { ...run, marks }
+  }
+
+  return {
+    ...doc,
+    content: doc.content?.map(p => p.content ? { ...p, content: p.content.map(restyle) } : p),
+  }
 }
 
 export const hasMarks = (doc: RichDoc) => (doc.content ?? []).some((p) => (p.content ?? []).some((n) => n.marks?.some((m) => m.type !== 'textStyle' || Object.values(m.attrs ?? {}).some((v) => v != null))))
