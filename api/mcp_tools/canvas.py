@@ -344,6 +344,10 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                         raise ValueError("font_size must be a finite positive number")
                 # The editor checks the target kind before applying any update.
                 _validate_radius(update, "rect")
+                if "gradient" in update:
+                    if "color" in update:
+                        raise ValueError("choose color or gradient, not both")
+                    _validate_gradient(update["gradient"])
         if action == "add_shape":
             _validate_arrow(args)
             _validate_radius(args, args.get("kind"))
@@ -1251,6 +1255,7 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
 
 SPECS: dict[str, dict] = {
     "get_canvas": _tool(
+        "Vectors report radius for rectangles, fill_type and active solid fill. Filter by ids for gradient details. "
         "List the open project: pages, the current page's frames and shapes (id, type, name or text, "
         "rounded page bounds x/y/width/height, page_origin {x,y} when the layer origin differs from x/y, "
         "parent, ca-shape kind (arrows are paths), editable text align/auto_size/font (requested family)/font_size/font_weight/line_height/letter_spacing/text_color/text_stroke, image or video URL and original pixel size, "
@@ -1631,6 +1636,8 @@ SPECS: dict[str, dict] = {
             "name": {"type": "string"}, "text": {"type": "string"}, "color": {"type": "string"},
             "align": _ALIGN, "text_stroke": _TEXT_STROKE, "font": _FONT, "font_size": {"type": "number", "exclusiveMinimum": 0},
             "letter_spacing": _LETTER_SPACING, "line_height": _LINE_HEIGHT, "font_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
+            "gradient": {**_GRADIENT, "description": "Replace vector fill (angle defaults to 90). "
+                         "Use color instead for solid fill. Image fills are protected. Recheck ids with get_canvas."},
             "radius": _RECT_RADIUS, "opacity": _POINT, "frame": {"type": "string"}}, ["id"])}},
         ["updates"]),
     "style_text": _tool(

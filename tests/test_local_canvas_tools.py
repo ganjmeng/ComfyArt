@@ -471,6 +471,23 @@ async def test_delete_shapes_happy(bot_client):
     assert _payload(data) == {"deleted": ["shape:a", "shape:b"]}
 
 
+async def test_vector_gradient_replacement_validates_batch_before_relay(monkeypatch):
+    calls = []
+
+    async def submit(action, args, *rest, **kw):
+        calls.append(args)
+        return {"updated": ["shape:v"]}
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    update = canvas.TOOLS["update_shapes"]["handler"]
+    paint = {"id": "shape:v", "gradient": {"type": "linear", "stops": _VALID_FADE}}
+    for bad in ({**paint, "color": "#334455"}, {"id": "shape:b", "gradient": {"type": "radial", "stops": []}}):
+        with pytest.raises(ValueError, match="gradient"):
+            await update({"updates": [paint, bad]})
+    await update({"updates": [paint]})
+    assert calls == [{"updates": [paint]}]
+
+
 async def test_delete_shapes_error_missing(bot_client):
     await _open(bot_client)
     call = await _call(bot_client, "delete_shapes", {"ids": ["shape:missing"]})

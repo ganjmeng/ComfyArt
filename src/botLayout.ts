@@ -29,6 +29,17 @@ export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
 export class CanvasInputError extends Error {}
 
+function vectorPaint(p: VectorShape['props'], details: boolean) {
+  if (p.fillType === 'solid' || (p.fillType === 'image' && !p.image)) {
+    return { fill_type: 'solid', fill: p.fill }
+  }
+  // Keep page summaries short. Never include embedded image data in tool results.
+  if (details && (p.fillType === 'linear' || p.fillType === 'radial')) {
+    return { fill_type: p.fillType, gradient: { type: p.fillType, angle: p.angle, stops: p.stops } }
+  }
+  return { fill_type: p.fillType }
+}
+
 function rectangleRadius(kind: unknown, value: unknown) {
   if (value === undefined) return {}
   if (kind !== 'rect' || typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
@@ -542,6 +553,32 @@ async function addArrow(editor: Editor, args: Args) {
   return { id }
 }
 
+function gradientProps({ type, stops, angle = 90 }: Args) {
+  if (!['linear', 'radial'].includes(type) || !Number.isFinite(angle) || Math.abs(angle) > 360 ||
+      !Array.isArray(stops) || stops.length < 2 || stops.length > 16 ||
+      stops.some(s => !Number.isFinite(s?.offset) || s.offset < 0 || s.offset > 1 ||
+        typeof s.color !== 'string' || !/^#(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})$/i.test(s.color))) {
+    throw new CanvasInputError('invalid gradient type, angle or stops')
+  }
+  return { fillType: type, stops, angle }
+}
+
+function paintUpdate(editor: Editor, shape: TLShape, { color, gradient }: Args) {
+  if (gradient === undefined && color === undefined) return {}
+  if (editor.getIsReadonly() || editor.isShapeOrAncestorLocked(shape) ||
+      editor.getAncestorPageId(shape) !== editor.getCurrentPageId()) {
+    throw new CanvasInputError('paint requires an editable shape on this page')
+  }
+  if (color !== undefined && typeof color !== 'string') throw new CanvasInputError('expected a color string')
+  if (shape.type === TEXT && gradient === undefined) return { color }
+  if (shape.type !== VECTOR || (shape.props.fillType === 'image' && shape.props.image)) {
+    throw new CanvasInputError('fill requires a vector without an image fill')
+  }
+  if (gradient === undefined) return { fillType: 'solid', fill: color }
+  if (!gradient || color !== undefined) throw new CanvasInputError('supply a gradient without color')
+  return gradientProps(gradient)
+}
+
 function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
   const corners = rectangleRadius(args.kind, args.radius)
   if (!frame && args.kind === 'arrow') return addArrow(editor, args)
@@ -557,10 +594,7 @@ function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
     props: {
       kind: args.kind, ...corners, w: Number(args.width) || 200, h: Number(args.height) || 200,
       ...(args.fill ? { fill: String(args.fill) } : {}),
-      ...(gradient ? {
-        fillType: gradient.type, stops: gradient.stops,
-        ...(gradient.angle !== undefined ? { angle: gradient.angle } : {}),
-      } : {}),
+      ...(gradient ? gradientProps(gradient) : {}),
       stroke: args.stroke ? String(args.stroke) : '',
       ...(args.sides ? { sides: Number(args.sides) } : {}),
     },
@@ -612,7 +646,10 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     }
     const wanted = args.ids ? new Set(args.ids) : null
     const matches = toPageShapes(editor, ids).filter(s => s.type !== COMMENT && (!wanted || wanted.has(s.id)))
-    const shapes = matches.slice(offset, offset + MAX_SHAPES).map(s => describe(editor, s))
+    const shapes = matches.slice(offset, offset + MAX_SHAPES).map(s => ({
+      ...describe(editor, s),
+      ...(s.type === VECTOR ? vectorPaint(s.props, !!wanted) : {}),
+    }))
     const next = offset + shapes.length
     const kit = linkedKit(editor.getDocumentSettings().meta.brandKit)
     return {
@@ -779,11 +816,12 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
           editor.getAncestorPageId(shape) !== editor.getCurrentPageId())) {
         throw new CanvasInputError('radius requires an editable rectangle on this page')
       }
-      return { u, id: shape.id, textStyle, restyle, corners }
+      const paint = paintUpdate(editor, shape, u)
+      return { u, id: shape.id, textStyle, restyle, corners, paint }
     })
     const updated: string[] = []
     editor.run(() => {
-      for (const { u, id, textStyle, restyle, corners } of updates) {
+      for (const { u, id, textStyle, restyle, corners, paint } of updates) {
         if (u.frame !== undefined) editor.reparentShapes([id], u.frame ? shapeOf(editor, u.frame).id : editor.getCurrentPageId())
         const current = editor.getShape(id)!
         // A rotated layer's bounding box can start far from its origin.
@@ -794,7 +832,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
             y: u.y ?? editor.getShapePageTransform(id).f,
           })
           : null
-        const props: Record<string, unknown> = { ...textStyle, ...corners }
+        const props: Record<string, unknown> = { ...textStyle, ...corners, ...paint }
         if (u.width != null && 'w' in current.props) props.w = Number(u.width)
         if (u.height != null && 'h' in current.props) props.h = Number(u.height)
         if (u.name != null && current.type === 'frame') props.name = String(u.name)
@@ -811,8 +849,6 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
           // Re-measure wrapped text even when its frame is offscreen.
           if (replace || restyle || u.width != null) props.h = 1
         }
-        if (u.color != null && current.type === TEXT) props.color = String(u.color)
-        if (u.color != null && current.type === VECTOR) props.fill = String(u.color)
         editor.updateShape({
           id, type: current.type,
           ...(point ? { x: point.x, y: point.y } : {}),
