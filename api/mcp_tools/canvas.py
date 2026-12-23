@@ -1979,7 +1979,8 @@ SPECS: dict[str, dict] = {
              "No OCR or matches across layers. Check the actual rendering separately."},
          "preview_width": {"type": "integer", "minimum": 64, "maximum": 512, "description":
              "With find_text only. Scale each full frame to this width in pixels. Each text_hits entry "
-             "includes font_px keyed by matching layer id. Estimates nominal type size, not visible glyph "
+             "includes font_px keyed by layer id. Estimates the smallest nominal size across all matched "
+             "text in each layer, not visible glyph "
              "height or readability. Inspect the rendering with view_canvas at this thumbnail_width."},
          "compare_text_to": {"type": "string", "description":
              "Source ca-text id. Supply ids of 1–12 other distinct ca-text layers on the same page. "

@@ -44,6 +44,47 @@ function markStyle(marks: JSONContent['marks']): CSSProperties {
   return style
 }
 
+function inlineSize(size: CSSProperties['fontSize'], base: number): number {
+  if (size == null) return base
+  if (typeof size === 'number') return size
+  if (typeof size !== 'string') return NaN
+  const match = /^(\d*\.?\d+)(px|em|%)$/i.exec(size.trim())
+  if (!match) return NaN // Context-dependent CSS needs a rendered preview.
+  const value = Number(match[1])
+  switch (match[2].toLowerCase()) {
+    case 'em': return value * base
+    case '%': return value * base / 100
+    default: return value
+  }
+}
+
+// Follow plainOf's UTF-16 offsets and RichView's actual mark precedence.
+// A phrase may cross spans or occur more than once, including overlaps.
+export function matchedFontSize(doc: RichDoc, query: string, base: number): number {
+  if (!query) return NaN
+  const copy = plainOf(doc)
+  let hit = copy.indexOf(query)
+  let offset = 0
+  let smallest = Infinity
+  for (const p of doc.content ?? []) {
+    for (const node of p.content ?? []) {
+      if (node.type === 'hardBreak') {
+        offset++
+        continue
+      }
+      while (hit >= 0 && hit + query.length <= offset) hit = copy.indexOf(query, hit + 1)
+      if (hit < 0) return smallest
+      const length = node.text?.length ?? 0
+      if (length && hit < offset + length) {
+        smallest = Math.min(smallest, inlineSize(markStyle(node.marks).fontSize, base))
+      }
+      offset += length
+    }
+    offset++ // paragraph separator
+  }
+  return smallest
+}
+
 export function RichView({ doc }: { doc: RichDoc }) {
   return (
     <>

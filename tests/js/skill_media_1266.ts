@@ -193,6 +193,22 @@ async function main() {
     page: 'page:1', preview_width: 100, text_hits: [{ ...hit, font_px: { [note.id]: 7.5 } }],
   })
 
+  const span = (text: string, fontSize: string) =>
+    ({ type: 'text', text, marks: [{ type: 'textStyle', attrs: { fontSize } }] })
+  const rich = { type: 'doc', content: [
+    { type: 'paragraph', content: [span('🚲 low speed', '36px')] },
+    { type: 'paragraph', content: [span('low ', '120%'), span('speed', '12px'), span('*', '1rem')] },
+  ] }
+  shapes.set(note.id, { ...note, props: { ...note.props, rich } })
+  const typePreview = (find_text: string) => read({ preview_width: 100, find_text })
+  for (const [phrase, px] of [['🚲', 18], ['speed\nlow', 9], ['low speed', 6]] as const) {
+    assert.deepEqual(await typePreview(phrase), {
+      page: 'page:1', preview_width: 100, text_hits: [{ ...hit, font_px: { [note.id]: px } }],
+    })
+  }
+  assert.throws(() => typePreview('*'), /view_canvas/)
+  shapes.set(note.id, note)
+
   const required = ['5 m', '支持连拍', 'Only at low speed', 'Absent']
   const other = { ...frame, id: 'shape:other' }
   shapes.set(other.id, other)

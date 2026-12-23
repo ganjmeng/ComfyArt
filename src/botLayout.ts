@@ -15,7 +15,7 @@ import { genInfoOf } from './generate'
 import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, MEMORY_SAVED_NOTE, memoryAtom, upsertMemory } from './memory'
-import { plainOf } from './richText'
+import { matchedFontSize, plainOf } from './richText'
 import { fitTextPage, textBoundary, textPageFits } from './textPage'
 import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
@@ -729,7 +729,12 @@ function searchFrames(editor: Editor, args: Args, owningPage?: { id: string }) {
         if (!shape || !matches(shape)) return false
         if (width !== undefined && shape.type === TEXT) {
           // Use the artboard itself, not its rotated page bounds or the editor zoom.
-          const size = shape.props.size * width / frame.props.w
+          const { rich, size: base } = shape.props
+          const font = rich ? matchedFontSize(rich, query, base) : base
+          if (!Number.isFinite(font) || font <= 0) {
+            throw new CanvasInputError('Cannot estimate matching font size. Inspect with view_canvas at thumbnail_width')
+          }
+          const size = font * width / frame.props.w
           if (!Number.isFinite(size) || size <= 0) throw new CanvasInputError('Invalid text or frame size')
           fontPx[child] = Number(size.toPrecision(4))
         }
