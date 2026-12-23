@@ -88,6 +88,39 @@ async def test_find_text_never_treats_legacy_frame_previews_as_no_matches(monkey
         await canvas.TOOLS["get_canvas"]["handler"](args)
 
 
+async def test_find_text_preview_width_requires_complete_font_receipt(monkeypatch):
+    search = {"ids": ["shape:f", "shape:g"], "find_text": "20:00"}
+    hits = [{"frame": "shape:f", "ids": ["shape:a"], "font_px": {"shape:a": 6.5}},
+            {"frame": "shape:g", "ids": [], "font_px": {}}]
+    calls = []
+    reply = {"page": "page:1", "preview_width": 320, "text_hits": hits}
+
+    async def submit(action, fields, *_, **kwargs):
+        calls.append((action, fields))
+        return reply
+
+    monkeypatch.setattr(canvas, "submit_command", submit)
+    read = canvas.TOOLS["get_canvas"]["handler"]
+    for width in (True, 63, 513, 320.5, "320"):
+        with pytest.raises(ValueError):
+            await read({**search, "preview_width": width})
+    with pytest.raises(ValueError):
+        await read({"ids": search["ids"], "preview_width": 320})
+    assert calls == []
+    for width in (64, 512, 320):
+        args = {**search, "preview_width": width}
+        reply = {**reply, "preview_width": width}
+        assert await read(args) == reply
+        assert calls[-1] == ("get_canvas", args)
+    reply = {"page": "page:1", "text_hits": hits}
+    with pytest.raises(ValueError):
+        await read(args)
+    for font_px in ({}, {"shape:a": 0}, {"shape:a": -1}):
+        reply = {**reply, "preview_width": 320, "text_hits": [{**hits[0], "font_px": font_px}, hits[1]]}
+        with pytest.raises(ValueError):
+            await read(args)
+
+
 async def test_find_skill_image_requires_complete_matching_source_receipt(monkeypatch):
     ref = {"id": "duo", "path": "a/cover.png"}
     args = {"ids": ["shape:a", "shape:b"], "find_skill_image": ref}

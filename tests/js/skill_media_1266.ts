@@ -136,6 +136,17 @@ async function main() {
   skillFiles.set(unrelatedIndex, earlier)
   assert.deepEqual(await locate(first), hits(first, []))
 
+  const note = { id: 'shape:note', type: 'ca-text', parentId: frame.id, props: { text: 'Only at low speed', size: 15 } }
+  shapes.set(note.id, note)
+  const search = { ids: [frame.id], find_text: 'low speed' }
+  const read = (extra: object) => LAYOUT_HANDLERS.get_canvas(lookupEditor, { ...search, ...extra }, () => {}, '')
+  const hit = { frame: frame.id, ids: [note.id] }
+  assert.deepEqual(await read({}), { page: 'page:1', text_hits: [hit] })
+  assert.deepEqual(await read({ preview_width: 100 }), {
+    page: 'page:1', preview_width: 100, text_hits: [{ ...hit, font_px: { [note.id]: 7.5 } }],
+  })
+  shapes.delete(note.id)
+
   const shapeCount = shapes.size
   observeRead(() => { shapes.set(id, { ...shape, x: shape.x + 5 }) })
   await assert.rejects(place(args), /destination frame changed/, 'must detect a moved child with an unchanged frame')

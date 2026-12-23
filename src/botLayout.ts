@@ -632,9 +632,13 @@ function addVectorShape(editor: Editor, args: Args, frame?: TLFrameShape) {
 function searchFrames(editor: Editor, args: Args) {
   const { ids, find_text: query, find_skill_image: image } = args
   const key = image !== undefined ? 'find_skill_image' : 'find_text'
+  const width = args.preview_width
+  if (width !== undefined && (image !== undefined || !Number.isInteger(width) || width < 64 || width > 512)) {
+    throw new CanvasInputError('Use preview_width (64–512 px) with find_text only')
+  }
   if (!Array.isArray(ids) || !ids.length || ids.length > 12 || new Set(ids).size !== ids.length ||
-      Object.keys(args).some(field => !['ids', 'page', key].includes(field))) {
-    throw new CanvasInputError(`Use ${key} with 1–12 distinct frame ids and optional page only`)
+      Object.keys(args).some(field => !['ids', 'page', key, 'preview_width'].includes(field))) {
+    throw new CanvasInputError(`Use ${key} with 1–12 distinct frame ids and optional page`)
   }
   const page = pageOf(editor, args.page)
   function scan(matches: (shape: TLShape) => boolean) {
@@ -643,13 +647,22 @@ function searchFrames(editor: Editor, args: Args) {
       if (frame?.type !== 'frame' || editor.getAncestorPageId(frame) !== page.id) {
         throw new CanvasInputError('Expected frames on the requested page')
       }
+      const fontPx: Record<string, number> = {}
       const layers = [...editor.getShapeAndDescendantIds([frame.id])].filter(child => {
         const shape = editor.getShape(child)
-        return shape && matches(shape)
+        if (!shape || !matches(shape)) return false
+        if (width !== undefined && shape.type === TEXT) {
+          // Use the artboard itself, not its rotated page bounds or the editor zoom.
+          const size = shape.props.size * width / frame.props.w
+          if (!Number.isFinite(size) || size <= 0) throw new CanvasInputError('Invalid text or frame size')
+          fontPx[child] = Number(size.toPrecision(4))
+        }
+        return true
       })
-      return { frame: frame.id, ids: layers }
+      return { frame: frame.id, ids: layers, ...(width !== undefined ? { font_px: fontPx } : {}) }
     })
-    const result = image === undefined ? { page: page.id, text_hits: hits }
+    const result = image === undefined
+      ? { page: page.id, text_hits: hits, ...(width !== undefined ? { preview_width: width } : {}) }
       : { page: page.id, skill_image: image, image_hits: hits }
     if (!textPageFits(result)) throw new CanvasInputError('Search fewer frames or use a more specific reference')
     return result
