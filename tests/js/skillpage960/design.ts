@@ -433,3 +433,19 @@ assert.deepEqual(lampBrief.design_review.image_paths, ['photos/side view.png', '
   assert.deepEqual(hits.image_line_offsets, [lead.length, lead.length, lead.length])
   assert.equal(hits.content, undefined)
 }
+
+// Different labels for the same sample can change what may be reused.
+{
+  const path = 'notes/board.md'
+  const before = '𠮷 ![layout only][source]'
+  const hit = '<img alt="poster" src="tile%201.png">'
+  const middle = 'No prices ![sample](<tile 1.png>)'
+  const last = 'Exclude toolbar ![detail][source]'
+  const guide = ['![other](alt/tile%201.png)', before, hit, middle, last,
+    '![other](alt/tile%201.png)', '', '[source]: <tile 1.png>'].join('\r\n')
+  const read = await install({ [path]: guide, 'notes/tile 1.png': 'art', 'notes/alt/tile 1.png': 'other' })
+  const hits = await read({ path, find_text: 'poster' })
+  assert.deepEqual(hits.image_paths, ['notes/tile 1.png'])
+  assert.deepEqual(hits.image_line_offsets, [guide.indexOf(hit)])
+  assert.deepEqual(hits.image_context_lines, { 0: [before, middle, last].map(row => guide.indexOf(row)) })
+}

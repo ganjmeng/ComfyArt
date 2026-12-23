@@ -228,25 +228,53 @@ function* localImageLinks(source: string) {
 }
 
 // Resolve against this installed bundle, never a URL or a basename.
-export function linkedDesignImages(source: string, images: Record<string, string>, documentPath = '', atLines?: ReadonlySet<number>) {
+function* bundledUses(source: string, images: Record<string, string>, documentPath: string) {
   const directory = documentPath.slice(0, documentPath.lastIndexOf('/') + 1)
-  // A later caption may restrict how an earlier sample can be used. Keep
-  // scanning after the path limit, with bounded storage for each known image.
-  const paths = new Map<string, number[]>()
   for (const { target, offset } of localImageLinks(source)) {
-    // Resolve definitions across the document, but spend the path budget only on requested uses.
-    if (atLines && !atLines.has(offset)) continue
     const path = directory + target.replace(/^\.\//, '')
     if (path.length > 192 || /[:\\?#\x00-\x1f]/.test(path)) continue
     if (path.split('/').some(part => !part || part === '.' || part === '..')) continue
+    if (Object.hasOwn(images, path)) yield { path, offset }
+  }
+}
+
+// Keep the first uses and final instruction even in a long guide.
+function addUse(lines: number[], offset: number) {
+  if (lines.at(-1) === offset) return
+  if (lines.length === 12) lines.pop()
+  lines.push(offset)
+}
+
+export function linkedDesignImages(source: string, images: Record<string, string>, documentPath = '') {
+  const paths = new Map<string, number[]>()
+  for (const { path, offset } of bundledUses(source, images, documentPath)) {
     const lines = paths.get(path)
-    if (!lines) {
-      if (paths.size < 12 && Object.hasOwn(images, path)) paths.set(path, [offset])
-    } else if (lines.at(-1) !== offset) {
-      // Preserve the opening uses and the final instruction even in a long guide.
-      if (lines.length === 12) lines.pop()
-      lines.push(offset)
-    }
+    if (lines) addUse(lines, offset)
+    else if (paths.size < 12) paths.set(path, [offset])
   }
   return paths
+}
+
+export function matchingDesignImages(source: string, images: Record<string, string>, documentPath: string, atLines: ReadonlySet<number>) {
+  const matches = new Map<string, { offset: number; uses: number[] }>()
+  const seen = new Map<string, number[]>()
+  // Captions and restrictions may precede the search hit, or follow it under
+  // another label. Keep the document order of hits, independent of first use.
+  for (const { path, offset } of bundledUses(source, images, documentPath)) {
+    const hit = matches.get(path)
+    if (hit) {
+      if (offset !== hit.offset) addUse(hit.uses, offset)
+    } else if (matches.size < 12) {
+      const uses = seen.get(path) ?? []
+      if (atLines.has(offset)) {
+        matches.set(path, { offset, uses })
+        seen.delete(path)
+        if (matches.size === 12) seen.clear()
+      } else {
+        addUse(uses, offset)
+        seen.set(path, uses)
+      }
+    }
+  }
+  return matches
 }

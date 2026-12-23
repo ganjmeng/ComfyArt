@@ -7,7 +7,7 @@ import { unzipSync } from 'fflate'
 import { deleteUserFile, listUserFiles, mediaMeta, readUserText, uploadImage, viewUrl, writeUserText } from './comfy'
 import { lang, t } from './i18n'
 import { uuid } from './id'
-import { designFiles, designReference, designReview, linkedDesignImages, mayReferenceImages, tokenLocations } from './skillDesign'
+import { designFiles, designReference, designReview, linkedDesignImages, matchingDesignImages, mayReferenceImages, tokenLocations } from './skillDesign'
 import { fitTextPage, textBoundary, textPageFits } from './textPage'
 import { BRAND } from './brand'
 
@@ -1669,15 +1669,28 @@ export async function skillTool(args: Record<string, unknown>): Promise<unknown>
       if (raw == null) throw new Error('Skill text unavailable. Check the installed resource before searching.')
       const hits = skillTextMatches(raw, search, range.offset, { ...identity, path })
       if (!hits.line_offsets.length || !/\.md$/i.test(path) || !mayReferenceImages(raw)) return hits
-      const links = linkedDesignImages(raw, await images(), path, new Set(hits.line_offsets))
+      const links = matchingDesignImages(raw, await images(), path, new Set(hits.line_offsets))
       const paths = [...links.keys()]
       while (paths.length) {
         const located = {
-          ...hits, image_paths: paths, image_line_offsets: paths.map(p => links.get(p)![0]),
+          ...hits, image_paths: paths, image_line_offsets: paths.map(p => links.get(p)!.offset),
           image_note: 'Sample of bundled images on matching lines, paired with each first matching line offset. '
             + 'Check the full row and usage restrictions before reading a candidate by its exact path.',
         }
-        if (textPageFits(located)) return located
+        if (textPageFits(located)) {
+          const context: Record<number, number[]> = {}
+          paths.forEach((p, i) => {
+            const { uses } = links.get(p)!
+            if (uses.length) context[i] = uses
+          })
+          if (!Object.keys(context).length) return located
+          const related = {
+            ...located, image_context_lines: context,
+            image_note: located.image_note + ' Check image_context_lines by zero-based image_paths index for '
+              + 'other uses in this guide, including earlier or later restrictions. Sample only.',
+          }
+          return textPageFits(related) ? related : located
+        }
         paths.pop()
       }
       return hits
