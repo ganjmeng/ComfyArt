@@ -311,6 +311,36 @@ def test_append_wait_refs_hint_adds_valid_json_hint_for_placed_shapes(lang):
     assert _append_wait_refs_hint(out, lang) == out
 
 
+def test_wait_refs_require_confirmed_canvas_ids():
+    done = {"status": "done", "placed": True, "delivered_size": {"width": 315, "height": 420}}
+    missing = dict(done, id="shape:job", shapes=[])
+    gap = json.loads(local_llm._append_wait_refs_hint(json.dumps({"status": "done", "results": [missing]}),
+                                                      review=True))
+    assert gap["results"] == [missing] and "get_canvas" in gap["review_hint"]
+    assert "refs_hint" not in gap and "review_next" not in gap
+    rows = [missing, dict(done, id="shape:gone"), dict(done, shapes=["shape:failed"], cancelled=True),
+            dict(done, shapes=["shape:unknown"], placed="true"),
+            dict(done, shapes=[None, "shape:", "bad id", "shape:proof", "shape:proof"])]
+    raw = json.dumps({"status": "done", "results": rows})
+    result = json.loads(local_llm._append_wait_refs_hint(raw, review=True))
+    assert result["results"] == rows
+    assert re.findall(r"shape:\w+", result["refs_hint"]) == ["shape:proof"]
+    assert result["review_next"]["arguments"] == {"ids": ["shape:proof"]}
+
+
+@pytest.mark.parametrize("review", [True, False])
+def test_wait_suggestions_preserve_a_receipt_that_fits_without_whitespace(monkeypatch, review):
+    row = dict(status="done", placed=True, shapes=["shape:new"], prompt="海岸" * 600,
+               delivered_size=dict(width=770, height=410))
+    data = {"status": "done", "results": [row]}
+    limit = len(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    monkeypatch.setattr(local_llm, "TOOL_RESULT_CAP", limit)
+    raw = json.dumps(data, ensure_ascii=False)
+    hinted = local_llm._append_wait_refs_hint(raw, review=review)
+    packed = local_llm.cap_tool_result(hinted, "wait_generation", {}, "en")
+    assert len(packed) <= limit and json.loads(packed) == data
+
+
 def test_append_wait_refs_hint_skips_running_or_failed_or_non_json():
     from ComfyArt.bot.local_llm import _append_wait_refs_hint
 

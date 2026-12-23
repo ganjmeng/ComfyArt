@@ -481,27 +481,32 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         return raw
     if not isinstance(data, dict) or data.get("status") != "done" or data.get("refs_hint"):
         return raw
+    if not isinstance(data.get("results"), list):
+        return raw
+    unbound = False
     placed: list[str] = []
     images: list[str] = []
     motion_sources: dict[str, bool] = {}
-    for item in data.get("results") or []:
-        if not isinstance(item, dict):
+    for item in data["results"]:
+        if (not isinstance(item, dict) or item.get("status") != "done" or item.get("placed") is not True
+                or item.get("generation_succeeded", True) is not True or item.get("error") or item.get("cancelled")):
             continue
-        if (item.get("status") != "done" or item.get("placed") is False
-                or item.get("generation_succeeded") is False):
-            continue
-        # waitResults only supplies delivered_size for confirmed raster image assets.
-        # A task ID can help identify a job but is not a preview target.
+        # A job id may itself start with shape: even after its placeholder has disappeared.
         shapes = item.get("shapes")
-        size = item.get("delivered_size")
-        if review and item.get("placed") is True and isinstance(shapes, list):
-            targets = [s for s in shapes if isinstance(s, str) and re.fullmatch(r"shape:\S+", s)]
+        targets = [s for s in (shapes if isinstance(shapes, list) else [])
+                   if isinstance(s, str) and re.fullmatch(r"shape:\S+", s)]
+        if not targets:
+            unbound = True
+            continue
+        placed.extend(s for s in targets if s not in placed)
+        if review:
+            size = item.get("delivered_size")
             raster = isinstance(size, dict) and all(
                 type(size.get(k)) is int and size[k] > 0 for k in ("width", "height"))
             urls = item.get("urls")
             # A single source can have several shapes. For multiple sources only delivered_size
             # confirms every URL has a placed asset. Never pair shapes and URLs by index.
-            if targets and isinstance(urls, list) and (len(urls) == 1 or raster):
+            if isinstance(urls, list) and (len(urls) == 1 or raster):
                 from ..api.bot_media import motion_preview
                 for url in urls:
                     if isinstance(url, str) and url not in motion_sources:
@@ -511,15 +516,19 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             if raster:
                 # For mixed rows keep the full contact sheet. A still is not evidence of playback.
                 images.extend(s for s in targets if s not in images)
-        raw_ids = shapes if isinstance(shapes, list) and shapes else (
-            [item["id"]] if isinstance(item.get("id"), str) and item.get("id") else []
-        )
-        for sid in raw_ids:
-            s = str(sid).strip()
-            if s and s not in placed:
-                placed.append(s)
-    if not placed:
+    if not placed and not unbound:
         return raw
+
+    # Optional hints must not evict a prompt or split an otherwise usable receipt.
+    lossless = (len(raw) <= TOOL_RESULT_CAP or
+                len(json.dumps(data, ensure_ascii=False, separators=(",", ":"))) <= TOOL_RESULT_CAP)
+
+    def with_hints():
+        text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+        if len(text) <= TOOL_RESULT_CAP:
+            return text
+        return None if lossless else _compact_wait_result(text)
+
     ids_str = ", ".join(placed[:6])
     data["review_hint"] = (
         "这里只确认交付，未返回成品像素。未看到成品或审核关闭时，只报件数和放置状态，不描述画面，"
@@ -529,14 +538,20 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
         "and placement. Do not describe the prompt as observed. If preview fails, say it is unverified. "
         "Do not regenerate for review."
     )
-    data["refs_hint"] = (
-        f"画布已落图 {ids_str}。如果下一步 quote_plan / generate_image 是该设计的后续视角、背面、细节图或生活场景延展，"
-        f"请在 arguments.refs 中传入对应 shapeId（例如 {placed[0]}）以保持视觉一致。"
-        if lang == "zh" else
-        f"Placed shape id(s): {ids_str}. If your next quote_plan / generate_image is a follow-up view, "
-        f"back panel, detail shot, or scene extension of this design, pass the placed shape id "
-        f"(e.g. {placed[0]}) in arguments.refs so visual identity stays consistent."
-    )
+    if unbound:
+        data["review_hint"] += (
+            " 部分结果没有可用的画布编号。使用 get_canvas 核对，不要把任务号当成参考图或重新生成。"
+            if lang == "zh" else
+            " Some results lack canvas ids. Check get_canvas. Never use a job id as a reference or regenerate."
+        )
+    if placed:
+        data["refs_hint"] = (
+            f"已放置对象 {ids_str}。如需用 quote_plan / generate_image 延展视角、背面、细节或场景，"
+            "请在 arguments.refs 中传入对应图片的画布编号以保持视觉一致。"
+            if lang == "zh" else
+            f"Placed shape id(s): {ids_str}. For follow-up views, panels, details or scenes via "
+            "quote_plan / generate_image, pass the matching image shape id in arguments.refs for consistency."
+        )
     steps = [{"name": "view_video", "arguments": {"url": url}}
              for url, animated in motion_sources.items() if animated]
     for start in range(0, len(images), 6):
@@ -546,7 +561,7 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
             args["contact_sheet"] = True
         steps.append({"name": "view_canvas", "arguments": args})
     if not steps:
-        return json.dumps(data, ensure_ascii=False)
+        return with_hints() or raw
 
     receipt_hint = data["review_hint"]
     data["review_next"] = steps[0]
@@ -575,17 +590,14 @@ def _append_wait_refs_hint(raw: str, lang: str = "en", *, review: bool = False) 
     # alone if necessary, and prioritize the original delivery records over either.
     if len(steps) > 1:
         data["review_remaining"] = steps[1:]
-        if packed := _compact_wait_result(json.dumps(data, ensure_ascii=False)):
+        if packed := with_hints():
             return packed
         del data["review_remaining"]
-    suggested = json.dumps(data, ensure_ascii=False)
-    if len(suggested) <= TOOL_RESULT_CAP:
-        return suggested
-    if packed := _compact_wait_result(suggested):
+    if packed := with_hints():
         return packed
     del data["review_next"]
     data["review_hint"] = receipt_hint
-    return json.dumps(data, ensure_ascii=False)
+    return with_hints() or raw
 
 
 _VIEW_CANVAS_UNCHANGED_NOTE = {
