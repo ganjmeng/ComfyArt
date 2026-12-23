@@ -757,8 +757,8 @@ def _complete_data_reads(pages, folded, image_tokens):
 def _design_reads(groups, folded, active_skill, available, image_tokens):
     """Keep complete read exchanges under their original tool role, never as user instructions.
 
-    Recent reads supersede the same page. Only standalone calls qualify, so an
-    unrelated edit, a parallel call or an image cannot be pulled back in.
+    Recent reads supersede the same page. Keep a parallel design read as
+    one original turn only if every call qualifies. Never split its replies.
     """
     if not active_skill or available <= 0:
         return set()
@@ -773,7 +773,9 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
     for index in reversed(range(len(groups))):
         group = groups[index]
         calls = group[0].get("tool_calls") or []
-        for call in reversed(calls):
+        pages = []
+        for slot in reversed(range(len(calls))):
+            call = calls[slot]
             fn = call.get("function") or {}
             if fn.get("name") != "skill":
                 continue
@@ -798,10 +800,12 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
             # exchange was parallel or incomplete. Resolve aliases below.
             if selector == active_skill:
                 seen_pages.add((path, offset))
-            if len(group) != 2 or len(calls) != 1:
+            if len(group) != len(calls) + 1:
                 continue
-            reply = group[1]
-            if reply.get("role") != "tool" or not call.get("id") or reply.get("tool_call_id") != call["id"]:
+            reply = group[slot + 1]
+            uid = call.get("id")
+            if (reply.get("role") != "tool" or not isinstance(uid, str) or not uid
+                    or reply.get("tool_call_id") != uid):
                 continue
             data = _skill_read_data(reply.get("content"))
             # A display name can belong to multiple installations. The reader's
@@ -810,11 +814,10 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 continue
             seen_pages.add((path, offset))
             if structured:
-                if data.get("path") == path:
+                if len(calls) == 1 and data.get("path") == path:
                     files.setdefault(path, []).append((index, group, offset, data))
                 continue
-            if index >= folded:
-                seen_docs.add(path)
+            if "error" in data or "omitted" in data or data.get("offset", 0) != offset:
                 continue
             if path:
                 if data.get("path") != path or not isinstance(data.get("content"), str):
@@ -827,13 +830,17 @@ def _design_reads(groups, folded, active_skill, available, image_tokens):
                 page = data.get("offset") == offset and isinstance(data.get("content"), str)
                 if data.get("path") or not (whole or page):
                     continue
-            # Prefer the opening brief and the newest page of each design
-            # document before spending the remaining space on continuations.
-            continuation = not path and offset > 0
-            bucket = extra if continuation or path in seen_docs else primary
+            pages.append((uid, path, offset))
+
+        # Charge the whole assistant/tool exchange once. A mixed or stale
+        # batch still supersedes older pages, but cannot be replayed intact.
+        if not pages or len({uid for uid, _, _ in pages}) != len(calls):
+            continue
+        docs = {path for _, path, offset in pages if path or offset == 0}
+        if index < folded:
+            bucket = primary if docs - seen_docs else extra
             bucket.append(([index], messages_tokens(group, image_tokens)))
-            if not continuation:
-                seen_docs.add(path)
+        seen_docs.update(docs)
     return fit()
 
 
@@ -845,6 +852,19 @@ def _fit_design_reads(candidates, available):
             keep.update(indices)
             available -= cost
     return keep
+
+
+def _canvas_listing(group):
+    """Only a standalone canvas listing, never a targeted check, edit or user reply."""
+    calls = group[0].get("tool_calls") or []
+    if len(group) != 2 or len(calls) != 1 or group[1].get("role") != "tool":
+        return False
+    call = calls[0]
+    fn = call.get("function") or {}
+    if fn.get("name") != "get_canvas" or not call.get("id") or call["id"] != group[1].get("tool_call_id"):
+        return False
+    args = _parse_json(fn.get("arguments"))
+    return isinstance(args, dict) and args.keys() <= {"page", "offset", "limit"}
 
 
 def _has_ask(group):
@@ -936,9 +956,24 @@ def compress(messages: list[dict], *, window: int, policy: RunPolicy,
         # User decisions and the latest steps take priority over visual references.
         # Let long briefs use spare space only after reserving the full
         # summary. Never take more than half the compressed context.
-        available = min(limit // 4, room - max(reserve, answer_room))
-        spare = room - _SUMMARY_CAP - header
-        retained = _design_reads(groups, len(old), active_skill, max(available, min(limit // 2, spare)), img)
+        def fit_reads(space):
+            available = min(limit // 4, space - max(reserve, answer_room))
+            spare = space - _SUMMARY_CAP - header
+            return _design_reads(groups, len(old), active_skill, max(available, min(limit // 2, spare)), img)
+
+        retained = fit_reads(room)
+        if active_skill and old and not retained:
+            # Before losing the entire brief, try folding one older canvas
+            # listing. Keep the newest listing and the last step verbatim.
+            listings = [i for i, group in enumerate(recent) if _canvas_listing(group)]
+            if len(listings) > 1:
+                index = listings[0]
+                freed = messages_tokens(recent[index], img)
+                retained = fit_reads(room + freed)
+                if retained:
+                    old.append(recent.pop(index))
+                    tail = [m for group in recent for m in group]
+                    room += freed
         if retained:
             reads = [m for i, group in enumerate(old) if i in retained for m in group]
             old = [group for i, group in enumerate(old) if i not in retained]

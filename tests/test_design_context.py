@@ -316,3 +316,53 @@ def test_oversized_latest_checklist_never_becomes_a_partial_instruction():
     second, changed = compress(first + work + last, window=2400, policy=policy, active_skill="exhibit")
     assert changed and "REMOVE THE CAPTION" not in str(second)
     assert "Re-read" in str(second)
+
+
+def test_parallel_design_documents_survive_as_one_original_exchange():
+    active = "folio"
+    pairs = [step(path, "skill", {"action": "read", "id": active, "path": path},
+                  {"id": active, "path": path, "content": rule})
+             for path, rule in [("DESIGN.md", "Keep the trim clear."),
+                                ("design-contract.md", "Preserve the accession number.")]]
+    batch = [{"role": "assistant", "tool_calls": [pair[0]["tool_calls"][0] for pair in pairs]},
+             pairs[0][1], pairs[1][1]]
+    policy = resolve_policy(user={"verbatim_steps": 1, "compress_percent": 60}, env={})
+    messages = [{"role": "user", "content": "Revise the proof"}] + batch
+    indices = []
+    for i in range(2):
+        messages += step(f"work{i}", "get_canvas", {}, {"note": "proof " * 3000})
+        messages += step(f"view{i}", "view_canvas", {}, {"width": 360})
+        messages, changed = compress(messages, window=3000, policy=policy,
+                                     summary_indices=indices, active_skill=active)
+        assert changed and messages_tokens(messages) <= 1800
+        assert messages[indices[0] + 1:][:len(batch)] == batch
+        assert "accession" not in messages[indices[0]]["content"]
+
+    # Neither a later revision nor a tighter budget may replay half a tool turn.
+    def retained(groups, room=1800):
+        return _design_reads(groups, len(groups), active, room, policy["image_tokens"])
+
+    assert retained([batch], messages_tokens(batch) - 1) == set()
+    assert retained([batch, pairs[1]]) == {1}
+    assert not retained([batch[:-1]])
+    assert not retained([[batch[0], batch[1], batch[1]]])
+
+
+def test_fold_one_older_canvas_listing_only_when_it_recovers_the_brief():
+    active = "seed-label"
+    brief = step("rules", "skill", {"action": "read", "id": active},
+                 {"id": active, "instructions": "Leave room for the seal. " * 12})
+    listing = step("list", "get_canvas", {"offset": 0}, {"shapes": "layout " * 300})
+    edit = step("edit", "update_shapes", {"updates": []}, {"updated": []})
+    latest = step("more", "get_canvas", {"offset": 50}, {"shapes": "labels " * 300})
+    policy = resolve_policy(user={"verbatim_steps": 3, "compress_percent": 50}, env={})
+    window = 2 * (messages_tokens(listing + edit + latest) + 10)
+
+    def fold(first):
+        return compress(brief + first + edit + latest, window=window, policy=policy, active_skill=active)[0]
+
+    result = fold(listing)
+    assert messages_tokens(result) <= window // 2
+    assert result[-6:] == brief + edit + latest
+    targeted = step("hit", "get_canvas", {"ids": ["shape:a"]}, {"shapes": "layout " * 300})
+    assert brief[1] not in fold(targeted)
