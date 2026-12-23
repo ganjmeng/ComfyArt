@@ -979,20 +979,53 @@ def _time_review(data: list[list[str]]) -> dict:
         r"\s*[:h]\s*([0-5][0-9])(?![0-9]|:[0-9])(?:\s*([ap])\.?m\.?(?![a-z]))?", re.I
     )
 
-    def readings(text: str) -> list[int]:
+    # Only pair a clock with an unambiguous schedule label in its own field.
+    # Free prose (including negation), ranges and bare times carry no role.
+    labels = {
+        "admit": ("doors open", "ouverture des portes", "开门", "开始入场"),
+        "cutoff": ("doors close", "last entry", "last admission", "fermeture des portes",
+                   "dernière entrée", "dernière admission", "停止入场", "入场截止", "最后入场", "关门"),
+        "start": ("start", "starts", "show starts", "début", "début du spectacle", "开始", "开场"),
+        "end": ("end", "ends", "show ends", "fin", "fin du spectacle", "结束", "散场"),
+    }
+    roles = {label: role for role, names in labels.items() for label in names}
+
+    def readings(text: str) -> list[tuple[int, str | None]]:
         text = re.sub(r"https?://\S+", "", unicodedata.normalize("NFKC", text), flags=re.I)
-        times = []
-        for period, hour, minute, suffix in clock.findall(text):
+        values = []
+
+        def record(match):
+            period, hour, minute, suffix = match.groups()
             h = int(hour)
             if 1 <= h <= 12 and (period or suffix):
                 h = h % 12 + (12 if period == "下午" or suffix.lower() == "p" else 0)
-            times.append(60 * h + int(minute))
-        return times
+            values.append(60 * h + int(minute))
+            return "\0"
+
+        # Extract first so a line break within the clock cannot split a reading.
+        marked = clock.sub(record, text.replace("\0", " "))
+        if not values:
+            return []
+        events = []
+        for field in re.split(r"[,;|/·。\n]", marked):
+            count = field.count("\0")
+            if count != 1:
+                events.extend([None] * count)
+                continue
+            before, after = (part.strip() for part in field.split("\0"))
+            label = " ".join((before or after).casefold().split()).strip(" :–—-")
+            if before:
+                label = re.sub(r" (?:at|à)$", "", label)
+            events.append(None if before and after else roles.get(label))
+        return list(zip(values, events))
 
     rows = []
     for index, row in enumerate(data, 1):
-        source = readings(row[1])
-        if any(readings(cell) != source for cell in row[2:]):
+        cells = [readings(cell) for cell in row[1:]]
+        if len({len(cell) for cell in cells}) > 1 or any(
+            len({value for value, _ in group}) > 1 or len({role for _, role in group if role}) > 1
+            for group in zip(*cells)
+        ):
             rows.append(index)
     return {"row_count": len(rows), "rows": rows[:8]} if rows else {}
 
@@ -3089,7 +3122,8 @@ SPECS: dict[str, dict] = {
              "one-based CSV data row numbers with differing measurements across languages (selected units, "
              "including leading limits such as ≤ or ≥ and ordered 2D/3D dimensions in mm or cm, "
              "no conversion). Optional time_review gives row_count and up to 8 one-based CSV data row "
-             "numbers where clock readings differ in value, count or order (H:MM or H h MM, no zone conversion). "
+             "numbers where clocks differ in value, count, order or explicit entry/start/end labels "
+             "(H:MM or H h MM, selected English, French and Chinese labels, no zone conversion). "
              "Verify visibility and switching separately."},
          "expected_csv": {**_ROW_INPUTS["expected_csv"], "description":
              "With table_ids or copy_languages, read a complete installed CSV (up to 12000 UTF-16 units). "

@@ -1226,6 +1226,17 @@ async def test_place_html_localized_measurements_need_checked_copy(monkeypatch):
     assert (await place(args))["quantity_review"] == {"row_count": 3, "rows": [2, 3, 4]}
 
 
+def test_time_review_checks_the_event_even_when_clocks_match():
+    assert canvas._time_review([
+        ["mix", "入场截止 19:20，开场 19:30", "Start 7:20 PM, last entry 7:30 PM"],
+        ["ok", "开门 18:15", "Doors open at 6:15 PM", "18 h 15 — Ouverture des portes"],
+        ["swap", "19:00", "19:00 End", "19 h 00 Début"],
+        ["unknown", "09:00 开始", "09:00 not the end", "09:00. Fin"],
+        ["range", "10:00–11:00", "Start 10:00 / End 11:00"],
+        ["wrap", "开场 19:\n30", "Starts 7:30 PM"],
+    ]) == {"row_count": 2, "rows": [1, 3]}
+
+
 def test_time_review_keeps_order_and_clock_period():
     assert canvas._time_review([
         ["mid", "00:00", "12:00 AM", "0 h 00"],
