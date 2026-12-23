@@ -13,6 +13,7 @@ from collections import deque
 from functools import lru_cache
 from itertools import islice, zip_longest
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import parse_qs, urlsplit
 
 from PIL import Image, ImageFilter
@@ -455,7 +456,18 @@ def _vision_filter(mode: str) -> ImageFilter.Color3DLUT:
     return ImageFilter.Color3DLUT.generate(33, transform)
 
 
-def thumbnail_request(args: dict) -> tuple[str, int, bool, bool, str | None, bool, str | None] | None:
+class ThumbnailRequest(NamedTuple):
+    field: str
+    limit: int
+    gray: bool
+    only: bool
+    background: str | None
+    glare: bool
+    vision: str | None
+    spread: str | None
+
+
+def thumbnail_request(args: dict) -> ThumbnailRequest | None:
     """Use the same size and color mode for rendering and preview reuse."""
     only = args.get("thumbnail_only", False)
     if type(only) is not bool:
@@ -471,6 +483,10 @@ def thumbnail_request(args: dict) -> tuple[str, int, bool, bool, str | None, boo
                                       or not only or gray or glare):
         raise ValueError("Use thumbnail_vision protanopia, deuteranopia or tritanopia with "
                          "thumbnail_only=true and without glare or grayscale")
+    spread = args.get("thumbnail_spread")
+    if "thumbnail_spread" in args and (spread not in ("dark", "light") or not only or gray or glare or vision):
+        raise ValueError("Use thumbnail_spread dark or light with thumbnail_only=true, "
+                         "without grayscale, glare or vision simulation")
     background = args.get("thumbnail_background")
     if "thumbnail_background" in args:
         ids = args.get("ids")
@@ -494,7 +510,7 @@ def thumbnail_request(args: dict) -> tuple[str, int, bool, bool, str | None, boo
         raise ValueError(f"{field} must be an integer from 64 to 512")
     if "crop" in args or args.get("contact_sheet"):
         raise ValueError(f"Use {field} on a whole preview without crop or contact_sheet")
-    return field, limit, gray, only, background, glare, vision
+    return ThumbnailRequest(field, limit, gray, only, background, glare, vision, spread)
 
 
 def _glare_channel(code: int) -> int:
@@ -506,9 +522,11 @@ def _glare_channel(code: int) -> int:
     return round(255 * (1.055 * washed ** (1 / 2.4) - 0.055))
 
 
-def _review_thumbnail(data: str, limit: int, by_width: bool, grayscale: bool, only: bool,
-                      background: str | None, glare: bool = False, vision: str | None = None):
+def _review_thumbnail(data: str, request: ThumbnailRequest):
     """Downsample the assembled preview, never a separate canvas read or source asset."""
+    by_width = request.field == "thumbnail_width"
+    limit, only, grayscale = request.limit, request.only, request.gray
+    background, glare, vision = request.background, request.glare, request.vision
     with Image.open(io.BytesIO(base64.b64decode(data, validate=True)), formats=["PNG"]) as image:
         if max(image.size) > 2048:
             raise ValueError("Canvas preview exceeded the 2048px limit")
@@ -519,8 +537,8 @@ def _review_thumbnail(data: str, limit: int, by_width: bool, grayscale: bool, on
         if background:
             # Simulate the actual placement before resampling or discarding alpha in the planner JPEG.
             small = Image.alpha_composite(Image.new("RGBA", image.size, background), small)
-        if (glare or vision) and small.getextrema()[3][0] != 255:
-            raise ValueError("Thumbnail glare or vision simulation needs an opaque design. Include the intended background first.")
+        if (glare or vision or request.spread) and small.getextrema()[3][0] != 255:
+            raise ValueError("Thumbnail glare, spread or vision simulation needs an opaque design. Include the intended background first.")
         height = image.height if by_width else limit
         if only and by_width and not MCP_EXTERNAL.get():
             # Size once so the planner JPEG keeps the dimensions reported for a tall first read.
@@ -530,6 +548,11 @@ def _review_thumbnail(data: str, limit: int, by_width: bool, grayscale: bool, on
         info = {"width": small.width, "height": small.height}
         if background:
             info["background"] = background
+        if request.spread:
+            # One pixel at the viewing size, independent of the source resolution.
+            kernel = ImageFilter.MinFilter if request.spread == "dark" else ImageFilter.MaxFilter
+            small = small.convert("L").filter(kernel(3))
+            info["spread"] = request.spread
         if vision:
             small = small.convert("RGB").filter(_vision_filter(vision))
             info["vision"] = vision
@@ -1121,13 +1144,14 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
             if "skill_image" in args and "ids" in args and args.get("contact_sheet") is not True:
                 raise ValueError("Preview an installed skill_image alone, without ids")
             thumbnail = thumbnail_request(args)
+            args.pop("thumbnail_spread", None)
             args.pop("thumbnail_vision", None)
             args.pop("thumbnail_glare", None)
             args.pop("thumbnail_grayscale", None)
             args.pop("thumbnail_only", None)
             args.pop("thumbnail_background", None)
             if thumbnail:
-                args.pop(thumbnail[0])
+                args.pop(thumbnail.field)
         if action == "view_canvas" and args.pop("contact_sheet", False) is True:
             return await _contact_sheet(args, timeout)
         if action == "view_canvas" and ("tile_crops" in args or "tile_width" in args):
@@ -1299,13 +1323,12 @@ def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
                     or [layer.get("id") for layer in layers] != args["crop"]["check_ids"]):
                 raise ValueError("Layer crop checks unavailable. Refresh the editor and use one artboard.")
         if thumbnail:
-            field, limit, gray, only, background, glare, vision = thumbnail
+            only = thumbnail.only
             if not result.get("_images"):
                 if only:
                     raise ValueError("thumbnail_only requires preview pixels. Refresh the canvas.")
                 return result
-            pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], limit,
-                                           field == "thumbnail_width", gray, only, background, glare, vision)
+            pair = await asyncio.to_thread(_review_thumbnail, result["_images"][0]["data"], thumbnail)
             if pair:
                 info, image = pair
                 if only:
@@ -2293,6 +2316,10 @@ SPECS: dict[str, dict] = {
          "thumbnail_background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description":
              "With thumbnail_only=true on a skill_image or one loose:N, composite transparency on this solid "
              "color before scaling and grayscale. Returns thumbnail.background. Opaque pixels stay opaque."},
+         "thumbnail_spread": {"type": "string", "enum": ["dark", "light"], "description":
+             "With thumbnail_only=true on opaque artwork, expand dark or light marks by one thumbnail pixel "
+             "in grayscale to reveal fragile gaps. Returns thumbnail.spread. Use separately from other "
+             "simulations and thumbnail_grayscale. Compare with normal pixels before deciding on changes."},
          "thumbnail_vision": {"type": "string", "enum": list(_VISION), "description":
              "With thumbnail_only=true on opaque artwork, approximate a color vision deficiency at viewing "
              "size (Machado severity 1, sRGB). Returns thumbnail.vision. Compare labels, paths and markers "

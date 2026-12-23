@@ -660,6 +660,40 @@ async def test_blind_canvas_missing_image_raises_without_leaking_metadata(monkey
     assert "Do not cue the reader" not in str(exc.value)
 
 
+async def test_thumbnail_spread_checks_clearance_at_viewing_size(monkeypatch):
+    import base64
+    import io
+    from PIL import Image
+
+    source = Image.new("L", (384, 256), 255)
+    source.paste(0, (0, 0, 176, 256))
+    source.paste(0, (184, 0, 384, 256))
+    buf = io.BytesIO()
+    source.save(buf, "PNG")
+
+    async def render(action, options, *_, **kwargs):
+        assert options == {"ids": ["shape:poster"]}
+        return dict(png=base64.b64encode(buf.getvalue()).decode())
+
+    monkeypatch.setattr(canvas, "submit_command", render)
+    view = canvas._relay("view_canvas")
+    normal = dict(ids=["shape:poster"], thumbnail_only=True, thumbnail_width=96)
+    args = dict(normal, thumbnail_spread="dark")
+    receipt = await view(args.copy())
+    preview, = receipt.pop("_images")
+    url = "data:image/png;base64," + preview["data"]
+    assert local_llm._valid_first_read(args, receipt, url)
+    assert not local_llm._valid_first_read(normal, receipt, url)
+    assert not local_llm._valid_first_read(dict(normal, thumbnail_spread="light"), receipt, url)
+    with Image.open(io.BytesIO(base64.b64decode(preview["data"]))) as image:
+        assert image.size == (96, 64)
+        assert image.getextrema()[1] < 40  # 8 source pixels become 2, then close.
+    for extra in ({"thumbnail_spread": None}, {"thumbnail_vision": "tritanopia"}, {"thumbnail_glare": True},
+                  {"thumbnail_grayscale": True}, {"thumbnail_only": False}):
+        with pytest.raises(ValueError, match="thumbnail_spread"):
+            await view({**args, **extra})
+
+
 async def test_thumbnail_vision_separates_readbacks_and_preserves_source(monkeypatch):
     import base64
     import io
